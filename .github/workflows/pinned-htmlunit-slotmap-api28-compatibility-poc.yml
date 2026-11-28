@@ -442,6 +442,116 @@ jobs:
           ls -l /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
 
+      - name: Materialize API28 and API35 emulator scripts for single-shell execution
+        if: ${{ steps.enable_kvm.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/pinned-htmlunit-slotmap-api28
+          cat > build/pinned-htmlunit-slotmap-api28/api28-runtime.sh <<'API28_SCRIPT'
+          set -euo pipefail
+          adb wait-for-device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          echo "API28_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api28-device.txt
+          if grep -q 'ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS' build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt; then
+            set +e
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log 2>&1
+            original_status=$?
+            set -e
+            echo "$original_status" > build/pinned-htmlunit-slotmap-api28/api28-original-exit.txt
+            cat build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+            if [ "$original_status" -eq 0 ]; then
+              echo "::error::Unmodified VarHandle artifact unexpectedly passed API28; re-evaluate whether the affected path was reached."
+              exit 1
+            fi
+            grep -F 'VarHandle' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+            grep -E 'NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|ExceptionInInitializerError' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+            echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+            mkdir -p build/pinned-htmlunit-slotmap-api28/api28-original-reports
+            if [ -d app/build/outputs/androidTest-results/connected ]; then
+              cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
+            fi
+          else
+            echo "ORIGINAL_JAR_API28_RUNTIME=NOT_RUN_ORIGINAL_D8_BLOCKED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+          fi
+
+          sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
+          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
+          gradle --no-daemon :app:mergeExtDexDebug --stacktrace > build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log 2>&1
+          cat build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log
+          echo "PATCHED_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/patched-d8-api28-result.txt
+          rm -rf app/build/outputs/androidTest-results/connected
+          gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log 2>&1
+          cat build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import xml.etree.ElementTree as ET
+          base = Path("app/build/outputs/androidTest-results/connected")
+          files = sorted(base.rglob("*.xml")) if base.exists() else []
+          if len(files) != 1:
+              raise SystemExit(f"expected one API28 JUnit report, got {files}")
+          target = Path("build/pinned-htmlunit-slotmap-api28/api28-patched-junit.xml")
+          shutil.copy2(files[0], target)
+          root = ET.parse(target).getroot()
+          cases = root.findall(".//testcase")
+          totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
+          names = {case.attrib.get("name") for case in cases}
+          expected = {"standardRhinoScopeExecutesOnDevice", "compareExchangePreservesWitnessAndMismatch", "contendedPromotionHasSingleWinnerAndPublishesWinner"}
+          if len(cases) != 3 or names != expected or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+              raise SystemExit(f"API28 patched instrumentation mismatch: names={names}, totals={totals}")
+          Path("build/pinned-htmlunit-slotmap-api28/api28-patched-result.txt").write_text(
+              "PATCHED_JAR_API28_RUNTIME=PASS\nTESTS=3\nFAILURES=0\nERRORS=0\nSKIPPED=0\n")
+          PY
+          API28_SCRIPT
+          bash -n build/pinned-htmlunit-slotmap-api28/api28-runtime.sh
+          cat > build/pinned-htmlunit-slotmap-api28/api35-runtime.sh <<'API35_SCRIPT'
+          set -euo pipefail
+          adb wait-for-device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          echo "API35_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api35-device.txt
+          sed -i 's/5.3.0-legado.4-api28-poc/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
+          rm -rf app/build/outputs/androidTest-results/connected
+          gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log 2>&1
+          cat build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log
+          mkdir -p build/pinned-htmlunit-slotmap-api28/api35-original-reports
+          cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-original-reports/
+          python3 - <<'PYREPORT'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          base = Path("build/pinned-htmlunit-slotmap-api28/api35-original-reports")
+          files = sorted(base.rglob("*.xml"))
+          if len(files) != 1:
+              raise SystemExit(f"expected one API35 original JUnit report, got {files}")
+          root = ET.parse(files[0]).getroot()
+          cases = root.findall(".//testcase")
+          totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
+          if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+              raise SystemExit(f"API35 original report mismatch: {totals}")
+          PYREPORT
+          sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
+          rm -rf app/build/outputs/androidTest-results/connected
+          gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log 2>&1
+          cat build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log
+          mkdir -p build/pinned-htmlunit-slotmap-api28/api35-patched-reports
+          cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-patched-reports/
+          python3 - <<'PYREPORT'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          base = Path("build/pinned-htmlunit-slotmap-api28/api35-patched-reports")
+          files = sorted(base.rglob("*.xml"))
+          if len(files) != 1:
+              raise SystemExit(f"expected one API35 patched JUnit report, got {files}")
+          root = ET.parse(files[0]).getroot()
+          cases = root.findall(".//testcase")
+          totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
+          if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+              raise SystemExit(f"API35 patched report mismatch: {totals}")
+          PYREPORT
+          echo "API35_ORIGINAL_AND_PATCHED=PASS" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+          API35_SCRIPT
+          bash -n build/pinned-htmlunit-slotmap-api28/api35-runtime.sh
+          sha256sum build/pinned-htmlunit-slotmap-api28/api28-runtime.sh build/pinned-htmlunit-slotmap-api28/api35-runtime.sh | tee build/pinned-htmlunit-slotmap-api28/emulator-scripts.sha256
+
       - name: API 28 original failure and patched runtime proof
         if: ${{ steps.enable_kvm.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
@@ -453,62 +563,7 @@ jobs:
           disable-animations: false
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
-          script: |
-            set -euo pipefail
-            adb wait-for-device
-            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-            echo "API28_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api28-device.txt
-            if grep -q 'ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS' build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt; then
-              set +e
-              gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log 2>&1
-              original_status=$?
-              set -e
-              echo "$original_status" > build/pinned-htmlunit-slotmap-api28/api28-original-exit.txt
-              cat build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
-              if [ "$original_status" -eq 0 ]; then
-                echo "::error::Unmodified VarHandle artifact unexpectedly passed API28; re-evaluate whether the affected path was reached."
-                exit 1
-              fi
-              grep -F 'VarHandle' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
-              grep -E 'NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|ExceptionInInitializerError' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
-              echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
-              mkdir -p build/pinned-htmlunit-slotmap-api28/api28-original-reports
-              if [ -d app/build/outputs/androidTest-results/connected ]; then
-                cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
-              fi
-            else
-              echo "ORIGINAL_JAR_API28_RUNTIME=NOT_RUN_ORIGINAL_D8_BLOCKED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
-            fi
-
-            sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
-            grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
-            gradle --no-daemon :app:mergeExtDexDebug --stacktrace > build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log 2>&1
-            cat build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log
-            echo "PATCHED_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/patched-d8-api28-result.txt
-            rm -rf app/build/outputs/androidTest-results/connected
-            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log 2>&1
-            cat build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log
-            python3 - <<'PY'
-            from pathlib import Path
-            import shutil
-            import xml.etree.ElementTree as ET
-            base = Path("app/build/outputs/androidTest-results/connected")
-            files = sorted(base.rglob("*.xml")) if base.exists() else []
-            if len(files) != 1:
-                raise SystemExit(f"expected one API28 JUnit report, got {files}")
-            target = Path("build/pinned-htmlunit-slotmap-api28/api28-patched-junit.xml")
-            shutil.copy2(files[0], target)
-            root = ET.parse(target).getroot()
-            cases = root.findall(".//testcase")
-            totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
-            names = {case.attrib.get("name") for case in cases}
-            expected = {"standardRhinoScopeExecutesOnDevice", "compareExchangePreservesWitnessAndMismatch", "contendedPromotionHasSingleWinnerAndPublishesWinner"}
-            if len(cases) != 3 or names != expected or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
-                raise SystemExit(f"API28 patched instrumentation mismatch: names={names}, totals={totals}")
-            Path("build/pinned-htmlunit-slotmap-api28/api28-patched-result.txt").write_text(
-                "PATCHED_JAR_API28_RUNTIME=PASS\nTESTS=3\nFAILURES=0\nERRORS=0\nSKIPPED=0\n")
-            PY
-
+          script: bash build/pinned-htmlunit-slotmap-api28/api28-runtime.sh
       - name: API 35 original and patched regression parity
         if: ${{ steps.enable_kvm.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
@@ -518,51 +573,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           disable-linux-hw-accel: false
-          script: |
-            set -euo pipefail
-            adb wait-for-device
-            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-            echo "API35_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api35-device.txt
-            sed -i 's/5.3.0-legado.4-api28-poc/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
-            rm -rf app/build/outputs/androidTest-results/connected
-            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log 2>&1
-            cat build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log
-            mkdir -p build/pinned-htmlunit-slotmap-api28/api35-original-reports
-            cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-original-reports/
-            python3 - <<'PYREPORT'
-            from pathlib import Path
-            import xml.etree.ElementTree as ET
-            base = Path("build/pinned-htmlunit-slotmap-api28/api35-original-reports")
-            files = sorted(base.rglob("*.xml"))
-            if len(files) != 1:
-                raise SystemExit(f"expected one API35 original JUnit report, got {files}")
-            root = ET.parse(files[0]).getroot()
-            cases = root.findall(".//testcase")
-            totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
-            if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
-                raise SystemExit(f"API35 original report mismatch: {totals}")
-            PYREPORT
-            sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
-            rm -rf app/build/outputs/androidTest-results/connected
-            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log 2>&1
-            cat build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log
-            mkdir -p build/pinned-htmlunit-slotmap-api28/api35-patched-reports
-            cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-patched-reports/
-            python3 - <<'PYREPORT'
-            from pathlib import Path
-            import xml.etree.ElementTree as ET
-            base = Path("build/pinned-htmlunit-slotmap-api28/api35-patched-reports")
-            files = sorted(base.rglob("*.xml"))
-            if len(files) != 1:
-                raise SystemExit(f"expected one API35 patched JUnit report, got {files}")
-            root = ET.parse(files[0]).getroot()
-            cases = root.findall(".//testcase")
-            totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
-            if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
-                raise SystemExit(f"API35 patched report mismatch: {totals}")
-            PYREPORT
-            echo "API35_ORIGINAL_AND_PATCHED=PASS" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
-
+          script: bash build/pinned-htmlunit-slotmap-api28/api35-runtime.sh
       - name: Run Badcat root Rhino and runtime unit tests with patched artifact
         run: |
           set -euo pipefail
