@@ -4474,3 +4474,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - RssArticle/RssReadRecord/BaseRssArticle/RssStar and RSS DAOs/storage/UI remain App-owned. BaseRssArticle uses RuleDataInterface and RuleBigDataHelp's separate RSS big-variable file namespace keyed by origin/link; do not merge it into Book/BookChapter variable storage. RssSource enabledCookieJar Kotlin true vs SQL default 0 and HttpTTS current-time constructor defaults vs SQL 0 remain untested.
 - Evidence: /tmp/task026eq-rss-tts-boundary/. 67 source files verified; SOURCE-SHA256SUMS 8c96c44b9026fef150c14bdd88db74c3ac9461dc79cbaaae9c2da88603a6004c; INPUT-SHA256SUMS 5a0dafba6a2bd5fb179b7dd45c0542b33e45568ebd78b507b80fd54a82a593eb; OUTPUT-SHA256SUMS 96a872306049d300c9d0520fdbdb886b6bf3bc0a1480802168fca6437a27f6d2; RESULT.md 6686dabf2e2bb0be12f74169948aa5e1d0b88cfb0484f96b3aeebf89a06cfe3e.
 - Task 026EQ accepted for static ownership only. Dynamic script reachability, class-specific Rhino member execution, persistence defaults and Stage-0 remain open. Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED. See audit §24.392.
+
+
+### 4.27.393 Task 026ER preregistration — EventBus ownership boundary (2026-11-29)
+
+- Registered from exact Badcat HEAD `3487942bcbeb435f09d6b32f432ca43da7cbbb10`, branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: read-only declaration/producer/subscriber/JS/lifecycle audit of pinned `EventBus.kt` and `EventBusExtensions.kt`; classify reusable source-runtime event contracts versus App/UI product delivery.
+- Allowed tracked files: Stage-0 architecture audit and this overview only. No source, tests, Gradle/modules, workflow, database/schema, UI, build/test/CI, migration or Stage-1 changes.
+- Acceptance requires exact source hashes, event/payload catalog, line-backed producer/subscriber map, thread/order/identity/unregister semantics, dynamic reachability caveats, deterministic hashes and docs-only diff.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Details in audit §24.393.
