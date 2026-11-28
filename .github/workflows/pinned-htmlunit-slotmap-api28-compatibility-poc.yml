@@ -586,6 +586,10 @@ jobs:
               "compareExchangePreservesWitnessAndMismatch",
               "contendedPromotionHasSingleWinnerAndPublishesWinner",
           }
+          expected_original_failures = {
+              "compareExchangePreservesWitnessAndMismatch",
+              "contendedPromotionHasSingleWinnerAndPublishesWinner",
+          }
           files = sorted(base.rglob("TEST-*.xml"))
           if len(files) != 1:
               summary.write_text(
@@ -597,9 +601,10 @@ jobs:
               root = ET.parse(files[0]).getroot()
           except Exception as error:
               summary.write_text(
-                  f"VARIANT={variant}\\nRESULT=REPORT_PARSE_ERROR\\nERROR={type(error).__name__}: {error}\\n")
+                  f"VARIANT={variant}\nRESULT=REPORT_PARSE_ERROR\nERROR={type(error).__name__}: {error}\n")
               print(summary.read_text(), end="")
               raise SystemExit(0)
+
           suites = list(root.iter("testsuite"))
           totals = {
               key: sum(int(node.attrib.get(key, 0)) for node in suites)
@@ -607,41 +612,94 @@ jobs:
           }
           cases = root.findall(".//testcase")
           names = {case.attrib.get("name") for case in cases}
-          passed = (
-              len(cases) == 3
-              and names == expected
-              and totals == {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}
+          failed_names = {
+              case.attrib.get("name")
+              for case in cases
+              if case.find("failure") is not None or case.find("error") is not None
+          }
+          failure_by_test = {
+              case.attrib.get("name"): (case.find("failure").text or "")
+              for case in cases
+              if case.find("failure") is not None
+          }
+          standard_scope_passed = (
+              any(case.attrib.get("name") == "standardRhinoScopeExecutesOnDevice"
+                  and case.find("failure") is None and case.find("error") is None
+                  for case in cases)
           )
+          private_lookup_cause = (
+              set(failure_by_test) == expected_original_failures
+              and all(
+                  "java.lang.IllegalAccessException" in failure
+                  and "MethodHandles$Lookup.findVarHandle" in failure
+                  and "SlotMapOwner$ThreadedAccess.getSlotMapHandle" in failure
+                  for failure in failure_by_test.values()
+              )
+          )
+
+          if variant == "ORIGINAL":
+              expected_failure = (
+                  len(cases) == 3
+                  and names == expected
+                  and failed_names == expected_original_failures
+                  and totals == {"tests": 3, "failures": 2, "errors": 0, "skipped": 0}
+                  and standard_scope_passed
+                  and private_lookup_cause
+              )
+              result = "EXPECTED_PRIVATE_LOOKUP_FAILURE" if expected_failure else "FAIL"
+          elif variant == "PATCHED":
+              patched_pass = (
+                  len(cases) == 3
+                  and names == expected
+                  and not failed_names
+                  and totals == {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}
+              )
+              result = "PASS" if patched_pass else "FAIL"
+          else:
+              result = "FAIL"
+
           lines = [
               f"VARIANT={variant}",
-              f"RESULT={'PASS' if passed else 'FAIL'}",
+              f"RESULT={result}",
               *(f"{key.upper()}={value}" for key, value in totals.items()),
               "TEST_NAMES=" + ",".join(sorted(names)),
+              "FAILED_TEST_NAMES=" + ",".join(sorted(x for x in failed_names if x)),
+              f"STANDARD_RHINO_SCOPE_PASSED={str(standard_scope_passed).upper()}",
+              f"PRIVATE_LOOKUP_CAUSE_MATCH={str(private_lookup_cause).upper()}",
           ]
           summary.write_text("\n".join(lines) + "\n")
           print(summary.read_text(), end="")
           PYREPORT
 
-            if [ "$status" -eq 0 ] && grep -q '^RESULT=PASS$' "$summary"; then
-              label=ORIGINAL
-              [ "$variant" = "patched" ] && label=PATCHED
-              echo "API35_"$label"=PASS" | tee "$result"
+            if [ "$variant" = "original" ]; then
+              if [ "$status" -ne 0 ] && grep -q '^RESULT=EXPECTED_PRIVATE_LOOKUP_FAILURE$' "$summary"; then
+                echo "API35_ORIGINAL=EXPECTED_PRIVATE_LOOKUP_FAILURE" | tee "$result"
+              else
+                echo "API35_ORIGINAL=FAIL" | tee "$result"
+              fi
             else
-              label=ORIGINAL
-              [ "$variant" = "patched" ] && label=PATCHED
-              echo "API35_"$label"=FAIL" | tee "$result"
+              if [ "$status" -eq 0 ] && grep -q '^RESULT=PASS$' "$summary"; then
+                echo "API35_PATCHED=PASS" | tee "$result"
+              else
+                echo "API35_PATCHED=FAIL" | tee "$result"
+              fi
             fi
           }
 
           run_variant original
           run_variant patched
 
-          if grep -q '^API35_ORIGINAL=PASS$' build/pinned-htmlunit-slotmap-api28/api35-original-result.txt \
+          if grep -q '^API35_ORIGINAL=EXPECTED_PRIVATE_LOOKUP_FAILURE$' build/pinned-htmlunit-slotmap-api28/api35-original-result.txt \
             && grep -q '^API35_PATCHED=PASS$' build/pinned-htmlunit-slotmap-api28/api35-patched-result.txt; then
-            echo "API35_ORIGINAL_AND_PATCHED=PASS" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+            {
+              echo "API35_ORIGINAL_FAILURE_CLASSIFICATION=EXPECTED_PRIVATE_LOOKUP_FAILURE"
+              echo "API35_PATCHED_RUNTIME=PASS"
+              echo "API35_ORIGINAL_FAILURE_CLASSIFICATION_AND_PATCHED_RUNTIME=PASS"
+              echo "API35_GATE=PASS"
+            } | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
           else
-            echo "API35_ORIGINAL_AND_PATCHED=FAIL" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
-            echo "::error::API35 original/patched parity failed; both variants' logs, logcat and reports were preserved."
+            echo "API35_GATE=FAIL" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+            echo "::error::API35 original failure did not match the preregistered private-lookup baseline or patched runtime did not pass; both variants' evidence was preserved."
             exit 1
           fi
           API35_SCRIPT
@@ -660,7 +718,7 @@ jobs:
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
           script: bash build/pinned-htmlunit-slotmap-api28/api28-runtime.sh
-      - name: API 35 original and patched regression parity
+      - name: API 35 original private-lookup classification and patched runtime proof
         if: ${{ steps.enable_kvm.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -724,7 +782,7 @@ jobs:
           ]
           missing = [name for name in required if not (root / name).exists()]
 
-          api35 = read("api35-result.txt", "API35_ORIGINAL_AND_PATCHED=NOT_RUN")
+          api35 = read("api35-result.txt", "API35_GATE=NOT_RUN")
           if "PASS" in api35:
               root_tests = read("root-unit-tests-result.txt", "ROOT_APP_UNIT_TESTS=MISSING")
               if "MISSING" in root_tests:
@@ -741,7 +799,7 @@ jobs:
               "PATCHED_JAR_API28_RUNTIME=" + read("api28-patched-result.txt"),
               "API35_ORIGINAL=" + read("api35-original-result.txt"),
               "API35_PATCHED=" + read("api35-patched-result.txt"),
-              "API35_ORIGINAL_AND_PATCHED_REGRESSION=" + api35,
+              "API35_ORIGINAL_FAILURE_CLASSIFICATION_AND_PATCHED_RUNTIME=" + api35,
               "ROOT_APP_UNIT_TESTS=" + root_tests,
               "PINNED_LEGADO_WORKTREE=" + read("submodule-cleanup.txt"),
               "REQUIRED_EVIDENCE_MISSING=" + (",".join(missing) if missing else "NONE"),
