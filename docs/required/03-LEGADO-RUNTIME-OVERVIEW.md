@@ -4551,3 +4551,21 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Source runtime uses GSON and GSONStrict; strict-first/lenient fallback in AnalyzeUrl and AnalyzeRule must be preserved. String JSON helpers have 161 object and 65 array callsites; InputStream overloads have no internal caller. Four output-stream callers all use ownership wrappers.
 - Selective generic codec extraction is GO only with explicit Gson 2.14.0 dependency and exact behavior preservation; whole-file/GSON registry movement is NO-GO. Static audit only; no build/test/CI/runtime parity claim.
 - Evidence: /tmp/task026eu-gson-boundary/, audit §24.400. Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.401 Task 026EV preregistration — HtmlFormatter content/image boundary (2026-11-29)
+
+- Registered from Badcat HEAD `13cdbd2691c713dc3a49ca64cf93db1ef0d1b626`, branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`. HtmlFormatter.kt SHA-256: `760ff7a6cad39aae273fb80f846c7eaf1d18a2abd6664c6a421d0bed071c366a`.
+- Scope: read-only audit of 17 026EA declarations, exact HTML/text regex pipeline, all format/formatIntro/formatKeepImg callers, JS-visible htmlFormat and AnalyzeUrl/NetworkUtils URL resolution boundary.
+- Required result: exact body hashes, caller matrix, regex semantics/capture groups, transformation order, relative-image URL dependency chain, test coverage, pure-core vs App HostPort decision. No behavior changes or runtime compatibility claim.
+- Allowed tracked files: architecture audit and this overview only; temporary evidence `/tmp/task026ev-html-formatter-boundary/`. No source/test/Gradle/module/dependency/workflow/DB/schema/UI/build/test/CI/device/live-source changes.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 4.27.402 Task 026EV result — HtmlFormatter content/image boundary (2026-11-29)
+
+- 17/17 declarations/body hashes reconciled; HtmlFormatter.kt source SHA matches 026EA exactly. Caller matrix: 23 direct rows across 9 files (13 production, 10 tests); 1,499 app/src Kotlin/Java source files SHA-256 verified.
+- Pure text formatting/regex pipeline is a selective core candidate. formatKeepImg also depends on AnalyzeUrl.paramPattern, NetworkUtils.getAbsoluteURL and JS-visible htmlFormat; keep that URL-resolution adapter in App/HostPort.
+- Preserve regex order/capture groups and case behavior: notImgHtmlRegex is case-sensitive while formatImagePattern is CASE_INSENSITIVE; uppercase IMG tags are removed before image matching. wrapHtmlRegex is case-sensitive. No behavior fixes made.
+- Existing HtmlFormatterTest covers legacy formatting, intro, escaped line breaks and JS relative-image URL; tests were inspected, not run. No production duplicate formatter literals found.
+- Task 026EV accepted for static ownership only; no build/test/CI/runtime parity claim. Evidence: /tmp/task026ev-html-formatter-boundary/, audit §24.402. Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
