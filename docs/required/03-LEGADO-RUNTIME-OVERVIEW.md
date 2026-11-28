@@ -4333,3 +4333,11 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Separate run `46161849003` on SHA `3157969c...` has passed fork concurrency tests, package rebuild and probe preparation; original jar D8 classification is currently active. Its results do not transfer to SHA `3460032`.
 - Rerun only failed job `141031213048` from run `46162021160` to retry transient Maven Central 429. Collateral Android Debug `46162021214` / job `141031213271` and Room/RuleData `46162021133` / job `141031212829` remain pending on the same exact SHA.
 - No product/upstream changes. 026EP remains IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED. See audit §24.376.
+
+### 4.27.327 Task 026EP attempt 5 live checkpoint — API28 emulator runtime probe active (2026-11-28)
+
+- Run `46161849003` / job `141030683739`, exact Badcat SHA `3157969c79255eea027ada5456a2d1cb62c73ba6`, fixed Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`: source concurrency tests, patched HtmlUnit package rebuild, ephemeral probe preparation, original pinned jar minSdk28 D8 classification, KVM setup and generated API28/API35 script materialization all passed. Step 15 API28 original/patched runtime proof is now in progress; API35 parity, root Rhino/runtime tests and cleanup are pending. Job logs are not yet available while the emulator step runs; no runtime result claimed.
+- Newer run `46162021160` on exact SHA `3460032b...` failed before source tests because Maven Central returned HTTP 429 for Kotlin Gradle Plugin 2.3.20 BOM. Failed job `141031213048` has been rerun (attempt 2; new job `141032165873`, currently SDK install). Separate exact SHA/attempt; no result transfer.
+- Collateral same-SHA Android Debug `46162021214` / job `141031213271` is active at API28 instrumentation; Room/RuleData `46162021133` / job `141031212829` is active at API35 instrumentation.
+- Branch HEAD `78b60cecd6be95436d5790cb9d7e3f905f75499d` matches remote; worktree clean; Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a` clean. Details audit §24.377.
+- 026EP remains IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
