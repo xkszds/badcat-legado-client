@@ -456,6 +456,7 @@ jobs:
           : > build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt
           : > build/pinned-htmlunit-slotmap-api28/api28-patched-logcat.txt
           if grep -q 'ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS' build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt; then
+            adb logcat -c || true
             set +e
             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log 2>&1
             original_status=$?
@@ -490,6 +491,7 @@ jobs:
           cat build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log
           echo "PATCHED_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/patched-d8-api28-result.txt
           rm -rf app/build/outputs/androidTest-results/connected
+          adb logcat -c || true
           set +e
           gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log 2>&1
           patched_status=$?
@@ -533,45 +535,115 @@ jobs:
           adb wait-for-device
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
           echo "API35_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api35-device.txt
-          sed -i 's/5.3.0-legado.4-api28-poc/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
-          rm -rf app/build/outputs/androidTest-results/connected
-          gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log 2>&1
-          cat build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log
-          mkdir -p build/pinned-htmlunit-slotmap-api28/api35-original-reports
-          cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-original-reports/
-          python3 - <<'PYREPORT'
+
+          run_variant() {
+            variant="$1"
+            if [ "$variant" = "original" ]; then
+              sed -i 's/5.3.0-legado.4-api28-poc/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
+              grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-original")' legado-rhino/build.gradle.kts
+            else
+              sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
+              grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
+            fi
+
+            log="build/pinned-htmlunit-slotmap-api28/api35-$variant-gradle.log"
+            logcat="build/pinned-htmlunit-slotmap-api28/api35-$variant-logcat.txt"
+            exit_file="build/pinned-htmlunit-slotmap-api28/api35-$variant-exit.txt"
+            report_dir="build/pinned-htmlunit-slotmap-api28/api35-$variant-reports"
+            summary="build/pinned-htmlunit-slotmap-api28/api35-$variant-junit-summary.txt"
+            result="build/pinned-htmlunit-slotmap-api28/api35-$variant-result.txt"
+
+            rm -rf app/build/outputs/androidTest-results/connected app/build/reports/androidTests/connected
+            mkdir -p "$report_dir"
+            adb logcat -c || true
+
+            set +e
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > "$log" 2>&1
+            status=$?
+            set -e
+            echo "$status" > "$exit_file"
+            cat "$log"
+
+            adb logcat -d -v threadtime > "$logcat" || true
+            if [ -d app/build/outputs/androidTest-results/connected ]; then
+              cp -R app/build/outputs/androidTest-results/connected/. "$report_dir/"
+            fi
+            if [ -d app/build/reports/androidTests/connected ]; then
+              mkdir -p "$report_dir/html"
+              cp -R app/build/reports/androidTests/connected/. "$report_dir/html/"
+            fi
+
+            python3 - "$report_dir" "$summary" "$variant" <<'PYREPORT'
           from pathlib import Path
+          import sys
           import xml.etree.ElementTree as ET
-          base = Path("build/pinned-htmlunit-slotmap-api28/api35-original-reports")
-          files = sorted(base.rglob("*.xml"))
+
+          base = Path(sys.argv[1])
+          summary = Path(sys.argv[2])
+          variant = sys.argv[3].upper()
+          expected = {
+              "standardRhinoScopeExecutesOnDevice",
+              "compareExchangePreservesWitnessAndMismatch",
+              "contendedPromotionHasSingleWinnerAndPublishesWinner",
+          }
+          files = sorted(base.rglob("TEST-*.xml"))
           if len(files) != 1:
-              raise SystemExit(f"expected one API35 original JUnit report, got {files}")
-          root = ET.parse(files[0]).getroot()
+              summary.write_text(
+                  f"VARIANT={variant}\nRESULT=REPORT_MISSING\nJUNIT_FILES={len(files)}\n")
+              print(summary.read_text(), end="")
+              raise SystemExit(0)
+
+          try:
+              root = ET.parse(files[0]).getroot()
+          except Exception as error:
+              summary.write_text(
+                  f"VARIANT={variant}\\nRESULT=REPORT_PARSE_ERROR\\nERROR={type(error).__name__}: {error}\\n")
+              print(summary.read_text(), end="")
+              raise SystemExit(0)
+          suites = list(root.iter("testsuite"))
+          totals = {
+              key: sum(int(node.attrib.get(key, 0)) for node in suites)
+              for key in ("tests", "failures", "errors", "skipped")
+          }
           cases = root.findall(".//testcase")
-          totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
-          if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
-              raise SystemExit(f"API35 original report mismatch: {totals}")
+          names = {case.attrib.get("name") for case in cases}
+          passed = (
+              len(cases) == 3
+              and names == expected
+              and totals == {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}
+          )
+          lines = [
+              f"VARIANT={variant}",
+              f"RESULT={'PASS' if passed else 'FAIL'}",
+              *(f"{key.upper()}={value}" for key, value in totals.items()),
+              "TEST_NAMES=" + ",".join(sorted(names)),
+          ]
+          summary.write_text("\n".join(lines) + "\n")
+          print(summary.read_text(), end="")
           PYREPORT
-          sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
-          rm -rf app/build/outputs/androidTest-results/connected
-          gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log 2>&1
-          cat build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log
-          mkdir -p build/pinned-htmlunit-slotmap-api28/api35-patched-reports
-          cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-patched-reports/
-          python3 - <<'PYREPORT'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-          base = Path("build/pinned-htmlunit-slotmap-api28/api35-patched-reports")
-          files = sorted(base.rglob("*.xml"))
-          if len(files) != 1:
-              raise SystemExit(f"expected one API35 patched JUnit report, got {files}")
-          root = ET.parse(files[0]).getroot()
-          cases = root.findall(".//testcase")
-          totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
-          if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
-              raise SystemExit(f"API35 patched report mismatch: {totals}")
-          PYREPORT
-          echo "API35_ORIGINAL_AND_PATCHED=PASS" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+
+            if [ "$status" -eq 0 ] && grep -q '^RESULT=PASS$' "$summary"; then
+              label=ORIGINAL
+              [ "$variant" = "patched" ] && label=PATCHED
+              echo "API35_"$label"=PASS" | tee "$result"
+            else
+              label=ORIGINAL
+              [ "$variant" = "patched" ] && label=PATCHED
+              echo "API35_"$label"=FAIL" | tee "$result"
+            fi
+          }
+
+          run_variant original
+          run_variant patched
+
+          if grep -q '^API35_ORIGINAL=PASS$' build/pinned-htmlunit-slotmap-api28/api35-original-result.txt \
+            && grep -q '^API35_PATCHED=PASS$' build/pinned-htmlunit-slotmap-api28/api35-patched-result.txt; then
+            echo "API35_ORIGINAL_AND_PATCHED=PASS" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+          else
+            echo "API35_ORIGINAL_AND_PATCHED=FAIL" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+            echo "::error::API35 original/patched parity failed; both variants' logs, logcat and reports were preserved."
+            exit 1
+          fi
           API35_SCRIPT
           bash -n build/pinned-htmlunit-slotmap-api28/api35-runtime.sh
           sha256sum build/pinned-htmlunit-slotmap-api28/api28-runtime.sh build/pinned-htmlunit-slotmap-api28/api35-runtime.sh | tee build/pinned-htmlunit-slotmap-api28/emulator-scripts.sha256
@@ -626,32 +698,61 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
+
           root = Path("build/pinned-htmlunit-slotmap-api28")
+
+          def read(name, fallback="NOT_RUN"):
+              path = root / name
+              return path.read_text().strip() if path.exists() else fallback
+
           required = [
               "source-identity.txt", "runner-capacity.txt", "toolchain.txt",
               "upstream-source-identity.txt", "SlotMapOwner.patch", "source-patch.sha256",
               "fork-tests.log", "maven-package.log", "patched-jar.sha256",
               "patched-threaded-access.javap", "patched-slotmap-owner.javap",
-              "generated-probes.sha256", "original-d8-api28-result.txt", "api28-original-result.txt",
-              "api28-original-logcat.txt", "api28-patched-logcat.txt",
-              "patched-d8-api28-result.txt", "api28-patched-result.txt", "api28-patched-junit.xml",
-              "api28-device.txt", "api35-device.txt", "api35-result.txt",
-              "root-unit-tests-result.txt", "submodule-cleanup.txt"
+              "generated-probes.sha256", "original-d8-api28-result.txt",
+              "api28-original-result.txt", "api28-original-logcat.txt",
+              "api28-patched-logcat.txt", "patched-d8-api28-result.txt",
+              "api28-patched-result.txt", "api28-patched-junit.xml",
+              "api28-device.txt", "api35-device.txt",
+              "api35-original-exit.txt", "api35-original-gradle.log",
+              "api35-original-logcat.txt", "api35-original-junit-summary.txt",
+              "api35-original-result.txt", "api35-patched-exit.txt",
+              "api35-patched-gradle.log", "api35-patched-logcat.txt",
+              "api35-patched-junit-summary.txt", "api35-patched-result.txt",
+              "api35-result.txt", "submodule-cleanup.txt"
           ]
           missing = [name for name in required if not (root / name).exists()]
-          if missing:
-              raise SystemExit("missing required PoC evidence: " + repr(missing))
-          original_d8 = (root / "original-d8-api28-result.txt").read_text().strip()
-          original_api28 = (root / "api28-original-result.txt").read_text().strip()
-          (root / "poc-summary.txt").write_text(
-              "SOURCE_PATCH_TESTS=PASS\nPATCHED_ARTIFACT_REBUILT=PASS\n"
-              + original_d8 + "\n" + original_api28 + "\n"
-              + "PATCHED_JAR_D8_MINSDK28=PASS\nPATCHED_JAR_API28_RUNTIME=PASS\n"
-              + "API35_ORIGINAL_PATCHED_REGRESSION=PASS\nROOT_APP_UNIT_TESTS=PASS\n"
-              + "PINNED_LEGADO_WORKTREE=CLEAN\n")
+
+          api35 = read("api35-result.txt", "API35_ORIGINAL_AND_PATCHED=NOT_RUN")
+          if "PASS" in api35:
+              root_tests = read("root-unit-tests-result.txt", "ROOT_APP_UNIT_TESTS=MISSING")
+              if "MISSING" in root_tests:
+                  missing.append("root-unit-tests-result.txt")
+          else:
+              root_tests = read("root-unit-tests-result.txt", "ROOT_APP_UNIT_TESTS=SKIPPED")
+
+          lines = [
+              "SOURCE_PATCH_TESTS=" + ("PASS" if "BUILD SUCCESSFUL" in read("fork-tests.log", "") else "UNVERIFIED"),
+              "PATCHED_ARTIFACT_REBUILT=" + ("PASS" if (root / "patched-jar.sha256").exists() else "MISSING"),
+              "ORIGINAL_JAR_D8_PRODUCT_MINSDK28=" + read("original-d8-api28-result.txt"),
+              "ORIGINAL_JAR_API28_RUNTIME=" + read("api28-original-result.txt"),
+              "PATCHED_JAR_D8_PRODUCT_MINSDK28=" + read("patched-d8-api28-result.txt"),
+              "PATCHED_JAR_API28_RUNTIME=" + read("api28-patched-result.txt"),
+              "API35_ORIGINAL=" + read("api35-original-result.txt"),
+              "API35_PATCHED=" + read("api35-patched-result.txt"),
+              "API35_ORIGINAL_AND_PATCHED_REGRESSION=" + api35,
+              "ROOT_APP_UNIT_TESTS=" + root_tests,
+              "PINNED_LEGADO_WORKTREE=" + read("submodule-cleanup.txt"),
+              "REQUIRED_EVIDENCE_MISSING=" + (",".join(missing) if missing else "NONE"),
+          ]
+          (root / "poc-summary.txt").write_text("\n".join(lines) + "\n")
+          (root / "missing-evidence.txt").write_text(
+              "\n".join(missing) + ("\n" if missing else "NONE\n"))
+          print((root / "poc-summary.txt").read_text(), end="")
           PY
           find build/pinned-htmlunit-slotmap-api28 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > build/pinned-htmlunit-slotmap-api28/SHA256SUMS
-
+          test ! -s build/pinned-htmlunit-slotmap-api28/missing-evidence.txt || grep -Fx 'NONE' build/pinned-htmlunit-slotmap-api28/missing-evidence.txt
       - name: Upload API 28 SlotMap compatibility evidence
         if: always()
         uses: actions/upload-artifact@v4
