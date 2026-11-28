@@ -4253,3 +4253,9 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - API23 runtime is no longer required. API28 is the minimum target, not proof that the original VarHandle implementation works there. See audit §24.363; all Stage-0 gates remain unchanged.
 - Active CI workflow: .github/workflows/pinned-htmlunit-slotmap-api28-compatibility-poc.yml; the API23-only workflow is superseded and removed from the current tree.
 - Probe reaches the actual ThreadedAccess path directly: the pinned Rhino source disables thread-safe default SlotMaps, so ordinary NativeObject property writes would not prove VarHandle execution. A CI-only same-package helper calls ThreadedAccess with THREAD_SAFE_EMPTY_SLOT_MAP and checks compare-exchange witness and contention behavior.
+
+### 4.27.316 Task 026EP attempt 1 — fork test fixture generic correction (2026-11-28)
+
+- Exact SHA e628d37c6f9901f4887a1db4a3ce95c912855ea2; run 46156440115 / job 141014023297: failed at :rhino:compileTestJava. The patch was applied and main Rhino source compiled, but 22 fixture errors came from using SlotMap<ScriptableObject> where the F-bounded generic requires PropHolder<T>; ScriptableObject is SlotMapOwner<Scriptable>, so the fixture must use SlotMap<Scriptable>.
+- Source checkout, runner/toolchain/SDK, patch application and cleanup/submodule-clean checks passed. Focused tests, packaging, root D8, API28/API35 device checks and root unit tests were skipped. Artifact 15267922481, ZIP digest 00ee42d14466bc464a384304389b4d6bf69553866f81b1c971bc7451e2df3dd7; partial evidence only.
+- Corrected the generated fork fixture's generic type to Scriptable; Android helper already used that type. No product or pinned upstream files changed. 026EP remains in progress / not accepted. Next: rerun source tests on a new exact SHA, then proceed through the full fail-closed API28/API35 proof only if source tests pass.

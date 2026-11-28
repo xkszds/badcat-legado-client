@@ -177,15 +177,15 @@ jobs:
               @SuppressWarnings("unchecked")
               void compareAndExchangePreservesWitnessAndMismatchBehavior() {
                   TestObject owner = new TestObject();
-                  SlotMap<ScriptableObject> initial =
-                          (SlotMap<ScriptableObject>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
-                  SlotMap<ScriptableObject> replacement = new ThreadSafeEmbeddedSlotMap<>();
+                  SlotMap<Scriptable> initial =
+                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
+                  SlotMap<Scriptable> replacement = new ThreadSafeEmbeddedSlotMap<>();
                   owner.setMap(initial);
 
                   assertSame(initial, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, replacement));
                   assertSame(replacement, owner.getMap());
 
-                  SlotMap<ScriptableObject> unused = new ThreadSafeEmbeddedSlotMap<>();
+                  SlotMap<Scriptable> unused = new ThreadSafeEmbeddedSlotMap<>();
                   assertSame(replacement, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, unused));
                   assertSame(replacement, owner.getMap());
               }
@@ -194,18 +194,18 @@ jobs:
               @SuppressWarnings("unchecked")
               void contendedPromotionHasOneWinnerAndReturnsTheWinningWitness() throws Exception {
                   TestObject owner = new TestObject();
-                  SlotMap<ScriptableObject> initial =
-                          (SlotMap<ScriptableObject>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
+                  SlotMap<Scriptable> initial =
+                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
                   owner.setMap(initial);
 
                   int count = 12;
                   ExecutorService pool = Executors.newFixedThreadPool(count);
                   CountDownLatch ready = new CountDownLatch(count);
                   CountDownLatch start = new CountDownLatch(1);
-                  List<Future<SlotMap<ScriptableObject>>> futures = new ArrayList<>();
+                  List<Future<SlotMap<Scriptable>>> futures = new ArrayList<>();
                   try {
                       for (int i = 0; i < count; i++) {
-                          SlotMap<ScriptableObject> candidate = new ThreadSafeEmbeddedSlotMap<>();
+                          SlotMap<Scriptable> candidate = new ThreadSafeEmbeddedSlotMap<>();
                           futures.add(pool.submit(() -> {
                               ready.countDown();
                               assertTrue(start.await(10, TimeUnit.SECONDS));
@@ -215,14 +215,14 @@ jobs:
                       assertTrue(ready.await(10, TimeUnit.SECONDS));
                       start.countDown();
 
-                      List<SlotMap<ScriptableObject>> witnesses = new ArrayList<>();
-                      for (Future<SlotMap<ScriptableObject>> future : futures) {
+                      List<SlotMap<Scriptable>> witnesses = new ArrayList<>();
+                      for (Future<SlotMap<Scriptable>> future : futures) {
                           witnesses.add(future.get(10, TimeUnit.SECONDS));
                       }
-                      SlotMap<ScriptableObject> winner = owner.getMap();
+                      SlotMap<Scriptable> winner = owner.getMap();
                       assertNotSame(initial, winner);
                       assertEquals(1L, witnesses.stream().filter(value -> value == initial).count());
-                      for (SlotMap<ScriptableObject> witness : witnesses) {
+                      for (SlotMap<Scriptable> witness : witnesses) {
                           if (witness != initial) {
                               assertSame(winner, witness);
                           }
