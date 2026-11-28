@@ -4532,3 +4532,22 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - 026ES dependency correction: dataUriRegex, splitGroupRegex, regexCharRegex are the three real pure-core pattern dependencies; fileNameRegex2 is filesystem naming and not part of those pure-core helpers.
 - Task 026ET accepted for static ownership only; no tests/build/CI/runtime parity claim. Evidence: /tmp/task026et-app-pattern-boundary/, audit §24.398.
 - Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 4.27.399 Task 026EU preregistration — Gson JSON adapter/extension ownership (2026-11-29)
+
+- Registered from Badcat HEAD `b37f71de2c151ac6613a50745aa048ecc28368c2`, branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`. GsonExtensions.kt SHA-256: `f1150a4f0d11f911dc3c32394144e954a6ca609cd6ab668c458bca3113a31379`.
+- Scope: read-only audit of 22 026EA declarations (20 pure-core candidates + GSON/GSONStrict typed-host properties), all direct Gson/extension calls and 601 initial text matches. Gson dependency pinned at 2.14.0.
+- Required result: exact declaration/body hashes, caller/import matrix, Gson builder/adapter graph, JSON/null/number/LocalDate/stream/strictness behavior, source-runtime versus App ownership, selective extraction decision. No JSON behavior changes or runtime compatibility claim.
+- Allowed tracked files: architecture audit and this overview only; temporary evidence `/tmp/task026eu-gson-boundary/`. No source/test/Gradle/module/dependency/workflow/DB/schema/UI/build/test/CI/device/live-source changes.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 4.27.400 Task 026EU result — Gson JSON adapter/extension ownership (2026-11-29)
+
+- 22/22 declarations reconciled to 026EA (20 candidates + GSON/GSONStrict HostPort); GsonExtensions.kt SHA matches 026EA exactly; Gson pinned at 2.14.0 in app module only.
+- 655 actual symbol-reference rows across 172 files; 284 import rows; 1,499 app/src Kotlin/Java source files SHA-256 verified. 601 initial text matches reconciled with broader import/extension-aware scan.
+- INITIAL_GSON carries String/Int/Map/LocalDate coercion adapters and builder options; GSON adds six App rule adapters; GSONStrict adds Strictness.STRICT. GSON/GSONStrict are not portable core objects.
+- Source runtime uses GSON and GSONStrict; strict-first/lenient fallback in AnalyzeUrl and AnalyzeRule must be preserved. String JSON helpers have 161 object and 65 array callsites; InputStream overloads have no internal caller. Four output-stream callers all use ownership wrappers.
+- Selective generic codec extraction is GO only with explicit Gson 2.14.0 dependency and exact behavior preservation; whole-file/GSON registry movement is NO-GO. Static audit only; no build/test/CI/runtime parity claim.
+- Evidence: /tmp/task026eu-gson-boundary/, audit §24.400. Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
