@@ -243,7 +243,7 @@ jobs:
         run: |
           set -euo pipefail
           cd external/htmlunit-rhino-fork
-          gradle --no-daemon :rhino:test --tests org.mozilla.javascript.SlotMapApi28AtomicUpdaterTest --tests org.mozilla.javascript.SlotMapConcurrentLocksPromotionTest | tee ../../build/pinned-htmlunit-slotmap-api28/fork-tests.log
+          ./gradlew --no-daemon :rhino:test --tests org.mozilla.javascript.SlotMapApi28AtomicUpdaterTest --tests org.mozilla.javascript.SlotMapConcurrentLocksPromotionTest | tee ../../build/pinned-htmlunit-slotmap-api28/fork-tests.log
 
       - name: Rebuild exact HtmlUnit core-js package from patched fork source
         run: |
