@@ -4305,3 +4305,9 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Bounded external smoke: Bixiange and Pinshuzhai each passed standalone Python search→detail→TOC→chapter probes (114-page AJAX TOC / 2,884 chars; 1,650 chapters / 3,116 chars). Nyasama search endpoints 3/5 usable; public source sweep 8/14 GETs non-empty HTTP200; static POST sweep was paused. These are not app/Legado JS pipeline E2E and do not imply broad source compatibility. Details audit §24.371.
 - 026EP attempt 3's exact root cause was `/dev/kvm` permission denied (`emulator -accel-check`, `accel: 11`), not an unknown emulator failure. Attempt 4 implemented the exact KVM permission setup from the successful Android Debug workflow in commit `58d6d66fc571b33daee15b9b48a2edc97793e3f8`; YAML parse and 12 embedded Bash scripts passed. New SlotMap run `46161056812` on that exact SHA is in progress, still at SDK install; KVM and API28 steps are pending. No compatibility pass claimed. Details audit §24.372.
 - Gate unchanged: Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+### 4.27.323 Task 026EP attempt 4 live checkpoint — KVM enabled, API28 runtime step active (2026-11-28)
+
+- Run `46161056812` / job `141028245634` validates exact Badcat SHA `58d6d66fc571b33daee15b9b48a2edc97793e3f8` and fixed Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`. Steps 1–12 passed; step 13 KVM permission setup now passed; step 14 API28 original/patched runtime proof is in progress. API35 parity, root Rhino tests, cleanup and final evidence remain pending.
+- This is only confirmation that `/dev/kvm` setup step passed; no API28 test result/log/JUnit has been received yet. Do not claim runtime compatibility. See audit §24.373.
+- 026EP remains IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
