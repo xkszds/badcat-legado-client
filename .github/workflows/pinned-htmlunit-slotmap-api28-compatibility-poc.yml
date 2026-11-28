@@ -427,6 +427,21 @@ jobs:
             echo "ORIGINAL_JAR_D8_PRODUCT_MINSDK28=BLOCKED_BY_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt
           fi
 
+      - name: Enable KVM access for Android emulator
+        id: enable_kvm
+        if: always()
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "KVM device /dev/kvm is not available on this runner"
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
       - name: API 28 original failure and patched runtime proof
         uses: reactivecircus/android-emulator-runner@v2
         with:
