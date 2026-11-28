@@ -377,7 +377,7 @@ jobs:
 
           import androidx.test.ext.junit.runners.AndroidJUnit4;
           import org.htmlunit.corejs.javascript.Context;
-          import org.htmlunit.corejs.javascript.Scriptable;
+          import org.htmlunit.corejs.javascript.TopLevel;
           import org.htmlunit.corejs.javascript.SlotMapApi28CompatibilityProbe;
           import org.junit.Test;
           import org.junit.runner.RunWith;
@@ -388,7 +388,7 @@ jobs:
               public void standardRhinoScopeExecutesOnDevice() {
                   Context cx = Context.enter();
                   try {
-                      Scriptable scope = cx.initStandardObjects();
+                      TopLevel scope = cx.initStandardObjects();
                       Object result = cx.evaluateString(scope, "var n = 40; n + 2;", "api28-slotmap", 1, null);
                       assertEquals(42.0, Context.toNumber(result), 0.0);
                   } finally {
