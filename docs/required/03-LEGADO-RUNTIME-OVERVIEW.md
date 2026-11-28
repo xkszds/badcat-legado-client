@@ -4580,3 +4580,13 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Exclusions: no source/test/Gradle/module/dependency/workflow/DB/schema/data/UI changes, no behavior fix or migration, no build/test/CI/device/live-source execution. Reuse 026EA/026DZ evidence; no broad duplicate scan.
 - Acceptance: exact declaration/body hashes; path/line caller and identity matrix; full Map contract; three-layer state and lifecycle map; keying/invalidation/eviction/thread behavior; method-level Runtime vs HostPort decision; explicit untested races; deterministic manifests and docs-only diff.
 - Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 4.27.404 Task 026EW result — InfoMap Explore-context identity and persistence boundary (2026-11-29)
+
+- 16/16 026EA InfoMap candidate/body rows reconcile to the pinned source SHA; four supporting Map-view properties are separately inventoried (20 source declarations total).
+- `InfoMap` is a mutable live Map keyed by exact source URL. ExploreAdapter, BookSourceExtensions and WebBook share one `LruCache<String,InfoMap>(99)` object; AnalyzeUrl receives that same object as `MutableMap` and binds it into JS. BookSourceExtensions and WebBook directly import the UI-owned ExploreAdapter registry, a Runtime boundary blocker.
+- `save()` only marks dirty/TTL; `saveNow()` persists JSON via CacheManager. Only direct production saveNow caller is ExploreAdapter.onPause, which saves current dirty LRU entries. Dirty eviction has no observed persistence hook. Source deletion removes persistent/generic-memory `infoMap_` entries but does not evict the object LRU; same-URL recreation has a static stale-object/repopulation risk.
+- Backup recognizes the `infoMap_` prefix, but existing tests do not verify InfoMap object identity or save/load behavior. No dedicated InfoMap test; external dynamic source scripts remain unenumerated.
+- Ownership: keep CacheManager/Room, generic memory LRU, Explore UI LRU and Fragment lifecycle App-owned. A Runtime-facing mutable context/provider is possible only with exact shared-object identity and JS/API preservation. Moving InfoMap wholesale unchanged is NO-GO. No code/test/build/CI/runtime changes or executions.
+- Evidence: `/tmp/task026ew-infomap-boundary/`, audit §24.404. Task 026EW accepted for static ownership only. Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
