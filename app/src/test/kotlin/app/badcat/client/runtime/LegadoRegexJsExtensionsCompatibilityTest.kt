@@ -63,6 +63,10 @@ class LegadoRegexJsExtensionsCompatibilityTest {
     fun replacementHelperImplementsAllPinnedInheritedMethodsAndOwnAbi() {
         val helper = LegadoRegexJsExtensions("ABI fixture")
         val interfaceMethods = JsEncodeUtils::class.java.declaredMethods
+            .filterNot { it.isSynthetic || it.isBridge }
+            .distinctBy { method ->
+                method.name + ":" + method.parameterTypes.joinToString(",") { it.name }
+            }
         val exposedMethods = helper.javaClass.methods.map { method ->
             method.name + ":" + method.parameterTypes.joinToString(",") { it.name }
         }.toSet()
@@ -113,7 +117,7 @@ class LegadoRegexJsExtensionsCompatibilityTest {
         assertEquals(
             listOf(
                 "900150983cd24fb0d6963f7d28e17f72",
-                "900150983cd24fb0",
+                "3cd24fb0d6963f7d",
                 sha256.joinToString("") { "%02x".format(it.toInt() and 0xff) },
                 Base64.getEncoder().encodeToString(sha256),
                 hmac.joinToString("") { "%02x".format(it.toInt() and 0xff) },

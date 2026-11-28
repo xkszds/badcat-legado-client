@@ -4712,3 +4712,11 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - `LegadoRegexJsExtensions` now implements the pinned interface, adds t2s/s2t via the existing converter, keeps replacement-only log/get/put and adds `@Keep`. The broad source bridge remains excluded.
 - Added replacement-specific compatibility tests covering inherited method/overload/annotation ABI, Rhino crypto/digest/HMAC/Chinese helpers, symmetric factories, legacy AES/DES/3DES behavior, RSA/sign returned objects and explicit 2 MiB host policy.
 - **Verification pending:** no Gradle compile/test, API28/API35 run, CI or APK inspection is claimed yet. Known asymmetric/sign size caps and log/conversion host deltas remain disclosed. Gates unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
+
+
+### 4.27.417 Task 026FC CI attempt 1 — production compiles; two test-fixture corrections identified (2026-11-29)
+
+- Android Debug run `46203226239` / job `141159933658`, exact Badcat SHA `6fd7490a50f0770b56f8b728700c0a58195440e9`: production and test Kotlin compilation passed. Third-category unit suite executed 347 tests, 339 passed and 8 failed.
+- Four new test failures were fixture assertions duplicated across API28/API35: Robolectric/JVM reflection exposed 60 declared interface methods (including synthetic/bridge compatibility declarations), while the pinned source ABI contains 30 declarations; filter synthetic/bridge and deduplicate descriptors. MD5-16 test vector was wrong: pinned `substring(8,24)` yields `3cd24fb0d6963f7d` for abc.
+- Four other failures were existing `BadcatReadingStateRepositoryTest` cases failing in Robolectric `MavenArtifactFetcher.java:129` with HttpURLConnection IOExceptions; separate external artifact-fetch failure, not a replacement-helper assertion. New factory, RSA/sign, AES, DES and 3DES tests passed on both SDKs.
+- JUnit artifact `15286299501` and diagnostics artifact `15286307463` captured. Test-fixture corrections are in scope; no production code correction indicated yet. CI rerun pending. Gates unchanged.
