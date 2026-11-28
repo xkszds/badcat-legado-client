@@ -4691,3 +4691,16 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - The separate source-script `RhinoSafeSourceJavaExtensions` contains all 30 method names/overload shapes, but is a broad source-scoped bridge with HTTP/Cookie/file/source state and is not the replacement binding. Host source crypto wrappers add 2 MiB input/output bounds; digest/HMAC policy and Base64/provider paths differ. The source bridge is not a safe drop-in replacement.
 - Tests for normal source scripts cover crypto factories and legacy helpers; replacement tests cover only MD5 among inherited crypto helpers. No differential upstream-vs-replacement test, API 28 crypto test, or R8 ABI test was found/run. Static audit only; no tests/build/CI/device/network execution.
 - Task 026FB accepted for static ABI/ownership review only; replacement crypto parity remains NOT MET. Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.415 Task 026FC preregistration — full replacement RegexJsExtensions ABI implementation (2026-11-29)
+
+- **Task ID:** `R3-S0-T026-PHASE-A-REGEXJS-REPLACEMENT-ABI-IMPLEMENTATION-DIFFERENTIAL-TEST-026FC`
+- **Status:** registered; implementation not started.
+- **Start HEAD:** `d582675c5ae35928fe05114e8360c85f61f07004`; branch `integration/legado-upstream-runtime`; fixed Legado gitlink `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Trigger:** 026FA/026FB found the replacement-only helper missing upstream `t2s/s2t` plus 24/30 inherited `JsEncodeUtils` methods; the normal source-script bridge is too broad to inject.
+- **Scope:** add exact pinned `JsEncodeUtils.kt` and `MD5Utils.kt` source contracts (the latter only if still absent); make `LegadoRegexJsExtensions` implement all 30 inherited declarations and six own `RegexJsExtensions` methods; add `@Keep`; implement t2s/s2t through the audited host converter; preserve replacement-only log/state and source isolation. Add replacement-evaluator ABI, crypto, legacy quirk, overload, return-object and API28/API35 tests.
+- **Allowed paths:** the two upstream helper source paths, replacement evaluator, its existing test, one new replacement compatibility test, this overview and dedicated audit note. No source bridge, crypto wrapper, Gradle/dependency/module/workflow/minSdk/UI/DB/schema changes.
+- **Known host policy delta:** existing host AsymmetricCrypto/Sign impose 2 MiB limits absent upstream. Preserve and test these limits explicitly; do not claim oversized-input parity or full Legado compatibility. Host log sink and conversion dependencies must also be disclosed if they differ.
+- **Acceptance:** exact source-copy hashes; 30/30 method/overload/annotation ABI and six own methods reachable from replacement Rhino; ordinary-size crypto/legacy behavior tests on API28/35; session state isolation; full app unit CI on exact final SHA and artifact inspection. Task acceptance is limited to replacement ABI plus tested host policy, not global compatibility.
+- **Exclusions:** no broad source bridge injection, regex matcher/timeout changes, caller migration, source/network/live-source, UI/DB/schema, workflow/dependency/minSdk changes, Stage-1 GO or Task 027 unblock. Full preregistration: `docs/audits/task026fc-regexjs-replacement-abi-implementation.md`.
