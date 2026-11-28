@@ -4501,3 +4501,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Stage-0 architecture audit and this overview only; temporary evidence `/tmp/task026es-string-encoding-boundary/`. No source/test/module/Gradle/dependency/workflow/DB/schema/UI/build/test/CI/device/live-source changes.
 - Acceptance: all 70 declarations source/body-hash reconciled, exact receiver/caller evidence separated from lexical hits, pure core vs HostPort vs App-only ownership, deterministic hashes and docs-only diff.
 - Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
+
+
+### 4.27.396 Task 026ES result — string/encoding utility ownership (2026-11-29)
+
+- 70/70 026EA candidates reconciled across StringExtensions (29), StringUtils (22), ChineseUtils (7), EncoderUtils (6), EncodingDetect (6); five source hashes match prior 026EA exactly.
+- Caller/receiver matrix: 298 overload-filtered rows, 117 caller files; 124 source files hash-verified. Overloads were separated by argument expressions; unresolved receiver types are explicitly retained.
+- 20 direct pure-core candidates plus additional overload/config/dependency-bound candidates; do not move any file wholesale. Keep Android/locale/clock/DNS/quick-transfer state and file I/O in App/Host adapters.
+- Task 026ES accepted for static ownership only; no build/test/CI/runtime parity claim. Details in audit §24.396 and `/tmp/task026es-string-encoding-boundary/`.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
