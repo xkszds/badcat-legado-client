@@ -4492,3 +4492,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Source-runtime-facing events: three Boolean JS refresh callbacks and `SAVE_CONTENT` carrying live `Pair<Book, BookChapter>` after content save. Remaining 45 constants are App/product event coordination.
 - Decision: do not move EventBusExtensions/LiveEventBus wholesale into `:legado-core`; use typed HostEvents callbacks for the three refresh operations and successful chapter-save notification. No runtime/device/build/test/CI claim.
 - Task 026ER accepted for static ownership only. Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED. Details in audit §24.394 and `/tmp/task026er-eventbus-boundary/`.
+
+
+### 4.27.395 Task 026ES preregistration — string/encoding utility ownership slice (2026-11-29)
+
+- Registered from Badcat HEAD `1d80841869e19adc3264dd17715f2bd658edad2d`, branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: read-only exact semantic/caller review of 70 remaining 026EA candidates across `StringExtensions.kt` (29), `StringUtils.kt` (22), `ChineseUtils.kt` (7), `EncoderUtils.kt` (6), `EncodingDetect.kt` (6).
+- Allowed tracked files: Stage-0 architecture audit and this overview only; temporary evidence `/tmp/task026es-string-encoding-boundary/`. No source/test/module/Gradle/dependency/workflow/DB/schema/UI/build/test/CI/device/live-source changes.
+- Acceptance: all 70 declarations source/body-hash reconciled, exact receiver/caller evidence separated from lexical hits, pure core vs HostPort vs App-only ownership, deterministic hashes and docs-only diff.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
