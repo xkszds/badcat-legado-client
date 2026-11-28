@@ -730,10 +730,93 @@ jobs:
           script: bash build/pinned-htmlunit-slotmap-api28/api35-runtime.sh
       - name: Run Badcat root Rhino and runtime unit tests with patched artifact
         run: |
-          set -euo pipefail
-          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
-          gradle --no-daemon :app:testDebugUnitTest | tee build/pinned-htmlunit-slotmap-api28/root-unit-tests.log
-          echo "ROOT_APP_UNIT_TESTS=PASS" | tee build/pinned-htmlunit-slotmap-api28/root-unit-tests-result.txt
+          set -uo pipefail
+          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts || {
+            echo "Expected ephemeral HtmlUnit dependency override is missing"
+            exit 1
+          }
+          evidence=build/pinned-htmlunit-slotmap-api28
+          mkdir -p "$evidence"
+          set +e
+          bash .github/scripts/run-third-category-unit-tests.sh > "$evidence/root-unit-tests.log" 2>&1
+          status=$?
+          set -e
+          cat "$evidence/root-unit-tests.log"
+
+          retry_dir=build/third-category-unit-test-retry
+          if [ -d "$retry_dir" ]; then
+            cp -a "$retry_dir" "$evidence/third-category-unit-test-retry"
+          fi
+          if [ -d app/build/test-results/testDebugUnitTest ]; then
+            mkdir -p "$evidence/root-junit"
+            cp -a app/build/test-results/testDebugUnitTest/. "$evidence/root-junit/"
+          fi
+          if [ -d app/build/reports/tests/testDebugUnitTest ]; then
+            mkdir -p "$evidence/root-html"
+            cp -a app/build/reports/tests/testDebugUnitTest/. "$evidence/root-html/"
+          fi
+
+          python3 - "$status" "$evidence" <<'PYREPORT'
+          from pathlib import Path
+          import sys
+          import xml.etree.ElementTree as ET
+
+          gradle_status = int(sys.argv[1])
+          root = Path(sys.argv[2])
+          junit_dir = root / "root-junit"
+          xml_files = sorted(junit_dir.glob("TEST-*.xml")) if junit_dir.exists() else []
+          tests = failures = errors = skipped = suites = 0
+          failed_cases = []
+          for path in xml_files:
+              document = ET.parse(path).getroot()
+              found = [document] if document.tag == "testsuite" else (
+                  list(document.findall("testsuite")) if document.tag == "testsuites"
+                  else list(document.findall(".//testsuite"))
+              )
+              for suite in found:
+                  suites += 1
+                  tests += int(suite.attrib.get("tests", "0"))
+                  failures += int(suite.attrib.get("failures", "0"))
+                  errors += int(suite.attrib.get("errors", "0"))
+                  skipped += int(suite.attrib.get("skipped", "0"))
+                  for case in suite.findall("testcase"):
+                      if case.find("failure") is not None or case.find("error") is not None:
+                          failed_cases.append(
+                              f"{case.attrib.get('classname', suite.attrib.get('name', ''))}."
+                              f"{case.attrib.get('name', 'unknown')}"
+                          )
+
+          retry_summary = root / "third-category-unit-test-retry" / "retry-summary.txt"
+          retry_pass = retry_summary.exists() and "status=pass" in retry_summary.read_text()
+          html_report = (root / "root-html" / "index.html").exists()
+          passed = (
+              gradle_status == 0 and retry_pass and bool(xml_files) and tests > 0
+              and html_report and failures == 0 and errors == 0 and skipped == 0
+          )
+          result = "PASS" if passed else "FAIL"
+          (root / "root-unit-tests-result.txt").write_text(
+              f"ROOT_APP_UNIT_TESTS={result}\n", encoding="utf-8"
+          )
+          summary = [
+              f"GRADLE_EXIT_CODE={gradle_status}",
+              f"RETRY_SCRIPT_PASS={str(retry_pass).upper()}",
+              f"JUNIT_FILES={len(xml_files)}",
+              f"JUNIT_SUITES={suites}",
+              f"JUNIT_TESTS={tests}",
+              f"JUNIT_FAILURES={failures}",
+              f"JUNIT_ERRORS={errors}",
+              f"JUNIT_SKIPPED={skipped}",
+              f"HTML_REPORT_PRESENT={str(html_report).upper()}",
+              "FAILED_TESTS=" + (",".join(failed_cases) if failed_cases else "NONE"),
+              f"ROOT_APP_UNIT_TESTS={result}",
+          ]
+          (root / "root-unit-tests-summary.txt").write_text(
+              "\n".join(summary) + "\n", encoding="utf-8"
+          )
+          print("\n".join(summary))
+          if not passed:
+              raise SystemExit(1)
+          PYREPORT
 
       - name: Remove all transient source, dependency overrides and submodule state
         if: always()
@@ -783,12 +866,27 @@ jobs:
           missing = [name for name in required if not (root / name).exists()]
 
           api35 = read("api35-result.txt", "API35_GATE=NOT_RUN")
+          acceptance_failures = []
           if "PASS" in api35:
               root_tests = read("root-unit-tests-result.txt", "ROOT_APP_UNIT_TESTS=MISSING")
-              if "MISSING" in root_tests:
+              root_tests = root_tests.split("=", 1)[-1]
+              for name in (
+                  "root-unit-tests-result.txt", "root-unit-tests-summary.txt",
+                  "root-unit-tests.log", "root-html/index.html",
+                  "third-category-unit-test-retry/retry-summary.txt",
+                  "third-category-unit-test-retry/junit-summary.json"
+              ):
+                  if not (root / name).exists():
+                      missing.append(name)
+              if root_tests == "MISSING":
                   missing.append("root-unit-tests-result.txt")
+              if not (root / "root-junit").exists() or not list((root / "root-junit").glob("TEST-*.xml")):
+                  missing.append("root-junit/TEST-*.xml")
+              if root_tests != "PASS":
+                  acceptance_failures.append("root-third-category-unit-tests-not-pass")
           else:
               root_tests = read("root-unit-tests-result.txt", "ROOT_APP_UNIT_TESTS=SKIPPED")
+              root_tests = root_tests.split("=", 1)[-1]
 
           lines = [
               "SOURCE_PATCH_TESTS=" + ("PASS" if "BUILD SUCCESSFUL" in read("fork-tests.log", "") else "UNVERIFIED"),
@@ -802,15 +900,19 @@ jobs:
               "API35_ORIGINAL_FAILURE_CLASSIFICATION_AND_PATCHED_RUNTIME=" + api35,
               "ROOT_APP_UNIT_TESTS=" + root_tests,
               "PINNED_LEGADO_WORKTREE=" + read("submodule-cleanup.txt"),
-              "REQUIRED_EVIDENCE_MISSING=" + (",".join(missing) if missing else "NONE"),
+              "REQUIRED_EVIDENCE_MISSING=" + (",".join(sorted(set(missing))) if missing else "NONE"),
+              "ACCEPTANCE_FAILURES=" + (",".join(acceptance_failures) if acceptance_failures else "NONE"),
           ]
           (root / "poc-summary.txt").write_text("\n".join(lines) + "\n")
           (root / "missing-evidence.txt").write_text(
               "\n".join(missing) + ("\n" if missing else "NONE\n"))
+          (root / "acceptance-failures.txt").write_text(
+              "\n".join(acceptance_failures) + ("\n" if acceptance_failures else "NONE\n"))
           print((root / "poc-summary.txt").read_text(), end="")
           PY
           find build/pinned-htmlunit-slotmap-api28 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > build/pinned-htmlunit-slotmap-api28/SHA256SUMS
           test ! -s build/pinned-htmlunit-slotmap-api28/missing-evidence.txt || grep -Fx 'NONE' build/pinned-htmlunit-slotmap-api28/missing-evidence.txt
+          test ! -s build/pinned-htmlunit-slotmap-api28/acceptance-failures.txt || grep -Fx 'NONE' build/pinned-htmlunit-slotmap-api28/acceptance-failures.txt
       - name: Upload API 28 SlotMap compatibility evidence
         if: always()
         uses: actions/upload-artifact@v4
