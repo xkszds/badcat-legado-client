@@ -4483,3 +4483,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Stage-0 architecture audit and this overview only. No source, tests, Gradle/modules, workflow, database/schema, UI, build/test/CI, migration or Stage-1 changes.
 - Acceptance requires exact source hashes, event/payload catalog, line-backed producer/subscriber map, thread/order/identity/unregister semantics, dynamic reachability caveats, deterministic hashes and docs-only diff.
 - Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Details in audit §24.393.
+
+
+### 4.27.394 Task 026ER result — EventBus ownership boundary (2026-11-29)
+
+- Exact audited Badcat HEAD `51b74f3ac0d4d10458aba42db7ae4d4d7c5a35d8`, branch `integration/legado-upstream-runtime`; pinned Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- 49/49 EventBus constants cataloged; production 203 EventBus-tagged posts / 60 typed observer sites; 77 source files hash-pinned and verified. EventBus helpers and LiveEventBus 1.8.14 bytecode semantics audited.
+- Source-runtime-facing events: three Boolean JS refresh callbacks and `SAVE_CONTENT` carrying live `Pair<Book, BookChapter>` after content save. Remaining 45 constants are App/product event coordination.
+- Decision: do not move EventBusExtensions/LiveEventBus wholesale into `:legado-core`; use typed HostEvents callbacks for the three refresh operations and successful chapter-save notification. No runtime/device/build/test/CI claim.
+- Task 026ER accepted for static ownership only. Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED. Details in audit §24.394 and `/tmp/task026er-eventbus-boundary/`.
