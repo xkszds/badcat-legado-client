@@ -145,8 +145,9 @@ The six duplicated helpers do not prove equivalent semantics:
 | Crypto compatibility tests | `b77557a1ed86dc6419f047b467a453dbb7c7d2a2` | `6f8115779f9214fb77ea826cd09f5b8e994124846316a16484774b74ae8252f7` | 16722 / 254 |
 | Source runtime tests | `803831e73835409155629a3255776cc3c808a8cf` | `6d87469af5d5831adfe26da8a0ea864f4e8c22e50b03e69a153d3974b55d5c73` | 112462 / 2541 |
 
-- Canonical input manifest SHA-256 (JSON over the file manifest in the table): computed from the exact content snapshots; see individual immutable hashes above.
-- No temporary evidence files were written because this audit used GitHub snapshots only. The declaration/body hash matrix is the deterministic output evidence.
+- Canonical input-manifest table SHA-256 (16 file rows, exact Markdown table including header and newline): `4ea6d1b475234925df8482335004290163998de570361165c30eca3c0fe45d4f`.
+- Canonical 30-row declaration/header/body matrix SHA-256 (exact Markdown table including header and newline): `3bdc32f0dbe0999d439ecb22cd5e2c6e1bf493eb3e706571ae75e156d0ca59af`.
+- No temporary evidence files were written because this audit used GitHub snapshots only; the immutable source hashes and these two canonical table checksums make the input/output evidence reproducible.
 
 ### 8. Verification and conclusion
 
