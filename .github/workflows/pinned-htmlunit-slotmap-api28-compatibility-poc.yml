@@ -1,0 +1,607 @@
+name: HtmlUnit SlotMap API 28 compatibility source PoC
+
+on:
+  push:
+    branches: [integration/legado-upstream-runtime]
+  workflow_dispatch:
+
+concurrency:
+  group: htmlunit-slotmap-api28-poc-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  slotmap-api28-poc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out exact Badcat source and pinned Legado
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify source identity, product API floor and runner capacity
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git -C upstream/legado rev-parse HEAD)" = "330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          test -z "$(git -C upstream/legado status --porcelain --untracked-files=all)"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          app = Path("app/build.gradle.kts").read_text()
+          rhino = Path("legado-rhino/build.gradle.kts").read_text()
+          assert re.search(r"minSdk\s*=\s*28\b", app), "Badcat product minSdk must remain 28"
+          assert re.search(r"minSdk\s*=\s*26\b", rhino), "legado-rhino library minSdk changed unexpectedly"
+          print("BADCAT_PRODUCT_MIN_SDK=28")
+          print("LEGADO_RHINO_LIBRARY_MIN_SDK=26")
+          PY
+          mkdir -p build/pinned-htmlunit-slotmap-api28
+          {
+            echo "BADCAT_COMMIT=$(git rev-parse HEAD)"
+            echo "LEGADO_COMMIT=$(git -C upstream/legado rev-parse HEAD)"
+            echo "LEGADO_INITIAL_WORKTREE=CLEAN"
+            echo "BADCAT_PRODUCT_MIN_SDK=28"
+          } | tee build/pinned-htmlunit-slotmap-api28/source-identity.txt
+          mem_total="$(awk '/MemTotal:/ {print $2 * 1024}' /proc/meminfo)"
+          mem_available="$(awk '/MemAvailable:/ {print $2 * 1024}' /proc/meminfo)"
+          cpu_count="$(nproc)"
+          effective_limit="$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)"
+          if [ "$effective_limit" = "max" ]; then effective_limit="$mem_total"; else
+            effective_limit="$(awk -v a="$mem_total" -v b="$effective_limit" 'BEGIN {print (a < b ? a : b)}')"
+          fi
+          {
+            echo "MEM_TOTAL_BYTES=$mem_total"
+            echo "MEM_AVAILABLE_BYTES=$mem_available"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee build/pinned-htmlunit-slotmap-api28/runner-capacity.txt
+          test "$effective_limit" -ge 7516192768
+          test "$mem_available" -ge 6442450944
+          test "$cpu_count" -ge 2
+          echo "CAPACITY_GATE=PASS" | tee -a build/pinned-htmlunit-slotmap-api28/runner-capacity.txt
+
+      - name: Set up JDK 21 and Gradle 8.14.4
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Install Maven and Android SDK packages
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y maven
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$sdkmanager_path"):$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0" "system-images;android-28;default;x86_64" "system-images;android-35;google_apis;x86_64"
+          {
+            java -version 2>&1
+            mvn -version
+            gradle --version
+          } | tee build/pinned-htmlunit-slotmap-api28/toolchain.txt
+
+      - name: Fetch exact HtmlUnit source revisions
+        run: |
+          set -euo pipefail
+          mkdir -p external
+          git clone --no-checkout https://github.com/mgz0227/htmlunit-rhino-fork.git external/htmlunit-rhino-fork
+          git -C external/htmlunit-rhino-fork checkout --detach 76460c0312bfd351df6f2bb11168102cdb54170a
+          git clone --no-checkout https://github.com/mgz0227/htmlunit-core-js.git external/htmlunit-core-js
+          git -C external/htmlunit-core-js checkout --detach 3eb5071cdca4a357119d1063a53d5f2d47984ed2
+          test "$(git -C external/htmlunit-rhino-fork rev-parse HEAD)" = "76460c0312bfd351df6f2bb11168102cdb54170a"
+          test "$(git -C external/htmlunit-core-js rev-parse HEAD)" = "3eb5071cdca4a357119d1063a53d5f2d47984ed2"
+          {
+            echo "RHINO_FORK_COMMIT=$(git -C external/htmlunit-rhino-fork rev-parse HEAD)"
+            echo "HTMLUNIT_PACKAGING_COMMIT=$(git -C external/htmlunit-core-js rev-parse HEAD)"
+            sha256sum upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar
+            sha256sum upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.pom
+          } | tee build/pinned-htmlunit-slotmap-api28/upstream-source-identity.txt
+
+      - name: Apply ephemeral atomic-updater patch and focused source tests
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("external/htmlunit-rhino-fork/rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java")
+          s = p.read_text()
+          old_imports = "import java.lang.invoke.MethodHandles;\nimport java.lang.invoke.VarHandle;\n"
+          assert s.count(old_imports) == 1, "unexpected exact pinned imports"
+          s = s.replace(old_imports, "import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;\n")
+          old_field = "    private SlotMap<T> slotMap;\n"
+          new_field = """    private volatile SlotMap<T> slotMap;
+
+              @SuppressWarnings({"rawtypes", "unchecked"})
+              private static final AtomicReferenceFieldUpdater<SlotMapOwner, SlotMap> SLOT_MAP_UPDATER =
+                      AtomicReferenceFieldUpdater.newUpdater(SlotMapOwner.class, SlotMap.class, "slotMap");
+          """
+          assert s.count(old_field) == 1, "unexpected exact pinned slotMap field"
+          s = s.replace(old_field, new_field)
+          start = s.index('    @SuppressWarnings("AndroidJdkLibsChecker")')
+          end = s.index("    private static class EmptySlotMap", start)
+          replacement = """    // API-28-compatible implementation preserving compareAndExchange witness semantics.
+              static final class ThreadedAccess {
+                  static <T extends PropHolder<T>> SlotMap<T> checkAndReplaceMap(
+                          SlotMapOwner<T> owner, SlotMap<T> oldMap, SlotMap<T> newMap) {
+                      SlotMap<T> witness = owner.slotMap;
+                      while (witness == oldMap) {
+                          if (SLOT_MAP_UPDATER.compareAndSet(owner, oldMap, newMap)) {
+                              return oldMap;
+                          }
+                          witness = owner.slotMap;
+                      }
+                      return witness;
+                  }
+              }
+
+          """
+          s = s[:start] + replacement + s[end:]
+          p.write_text(s)
+
+          test = Path("external/htmlunit-rhino-fork/rhino/src/test/java/org/mozilla/javascript/SlotMapApi28AtomicUpdaterTest.java")
+          test.write_text("""package org.mozilla.javascript;
+
+          import static org.junit.jupiter.api.Assertions.assertEquals;
+          import static org.junit.jupiter.api.Assertions.assertNotSame;
+          import static org.junit.jupiter.api.Assertions.assertSame;
+          import static org.junit.jupiter.api.Assertions.assertTrue;
+
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.concurrent.CountDownLatch;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+          import java.util.concurrent.Future;
+          import java.util.concurrent.TimeUnit;
+          import org.junit.jupiter.api.Test;
+
+          class SlotMapApi28AtomicUpdaterTest {
+              private static final class TestObject extends ScriptableObject {
+                  @Override
+                  public String getClassName() {
+                      return "slot-map-api28-probe";
+                  }
+              }
+
+              @Test
+              @SuppressWarnings("unchecked")
+              void compareAndExchangePreservesWitnessAndMismatchBehavior() {
+                  TestObject owner = new TestObject();
+                  SlotMap<ScriptableObject> initial =
+                          (SlotMap<ScriptableObject>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
+                  SlotMap<ScriptableObject> replacement = new ThreadSafeEmbeddedSlotMap<>();
+                  owner.setMap(initial);
+
+                  assertSame(initial, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, replacement));
+                  assertSame(replacement, owner.getMap());
+
+                  SlotMap<ScriptableObject> unused = new ThreadSafeEmbeddedSlotMap<>();
+                  assertSame(replacement, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, unused));
+                  assertSame(replacement, owner.getMap());
+              }
+
+              @Test
+              @SuppressWarnings("unchecked")
+              void contendedPromotionHasOneWinnerAndReturnsTheWinningWitness() throws Exception {
+                  TestObject owner = new TestObject();
+                  SlotMap<ScriptableObject> initial =
+                          (SlotMap<ScriptableObject>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
+                  owner.setMap(initial);
+
+                  int count = 12;
+                  ExecutorService pool = Executors.newFixedThreadPool(count);
+                  CountDownLatch ready = new CountDownLatch(count);
+                  CountDownLatch start = new CountDownLatch(1);
+                  List<Future<SlotMap<ScriptableObject>>> futures = new ArrayList<>();
+                  try {
+                      for (int i = 0; i < count; i++) {
+                          SlotMap<ScriptableObject> candidate = new ThreadSafeEmbeddedSlotMap<>();
+                          futures.add(pool.submit(() -> {
+                              ready.countDown();
+                              assertTrue(start.await(10, TimeUnit.SECONDS));
+                              return SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, candidate);
+                          }));
+                      }
+                      assertTrue(ready.await(10, TimeUnit.SECONDS));
+                      start.countDown();
+
+                      List<SlotMap<ScriptableObject>> witnesses = new ArrayList<>();
+                      for (Future<SlotMap<ScriptableObject>> future : futures) {
+                          witnesses.add(future.get(10, TimeUnit.SECONDS));
+                      }
+                      SlotMap<ScriptableObject> winner = owner.getMap();
+                      assertNotSame(initial, winner);
+                      assertEquals(1L, witnesses.stream().filter(value -> value == initial).count());
+                      for (SlotMap<ScriptableObject> witness : witnesses) {
+                          if (witness != initial) {
+                              assertSame(winner, witness);
+                          }
+                      }
+                  } finally {
+                      pool.shutdownNow();
+                  }
+              }
+          }
+          """)
+          PY
+          mkdir -p build/pinned-htmlunit-slotmap-api28
+          git -C external/htmlunit-rhino-fork diff -- rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java > build/pinned-htmlunit-slotmap-api28/SlotMapOwner.patch
+          git -C external/htmlunit-rhino-fork diff --no-index /dev/null rhino/src/test/java/org/mozilla/javascript/SlotMapApi28AtomicUpdaterTest.java >> build/pinned-htmlunit-slotmap-api28/SlotMapOwner.patch || test "$?" -eq 1
+          sha256sum build/pinned-htmlunit-slotmap-api28/SlotMapOwner.patch | tee build/pinned-htmlunit-slotmap-api28/source-patch.sha256
+
+      - name: Run exact fork SlotMap concurrency tests
+        run: |
+          set -euo pipefail
+          cd external/htmlunit-rhino-fork
+          gradle --no-daemon :rhino:test --tests org.mozilla.javascript.SlotMapApi28AtomicUpdaterTest --tests org.mozilla.javascript.SlotMapConcurrentLocksPromotionTest | tee ../../build/pinned-htmlunit-slotmap-api28/fork-tests.log
+
+      - name: Rebuild exact HtmlUnit core-js package from patched fork source
+        run: |
+          set -euo pipefail
+          cd external/htmlunit-core-js
+          mvn --batch-mode -T 1 clean package -Dmaven.test.skip=true -Dgpg.skip=true -Dmaven.javadoc.skip=true -Dmaven.compiler.showWarnings=false | tee ../../build/pinned-htmlunit-slotmap-api28/maven-package.log
+          jarfile=target/htmlunit-core-js-5.3.0-legado.4.jar
+          test -s "$jarfile"
+          cp "$jarfile" ../../build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar
+          sha256sum ../../build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar | tee ../../build/pinned-htmlunit-slotmap-api28/patched-jar.sha256
+          javap -classpath "$jarfile" -p -c org.htmlunit.corejs.javascript.SlotMapOwner\$ThreadedAccess > ../../build/pinned-htmlunit-slotmap-api28/patched-threaded-access.javap
+          ! grep -E 'VarHandle|MethodHandle|findVarHandle|compareAndExchange' ../../build/pinned-htmlunit-slotmap-api28/patched-threaded-access.javap
+          javap -classpath "$jarfile" -p -v org.htmlunit.corejs.javascript.SlotMapOwner > ../../build/pinned-htmlunit-slotmap-api28/patched-slotmap-owner.javap
+          grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' ../../build/pinned-htmlunit-slotmap-api28/patched-slotmap-owner.javap
+          grep -F 'AtomicReferenceFieldUpdater.compareAndSet' ../../build/pinned-htmlunit-slotmap-api28/patched-threaded-access.javap
+
+      - name: Prepare ephemeral original and patched Maven artifacts plus Android probe
+        run: |
+          set -euo pipefail
+          base=third_party/maven/org/htmlunit/htmlunit-core-js
+          upstream_dir=upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4
+          mkdir -p "$base"
+          for version in 5.3.0-legado.4-api28-original 5.3.0-legado.4-api28-poc; do
+            mkdir -p "$base/$version"
+            sed "s#<version>5.3.0-legado.4</version>#<version>$version</version>#" "$upstream_dir/htmlunit-core-js-5.3.0-legado.4.pom" > "$base/$version/htmlunit-core-js-$version.pom"
+          done
+          cp "$upstream_dir/htmlunit-core-js-5.3.0-legado.4.jar" "$base/5.3.0-legado.4-api28-original/htmlunit-core-js-5.3.0-legado.4-api28-original.jar"
+          cp build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar "$base/5.3.0-legado.4-api28-poc/htmlunit-core-js-5.3.0-legado.4-api28-poc.jar"
+          mkdir -p app/src/androidTest/java/org/htmlunit/corejs/javascript
+          mkdir -p app/src/androidTest/java/app/badcat/client/runtime
+          cat > app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java <<'JAVA'
+          package org.htmlunit.corejs.javascript;
+
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.concurrent.CountDownLatch;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+          import java.util.concurrent.Future;
+          import java.util.concurrent.TimeUnit;
+
+          public final class SlotMapApi28CompatibilityProbe {
+              private SlotMapApi28CompatibilityProbe() {}
+
+              private static final class TestObject extends ScriptableObject {
+                  @Override
+                  public String getClassName() {
+                      return "slot-map-api28-probe";
+                  }
+              }
+
+              @SuppressWarnings("unchecked")
+              public static void verifyWitnessAndMismatch() {
+                  TestObject owner = new TestObject();
+                  SlotMap<Scriptable> initial =
+                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
+                  SlotMap<Scriptable> replacement = new ThreadSafeEmbeddedSlotMap<>();
+                  owner.setMap(initial);
+
+                  if (SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, replacement) != initial) {
+                      throw new AssertionError("successful compare-exchange must return the old-map witness");
+                  }
+                  if (owner.getMap() != replacement) {
+                      throw new AssertionError("successful compare-exchange did not publish replacement");
+                  }
+
+                  SlotMap<Scriptable> unused = new ThreadSafeEmbeddedSlotMap<>();
+                  if (SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, unused) != replacement) {
+                      throw new AssertionError("mismatch must return the current-map witness");
+                  }
+                  if (owner.getMap() != replacement) {
+                      throw new AssertionError("mismatch must not replace current map");
+                  }
+              }
+
+              @SuppressWarnings("unchecked")
+              public static void verifyContendedPromotion() throws Exception {
+                  TestObject owner = new TestObject();
+                  SlotMap<Scriptable> initial =
+                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
+                  owner.setMap(initial);
+
+                  int count = 16;
+                  ExecutorService pool = Executors.newFixedThreadPool(count);
+                  CountDownLatch ready = new CountDownLatch(count);
+                  CountDownLatch start = new CountDownLatch(1);
+                  List<Future<SlotMap<Scriptable>>> futures = new ArrayList<>();
+                  try {
+                      for (int i = 0; i < count; i++) {
+                          SlotMap<Scriptable> candidate = new ThreadSafeEmbeddedSlotMap<>();
+                          futures.add(pool.submit(() -> {
+                              ready.countDown();
+                              if (!start.await(10, TimeUnit.SECONDS)) {
+                                  throw new AssertionError("contended start gate timed out");
+                              }
+                              return SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, candidate);
+                          }));
+                      }
+                      if (!ready.await(10, TimeUnit.SECONDS)) {
+                          throw new AssertionError("workers did not become ready");
+                      }
+                      start.countDown();
+
+                      List<SlotMap<Scriptable>> witnesses = new ArrayList<>();
+                      for (Future<SlotMap<Scriptable>> future : futures) {
+                          witnesses.add(future.get(10, TimeUnit.SECONDS));
+                      }
+                      SlotMap<Scriptable> winner = owner.getMap();
+                      if (winner == initial) {
+                          throw new AssertionError("no candidate won promotion");
+                      }
+                      long winners = witnesses.stream().filter(value -> value == initial).count();
+                      if (winners != 1) {
+                          throw new AssertionError("expected exactly one winner, got " + winners);
+                      }
+                      for (SlotMap<Scriptable> witness : witnesses) {
+                          if (witness != initial && witness != winner) {
+                              throw new AssertionError("loser did not observe the winning map");
+                          }
+                      }
+                  } finally {
+                      pool.shutdownNow();
+                  }
+              }
+          }
+          JAVA
+          cat > app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java <<'JAVA'
+          package app.badcat.client.runtime;
+
+          import static org.junit.Assert.assertEquals;
+
+          import androidx.test.ext.junit.runners.AndroidJUnit4;
+          import org.htmlunit.corejs.javascript.Context;
+          import org.htmlunit.corejs.javascript.Scriptable;
+          import org.htmlunit.corejs.javascript.SlotMapApi28CompatibilityProbe;
+          import org.junit.Test;
+          import org.junit.runner.RunWith;
+
+          @RunWith(AndroidJUnit4.class)
+          public class SlotMapApi28CompatibilityProbeTest {
+              @Test
+              public void standardRhinoScopeExecutesOnDevice() {
+                  Context cx = Context.enter();
+                  try {
+                      Scriptable scope = cx.initStandardObjects();
+                      Object result = cx.evaluateString(scope, "var n = 40; n + 2;", "api28-slotmap", 1, null);
+                      assertEquals(42.0, Context.toNumber(result), 0.0);
+                  } finally {
+                      Context.exit();
+                  }
+              }
+
+              @Test
+              public void compareExchangePreservesWitnessAndMismatch() {
+                  SlotMapApi28CompatibilityProbe.verifyWitnessAndMismatch();
+              }
+
+              @Test
+              public void contendedPromotionHasSingleWinnerAndPublishesWinner() throws Exception {
+                  SlotMapApi28CompatibilityProbe.verifyContendedPromotion();
+              }
+          }
+          JAVA
+          sha256sum app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java | tee build/pinned-htmlunit-slotmap-api28/generated-probes.sha256
+
+      - name: Classify unmodified pinned jar on Badcat minSdk 28
+        run: |
+          set -euo pipefail
+          sed -i 's/5.3.0-legado.4"/5.3.0-legado.4-api28-original"/' legado-rhino/build.gradle.kts
+          grep -F 'minSdk = 28' app/build.gradle.kts
+          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-original")' legado-rhino/build.gradle.kts
+          set +e
+          gradle --no-daemon :app:mergeExtDexDebug --stacktrace > build/pinned-htmlunit-slotmap-api28/original-d8-api28.log 2>&1
+          status=$?
+          set -e
+          cat build/pinned-htmlunit-slotmap-api28/original-d8-api28.log
+          if [ "$status" -eq 0 ]; then
+            echo "ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt
+          else
+            grep -E 'VarHandle|MethodHandle|only supported|not found' build/pinned-htmlunit-slotmap-api28/original-d8-api28.log
+            echo "ORIGINAL_JAR_D8_PRODUCT_MINSDK28=BLOCKED_BY_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt
+          fi
+
+      - name: API 28 original failure and patched runtime proof
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: default
+          arch: x86_64
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            echo "API28_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api28-device.txt
+            if grep -q 'ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS' build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt; then
+              set +e
+              gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log 2>&1
+              original_status=$?
+              set -e
+              echo "$original_status" > build/pinned-htmlunit-slotmap-api28/api28-original-exit.txt
+              cat build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+              if [ "$original_status" -eq 0 ]; then
+                echo "::error::Unmodified VarHandle artifact unexpectedly passed API28; re-evaluate whether the affected path was reached."
+                exit 1
+              fi
+              grep -F 'VarHandle' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+              grep -E 'NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|ExceptionInInitializerError' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+              echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+              mkdir -p build/pinned-htmlunit-slotmap-api28/api28-original-reports
+              if [ -d app/build/outputs/androidTest-results/connected ]; then
+                cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
+              fi
+            else
+              echo "ORIGINAL_JAR_API28_RUNTIME=NOT_RUN_ORIGINAL_D8_BLOCKED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+            fi
+
+            sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
+            grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
+            gradle --no-daemon :app:mergeExtDexDebug --stacktrace > build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log 2>&1
+            cat build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log
+            echo "PATCHED_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/patched-d8-api28-result.txt
+            rm -rf app/build/outputs/androidTest-results/connected
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log 2>&1
+            cat build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log
+            python3 - <<'PY'
+            from pathlib import Path
+            import shutil
+            import xml.etree.ElementTree as ET
+            base = Path("app/build/outputs/androidTest-results/connected")
+            files = sorted(base.rglob("*.xml")) if base.exists() else []
+            if len(files) != 1:
+                raise SystemExit(f"expected one API28 JUnit report, got {files}")
+            target = Path("build/pinned-htmlunit-slotmap-api28/api28-patched-junit.xml")
+            shutil.copy2(files[0], target)
+            root = ET.parse(target).getroot()
+            cases = root.findall(".//testcase")
+            totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
+            names = {case.attrib.get("name") for case in cases}
+            expected = {"standardRhinoScopeExecutesOnDevice", "compareExchangePreservesWitnessAndMismatch", "contendedPromotionHasSingleWinnerAndPublishesWinner"}
+            if len(cases) != 3 or names != expected or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+                raise SystemExit(f"API28 patched instrumentation mismatch: names={names}, totals={totals}")
+            Path("build/pinned-htmlunit-slotmap-api28/api28-patched-result.txt").write_text(
+                "PATCHED_JAR_API28_RUNTIME=PASS\nTESTS=3\nFAILURES=0\nERRORS=0\nSKIPPED=0\n")
+            PY
+
+      - name: API 35 original and patched regression parity
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            echo "API35_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api35-device.txt
+            sed -i 's/5.3.0-legado.4-api28-poc/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
+            rm -rf app/build/outputs/androidTest-results/connected
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log 2>&1
+            cat build/pinned-htmlunit-slotmap-api28/api35-original-gradle.log
+            mkdir -p build/pinned-htmlunit-slotmap-api28/api35-original-reports
+            cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-original-reports/
+            python3 - <<'PYREPORT'
+            from pathlib import Path
+            import xml.etree.ElementTree as ET
+            base = Path("build/pinned-htmlunit-slotmap-api28/api35-original-reports")
+            files = sorted(base.rglob("*.xml"))
+            if len(files) != 1:
+                raise SystemExit(f"expected one API35 original JUnit report, got {files}")
+            root = ET.parse(files[0]).getroot()
+            cases = root.findall(".//testcase")
+            totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
+            if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+                raise SystemExit(f"API35 original report mismatch: {totals}")
+            PYREPORT
+            sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
+            rm -rf app/build/outputs/androidTest-results/connected
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log 2>&1
+            cat build/pinned-htmlunit-slotmap-api28/api35-patched-gradle.log
+            mkdir -p build/pinned-htmlunit-slotmap-api28/api35-patched-reports
+            cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api35-patched-reports/
+            python3 - <<'PYREPORT'
+            from pathlib import Path
+            import xml.etree.ElementTree as ET
+            base = Path("build/pinned-htmlunit-slotmap-api28/api35-patched-reports")
+            files = sorted(base.rglob("*.xml"))
+            if len(files) != 1:
+                raise SystemExit(f"expected one API35 patched JUnit report, got {files}")
+            root = ET.parse(files[0]).getroot()
+            cases = root.findall(".//testcase")
+            totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
+            if len(cases) != 3 or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+                raise SystemExit(f"API35 patched report mismatch: {totals}")
+            PYREPORT
+            echo "API35_ORIGINAL_AND_PATCHED=PASS" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+
+      - name: Run Badcat root Rhino and runtime unit tests with patched artifact
+        run: |
+          set -euo pipefail
+          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
+          gradle --no-daemon :app:testDebugUnitTest | tee build/pinned-htmlunit-slotmap-api28/root-unit-tests.log
+          echo "ROOT_APP_UNIT_TESTS=PASS" | tee build/pinned-htmlunit-slotmap-api28/root-unit-tests-result.txt
+
+      - name: Remove all transient source, dependency overrides and submodule state
+        if: always()
+        run: |
+          set -euo pipefail
+          git checkout -- legado-rhino/build.gradle.kts
+          rm -f app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java
+          rm -f app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java
+          rm -rf third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-api28-original
+          rm -rf third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-api28-poc
+          rm -rf external
+          git -C upstream/legado clean -fd
+          test -z "$(git -C upstream/legado status --porcelain --untracked-files=all)"
+          echo "LEGADO_WORKTREE_AFTER_POC=CLEAN" | tee build/pinned-htmlunit-slotmap-api28/submodule-cleanup.txt
+          git status --short | tee build/pinned-htmlunit-slotmap-api28/root-worktree-after-cleanup.txt
+
+      - name: Finalize exact evidence and checksums
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("build/pinned-htmlunit-slotmap-api28")
+          required = [
+              "source-identity.txt", "runner-capacity.txt", "toolchain.txt",
+              "upstream-source-identity.txt", "SlotMapOwner.patch", "source-patch.sha256",
+              "fork-tests.log", "maven-package.log", "patched-jar.sha256",
+              "patched-threaded-access.javap", "patched-slotmap-owner.javap",
+              "generated-probes.sha256", "original-d8-api28-result.txt", "api28-original-result.txt",
+              "patched-d8-api28-result.txt", "api28-patched-result.txt", "api28-patched-junit.xml",
+              "api28-device.txt", "api35-device.txt", "api35-result.txt",
+              "root-unit-tests-result.txt", "submodule-cleanup.txt"
+          ]
+          missing = [name for name in required if not (root / name).exists()]
+          if missing:
+              raise SystemExit("missing required PoC evidence: " + repr(missing))
+          original_d8 = (root / "original-d8-api28-result.txt").read_text().strip()
+          original_api28 = (root / "api28-original-result.txt").read_text().strip()
+          (root / "poc-summary.txt").write_text(
+              "SOURCE_PATCH_TESTS=PASS\nPATCHED_ARTIFACT_REBUILT=PASS\n"
+              + original_d8 + "\n" + original_api28 + "\n"
+              + "PATCHED_JAR_D8_MINSDK28=PASS\nPATCHED_JAR_API28_RUNTIME=PASS\n"
+              + "API35_ORIGINAL_PATCHED_REGRESSION=PASS\nROOT_APP_UNIT_TESTS=PASS\n"
+              + "PINNED_LEGADO_WORKTREE=CLEAN\n")
+          PY
+          find build/pinned-htmlunit-slotmap-api28 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > build/pinned-htmlunit-slotmap-api28/SHA256SUMS
+
+      - name: Upload API 28 SlotMap compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinned-htmlunit-slotmap-api28-compatibility-poc
+          path: build/pinned-htmlunit-slotmap-api28/**
+          if-no-files-found: warn
+          retention-days: 14
