@@ -4325,3 +4325,11 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - YAML parse, 13 embedded normal-run Bash scripts, generated API28/API35 script syntax, step ordering and single-line action commands all passed local checks; `git diff --check` passed.
 - New exact-SHA SlotMap run `46161849003` / job `141030683739` is in progress on `3157969c...`; currently SDK package install step 6 active. No API28 result yet. Details audit §24.375.
 - Gate unchanged: 026EP IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
+
+### 4.27.326 Task 026EP attempt 6 — exact-SHA CI blocked by Maven Central 429; failed job retry (2026-11-28)
+
+- Exact Badcat SHA `3460032b440faf04fa09299a351565430bde821e`, fixed Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`; run `46162021160` / job `141031213048`: FAILURE at fork SlotMap test dependency resolution. Gradle could not resolve Kotlin Gradle Plugin 2.3.20 BOM from Maven Central, HTTP 429 Too Many Requests. This is dependency rate limiting before test execution, not a SlotMap assertion or product failure.
+- Source identity/API28/toolchain/SDK setup and patch application passed; patch SHA `0d1c7f59d6390d007b52f2b28cb47dad01624f58a0798fb90de054a280eab9db`. KVM setup passed. Fork tests and later package/D8/API28/API35/root tests did not run. Cleanup passed and pinned Legado worktree was clean; finalizer correctly failed closed. Partial artifact `15269577536`, 4,844 bytes, ZIP SHA-256 `bf43ab644d4c4549f5e69d867f9ce12ecd871200cd16ecce1e0a18a8df3dba89`.
+- Separate run `46161849003` on SHA `3157969c...` has passed fork concurrency tests, package rebuild and probe preparation; original jar D8 classification is currently active. Its results do not transfer to SHA `3460032`.
+- Rerun only failed job `141031213048` from run `46162021160` to retry transient Maven Central 429. Collateral Android Debug `46162021214` / job `141031213271` and Room/RuleData `46162021133` / job `141031212829` remain pending on the same exact SHA.
+- No product/upstream changes. 026EP remains IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED. See audit §24.376.
