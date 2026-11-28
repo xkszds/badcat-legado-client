@@ -4318,3 +4318,10 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - API28 runtime step failed before any original/patched assertions: android-emulator-runner executes script content as separate `/usr/bin/sh -c` lines, splitting multiline `if/fi` and embedded Python heredoc; shell reports `expecting "fi"`. API35/root tests skipped; cleanup succeeded; finalizer correctly failed closed. Partial artifact `15269837050`, ZIP SHA-256 `a7faed07cbb1127bf960602acbad139a9fc12267ffca7b95737c00b49aa32310`; no API28 JUnit. Patch SHA `0d1c7f59d6390d007b52f2b28cb47dad01624f58a0798fb90de054a280eab9db`; rebuilt jar SHA `0b92335dff210e1545478b23fd7e85f6058b2774147ce3b3b5c5694fea1dcdaf`.
 - Next correction preregistered: write full API28/API35 scripts to files in an ordinary workflow run step, `bash -n` them and call each from emulator-runner as one line (`bash path/to/script.sh`). Preserve all acceptance assertions. Details audit §24.374.
 - 026EP remains IN_PROGRESS / NOT ACCEPTED; no production integration. Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+### 4.27.325 Task 026EP attempt 5 implementation — single-shell emulator scripts; CI pending (2026-11-28)
+
+- Workflow-only commit `3157969c79255eea027ada5456a2d1cb62c73ba6`: materializes complete API28/API35 emulator script bodies as files in an ordinary run step, validates each with `bash -n`, records their hashes, and calls each emulator action script as one command (`bash path/to/script.sh`). This addresses attempt 4's `expecting fi` shell-splitting failure without changing test assertions.
+- YAML parse, 13 embedded normal-run Bash scripts, generated API28/API35 script syntax, step ordering and single-line action commands all passed local checks; `git diff --check` passed.
+- New exact-SHA SlotMap run `46161849003` / job `141030683739` is in progress on `3157969c...`; currently SDK package install step 6 active. No API28 result yet. Details audit §24.375.
+- Gate unchanged: 026EP IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
