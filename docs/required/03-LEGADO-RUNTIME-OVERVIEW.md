@@ -4510,3 +4510,25 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - 20 direct pure-core candidates plus additional overload/config/dependency-bound candidates; do not move any file wholesale. Keep Android/locale/clock/DNS/quick-transfer state and file I/O in App/Host adapters.
 - Task 026ES accepted for static ownership only; no build/test/CI/runtime parity claim. Details in audit §24.396 and `/tmp/task026es-string-encoding-boundary/`.
 - Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
+
+
+### 4.27.397 Task 026ET preregistration — AppPattern regex ownership/caller boundary (2026-11-29)
+
+- Registered from exact Badcat HEAD `407edff319bca49f516f7d624feac8e20b3a8ecd`, branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`. `AppPattern.kt` SHA-256: `ddf4dd291c8f6f092783673a8f7ed81af6e8eb6fc02271c42220baa00a5b1ae8`.
+- Scope: read-only audit of exactly 23 026EA declarations (AppPattern object + 22 regex/pattern properties), all 146 initial import/reference lines, exact regex engine/flags and source-runtime versus App product callers. Triggered by 026ES dependency findings for `dataUriRegex`, `splitGroupRegex`, `regexCharRegex` and `fileNameRegex2`.
+- Required result: declaration/body hashes, 23-row owner ledger, property-to-caller path/line matrix, regex semantics and dependency closure, unresolved dynamic-use caveats, selective extraction GO/NO-GO. No pattern changes or runtime compatibility claim.
+- Allowed tracked files: architecture audit and this overview only; temporary evidence `/tmp/task026et-app-pattern-boundary/`. No source/test/Gradle/module/dependency/workflow/DB/schema/UI/build/test/CI/device/live-source changes.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+- **Scope amendment:** 026EA has 23 open candidate rows for AppPattern, but the pinned source declares 29 properties. 026ET now inventories all 30 declarations (object + 29 properties), retaining 23 as the exact 026EA candidate subset and adding seven supporting dependency-closure rows: `imgRegex`, `domainRegex`, `fileNameRegex`, `fileNameRegex2`, `bookFileRegex`, `jsFileRegex`, `archiveFileRegex`. This closes the 026ES `fileNameRegex2` dependency without miscounting it as an 026EA candidate. No other scope change.
+
+
+### 4.27.398 Task 026ET result — AppPattern regex ownership (2026-11-29)
+
+- 30 declarations audited (29 properties + object): 23/23 open 026EA declarations reconciled by exact body hashes; seven additional properties included only for dependency closure. AppPattern source SHA matches 026EA exactly.
+- 115 actual property-reference rows across 51 files; 60 imports; 13 adjacent hard-coded marker-handling sites; 1,567 app/src Kotlin/Java source files SHA-256 verified.
+- Selective source-runtime pattern extraction is GO; moving AppPattern wholesale is NO-GO. Preserve Pattern/Regex types, flags, capture groups, greediness, anchors and Unicode behavior. App-only reader/TTS/editor/file-name/import/debug patterns stay in App.
+- 026ES dependency correction: dataUriRegex, splitGroupRegex, regexCharRegex are the three real pure-core pattern dependencies; fileNameRegex2 is filesystem naming and not part of those pure-core helpers.
+- Task 026ET accepted for static ownership only; no tests/build/CI/runtime parity claim. Evidence: /tmp/task026et-app-pattern-boundary/, audit §24.398.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
