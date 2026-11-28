@@ -2,7 +2,7 @@
 
 ## Status
 
-**registered / not started**. This is a new implementation task, preregistered after Task 026FB's accepted static ABI/ownership audit. No production or test source has been changed by this registration.
+**in_progress**. This is a new implementation task, preregistered after Task 026FB's accepted static ABI/ownership audit. No production or test source has been changed by this registration.
 
 ## Immutable baseline
 
@@ -73,3 +73,14 @@ No broad source-script bridge injection; no source/runtime caller migration; no 
 ## Start condition
 
 This registration is committed and re-read before any source/test edit. If exact upstream source inspection or the local API surface contradicts this scope, amend the registration and reread it before editing.
+
+
+## Execution checkpoint — source/API implementation committed; verification pending
+
+- Implementation commit: pending at preregistration HEAD `d48acf6feaddf79abc2b93e64fd74a21c0d1b021`.
+- Added `io.legado.app.help.JsEncodeUtils` as an exact source copy of pinned blob `c75b61650db2abdd64a09d2bd8340ef14c2947b3`; the new Git blob is identical to the pinned upstream blob SHA. This provides the 30 declared inherited methods, overloads, annotations and default implementations.
+- Added `io.legado.app.utils.MD5Utils` as an exact source copy of pinned blob `261626aa8fef5295d0070c4e9b4b83028d9d7aab`; the new Git blob is identical to the pinned upstream blob SHA.
+- Updated `LegadoRegexJsExtensions` to implement `JsEncodeUtils`, add `t2s/s2t`, retain replacement-only log/get/put, use per-instance HashMap state, and carry `@Keep`. The evaluator still binds only this narrow helper; no source bridge or additional capability is exposed.
+- Added `LegadoRegexJsExtensionsCompatibilityTest` for reflection ABI/annotations, replacement-Rhino digest/HMAC/Chinese/symmetric returned-object calls, four factory overloads, null/random key, AES/DES/3DES legacy quirks, RSA/sign object behavior and the existing host 2 MiB bound.
+- Not yet run: Gradle compilation, unit tests, API28/API35 Robolectric, CI or APK inspection. Any compile/test failure remains open; do not treat this source commit as task acceptance.
+- Known host deltas remain: asymmetric/sign wrappers retain 2 MiB bounds; log sink is Android Log rather than AppLog; t2s/s2t use the audited host converter. No full Legado compatibility claim.

@@ -1,17 +1,15 @@
 package app.badcat.client.runtime
 
 import android.util.Log
+import androidx.annotation.Keep
+import com.github.liuyueyi.quick.transfer.ChineseUtils as QuickChineseUtils
+import io.legado.app.help.JsEncodeUtils
 import app.badcat.engine.LegadoJsReplacementContext
 import app.badcat.engine.LegadoJsReplacementEvaluator
 import app.badcat.engine.LegadoJsReplacementSession
 import app.badcat.engine.LegadoRegexTimeoutException
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
-import java.security.MessageDigest
-import java.util.Base64
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -102,11 +100,14 @@ class RhinoLegadoJsReplacementEvaluator : LegadoJsReplacementEvaluator {
     }
 }
 
-/** Small, per-rule helper compatible with common Legado replacement scripts. */
+/** Replacement-only implementation of the pinned RegexJsExtensions helper. */
+@Keep
+@Suppress("unused")
 class LegadoRegexJsExtensions(
     private val ruleName: String,
-) {
-    private val variables = ConcurrentHashMap<String, String>()
+) : JsEncodeUtils {
+    // Upstream RuleData uses a per-instance in-memory HashMap for replacement variables.
+    private val variables = HashMap<String, String>()
 
     fun log(message: Any?): Any? {
         Log.d("BadcatReplaceRule", ruleName + ": " + message)
@@ -117,35 +118,14 @@ class LegadoRegexJsExtensions(
         log(value?.javaClass?.name ?: "null")
     }
 
+    fun t2s(value: String): String = LegadoChineseConversion.traditionalToSimple(value)
+
+    fun s2t(value: String): String = QuickChineseUtils.s2t(value)
+
     fun get(key: String): String = variables[key].orEmpty()
 
     fun put(key: String, value: String): String {
         variables[key] = value
         return value
     }
-
-    fun md5Encode(value: String): String = digest("MD5", value)
-
-    fun md5Encode16(value: String): String = md5Encode(value).substring(8, 24)
-
-    fun digestHex(data: String, algorithm: String): String = digest(algorithm, data)
-
-    fun digestBase64Str(data: String, algorithm: String): String =
-        Base64.getEncoder().encodeToString(MessageDigest.getInstance(algorithm).digest(data.toByteArray(Charsets.UTF_8)))
-
-    fun HMacHex(data: String, algorithm: String, key: String): String =
-        hmac(algorithm, data, key).joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-
-    fun HMacBase64(data: String, algorithm: String, key: String): String =
-        Base64.getEncoder().encodeToString(hmac(algorithm, data, key))
-
-    private fun hmac(algorithm: String, data: String, key: String): ByteArray =
-        Mac.getInstance(algorithm).run {
-            init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), algorithm))
-            doFinal(data.toByteArray(Charsets.UTF_8))
-        }
-
-    private fun digest(algorithm: String, value: String): String =
-        MessageDigest.getInstance(algorithm).digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 }

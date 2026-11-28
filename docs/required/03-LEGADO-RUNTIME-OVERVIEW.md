@@ -4704,3 +4704,11 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Known host policy delta:** existing host AsymmetricCrypto/Sign impose 2 MiB limits absent upstream. Preserve and test these limits explicitly; do not claim oversized-input parity or full Legado compatibility. Host log sink and conversion dependencies must also be disclosed if they differ.
 - **Acceptance:** exact source-copy hashes; 30/30 method/overload/annotation ABI and six own methods reachable from replacement Rhino; ordinary-size crypto/legacy behavior tests on API28/35; session state isolation; full app unit CI on exact final SHA and artifact inspection. Task acceptance is limited to replacement ABI plus tested host policy, not global compatibility.
 - **Exclusions:** no broad source bridge injection, regex matcher/timeout changes, caller migration, source/network/live-source, UI/DB/schema, workflow/dependency/minSdk changes, Stage-1 GO or Task 027 unblock. Full preregistration: `docs/audits/task026fc-regexjs-replacement-abi-implementation.md`.
+
+
+### 4.27.416 Task 026FC implementation checkpoint — replacement helper API source added; verification pending (2026-11-29)
+
+- Task 026FC implementation has started from exact registered HEAD `d48acf6feaddf79abc2b93e64fd74a21c0d1b021`. Added exact pinned source copies of `JsEncodeUtils.kt` (Git blob SHA remains `c75b61650db2abdd64a09d2bd8340ef14c2947b3`) and `MD5Utils.kt` (blob SHA `261626aa8fef5295d0070c4e9b4b83028d9d7aab`).
+- `LegadoRegexJsExtensions` now implements the pinned interface, adds t2s/s2t via the existing converter, keeps replacement-only log/get/put and adds `@Keep`. The broad source bridge remains excluded.
+- Added replacement-specific compatibility tests covering inherited method/overload/annotation ABI, Rhino crypto/digest/HMAC/Chinese helpers, symmetric factories, legacy AES/DES/3DES behavior, RSA/sign returned objects and explicit 2 MiB host policy.
+- **Verification pending:** no Gradle compile/test, API28/API35 run, CI or APK inspection is claimed yet. Known asymmetric/sign size caps and log/conversion host deltas remain disclosed. Gates unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
