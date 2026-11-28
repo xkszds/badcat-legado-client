@@ -271,9 +271,9 @@ jobs:
           done
           cp "$upstream_dir/htmlunit-core-js-5.3.0-legado.4.jar" "$base/5.3.0-legado.4-api28-original/htmlunit-core-js-5.3.0-legado.4-api28-original.jar"
           cp build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar "$base/5.3.0-legado.4-api28-poc/htmlunit-core-js-5.3.0-legado.4-api28-poc.jar"
-          mkdir -p app/src/androidTest/java/org/htmlunit/corejs/javascript
+          mkdir -p app/src/debug/java/org/htmlunit/corejs/javascript
           mkdir -p app/src/androidTest/java/app/badcat/client/runtime
-          cat > app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java <<'JAVA'
+          cat > app/src/debug/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java <<'JAVA'
           package org.htmlunit.corejs.javascript;
 
           import java.util.ArrayList;
@@ -406,7 +406,7 @@ jobs:
               }
           }
           JAVA
-          sha256sum app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java | tee build/pinned-htmlunit-slotmap-api28/generated-probes.sha256
+          sha256sum app/src/debug/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java | tee build/pinned-htmlunit-slotmap-api28/generated-probes.sha256
 
       - name: Classify unmodified pinned jar on Badcat minSdk 28
         run: |
@@ -451,6 +451,10 @@ jobs:
           adb wait-for-device
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
           echo "API28_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api28-device.txt
+          mkdir -p build/pinned-htmlunit-slotmap-api28/api28-original-reports
+          mkdir -p build/pinned-htmlunit-slotmap-api28/api28-patched-reports
+          : > build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt
+          : > build/pinned-htmlunit-slotmap-api28/api28-patched-logcat.txt
           if grep -q 'ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS' build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt; then
             set +e
             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log 2>&1
@@ -458,17 +462,24 @@ jobs:
             set -e
             echo "$original_status" > build/pinned-htmlunit-slotmap-api28/api28-original-exit.txt
             cat build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+            adb logcat -d -v threadtime > build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt || true
+            if [ -d app/build/outputs/androidTest-results/connected ]; then
+              cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
+            fi
+            if [ -d app/build/reports/androidTests/connected ]; then
+              cp -R app/build/reports/androidTests/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
+            fi
             if [ "$original_status" -eq 0 ]; then
               echo "::error::Unmodified VarHandle artifact unexpectedly passed API28; re-evaluate whether the affected path was reached."
               exit 1
             fi
-            grep -F 'VarHandle' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
-            grep -E 'NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|ExceptionInInitializerError' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
-            echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
-            mkdir -p build/pinned-htmlunit-slotmap-api28/api28-original-reports
-            if [ -d app/build/outputs/androidTest-results/connected ]; then
-              cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
+            if ! grep -R -E 'java/lang/invoke/VarHandle|java\.lang\.invoke\.VarHandle' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports; then
+              echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=UNCLASSIFIED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+              echo "::error::Original API28 runtime failed without explicit VarHandle evidence; refusing false classification."
+              exit 1
             fi
+            grep -R -E 'NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|ExceptionInInitializerError' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports || true
+            echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
           else
             echo "ORIGINAL_JAR_API28_RUNTIME=NOT_RUN_ORIGINAL_D8_BLOCKED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
           fi
@@ -479,8 +490,22 @@ jobs:
           cat build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log
           echo "PATCHED_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/patched-d8-api28-result.txt
           rm -rf app/build/outputs/androidTest-results/connected
+          set +e
           gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log 2>&1
+          patched_status=$?
+          set -e
           cat build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log
+          adb logcat -d -v threadtime > build/pinned-htmlunit-slotmap-api28/api28-patched-logcat.txt || true
+          if [ -d app/build/outputs/androidTest-results/connected ]; then
+            cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-patched-reports/
+          fi
+          if [ -d app/build/reports/androidTests/connected ]; then
+            cp -R app/build/reports/androidTests/connected/. build/pinned-htmlunit-slotmap-api28/api28-patched-reports/
+          fi
+          if [ "$patched_status" -ne 0 ]; then
+            echo "::error::Patched API28 instrumentation failed; JUnit, UTP and logcat evidence preserved."
+            exit "$patched_status"
+          fi
           python3 - <<'PY'
           from pathlib import Path
           import shutil
@@ -586,7 +611,7 @@ jobs:
           set -euo pipefail
           git checkout -- legado-rhino/build.gradle.kts
           rm -f app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java
-          rm -f app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java
+          rm -f app/src/debug/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java
           rm -rf third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-api28-original
           rm -rf third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-api28-poc
           rm -rf external
@@ -608,6 +633,7 @@ jobs:
               "fork-tests.log", "maven-package.log", "patched-jar.sha256",
               "patched-threaded-access.javap", "patched-slotmap-owner.javap",
               "generated-probes.sha256", "original-d8-api28-result.txt", "api28-original-result.txt",
+              "api28-original-logcat.txt", "api28-patched-logcat.txt",
               "patched-d8-api28-result.txt", "api28-patched-result.txt", "api28-patched-junit.xml",
               "api28-device.txt", "api35-device.txt", "api35-result.txt",
               "root-unit-tests-result.txt", "submodule-cleanup.txt"
