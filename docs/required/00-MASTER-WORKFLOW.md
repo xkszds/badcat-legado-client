@@ -94,7 +94,7 @@ UI 是交互入口，不等于数据库事实源。每个数据域（BookSource�
 2. [第二类：阅读器](02-READER.md)
 3. [第三类：Legado 运行时总进度与 CI 分册索引](03-LEGADO-RUNTIME-OVERVIEW.md)
    - 技术历史档案：`03-LEGADO-RUNTIME.md`（历史证据，按需读取，不作为每轮例行入口）
-   - 当前 200 CI 分册：`CI-3200-3399-AUDIT.md`（#3200–#3399）
+   - 当前 200 CI 分册：`CI-3600-3799-AUDIT.md`（#3600–#3799；旧分册保留历史证据）
 4. [第四类：AdBlock/AdMark](04-ADBLOCK-ADMARK.md)
 5. [第五类：PPRule](05-PP-RULE.md)
 
