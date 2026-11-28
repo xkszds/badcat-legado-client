@@ -5717,3 +5717,16 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **旧记录修正：** 旧 #3201–#3225 报告中 #3223–#3225 曾标记 pending；本轮重新获取三个 run/job/step/JUnit/产物，确认均 terminal success、47/47 steps、335/335 tests。CI ledger 已以新证据覆盖旧 pending 状态。
 - **功能覆盖边界：** Pinshuzhai/Bixiange 是外部 Python/HTML 冒烟，不是 Android App + Legado Runtime E2E；上传样本为 1/4 成功，不可写成全部书源通过。没有完整 Legado 兼容或产品验收结论。
 - **下一步：** 按升序检查 #3226–#3249，逐次取得 exact run/job/step/log/JUnit/artifact/commit-diff 证据；不重跑、不改生产代码。
+
+
+### 26.28 Task 026EW — InfoMap Explore-context identity and persistence boundary (registered 2026-11-29)
+
+- **Status:** `in_progress / read-only`; architecture audit §24.403.
+- **Exact target:** `app/src/main/java/io/legado/app/utils/InfoMap.kt` and all direct production/test callers, including ExploreAdapter and BookSourceExtensions; reuse 026EA/026DZ source/candidate evidence and verify exact target hashes.
+- **Scope:** declarations/body hashes; constructor and retained-object identity; mutable Map contract; source URL key derivation; lazy/default/null behavior; CacheManager persistence and write timing; generic memory LRU; ExploreAdapter object LRU; invalidation/eviction/delete/recreate; thread/coroutine/lifecycle/error behavior; direct caller/receiver matrix; method-level core vs typed host-port ownership.
+- **Risks:** do not conflate persistent `infoMap_<sourceUrl>` CacheManager data, generic cache memory and the ExploreAdapter object LRU; do not replace the mutable live object with a DTO/copy; do not silently change source identity, stale-object behavior, eviction, synchronization or persistence timing.
+- **Allowed tracked files:** architecture audit, this overview and this checklist registration only. Temporary evidence `/tmp/task026ew-infomap-boundary/`.
+- **Forbidden:** production/upstream source, tests, Gradle/dependencies/modules/workflows, Room/schema/database/data, UI/Reader, behavior fixes, migrations, builds/tests/CI/device/live-source execution, Stage-1 and Task 027.
+- **Acceptance:** exact pinned branch/submodule and clean state; all registered declarations reconcile; path/line caller and identity evidence; three state layers stay distinct; method-level ownership decisions or explicit unresolved blockers; deterministic manifests/output hashes; docs-only diff. Static audit must not be described as runtime proof.
+- **Stop:** pin/worktree mismatch, source drift, unresolved evidence needing runtime/compiled ABI work, or a required code/schema change; record blocker without expanding scope.
+- **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.

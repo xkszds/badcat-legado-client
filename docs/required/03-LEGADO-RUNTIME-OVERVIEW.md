@@ -4569,3 +4569,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Preserve regex order/capture groups and case behavior: notImgHtmlRegex is case-sensitive while formatImagePattern is CASE_INSENSITIVE; uppercase IMG tags are removed before image matching. wrapHtmlRegex is case-sensitive. No behavior fixes made.
 - Existing HtmlFormatterTest covers legacy formatting, intro, escaped line breaks and JS relative-image URL; tests were inspected, not run. No production duplicate formatter literals found.
 - Task 026EV accepted for static ownership only; no build/test/CI/runtime parity claim. Evidence: /tmp/task026ev-html-formatter-boundary/, audit §24.402. Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.403 Task 026EW preregistration — InfoMap Explore-context identity and persistence boundary (2026-11-29)
+
+- Registered from Badcat HEAD `cc499ff94fc6e4b19b7726e44a795bceb6e8359e`, branch `integration/legado-upstream-runtime`; fixed Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: read-only audit of `InfoMap.kt`, every declaration and production/test caller, mutable Map/object-identity contract, source URL keying, lazy/persistent state, CacheManager interaction, ExploreAdapter object LRU, invalidation/eviction and thread/lifecycle semantics. Reconcile the 026EA candidates and keep persistent cache, generic memory LRU and Explore object LRU as distinct layers.
+- Trigger: 026EA classified InfoMap as mutable Explore context plus host persistence; prior source-lifecycle audits identified a possible same-URL delete/recreate stale-object path but did not close the full InfoMap method/caller contract.
+- Allowed tracked files: architecture audit, this overview and `docs/required/03-LEGADO-RUNTIME.md` registration only; temporary evidence `/tmp/task026ew-infomap-boundary/`.
+- Exclusions: no source/test/Gradle/module/dependency/workflow/DB/schema/data/UI changes, no behavior fix or migration, no build/test/CI/device/live-source execution. Reuse 026EA/026DZ evidence; no broad duplicate scan.
+- Acceptance: exact declaration/body hashes; path/line caller and identity matrix; full Map contract; three-layer state and lifecycle map; keying/invalidation/eviction/thread behavior; method-level Runtime vs HostPort decision; explicit untested races; deterministic manifests and docs-only diff.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
