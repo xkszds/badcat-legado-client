@@ -73,3 +73,63 @@
 - **Interpretation:** 67 matching source type-shapes do not mean 67 behaviorally compatible APIs. Examples already known from the pinned bodies include `cacheContent` lacking a working BatchContentContext in the host, `getCookie`/cache/source objects using different owners, and file/archive helpers using different providers and bounds. The 20 mismatches above are source-declaration differences even before returned-object recursive ABI and caller-context semantics are considered.
 - **Remaining to close Task 026FE:** exact JVM descriptors/metadata and default-argument bridges for pinned upstream classes; fully qualified returned-object class identity; all AnalyzeRule/AnalyzeUrl receiver-specific methods beyond the shared JsExtensions union; source caller and behavior for all common names; Release/R8 retention; dynamic invocation by external source scripts. No upstream compiled artifact or Release/R8 observation was generated in this task.
 - **Disposition:** Task 026FE advances from name-level comparison to normalized source type-shape comparison but remains **PARTIAL / NOT ACCEPTED**. This is not a complete 87-row caller/body differential or a complete JVM/DEX/Rhino crosswalk. No production/test source changed and no build/test/CI/device/network/live-source command was run.
+
+
+## Addendum — caller-specific `java=this` receiver classes beyond the 104-name interface union
+
+The previous 104-name comparison covers `JsExtensions` + inherited `JsEncodeUtils`. It is not the complete public surface available to scripts, because upstream BaseSource, AnalyzeRule and AnalyzeUrl each install themselves as the `java` receiver in their own evaluation context. The exact pinned class files were re-extracted at the same upstream SHA and compared to the main host `RhinoSafeSourceJavaExtensions` source snapshot.
+
+### BaseSource-specific public declarations
+
+Pinned `BaseSource.kt`, blob `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa`: 30 public class-level declarations / 27 names beyond or in addition to the shared interface. Of these, only `getVariable` and `put` have same-name declarations in the main host `java` class. The following 25 names are not declared by the host main `java` class:
+
+`run`, `getKey`, `getLoginUiJs`, `isLoginUiV2`, `evalLoginUiV2`, `evalLoginActionV2`, `getLoginJs`, `hasLoginForm`, `hasLogin`, `login`, `getHeaderMap`, `getLoginHeader`, `getLoginHeaderMap`, `putLoginHeader`, `removeLoginHeader`, `getLoginInfo`, `getLoginInfoMap`, `putLoginInfo`, `removeLoginInfo`, `setVariable`, `putVariable`, `refreshExplore`, `refreshJSLib`, `putConcurrent`, `evalJS`.
+
+Some login/variable names have related methods on the separate host `scope.source = RhinoSourceLoginExtensions` object, but that does not restore upstream identity: upstream BaseSource binds `java === source === sourceApi` to one BaseSource instance. Host binds `java` and `source` to different objects, does not install `sourceApi`, and the main Java bridge's `getSource()` returns a Map. Related method names on a different object do not satisfy the receiver/alias contract.
+
+### AnalyzeRule-specific public declarations
+
+Pinned `AnalyzeRule.kt`, blob `7591a026a072ac8a6fe4902add0795812fe0a0a6`: 22 public class-level declarations / 14 names. Six names overlap the main host bridge (`getElement`, `getElements`, `getString`, `getStringList`, `put`, `setContent`), but their presence on the host helper does not prove the same AnalyzeRule receiver, state or result behavior.
+
+The following eight AnalyzeRule-specific names are not declared by the host main `java` class:
+
+- `setRuleName(name: String)`
+- `setBaseUrl(baseUrl: String?): AnalyzeRule`
+- `setRedirectUrl(url: String): URL?`
+- `splitSourceRule(ruleStr: String?, allInOne: Boolean = false): List<SourceRule>`
+- `setLocal(key: String, value: String): AnalyzeRule`
+- `evalJS(jsStr: String, result: Any? = null): Any?`
+- `reGetBook()`
+- `refreshTocUrl()`
+
+Upstream AnalyzeRule's `java=this` receiver is a stateful AnalyzeRule instance with rule name/base URL/redirect URL/result/local state and access to its BaseSource. A generic helper exposing similarly named element/string methods is not the same evaluator object.
+
+### AnalyzeUrl-specific public declarations
+
+Pinned `AnalyzeUrl.kt`, blob `d898c88dfd844d73f06d9396d0b46f39939f7e6c`: 20 public class-level declarations / 17 names. Only `put` overlaps the main host bridge. The following 16 names are absent from the host main `java` class:
+
+- `initUrl()`
+- `evalJS(jsStr: String, result: Any? = null): Any?`
+- `getStrResponseAwait(jsStr: String? = null, sourceRegex: String? = null, useWebView: Boolean = true, isTest: Boolean = false, skipRateLimit: Boolean = false): StrResponse`
+- `getStrResponse(jsStr: String? = null, sourceRegex: String? = null, useWebView: Boolean = true): StrResponse`
+- `getResponseAwait(): Response`
+- `getErrResponse(e: Throwable): Response`
+- `getErrStrResponse(e: Throwable): StrResponse`
+- `getResponse(): Response`
+- `getByteArrayAwait(): ByteArray`
+- `getByteArray(): ByteArray`
+- `getInputStreamAwait(): InputStream`
+- `getInputStream(): InputStream`
+- `upload(fileName: String, file: Any, contentType: String): StrResponse`
+- `getGlideUrl(): GlideUrl`
+- `getUserAgent(): String`
+- `isPost(): Boolean`
+
+This is the actual URL/HTTP execution object used by upstream AnalyzeUrl JS context. Badcat's `SourceHttpGateway` and `RhinoSafeSourceJavaExtensions` provide a different bounded transport pipeline; they do not expose the same AnalyzeUrl instance or its response/byte/stream/upload/WebView methods. The separate URL-option audit `R3-S0-ANALYZEURL-HTTP-OPTIONS-007` covers the request semantics and explicit WebView/DNS/type gaps.
+
+### Consequence for Task 026FE and Stage-0
+
+- The 104-name interface union is a useful shared contract inventory, but not a complete upstream `java` receiver inventory. The class-specific BaseSource/AnalyzeRule/AnalyzeUrl declarations must be included in the caller-context matrix.
+- **Known source-side additional surfaces:** BaseSource 25 names absent from the main host java class; AnalyzeRule 8; AnalyzeUrl 16. Some BaseSource login methods have separate host source-facade analogues, but object identity, aliasing, return type and lifecycle remain different.
+- These are static declarations only. Dynamic script reachability, overloaded JVM descriptors, default bridges, full returned-object graph, Release/R8 and actual source execution remain unresolved.
+- **Disposition:** Task 026FE remains **PARTIAL / NOT ACCEPTED**. No method exposure or source implementation was changed; no build/test/CI/device/network/live-source execution was performed.

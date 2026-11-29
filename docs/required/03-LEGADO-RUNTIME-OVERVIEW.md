@@ -406,3 +406,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **No new CI work:** this reconciliation inspected source/task documentation and the net Git diff only. No Actions query, log/artifact audit, build or test was run.
 - **Parent gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** continue Stage-0 source/API and typed HostPort closure; do not treat completion of this cache lifecycle subtask as permission for broad upstream import or production wiring.
+
+
+## 17. Task 026FE caller-specific AnalyzeUrl / AnalyzeRule / BaseSource receiver delta
+
+- The 104-name `JsExtensions + JsEncodeUtils` union is not the complete upstream `java=this` surface. Pinned BaseSource, AnalyzeRule and AnalyzeUrl each install themselves as the Java receiver in different execution contexts.
+- Static comparison against the host main `RhinoSafeSourceJavaExtensions` finds 25 BaseSource-specific names, 8 AnalyzeRule-specific names and 16 AnalyzeUrl-specific names absent from the host main Java class. Some BaseSource login methods have analogues on a separate host `scope.source` facade, but the upstream `java/source/sourceApi` same-instance identity is still not preserved.
+- AnalyzeUrl's missing class-specific methods include the actual `getStrResponse`, `getResponse`, byte-array, input-stream, upload and WebView-capable request execution paths; AnalyzeRule's include its stateful `evalJS` and rule-context methods.
+- Full declarations and pinned blob hashes are recorded in `docs/audits/task026fe-ordinary-source-java-provider-abi-crosswalk.md`. Task 026FE remains PARTIAL / NOT ACCEPTED; no production source changes or CI work.
