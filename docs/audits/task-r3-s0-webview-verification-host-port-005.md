@@ -93,3 +93,33 @@ The implementation task must be separately preregistered after this source inven
 This slice confirms the host API gap and identifies the upstream lifecycle contracts and typed port responsibilities. Next, finish the remaining Stage-0 closure review of the complete BackstageWebView/WebViewActivity/VerificationCodeActivity/WebJsExtensions caller and lifecycle paths, then preregister the Runtime-3.0 boundary PoC/implementation task with an exact file allowlist. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; full pinned Legado compatibility remains NOT ESTABLISHED.
 
 No CI was queried or audited for this task.
+
+
+## Additional lifecycle closure from the pinned UI and WebView helpers
+
+The remaining upstream implementation files were inspected at the same pinned SHA:
+
+- `BackstageWebView.kt` (blob `285f229ff2f9f00e7588b221a8543a2879bafe86`):
+  - `getStrResponse()` wraps a cancellable continuation in a 60-second default timeout; cancellation posts `destroy()` to the UI thread.
+  - The background WebView comes from `WebViewPool.acquire(..., forBackground = true)`; JS is enabled by the pool and network images are blocked for this extraction path.
+  - Source headers are normalized so User-Agent is placed in WebSettings and internal CookieJar/proxy headers are not forwarded as website headers. Source tag controls console logging and cookie persistence.
+  - With HTML input it uses `loadDataWithBaseURL`; otherwise it loads the URL with additional headers. It sets `cacheMode` from `cacheFirst`.
+  - Standard extraction evaluates supplied JS or `document.documentElement.outerHTML`; it waits/retries for a non-null JS result (up to the bounded retry loop), unescapes JSON and returns a `StrResponse`. Redirect tracking preserves a 302 prior-response shape.
+  - Sniffer mode detects resource URLs via `sourceRegex` and navigation targets via `overrideUrlRegex`; it returns the matching URL and destroys/releases the pooled WebView. Stale/cancelled navigation contexts cannot own or use the WebView.
+  - SSL callback behavior is explicit: proceed only while the request still owns the active WebView; cancel stale callbacks.
+- `WebViewPool.kt` (blob `ea31fac447e2176c68f590413ff7e272730019d8`) is not merely an object cache: it separates background-capable instances from attached UI instances, resets JS interfaces/settings/clients/listeners on release, reloads a unique recycle URL before reuse, and periodically destroys idle instances.
+- `WebViewActivity.kt` and `WebViewModel.kt` are the interactive browser flow. The Activity attaches the verification result key, loads source headers/UA and cookies, exposes a close/orientation JS bridge, supports back-stack cleanup, fullscreen video, download/image actions, optional source disabling/deletion, and releases the pooled WebView on destroy. The model distinguishes returning the existing verified HTML/URL from refetching the original URL without WebView; the latter is the `refetchAfterSuccess` branch.
+- `VerificationCodeActivity.kt` / `VerificationCodeDialog.kt` are a separate image-CAPTCHA flow. The dialog loads the image with source-origin context, returns user-entered text through `SourceVerificationHelp.setResult`, and notifies the waiting operation on dismissal/cancel.
+- `WebJsExtensions.kt` (blob `dd6532396b8f02e37376885aa2c6c1e430af1ad9`) is the web-page JavaScript bridge used by the interactive/browser and rule WebView paths. Its asynchronous `request` dispatcher supports `webViewAwait` and `webViewGetSourceAwait` among other operations. It is not a safe substitute for the source-runtime `java` helper and must not be injected wholesale into Rhino source scripts.
+- Pinned UI evidence: `WebViewActivity.kt`, `WebViewModel.kt`, `VerificationCodeActivity.kt`, `VerificationCodeDialog.kt`, `WebJsExtensions.kt`, `WebViewPool.kt`, and `SourceNavigationUiTest.kt`. These define the lifecycle/result behavior that a host adapter must preserve; merely displaying a WebView is insufficient.
+
+### Host-side implication
+
+A future implementation needs two independent typed capabilities, not one broad Android object:
+
+1. **Headless extraction:** a bounded, cancellable WebView executor returning a typed response (including final URL / redirect information), with pooled resource ownership and source cookie/header/UA context.
+2. **Interactive verification:** an activity/result broker with distinct browser and image-CAPTCHA requests, source-scoped request identity, result URL/body, refetch decision, single-flight/serialization, cancellation and timeout cleanup.
+
+The existing source login UI v2 service remains a separate login contract. It does not satisfy browser verification or image-CAPTCHA. The current branch has no matching source WebView/browser/verification Activity implementation, so no implementation can be inferred from the login UI.
+
+**Caller caveat:** repository search found the pinned API declarations/help and the upstream navigation UI test, but no finite inventory of externally imported source scripts is possible from the app repository alone. Dynamic source scripts must be covered by API-contract tests and recorded source fixtures; absence of an in-repo caller is not evidence that a public source API is unused.
