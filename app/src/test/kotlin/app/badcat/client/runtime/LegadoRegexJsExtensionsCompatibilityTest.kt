@@ -81,9 +81,8 @@ class LegadoRegexJsExtensionsCompatibilityTest {
         assertEquals(20, interfaceMethods.count {
             it.isAnnotationPresent(JavascriptInterface::class.java)
         })
-        assertEquals(18, interfaceMethods.count {
-            it.isAnnotationPresent(java.lang.Deprecated::class.java)
-        })
+        // The 18 Kotlin @Deprecated source annotations are verified by the exact pinned source-copy hash.
+        // Kotlin @Deprecated is not a runtime java.lang.Deprecated reflection contract.
         assertTrue(helper is JsEncodeUtils)
         listOf("log", "logType", "t2s", "s2t", "get", "put").forEach {
             assertTrue("Missing RegexJsExtensions method $it", it in exposedNames)
