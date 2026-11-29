@@ -939,3 +939,68 @@ This is a bounded static audit of the independent offline audio cache discovered
 - Scope note: this is an independent audiobook offline-cache audit, not a claim that TTS/audio UI belongs in the Runtime-3.0 source-runtime compatibility surface. Any future inclusion in the runtime closure must be justified by an actual source-runtime dependency/caller, not by the directory name.
 - No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: resume the unfinished Task 026FK DAO/helper closure and dynamic key/alias inventory, or audit another independent cache family only where the current task ledger still identifies it as an open helper/resource dependency. Do not select a provider or start Stage-1.
+
+
+## ResourceRefresh staged publication and reader/shelf caller reconciliation (2026-11-29)
+
+This slice resumes the registered Task 026FK helper closure. It audits the shared staged chapter-body/image/resource-metadata helper and its reader, shelf-prefetch and manual-cache callers. It does not repeat the earlier saveContent, imageVersions, CacheBook ticket, whole-folder clear or audio/EPUB cache findings. Fixed upstream pin: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`. Direct callers were discovered by exact-name GitHub search and verified against exact pinned blobs; the search remains bounded and does not prove arbitrary reflection/alias/generated invocation.
+
+### Exact pinned source blobs inspected
+
+| Source | Blob SHA | Responsibility |
+|---|---|---|
+| app/src/main/java/io/legado/app/help/book/ResourceRefresh.kt | e0575685d81c066b6264729fc00758b0425e28d9 | staged body/image fetch, generation check and publication coordinator |
+| app/src/main/java/io/legado/app/help/book/ResourceCacheFiles.kt | 7f68b03a2f06d436804e296c736a8c0c49d1b43f | filesystem replacement and compensating rollback |
+| app/src/main/java/io/legado/app/help/book/BookHelp.kt | 78e9e82b67145b835678c7aa1111eaf1631b77d2 | content tokens, image versions, resource commit and metadata transaction |
+| app/src/main/java/io/legado/app/help/book/ResourceThemeGeneration.kt | d5d52f0c11ee50abb306b9f8d2f44c43b90c33bb | local theme/resource generation and publication gate |
+| app/src/main/java/io/legado/app/model/ImageProvider.kt | 570d30f1da7fd8adc2b4aa694fd7abfca7485431 | bitmap and image-size cache invalidation after replacement |
+| app/src/main/java/io/legado/app/model/CacheBook.kt | f1c24dc905664b592a04daccc4e09ae6e8578409 | shelf/manual download and reader resource-refresh ownership |
+| app/src/main/java/io/legado/app/model/ChapterDownloadState.kt | 45c07eb6030a010819e908f6bcfa3c1253df3ebf | range-scoped resource-refresh intent and ticket lifecycle |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookViewModel.kt | 2aaf3822c05d169e326c0c2073c0e2298151703f | reader range refresh and post-publication reader invalidation |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookActivity.kt | 29d3c6dd3cf75178569416e5e97ec1005d1b1c1b | menu and current-chapter refresh entrypoints |
+| app/src/main/java/io/legado/app/ui/main/MainViewModel.kt | feb8d15067c05af068b1db8b55c3bd0063619135 | TOC-refresh-triggered shelf prefetch |
+| app/src/main/java/io/legado/app/service/CacheBookService.kt | 44e6df5a7b678c0f1e4f9da5ba938614536eb4f4 | explicit user-requested chapter download service |
+| app/src/test/java/io/legado/app/help/book/ResourceCacheFilesTest.kt | 02f7fb1fc6960d5e79db385be64b6e80e57a4aba | filesystem rollback tests present; not executed |
+| app/src/androidTest/java/io/legado/app/help/book/ContentReversalCacheTest.kt | 448b4e492a505dd211dfc799e7c6fe6d1ff44ced | resource generation, stale response and cache-owner tests present; not executed |
+| app/src/androidTest/java/io/legado/app/ui/book/read/ContentReversalUiTest.kt | 496085c8d9ae975be8f522a977bedee2c5e542d1 | reader resource refresh UI/position/failure tests present; not executed |
+| app/src/test/java/io/legado/app/model/ChapterDownloadStateTest.kt | 5bc468f9efddaa5a359f252edd6e991a84f32c0a | queue intent/ticket state tests present; not executed |
+
+### Helper contract and publication sequence
+
+- `refreshBookResources` snapshots a ContentSaveToken for every target chapter, creates a temporary staging directory under that book's `externalFiles/book_cache/<book-folder>`, then fetches each chapter body with `needSave=false`. It derives the required image set from chapter metadata, raw body and processed reader content, fetches/validates each image, and writes bodies/images into staging files.
+- Before publication it switches to Main, checks coroutine activity and the caller's `canPublish` predicate, then enters `ResourceThemeGeneration.publish(generation)`. That synchronized gate rejects a request whose captured theme/resource generation is no longer current.
+- `ImageProvider.replaceResources` serializes the replacement callback with bitmap-cache readers/invalidation. It first calls the durable replacement, then removes bitmap LRU and image-size entries for `oldImages + newly fetched images`. It does not itself delete old image files that are no longer referenced by the new body.
+- `BookHelp.commitResources` validates all chapter save tokens, book URL/folder/index identity and image save-version tokens before mutation. It constructs one replacement set covering chapter body files, obsolete body names, `.reversed` companions, per-chapter `.resources` generation markers and newly fetched image files.
+- `replaceResourceFiles` keeps existing targets by renaming them to same-directory `.resource-backup-*.tmp` files, renames staged files into place (or removes targets when the replacement value is null), and only then calls the metadata callback. The callback updates chapter title/image/variable metadata and optional online word counts inside one Room transaction. On a caught Throwable, the helper walks the target map in reverse and tries to delete new targets and restore backups.
+- After file replacement and Room metadata callback return, `commitResources` advances chapter save-fence versions and image versions and returns refreshed tokens. The caller's `onPublished` callback then updates download tickets and/or Reader resource state. ResourceRefresh intentionally runs this callback after leaving the theme-generation lock to avoid lock-order inversion and to keep cancellation from splitting accepted file publication from ticket/Reader publication.
+- The helper's `finally` calls `staging.deleteRecursively()`; the result is not checked. Successful replacement likewise calls backup `delete()` without checking its Boolean result. Rollback failures are attached as suppressed exceptions, but no durable rollback journal or restart recovery protocol appears in these inspected helpers.
+
+### Direct caller and intent matrix
+
+| Caller | How refresh is requested | Publication callback / boundary |
+|---|---|---|
+| CacheBook.download (manual queued chapter path) | ChapterDownloadState records range intent; the caller refreshes only when `requestsResourceRefresh(index)` and `BookHelp.resourcesOutdated` are both true | Per-book `resourceRefreshMutex`; `canPublish` requires the same ticket still be current; callback updates ticket/result |
+| CacheBook.downloadAwait (reader/read-aloud shared owner path) | Same range intent + outdated-generation predicate; ordinary read without shelf intent stays on cached body/normal WebBook path | Same per-book mutex and current-ticket predicate; callback updates shared ticket and lets waiters receive the accepted content |
+| ReadBookViewModel.refreshResources | Reader menu, including current chapter theme mismatch and explicit refresh-resources action; target range is current chapter ± configured preload | Captures theme generation and old image sources; cancels previous refresh; callback invalidates CacheBook tickets, clears active Reader resource chapters and reloads current content if still in range |
+| MainViewModel.addDownload | Called after a TOC refresh is persisted only when TocUpdatePolicy is ALLOW_PRE_DOWNLOAD and preDownloadNum > 0; enqueues current chapter through configured preload range with `refreshResources=true` | Work is later consumed by CacheBook.startProcessJob / CacheBook.download |
+| CacheBookService.addDownloadData | Explicit service request from user download UI; calls `addDownload(start, end)` with default `refreshResources=false` | Ordinary chapter/body/image cache path; does not by itself request theme-generation refresh |
+
+The exact search for `refreshBookResources` found the declaration, the two CacheBook production call sites, the ReadBookViewModel production call site and the inspected instrumentation-test call sites. `ReadBookActivity` reaches the ViewModel through its resource menu and current-chapter refresh path. The exact `refreshResources=true` search found the shelf TOC-refresh caller; the explicit CacheBookService path uses the default false value.
+
+### Failure, cleanup and cross-layer limits
+
+- The filesystem helper provides compensating rollback for ordinary caught rename/install/metadata exceptions. Its unit test explicitly checks failed replacement and metadata-callback failure restore old body/image/reversed marker and remove a newly added file. This is test-source evidence only; the test was not run in this audit.
+- The instrumentation tests contain cases for stale theme generations, body/image fetch failure, book switching, cancellation immediately after accepted publication, stale chapter response rejection and reader position/image preservation. ChapterDownloadState tests cover range-scoped intent, invalidation, replacement tickets and manual intent preservation. These tests were located but not executed.
+- Filesystem changes precede the Room transaction. The helper can compensate when the process remains alive and catches the failure, but no cross-filesystem/Room ACID transaction is established. Process death between target backup/rename, Room commit, fence/version advancement or backup cleanup can leave a partially published state; no journal/replay mechanism was found in this slice.
+- The staging directory is nested inside the retained per-book cache folder. `clearInvalidCache` only enumerates top-level book-cache directories and deletes a whole folder when its book is absent; for retained books it does not recurse into the folder to sweep abandoned `.resource-refresh-*` staging directories or `.resource-backup-*` files. Normal completion removes staging in finally, but process-death leftovers are not covered by that top-level sweep.
+- `oldImages + newImages` invalidates bitmap and image-size memory entries, but durable old image files not present in the new image map are not deleted by this replacement path. Their retention/garbage-collection policy remains open.
+- Resource generation is persisted via SharedPreferences `apply()`; `publish` checks the current generation while synchronized, but process-death durability/order relative to cache files and Room metadata is not proven by static inspection.
+- CacheBook's ticket invalidation remains separate from producer cancellation. The reader refresh callback invalidates affected chapter tickets after accepted resource publication; the ticket state completes obsolete waiters with null, but this does not itself prove the underlying network producer was cancelled. This reconciles with the earlier CacheBook service lifecycle audit and does not replace it.
+- No alias/reflection/generated caller closure or fault-injection/process-restart proof is added. The original 285 helper receiver-qualified hits across 94 files remain not individually reconciled; this is one additional concrete method/caller slice, not a claim that the 285-row set is closed.
+
+### Updated result and remaining blockers
+
+- Closed for this slice: ResourceRefresh helper's staged body/image/metadata publication order; direct reader, shelf and CacheBook callers; the distinction between shelf resource-refresh intent and explicit user cache requests; generation and content/image token checks; bitmap invalidation; caught-error file rollback behavior and its current test coverage.
+- Still open: the remaining 285 BookHelp/CacheManager/ACache receiver-qualified rows; arbitrary dynamic key/alias/reflection/generated calls; durable cleanup of orphaned staging/backup files and stale image files; process-death/multiprocess/fault-injection behavior; filesystem rename semantics across supported Android filesystems; SharedPreferences generation durability; typed HostPort ownership contracts.
+- No tests/build/CI/device/runtime/network/live-source execution. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: close the outstanding `JsExtensions.cacheFile` downloaded-file mapping/file-lifecycle callers and its dynamic CacheManager key, then continue the remaining receiver-qualified helper rows. Do not select a provider or start Stage-1.
