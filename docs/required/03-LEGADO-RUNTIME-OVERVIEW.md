@@ -453,3 +453,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - #3914 至 #3908 在核查时均已 `completed/failure`，不能再取消；保留为历史失败证据。不得将其状态改写为 cancelled。
 - **执行结果：#3915 尚未取消（blocked）。** GitHub 连接器只提供 Actions GET 查询，没有 cancel 写操作；已连接远程设备，但 Desktop Commander 返回本月用量已达上限并暂停工具调用，因此未能运行 `gh run cancel 46321695261`。没有对取消作成功声明。待可用的 GitHub Actions 写权限或远程 CLI 恢复后，按总清单规则取消并复查状态。
 - 本次总清单规则已提交；本条为状态记录，不代表 #3915 已取消，也不代表 #3916 已通过。取消旧 CI 不替代 #3916 的 exact-SHA 验证。
+
+### R3-S0-JSOUP-RHINO-ELEMENT-INVOCATION-008 registration amendment — JUnit discovery correction (2026-11-30)
+
+- **Evidence:** exact source blob `a714926e2fa4b9841770471c18274c2dde4538d5` at branch HEAD `4388850cfe1e5b0c9958a03400e9cdf8fb15c844` contains 98 `@Test fun` declarations. The outer `RhinoSourceScriptRuntimeTest` class closes at line 2426; both `supportsLegadoOrgJsoupParseSelectSiblingAndRemoveFacade` (line 2496) and the registered `authenticJsoupElementReturnsRemainCallableAcrossNestedRhinoWrappers` (line 2542) occur after that close, outside any JUnit test class.
+- **Report evidence:** exact-SHA runs #3916 (run `46321703021`, SHA `39e2c1b7f379b56fbb2b97078db179b2c24ad949`, artifact `15335061064`), #3917 (run `46322847794`, SHA `675c54127ce02f79d2aba49c64c273e0e876043f`, artifact `15335246791`) and #3918 (run `46322861891`, SHA `4388850cfe1e5b0c9958a03400e9cdf8fb15c844`, artifact `15334723912`) each report only 96 tests for `RhinoSourceScriptRuntimeTest`; neither of the two Jsoup methods appears in JUnit XML. The test profile excludes only three unrelated test classes; it does not exclude this class.
+- **Confirmed cause:** these two methods are Kotlin top-level functions annotated with `@Test`, not members of a JUnit test class. Their source presence and green overall CI did not mean they were executed.
+- **Amended scope:** within the existing test-file allowlist, wrap both adjacent Jsoup contract methods in a dedicated discoverable `RhinoJsoupCompatibilityTest` class. Preserve both test bodies/assertions and the existing `BadcatSourceHttpGatewayFactoryAjaxTest` class. No production, Gradle, dependency, workflow, UI, database or security changes.
+- **Amended acceptance:** on the resulting exact SHA, JUnit XML must contain and pass both Jsoup test names; focused invocation of `RhinoJsoupCompatibilityTest` must pass; the broader third-category suite must remain green. This corrects test discovery only and does not claim complete Jsoup ABI or Legado compatibility.
+- **Status:** IN PROGRESS; no source change or validation has yet been made for this amendment. Task 009 nullable fixture correction remains unaccepted until the newly discoverable test actually executes and passes.
+
