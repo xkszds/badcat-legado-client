@@ -5184,3 +5184,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Evidence: `docs/audits/task026fk-runtime3-dao-helper-caller-closure.md`, section “JsExtensions.cacheFile downloaded-file mapping and lifecycle reconciliation”; pinned blob SHAs recorded there.
 - No tests/build/CI/device/runtime/network/live-source execution; no product/test/Gradle/DB/schema/UI/data changes. **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - Next: continue the remaining receiver-qualified helper rows and dynamic-key/alias/reflection/generated-call inventory; do not select a provider or start Stage-1.
+
+
+### 4.27.458 Task 026FK CI checkpoint — cacheFile audit documentation SHA (2026-11-29)
+
+- The documentation checkpoint HEAD `61336f5c38f9f1f0c7386c50492c3a0610f59f49` triggered three independent workflows: Android debug build #3828 (Run ID `46248251488`, Job `assemble-debug`); pinned Room/model persistence #117 (Run ID `46248251489`, Job `room-model-persistence`); HtmlUnit SlotMap API 28 PoC #103 (Run ID `46248251490`, Job `slotmap-api28-poc`).
+- Last job inspection: all three were `in_progress`; completed setup/checkout/toolchain steps had succeeded, with respectively the authentic Legado model contract tests, API 35 Room/RuleData instrumentation probe, and Maven/Android package installation in progress. No failed step was observed at that poll; downstream tests, emulator proof, APK and artifacts remained pending.
+- Run/job/exact-SHA detail and URLs are recorded in the Task 026FK audit note under “Documentation-commit CI snapshot — cacheFile audit checkpoint”.
+- These statuses are pending only, not CI pass or product acceptance. Continue polling the same three exact Run IDs; no result may be reused for a later SHA. The documentation status addendum is committed with `[skip ci]` to avoid spawning another duplicate set of runs.
+- Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
