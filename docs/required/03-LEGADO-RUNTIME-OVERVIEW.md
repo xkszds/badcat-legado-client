@@ -5193,3 +5193,13 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Run/job/exact-SHA detail and URLs are recorded in the Task 026FK audit note under “Documentation-commit CI snapshot — cacheFile audit checkpoint”.
 - These statuses are pending only, not CI pass or product acceptance. Continue polling the same three exact Run IDs; no result may be reused for a later SHA. The documentation status addendum is committed with `[skip ci]` to avoid spawning another duplicate set of runs.
 - Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.459 Task 026FK checkpoint — chapter cache presence and directory enumeration (2026-11-29)
+
+- Static pinned-source audit closed the exact `BookHelp.getChapterFiles`, `hasContent` and `hasImageContent` semantics and their current direct callers in CacheViewModel, ContentProcessor, ChapterListFragment, SearchContentActivity, AutoTaskProtocol, CacheBook, ReadBook and ReadManga.
+- `getChapterFiles` returns raw per-book directory entry names (and creates the directory if absent); UI/search callers project this into in-memory chapter indicators. `hasContent` is a file-existence predicate with local-TXT/volume special cases; `hasImageContent` additionally checks referenced image files and raster/SVG size.
+- These are derived-cache helpers, not canonical DAO state. Directory snapshots, in-memory downloaded chapter sets and UI indicators do not prove body freshness, image completeness or transactional cache state. Potential snapshot/delete races remain static/unreproduced.
+- Exact source blob SHAs, caller matrix and limitations are in `docs/audits/task026fk-runtime3-dao-helper-caller-closure.md`, section “Chapter cache presence and directory-enumeration caller reconciliation”.
+- No tests/build/CI/device/runtime/network/live-source execution or product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: continue the remaining receiver-qualified helper rows, prioritizing direct cache deletion/read/export and dynamic-key/alias/reflection/generated paths; do not select a provider or start Stage-1.
