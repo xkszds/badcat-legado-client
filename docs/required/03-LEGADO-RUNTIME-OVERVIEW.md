@@ -4972,3 +4972,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** conduct the registered bounded static DAO/helper caller and owner-transition audit; record backup/restore, process-death/multiprocess and typed HostPort questions as gaps rather than inferring proof.
 
+### 4.27.438 Task 026FK checkpoint — DAO/helper caller and owner-transition inventory (2026-11-29)
+
+- **Status:** PARTIAL / IN_PROGRESS / NOT ACCEPTED; full result and evidence in `docs/audits/task026fk-runtime3-dao-helper-caller-closure.md`.
+- Audited code baseline `0b908512268602b78878527d994df4399fff143b`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`. Current branch changes after that code baseline are documentation-only.
+- Inventory: 282 declarations across six DAOs and BookHelp/CacheManager; 535 receiver-qualified DAO caller hits across 138 upstream source/test files; 285 helper hits across 94 files; 65 Badcat owner/caller hits across 13 files. The qualified path/line matrix contains 885 rows; all 26 input files passed SHA-256 verification.
+- DAO `@Transaction` annotation counts: BookSource 10, Book 14, BookChapter 0, ReadRecord 4, Bookmark 0, Cache 0. These counts do not imply primitive Room writes are non-atomic; cross-method/domain atomicity remains open.
+- Backup snapshots Book + BookMemo in one transaction but reads Bookmark, BookSource, ReadRecord and runtime caches separately. Restore is multi-phase; only ReadRecord per-row merge is explicitly transaction-wrapped. No whole-backup/restore cross-domain atomic snapshot is established.
+- BookHelp/CacheManager/ACache have broad product, source lifecycle, cookie/session, WebView, InfoMap and chapter-content callers; they are not one Runtime-only data owner. Badcat still separates source catalog, favorites/folder backup, progress/bookmark/history preferences and chapter-body file cache; no cross-domain transaction is demonstrated.
+- **Remaining:** method-level caller closure for aliases/method references/reflection; complete import/export/replace/delete/rename effects; crash/restart/multiprocess and migration proof; typed HostPort contracts. No tests/build/CI/device/network/live-source execution or product/data changes.
+- Evidence: `/tmp/task026fk-runtime3-dao-helper-callers/`; input manifest SHA-256 `b6ddce70992a2a4f92c3182ee12b649d72a84b5e0b2a316fb98342f250a1e991`; caller matrix SHA-256 `79ddd3d1ba197c771dfc1a0a6e7495471a8cba763d2e58a107a03debdff0a936`; checkpoint SHA-256 `f4237e15e7cebcaf2f269a3f1bc8f66fe124fd28274f1b3a30df22c26ce6ae48`.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Next: finish method-level caller/operation and owner-transition closure; do not select a provider or start Stage-1.
+
