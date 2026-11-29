@@ -5918,3 +5918,16 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **Acceptance:** exact pinned source hashes and line-backed declarations/callers; receiver-specific API/overload and return-object graph reconciled; 026FE/007 overlap deduplicated; ownership split and unresolved dynamic/compiled ABI items explicit; deterministic evidence and docs-only diff; no runtime parity claim.
 - **Stop:** pin/branch/source mismatch, declarations requiring runtime/compiled proof, or need to change source/tests/Gradle/Android behavior; record blocker without scope expansion.
 - **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## R3-S0-ANALYZEURL-RECEIVER-OBJECT-GRAPH-010 — result (2026-11-30)
+
+- **Status:** COMPLETE for the registered static Stage-0 audit only.
+- **Registration HEAD:** `dab94e0cb134c52f03d1f27112ca409880c23bcc`; fixed Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Audit file:** `docs/audits/task-r3-s0-analyzeurl-receiver-object-graph-010.md`, blob `379b77effadc6fd114ef78c79ba5671421f18155`.
+- **Pinned evidence blobs:** AnalyzeUrl `d898c88dfd844d73f06d9396d0b46f39939f7e6c`; AnalyzeRule `7591a026a072ac8a6fe4902add0795812fe0a0a6`; BaseSource `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa`; JsExtensions `f6808edd2a0d312e8bd13649935dea444cb82581`; StrResponse `ee9d52e3486cc54d7cf1abda8d6d30ed0756457b`.
+- **Host evidence blobs:** RhinoSourceScriptRuntime `879d6ed978894b16271cf5207348176fd040eda7`; RhinoSafeSourceJavaExtensions `6a00e649895c4c1d223b768c6b288632ec033de9`; BadcatSourceHttpGatewayFactory `042bc1401e4b667e903ded5f03a34c27f70cb561`; SourceHttpGateway `8dde6479650379b280d7d237b25366654d69210b`; SourceRuntime `c99001865c1c4eaeae7979af7d5c85daabe9f09c`; SourceRequestFactory `cd70c32bc933a6716692e6043d9634dbcbf10e7e`; OkHttpSourceRequestClient `25de6e42eec8146629060a6c1a142fa0befeacb2`.
+- **Result:** confirmed BaseSource / AnalyzeRule / AnalyzeUrl have different `java=this` receivers; reconciled AnalyzeUrl's StrResponse, OkHttp Response, ByteArray, InputStream, multipart upload and GlideUrl return families plus inherited JsExtensions Jsoup Response/StrResponse paths and concrete callers. Host uses a generic per-evaluation bridge and buffered SourceHttpResponse/RhinoSourceHttpResponse graph; the default factory wires `java.ajax` and explicit-timeout `connect`, but not default get/head/post or no-redirect callbacks. The default HTTP TTS script is a concrete consumer of OkHttp Response methods and `java.getResponse()`.
+- **Deduplication:** shared 104-name JsExtensions/JsEncodeUtils inventory and 16 missing AnalyzeUrl-specific names remain recorded in Task 026FE; URL-option behavior remains in Task 007; Jsoup Response/Document object differences remain in Task 006. No previous audit was silently promoted or overwritten.
+- **Diff:** from registration HEAD `dab94e0cb134c52f03d1f27112ca409880c23bcc` to audit HEAD `9dd23a3723df1537d789cae265147a659f4b98ef`, only the new audit, this overview and this checklist changed. No production/test/build/workflow changes; no build/test/CI/device/network/live-source action.
+- **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
