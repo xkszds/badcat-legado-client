@@ -5523,3 +5523,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Current cache/catalog synchronization is process-wide only; multiprocess safety is not established. Add focused coverage for multiple factory/catalog instances, setEnabled, removed-source late requests, in-flight requests, cleanup fan-out failures and retries.
 - No source/test code or runtime validation was performed in this review. Task 4.27.484 remains IN PROGRESS; do not make a partial purge implementation. All parent gates unchanged.
 
+
+
+### 4.27.484 current-HEAD recheck and implementation clarification (2026-11-29)
+
+- Rechecked mandatory workflow and this overview at exact HEAD `763b3e0c353dc45a1f28e37c81fc4e305fa62f9c`; intervening commit is documentation-only, registered source/test blobs remain unchanged.
+- Existing Rhino runtime tracks all live instances weakly and `clearSourceState` fans cleanup out to each instance with aggregated failures; a focused existing test covers cross-instance invalidation. Reuse this behavior instead of expanding the generic SourceScriptRuntime contract.
+- Implement one process-wide host lifecycle coordinator within the already allowed factory/catalog files; register live Rhino runtimes and chapter-cache instances. Non-Rhino injected runtimes without a cleanup capability must fail closed.
+- Existing allowlist remains sufficient: optional SourceRevisionRegistry.kt + test, service/cache/fence/factory/catalog/activity and the listed focused tests. No additional tracked path authorized.
+- No source/test changes or test/build/CI/runtime execution. Task 4.27.484 remains REGISTERED / IN PROGRESS; parent gates unchanged.
