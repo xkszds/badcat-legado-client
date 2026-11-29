@@ -137,6 +137,33 @@ class FileChapterContentCacheAtomicFileTest {
     }
 
     @Test
+    fun sourcePurgeRemovesOwnedBackupSidecarAcrossCacheInstances() = runBlocking {
+        val writer = FileChapterContentCache(context)
+        val reader = FileChapterContentCache(context)
+        val sourceId = "https://owner-sidecar.example/"
+        val bookUrl = "https://owner-sidecar.example/book"
+        val chapter = BookChapter(11, "Sidecar chapter", "https://owner-sidecar.example/chapter/11")
+        val value = CachedChapterContent(ChapterContent("Sidecar", "owned body"), 1_700_000_011L)
+        val token = writer.beginSave(sourceId, bookUrl, chapter, "descriptor-sidecar")
+        assertTrue(writer.put(sourceId, bookUrl, chapter, token, value))
+        assertEquals(value, reader.get(sourceId, bookUrl, chapter, "descriptor-sidecar"))
+
+        val entry = File(cacheDirectory, "${chapterCacheDigest(sourceId, bookUrl, chapter.index)}.json")
+        val backup = File(entry.path + ".bak")
+        val interruptedWrite = AtomicFile(entry).startWrite()
+        interruptedWrite.write("""{"text":"interrupted replacement"}""".toByteArray(Charsets.UTF_8))
+        interruptedWrite.flush()
+        assertTrue("AtomicFile backup should exist before purge", backup.isFile)
+
+        HostSourceLifecycleCoordinator.invalidateSource(sourceId)
+
+        assertNull(reader.get(sourceId, bookUrl, chapter, "descriptor-sidecar"))
+        assertFalse(entry.exists())
+        assertFalse(backup.exists())
+        assertFalse(File(entry.path + ".new").exists())
+    }
+
+    @Test
     fun openReadRestoresLastCommittedEntryAfterInterruptedAtomicWrite() = runBlocking {
         val cache = FileChapterContentCache(context)
         val sourceId = "https://atomic-recovery.example/"
