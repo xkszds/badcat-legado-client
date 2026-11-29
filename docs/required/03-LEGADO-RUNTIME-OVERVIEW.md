@@ -5413,3 +5413,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No product/source/test/build/DB/schema/UI/data changes or test/build/CI/device/runtime execution.
 - Status: REGISTERED / IN PROGRESS. Acceptance requires per-method caller-family map, cache mapping vs physical file lifecycle, direct-link config persistence boundary, backup/restore/deletion callers, and docs-only readback.
 - Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.480 Task 026FK checkpoint — DAO read callers and cacheFile / DirectLinkUpload recovery closure (2026-11-29)
+
+- **Task registration:** 4.27.479 at start HEAD `232b948e9f5700fb1241ca986c9d06a185b8dc2f`; fixed upstream SHA unchanged.
+- Static pinned audit method-mapped BookDao/BookChapterDao read surfaces and indexed caller families; generic `BookDao.getBook` remains broad (51 search results) and aliases/generated/reflection callers are not exhaustively closed. BookChapter search/title overloads had no exact production receiver caller in bounded searches; index/search and TOC list/count callers are mapped.
+- `cacheFile` stores URL-MD5 Room mapping to externalCache file path. Runtime source cache backup only includes prefixed source keys, so raw URL-MD5 cacheFile mapping/files are not in that opt-in backup. Deleting the mapping is not physical file deletion; no source-owned orphan collector identified.
+- DirectLinkUpload config is a named ACache user setting. Full backup includes JSON only when configured and rule group enabled; LAN backup excludes it; non-LAN restore writes it back. Upload caller is HandleFileViewModel; compressed temporary file cleanup on failure/cancellation remains open.
+- No tests/build/CI/device/runtime/network/live-source execution; docs-only audit. Exact blob SHAs, method/caller matrix and limitations are in the audit note section “DAO method-specific read callers and cacheFile / DirectLinkUpload recovery closure”.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** inspect exact deletion/export/import paths for BookChapter body/resource files and host chapter-cache owner lifecycle; do not start Stage-1.
