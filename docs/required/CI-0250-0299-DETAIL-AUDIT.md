@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **16/50**; CI #250–#265 are fully recorded in §§1–16, and #266 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **17/50**; CI #250–#266 are fully recorded in §§1–17, and #267 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -703,4 +703,43 @@ The implementation attempts in this range form these groups:
 - Run `43700688357`; Job `132770933458`; exact SHA `738c22168f51b0a8ac07a618989aa5c801ff27b3`.
 - Retrieved Run metadata, full Job step summary, decoded Job log, and exact commit diff. Failure log includes `Failed to find package 'tools'` and sdkmanager exit code 1.
 - No workflow artifacts. Commit diff is limited to the encoder helper; no test file changes.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/commit diff/artifact cross-check complete.
+
+
+## §17 CI #266 — Add Legado URL parameter encoder regression tests
+
+**1. CI identity and snapshot**
+- CI #266; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: `43700696173`; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43700696173
+- Exact HEAD SHA: `82055152c8449f96a7298e2cae28bcee6120ad2e`; created `2026-11-15T09:44:36Z`; workflow completed/failure.
+- Job `assemble-debug`; Job ID: `132770958450`; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Steps 1–3 (`Set up job`, `Check out source`, `Set up JDK 21`): completed/success.
+- Step 4 (`Set up Android SDK`): completed/failure.
+- Steps 5–9 (`Install Android platform and build tools`, `Set up Gradle`, `Run contract unit tests`, `Assemble debug APK`, `Upload debug APK`): completed/skipped.
+- Steps 17–19 (post JDK, post checkout, complete job): completed/success.
+- Full Job log shows `sdkmanager tools`, warning `Failed to find package 'tools'`, then sdkmanager exit code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit `82055152...` adds only `integration-contract/src/test/kotlin/app/badcat/engine/LegadoUrlParameterEncoderTest.kt` (55 lines; 9 test methods; no production source change).
+- The authored assertions cover: preservation of the query-safe character set and valid percent escapes; UTF-8 and requested-charset query encoding; form key/value encoding and first-equals splitting; implicit-charset preservation of valid escapes; explicit-charset re-encoding of percent escapes; legacy `escape` code-unit behavior for query and form; empty/repeated form segments; and rejection of invalid charsets.
+- These are test cases present in the commit, not passing test evidence. Because the SDK setup failed before Gradle, none of the 9 tests ran; no compilation or assertion result is available.
+
+**4. Failure, skipped, and unexecuted work**
+- Android SDK setup failed at Step 4: `sdkmanager tools` could not find package `tools`; process exit code 1.
+- Gradle setup, contract unit tests, APK assembly and artifact upload were skipped. No JUnit report or APK exists for this run; workflow artifacts list is empty.
+
+**5. Real-source E2E**
+- None. No encoded query/form request was sent through the Android Runtime or against a real book source. The added tests are isolated unit-level test definitions only.
+
+**6. Layered conclusion**
+- Workflow: failure. Job: failure. Step: Android SDK setup failure. Automated tests: authored (9) but not executed.
+- Functional coverage: regression assertions were added for query/form/escape behavior, but no pass/fail outcome or upstream differential parity is established.
+- Real-source coverage: none. Product/Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run `43700696173`; Job `132770958450`; exact SHA `82055152c8449f96a7298e2cae28bcee6120ad2e`.
+- Retrieved Run metadata, full Job step summary, decoded Job log and exact commit diff. Failure log includes `Failed to find package 'tools'` and sdkmanager exit code 1.
+- No workflow artifacts. Commit diff adds one 55-line test file with 9 methods; no production source changes.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/commit diff/artifact cross-check complete.
