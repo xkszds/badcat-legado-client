@@ -536,3 +536,41 @@ This section records exact pinned helper implementations and representative prod
 - These are exact pinned source-body findings, not runtime observations. The direct controller/API source writes, legacy import and bundled default reset were inspected at the declaration/caller bodies above; search result lists are not treated as proof of complete call closure.
 - **Still open:** all 285 helper receiver-qualified rows; dynamic ACache names/keys and any remaining cache namespaces; every Book/RSS source writer/deleter not yet individually reconciled (including indirect/reflective paths); cookie domain bucket policy and cross-source sharing; InfoMap LRU invalidation/resurrection; ACache deletion failure and restart/fault-injection; restore/backup cross-store consistency under process death; runtime/Android-version behavior.
 - No tests/build/CI/device/runtime/network/live-source execution and no source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+## Chapter-body helper caller follow-up — save-token and reader/export consumers (2026-11-29)
+
+This is a bounded exact-pinned caller slice added after the source-writer follow-up. It distinguishes durable chapter-body writes from read-only consumers and from in-memory reader/download state. It does not close the remaining 285 receiver-qualified helper rows.
+
+### Exact pinned source blobs read
+
+| Pinned source file | Git blob SHA | Scope |
+|---|---|---|
+| app/src/main/java/io/legado/app/help/book/BookHelp.kt | 78e9e82b67145b835678c7aa1111eaf1631b77d2 | saveContent fence/token, file write, optional DAO metadata update, read/delete APIs |
+| app/src/main/java/io/legado/app/model/webBook/BookContent.kt | cbc353920315db9810f57aec935faeaca5310a13 | single-chapter AnalyzeRule result and conditional save |
+| app/src/main/java/io/legado/app/model/BatchContentContext.kt | 68cad877f048b171e4f0f6cf22b1e0dd1e6481f9 | batch callback identity, save token and synchronized persistence |
+| app/src/main/java/io/legado/app/ui/book/searchContent/SearchContentViewModel.kt | 955d7f8ce0bf7953d22f91fbdc01507c760f0cf6 | cached body read for content search |
+| app/src/main/java/io/legado/app/ui/book/changesource/ChangeBookSourceViewModel.kt | fa54127de1365b405363f14f64b4d4c8a5a3f296 | old cached body word-count reference and candidate-source fetch |
+| app/src/main/java/io/legado/app/service/BaseReadAloudService.kt | 8ee89f2024614c8274c9fe4d935ed2f61f1ed95e | read-aloud cached-body lookup, CacheBook fallback and stale-token guard |
+| app/src/main/java/io/legado/app/service/ExportBookService.kt | e5a4b96b69ab1e902705be31d0c5b5701f6574ad | cached chapter body and image reads during export |
+
+### Confirmed body-write contract
+
+- BookContent runs the pinned content rule/AnalyzeRule pipeline, rejects blank non-volume content, and calls BookHelp.saveContent(bookSource, book, chapter, contentStr, saveChapterMetadata = true) only when its needSave argument is true. Returning a content string is distinct from persisting it.
+- BookHelp.saveContent first checks that the token's book URL, chapter index and folder name match the supplied objects. It then uses contentSaveFence.writeIfCurrent(key, version, fileName) to serialize the write against the current chapter-content generation. The body is stored as a chapter file; optional chapter title/image metadata is a separate Room DAO update executed inside the fence callback, not one filesystem+Room transaction. It posts SAVE_CONTENT only when the fence accepts the write. Exceptions are logged and converted to false.
+- BatchContentContext snapshots a token per chapter index at batch start. Its saveContent(identifier, content) is synchronized, resolves a BookChapter object by index or a URL only when that URL uniquely identifies one chapter, applies the source content replacement rule, checks coroutine activity, and calls the token-bearing BookHelp.saveContent. Duplicate chapter URLs are intentionally ambiguous for string callbacks; a chapter object is required. The batch tracks successful chapter indexes and rejects callbacks after close.
+- Batch identity is chapter index rather than URL because multiple TOC rows may share one URL. This is a material persistence-key rule and must not be flattened to URL-only identity in a HostPort contract.
+
+### Additional consumers and ownership distinctions
+
+- SearchContentViewModel reads the existing chapter file through BookHelp.getContent, checks coroutine cancellation, and passes the text through ContentProcessor for the selected search scope. This is a read/processing consumer, not a second body owner.
+- ChangeBookSourceViewModel uses BookHelp.getContent for the existing book's reference word count; the candidate source's comparison count instead fetches content through WebBook.getContentAwait. These are two different inputs and must not be conflated as a cache hit or as a durable write.
+- BaseReadAloudService snapshots a content-save token, reads BookHelp's cached file first, and falls back to CacheBook download when an active matching source is available. Before publishing the prepared text chapter it checks the token is still current and the active book identity still matches. This is an explicit stale-result guard across the file cache and in-memory reader pipeline.
+- ExportBookService reads chapter bodies and image files from BookHelp for export. Its output/export flow is a consumer of the chapter cache, not the cache's canonical owner; export failure or omission must not be interpreted as chapter-body deletion.
+
+### Updated result and remaining gaps
+
+- Closed for these exact methods: single and batch body-save entrypoints; token validation and chapter-index identity; file-write vs optional Room metadata boundary; batch callback ambiguity for duplicate URLs; representative content-search, source-change comparison, read-aloud and export consumers.
+- Still open: exhaustive caller closure for all BookHelp/CacheBook/ACache/CacheManager receiver-qualified rows; all indirect/alias/reflection/generated call sites; filesystem write/delete/move failure and process-death recovery; consistency of body, reversed companion, resources, image files, CacheBook range and Reader resource state across every caller; cross-store durability between chapter file and Room metadata. No runtime test or crash/fault-injection evidence is added by this static slice.
+- No tests/build/CI/device/runtime/network/live-source execution and no production/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: continue method-level reconciliation of the remaining helper caller families, then close the exact writer/deleter manifest and preserve runtime/recovery gaps as blockers. Do not select a provider or start Stage-1.
