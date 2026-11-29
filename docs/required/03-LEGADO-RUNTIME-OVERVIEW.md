@@ -358,3 +358,16 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Lifecycle closure:** pinned BackstageWebView/WebViewPool extraction, WebViewActivity/WebViewModel interactive browser, VerificationCodeActivity/Dialog image CAPTCHA, and WebJsExtensions async bridge were inspected. The note records response/refetch, pooled-resource, cookie/header/UA, cancellation, result-key and source-navigation semantics. Dynamic imported source scripts remain unbounded by repository code search.
 - **Next:** complete the remaining Stage-0 cross-cutting dependency/caller closure and register the Runtime-3.0 boundary PoC; do not implement empty/no-op substitutes or promote Stage-1.
 - **Gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 13. 复刻主线继续：Jsoup Response ABI 缺口
+
+### R3-S0-HTTP-RESPONSE-006 — `java.get/head/post` response contract
+
+- **Start HEAD:** `f16a678a08edc976da12a444e8d15a4163fa7482`; fixed Legado SHA unchanged.
+- **Pinned dependency:** Jsoup 1.23.2. `JsExtensions.get/head/post` return `org.jsoup.Connection.Response`; its inherited `Connection.Base` API includes mutable headers/cookies and multi-value headers; Response additionally includes byte/body-stream/buffering/parse APIs.
+- **Host gap:** current `RhinoSourceHttpResponse` is a reduced facade. Its `header`, `headers(name)`, no-arg `headers()` and `parse()` have incompatible return semantics; byte/stream/cookie/header-presence/mutation APIs are missing. The transport already buffers bytes but does not preserve original request method/URL or body-consumption state.
+- **Evidence note:** `docs/audits/task-r3-s0-jsoup-response-contract-006.md`.
+- **Status:** static contract comparison complete; no source/test edits, test/build/CI/device/live-source execution. Stage-0 remains IN PROGRESS / NOT ACCEPTED.
+- **Next:** continue Stage-0 AnalyzeUrl/HTTP request configuration and Jsoup Document/Elements ABI inventory, then consolidate the Runtime-3.0 boundary PoC allowlist. No generic map facade, silent method aliases or false full-compatibility claims.
+- **Gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
