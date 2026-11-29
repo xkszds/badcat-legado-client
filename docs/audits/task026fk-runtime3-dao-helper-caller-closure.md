@@ -2504,6 +2504,7 @@ All files below were fetched from `integration/legado-upstream-runtime` after th
   - `app/src/test/kotlin/app/badcat/client/runtime/CacheFilePrunerTest.kt`
   - `app/src/test/java/app/badcat/client/FileBookSourceCatalogLifecycleTest.kt`
   - `integration-contract/src/test/kotlin/app/badcat/engine/ChapterContentSaveFenceTest.kt`
+  - `integration-contract/src/test/kotlin/app/badcat/engine/SourceChapterContentServiceTest.kt` (required for stale-descriptor service tests)
   - `integration-contract/src/test/kotlin/app/badcat/engine/SourceRevisionRegistryTest.kt` (new, if registry is introduced)
   - this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Dependencies:** completed Task 4.27.483 design feasibility; exact source/test blobs recorded in its checkpoint. No dependency on Stage-1 or provider selection.
