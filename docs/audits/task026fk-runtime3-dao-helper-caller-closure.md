@@ -1926,3 +1926,18 @@ Tests located (not run):
 - Existing upstream tests listed above were located but not run. No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only; no test/build/CI/device/runtime/network/live-source execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
 - **Next:** inventory HighlightRuleDao and remaining Book/BookChapter read/cleanup callers, then reconcile chapter resource/cache owner lifecycle. Do not select a provider or start Stage-1.
+
+
+## Task 026FK continuation registration — HighlightRuleDao and chapter resource/cache lifecycle (2026-11-29)
+
+- **Parent:** Task 026FK, receiver-qualified DAO/helper caller closure; BookMemo/BookHighlight slice recorded at 8bbab30d52856a9057a8b9d669832bf3bdf61ebb.
+- **Registration branch / start HEAD:** `integration/legado-upstream-runtime` / `8bbab30d52856a9057a8b9d669832bf3bdf61ebb`.
+- **Fixed upstream:** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** close automatic HighlightRule DAO and runtime caller families; reconcile Book/BookChapter resource metadata, image/EPUB/lyric/danmaku/large-variable stores, BookHelp body/cache-folder operations, cache cleanup snapshot callers and Badcat chapter content cache invalidation.
+- **Scope:** HighlightRuleDao/entity/editor/matcher/restore; BookChapter metadata mutations and body/resource helpers; BookHelp, CacheManager, RuleBigDataHelp, image/EPUB cache, cache cleanup jobs, reader TOC refresh and export/cache service callers; host FileChapterContentCache and Rhino source-state invalidation.
+- **Required evidence:** exact pinned/host blob SHAs; rule identity/replaceAll/delete behavior; chapter URL/index ownership; resource metadata write callers; cache key and filesystem owner; save-fence/version behavior; invalidation/prune/delete call graph; process-death and stale-write boundaries; tests and CI evidence (if any).
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Evidence method:** static GitHub reads at fixed upstream SHA and current Badcat snapshot; no tests/build/CI/device/runtime/network/live-source execution.
+- **Stop conditions:** branch/pin drift; unclear resource ownership or stale-data safety; exact caller evidence unavailable; runtime/fault-injection proof needed; or tracked diff outside the two allowed documents.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** inventory HighlightRule and resource/cache operations/callers; separate persistent data from derived files and runtime memory. Do not select a provider or start Stage-1.

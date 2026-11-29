@@ -5342,3 +5342,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Existing upstream memo/highlight/anchor/backup tests were located but not run. No product/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** inventory HighlightRuleDao and remaining Book/BookChapter read/cleanup callers, then reconcile chapter resource/cache owner lifecycle. Do not select a provider or start Stage-1.
+
+
+### 4.27.473 Task 026FK registration — HighlightRuleDao and chapter resource/cache lifecycle (2026-11-29)
+
+- **Registered at exact HEAD:** `8bbab30d52856a9057a8b9d669832bf3bdf61ebb`; fixed Legado upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: static pinned-source and current-host reconciliation of automatic highlight rule DAO/runtime callers, chapter resource metadata and file caches, cache invalidation/prune and source/book owner transitions.
+- Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
+- **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact rule/resource operations and callers, owner/invalidation matrix, stale-write evidence and explicit runtime gaps.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
