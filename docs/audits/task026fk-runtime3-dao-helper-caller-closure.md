@@ -679,3 +679,57 @@ This bounded slice reconciles direct production callers found by receiver-qualif
 - Still open: alias/import/static-reference/reflection/generated caller closure; CacheBookService and reader-prefetch lifecycle under whole-folder deletion; exact downstream TOC reload behavior for EPUB menu path; remote-book delete cleanup timing; image/reversed/resource/EPUB extraction consistency; filesystem deletion failure, concurrent writer, and process-death recovery evidence.
 - No tests/build/CI/device/runtime/network/live-source execution and no production/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: reconcile the remaining `clearInvalidCache`, `delContent`, CacheBook/ACache/CacheManager caller families and close the exact cache mutation manifest; do not select a provider or start Stage-1.
+
+
+## clearInvalidCache / delContent / CacheBook lifecycle reconciliation (2026-11-29)
+
+This bounded slice follows the exact pinned cache cleanup, per-chapter deletion and prefetch/download lifecycle. GitHub search/body inspection only; it is not an execution or race reproduction.
+
+### Exact pinned source blobs read
+
+| Pinned source file | Git blob SHA | Scope |
+|---|---|---|
+| app/src/main/java/io/legado/app/help/book/BookHelp.kt | 78e9e82b67145b835678c7aa1111eaf1631b77d2 | clearInvalidCache, clearComicCache, delContent, ContentSaveFence, imageVersions |
+| app/src/main/java/io/legado/app/data/dao/BookDao.kt | 1bbdd64cfe9ee60254837aef795a2063125cea82 | transactional cache-cleanup snapshot |
+| app/src/main/java/io/legado/app/model/CacheBook.kt | f1c24dc905664b592a04daccc4e09ae6e8578409 | model registry, tickets, foreground read and batch/manual download lifecycle |
+| app/src/main/java/io/legado/app/model/ChapterDownloadState.kt | 45c07eb6030a010819e908f6bcfa3c1253df3ebf | per-index waiting/running ticket and invalidation semantics |
+| app/src/main/java/io/legado/app/service/CacheBookService.kt | 44e6df5a7b678c0f1e4f9da5ba938614536eb4f4 | service stop/remove/destroy lifecycle |
+| app/src/main/java/io/legado/app/model/ReadBook.kt | 2e83d46de8c4351580f0f65e13fe01310d99f3ee | reader release and CacheBook.close gate |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookViewModel.kt | 2aaf3822c05d169e326c0c2073c0e2298151703f | current/range content refresh invalidation |
+| app/src/main/java/io/legado/app/ui/book/manga/ReadMangaViewModel.kt | 4bc94bae4d241218f778eeaccee4b87d62be439e | manga current-chapter deletion caller |
+| app/src/main/java/io/legado/app/ui/book/read/ContentEditDialog.kt | 6b15cd0ced819ef6ee250ed0aa11533f57bd10b0 | manual content reset caller |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookActivity.kt | 29d3c6dd3cf75178569416e5e97ec1005d1b1c1b | EPUB TOC and purchased-chapter refresh entrypoints |
+| app/src/main/java/io/legado/app/App.kt | 71b83735b9a41fe0a459fee3a2175fa7518215b8 | startup cleanup invocation |
+| app/src/main/java/io/legado/app/ui/main/MainActivity.kt | d708dd549c94f879ffee4fed71db23126da370b1 | asynchronous activity-destroy cleanup invocation |
+
+### clearInvalidCache behavior and consistency boundary
+
+- Exact direct production invocations found: App startup initialization and MainActivity.onDestroy, the latter launched asynchronously. No other production direct caller was found by the pinned receiver-qualified search.
+- It obtains BookDao.getCacheCleanupSnapshot(includeImageBooks) under a Room @Transaction. The snapshot contains all cache-retained BookCacheInfo rows and, when image retention is enabled, a separate image-book list. Filesystem deletion then happens after that DB snapshot returns; the Room transaction does not cover external-files operations or serialize later book inserts/cache writers.
+- It removes book_cache child folders whose names are absent from the snapshot; removes extracted epub folders whose names are absent from the snapshot's EPUB originName set; clears ArchiveUtils.TEMP_PATH and three transient share JSON files. FileUtils.delete results are not collected or returned.
+- Comic retention keeps image references found in chapter bodies from current chapter minus imageRetainNum through current chapter plus preDownloadNum, then directly calls File.delete on other image files. Those deletes do not use BookHelp.delImage and therefore do not increment imageVersions.
+- Image writes are protected by per-path imageVersions during saveImage publication; delImage increments the version before deletion. clearComicCache's raw File.delete bypasses that version fence. Thus an image fetch already in flight can, at source level, still publish after cleanup has removed the old image. This is a static race possibility, not a runtime reproduction.
+- Startup and activity-destroy callers can overlap other app work; no global cache-cleanup mutex, book-row generation token, writer drain, or filesystem/Room transaction is visible in the inspected path. A book inserted or a cache writer publishing after the snapshot may race with deletion. No process-death/fault-injection evidence is claimed.
+
+### delContent and caller-specific ticket invalidation
+
+- BookHelp.delContent computes the folder/file identity, then calls ContentSaveFence.replace(key,fileName) and deletes both the chapter body and its .reversed companion inside the fence. replace increments the per-(bookUrl,chapterIndex) version even when the delete callback throws; writeIfCurrent rejects a save token from an earlier version. The underlying File.delete Boolean values are ignored, so the fence prevents stale authorized publication but does not prove the files were physically removed.
+- Pinned production callers found: ReadBookViewModel.refreshContentDur; ReadBookViewModel.refreshContentAfter; ReadMangaViewModel.refreshContentDur; ContentEditDialog reset; ReadBookActivity purchased-chapter refresh. Other search matches were test setup/teardown.
+- ReadBookViewModel's single/range refresh calls delContent, then CacheBook.invalidateChapters; for an active matching text book it also clears ReadBook resource chapters and reloads content. This is the strongest coordinated path in this slice.
+- ReadMangaViewModel.refreshContentDur calls delContent and reopens the chapter but does not call CacheBook.invalidateChapters or a text Reader resource clear in this method. ContentEditDialog reset calls delContent then obtains new content through WebBook.getContentAwait; it does not explicitly invalidate a CacheBook ticket. ReadBookActivity's purchased-chapter path clears curTextChapter, calls delContent and reloads the TOC; it likewise does not explicitly invalidate the matching CacheBook ticket in the inspected handler.
+- Therefore the disk write fence and download-ticket invalidation are separate mechanisms. A delContent caller that omits CacheBook.invalidateChapters still rejects the old save token, but an in-flight CacheBook producer is not necessarily cancelled; it may observe the stale token, finish its old ticket, and retry through its normal loop. Whether that retry is desirable for each UI path requires behavior tests; no claim of a reproduced defect is made.
+
+### CacheBook / service lifecycle findings
+
+- CacheBook.cacheBookMap is keyed by bookUrl. getOrCreate refreshes Book/BookSource references; CacheBookModel owns one ChapterDownloadState and manual task CompositeCoroutine.
+- ChapterDownloadState.invalidate removes running tickets for the selected indexes, removes batch fallback state, requeues a ticket only when it carried manual intent, and completes its result with null. The old ticket's later finish is identity-checked and cannot release a newer ticket. This is ticket invalidation, not a general cancellation of the producer coroutine or its underlying HTTP operation.
+- CacheBookModel.downloadAwait shares a per-chapter ticket between foreground reader and manual cache work. It captures a content token, verifies it before publishing, and retries when a ticket/result is obsolete. Manual jobs are tracked in CompositeCoroutine; read-owned jobs are launched through the reader scope and are not the same task set.
+- CacheBookService.removeDownload stops one model; onDestroy closes its dispatcher and calls CacheBook.close, which stops all current models and clears success/error summaries. ReadBook.releaseAndCancel also calls CacheBook.close when the service is not running. Neither BookHelp.clearInvalidCache nor BookHelp.clearCache invokes these lifecycle methods.
+- CacheBookService's service and model lifecycle is thus distinct from disk cleanup. Whole-folder cleanup does not itself drain or stop active downloads; per-chapter delContent's save fence protects chapter-body publication but not every image/EPUB extraction path.
+
+### Updated result and remaining gaps
+
+- Closed for this exact slice: clearInvalidCache direct callers and cleanup scopes; transactional DB snapshot boundary; comic image retention deletion path; delContent body/reversed deletion and save-fence semantics; all search-discovered production delContent callers and their explicit CacheBook invalidation differences; CacheBook ticket invalidation and service/model stop lifecycle.
+- Still open: exhaustive aliases/reflection/generated helper callers; complete CacheBook/ACache/CacheManager receiver-qualified rows and dynamic keys; image deletion vs imageVersions race under actual concurrency; cleanup vs new book/cache writer races; EPUB extraction and MOBI lifecycle; deletion failures and restart recovery; reader resource/image/body coherence under concurrent refresh and service stop.
+- No tests/build/CI/device/runtime/network/live-source execution. Existing pinned tests were not executed in this audit. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: continue the cache namespace split—ACache and CacheManager dynamic/runtime cache rows, including key construction, expiry and invalidation callers—without conflating those APIs with book_cache chapter files. Do not select a provider or start Stage-1.
