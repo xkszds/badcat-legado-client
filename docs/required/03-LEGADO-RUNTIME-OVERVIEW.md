@@ -4922,3 +4922,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Stop conditions:** source/pin drift; missing owner evidence; need for runtime/fault-injection proof outside scope; need for source/test/schema/Gradle changes; dual-writer risk; or out-of-scope diff.
 - **Gate at registration:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** inspect the registered candidates and architecture constraints; record a static verdict and unresolved proof plan. Do not implement outbox or choose a storage provider.
+
+
+### 4.27.434 Task 026FI scoped result — transaction owner candidate feasibility (2026-11-29)
+
+- **Task 026FI SCOPED COMPLETE / ACCEPTED for static feasibility mapping only.** Audited code baseline `0b908512268602b78878527d994df4399fff143b`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`; full report: `docs/audits/task026fi-runtime3-transaction-owner-candidate-feasibility.md`.
+- Current `FileBookSourceCatalog` is the sole catalog writer using one `AtomicFile` and a process-local Mutex, but import/remove commit the catalog before invoking independent cleanup. It has no durable intent, generation fence, replay ledger or cross-process protocol. Source KV, login, Cookie, file cache and chapter cache remain separate owners; RuntimeHostPort currently has no catalog/persistence/outbox transaction ports or source generation.
+- No existing owner is demonstrated to meet Task 026FH's atomic catalog + cleanup intent + generation fence contract. The catalog is only a possible future anchor if a separately approved design makes it the true authoritative transaction owner; this is not current capability. SharedPreferences stores, chapter save fence and Badcat user reading-state are not substitutes.
+- Runtime-3.0 master plan still prohibits preselecting Room/schema, dual writes and migrations before Stage-0 owner closure. No provider/schema/format selected. This was a static assessment, **not an executed PoC**; no source/test/Gradle/CI/build/device/data changes.
+- **Global gates unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** close Stage-0's authoritative owner/writer map before registering any transaction implementation or fault-injection PoC. Any such PoC must be separately scoped and must prove crash/replay/backup/restart behavior without touching user-owned reading state or shared-domain cookies.
+
