@@ -395,3 +395,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Mismatch set includes ajax/ajaxAll/ajaxTestAll, base64Decode/base64Encode, connect/get/head/post, getBatchContext/getFile/getSource/getTag, hexEncodeToString/htmlFormat/log/logType, timeFormat/timeFormatUTC/toURL. The detailed table and all three name lists are in `docs/audits/task026fe-ordinary-source-java-provider-abi-crosswalk.md`.
 - **Important limit:** matching source type-shapes are not JVM descriptor, default-overload, fully qualified return-object, Rhino reflection, R8 or behavior parity. The 67 names remain semantically open; 026FE remains PARTIAL / NOT ACCEPTED.
 - No source/test/build/CI/device/network/live-source work was performed. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.
+
+
+## 16. Task 4.27.484 completion reconciled — no CI audit
+
+- **Subtask:** Task 4.27.484, host chapter-cache owner metadata and lifecycle invalidation, is COMPLETE for its registered process-local scope.
+- **Source/test snapshot:** `a5ac2a2aec965804c7c13c86c104694e0dcc251a`. A GitHub compare from that exact snapshot to the current branch before this checkpoint found only documentation paths in the net diff; production/test sources remain unchanged.
+- **Acceptance scope:** full descriptor revision registry, source/book epoch fencing, atomic owner metadata, exact-owner invalidation, stale descriptor rejection, cross-catalog/cache/runtime cleanup fan-out, committed cleanup retry and focused regression coverage. Manual sources without retained rawJson remain explicitly untracked.
+- **Limits:** revision registry, epochs and retry queue are process-local. Process-death durability and multiprocess coordination are not established and are not claimed.
+- **No new CI work:** this reconciliation inspected source/task documentation and the net Git diff only. No Actions query, log/artifact audit, build or test was run.
+- **Parent gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** continue Stage-0 source/API and typed HostPort closure; do not treat completion of this cache lifecycle subtask as permission for broad upstream import or production wiring.
