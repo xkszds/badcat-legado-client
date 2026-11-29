@@ -371,3 +371,18 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Status:** static contract comparison complete; no source/test edits, test/build/CI/device/live-source execution. Stage-0 remains IN PROGRESS / NOT ACCEPTED.
 - **Next:** continue Stage-0 AnalyzeUrl/HTTP request configuration and Jsoup Document/Elements ABI inventory, then consolidate the Runtime-3.0 boundary PoC allowlist. No generic map facade, silent method aliases or false full-compatibility claims.
 - **Gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 14. 复刻主线继续：AnalyzeUrl / HTTP 请求配置闭包
+
+### R3-S0-ANALYZEURL-HTTP-OPTIONS-007
+
+- **Start HEAD:** `03ada35646f3045bfe40713fe928c95f5eae7861`; fixed upstream unchanged.
+- **Scope:** compare pinned `AnalyzeUrl` URL processing, URL options, HTTP/WebView request branches, byte/stream/upload paths and JS execution context against the Badcat `SourceHttpGateway` / resolver / request factory / Rhino host chain.
+- **Evidence note:** `docs/audits/task-r3-s0-analyzeurl-http-options-007.md`.
+- **Confirmed supported path:** host gateway executes `@js/<js>`, `{{...}}`, URL-option `js`, and response `bodyJs`; do not incorrectly classify these as wholly absent.
+- **Confirmed gaps:** `webView/webJs`, `dnsIp/resolveIp`, `type`, `charset=escape` are explicitly rejected; `origin/serverID/webViewDelayTime` are not carried in the resolved request model; URL-option methods beyond GET/HEAD/POST differ from the pinned fallback-to-GET behavior; the Rhino context is a bounded host facade rather than the pinned AnalyzeUrl object and full binding set.
+- **Documentation discrepancy:** `BadcatSourceHttpGatewayFactory.kt` still says bodyJs unsupported although `SourceHttpGateway.execute` runs it. No source comment was changed in this docs-only task.
+- **Status:** static source/call-chain comparison complete; no production/test edits, tests/build/CI/device/live-source execution. Stage-0 remains IN PROGRESS / NOT ACCEPTED.
+- **Next:** complete AnalyzeUrl/JsExtensions reachable object/API surface and Jsoup Document/Elements/selector object graph; then preregister Runtime-3.0 boundary PoC. WebView and Jsoup Response remain separate tasks.
+- **Gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.

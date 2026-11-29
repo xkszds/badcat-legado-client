@@ -1,0 +1,87 @@
+# R3-S0-ANALYZEURL-HTTP-OPTIONS-007 — pinned AnalyzeUrl request configuration and execution-context gap
+
+## Status
+
+**Static source/call-chain comparison complete; Stage-0 overall remains IN PROGRESS / NOT ACCEPTED.** No production implementation, dynamic behavior or compatibility acceptance is claimed.
+
+## Immutable baseline
+
+- Badcat repo/branch: `xkszds/badcat-legado-client` / `integration/legado-upstream-runtime`
+- Start HEAD: `03ada35646f3045bfe40713fe928c95f5eae7861`
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`
+
+## Pinned AnalyzeUrl contract
+
+Source: `app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`, blob `d898c88dfd844d73f06d9396d0b46f39939f7e6c`, 1,053 lines.
+
+- Constructor and source/header/context initialization: lines 82–186.
+- `@js:` / `<js>` chain evaluation: line 188 onward.
+- `{{...}}` embedded-rule evaluation and one-based page-token replacement: line 216 onward.
+- URL resolution and URL-option dispatch: line 248 onward.
+- Query/form encoding: line 333 onward.
+- `evalJS` bindings and shared source scope: line 395 onward.
+- HTTP/WebView response path: `getStrResponseAwait` line 454; `executeStrRequest` line 472.
+- Direct response, byte-array and input-stream paths: `getResponseAwait` line 581; client policy line 638; `getByteArrayAwait` around line 700; `getInputStreamAwait` line 715.
+- URL-option model: `UrlOption` line 829 onward.
+
+Pinned `UrlOption` fields include method, charset, headers, body, origin, retry, type, webView, webJs, timeout, followRedirects, dnsIp/resolveIp, js, bodyJs, serverID and webViewDelayTime. The execution path applies these fields at different points; they are not all static transport options.
+
+Important pinned behavior:
+- URL processing order is `@js/<js>` → embedded `{{...}}` → page tokens → URL/options parse → method-dependent query/form encoding.
+- The URL option's method maps POST to POST, HEAD to HEAD, and other values to GET in this pinned `AnalyzeUrl` implementation.
+- `js` transforms the resolved URL before request dispatch; `bodyJs` transforms the HTTP response body after the non-WebView request path.
+- `type != null` changes `getStrResponseAwait` to return hex-encoded response bytes.
+- `webView`/ `webJs` select a distinct BackstageWebView path; POST may first fetch the response body and then load it into WebView, with redirect handling and delay semantics.
+- `dnsIp`/alias `resolveIp` changes DNS resolution and has proxy compatibility validation.
+- `getResponseAwait`, `getByteArrayAwait`, `getInputStreamAwait`, `upload`, `getGlideUrl` and `getUserAgent` are distinct public paths; a text-only HTTP helper is not a substitute for all of them.
+- `evalJS` binds `java=this`, `baseUrl`, `cookie=CookieStore`, `cache=CacheManager`, `page`, `key`, `speakText`, `speakSpeed`, `book`, `source`, `result`, `infoMap` and `extraParams`, and participates in source shared-scope behavior.
+
+## Current Badcat call chain
+
+1. `BookSourceSearchUrlResolver` returns the source's raw `searchUrl`; it does not itself resolve URL syntax (blob `3c7d2adfb89319b27c7a324ea80f75372e835dfd`).
+2. `SourceHttpGateway.execute` (blob `8dde6479650379b280d7d237b25366654d69210b`) runs:
+   - `LegadoUrlScriptRule.resolve` for `@js:` / `<js>` (line 33);
+   - `LegadoEmbeddedRuleTemplate.resolve` for `{{...}}` (line 48);
+   - `LegadoUrlResolver.resolve` for URL and options;
+   - option `js` before dispatch (line 68);
+   - `SourceRequestFactory.create` and the injected transport;
+   - option `bodyJs` after response (line 98).
+   Therefore option `js` and `bodyJs` are present in this gateway path; do not mislabel them as wholly unimplemented.
+3. `LegadoUrlResolver` (blob `7c70fe697d6ed1ce68967cdf70f22d1db5182599`) parses the URL option object and page tokens. It currently explicitly rejects `dnsIp/resolveIp` and `type` (line 83), `webView/webJs` (line 93), and `charset=escape` (line 99). It stores only URL, method, headers, body, timeout, redirects, retry, charset, js and bodyJs in `LegadoResolvedUrl` (line 300). Fields such as origin, serverID and webViewDelayTime are not represented and are silently discarded by this adapter.
+4. `SourceRequestFactory` (blob `cd70c32bc933a6716692e6043d9634dbcbf10e7e`) merges static source/request headers, applies `LegadoUrlParameterEncoder.prepareRequest` and builds `SourceHttpRequest`. Its supported method set includes PUT/PATCH/PROPPATCH/REPORT in addition to GET/HEAD/POST; this differs from the pinned AnalyzeUrl URL-option method mapping (unknown values fall back to GET).
+5. `LegadoUrlParameterEncoder` (blob `1ac60b2a6c136156aae247896ddc7443df8cb7c8`) implements query/form encoding and request preparation. The current resolver/factory still rejects the pinned `escape` charset mode before the encoder can apply its escape behavior.
+6. `RhinoEmbeddedUrlScriptEvaluator` (blob `2dd147ae0342c56b8433f9da6bd8de159830423a`) supplies key/page/result/baseUrl/source URL/id/name primitives. The underlying `RhinoSourceScriptRuntime` additionally installs bounded `java`, `cookie`, `source` and `cache` objects at lines 458–476 (blob `879d6ed978894b16271cf5207348176fd040eda7`). Thus it is inaccurate to say the host URL evaluator has no Java/network bindings at all; it has a bounded host facade, but not the pinned `AnalyzeUrl` object or complete upstream API/context.
+7. The host `java` value is `RhinoSafeSourceJavaExtensions`, not the actual upstream `AnalyzeUrl : JsExtensions` instance. The host binding does not establish parity for AnalyzeUrl's response/byte/stream/upload/media helpers, and the URL evaluator does not bind upstream `book`, `speakText`, `speakSpeed`, `infoMap` or `extraParams`. The source and cache values are host facades, not the pinned BaseSource and CacheManager objects.
+
+## Confirmed gaps and mismatches
+
+- **Explicitly unsupported:** `webView`, `webJs`, `dnsIp/resolveIp`, `type`, `charset=escape`. WebView is tracked separately in `R3-S0-PLATFORM-WEBVIEW-VERIFY-005`.
+- **Silently dropped option fields:** `origin`, `serverID`, `webViewDelayTime` are not represented in `LegadoResolvedUrl`; their actual source callers and observable effects still require closure before deciding whether each is relevant to the book-source contract.
+- **Method mismatch:** URL option values outside GET/HEAD/POST can reach transport as PUT/PATCH/PROPPATCH/REPORT, while pinned AnalyzeUrl maps all non-POST/non-HEAD values to GET.
+- **Encoding mismatch:** upstream supports `charset=escape` in query/form encoding; the host currently rejects it.
+- **Context/API mismatch:** URL scripts run with a bounded host facade and partial context, not the full AnalyzeUrl instance, Book/Source model and all extra bindings.
+- **Documentation mismatch:** `BadcatSourceHttpGatewayFactory.kt` comment at line 20 says full bodyJs is unsupported, but the current `SourceHttpGateway.execute` executes `resolved.bodyJs` at line 98. The implementation is ahead of that comment; update the comment only in a separately preregistered source task.
+- **Dynamic behavior remains unverified:** no source script, URL option, HTTP fixture or real book source was executed in this audit.
+
+## Acceptance work required before implementation can be called complete
+
+- Fixed-SHA differential fixtures for every URL option, null/default/malformed values, option order, query/form encoding, method fallback, redirect, timeout, retry, charset and source headers.
+- Tests for URL `js` and response `bodyJs` using the exact AnalyzeUrl binding context and source shared-scope behavior.
+- Explicit tests for `type`, `dnsIp/resolveIp`, `webView/webJs`, `webViewDelayTime`, `serverID` and `origin` caller relevance/behavior.
+- Verify byte-array, input-stream, upload and media request paths if they are reachable from book-source scripts or book-source business callers.
+- Compare the actual upstream JsExtensions/AnalyzeUrl method signatures and return values rather than accepting same-name helpers.
+- Preserve bounded security policy; if an upstream capability is restricted, make it a typed, explicit failure with a source-compatibility decision, not a silently ignored option.
+
+## Scope / exclusions for this Stage-0 slice
+
+- Read-only source and call-chain comparison plus task registration only.
+- No production/test source changes, Gradle/dependency changes, UI or database work.
+- No CI, build, unit test, device, live HTTP or real-source execution.
+- No change to the pinned Legado SHA, no Stage-1 GO, and no full compatibility claim.
+- Keep WebView/browser/verification and Jsoup Response ABI as separate registered technical slices.
+
+## Next action
+
+Continue Stage-0 closure of the AnalyzeUrl/JsExtensions object surface and the Jsoup Document/Elements/selector object graph, including all reachable source-script callers. Then consolidate the exact Runtime-3.0 boundary PoC scope and file allowlist. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; Task 027 remains BLOCKED; full pinned Legado compatibility remains NOT ESTABLISHED.
+
+No CI was queried or audited for this task.
