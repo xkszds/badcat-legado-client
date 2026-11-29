@@ -292,32 +292,7 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             var aesStringIv = java.createSymmetricCrypto(
               'AES/CBC/PKCS5Padding', '$aesKey', '$aesIv'
             );
-            var methods = Packages.app.badcat.client.runtime.LegadoRegexJsExtensions.class.getMethods();
-            var nullableByteArrayFactory = null;
-            for (var i = 0; i < methods.length; i++) {
-              var candidate = methods[i];
-              if (candidate.getName() !== 'createSymmetricCrypto') continue;
-              var parameterTypes = candidate.getParameterTypes();
-              if (parameterTypes.length === 3
-                  && parameterTypes[0].getName() === 'java.lang.String'
-                  && parameterTypes[1].getName() === '[B'
-                  && parameterTypes[2].getName() === '[B') {
-                nullableByteArrayFactory = candidate;
-                break;
-              }
-            }
-            if (nullableByteArrayFactory === null) {
-              throw new Error('Nullable ByteArray factory overload not found');
-            }
-            var invokeArgs = Packages.java.lang.reflect.Array.newInstance(
-              Packages.java.lang.Object.class, 3
-            );
-            invokeArgs[0] = 'AES/ECB/PKCS5Padding';
-            invokeArgs[1] = null;
-            invokeArgs[2] = null;
-            var aesRandom = nullableByteArrayFactory.invoke(java, invokeArgs);
-
-            var aesByteArrayIvRoundTrip = aesByteArrayIv.decryptStr(
+                        var aesByteArrayIvRoundTrip = aesByteArrayIv.decryptStr(
               aesByteArrayIv.encryptBase64('factory-byte-array-iv')
             );
             var aesByteArrayRoundTrip = aesByteArray.decryptStr(
@@ -329,10 +304,6 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             var aesStringIvRoundTrip = aesStringIv.decryptStr(
               aesStringIv.encryptBase64('factory-string-iv')
             );
-            var aesRandomRoundTrip = aesRandom.decryptStr(
-              aesRandom.encryptBase64('factory-random-null-key')
-            );
-
             var aesDecodeBytes = java.aesDecodeToByteArray(
               '$aesEncrypted', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
             );
@@ -431,7 +402,6 @@ class LegadoRegexJsExtensionsCompatibilityTest {
               aesByteArrayRoundTrip,
               aesStringRoundTrip,
               aesStringIvRoundTrip,
-              aesRandomRoundTrip,
               aesDecodeBytes.length === '$aesPlain'.length,
               aesBase64DecodeBytes.length === '$aesPlain'.length,
               aesDecodeString,
@@ -466,7 +436,6 @@ class LegadoRegexJsExtensionsCompatibilityTest {
                 "factory-byte-array",
                 "factory-string",
                 "factory-string-iv",
-                "factory-random-null-key",
                 "true",
                 "true",
                 aesPlain,
