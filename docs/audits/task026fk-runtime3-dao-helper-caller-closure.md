@@ -872,3 +872,70 @@ This bounded static slice distinguishes the local EPUB/MOBI parser's open-file/r
 - Still open: exhaustive parser clear/invalidation closure across reflection/aliases/generated calls; deletion while a parser PFD is retained; concurrency between parser invalidation and resource extraction; getEpubFile indirect reachability and URI/freshness collision behavior; image-copy vs whole-folder clear races; fault-injection and process-restart evidence.
 - Search evidence is bounded to the exact method/class spellings at the pinned SHA. No tests/build/CI/device/runtime/network/live-source execution. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: audit the independent audio cache/service namespace and its resource ownership/cleanup callers, without repeating the completed chapter-body, ACache/CacheManager, or EPUB/MOBI parser slices. Do not select a provider or start Stage-1.
+
+
+## Audio cache manager / service ownership and cleanup reconciliation (2026-11-29)
+
+This is a bounded static audit of the independent offline audio cache discovered in the prior cache-family inventory. It is not evidence that audio playback/TTS is part of the required source-runtime product surface. It records the pinned upstream helper and its caller/lifecycle boundaries because the current Task 026FK cache/DAO-helper inventory explicitly carried this unresolved cache family. Source pin: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`. Exact-name GitHub searches discovered callers; exact pinned blobs were then fetched. Search is bounded and does not prove reflection, aliases or generated access.
+
+### Exact pinned source blobs inspected
+
+| Source | Blob SHA | Responsibility |
+|---|---|---|
+| app/src/main/java/io/legado/app/help/audio/AudioCacheManager.kt | 327a0718a9dabd82f855e740a7b55a2d7da8fe88 | SAF-backed cache files, staging, completion markers, lookup and removal |
+| app/src/main/java/io/legado/app/help/audio/AudioCachePolicy.kt | e0ffa2b8c8d82b30c8f12b7e28b9d87cc93578b7 | chapter key/file-name/extension/metadata policy |
+| app/src/main/java/io/legado/app/model/AudioCacheKey.kt | 15317df2453b4a48743e14bdbb97bdf3bdcc765c | chapter cache identity |
+| app/src/main/java/io/legado/app/model/AudioCacheStateChanged.kt | source inspected via exact pinned search | event payload for TOC cache-state projection |
+| app/src/main/java/io/legado/app/service/AudioCacheService.kt | 0aad76b80657f2518cde6b4ab4c2caa53fb86054 | foreground range worker, queue and cancellation |
+| app/src/main/java/io/legado/app/model/AudioPlay.kt | 44d7617fb6c3e39ee2fb99ebe4ba2e71a6f72478 | cached playback, preload, corrupt-cache fallback and single-chapter removal |
+| app/src/main/java/io/legado/app/ui/book/audio/AudioPlayActivity.kt | f55c2e972ef6ba4a779096316df8ca554c393ef8 | SAF folder selection, range enqueue and current-chapter clear |
+| app/src/main/java/io/legado/app/ui/book/toc/ChapterListFragment.kt | d5849add19ad691dcf0bc0d3b751f1e7aab32d13 | cached chapter-key scan and event reconciliation |
+| app/src/main/java/io/legado/app/ui/book/toc/ChapterListAdapter.kt | 8239739c2de20cfdd928075b06ace68e4ab7ce40 | cache-presence UI projection |
+| app/src/main/java/io/legado/app/help/config/AppConfig.kt | 4a6ac37e3c1ce33c036af28c63395e07c261a1eb | persisted SAF tree URI preference |
+| app/src/main/java/io/legado/app/service/AudioPlayService.kt | 8fc292d08346006bcf6437567aeda96997f282e3 | ExoPlayer local content/file URI consumption and player release |
+| app/src/main/AndroidManifest.xml | exact pinned search result | AudioCacheService and AudioPlayService foreground service declarations |
+| app/src/test/java/io/legado/app/help/audio/AudioCachePolicyTest.kt | exact pinned search result | policy tests present; not executed |
+| app/src/test/java/io/legado/app/service/AudioCacheServiceQueueTest.kt | exact pinned search result | queue idle-stop tests present; not executed |
+| app/src/test/java/io/legado/app/service/AudioOfflineCachePlaybackTest.kt | exact pinned search result | static playback/cache lifecycle tests present; not executed |
+
+### Storage namespace and identity
+
+- Audio cache is not stored in the app's internal `cacheDir/ACache`, Room `Cache`, or the per-book `book_cache` chapter-body directory. The user selects a Storage Access Framework tree URI; AppConfig persists that URI in a preference.
+- Under that tree, AudioCacheManager creates `LegadoAudioCache/book_<MD5-16(bookUrl)>/`. Chapter identity is `MD5-16(chapter.url)`, falling back to chapter title only when URL is blank.
+- A committed media filename encodes chapter index, chapter key, sanitized title, MD5-16(playUrl), random 8-hex revision and extension. Supported extension policy includes common audio formats; JSON multi-segment URLs and HLS playlists are explicitly rejected.
+- Each media file is considered committed only when a same-name `.complete` marker exists and the media file has positive size. The marker contains version, MD5-16(playUrl) and the raw playUrl. The metadata hash is checked on read, but the raw URL is persisted as plaintext in the user-selected folder; signed query parameters or other URL credentials could therefore remain in that folder. No encryption or redaction is performed by this helper.
+- The folder name/key are hashes, not durable globally unique IDs. Chapter URL identity changes can orphan an older cache entry; blank-URL chapters fall back to title identity, which can collide for duplicate titles. These are identity limitations inferred from the key policy, not reproduced collisions.
+
+### Write, commit, concurrency and recovery behavior
+
+- AudioCacheManager uses 16 striped coroutine Mutex instances selected from bookUrl + chapter key. Cache and remove operations for a matching stripe serialize in-process; unrelated keys can share a stripe and serialize unnecessarily. This is not a cross-process or cross-device lock.
+- cacheChapter resolves the play URL through WebBook.getContentAwait(needSave=false), then fetches media through AnalyzeUrl. It writes to a uniquely named `tmp_<key>_<revision>_<UUID>.part`, copies with coroutine cancellation checks, flushes, validates positive size and Content-Length when available, then installs the final filename.
+- Installation first attempts rename (File.renameTo or DocumentFile.renameTo); if rename is unavailable it copies staged data into the final file, validates again, and deletes the stage. A completion marker is written only after the media file is installed and validated; marker contents are read back and checked. Only then are prior files for the same chapter key best-effort removed.
+- On failure after installation, cleanup of installed media, marker and staged file is wrapped in runCatching; deletion failure is swallowed. Stale uncommitted/temporary files are removed only when the same chapter key is cached again and only when older than one hour. No global startup sweep, age-based whole-tree sweep, or all-book reconciliation path was found in the bounded AudioCacheManager caller search.
+- removeCachedChapter takes the same chapter stripe lock, removes data/temp/marker files for that key, and then rechecks whether any matching files remain. It returns false if the book folder/key is absent and true only when the post-delete check finds no matching remnants. Lower-level removeCacheFiles itself ignores each FileDoc.delete result and its count is a target count, not a confirmed deletion count.
+- The manager's cache root availability check validates existence and optional writability, but not persistent URI permission survival across reboot, provider behavior, quota, or cross-process ownership. Those require platform/runtime tests and are not inferred from static code.
+
+### Service queue and caller lifecycle
+
+- Exact caller search found AudioCacheService.start only in AudioPlayActivity's range-cache action. AudioCacheService.stop is called when the user changes the configured SAF tree URI. The service is declared as a foreground data-sync service.
+- AudioCacheService keeps an in-memory FIFO task queue and one worker Job. Each range task resolves Book and BookSource from Room, verifies audio-book type, loads the TOC if empty, snapshots the currently committed chapter keys, then caches missing non-volume chapters serially. It posts AUDIO_CACHE_CHANGED only after cacheChapter returns success.
+- stopAndClear/onDestroy clear queued tasks and cancel the worker; AudioCacheManager's copy loop checks coroutine cancellation, and cacheChapter wraps work in cancellable handling. The HTTP response/body/provider cancellation behavior and cancellation during rename/marker I/O are not runtime-proven. The existing queue tests were found but not run.
+- ensureChapterList's empty-TOC fallback updates Book metadata, then deletes and inserts chapter rows without a caller-wide transaction in this method. This agrees with the previously recorded AudioCacheService TOC refresh boundary; no new transaction guarantee is inferred.
+- Changing the selected tree URI stops the active range service before updating the preference, but does not delete the old tree's cache. No automatic migration from the old tree or cleanup of its folder was found. The old cache remains at its original user-selected location unless separately deleted outside this helper.
+
+### Playback, TOC projection and deletion callers
+
+- AudioPlay.loadPlayUrl checks the current chapter's committed offline cache before resolving a remote play URL. It validates that bookUrl/chapter index/key are still current after the async lookup; a hit records the cache key, book URL and tree URI as the active playback-cache reference and uses the content URI as media URI. The marker's playUrl is retained for source context, with chapter.resourceUrl as fallback.
+- AudioPlay preloads the next chapter's remote play URL only when no committed cached URI exists for that next chapter and the book/source identity remains current.
+- AudioPlayService converts content:// and existing file:// paths to local MediaItems and releases ExoPlayer/media session on service destruction. Player teardown is separate from AudioCacheService and does not clear persistent audio cache files.
+- If playback of a cached item errors, retryAfterCachedPlaybackError records a one-shot cache bypass, removes the matching cache through AudioCacheManager, posts a cache-state event on confirmed removal, and reloads from the remote source. If removal fails, the error is logged and remote playback is still attempted.
+- The explicit UI clear action removes only the current chapter's cache and posts a false cache-state event when the manager confirms no matching remnants. Exact direct-call search found no whole-book/all-tree audio cache delete entrypoint. ChapterListFragment scans the current book's committed keys and reconciles events that arrive during the scan; it rejects events for a different book or tree URI. ChapterListAdapter projects audio cache state separately from chapter-body cache filenames.
+- No direct audio-cache invalidation/cleanup was found in BookHelp.clearCache, clearInvalidCache, LocalBook.deleteBook, BookSource/RssSource deletion or generic CacheManager/ACache cleanup. Therefore book/source deletion or app-level chapter-cache clearing does not establish deletion of SAF audio files. Orphan retention is possible; no runtime reproduction or product cleanup policy was added.
+
+### Updated result and remaining gaps
+
+- Closed for this slice: pinned audio-cache namespace and identity; staged-write/commit-marker protocol; per-key in-process lock; service FIFO/worker cancellation entrypoints; playback hit/miss/corrupt-cache fallback; TOC cache-state projection; exact discovered explicit deletion and tree-URI-change callers.
+- Still open: all-tree/all-book retention/deletion policy; URI permission loss and provider-specific SAF behavior; raw playback URL metadata privacy/redaction; duplicate-title fallback and chapter URL changes; process-death during staging/rename/marker write; delete failure and provider consistency; cancellation/HTTP resource closure; cross-process coordination; exhaustive indirect/reflection caller closure. No test/build/CI/device/runtime/network/live-source execution.
+- Scope note: this is an independent audiobook offline-cache audit, not a claim that TTS/audio UI belongs in the Runtime-3.0 source-runtime compatibility surface. Any future inclusion in the runtime closure must be justified by an actual source-runtime dependency/caller, not by the directory name.
+- No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: resume the unfinished Task 026FK DAO/helper closure and dynamic key/alias inventory, or audit another independent cache family only where the current task ledger still identifies it as an open helper/resource dependency. Do not select a provider or start Stage-1.
