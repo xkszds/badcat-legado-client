@@ -2363,3 +2363,15 @@ Current Badcat branch sources:
 - Static GitHub inspection only. No tests/build/CI/device/runtime/network/live-source execution; no product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** resolve any remaining book-replacement caller gaps and determine whether an explicit host source/book cache invalidation contract is required. Do not select provider or start Stage-1.
+
+
+## Task 026FK continuation registration — book replacement caller closure and host chapter-cache invalidation ownership (2026-11-29)
+
+- **Task checkpoint:** 4.27.482; parent Task 026FK; start HEAD `8e05bc4ea2f41f391d80212d5a3db2567fcc1c2e`; branch `integration/legado-upstream-runtime`; fixed upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
+- **Goal:** close bounded caller paths for Book replacement/rename/source-change and cache-folder migration; trace all host source catalog mutation entry points and chapter-cache invalidation wiring; determine whether the current typed host cache contract needs source-wide/book-wide invalidation and whether any existing lifecycle owner can safely invoke it.
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications; no tests/build/CI/device/runtime/network/live-source execution.
+- **Evidence:** inspect current branch source at exact blob SHA for Book replacement/catalog mutation/cache service paths; inspect pinned upstream only where replacement semantics depend on it. Use receiver-qualified bounded searches and record exact callers, callback order, cache identity fields, and source/book identity transitions. Distinguish observed call paths from inferred/unindexed paths.
+- **Acceptance:** method/path-level map of replacement and rename entry points; prove whether each reaches `updateCacheFolder` or leaves old host entries; map source add/import/update/remove callback ownership; establish whether source/book-wide invalidation exists and who calls it; document safe/unsafe invalidation conclusions and remaining limits; docs-only diff/readback.
+- **Stop:** branch or pin drift; unavailable source/caller evidence; bounded search cannot support ownership claims; destructive invalidation could erase valid content without identity proof; or resolution requires production-code/runtime proof. Do not implement the contract in this task.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** execute this static caller/ownership audit only. Do not select provider or start Stage-1.
