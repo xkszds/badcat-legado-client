@@ -292,7 +292,11 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             var aesStringIv = java.createSymmetricCrypto(
               'AES/CBC/PKCS5Padding', '$aesKey', '$aesIv'
             );
-            var aesRandom = java.createSymmetricCrypto('AES/ECB/PKCS5Padding', null, null);
+            var aesRandom = java.createSymmetricCrypto(
+              'AES/ECB/PKCS5Padding',
+              null,
+              new Packages.java.lang.String('').getBytes()
+            );
 
             var aesByteArrayIvRoundTrip = aesByteArrayIv.decryptStr(
               aesByteArrayIv.encryptBase64('factory-byte-array-iv')
@@ -468,6 +472,19 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             ).joinToString("|"),
             actual,
         )
+    }
+
+    @Test
+    fun nullNullFactoryOverloadRemainsAmbiguousThroughReplacementRhino() {
+        val session = RhinoLegadoJsReplacementEvaluator().createSession("ambiguous null factory")
+
+        val error = assertThrows(UnsupportedOperationException::class.java) {
+            session.evaluate(
+                "java.createSymmetricCrypto('AES/ECB/PKCS5Padding', null, null)",
+                context(),
+            )
+        }
+        assertTrue(error.message.orEmpty().contains("ambiguous"))
     }
 
     @Test
