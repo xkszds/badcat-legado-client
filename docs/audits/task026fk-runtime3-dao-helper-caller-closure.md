@@ -1219,3 +1219,42 @@ This continuation closes a further receiver-qualified subset of Task 026FK. It i
 - Search results are static repository-indexed matches at the fixed pin. Dynamic JS calls, reflection, generated bridges and third-party source scripts are not enumerable from this search; do not claim global caller closure.
 - No tests were run in this slice; the three CI results above belong to exact SHA `61336f5...` and do not validate these static findings on a later branch HEAD. No source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: trace CacheBook invalidation and reader-open call paths for the non-uniform delContent/clearCache callers; then continue remaining DAO/helper import/export and dynamic-key/alias/reflection/generated caller inventory. App.kt and MainActivity cleanup caller blob identities are now captured above. Do not select a provider or start Stage-1.
+
+
+## CacheBook invalidation and reader refresh path follow-up (2026-11-29)
+
+### Exact pinned coordinator source
+
+- `app/src/main/java/io/legado/app/model/ChapterDownloadState.kt` — blob SHA `45c07eb6030a010819e908f6bcfa3c1253df3ebf`.
+- `app/src/main/java/io/legado/app/model/CacheBook.kt` — blob SHA `f1c24dc905664b592a04daccc4e09ae6e8578409`.
+- `app/src/main/java/io/legado/app/model/ReadBook.kt` — blob SHA `2e83d46de8c4351580f0f65e13fe01310d99f3ee`.
+- `app/src/main/java/io/legado/app/model/ReadManga.kt` — blob SHA `eeaf776896ffc63f16ff408485d82be308998d28`.
+
+### Coordinator and reader-state semantics
+
+- `CacheBook.invalidateChapters(bookUrl,indexes)` delegates only to the currently registered `CacheBookModel.downloads.invalidate(indexes)`. `ChapterDownloadState.invalidate` removes each running ticket, removes batch fallback, re-queues a ticket only when it had an explicit manual request, then completes the obsolete ticket result with null. A late `finish(ticket,...)` cannot finish/remove a newer ticket because it checks object identity against the current running ticket.
+- The invalidation method does not itself cancel the underlying network coroutine. For refresh paths that also call `BookHelp.delContent`, the per-chapter content-save fence advances/replaces the file generation so a stale response cannot publish its body through the old token. The reader then retries against a new ticket/token.
+- `ReadBook.clearResourceChapters(indexes)` is stronger than `clearTextChapter()`: it cancels pre-download and matching chapter loading jobs, removes matching indexes from `loadingChapters`, `downloadedChapters`, and `downloadFailChapters`, invalidates text layout/highlight state, and clears matching prev/current/next chapter objects.
+- `ReadBook.clearTextChapter()` only cancels expired loading jobs and clears pending jump/highlight/PDF state plus prev/current/next text chapter objects. It does not clear the process-local downloaded-index sets.
+- `ReadBook.loadContent(index)` reads `BookHelp.getContent` first; on a miss it invokes the reader download path, which obtains a content-save token and uses CacheBook/WebBook for online sources. Prefetch consults `downloadedChapters` and filesystem presence, so those process-local sets are not interchangeable with durable cache files.
+- `ReadManga.loadContent(index)` likewise reads BookHelp directly and falls back to its manga download path. `ReadMangaViewModel.refreshContentDur` calls delContent then openChapter; the chapter read re-checks the physical body file. Its adjacent method does not explicitly call CacheBook.invalidateChapters.
+
+### Refresh-path reconciliation
+
+| Entry path | Disk action | Reader projection action | CacheBook ticket action | Static result |
+|---|---|---|---|---|
+| ReadBook per-chapter refresh | `delContent` (fenced) | `clearResourceChapters(index)` | `invalidateChapters(index)` | Explicitly invalidates file generation, reader state and ticket |
+| ReadBook refresh-after range | `delContent` per chapter (fenced) | `clearResourceChapters(range)` | `invalidateChapters(range)` | Explicit range invalidation |
+| ReadBook refresh-all | `clearCache(book)` (folder delete, no per-chapter fence) | Activity calls `clearTextChapter()`; ViewModel reloads current/adjacent chapters | No adjacent `invalidateChapters` found | Whole-folder delete is not equivalent to per-chapter fenced refresh |
+| BookInfo manual clear | `clearCache(book)` | `clearTextChapter()` only for currently read book | No adjacent `invalidateChapters` found | Disk and process-local downloaded-index state are not shown to be synchronized |
+| Manga current-chapter refresh | `delContent` (fenced) | `openChapter` clears manga chapter objects and reloads current | No adjacent `CacheBook.invalidateChapters` in this method | Body fence protects old save; cross-coordinator/background ticket interaction remains unproven |
+| Purchase-success body refresh | `delContent` (fenced) | Reloads chapter list | No adjacent explicit ticket invalidation in matched block | Old content token is fenced; whether TOC reload also resets ticket state remains open |
+
+### Falsifiable risk, not a defect claim
+
+- Whole-folder `clearCache(book)` does not advance each chapter's `ContentSaveToken`, unlike `delContent`. The refresh-all path can therefore overlap a network response that began before the directory deletion. The same token may still be current when that response later calls the normal save path; a pending CacheBook ticket is also not explicitly invalidated in the inspected refresh-all / BookInfo clear blocks. This is a source-level candidate for stale-response repopulation or reuse, **not runtime-reproduced**.
+- Those whole-folder clear paths call `clearTextChapter`, not `clearResourceChapters`; the latter is what removes indexes from ReadBook's in-memory `downloadedChapters` set. A subsequent prefetch may therefore consult stale in-memory indexes after a full disk clear. Whether the user-visible flow schedules prefetch in a way that exposes this is not established.
+- The exact static proof for the stronger per-chapter path is present: `delContent` changes the fence, and the existing ContentReversalCache tests exercise stale-response rejection around per-chapter refresh. No equivalent in-flight refresh-all/BookInfo-clear test was found in this bounded search; tests were not run here.
+- Do not “fix” by blindly invalidating all CacheBook state: preserve explicit manual cache requests and resource-refresh intent semantics in `ChapterDownloadState.invalidate`; any correction needs a dedicated task, race test and proof of manual-queue behavior.
+- No source/test/Gradle/DB/schema/UI/data changes and no tests executed in this follow-up. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: trace export/backup/import paths for Book/BookChapter/ReadRecord/Bookmark identity and delete/replace semantics; then close dynamic-key/alias/reflection/generated caller inventory and remaining transaction ownership rows. Do not select a provider or start Stage-1.
