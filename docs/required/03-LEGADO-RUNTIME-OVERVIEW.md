@@ -5371,3 +5371,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
 - **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact owner/key/tier matrix, read/write/cleanup callers, backup/restore filters and explicit stale/orphan risks.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.476 Task 026FK checkpoint — CacheDao / ACache and book/chapter export-restore owner matrix (2026-11-29)
+
+- **Registered task:** 4.27.475; registration commit `2e89ee550f935678889326f9043c652a39d8284b`; execution started from that exact HEAD. Fixed Legado upstream unchanged.
+- Static pinned-source audit mapped CacheDao/Cache entity and CacheManager tiers, memory/Room/ACache split, source-variable key families, named ACache namespaces, source cleanup paths, encrypted opt-in runtime cache backup/merge restore, and startup TTL cleanup.
+- Cache deletion uses an unescaped SQL LIKE pattern for source-variable keys; source URLs containing SQL wildcard characters can broaden matches. ACache file eviction bookkeeping also has static count/size desynchronization risks in overwrite/remove/clear paths. These are source-level risks, not reproduced failures.
+- Book/BookChapter boundary: full backup includes Book metadata and selected media, but not BookChapter/TOC rows, book_cache chapter bodies, EPUB extraction or original local book files. Manual chapter export is a separate user action. Restore remains a sequence of DB/file/preferences operations, not one global snapshot/transaction.
+- Badcat comparison mapped AtomicFile chapter cache, source script file/KV stores, login/Cookie stores, reading state and favorites. Source runtime cleanup clears script/KV/login/Cookie state but not the separate chapter content cache; host chapter cache has per-chapter invalidation but no bulk source/book clear. Favorites backup does not include progress/history/bookmarks.
+- Upstream and host tests were located but not run. No production/test/Gradle/workflow/DB/schema/UI/data changes; no test/build/CI/device/runtime/network/live-source execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** continue dynamic cache-key/alias and named ACache invalidation caller closure, then finish remaining Book/BookChapter read/cleanup and recovery edges. Do not select a provider or start Stage-1.

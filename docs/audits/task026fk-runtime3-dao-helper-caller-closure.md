@@ -2037,3 +2037,102 @@ Current Badcat cache/runtime evidence:
 - **Stop conditions:** branch/pin drift; unclear owner/key namespace or destructive cleanup semantics; exact caller evidence unavailable; runtime/fault-injection proof needed; or tracked diff outside the two allowed documents.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** inventory cache DAO declarations, direct callers, backup/restore and cleanup/expiry paths; separate memory, Room, ACache, book files, rule variables and host file cache. Do not select a provider or start Stage-1.
+
+
+## CacheDao / ACache and book/chapter export-restore owner matrix (2026-11-29)
+
+### Exact pinned upstream evidence
+
+Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
+
+| File | Exact blob SHA | Evidence role |
+|---|---|---|
+| `data/dao/CacheDao.kt` | `2d6ababf7c317367c9d0fc71034e060ef6bc2ce3` | Room cache CRUD, source-variable prefix queries and expiry delete |
+| `data/entities/Cache.kt` | `f9687dea7c8d909b6f8062a670762312bb301b9c` | unique key, value, epoch-ms deadline |
+| `help/CacheManager.kt` | `9575697d8ed60c0864aa3fd52d548ba059054205` | Room/memory/ACache tier router and WebCacheManager JS bridge |
+| `utils/ACache.kt` | `0c5f9d052d00cca1932e6eb058be25bc09969f2c` | named file caches, embedded TTL, size/LRU eviction |
+| `data/AppDatabase.kt` | `d3d516c7b3e73ef4ab3beb373e8e8ec3d03c204c` | Cache entity/DAO registration |
+| `App.kt` | `71b83735b9a41fe0a459fee3a2175fa7518215b8` | startup expired Cache row cleanup |
+| `help/source/SourceHelp.kt` | `09145629dfb8d92772cf5fa339fda5ed33fb555d` | canonical BookSource/RssSource cache-variable deletion transaction |
+| `data/entities/BaseSource.kt` | `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa` | source variable, userInfo, loginHeader and `v_<source>_<key>` owners |
+| `utils/InfoMap.kt` | `8c7b3515ada5e39e51aa83b61b81c6b81ecfb0a0` | `infoMap_<source>` persistent owner |
+| `help/JsExtensions.kt` | `f6808edd2a0d312e8bd13649935dea444cb82581` | downloaded-file path mapping in CacheManager plus physical file cache |
+| `help/http/BackstageWebView.kt` | `285f229ff2f9f00e7588b221a8543a2879bafe86` | WebCacheManager JS bridge caller |
+| `help/source/BookSourceExtensions.kt` | `e81118c3dc32b6c708d5c762f44739a0346f53e5` | named `explore` ACache plus process-memory explore map |
+| `help/source/RssSourceExtensions.kt` | `79d1a96b91f073125250b6cd8be3cccf8f3e07aa` | named `rssSortUrl` ACache |
+| `model/SharedJsScope.kt` | `dab7770d746c851c06ad05c08a35a2866a6100b3` | named `shareJs` ACache for downloaded jsLib |
+| `help/DirectLinkUpload.kt` | `43f488b224f56dfb77d8796e8258997caf90062d` | filesDir ACache config with explicit backup/restore |
+| `help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` | selected archive members, Room snapshots, runtime cache encryption |
+| `help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | cache parser, source cache merge, book/memo/bookmark/read-record restore |
+| `help/storage/BackupConfig.kt` | `2b63f5e0725114a859af203721e62de6061ece3a` | opt-in backup keys and ignore controls |
+| `help/storage/BackupMedia.kt` | `87cd10b15759c281ca1c1c5b646df614c53a6148` | covers/background/read-record-cover media only |
+| `help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` | book_cache/epub/images folder and cleanup |
+| `data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` | transactional cache-cleanup snapshot |
+| `data/entities/BookCacheInfo.kt` | `acb989b5f8c93155464e4db19049a78f5b08310b` | book cache folder identity projection |
+| `ui/book/cache/CacheViewModel.kt` | `2453879c0472eb79abc17fc91f9c897314088bc9` | cached chapter file/TOC projection |
+| `ui/book/cache/CacheActivity.kt` | `a85d5eae0d29878abd3e7a9de50e087658d1bdae` | manual chapter download and book export UI |
+| `model/localBook/LocalBook.kt` | `05054759f908c1af8ddec6163b7556f46bc9e0b8` | explicit book-file backup omission note |
+| Tests (located, not run): `CacheManagerTtlContractTest.kt` | `ae3272729de72dd688922f39af64806d32e0cafb` | deadline/memory promotion/monitor contract |
+| Tests (located, not run): `RuntimeSourceCacheBackupTest.kt` | `ce63f2682193f7154d57570af73dd84440946de3` | source cache parser/encryption/opt-in/merge/LAN contract |
+| Tests (located, not run): `BackupMediaTest.kt` | `cf29236fe118681c922c653e08e547bbb187970f` | selected media archive/restore |
+| Tests (located, not run): `BackupOptionsTest.kt` | `020697699e45703155bff40a0f0c000a13f3add2` | archive restore/options/history |
+| Tests (located, not run): `LanBackupTransferTest.kt` | `ad902eaf8943b89124d0e35b5560da75197cb81c` | LAN backup exclusion and archive validation |
+
+### Cache owner / tier / operation matrix
+
+| Owner / API | Persistence tier and key shape | Read/write/expiry | Delete/cleanup and caller closure |
+|---|---|---|---|
+| `CacheDao` / `Cache` | Room table `caches`, unique primary key `key`, nullable string value, deadline epoch-ms; `0` means no expiry | DAO raw `get(key)`; deadline-filtered `get(key, now)`; REPLACE insert; CacheManager reads manually check deadline | exact-key delete; `clearDeadline(now)` deletes expired rows at app startup; source-variable prefix delete below |
+| `CacheManager` ordinary values | Room + 50 MiB process LRU | permanent values (`saveTime=0`) write Room and promote string to memory; timed values write Room and evict memory; reads promote only non-expiring values; `onlyDisk` bypasses memory | synchronized put/get/delete. Delete clears Room row, memory key and only the default ACache directory key |
+| `CacheManager` byte/file APIs | default `ACache.get()` at cacheDir/ACache | ByteArray `put`/getByteArray and `putFile`/getFile; TTL is embedded in the file payload | CacheManager.delete removes same key from default ACache; no relationship to Room row transaction |
+| `AppCacheManager` | process-only 50 MiB LRU for generic memory values; separate 4-entry QueryTTF LRU | source variables may be duplicated in memory after Room reads/writes | `clearSourceVariables()` globally removes keys beginning `v_`, `userInfo_`, `loginHeader_`, `sourceVariable_`, `infoMap_`; it is not per-source |
+| `BaseSource` / `InfoMap` | Room Cache keys `userInfo_<source>`, `loginHeader_<source>`, `sourceVariable_<source>`, `v_<source>_<name>`, `infoMap_<source>` | BaseSource exposes these values to source rules; InfoMap persists its JSON map via CacheManager | canonical SourceHelp source deletion removes these key families from Room and then clears all matching memory prefixes |
+| Web/JS `WebCacheManager` and `BaseSource.cache` | WebView JS interface and source-script binding; arbitrary caller-provided keys route into CacheManager | attached in BackstageWebView, browser, video, RSS read, book info and bottom WebView; JS may choose arbitrary key names and TTL | generic keys are not intrinsically source-scoped; complete ownership/deletion closure is open for dynamic source scripts and aliases |
+| ACache default | app cacheDir/ACache; default 50 MB, max count Integer.MAX_VALUE; files named by key hashCode | file/string/byte/bitmap/Serializable; TTL header embedded and checked lazily on read; read updates last-use timestamp; size LRU eviction | remove(key), clear(); no single global callsite for clear found |
+| ACache named directories | `explore`, `rssSortUrl`, `shareJs`, and `cacheDir=false` filesDir/ACache | independent ACache instances/budgets; explore kinds keyed by MD5(sourceUrl+exploreUrl); RSS sort script result keyed by MD5(sourceUrl+sortUrl); jsLib file keyed by MD5(remote URL); DirectLinkUpload config lives under filesDir | BookSource/RSS editor helpers remove their own explore/sort key; SharedJsScope.remove(jsLib) removes its jsLib hash; these are distinct from CacheDao deletion and generic CacheManager.delete. SourceHelp deletion does not call all named ACache removers in the inspected path |
+| JsExtensions downloaded-file mapping | Room CacheManager key = MD5(URL), value = physical path; file bytes under app externalCache root | cacheFile reads mapping and reuses an existing file or downloads and writes a new mapping/file | deleting the Room mapping does not itself prove the physical file is deleted; source-level owner is URL hash, not explicit sourceId |
+| BookHelp chapter body/resource | app externalFiles/book_cache/<book-folder>/; filenames use chapter index + title hash; separate epub and image folders | body/reverse markers/images/EPUB extraction are files, not Cache rows or BookChapter body columns; CacheViewModel derives cached chapter labels by matching file names to BookChapter rows | BookHelp clearCache(book), clearInvalidCache startup sweep; cache folder identity uses sanitized book name + MD5(bookUrl); BookDao snapshot is transactional, filesystem deletion is not one DB transaction |
+| RuleBigDataHelp | separate per-book/per-chapter file tree keyed by MD5(bookUrl), MD5(chapterUrl), variable | large variables/danmaku are file-backed; small variables may remain in BookChapter.variable JSON | startup clearInvalid is book-level; chapter-row deletion does not by itself prune per-chapter variable files (previous audit remains applicable) |
+
+### CacheDao and ACache semantics / risks
+
+- `Cache` is registered in Room AppDatabase and has a unique key index. `deadline` is absolute milliseconds; zero means permanent. `CacheManager.get` and its disk-only overload reject expired rows but do not delete them on each read; `App.onCreate` calls `clearDeadline(now)`. ACache TTL is separate: expiry metadata is embedded in each file and expired files are removed lazily when read.
+- `CacheDao.getRuntimeSourceCaches(now)` selects only unexpired rows whose keys begin with the five source-variable prefixes. Backup is opt-in under `backupSourceVariables`, password-required and AES encrypted; LAN transfer explicitly excludes it. Restore accepts encrypted payloads and legacy plaintext JSON arrays, validates allowed prefixes/value/deadline, collapses duplicate keys to the last entry, then uses REPLACE insert. This is a merge: local-only rows not present in the archive remain. The in-memory source-variable prefixes are cleared after insertion.
+- SourceHelp deletion wraps SharedGlobalState clearing, BookSource/RssSource deletion and CacheDao source-variable key deletion in one Room transaction. SourceConfig and AppCacheManager cleanup run after DB commit. RSS editor replacement has a separate direct CacheDao delete + memory clear path.
+- **Static SQL risk:** `deleteSourceVariables` uses `LIKE 'v_' || :key || '_%'` without escaping SQL LIKE metacharacters. Underscores and percent signs in a source URL are wildcards; even the fixed `v_` prefix contains an unescaped underscore. This can broaden the matched key set. No SQL runtime reproduction or regression test was run; exact-match/escaped-pattern tests are required before treating deletion isolation as proven.
+- **Static ACache accounting risk:** ACache startup size/count scan is asynchronous. `put(file)` increments count and size for every write, including overwrite of the same hashed file; `remove(key)` deletes the file without removing its lastUsageDates entry or decrementing counters; `clear()` resets lastUsageDates and size but does not reset cacheCount. These code paths can desynchronize eviction bookkeeping. This is a source-level risk, not a reproduced eviction failure; no ACache-specific behavioral test was found in the bounded search.
+- ACache instances are directory-scoped. `CacheManager.delete(key)` only targets Room, memory and default cacheDir/ACache; it does not delete same-key entries from named `explore`, `rssSortUrl`, `shareJs`, or filesDir/ACache. SourceHelp deletion likewise does not call all of those named-cache removers in the inspected path. Explore/RSS editor helpers and SharedJsScope.remove perform targeted invalidation on their own edit paths; source deletion/rename and dynamic JS cache keys remain incomplete owner closure.
+- WebCacheManager and the source `cache` binding accept arbitrary keys, so a source script may persist values without a source-qualified key. Static search cannot infer those dynamic key owners. The downloaded-file helper additionally stores a URL-hash mapping in Room and physical bytes in externalCache; the mapping and file have distinct deletion paths.
+
+### Book / BookChapter backup, restore and content export
+
+- Full backup selection includes `bookshelf.json`, `bookGroup.json`, `bookMemo.json`; `bookmark.json`, `highlight.json`, `highlightRule.json`; source/rule/history/config files; optional cookies and optional encrypted `runtimeSourceCache.json`. Book rows and BookMemo rows are read together in one Room transaction; the other DAO lists are read independently. The backup/restore mutex serializes backup against restore but does not create one snapshot transaction across all app writers.
+- No `BookChapter`/TOC JSON file is selected or restored. BookChapter remains Room TOC/resource metadata; chapter body/reverse markers/images/EPUB extraction are files under BookHelp's book_cache/epub folders. `BackupMedia.kt` packages selected covers, backgrounds and read-record covers only; it does not package book_cache or epub. LocalBook's source comment explicitly states that official backup contains shelf metadata but not the book file itself. Manual CacheActivity/ExportBookService content export is a separate user action, not backup/restore of BookChapter or cache state.
+- Restore inserts BookSource/BookChapter-related domains through separate DAO/file/config operations, not one cross-domain transaction. BookMemo is filtered to restored Book URLs; bookmarks/highlights/read records follow their own restore rules already documented in the earlier owner slices. A process death between database rows, preferences, files and cache restoration has not been fault-injected here.
+
+### Current Badcat owner crosswalk
+
+| Host file | Exact blob SHA | Owner/tier and closure |
+|---|---|---|
+| `runtime/FileChapterContentCache.kt` | `585b3fb96b70d2d84536d507dd67112b5a0d312c` | filesDir/legado_chapter_cache; AtomicFile, process-wide Mutex, 4 MiB entry/64 MiB total, SHA-256 source+book+chapter key, LRU prune |
+| `runtime/SourceScriptFileCacheStore.kt` | `e2e6ca097ca837926851aae09b81291db28ac583` | cacheDir/legado_source_file_cache; AtomicFile, source/key SHA-256, 50 MiB global, explicit clearSource |
+| `runtime/SharedPreferencesSourceScriptKeyValueStore.kt` | `008996bf594f4e71a397bf6c886f7ac3876d609e` | SharedPreferences `badcat_legado_script_storage`, Base64 source namespace/key, clearSource |
+| `runtime/SourceLoginSession.kt` | `47707cce281d9cdaf79da53d16237334261f69a0` | SharedPreferences login header/info; login info AES with Android ID |
+| `runtime/SharedPreferencesSourceCookieJar.kt` | `2f389d365128529813020b2bd81e242298c298a5` | SharedPreferences durable domain cookie bucket plus process-only session cookie store |
+| `runtime/RhinoSourceScriptRuntime.kt` | `879d6ed978894b16271cf5207348176fd040eda7` | clearSourceState clears script scopes, KV, source file cache, physical source cache, login and cookie state across live runtimes |
+| `runtime/BadcatReadingEngineFactory.kt` | `cd8946aaaffacef3d2a748a537736cf2798c96c8` | injects FileChapterContentCache and source script file/KV stores |
+| `BadcatReadingStateRepository.kt` | `916465a757f4430bd17975b4986c352c07d6d413` | SharedPreferences progress/bookmarks + JSON history, keyed by source/book/chapter |
+| `FavoritesActivity.kt` | `f541e0338f74605e2e86cddaf7b6411b03433ee1` | separate SharedPreferences favorite books/folders |
+| `FavoriteSyncActivity.kt` | `b3c76389ee275021ffda88209e4d2936b72fd235` | local JSON export/replace-restore of favorites/folders only |
+
+- Host chapter content cache is not cleared by Rhino `clearSourceState` or the source-catalog remove callback; it has per-chapter invalidation but no bulk source/book clear. Stale cache after source removal/replacement is therefore an explicit unresolved owner edge; it is not evidence of cross-source key collision because sourceId is part of the digest.
+- Host reading progress/history/bookmarks and favorites are independent user-owned preferences. Source runtime cleanup does not clear them. FavoriteSync exports/restores favorites and folders only; it does not include chapter content, reading progress, history or bookmarks.
+- Host tests located (not run): `BadcatReadingStateRepositoryTest` `cee7fddaaf4a80966dcb2195b48770782977656a`; `FileChapterContentCacheTest` `03d92206fe7bfcdbac02ab50041edf09281b633e`; `FileChapterContentCacheAtomicFileTest` `8179bd26b9808c7397311454b4d83b46febb2ca0`; `SourceScriptFileCacheStoreTest` `9bb517a38f2c4d8d2f909912759c08678c137c27`. The latter currently tests the in-memory implementation, not FileSourceScriptCacheStore's Android AtomicFile persistence/eviction. No test/build/CI/device/runtime execution was performed in this slice.
+
+### Closed and unresolved
+
+- **Closed statically in this slice:** CacheDao/Cache entity and CacheManager tier routing; source-owned Cache key families; ACache directory/TTL/eviction model and direct named namespaces; source deletion/cache cleanup caller paths; opt-in encrypted source-cache backup/merge restore; Book/BookChapter vs body-file/media backup boundaries; Badcat cache/progress/favorite persistence tiers and known cleanup callers.
+- **Still open:** dynamic WebCacheManager/source-script arbitrary cache keys; exhaustive ACache callers beyond bounded search; SQL LIKE metacharacter isolation; ACache eviction counter consistency; named ACache invalidation on source deletion/rename; host chapter-cache bulk source/book invalidation; host persistent FileSourceScriptCacheStore disk tests; process-death/fault-injection across restore and file/DB/preference cleanup; exhaustive Book/BookChapter callers and generated/reflection aliases.
+- Existing tests listed above were located but not run. No product/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only; no test/build/CI/device/runtime/network/live-source execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** continue the registered dynamic-key/alias/ACache invalidation caller closure, then reconcile the remaining read-only Book/BookChapter callers and chapter-cache recovery/cleanup edges. Do not select a provider or start Stage-1.
