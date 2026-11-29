@@ -98,3 +98,36 @@ Current host wrapper:
 - `LegadoSourceElementTest.kt`, blob `d7c095630d3eb77ffa333da8eea835e29bc7d634`, covers common read/traversal helpers only; it does not test the full Document/Element/Elements surface, mutations, repeated selection after mutation, XPath/XPath node selection, forms or parser/output settings.
 
 **Conclusion:** the host's current `parse()` / `select()` return graph is a deliberately narrow shadow facade, not the pinned Jsoup `Document` / `Element` / `Elements` ABI. This affects `java.get/head/post(...).parse()` as well as any JS extension that returns a `LegadoSourceElement`. Full compatibility requires either using the actual pinned Jsoup objects through a reviewed Rhino-safe boundary, or proving a complete behaviorally equivalent adapter. Extending the current wrapper with a few more convenience methods is not sufficient evidence.
+
+
+## Corrective path distinction — real Jsoup Document path vs host shadow element path (2026-11-30)
+
+A closer caller-to-return-type trace narrows the earlier statement that the host's `parse()/select()` graph is a shadow facade. That statement is true for the response/helper paths below, but **not for every HTML parsing entry point**.
+
+### Four distinct entry paths
+
+| Entry point | Exact host implementation / return type | Compatibility classification |
+|---|---|---|
+| `java.parseHtml(content)` | `RhinoSafeSourceJavaExtensions.parseHtml(String): org.jsoup.nodes.Document` → `org.jsoup.Jsoup.parse(content)` | Real Jsoup `Document`, not a host shadow DTO |
+| `java.parseHtml(content, baseUri)` | `parseHtml(String, String): org.jsoup.nodes.Document` → `Jsoup.parse(content, baseUri)` | Real Jsoup `Document`; base URI is retained by Jsoup |
+| `java.getElement(rule[, content])` / `java.getElements(rule[, content])` | Returns `LegadoSourceElement` / `LegadoSourceElementList` | Narrow host wrapper/list, not Jsoup `Element` / `Elements` |
+| `java.get/head/post(...).parse()` / response `.select(selector)` | `RhinoSourceHttpResponse.parse(): LegadoSourceElement`; `select(): LegadoSourceElement` | Host wrapper path; differs from pinned `Connection.Response.parse(): Document` |
+
+### Dependency and source proof
+
+- Host app `app/build.gradle.kts`, blob `c7b26e4d025f8b247d421050c32fe122987046b1`, declares `implementation("org.jsoup:jsoup:1.23.2")` at line 142. Host `:integration-contract`, blob `07ddcb75674723c31bbf43b44435670c44387e24`, also declares Jsoup 1.23.2 at line 49.
+- Host `RhinoSafeSourceJavaExtensions.kt`, blob `6a00e649895c4c1d223b768c6b288632ec033de9`, declares `getElement` / `getElements` at lines 250–261 and the two authentic `parseHtml` overloads at lines 263–268. Both parseHtml methods return `org.jsoup.nodes.Document` directly.
+- The same host file declares `RhinoSourceHttpResponse.parse()` and `select()` at lines 2074–2075; both return `LegadoSourceElement`. Its body is already eagerly buffered by the host transport, and the wrapper reparses it as a body fragment.
+- `LegadoSourceElement.kt`, blob `768cd47e61cff1f4778c757126134749af191e7b`, stores serialized HTML fragments and reconstructs a fresh `Elements` collection through `Jsoup.parseBodyFragment` on access. Selection serializes `outerHtml()` and constructs new wrappers. This confirms the wrapper does not preserve live Jsoup node identity or mutation state.
+- Pinned Jsoup `Connection.java`, blob `ad92c46c8530cc77765e8f59d3d1df7e01c50dbc`, declares `Response.parse(): Document`; pinned `Document.select(...)` returns `Elements`, and `Elements.first()/last()` return `Element`. Therefore response `.parse()` is a return-type mismatch even though the host separately exposes a genuine Jsoup Document through `java.parseHtml`.
+- Existing exact-code-SHA Debug Rhino inventory (artifact `15290636061`, code SHA `0b908512268602b78878527d994df4399fff143b`) already records Jsoup `Document` and `Elements` as Rhino-returned object classes. It does not contain a separate `Element` object record. This is consistent with the direct parseHtml path but is not proof that every nested `Element` return/call chain was dynamically invoked and inventoried.
+
+### Corrected conclusion and remaining gap
+
+1. Do **not** claim that Badcat has no real Jsoup Document/Elements support: `java.parseHtml` exposes the pinned Jsoup 1.23.2 classes directly, and the dependency version matches the pinned upstream Jsoup version.
+2. Do **not** claim that this closes response parsing or the `getElement(s)` helpers: those still return `LegadoSourceElement` / `LegadoSourceElementList`, with a reduced read-oriented API and fragment-reparse semantics.
+3. `java.get/head/post(...).parse()` still does not return the pinned `Document`, and its response facade still lacks Jsoup response body/stream/cookie/header mutators. The real parseHtml helper is not a substitute because source scripts expect the response's final URL, headers and response lifecycle to remain attached to the parsed Document.
+4. The actual Jsoup `Element` object reached through `Document.select()` → `Elements.first()/get()` needs an explicit nested-return Rhino inventory and differential invocation proof. The current artifact's Document/Elements rows alone do not establish this.
+5. No source/test/Gradle changes, test/build/CI/device/network/live-source execution were performed. This is a static correction only; Stage-0 remains IN PROGRESS / NOT ACCEPTED and Stage-1 remains NO-GO.
+
+**Supersedes:** any unqualified reading of the earlier sentence “the host's current `parse()` / `select()` return graph is a deliberately narrow shadow facade”. The precise statement is: the HTTP response `parse()/select()` and the `getElement(s)` rule-helper paths are shadow wrappers; the separate `java.parseHtml()` path returns authentic Jsoup `Document` / `Elements`.
