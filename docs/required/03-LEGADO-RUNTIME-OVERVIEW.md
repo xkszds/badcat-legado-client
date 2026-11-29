@@ -4894,3 +4894,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Stop conditions:** evidence conflicts with Task 026FG/current source snapshot; a policy would delete Badcat user reading data or shared cookies without a product owner decision; design requires selecting a database/schema before Stage-0 architecture closure; any need for source/test/schema/UI changes; or tracked diff outside allowed docs. Record the unresolved decision and stop without implementation.
 - **Gate at registration:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** derive the domain/operation policy matrix and durable cleanup/recovery contract from the static lifecycle evidence; do not modify code or data.
+
+
+
+### 4.27.432 Task 026FH scoped result — cleanup transaction, retry and retention contract (2026-11-29)
+
+- **Task 026FH SCOPED COMPLETE / ACCEPTED as logical policy/contract design only.** Full matrix and recovery state machine: `docs/audits/task026fh-source-state-cleanup-transaction-retry-policy.md`; based on Task 026FG and code snapshot `0b908512268602b78878527d994df4399fff143b`, pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Policy: preserve Badcat reading/user data and domain-shared Cookie by default; clear only source-owned login state and generation-owned derived caches on delete; source URL identity remains compatible while a distinct definition generation fences stale work. Disable/display-only edits do not destructively clear state. Domain-wide Cookie clearing requires a separately labelled, explicit confirmation.
+- Mutations needing cleanup must atomically commit catalog change/tombstone + durable replayable cleanup intent + generation fence in one authoritative transaction/outbox. Cleanup is idempotent, generation-scoped and retryable; pending/repair outcomes are distinct from complete. Startup replays intents before source runtime admission; stale async results cannot publish after a fence.
+- This is not a database/schema or implementation selection. No Room, migration, code/test/Gradle/workflow/UI/data changes and no build/test/CI/device/live-source execution.
+- **Global gates unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: preregister a bounded transaction/outbox feasibility PoC only after checking Stage-0 Runtime-3.0 authoritative owner candidates; no Room install or cleanup implementation before atomicity/recovery proof.
