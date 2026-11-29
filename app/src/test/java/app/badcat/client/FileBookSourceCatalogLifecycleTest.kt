@@ -1,6 +1,9 @@
 package app.badcat.client
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.util.AtomicFile
+import app.badcat.client.runtime.FileChapterContentCache
 import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceScriptRuntime
@@ -257,6 +260,56 @@ class FileBookSourceCatalogLifecycleTest {
         } finally {
             HostSourceLifecycleCoordinator.unregisterRuntime(first)
             HostSourceLifecycleCoordinator.unregisterRuntime(second)
+        }
+    }
+
+    @Test
+    fun lifecycleCoordinatorContinuesAfterCacheFailuresAndAggregatesEveryConsumer() = runBlocking {
+        val cacheRoots = listOf("first", "second").map { label ->
+            File(context.filesDir, "lifecycle-fanout-$label").apply {
+                deleteRecursively()
+                mkdirs()
+            }
+        }
+        val caches = cacheRoots.map { root ->
+            File(root, "legado_chapter_cache").writeText("not a directory")
+            val cacheContext = object : ContextWrapper(context) {
+                override fun getApplicationContext(): Context = this
+                override fun getFilesDir(): File = root
+            }
+            FileChapterContentCache(cacheContext)
+        }
+        val first = object : SourceScriptRuntime by UnsupportedSourceScriptRuntime {}
+        val second = object : SourceScriptRuntime by UnsupportedSourceScriptRuntime {}
+        HostSourceLifecycleCoordinator.registerRuntime(first)
+        HostSourceLifecycleCoordinator.registerRuntime(second)
+        try {
+            val failure = try {
+                HostSourceLifecycleCoordinator.invalidateSource("https://cache-runtime-fanout.example")
+                null
+            } catch (error: IllegalStateException) {
+                error
+            }
+
+            assertTrue("Expected all cleanup consumer failures to be aggregated", failure != null)
+            assertEquals(4, failure!!.suppressed.size)
+            assertEquals(
+                2,
+                failure.suppressed.count {
+                    it.message?.contains("Unable to enumerate chapter cache directory") == true
+                },
+            )
+            assertEquals(
+                2,
+                failure.suppressed.count {
+                    it.message?.contains("no supported source-state cleanup") == true
+                },
+            )
+        } finally {
+            caches.forEach(HostSourceLifecycleCoordinator::unregisterCache)
+            HostSourceLifecycleCoordinator.unregisterRuntime(first)
+            HostSourceLifecycleCoordinator.unregisterRuntime(second)
+            cacheRoots.forEach(File::deleteRecursively)
         }
     }
 

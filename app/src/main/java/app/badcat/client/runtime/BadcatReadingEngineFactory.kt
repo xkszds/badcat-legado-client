@@ -278,6 +278,10 @@ object HostSourceLifecycleCoordinator {
         if (caches.none { it.get() === cache }) caches.add(java.lang.ref.WeakReference(cache))
     }
 
+    fun unregisterCache(cache: FileChapterContentCache) = synchronized(lock) {
+        caches.removeAll { it.get() == null || it.get() === cache }
+    }
+
     fun registerRuntime(runtime: SourceScriptRuntime) = synchronized(lock) {
         runtimes.removeAll { it.get() == null }
         if (runtimes.none { it.get() === runtime }) runtimes.add(java.lang.ref.WeakReference(runtime))
