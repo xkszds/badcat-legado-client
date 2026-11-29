@@ -343,3 +343,17 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - All registered cache-owner lifecycle acceptance items have implementation and focused test evidence; exact-SHA Android/contract tests, API 28/API 35 instrumentation, APK/DEX and live-source smoke results are recorded in the preceding checkpoint and detailed audit.
 - **Task 4.27.484: COMPLETE for the registered process-local lifecycle/cache-owner scope.** Explicit limitations: pending cleanup retry, revision registry, owner epochs and synchronization are process-local; process-death durability of pending cleanup and multiprocess coordination are not established.
 - Parent gates are deliberately unchanged: Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. The documentation-only completion commit is not validated by the source/test SHA CI.
+
+
+## 12. 复刻主线恢复：暂停历史 CI 审计，继续 Runtime-3.0
+
+### R3-S0-PLATFORM-WEBVIEW-VERIFY-005 — WebView / browser / CAPTCHA typed HostPort source-gap closure
+
+- **Start HEAD:** `fda264ea5d1eaa81db66a900dd2aac50038014db`; branch `integration/legado-upstream-runtime`; fixed upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Scope:** Stage-0 source/host boundary audit for pinned `webView`, `webViewGetSource`, `webViewGetOverrideUrl`, `startBrowser`, `startBrowserAwait`, `getVerificationCode` and their Android WebView/interactive verification lifecycle.
+- **Evidence note:** `docs/audits/task-r3-s0-webview-verification-host-port-005.md`.
+- **Static finding:** Badcat `RhinoSafeSourceJavaExtensions` exposes `getWebViewUA()` but none of the six API families; `RhinoSourceScriptRuntime` injects no typed WebView/browser/verification HostPort. Current source login UI v2 is not a substitute for browser verification or image CAPTCHA.
+- **Upstream contract:** pinned BackstageWebView uses pooled UI-thread WebView, source headers/UA, JS evaluation/extraction regex, delay/cache/timeout and cancellation cleanup. SourceVerificationHelp uses serialized interactive UI, source-scoped single-flight, cancellable result wait, browser response/refetch distinction and a separate image-CAPTCHA UI path.
+- **Status:** static source-gap slice complete; Stage-0 overall remains IN PROGRESS / NOT ACCEPTED. No production/test edits, tests, builds, CI, emulator/device or live-source execution.
+- **Next:** complete remaining BackstageWebView/WebViewActivity/VerificationCodeActivity/WebJsExtensions lifecycle and caller closure; then preregister a typed HostPort Runtime-3.0 boundary task. Do not implement empty/no-op substitutes or promote Stage-1.
+- **Gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
