@@ -483,7 +483,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 ### R3-S0-ANALYZEURL-RECEIVER-OBJECT-GRAPH-010 result
 
-- **Status:** <badge color="success">COMPLETE — STATIC AUDIT ONLY</badge>
+- **Status:** **COMPLETE — STATIC AUDIT ONLY**
 - **Audit:** `docs/audits/task-r3-s0-analyzeurl-receiver-object-graph-010.md`, blob `379b77effadc6fd114ef78c79ba5671421f18155`.
 - **Pinned evidence:** AnalyzeUrl `d898c88dfd844d73f06d9396d0b46f39939f7e6c`; AnalyzeRule `7591a026a072ac8a6fe4902add0795812fe0a0a6`; BaseSource `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa`; JsExtensions `f6808edd2a0d312e8bd13649935dea444cb82581`; StrResponse `ee9d52e3486cc54d7cf1abda8d6d30ed0756457b`.
 - **Host evidence:** RhinoSourceScriptRuntime `879d6ed978894b16271cf5207348176fd040eda7`; RhinoSafeSourceJavaExtensions `6a00e649895c4c1d223b768c6b288632ec033de9`; SourceHttpGateway `8dde6479650379b280d7d237b25366654d69210b`; SourceRuntime `c99001865c1c4eaeae7979af7d5c85daabe9f09c`; SourceRequestFactory `cd70c32bc933a6716692e6043d9634dbcbf10e7e`; OkHttpSourceRequestClient `25de6e42eec8146629060a6c1a142fa0befeacb2`; BadcatSourceHttpGatewayFactory `042bc1401e4b667e903ded5f03a34c27f70cb561`.
