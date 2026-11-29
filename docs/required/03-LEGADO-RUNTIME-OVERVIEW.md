@@ -5469,3 +5469,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Static GitHub inspection only; no tests/build/CI/device/runtime/network/live-source execution; no product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
 - Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: if pursued, separately preregister a source/book ownership-manifest and purge implementation with focused tests. Do not implement purge here; do not select provider or start Stage-1.
+
+
+### 4.27.483 Task 026FK continuation registration — host chapter-cache ownership-manifest design and migration feasibility (2026-11-29)
+
+- Registered from exact start HEAD: `a48de8e22c86e74ed63d0010b4d547ee70ee2578`; fixed Legado upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: static design feasibility for a safe host chapter-cache ownership manifest before any source/book-wide purge implementation. Inspect cache interface/implementation, service/factory/catalog callback wiring, save fence, focused tests and storage conventions; define owner identity, manifest/data consistency, AtomicFile sidecars, legacy unowned-file policy, stale writes, restart/concurrency and failure recovery.
+- Allowed tracked files: paired Task 026FK audit note and this overview only. No source/test/Gradle/workflow/DB/schema/UI/data changes and no tests/build/CI/device/runtime/network/live-source execution.
+- Acceptance: exact blob/method/caller evidence; manifest schema and owner identity proposal; commit ordering/crash recovery; safe legacy migration/retention; callback integration; focused failure/concurrency/restart test matrix; exact implementation file list and rollback criteria; docs-only diff/readback.
+- Status: REGISTERED / IN PROGRESS (design feasibility only). No cache implementation or purge is authorized by this task.
+- Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: inspect exact current host cache and focused test files at the registered HEAD; do not implement cache ownership or purge here.
