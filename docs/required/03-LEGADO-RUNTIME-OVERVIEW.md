@@ -491,3 +491,18 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Overlap:** 026FE remains PARTIAL / NOT ACCEPTED for full ordinary-source ABI; 007 remains the URL-option semantics audit; Task 006 remains the Jsoup Response/Document wrapper audit. This result consolidates but does not replace those tasks.
 - **Diff:** GitHub compare from registration HEAD `dab94e0cb134c52f03d1f27112ca409880c23bcc` to audit HEAD `9dd23a3723df1537d789cae265147a659f4b98ef` contains only this audit file, this overview and `docs/required/03-LEGADO-RUNTIME.md`. No source/test/build/workflow file changed; no runtime parity or test execution is claimed.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 4.5 Runtime-3.0 Stage-0 registration — Jsoup Document / Elements / selector object graph
+
+### R3-S0-JSOUP-DOCUMENT-ELEMENTS-SELECTOR-GRAPH-011
+
+- **Status:** REGISTERED / IN PROGRESS; read-only pinned-source and host-boundary audit.
+- **Registration HEAD:** `85cb304f06113b009a851ae928d8096156668b5b`; branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** audit the reachable Jsoup DOM and selector object graph beyond the narrow Task 008 nested Element invocation and Task 006 HTTP response wrapper checks.
+- **Scope:** pinned Jsoup dependency/version and upstream entry points/callers for `java.parseHtml`, `java.getElement(s)`, AnalyzeRule CSS/XPath/JSONPath/regex/JS results, and HTTP `Connection.Response.parse/select`; compare host Element/Elements wrappers, Rhino wrapping/class shutter, response facade, selector adapters and tests.
+- **Risks:** shadow wrappers are not authentic Jsoup subtypes; scalar/collection/null semantics may diverge; wrapper identity may differ from DOM node identity; class-shutter/reflection behavior and mutation/clone/remove semantics need explicit evidence.
+- **Allowed files:** new `docs/audits/task-r3-s0-jsoup-document-elements-selector-graph-011.md`, this overview and `docs/required/03-LEGADO-RUNTIME.md`. Source/test files are read-only evidence.
+- **Forbidden:** production/upstream source, tests, Gradle/dependencies/workflows, database/schema, UI/Reader, adapters/fixes, builds/tests/CI/device/network/live-source execution, Stage-1 promotion and Task 027.
+- **Acceptance:** exact dependency/source hashes and line-backed caller inventory; return-type/object-graph matrix for Document/Elements/Element/Response; selector mode, collection, traversal and mutation semantics; Task 006/008/010 evidence deduplicated; host gaps and dynamic/compiled unknowns explicit; docs-only diff in allowlist; no runtime parity claim.
+- **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
