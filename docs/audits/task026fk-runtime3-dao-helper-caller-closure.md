@@ -2217,3 +2217,65 @@ Current Badcat branch at registration execution:
 - **Stop:** branch/pin drift, code-search cap preventing a reliable claim, unavailable source blob/caller, destructive ownership ambiguity, or discovered need for code/runtime proof.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** execute bounded method-by-method DAO and cacheFile/direct-link backup caller audit. Keep unresolved search caps and process-death behavior explicit; do not select provider or start Stage-1.
+
+
+## DAO method-specific read callers and cacheFile / DirectLinkUpload recovery closure (Task 026FK checkpoint 4.27.480, 2026-11-29)
+
+### Exact fixed-upstream evidence
+
+Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| Source | Blob SHA | Inspected surface |
+|---|---|---|
+| `data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` | complete DAO declaration, 435 lines |
+| `data/dao/BookChapterDao.kt` | `91c812847908e637343613d7ef43248611efd3e9` | all TOC read methods and mutations |
+| `help/JsExtensions.kt` | `f6808edd2a0d312e8bd13649935dea444cb82581` | cacheFile and downloadFile |
+| `help/DirectLinkUpload.kt` | `43f488b224f56dfb77d8796e8258997caf90062d` | rule config get/put/delete and upload |
+| `help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` | selection, backup content, DirectLink rule export |
+| `help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | DirectLink rule restore |
+| `data/dao/CacheDao.kt` | `2d6ababf7c317367c9d0fc71034e060ef6bc2ce3` | runtime-source backup key prefix filter |
+| `data/entities/Cache.kt` | `f9687dea7c8d909b6f8062a670762312bb301b9c` | Cache key/value/deadline schema |
+| `utils/FileUtils.kt` | `6cf3255d242c70f0700fcdea83f5c9660d5196c3` | externalCache root and file deletion helpers |
+| `help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` | chapter body/resource file owner |
+| `ui/book/manage/BookshelfManageViewModel.kt` | `209075e87a4c999018c8bd308fa0be2f7154a99e` | book deletion and source callback; used-source export |
+| `ui/file/HandleFileViewModel.kt` | `6eb110db1c37255299e38b62b3a560e129d82494` | upload caller and independent local file replacement |
+| `test/help/storage/BackupMediaTest.kt` | `cf29236fe118681c922c653e08e547bbb187970f` | backup selection contract test |
+| `help/audio/AudioCacheManager.kt` | `327a0718a9dabd82f855e740a7b55a2d7da8fe88` | separate audio cache; not BookChapter text-body storage |
+
+### BookDao read-method caller families (bounded exact-name code search)
+
+- Flow family: `flowByGroup` dispatches root/all/local/audio/video/no-group/user-group/update-error queries; `flowBookshelfBooks` is consumed by `BookshelfFragment2`; `flowBookshelfSourceOrigins` by `BookSourceActivity`. Flow method declarations are DAO-owned and several specialized methods are only reached through `flowByGroup`, not by direct DAO receiver call. `flowSearch`/specialized flows were not all independently observed at callsites; no assumption of direct use.
+- Group/name/local import: `findByName` -> `ReadRecordActivity`, `SearchActivity`; `getBookByFileName` -> `BaseImportBookActivity`, `SharedLocalBookImport`, `RemoteBookActivity`, `ImportBookActivity`; `localBookFileNames` and `localBookAlternateOrigins` -> `ImportBookViewModel`; `getBooksByGroup` had no indexed non-DAO caller in the exact-name search.
+- Identity lookups: `getBook(bookUrl)` / `getBook(name,author)` appear in broad caller families including `SearchBookShelfHelp`, `BookController`, `SourceLoginViewModel`, `MainViewModel`, `BookInfoViewModel`, `TocViewModel`, `AudioPlayViewModel`, `BookshelfViewModel`, `ReadBookViewModel`, `ReadMangaViewModel`, `VideoPlay`, `CacheBook`, `LocalBook`, `Restore`, and export/API paths. Search returns 51 matching files/results for the generic token; this is a family list, not exhaustive overload attribution.
+- Source/maintenance: `getAllUseBookSource` -> `BookshelfManageViewModel.saveAllUseBookSourceToFile`; `getBookByOrigin` -> `ContentProcessor`; `hasUpdateBooks` -> `MainViewModel`; `allShelfByOrder` -> `BookshelfManageViewModel`; `getCacheCleanupSnapshot` -> `BookHelp`; `getNotShelfBooks` -> `MainViewModel`.
+- Last-read/progress: `lastReadBook` -> `WelcomeActivity`, `ReadBookViewModel`, `ReadMangaViewModel`, `BaseBookshelfFragment`, `MediaButtonReceiver`; `lastReadBookOnShelf`, `flowShelfBookCount`, `readingCount` -> `BaseBookshelfFragment` (plus focused bookshelf tests); `allBookUrls` -> `ImportOldData`; `findExistingBookUrls` -> `RuleBigDataHelp`; `hasFile` -> `LocalBook` and `BackupMedia`; `findByName` also supports search/history.
+- Other scalar projections/properties (`noGroupSize`, `webBooks`, `all`, `allBookCount`, `minOrder`, `maxOrder`, `getByTypeOnLine`, `getCustomCoverUrl`, `getPersistedCoverUrl`, `getReadConfigJson`, `getReplacedMemoBookUrl`) are either DAO transaction internals, property receivers or search-index hits with no confirmed production caller in this bounded exact-token pass. `getReplacedMemoBookUrl`, cover getters and read-config getter are directly consumed by DAO transaction methods; do not mistake self-calls for external callers. `getByTypeOnLine` and `getBooksByGroup` had no non-DAO indexed caller.
+- This search uses exact identifiers and the GitHub code index; generated Room implementations, reflection, method references, aliases, indirect wrappers and truncated index results are not fully enumerable. No claim of exhaustive receiver closure.
+
+### BookChapterDao method-by-method read closure
+
+- `search(bookUrl,key)` and range overload: no production DAO receiver caller surfaced in exact-name searches; possible dead/indirect surface remains unproven.
+- `searchIndexes(bookUrl,key,start,end)`: `ChapterListFragment.queryChapterIndexes`; EPUB uses `TocListState.searchIndexes` instead.
+- `getChapterList(bookUrl)`: callers include `CacheViewModel`, `VideoPlay`, `HighlightFragment`, `AutoTaskProtocol`, `ExportBookService`, `BookController`, `BookChapterList`, `ReadBookViewModel`, `BookInfoViewModel`, `TocViewModel`, `ChapterListFragment`, `SearchContentActivity`, `ChangeChapterSourceViewModel`, `BookHelp`, and API/web-server reader surfaces. Local parser `getChapterList(book)` is a distinct API, not the DAO.
+- `getChapterList(bookUrl,start,end)`: `ChapterListFragment` TOC range and `BookHelp` resource retention; additional results may appear under the shared overload token.
+- `getChapter(bookUrl,index)`: reader and service families include `ReadBook`, `ReadManga`, `AudioPlay`, `CacheBook`, `BookContent`, `BookController`, `ReadBookViewModel`, `ReadMenu`, `ReadBookActivity`, `BaseReadAloudService`, `ReviewController`, login/RSS extensions and restore/highlight recovery.
+- `getChapter(bookUrl,title)`: no exact title-overload caller surfaced in the bounded search; do not conflate with the index overload.
+- `getChapterCount(bookUrl)`: `ReadBook`, `ReadManga`, `AudioPlay`, `AudioCacheService`, `CacheBookService`, `ExportBookService`.
+- DAO read methods expose TOC/resource metadata, not body bytes. Body and resources use BookHelp file paths, and audio cache is a separate storage domain. Delete-by-book removes TOC rows only; it is not proof of deleting body/resource/audio files.
+
+### cacheFile and DirectLinkUpload ownership/recovery
+
+- `JsExtensions.cacheFile(url,saveTime)` uses `md5Encode16(url)` as the Room Cache key and stores the downloaded path as value. `downloadFile(url)` writes bytes to `FileUtils.getCachePath()` (= app externalCache), filename MD5(URL)+extension; it deletes/replaces only the same target before download and deletes partial target on write failure.
+- `CacheDao.getRuntimeSourceCaches` backs up only key prefixes `v_`, `userInfo_`, `loginHeader_`, `sourceVariable_`, `infoMap_`. The raw MD5 URL key created by `cacheFile` is outside these prefixes; therefore the inspected opt-in runtime-source-cache backup does not include cacheFile mapping or physical bytes. No dedicated cacheFile mapping/file export was found in the inspected Backup path.
+- `CacheManager.delete(key)` removes Room mapping and default cache entries; it does not by itself establish deletion of the externalCache file referenced by the mapping. A subsequent `downloadFile` of the same URL replaces that physical target. No URL-MD5 cacheFile orphan collector or source-scoped owner was identified in this slice. Global OS/app cache reclamation is outside this code-path proof.
+- `DirectLinkUpload.Rule` is a user config stored under fixed key `directLinkUploadRule.json` in `ACache.get(cacheDir=false)`, with explicit get/put/delete. UI config calls put; file upload goes through `HandleFileViewModel` -> `DirectLinkUpload.upLoad`. The temporary compressed upload file is deleted after successful upload response processing; error/cancellation cleanup is not comprehensively proven here.
+- Full backup includes the rule JSON only when config exists and the rule content group is enabled; LAN transfer excludes it. Restore writes it back to the same named ACache only for non-LAN restore. `BackupMediaTest` asserts it appears in the selected rule-file group. This is config backup, not backup of uploaded user files or remote upload targets.
+- `BookshelfManageViewModel.deleteBook` removes Book row/memo and calls local delete or source callback; this DAO path does not own cacheFile external files. DirectLink config is not tied to book/source deletion.
+
+### Closed and unresolved at 4.27.480
+
+- **Closed statically in this slice:** method surface and main indexed caller families for BookDao/BookChapterDao; cacheFile URL key, externalCache physical target, mapping-vs-file cleanup and backup filter; DirectLinkUpload config storage/UI/upload/backup/restore boundaries.
+- **Still open:** generated/reflection/alias DAO callers; exact all-callers closure for generic BookDao.getBook and shared overload searches; unindexed/indirect search/getChapter overload usage; cacheFile physical file reclamation and orphan cleanup; direct-link upload temp-file cleanup on failure/cancellation; full BookChapter body/resource/audio cleanup coupling and source/book lifecycle; runtime crash/process-death behavior.
+- Static GitHub inspection only. Tests listed/located but not run; no build/CI/device/runtime/network/live-source execution and no product/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** inspect exact deletion/export/import paths for BookChapter body/resource files and host chapter-cache owner lifecycle; do not start Stage-1.
