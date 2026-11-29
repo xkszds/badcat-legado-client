@@ -414,7 +414,7 @@ class LegadoRegexJsExtensionsCompatibilityTest {
               aesLegacyEncodeString,
               desDecode,
               desBase64Decode,
-              desEncodeRaw.length > 0,
+              desEncodeRaw.length() > 0,
               desEncodeRoundTrip,
               tripleDecode,
               tripleDecodeArgs,
