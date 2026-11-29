@@ -491,3 +491,48 @@ This section records exact pinned helper implementations and representative prod
 - **Default-value contract nuance:** BookSource and RssSource declare Kotlin `enabledCookieJar: Boolean? = true` while their Room `@ColumnInfo(defaultValue = "0")` is false at the schema-default layer. HttpTTS declares Kotlin false and Room default 0. AnalyzeUrl's strict `== true` means null is disabled. This is a real source-level constructor-vs-schema default distinction; actual absent-field JSON/import and migrated-row outcomes still need serialization/schema tests and must not be inferred from either default alone.
 - The WebCacheManager bridge is nine annotated Kotlin declarations; `@JvmOverloads` generates reduced-arity Java overloads for put and putFile, but exact Android WebView exposure of generated overloads was not runtime-tested. Do not count those overloads as independently verified JavaScript-visible API contracts without bytecode/runtime reflection evidence.
 - This follow-up is static search/source inspection only. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+## Legacy restore, subscription refresh, default-source reset and API upsert caller follow-up (2026-11-29)
+
+### Additional exact pinned source blobs
+
+| Pinned source file | Git blob SHA |
+|---|---|
+| `app/src/main/java/io/legado/app/model/RuleUpdate.kt` | `6e7e635c6fb6b69df57f443cb1c7750d5ff84230` |
+| `app/src/main/java/io/legado/app/help/storage/ImportOldData.kt` | `d4a2a6e91b6eb78d32a94c219a766dcd34de3236` |
+| `app/src/main/java/io/legado/app/help/DefaultData.kt` | `439773431bcfe86af9e97c2adfd0cb022d5596c2` |
+| `app/src/main/java/io/legado/app/api/controller/BookSourceController.kt` | `cc5dccf4b38abf9c9d229e7753a712aa751ef391` |
+| `app/src/main/java/io/legado/app/api/controller/RssSourceController.kt` | `51d5f5dada4c9f907ad86d9337acfe69bd7e70fe` |
+| `app/src/main/java/io/legado/app/help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` |
+| `app/src/main/java/io/legado/app/help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` |
+
+### Additional source mutation and restoration paths
+
+- **Rule subscription auto-update:** `RuleUpdate` downloads BookSource/RssSource JSON and, for silent updates whose `lastUpdateTime` is newer, calls `SourceHelp.insertBookSource/insertRssSource` directly. It preserves the local group field but does not run the UI edit/upsert-specific explore/jsLib/RSS-sort/CookieStore/InfoMap invalidation branches. Non-silent updates are queued in process maps for user confirmation. This adds another active replace caller family beyond manual import.
+- **Legacy restore:** `Restore` falls back to `ImportOldData.importOldSource` when the backup source JSON cannot be parsed as the current BookSource list; `ImportOldData.importOldSource` converts legacy source objects and calls `bookSourceDao.insert` directly. It bypasses SourceHelp and has no inspected named-cache, CookieStore or InfoMap invalidation.
+- **Current-format restore:** Restore inserts BookSource and RssSource lists directly via their DAOs. It then separately restores cookie rows/domain cookies and runtime-source CacheDao rows; the latter triggers broad AppCacheManager source-variable memory clearing. No encompassing transaction spans source rows, cookies, CacheDao rows, ACache, SharedJsScope, InfoMap LRU and source configuration. Restored domain cookies are therefore still domain-bucket state rather than source-key state. Restore also writes DirectLinkUpload config to filesDir/ACache under its own key.
+- **Backup consistency:** Backup reads Books+BookMemos in one Room transaction, but writes BookSource/RssSource, bookmarks, read history, cookies and runtime-source caches in separate reads. The cache/cookie export phases are separate from source export; this is not a single cross-domain point-in-time snapshot.
+- **Default RSS source reset:** `DefaultData.importDefaultRssSources` clears shared JS global state for existing default-group RSS sources, then deletes default-group rows and inserts bundled defaults. The inspected method does not call RSS sort-cache removal, SharedJsScope.remove(jsLib), CookieStore.removeCookie or Explore/InfoMap invalidation. It is a separate reset path, not the regular RSS editor.
+- **Direct API upserts:** BookSourceController.saveSource/saveSources and RssSourceController.saveSource/saveSources validate JSON and write DAO rows directly; they bypass SourceHelp and UI edit/upsert invalidation. Their matching delete endpoints use SourceHelp deletion. Thus API add/replace and API delete have different cache-cleanup behavior in the inspected methods.
+- **Ordinary UI imports:** ImportBookSourceViewModel and ImportRssSourceViewModel call SourceHelp insert helpers after user selection. RuleUpdate subscription refresh uses the same helper; current and legacy Restore plus API save endpoints are distinct direct-DAO paths.
+
+### Revised source mutation path inventory
+
+| Mutation path | Source-row writer/deleter | Inspected cache / state side effects | Remaining concern |
+|---|---|---|---|
+| Manual Book/RSS import | SourceHelp -> DAO insert(REPLACE) | sort adjustment only for Book; no broad source cache invalidation | stale named caches, domain cookies, InfoMap |
+| Rule subscription silent update | SourceHelp -> DAO insert(REPLACE) | preserves local group; no editor invalidation | stale explore/jsLib/sort/cookie/InfoMap |
+| Book/RSS UI edit | ViewModel -> DAO delete + insert | field-dependent explore/jsLib/sort/global-state cleanup; RSS source-key change updates stars/articles and CacheDao vars | no universal cleanup; direct same-key replacement remains distinct |
+| JS/MCP BookSource upsert | JsSourceUpsert/McpSourceStore -> DAO delete + insert | selected explore/jsLib/global state cleanup | direct same-key path does not clear every source-variable/cache layer |
+| Book/RSS API save | Controller -> DAO insert(REPLACE) | validation only in inspected save methods | bypasses SourceHelp and UI invalidation |
+| Current backup restore | Restore -> DAO insert(REPLACE) | separately restores cookies, runtime CacheDao rows and DirectLinkUpload config | no cross-store snapshot/transaction/invalidation |
+| Legacy backup restore | ImportOldData -> BookSourceDao.insert | legacy JSON conversion only | bypasses SourceHelp; no cache/cookie/InfoMap cleanup |
+| Default RSS reset | DefaultData -> DAO deleteDefault + insert | clears shared JS globals for existing default RSS sources | no sort/jsLib/cookie cache invalidation observed |
+| Source delete (UI/API/MCP) | SourceHelp -> DAO delete + CacheDao source vars | Room transaction; global JS state + broad AppCacheManager memory clear | no universal named ACache/CookieStore/InfoMap invalidation |
+
+### Closure limits
+
+- These are exact pinned source-body findings, not runtime observations. The direct controller/API source writes, legacy import and bundled default reset were inspected at the declaration/caller bodies above; search result lists are not treated as proof of complete call closure.
+- **Still open:** all 285 helper receiver-qualified rows; dynamic ACache names/keys and any remaining cache namespaces; every Book/RSS source writer/deleter not yet individually reconciled (including indirect/reflective paths); cookie domain bucket policy and cross-source sharing; InfoMap LRU invalidation/resurrection; ACache deletion failure and restart/fault-injection; restore/backup cross-store consistency under process death; runtime/Android-version behavior.
+- No tests/build/CI/device/runtime/network/live-source execution and no source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
