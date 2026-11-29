@@ -2279,3 +2279,15 @@ Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
 - Static GitHub inspection only. Tests listed/located but not run; no build/CI/device/runtime/network/live-source execution and no product/test/Gradle/workflow/DB/schema/UI/data modifications.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** inspect exact deletion/export/import paths for BookChapter body/resource files and host chapter-cache owner lifecycle; do not start Stage-1.
+
+
+## Task 026FK continuation registration — BookChapter body/resource file lifecycle and host chapter-cache owner closure (2026-11-29)
+
+- **Task checkpoint:** 4.27.481; parent Task 026FK; start HEAD `03c740ba9d00c5516458f18066a99df4643f3a69`; branch `integration/legado-upstream-runtime`; fixed upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** statically trace BookChapter body/resource file creation, read, deletion, backup/export/import/restore and source/book replacement callers; inspect Badcat host chapter-content cache key/owner/invalidation/pruning lifecycle, including source removal and book replacement. Distinguish TOC rows, body files, resource files, audio cache, and host offline chapter cache.
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications; no tests/build/CI/device/runtime/network/live-source execution.
+- **Evidence:** exact pinned upstream SHA for Legado sources and current branch HEAD for Badcat host sources; inspect concrete file path helpers, callers, backup/restore selection, import/export paths, deletion helpers and cache invalidation/pruning implementations. Record blob SHAs and bounded search limitations. Do not infer physical deletion from DAO row deletion or infer exhaustive cleanup from a single caller.
+- **Acceptance:** document method/path-level lifecycle for body and resource files, backup/export/import/restore coverage, source/book delete/replace behavior, and host cache owner key/invalidation/pruning coverage; separate confirmed behavior from unknown failure/process-death behavior; docs-only diff and readback.
+- **Stop:** branch/pin drift, source blob/caller unavailable, code-search cap preventing reliable ownership claim, ambiguous destructive cleanup, or need for code/runtime proof.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** execute bounded static file/cache lifecycle audit only. Do not select provider or start Stage-1.
