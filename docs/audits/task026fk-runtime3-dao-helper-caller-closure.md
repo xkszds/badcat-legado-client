@@ -2151,3 +2151,57 @@ Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Stop: branch/pin drift, ambiguous destructive key ownership, unavailable caller evidence, unbounded external script key space, runtime/fault-injection requirement, or files outside allowed scope.
 - Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: bounded static key/alias/cache invalidation closure; retain SQL LIKE, ACache counter, arbitrary dynamic key and process-death risks absent runtime proof. Do not select provider or start Stage-1.
+
+
+## Dynamic cache-key, named ACache and remaining Book/BookChapter read-caller closure (2026-11-29)
+
+### Exact pinned evidence
+
+Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| File | Blob SHA | Closure |
+|---|---|---|
+| `help/CacheManager.kt` | `9575697d8ed60c0864aa3fd52d548ba059054205` | Room/memory/default ACache tiers and WebCacheManager JS bridge |
+| `help/JsExtensions.kt` | `f6808edd2a0d312e8bd13649935dea444cb82581` | `cacheFile(url,saveTime)` URL-MD5 mapping and file download |
+| `help/source/BookSourceExtensions.kt` | `e81118c3dc32b6c708d5c762f44739a0346f53e5` | named explore ACache + process-memory map |
+| `help/source/RssSourceExtensions.kt` | `79d1a96b91f073125250b6cd8be3cccf8f3e07aa` | named rssSortUrl ACache |
+| `model/SharedJsScope.kt` | `dab7770d746c851c06ad05c08a35a2866a6100b3` | named shareJs ACache and scope/global-state invalidation |
+| `help/DirectLinkUpload.kt` | `43f488b224f56dfb77d8796e8258997caf90062d` | filesDir/ACache direct-link rule config |
+| `help/http/BackstageWebView.kt` | `285f229ff2f9f00e7588b221a8543a2879bafe86` | WebCacheManager injection into rule WebView |
+| `data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` | Book read projections and identity queries |
+| `data/dao/BookChapterDao.kt` | `91c812847908e637343613d7ef43248611efd3e9` | all TOC read queries and mutations |
+| `utils/ACache.kt` | `0c5f9d052d00cca1932e6eb058be25bc09969f2c` | underlying directory-specific file cache; prior exact implementation audit remains applicable |
+
+Current Badcat branch at registration execution:
+- `FileChapterContentCache.kt` blob `585b3fb96b70d2d84536d507dd67112b5a0d312c`.
+- `SourceCatalogActivity.kt` blob `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b`.
+- `BadcatReadingEngineFactory.kt` blob `cd8946aaaffacef3d2a748a537736cf2798c96c8`.
+
+### Dynamic key and ACache owner closure
+
+- `CacheManager.put/get/get(key,onlyDisk)/delete` routes string values through Room Cache plus memory for permanent values; byte arrays and `putFile/getFile` route to the default `ACache.get()`. `delete(key)` removes exact Room row, memory key and only the default ACache key. Timed Room values are not memory-promoted; ACache has its own embedded TTL. `WebCacheManager` exposes the same generic key API to JavascriptInterface, including putMemory/getFromMemory/deleteMemory, put/get, putFile/getFile and delete.
+- WebCacheManager is attached in BackstageWebView rule execution and in browser, video, RSS read, book-info and bottom-WebView UI callsites. Its key is supplied by JS, not source-qualified by the bridge. Static source search cannot enumerate runtime keys chosen by third-party scripts or content. Therefore generic WebCacheManager/BaseSource.cache keys cannot be safely assigned to a source owner or selectively purged without a key namespace contract.
+- `JsExtensions.cacheFile` uses MD5(URL) as the Room Cache key and stores the downloaded physical file path as value; file bytes are downloaded separately under externalCache. CacheManager.delete can remove the mapping but does not establish physical-file deletion. Mapping identity is URL-global, not sourceId; callers can share a URL across sources. No exact source-owner association or mapping-to-file garbage collector was identified in this bounded caller slice.
+- Named ACache namespaces are distinct directory owners:
+  - `explore`: MD5(bookSourceUrl + exploreUrl); paired with process-memory `exploreKindsMap`. BookSource editor clear helpers remove both, but generic SourceHelp source deletion does not enumerate every ACache namespace.
+  - `rssSortUrl`: MD5(sourceUrl + sortUrl); `RssSource.removeSortCache` removes the file. Source deletion/rename needs its own caller to invoke this helper; no universal cross-source namespace sweep is evidenced.
+  - `shareJs`: MD5(remote jsLib URL) files; `SharedJsScope.remove(jsLib)` removes referenced remote files, scopeMap entry and shared-global prefix. It is targeted to changed/removed jsLib and is not a global CacheManager.delete.
+  - filesDir/ACache direct-link upload rule: fixed key `directLinkUploadRule.json`, with explicit get/put/delete config methods. It is user configuration, not source-owned cache.
+  - Other ACache.get() callsites include browser image path and export-book path preferences, speech-engine selection, replace/dictionary/TXT TOC rules and activity-local settings. These are app/UI state, not automatically source-owned cache.
+- ACache default/named instances are directory scoped. A CacheManager.delete or SourceHelp deletion does not fan out to named ACache instances. Existing ACache size/count bookkeeping and SQL LIKE wildcard risks remain static risks; no runtime reproduction was done.
+
+### Book / BookChapter remaining read operation closure
+
+- Pinned `BookDao` exposes Flow reads (root/all/shelf/group/type/local/search/update-error), scalar/list reads (get by URL/name+author/origin/file name, group/name/type/source origin, cache cleanup snapshot, custom/persisted cover, read config, last-read, order/count/existence and replaced memo owner). This is a wider API than shelf display: `flowBookshelfBooks` is a projection, while most other queries return Book entities. The full DAO source SHA is recorded above.
+- Bounded receiver search `bookDao.` returned 100 results (search cap reached), spanning MainViewModel, BookshelfViewModel/fragments, Toc/BookInfo/Group/Manage/Import/ChangeSource flows, SearchBookShelfHelp, BookExtensions, BookHelp, CacheBook/ReadBook/ReadManga/AudioPlay/VideoPlay, local-book readers, HTTP controllers, Backup/Restore and tests. The result cap means this is not exhaustive; remaining read callers require narrower per-method searches.
+- `BookChapterDao` exposes title search (whole book and index range), searchIndexes, ordered chapter lists (whole/range), get by index/title, count, plus insert/update/content metadata/resource metadata/delete-by-book/word-count update. Bounded `bookChapterDao.` search returned 66 results across CacheViewModel, BookController, AudioCacheService, BookSourceChange, ReadManga, ReadBook, TocViewModel, BookInfoViewModel, BookHelp, CacheBook, Restore, export, chapter-list/read UI, manga/PDF/EPUB/local-book paths and tests. This is a broad indexed caller list, not yet a method-by-method exhaustive closure.
+- The BookChapter read surface is TOC/resource metadata; chapter body/image/EPUB bytes remain BookHelp files, RuleBigDataHelp variables, or Badcat FileChapterContentCache. A row read or delete does not imply corresponding body/resource/cache cleanup.
+- Host `FileChapterContentCache` only exposes per-chapter `invalidate(sourceId,bookUrl,chapterIndex)` in the inspected implementation; no bulk source/book clear exists. SourceCatalogActivity removal calls `RhinoSourceScriptRuntime.clearSourceState(sourceId)`; the runtime factory's chapter cache is injected separately, and the source-removal callback does not invoke it. Thus source removal/replacement may leave source-keyed offline chapter bytes until pruning; sourceId in the key prevents cross-source key collision but does not solve stale owner retention.
+
+### Closed and unresolved
+
+- **Closed statically in this slice:** CacheManager/WebCacheManager API tiers and generic bridge callsites; JsExtensions URL-hash mapping vs physical file distinction; named explore/rssSortUrl/shareJs/filesDir ACache owners and targeted invalidation helpers; BookDao/BookChapterDao read API surface; bounded receiver caller families; Badcat source-removal vs chapter-cache invalidation gap.
+- **Still open:** arbitrary source-JS/WebCacheManager keys; URL-MD5 downloaded-file mapping physical-file reclamation; exhaustive BookDao search beyond 100 cap and BookChapter per-method callers; exact source deletion fan-out to rssSortUrl/explore/shareJs and ACache named directories; host bulk source/book chapter cache invalidation; process-death/concurrent cleanup proof; existing SQL LIKE wildcard and ACache counter risks.
+- Tests/build/CI/device/runtime/network/live-source execution were not performed. Exact source evidence is static only; no source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** continue method-specific BookDao/BookChapterDao receiver caller closure and inspect direct link/cacheFile cleanup/backup callers; preserve dynamic arbitrary JS keys and process-death as explicit unknowns. Do not select a provider or start Stage-1.

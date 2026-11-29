@@ -5392,3 +5392,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data modifications or test/build/CI/runtime execution.
 - Status: REGISTERED / IN PROGRESS. Acceptance requires exact key-owner/caller maps, bounded alias/read-call closure, explicit unknown external script key space and docs-only readback.
 - Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.478 Task 026FK checkpoint — dynamic cache-key ownership and ACache invalidation closure (2026-11-29)
+
+- **Registration commit:** `536ae9a8859361b7a36bd28c16983053ee65d005`; execution started from that exact HEAD. Fixed upstream SHA unchanged.
+- Static pinned audit closed CacheManager/WebCacheManager tiers and generic JS bridge attachment sites; JsExtensions.cacheFile URL-MD5 mapping vs externalCache file bytes; named explore/rssSortUrl/shareJs/filesDir ACache owners and their targeted invalidation methods; BookDao/BookChapterDao read API surfaces and bounded receiver callsite families.
+- WebCacheManager accepts arbitrary script-chosen keys without source ownership; cacheFile mapping is URL-hash keyed and physical file cleanup is separate. BookDao search hit the 100-result cap; BookChapterDao returned 66 indexed results, so method-specific exhaustive closure remains open.
+- Badcat FileChapterContentCache supports per-chapter invalidation but no bulk source/book invalidation; SourceCatalogActivity source removal clears Rhino runtime state without invoking the chapter cache. Stale source-owned offline bytes can remain until prune; no runtime reproduction.
+- Exact blob SHAs, key/tier/caller matrices and remaining risks are in the audit note section “Dynamic cache-key, named ACache and remaining Book/BookChapter read-caller closure”.
+- No tests/build/CI/device/runtime/network/live-source execution or product/test/DB/schema/UI/data changes. Static GitHub audit only.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** continue method-specific BookDao/BookChapterDao receiver caller closure and inspect direct link/cacheFile cleanup/backup callers. Do not select a provider or start Stage-1.
