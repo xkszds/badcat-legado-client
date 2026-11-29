@@ -158,3 +158,16 @@ The current static evidence shows that Jsoup classes are not denied by the class
 - Acceptance is limited to the nested real Element Rhino invocation path; it does not establish complete Jsoup ABI compatibility. A failure blocks acceptance and requires a separately registered production-fix task.
 - Validation command: `:app:testDebugUnitTest --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest`; all broader results must be tied to the exact resulting SHA.
 - Status: REGISTERED / IN_PROGRESS. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## Addendum — dynamic nested Jsoup Element invocation verified on exact CI SHA (2026-11-30)
+
+The registered test was present and did execute; an earlier report review looked only at `RhinoSourceScriptRuntimeTest.xml` and therefore missed its actual JUnit class. The two Jsoup tests are members of `BadcatSourceHttpGatewayFactoryAjaxTest` (the class begins at line 2429 in source blob `a714926e2fa4b9841770471c18274c2dde4538d5`).
+
+- Exact current source/test SHA: `4388850cfe1e5b0c9958a03400e9cdf8fb15c844` (#3918, run ID `46322861891`).
+- Artifact `15334723912` contains `TEST-app.badcat.client.runtime.BadcatSourceHttpGatewayFactoryAjaxTest.xml`: 4 tests, 0 skipped, 0 failures, 0 errors.
+- The XML explicitly lists `authenticJsoupElementReturnsRemainCallableAcrossNestedRhinoWrappers` (0.015s) and `supportsLegadoOrgJsoupParseSelectSiblingAndRemoveFacade` (0.326s) as passing testcases. The same two testcases also appear in #3916 artifact `15335061064` and #3917 artifact `15335246791`.
+- Therefore the focused contract test dynamically exercised `java.parseHtml` → real Jsoup `Document.select` → `Elements.first/get` → nested real `Element.select().first()`, parent/child traversal and primitive method results against Jsoup 1.23.2; the exact source/test SHA #3918 run's entire Third-category suite also passed (365 JUnit tests, 0 failures/errors/skips per retry summary).
+- **Validation-selector correction:** the registered test class is `app.badcat.client.runtime.BadcatSourceHttpGatewayFactoryAjaxTest`, not `RhinoSourceScriptRuntimeTest`. The correct isolated command is `:app:testDebugUnitTest --tests app.badcat.client.runtime.BadcatSourceHttpGatewayFactoryAjaxTest`. The broad suite evidence proves the target test passed on #3918, but a separate isolated invocation has not been run.
+- **Conclusion:** the nested real Element Rhino invocation contract is dynamically demonstrated on #3918's exact SHA. This is not complete Jsoup ABI parity: HTTP response parse/select and `java.getElement(s)` still use shadow wrappers, and the full Document/Element/Elements surface remains unaudited.
+
