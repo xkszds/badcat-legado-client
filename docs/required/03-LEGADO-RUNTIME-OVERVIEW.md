@@ -5240,3 +5240,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Exact pinned and host blob SHAs, dynamic dispatch allow-list and limitations are in `docs/audits/task026fk-runtime3-dao-helper-caller-closure.md`, section “Dynamic cache-key / Java reflection / generated WebView bridge census”.
 - No tests/build/CI/device/runtime/network/live-source execution or product/test/Gradle/DB/schema/catalog/UI/Reader/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** continue remaining receiver-qualified DAO/helper operation rows and explicit transaction/owner map; do not select a provider or start Stage-1.
+
+
+### 4.27.463 Task 026FK checkpoint — BookSourceCheckState and source-check revision/transaction callers (2026-11-29)
+
+- **Start branch HEAD:** `d1557829a9b371f6806dded83691455ed1a7d617`; fixed upstream SHA unchanged.
+- Static exact-pinned source audit closed BookSourceCheckState identity/FK, BookSourceDao insert/update/beginCheck/completeCheck/delete transitions, CheckSource/CheckSourceService and BookSourceCheckController callers, plus existing persistence/API/UI tests. Exact blob SHAs and method-level evidence are in the audit note section “BookSourceCheckState / source-check revision and service caller closure”.
+- The state is device-local diagnostic metadata, separate from BookSource JSON and source-runtime execution. Source insertion/import resets it; rule-content update resets it; each check attempt gets a new revision; completion uses URL + revision + NEEDS_CHECK compare-and-set and updates respondTime only on successful completion. Deletion cascades the state row.
+- Existing upstream tests cover reopen persistence, stale result rejection, import/edit/delete/restart and duplicate completion, metadata invalidation rules, schema migration, API snapshot and service/UI behavior; tests were located but not run. No host generic source-health status/session/revision implementation was found in the bounded source search; this is recorded as a product management delta, not a Runtime-3.0 core incompatibility.
+- Process-death after queue commit but before service startup, rows left NEEDS_CHECK after interruption, and cross-process session/revision behavior remain unverified. No production/test/Gradle/DB/schema/UI/data changes and no test/build/CI/runtime execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** continue receiver-qualified DAO/helper rows, prioritizing remaining BookSourceDao metadata mutation overloads and read projections; keep product management deltas separate from the source-runtime compatibility gate.

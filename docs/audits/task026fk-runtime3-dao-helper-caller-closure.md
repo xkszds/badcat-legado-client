@@ -1390,3 +1390,67 @@ Exact host blobs at Badcat branch HEAD `5128b5e7024ecd396503aa548b6ec4da281b1486
 - Still open: all arbitrary caller keys supplied by external BookSource JS; exact generated JVM overload exposure of every @JvmOverloads/@JavascriptInterface method on each supported Android WebView/Rhino runtime; bytecode/DEX-generated and obfuscated callsites; reflection or alias access through dependencies not covered by text search; exhaustive receiver-qualified 285/885 helper-row reconciliation; dynamic cache invalidation and process-death/multiprocess behavior. Do not convert “no indexed match” into a proof of absence.
 - No tests/build/CI/device/runtime/network/live-source execution; no production/test/Gradle/DB/schema/catalog/UI/Reader/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: continue the remaining receiver-qualified DAO/helper operation rows and explicit transaction/owner map; dynamic third-party source-script calls remain an external-universe unknown. Do not select a provider or start Stage-1.
+
+
+## BookSourceCheckState / source-check revision and service caller closure (2026-11-29)
+
+### Bounded continuation registration and identity
+
+- Parent: Task 026FK, receiver-qualified DAO/helper operation closure. Start branch HEAD: `d1557829a9b371f6806dded83691455ed1a7d617`; branch `integration/legado-upstream-runtime`; pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: close the previously unclassified BookSourceDao check-state operations and their model/service/API/test callers; distinguish local source-diagnostic state from the canonical BookSource JSON/entity and from Runtime-3.0 source execution.
+- Allowed tracked files: this audit note and the third-category overview only. Static GitHub source/caller reads. No code, tests, Gradle, workflow, DB/schema, UI, data, runtime, network or CI changes/execution.
+- Stop conditions: missing exact pinned bodies, source/pin drift, need for runtime/fault-injection proof, or a required source/schema/host behavior change.
+
+### Exact pinned and host blobs
+
+| File | Blob SHA | Role |
+|---|---|---|
+| Pinned `app/src/main/java/io/legado/app/data/dao/BookSourceDao.kt` | `1c4fbe213aceb96393f1795abe46be6d09249154` | insert/update/beginCheck/finishCheck/completeCheck/delete |
+| Pinned `app/src/main/java/io/legado/app/data/entities/BookSource.kt` | `7f63496ebf25c820b7d0c715d2fbce8e7bd29b9c` | checkContent projection |
+| Pinned `app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt` | `4424d7f75162317a73b1c9784e0d504a64e65109` | source+check-state read projection |
+| Pinned `app/src/main/java/io/legado/app/data/entities/BookSourceCheckState.kt` | `566c08c196d256e11531837f07c824d35f4b181b` | local check-state row/FK |
+| Pinned `app/src/main/java/io/legado/app/model/CheckSource.kt` | `97fcdbe9c391a30fdd909d3e717a335ed83737f8` | session start/stop and persisted settings |
+| Pinned `app/src/main/java/io/legado/app/service/CheckSourceService.kt` | `396bf953edbea0c54a9daf16b3934f001d688d1f` | parallel validation, stale-result guard, completion |
+| Pinned `app/src/main/java/io/legado/app/api/controller/BookSourceCheckController.kt` | `ac7e32dce39a59c8e071144198303f259b5b88c9` | web/API snapshot, start/stop token |
+| Pinned `app/src/androidTest/java/io/legado/app/data/BookSourceCheckStateTest.kt` | `eb7ce7d6315d595c977dfcf666daae7b5e2a1cc9` | persistence, stale result, migration tests (not run) |
+| Pinned `app/src/androidTest/java/io/legado/app/data/BookSourceCheckApiTest.kt` | `24a501a384419f3e60b9f82516e6ae4d7991ca7b` | API snapshot/validation tests (not run) |
+| Pinned `app/src/androidTest/java/io/legado/app/ui/book/source/BookSourceCheckUiTest.kt` | `b01ab78f1893525b4e888d182171634761a7d32a` | UI/service integration tests (not run) |
+| Pinned `app/src/test/java/io/legado/app/service/CheckSourcePersistenceContractTest.kt` | `23e9c4eb0062aa7ec32b3796ff403ba05fbcff50` | source-level session/DAO contract tests (not run) |
+| Badcat `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt` | `815c081940767dc3ab156f07fc94d3688dab1257` | host source descriptor owner |
+| Badcat `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | host source management entrypoints |
+
+### DAO state and revision contract
+
+- `BookSourceCheckState` is a separate device-local row keyed by `bookSourceUrl`, with a cascading FK to BookSource. It stores two independent random UUIDs: `sourceRevision` (source-content generation) and `revision` (check attempt generation), plus `status`, `checkedAt` and `detail`. Its entity comment explicitly separates it from source import/export JSON.
+- `BookSourcePart` is a Room view joining BookSource and check state; absent state projects as `NEEDS_CHECK` with empty revisions, zero timestamp and empty detail. It is a read projection, not a second source entity.
+- `BookSourceDao.insert(vararg)` is transactional: REPLACE source rows then REPLACE fresh default check-state rows. Re-import/restore through this path intentionally resets the device-local validation state.
+- `BookSourceDao.update(vararg)` is transactional: update each existing source; if `current.checkContent() != source.checkContent()`, replace the check-state row with a new default `NEEDS_CHECK` state (thereby changing both UUID revisions). The `checkContent` JSON zeroes `customOrder`, `enabled`, `enabledExplore`, `lastUpdateTime`, `respondTime` and `weight`; the remaining source fields participate. Consequently ordering, enabled toggles, exploration toggles, ranking and response-time updates do not invalidate this check contract, while source fields retained in the JSON (including group/comment metadata) do. This is the exact current source rule, not a claim that every retained field affects rule execution.
+- `beginCheck(sources)` is transactional and commits the entire check queue before network work. For each selected row it compares the current `lastUpdateTime` and `checkRevision` to the selection; a stale selection is returned unchanged. A current selection writes a fresh state with `NEEDS_CHECK`, new attempt `revision`, preserved `sourceRevision`, zero checkedAt and empty detail, then returns a BookSourcePart carrying that attempt revision.
+- `finishCheck` is a conditional SQL update requiring the same source URL, attempt revision and current status `NEEDS_CHECK`. `completeCheck` is transactional: only if that compare-and-set updates one row does it update BookSource.respondTime; stale/deleted/replaced/duplicate completions return false and do not update respondTime.
+- Source deletion cascades the device-local check-state row via the FK. The list delete overload is transactional; primitive delete paths still rely on the entity FK cascade. No separate check-state delete call is needed in the inspected DAO path.
+
+### Receiver-qualified caller and service/API boundary
+
+| Operation | Exact production caller family | Semantics |
+|---|---|---|
+| `beginCheck` | `CheckSource.start`; `BookSourceCheckController.start` -> CheckSource.start | DB queue/revision snapshot is committed before service/network start |
+| `completeCheck` | `CheckSourceService.check` | conditional persisted completion and response-time update; false is surfaced as NOT_COMPLETED |
+| `getCheckState` / `allCheckStates` | CheckSourceService stale guard; BookSourceCheckController sources/states | current revision/state read; controller sources() reads source rows and states in one Room transaction |
+| `saveCheckStates` | BookSourceDao.insert/update/beginCheck internal helpers | only through the transactional source DAO methods in the inspected caller set |
+| `finishCheck` / `updateRespondTime` | BookSourceDao.completeCheck internal calls | not independent service-level writes in the indexed production caller results |
+| `delete` | BookSourceDao direct/list delete callers | source row deletion, with check-state FK cascade |
+
+- `CheckSource.start` opens the in-memory Debug session, calls `beginCheck` on IO, places the selected revision-bearing rows in IntentData, then starts CheckSourceService. If startup throws, it releases the IntentData value and finishes the Debug session; this error path does not roll back the already committed NEEDS_CHECK queue.
+- CheckSourceService re-reads the current BookSource and check-state revision before executing each selected source; deleted or changed sources are reported NOT_COMPLETED. It runs checks with configured parallelism/timeout, then calls `completeCheck`; a stale compare-and-set is reported as “source changed/deleted; result not written”. Session completion is emitted only after the service job and destruction/release sequence; the contract test checks cancellation-before-stop and release-before-done ordering.
+- BookSourceCheckController.start validates posted source descriptors against the saved source's `checkContent()` in one DB snapshot, then starts a process-scoped session and returns a process token plus sourceRevision map. stop requires the exact active process/session token. The API's `sources()` endpoint returns source objects and matching state rows from one transaction, avoiding a mixed-revision response.
+- Existing upstream tests cover completed/interrupted state across DB reopen; stale result rejection after edit/delete/import/restart/duplicate callback; ranking/order changes preserving state; source JSON not being polluted by status; old-schema migration initialization; API deduplication/invalid inputs and revision pairing; and real service/UI outcomes. All were located and source-read only; none were executed in this audit.
+
+### Runtime-3.0 boundary, host crosswalk and remaining gaps
+
+- This is an upstream app-level source-health/diagnostic workflow (CheckSource service, status UI and optional Web API), not the core BookSource execution contract itself. The check-state row is local operational metadata, separate from BookSource fields and source JSON. It must not be mistaken for a required runtime cache or a canonical source model.
+- Bounded Badcat source search for `CheckSource`, `checkStatus`, `checkRevision`, `checkBookSource` and source-health-check terms returned no matching host implementation. The inspected host catalog persists the original source JSON, enabled flag and import/export/remove; SourceCatalogActivity has a login-check service but no equivalent general source-health state/session/revision DAO. This is a host product-feature delta, not evidence that the pinned source execution engine is incomplete.
+- No tests/build/CI/device/runtime/network/live-source execution and no product/test/Gradle/DB/schema/catalog/UI/Reader/data changes. Static source audit only.
+- **Closed in this slice:** BookSourceCheckState entity/identity/FK; DAO insert/update/begin/complete/delete transitions; revision compare-and-set; service/API/test caller families; distinction between source diagnostic metadata and runtime BookSource semantics.
+- **Still open:** remaining receiver-qualified DAO/helper rows and full operation/transaction matrix; process-death behavior between queue commit, IntentData publication and service startup; cancellation/crash recovery for rows left NEEDS_CHECK; cross-process API/session token behavior beyond the process token guard; dynamic/alias/generated caller unknowns. These are not inferred from source inspection and require separately registered runtime/fault-injection evidence if pursued.
+- Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: continue the remaining receiver-qualified DAO/helper operation rows, prioritizing the explicit transaction/owner matrix for the remaining BookSourceDao metadata mutation overloads and DAO read projections. Do not select a provider or start Stage-1.
