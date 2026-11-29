@@ -386,3 +386,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Status:** static source/call-chain comparison complete; no production/test edits, tests/build/CI/device/live-source execution. Stage-0 remains IN PROGRESS / NOT ACCEPTED.
 - **Next:** complete AnalyzeUrl/JsExtensions reachable object/API surface and Jsoup Document/Elements/selector object graph; then preregister Runtime-3.0 boundary PoC. WebView and Jsoup Response remain separate tasks.
 - **Gates unchanged:** Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 15. Task 026FE ordinary-source Java ABI crosswalk — normalized source type shapes
+
+- Reused exact pinned source files `JsExtensions.kt` / `JsEncodeUtils.kt` and host source snapshot `0b908512268602b78878527d994df4399fff143b`; no source SHA drift.
+- Static extraction: 148 pinned declarations / 104 names; 150 host class-level declarations / 110 names; 87 shared, 17 pinned-only, 23 host-only source names. Normalized simple source type-shapes: 67 matching, 20 mismatching.
+- Mismatch set includes ajax/ajaxAll/ajaxTestAll, base64Decode/base64Encode, connect/get/head/post, getBatchContext/getFile/getSource/getTag, hexEncodeToString/htmlFormat/log/logType, timeFormat/timeFormatUTC/toURL. The detailed table and all three name lists are in `docs/audits/task026fe-ordinary-source-java-provider-abi-crosswalk.md`.
+- **Important limit:** matching source type-shapes are not JVM descriptor, default-overload, fully qualified return-object, Rhino reflection, R8 or behavior parity. The 67 names remain semantically open; 026FE remains PARTIAL / NOT ACCEPTED.
+- No source/test/build/CI/device/network/live-source work was performed. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full compatibility NOT ESTABLISHED.

@@ -34,3 +34,42 @@
 - **Reflection boundary:** the host compiled inventory reports 154 declared public methods and 119 Rhino-callable names for `scope.java`, but only 14 methods carry `@JavascriptInterface`. The generic `CatchableNativeJavaObject` wrapper exposes a broader method surface; `RhinoClassShutter` is class/package-level, not a per-method allowlist. Do not equate Android's JavascriptInterface annotation set with Rhino's callable set.
 - **Disposition:** source provider identity and the 104-name union are reconciled; the 87 shared names have not all been descriptor/overload/body-differentially closed, and 17 upstream names are missing from the host scope. Task 026FE is **PARTIAL / NOT ACCEPTED** for the full ordinary-source ABI crosswalk. No method exposure or production behavior was changed; no test/build/CI/device/network/live-source execution was performed.
 - **Next:** separately register the cookie/source/cache provider and identity crosswalk (including upstream singleton vs host per-source adapters, lifecycle, namespace and return types); keep Stage-0 and Task 027 blocked.
+
+
+## Addendum — normalized source declaration type-shape crosswalk (2026-11-30)
+
+- **Current docs HEAD before addendum:** `10b519ca6d0050b6a2cc0c099d86dbec1329ac37`.
+- **Exact code snapshot unchanged:** `0b908512268602b78878527d994df4399fff143b`; pinned upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Re-extracted the public class-level Kotlin declarations from pinned `JsExtensions.kt` + `JsEncodeUtils.kt` and host `RhinoSafeSourceJavaExtensions.kt`, normalizing parameter names, whitespace and trailing commas while retaining parameter/return types and nullability.
+- **Counts:** 148 pinned declarations / 104 unique names; 150 host class-level declarations / 110 unique names (the earlier compiled artifact has 154 declared public JVM methods and 119 Rhino-callable names because it also records compiler-generated/inherited/reflected entries). 87 names overlap, 17 pinned names are absent, 23 host source-declaration names are additional. Of the 87 overlapping names, **67 have the same simple source type-shape** and **20 have a type/overload/return mismatch**. This is not a JVM descriptor proof: simple names do not prove fully-qualified type identity, Kotlin metadata, nullability annotations, default/synthetic overloads, @Keep/R8 retention, receiver identity or behavior.
+- **20 overlapping names with source type-shape deltas:**
+
+| Name | Pinned declaration shape | Host declaration shape | Main delta |
+|---|---|---|---|
+| `ajax` | `Any -> String?`; `Any, Long? -> String?` | `Any? -> String`; `String -> String` | Nullability/return and overload meaning differ |
+| `ajaxAll` | `Array<String> -> Array<StrResponse>`; plus Boolean overload | `Any?, Boolean(default=false) -> Array<RhinoSourceHttpResponse>` | Input and returned response types differ |
+| `ajaxTestAll` | `Array<String>, Int -> Array<StrResponse>`; plus Boolean overload | `Any?, Int, Boolean(default=false) -> Array<RhinoSourceHttpResponse>` | Input and returned response types differ |
+| `base64Decode` | nullable String input overloads | non-null String input overloads | Null input behavior/overload differs |
+| `base64Encode` | returns `String?` | returns `String` | Return nullability differs |
+| `connect` | header `String?`; returns `StrResponse` | header `Any?`; returns `RhinoSourceHttpResponse` | Parameter and return types differ |
+| `get` | headers Any?; returns `Connection.Response` | returns `RhinoSourceHttpResponse`; extra `get(String): Any` | Response type and overload set differ |
+| `getBatchContext` | returns `BatchContentContext?` | returns `Any?` | Concrete context type is erased |
+| `getFile` | returns `java.io.File` | returns `RhinoSourceFileHandle` | Return object differs |
+| `getSource` | returns `BaseSource?` | returns `Map<String, Any?>` | Source identity/type differs |
+| `getTag` | returns `String?` | returns `String` | Nullability differs |
+| `head` | returns `Connection.Response` | returns `RhinoSourceHttpResponse` | Return object differs |
+| `hexEncodeToString` | returns `String?` | returns `String` | Return nullability differs |
+| `htmlFormat` | non-null String arguments | nullable String arguments | Null input contract differs |
+| `log` | returns `Any?` | returns `String` | Return type/side-effect value differs |
+| `logType` | returns Unit | returns String | Return contract differs |
+| `post` | returns `Connection.Response` | returns `RhinoSourceHttpResponse` | Return object differs |
+| `timeFormat` | Long input | Number and String overloads | Input overload set differs |
+| `timeFormatUTC` | Long input; nullable String result | Number/String inputs; non-null String result | Input and return contract differ |
+| `toURL` | returns `JsURL` | returns `RhinoLegadoUrl` | Return object differs |
+
+- **67 same simple source type-shape names:** `HMacBase64`, `HMacHex`, `aesBase64DecodeToByteArray`, `aesBase64DecodeToString`, `aesDecodeArgsBase64Str`, `aesDecodeToByteArray`, `aesDecodeToString`, `aesEncodeArgsBase64Str`, `aesEncodeToBase64ByteArray`, `aesEncodeToBase64String`, `aesEncodeToByteArray`, `aesEncodeToString`, `androidId`, `base64DecodeToByteArray`, `bytesToStr`, `cacheContent`, `cacheFile`, `createAsymmetricCrypto`, `createSign`, `createSymmetricCrypto`, `deleteFile`, `desBase64DecodeToString`, `desDecodeToString`, `desEncodeToBase64String`, `desEncodeToString`, `digestBase64Str`, `digestHex`, `downloadFile`, `encodeURI`, `get7zByteArrayContent`, `get7zStringContent`, `getCookie`, `getRarByteArrayContent`, `getRarStringContent`, `getSourceNavigationContext`, `getTxtInFolder`, `getWebViewUA`, `getZipByteArrayContent`, `getZipStringContent`, `hexDecodeToByteArray`, `hexDecodeToString`, `importScript`, `lock`, `longToast`, `md5Encode`, `md5Encode16`, `queryBase64TTF`, `queryTTF`, `randomUUID`, `readFile`, `readTxtFile`, `replaceFont`, `s2t`, `singleFlight`, `strToBytes`, `t2s`, `tick`, `toNumChapter`, `toast`, `tripleDESDecodeArgsBase64Str`, `tripleDESDecodeStr`, `tripleDESEncodeArgsBase64Str`, `tripleDESEncodeBase64Str`, `un7zFile`, `unArchiveFile`, `unrarFile`, `unzipFile`.
+- **17 pinned-only names remain:** `getReadBookConfig`, `getReadBookConfigMap`, `getThemeConfig`, `getThemeConfigMap`, `getThemeMode`, `getVerificationCode`, `openUrl`, `openVideoPlayer`, `refreshBookInfo`, `refreshBookToc`, `refreshContent`, `showBrowser`, `startBrowser`, `startBrowserAwait`, `webView`, `webViewGetOverrideUrl`, `webViewGetSource`.
+- **23 host-only source declaration names:** `aesCrypt`, `base64DecodeBytes`, `base64DecodeToString`, `copyByteRange`, `decodeURI`, `decodeURIComponent`, `encodeURIComponent`, `functionThisObj`, `getElement`, `getElements`, `getStoredString`, `getString`, `getStringList`, `getVariable`, `parseHtml`, `parseJsRequestHeaders`, `put`, `putString`, `setContent`, `urlDecode`, `urlEncode`, `utf8Decode`, `utf8Encode`.
+- **Interpretation:** 67 matching source type-shapes do not mean 67 behaviorally compatible APIs. Examples already known from the pinned bodies include `cacheContent` lacking a working BatchContentContext in the host, `getCookie`/cache/source objects using different owners, and file/archive helpers using different providers and bounds. The 20 mismatches above are source-declaration differences even before returned-object recursive ABI and caller-context semantics are considered.
+- **Remaining to close Task 026FE:** exact JVM descriptors/metadata and default-argument bridges for pinned upstream classes; fully qualified returned-object class identity; all AnalyzeRule/AnalyzeUrl receiver-specific methods beyond the shared JsExtensions union; source caller and behavior for all common names; Release/R8 retention; dynamic invocation by external source scripts. No upstream compiled artifact or Release/R8 observation was generated in this task.
+- **Disposition:** Task 026FE advances from name-level comparison to normalized source type-shape comparison but remains **PARTIAL / NOT ACCEPTED**. This is not a complete 87-row caller/body differential or a complete JVM/DEX/Rhino crosswalk. No production/test source changed and no build/test/CI/device/network/live-source command was run.
