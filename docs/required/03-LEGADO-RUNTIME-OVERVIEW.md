@@ -5351,3 +5351,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
 - **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact rule/resource operations and callers, owner/invalidation matrix, stale-write evidence and explicit runtime gaps.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.474 Task 026FK checkpoint — HighlightRuleDao and chapter resource/cache lifecycle (2026-11-29)
+
+- **Registration commit:** recorded in the immediately preceding Task 026FK registration section; execution remained on `integration/legado-upstream-runtime` with fixed Legado upstream pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Static pinned-source audit closed automatic HighlightRule UUID import merge vs backup replaceAll, order/group operations and reader match invalidation; chapter metadata update callers; BookHelp body/image/EPUB file owner; staged resource replacement and content save fencing; RuleBigDataHelp chapter variable ownership and startup cleanup.
+- Explicit resource refresh stages files and commits chapter metadata with exception rollback; process death is not proven safe. TOC update callbacks reset in-memory TextChapter state but do not uniformly invalidate per-chapter body-save tokens or disk content. Since body filename/token identity is bookUrl/index/title rather than chapterUrl, same-index/same-title URL replacement remains an unverified stale-cache risk.
+- RuleBigDataHelp is a separate file owner; cleanup is book-level at app startup and does not prune individual chapter variable directories for a still-existing Book. Badcat chapter content cache has source-aware keys but no bulk source/book clear in the inspected implementation; source removal clears Rhino state only.
+- Existing HighlightRule/resource/cache tests were located but not run. No production/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** finish remaining receiver-qualified Book/BookChapter read/cleanup and HighlightRule callers, then reconcile CacheDao/ACache and export/restore owner matrix. Do not select a provider or start Stage-1.

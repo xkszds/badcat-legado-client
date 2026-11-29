@@ -1941,3 +1941,84 @@ Tests located (not run):
 - **Stop conditions:** branch/pin drift; unclear resource ownership or stale-data safety; exact caller evidence unavailable; runtime/fault-injection proof needed; or tracked diff outside the two allowed documents.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** inventory HighlightRule and resource/cache operations/callers; separate persistent data from derived files and runtime memory. Do not select a provider or start Stage-1.
+
+
+## HighlightRuleDao and chapter resource/cache owner lifecycle (2026-11-29)
+
+### Exact pinned source and caller evidence
+
+Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| File | Exact blob SHA | Role |
+|---|---|---|
+| `data/dao/HighlightRuleDao.kt` | `a897b197924629190f71a90da8bd48552153a4b9` | rule CRUD, import merge, reorder and restore replaceAll |
+| `data/entities/HighlightRule.kt` | `6a82c004f4700b69dcc6f08c91907c317a02a7eb` | rule identity, UUID, scope, style and sort order |
+| `help/HighlightRuleMatcher.kt` | `8e251482117c4551732d597ed2ef5552d8a2170c` | regex execution, cancellation, timeout and match cap |
+| `ui/highlight/HighlightRuleViewModel.kt` | `bbdc90764636593f24b35c10570976bb412f8420` | rule mutation and reader reload |
+| `ui/highlight/HighlightRuleActivity.kt` | `8842607124e24ce399fe07d8b2d01fb50ffd0df9` | rule import/export and activity lifecycle |
+| `ui/association/ImportHighlightRuleViewModel.kt` | `4a05ea97a2a850b404ba575d3420e7e39d5ffd31` | UUID-based import preview/selection |
+| `model/ReadBook.kt` | `2e83d46de8c4351580f0f65e13fe01310d99f3ee` | enabled rule scope loading and in-reader version invalidation |
+| `data/entities/BaseBook.kt` | `a469dcd99da68d3951a034c5715327e9f4c91900` | large variable access bridge |
+| `help/RuleBigDataHelp.kt` | `d17e10d9f02f1346725ca4b439a5192ba6e70696` | per-book/per-chapter big variable file owner and cleanup |
+| `help/book/BookChapterExtensions.kt` | `56127ba09c4f6edc4141c285715b27b98afdf497` | chapter danmaku/big-variable helpers |
+| `help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` | body/image/EPUB cache, save fence, clear/move/sweep |
+| `help/book/ResourceCacheFiles.kt` | `7f68b03a2f06d436804e296c736a8c0c49d1b43f` | staged file replacement and exception rollback |
+| `help/book/ResourceRefresh.kt` | `e0575685d81c066b6264729fc00758b0425e28d9` | staged reader/shelf body+image+metadata refresh |
+| `model/CacheBook.kt` | `f1c24dc905664b592a04daccc4e09ae6e8578409` | batch/single chapter cache and resource generation |
+| `help/CacheManager.kt` | `9575697d8ed60c0864aa3fd52d548ba059054205` | distinct generic memory/Room/ACache stores |
+| `App.kt` | `71b83735b9a41fe0a459fee3a2175fa7518215b8` | startup invalid-book cleanup |
+| `ui/book/read/page/provider/TextChapterLayout.kt` | `c60ed69d6a78201f2e918471d53f7147f25db083` | chapter word-count persistence |
+| `data/dao/BookChapterDao.kt` | `91c812847908e637343613d7ef43248611efd3e9` | chapter content/resource metadata writes |
+| `data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` | cache cleanup snapshot |
+
+Tests located (not run):
+
+| Test | Exact blob SHA | Coverage |
+|---|---|---|
+| `test/data/dao/HighlightRuleDaoContractTest.kt` | `4655da2d5a39192cec53b6be0abbc87fae5aaf04` | empty-scope safety, replaceAll restore, stable rule order |
+| `androidTest/data/HighlightRuleGroupTest.kt` | `7640556f03fae875502e4bf4d2bc5a1d8cdc3cec` | group mutation and reorder |
+| `test/help/book/ResourceCacheFilesTest.kt` | `02f7fb1fc6960d5e79db385be64b6e80e57a4aba` | staged file rollback on replacement/metadata failure |
+| `test/help/book/ContentSaveFenceTest.kt` | `345872018dc4722047513166fd0a355ec48c7a32` | authoritative version fence and chapter metadata write guard |
+| `androidTest/help/book/ContentReversalCacheTest.kt` | `448b4e492a505dd211dfc799e7c6fe6d1ff44ced` | resource generation, stale response, image invalidation and cache state |
+| `androidTest/ui/book/read/ContentReversalUiTest.kt` | `496085c8d9ae975be8f522a977bedee2c5e542d1` | reader refresh/reversal lifecycle |
+| `androidTest/model/webBook/BatchContentDownloadTest.kt` | `81e4debe9194d3a9c6590be29c4fdcc5565349f7` | single/batch download queue and cancellation |
+
+Current Badcat cache/runtime evidence:
+- `app/src/main/java/app/badcat/client/runtime/FileChapterContentCache.kt` blob `5859e7d2a92e5a8b30c0d8cde7f36a24f0d7b921` (sourceId/bookUrl/chapterUrl-or-index cache key, per-chapter invalidation, no bulk source/book clear).
+- `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` blob `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` (source removal callback).
+- `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt` blob `879d6ed978894b16271cf5207348176fd040eda7` (runtime state clear; does not own FileChapterContentCache).
+
+### Automatic HighlightRule contract
+
+- `HighlightRule` uses auto id plus unique UUID. UUID is the stable import/move identity; local id is preserved when imported rule UUID matches. Rules are ordered by sortOrder/id and scoped by name/origin substring; empty name/origin do not accidentally match every non-empty scope.
+- `importRules` is `@Transaction`: validates canonical unique UUIDs, merges imported rows by UUID, preserves local IDs and unimported local rules, inserts new rules with id=0, and normalizes order. `move` is transactional. `moveGroup` and `deleteGroup` are single SQL statements. `replaceAll` is transactional full replacement and is used by backup restore; it is not the same as user import merge.
+- Import UI parses/normalizes rules and previews by UUID; selected rules call importRules. Rule activity exports JSON and calls reader reload after mutation. Backup stores automatic rules separately in `highlightRule.json`; restore uses replaceAll.
+- `ReadBook.loadHighlightRules(book)` invalidates prior match jobs, queries enabled rules for current book name/origin, stores bookUrl and increments highlightRulesVersion. TextChapter match work is versioned/cancellable; HighlightRuleMatcher applies bounded regex execution, disables or reports timed-out rules, and caps match output to prevent unbounded rendering. This automatic rule engine is distinct from manually persisted BookHighlight rows.
+
+### Chapter resource, body and large-variable ownership
+
+- `BookChapterDao.updateContentMetadata` is used by accepted BookHelp content saves; `updateResourceMetadata` is used by staged resource commit; `upWordCount` is called by content/layout processing. These update chapter metadata rows only. Chapter body text, reverse markers, image resources and EPUB extraction remain files under BookHelp's book cache folder; BookChapter is TOC/resource metadata, not body storage.
+- Content files use `BookChapter.getFileName()` = zero-padded chapter index + title MD5 + suffix. ContentSaveFence tokens are keyed by bookUrl + chapterIndex and include folder/file identity. `saveContent` checks the current token before publishing body/metadata; `delContent` advances the fence before deleting body and reverse marker. `saveText`/authoritative replacement advances the fence and prevents older network writes from restoring old content.
+- `refreshBookResources` stages chapter bodies and images, verifies the request/generation is still current, then swaps files through ResourceCacheFiles while committing chapter metadata/word counts in a Room transaction. ResourceCacheFiles restores old files on caught exceptions. This is exception-safe staging, not proof against process death between filesystem moves and DB commit.
+- `CacheBook` serializes per-book download queues and resource refresh, validates content tokens before publishing, and invalidates chapter tickets after accepted refresh. The reader and shelf share this resource-refresh path for explicit body/image refresh.
+- `BookHelp.clearInvalidCache` uses BookDao's transactional cache-cleanup snapshot and removes whole-book body/image/EPUB folders for books no longer present; App startup invokes it and RuleBigDataHelp.clearInvalid. `BookHelp.updateCacheFolder` moves the folder when book display folder identity changes. `BookHelp.clearCache(book)` deletes the folder directly; no explicit contentSaveFence-wide invalidation is visible in that method.
+- `RuleBigDataHelp` stores large book variables and chapter variables in a separate per-book/per-chapter file tree keyed by MD5(bookUrl), MD5(chapterUrl) and variable key. Small variables remain in BookChapter.variable JSON; danmaku uses the chapter big-variable path. `clearInvalid` runs at app startup and removes book directories whose bookUrl no longer exists. It does not prune individual chapter directories for a still-existing Book, and BookChapterDao.delByBook does not itself delete these files.
+- TOC replacement callers do not share one cleanup policy. MainViewModel wraps Book+TOC rows in one DB transaction, then updates reader state; direct reader/info/API/local TOC paths often perform Book update/replace, delByBook and insert as separate calls. The TOC refresh callback clears in-memory TextChapter/loading state, but it does not itself clear BookHelp disk content or advance per-chapter content fence tokens.
+- Because body filenames and content tokens use bookUrl/index/title rather than chapterUrl, a same-index/same-title chapter URL change can potentially reuse prior body cache or leave an older in-flight response eligible until a path explicitly invalidates that chapter. This is a static stale-content risk to test, not a reproduced defect. Explicit resource refresh and delContent paths have stronger per-chapter fencing.
+- `BookHelp.clearCache(book)` is a filesystem deletion and does not visibly invalidate all outstanding content tokens; a concurrent old save could recreate cache after a clear. Whole-book cache cleanup uses a stable DB snapshot but is not synchronized with every external file writer. Process-death/concurrent-write proof remains open.
+- `RuleBigDataHelp.clearInvalid` is book-level only: deleting a Book is eventually cleaned at app startup, but deleting/replacing TOC rows for a still-live Book can leave chapter-scoped big variables/danmaku until explicitly overwritten or the whole Book disappears.
+- Generic CacheManager memory/Room/ACache namespaces remain separate from BookHelp body files and RuleBigDataHelp variable files; do not treat any one cleanup helper as a global cache purge.
+
+### Badcat comparison and unresolved lifecycle
+
+- Badcat FileChapterContentCache is a separate AtomicFile content cache keyed by sourceId + bookUrl + chapterUrl/index, with per-chapter invalidation and bounded size pruning. It has no bulk clearSource/clearBook method in the inspected implementation. SourceCatalogActivity removal calls RhinoSourceScriptRuntime.clearSourceState, which clears script globals/extensions/KV/files/login/Cookie but does not invoke FileChapterContentCache invalidation.
+- Badcat's chapter cache therefore has a more source-aware key than upstream BookHelp's index/title file key, but it can retain stale offline fallback entries after source removal/replacement until pruning or explicit per-chapter invalidation. This is an unverified stale-cache risk; no live reproduction was run.
+- No dedicated RuleBigDataHelp cleanup test or Badcat FileChapterContentCache invalidation contract test was found in the bounded search. Tests listed above were located but not run.
+
+### Closed and unresolved
+
+- **Closed in this slice:** automatic HighlightRule DAO import/replace/move/group operations and reader scope invalidation; chapter content/resource metadata write callers; BookHelp staged file+DB replacement; content save fence; RuleBigDataHelp key ownership and startup pruning; whole-book cache cleanup snapshot; Badcat chapter-cache owner/callback crosswalk.
+- **Still open:** whether all HighlightRule mutation callers refresh active readers; process death during staged resource file swap; clearCache/updateCacheFolder races with in-flight content saves; stale chapter cache after same-index/same-title URL change; chapter-level RuleBigDataHelp cleanup when TOC changes; source/book bulk invalidation in Badcat; exhaustive Book/BookChapter read callers and dynamic/reflection paths.
+- Existing upstream tests listed above were located but not run. No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only; no test/build/CI/device/runtime/network/live-source execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** finish remaining receiver-qualified Book/BookChapter read/cleanup and HighlightRule callers, then reconcile CacheDao/ACache and export/restore owner matrix. Do not select a provider or start Stage-1.
