@@ -205,3 +205,44 @@ This follow-up reconciles additional exact pinned Legado declarations and produc
 - The previous host source cleanup finding remains: source removal can clear a whole effective-domain CookieStore bucket shared by sibling sources, and physical cache deletion errors can be suppressed. These are separate blockers and are not closed by this Book/TOC audit.
 - No product source/test/Gradle/DB/schema/UI/data change; no test/build/CI/device/network/live-source execution. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** reconcile exact remaining TOC caller bodies and the direct BookHelp/cache cleanup callers against the qualified matrix; retain dynamic/reflection and recovery gaps explicitly. Do not select a provider or start Stage-1.
+
+
+## Remaining TOC and chapter-cache caller follow-up — exact pinned bodies (2026-11-29)
+
+This follow-up closes the three TOC callers previously surfaced only by search and expands the direct chapter-cache lifecycle map. It remains a read-only static audit at the fixed upstream pin.
+
+### Additional exact pinned blobs
+
+| Pinned source file | Git blob SHA |
+|---|---|
+| `app/src/main/java/io/legado/app/service/AudioCacheService.kt` | `0aad76b80657f2518cde6b4ab4c2caa53fb86054` |
+| `app/src/main/java/io/legado/app/model/AutoTaskProtocol.kt` | `a577244d0e88eed65ee2265a6787ccc71e3c8e65` |
+| `app/src/main/java/io/legado/app/api/controller/BookController.kt` | `7e4755c255b4aaca0f540ec3591f092280dc4392` |
+| `app/src/main/java/io/legado/app/model/CacheBook.kt` | `f1c24dc905664b592a04daccc4e09ae6e8578409` |
+| `app/src/main/java/io/legado/app/App.kt` | `71b83735b9a41fe0a459fee3a2175fa7518215b8` |
+| `app/src/main/java/io/legado/app/ui/main/MainActivity.kt` | `d708dd549c94f879ffee4fed71db23126da370b1` |
+| `app/src/main/java/io/legado/app/ui/book/manga/ReadMangaViewModel.kt` | `4bc94bae4d241218f778eeaccee4b87d62be439e` |
+| `app/src/main/java/io/legado/app/ui/book/read/ContentEditDialog.kt` | `6b15cd0ced819ef6ee250ed0aa11533f57bd10b0` |
+
+### TOC refresh caller closure additions
+
+- `AudioCacheService.ensureChapterList`: returns immediately when chapters already exist; otherwise optionally fetches Book info and updates Book while preserving ReadConfig, then performs `delByBook` + chapter insert outside a caller-wide transaction. Cancellation is rethrown; other errors are logged and converted to false. A failure after deletion but before successful insert can leave the persisted TOC empty/partial; no transaction is shown around the pair.
+- `AutoTaskProtocol`: obtains local/remote chapters first, checks coroutine cancellation, then wraps `delByBook`, chapter insert and `book.update()` in one `appDb.runInTransaction`. This path has a stronger DB atomic boundary than the direct refresh callers.
+- `BookController.refreshToc`: both local and remote branches call `delByBook`, insert the new TOC and update Book without a caller-wide transaction. Exceptions are caught and returned as API error text; this does not roll back a previously committed delete.
+- These exact methods confirm that TOC replacement atomicity is caller-specific. The existence of transaction-wrapped MainViewModel/AutoTaskProtocol paths cannot be generalized to AudioCacheService, BookController, TocViewModel, ExportBookService, or all reader paths.
+
+### Chapter-body and in-memory cache ownership
+
+- `BookHelp.clearCache(book)` deletes the whole per-book directory under `book_cache`; global `clearCache()` deletes the whole cache root. Explicit product callers include book-info cache clear, bookshelf batch clear, reader full-content refresh, configuration-wide cache clear and local-book deletion. These are filesystem operations, not Room transactions.
+- `BookHelp.clearInvalidCache()` obtains a transactional Book/BookCacheInfo cleanup snapshot, derives retained book-folder and EPUB-origin names from current Book rows, and removes unreferenced book-cache and EPUB folders; it also clears selected temporary/shared files and applies image-retention cleanup. It is invoked during App initialization and asynchronously from MainActivity.onDestroy. This is a later reconciliation sweep, not an atomic side effect of BookDao.delete.
+- `CacheBook.invalidateChapters(bookUrl, indexes)` is synchronized but only looks up an existing in-memory `cacheBookMap[bookUrl]` and invalidates its active download-range state. It is not a durable disk-cache delete and has no effect when no model is present in that map.
+- `BookHelp.delContent(book, chapter)` uses the process-local content-save fence for key `(bookUrl, chapter.index)`, then deletes the selected chapter body file and its `.reversed` companion. Reader refresh paths may additionally call CacheBook.invalidateChapters and clear Reader resource chapters. The disk file, in-flight save fence, CacheBook download state and Reader resource state are separate layers.
+- Exact caller search found BookHelp.delContent in ReadBookViewModel, ReadMangaViewModel, ContentEditDialog and reader purchase/refresh paths. The inspected ReadBookViewModel refresh path pairs disk deletion with CacheBook range invalidation; the manga refresh path deletes the disk body then reopens the chapter; ContentEditDialog reset deletes the disk body and fetches content without an explicit CacheBook.invalidateChapters call in that method. Do not treat these paths as identical.
+- `BookHelp.updateCacheFolder` remains a filesystem move after DB writes in the inspected Book metadata/URL migration paths. No durable move journal, retry marker or crash-recovery proof is present.
+
+### Updated result
+
+- **Closed for inspected direct methods:** AudioCacheService, AutoTaskProtocol and BookController TOC refresh transaction/error boundaries; App/MainActivity invalid-cache sweep entrypoints; CacheBook active in-memory invalidation; BookHelp per-book/global folder clear and per-chapter save-fence deletion behavior; representative UI callers.
+- **Still open:** all BookHelp/CacheBook/ACache callers in the 885-row matrix are not yet reconciled method-by-method; all aliases/method references/reflection/generated accessors remain open; filesystem failure semantics and crash/restart recovery for cache moves/deletes are untested; exact consistency between chapter-body files, resource files, active downloads and Reader caches is not proven for every caller.
+- No source/test/Gradle/DB/schema/UI/data changes and no test/build/CI/device/runtime/network/live-source execution. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED.
+- **Next:** reconcile the remaining helper caller families and map every direct deletion/clear path to owner, key, invalidation layer and failure behavior; keep runtime/recovery proofs as blockers. Do not select a provider or start Stage-1.
