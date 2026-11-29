@@ -1732,3 +1732,18 @@ Tests located (not run):
 - No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only. No test/build/CI/device/runtime/network/live-source execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
 - **Next:** continue ReadRecordDao and BookmarkDao owner/identity/snapshot/rename/restore/delete closure, then reconcile the remaining read-only Book/BookChapter receiver rows and chapter-cache invalidation. Do not select a provider or start Stage-1.
+
+
+## Task 026FK continuation registration — ReadRecordDao / BookmarkDao owner and lifecycle closure (2026-11-29)
+
+- **Parent:** Task 026FK, receiver-qualified DAO/helper caller closure; BookDao/BookChapterDao core identity slice recorded at 82416be0702126c3eceb800815e3ef33032c0aaa.
+- **Registration branch / start HEAD:** `integration/legado-upstream-runtime` / `82416be0702126c3eceb800815e3ef33032c0aaa`.
+- **Fixed upstream:** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** reconcile ReadRecord and Bookmark schema/identity/DAO operations, snapshot creation, chapter/source rename, delete, backup/restore, device identity and Book/BookChapter caller boundaries; compare Badcat's SharedPreferences progress/history/bookmark owner without conflating schemas.
+- **Scope:** ReadRecordDao, BookmarkDao, ReadRecord/Bookmark entities, Book snapshot/rename extensions, Book/BookChapter delete and source-change callers, backup/restore, history/bookmark UI, and current BadcatReadingStateRepository/FavoritesActivity/SourceBookActivity owner methods and tests.
+- **Required evidence:** exact pinned/host blob SHAs; owner key and uniqueness; snapshots vs live progress; bookUrl/name-author/chapterIndex/chapterUrl identity mapping; rename/replace behavior; delete/cascade behavior; device ID and cross-device semantics; transaction boundary; backup/restore filtering and cover payload; caller coverage and unresolved orphan cleanup.
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Evidence method:** static GitHub reads at fixed upstream SHA and current Badcat snapshot; no tests/build/CI/device/runtime/network/live-source execution.
+- **Stop conditions:** branch/pin drift; unclear user-data ownership or migration semantics; exact source/caller evidence unavailable; runtime/fault-injection proof needed; or tracked diff outside the two allowed documents.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** inventory DAO operations and direct caller families, then build identity/snapshot/rename/delete/backup transaction matrix. Do not select a provider or start Stage-1.

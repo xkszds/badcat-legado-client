@@ -5302,3 +5302,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Existing upstream memo/cover/read-record/cache/content-fence/TOC request tests were located but not run. Broad `bookDao.` search reached 100 results, so exhaustive read-caller closure remains open. No product/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
 - **Next:** continue ReadRecordDao and BookmarkDao owner/identity/snapshot/rename/restore/delete closure, then reconcile remaining read-only Book/BookChapter receiver rows and chapter-cache invalidation. Do not select a provider or start Stage-1.
+
+
+### 4.27.469 Task 026FK registration — ReadRecordDao / BookmarkDao owner and lifecycle closure (2026-11-29)
+
+- **Registered at exact HEAD:** `82416be0702126c3eceb800815e3ef33032c0aaa`; fixed Legado upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: static pinned-source and current-host reconciliation of ReadRecord/Bookmark identities, snapshots, rename/delete, backup/restore and source/book/chapter ownership.
+- Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
+- **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact DAO operations/callers, transaction and owner matrix, backup/restore evidence and explicit orphan/runtime gaps.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
