@@ -239,3 +239,53 @@ This is the actual URL/HTTP execution object used by upstream AnalyzeUrl JS cont
 - **Pinned-only (17):** `getReadBookConfig`, `getReadBookConfigMap`, `getThemeConfig`, `getThemeConfigMap`, `getThemeMode`, `getVerificationCode`, `openUrl`, `openVideoPlayer`, `refreshBookInfo`, `refreshBookToc`, `refreshContent`, `showBrowser`, `startBrowser`, `startBrowserAwait`, `webView`, `webViewGetOverrideUrl`, `webViewGetSource`.
 - **Host-only (23):** `aesCrypt`, `base64DecodeBytes`, `base64DecodeToString`, `copyByteRange`, `decodeURI`, `decodeURIComponent`, `encodeURIComponent`, `functionThisObj`, `getElement`, `getElements`, `getStoredString`, `getString`, `getStringList`, `getVariable`, `parseHtml`, `parseJsRequestHeaders`, `put`, `putString`, `setContent`, `urlDecode`, `urlEncode`, `utf8Decode`, `utf8Encode`.
 - Source declaration line numbers and signatures are bound to the three blob IDs above; do not transfer them to a later source SHA without re-extraction.
+
+
+## Addendum — AnalyzeRule `getElement(s)` / `getStringList` dynamic return-type and parser-mode mismatch
+
+The class-specific receiver comparison is not only about missing method names. The same names exposed on the host helper have different owners, signatures, result types and parser-mode reachability.
+
+### Pinned AnalyzeRule contract
+
+Pinned `AnalyzeRule.kt`, blob `7591a026a072ac8a6fe4902add0795812fe0a0a6`:
+
+- `getStringList(rule: String?, mContent: Any? = null, isUrl: Boolean = false): List<String>?` at line 205, plus a `List<SourceRule>` overload at line 212. It returns null for a blank rule or null evaluation result; string results are split into lines; `isUrl` resolves each item against redirectUrl and deduplicates.
+- `getElement(ruleStr: String): Any?` at line 387 evaluates each SourceRule and its result type depends on parser mode:
+  - Regex → `AnalyzeByRegex.getElement`, whose pinned return is `List<String>?` (`7e41eba6a3967746338f12a22ef4ea64dee8254e`, line 9).
+  - WebJs → JSON-deserialized `Map<String, Any?>`.
+  - JS → arbitrary `evalJS` result.
+  - JSONPath → object result.
+  - XPath → `List<JXNode>?` (`747886a80e3d367b5db39b6c9843db928ebc5623`, line 52).
+  - default Jsoup → actual Jsoup `Elements` (`060cb745126aed3cf2fd9991a12ca11cb115fba7`, `AnalyzeByJSoup.getElements` lines 39/127/298).
+- `getElements(ruleStr: String): List<Any>` at line 453 has a similarly mode-dependent intermediate result:
+  - Regex → `List<List<String>>` (`AnalyzeByRegex.getElements`, `7e41eba6a3967746338f12a22ef4ea64dee8254e`, line 32).
+  - WebJs → `List<Map<String, Any?>>`.
+  - JS → arbitrary JS result, subsequently normalized from List/Array/Rhino NativeArray while removing null/NOT_FOUND values.
+  - JSONPath → JSON list.
+  - XPath → `List<JXNode>`.
+  - default Jsoup → actual Jsoup `Elements`.
+  The public Kotlin return is `List<Any>`, but this does not erase the mode-specific runtime element types.
+- All of these methods run on the live `AnalyzeRule` receiver. In its evaluator context, upstream binds `java=this`, so its mutable `content`, `baseUrl`, `redirectUrl`, rule state, BaseSource, Book/Chapter and `evalJS` are the same execution context.
+
+### Host implementation and caller path
+
+- Host `RhinoSafeSourceJavaExtensions.kt`, blob `6a00e649895c4c1d223b768c6b288632ec033de9`, lines 232–261 exposes:
+  - `getStringList(rule: String): Array<String>`, `getStringList(rule: String, content: String): Array<String>`, and `getStringList(rule: String, content: Any?, isUrl: Boolean): Array<String>`.
+  - `getElement(rule: String): LegadoSourceElement` and a two-argument content overload.
+  - `getElements(rule: String): LegadoSourceElementList` and a two-argument content overload.
+- Host `RhinoSourceScriptRuntime.kt`, blob `879d6ed978894b16271cf5207348176fd040eda7`, lines 338–445, injects callbacks that call `LegadoRuleExpressionDispatcher.evaluate` / `evaluateElements`; both are wrapped in `runCatching` and convert failures to empty String/list/null or an empty wrapper list.
+- `LegadoRuleExpressionDispatcher.kt`, blob `c81c67147fa59b8fb0cd424d5aae01e82b6f1303`, documents and implements a selector-oriented collection path: CSS, XPath, JSONPath and bounded regex branches return `List<String>`; its resolver explicitly rejects `@js:` as requiring the dedicated Legado runtime. It does not implement AnalyzeRule's WebJs branch or arbitrary JS result branch.
+- The host then converts the returned strings to `LegadoSourceElement` / `LegadoSourceElementList`; the latter is a Java `AbstractList` over wrapper objects. It cannot preserve the upstream `List<JXNode>`, nested regex capture lists, JSON maps/lists, arbitrary JS values or actual Jsoup `Elements` object identity.
+- The host `getElement` returns only the first wrapper from `evaluateElements`; upstream `getElement` may return a list, map, JSON object, JXNode list, Jsoup Elements or arbitrary JS result. This is a material return-shape mismatch even before method receiver identity is considered.
+- The host bridge is a separate `RhinoSafeSourceJavaExtensions` instance, not the live upstream AnalyzeRule. A helper with the same name does not preserve AnalyzeRule's rule state, content mutation, result object, BaseSource, Book/Chapter and `java=this` receiver contract.
+
+### Corrected compatibility classification
+
+| Surface | Pinned upstream | Host current | Classification |
+|---|---|---|---|
+| `AnalyzeRule.getStringList` | nullable `List<String>?`, overloads for String/List<SourceRule>, optional content/isUrl/unescape semantics | `Array<String>` helper overloads on a different object | signature, nullability, overload and receiver mismatch |
+| `AnalyzeRule.getElement` | mode-dependent `Any?` result (Regex/WebJs/JS/JSON/XPath/Jsoup) | first `LegadoSourceElement` wrapper or null | parser-mode and return-object graph mismatch |
+| `AnalyzeRule.getElements` | `List<Any>` with mode-dependent item classes and JS array normalization | `LegadoSourceElementList` of serialized HTML wrappers | collection element type, identity and parser-mode mismatch |
+| `AnalyzeRule.evalJS` | runs on AnalyzeRule itself with result/context/rule state | generic host evaluator binding | receiver/context mismatch |
+
+**Disposition:** these are confirmed static source/call-chain deltas, not runtime invocation results. Full compatibility requires the actual pinned AnalyzeRule receiver or a behaviorally equivalent typed object graph; expanding `LegadoSourceElement` with convenience methods cannot fix arbitrary JSON/JS/XPath/Regex return types. No production/test source, Gradle, CI, build, device, network or live-source action was performed.

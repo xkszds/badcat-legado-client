@@ -422,3 +422,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Reconciled counts: 148 pinned declarations / 104 unique names; 150 host class-level declarations / 110 names; 87 shared, 17 pinned-only, 23 host-only. Existing normalization remains 67 same simple type-shapes / 20 shape-delta names.
 - This is a complete extracted source declaration map for the registered JsExtensions/JsEncodeUtils-to-host class scope, not a JVM/DEX descriptor, R8, runtime Rhino dispatch or behavioral parity proof. The caller-specific BaseSource/AnalyzeRule/AnalyzeUrl receiver deltas and return-object graph remain separate.
 - No source/test/Gradle/module/CI work. Task 026FE remains PARTIAL / NOT ACCEPTED; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+## 19. Task 026FE — AnalyzeRule dynamic return-object gap
+
+- Pinned `AnalyzeRule.getElement/getElements` are mode-dependent APIs, not CSS-only element selectors: Regex returns capture lists, WebJs returns maps, JS returns arbitrary values, JSONPath returns JSON objects/lists, XPath returns JXNode lists, and default Jsoup returns real `Elements`. `getStringList` also preserves nullable List and URL normalization semantics.
+- Host `RhinoSafeSourceJavaExtensions.getElement(s)` delegates to a selector-oriented dispatcher, rejects the dedicated `@js:` path, normalizes outputs to strings and wraps them as `LegadoSourceElement` objects. It cannot preserve the upstream dynamic return graph or AnalyzeRule receiver identity. Exact source hashes and parser-mode matrix are in the 026FE audit note.
+- This confirms a behavioral/return-object blocker beyond the previously recorded 8 AnalyzeRule-specific missing method names. Task 026FE remains PARTIAL / NOT ACCEPTED; no code/test/CI changes.
