@@ -414,3 +414,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Static comparison against the host main `RhinoSafeSourceJavaExtensions` finds 25 BaseSource-specific names, 8 AnalyzeRule-specific names and 16 AnalyzeUrl-specific names absent from the host main Java class. Some BaseSource login methods have analogues on a separate host `scope.source` facade, but the upstream `java/source/sourceApi` same-instance identity is still not preserved.
 - AnalyzeUrl's missing class-specific methods include the actual `getStrResponse`, `getResponse`, byte-array, input-stream, upload and WebView-capable request execution paths; AnalyzeRule's include its stateful `evalJS` and rule-context methods.
 - Full declarations and pinned blob hashes are recorded in `docs/audits/task026fe-ordinary-source-java-provider-abi-crosswalk.md`. Task 026FE remains PARTIAL / NOT ACCEPTED; no production source changes or CI work.
+
+
+## 18. Task 026FE shared declaration matrix — all 87 common Java API names
+
+- Re-extracted the pinned `JsExtensions.kt` + `JsEncodeUtils.kt` and host `RhinoSafeSourceJavaExtensions.kt` at the exact recorded source blobs. The new source-level table in `docs/audits/task026fe-ordinary-source-java-provider-abi-crosswalk.md` records every declaration/overload, source line, parameter/return signature and directly adjacent `@JavascriptInterface` annotation for all 87 shared names.
+- Reconciled counts: 148 pinned declarations / 104 unique names; 150 host class-level declarations / 110 names; 87 shared, 17 pinned-only, 23 host-only. Existing normalization remains 67 same simple type-shapes / 20 shape-delta names.
+- This is a complete extracted source declaration map for the registered JsExtensions/JsEncodeUtils-to-host class scope, not a JVM/DEX descriptor, R8, runtime Rhino dispatch or behavioral parity proof. The caller-specific BaseSource/AnalyzeRule/AnalyzeUrl receiver deltas and return-object graph remain separate.
+- No source/test/Gradle/module/CI work. Task 026FE remains PARTIAL / NOT ACCEPTED; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
