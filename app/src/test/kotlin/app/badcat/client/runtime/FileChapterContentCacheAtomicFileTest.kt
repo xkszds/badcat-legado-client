@@ -155,9 +155,10 @@ class FileChapterContentCacheAtomicFileTest {
         interruptedWrite.flush()
         assertTrue("AtomicFile backup should exist before purge", backup.isFile)
 
-        HostSourceLifecycleCoordinator.invalidateSource(sourceId)
+        reader.invalidateSource(sourceId)
 
         assertNull(reader.get(sourceId, bookUrl, chapter, "descriptor-sidecar"))
+        assertNull(writer.get(sourceId, bookUrl, chapter, "descriptor-sidecar"))
         assertFalse(entry.exists())
         assertFalse(backup.exists())
         assertFalse(File(entry.path + ".new").exists())
