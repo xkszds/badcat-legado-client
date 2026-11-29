@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **5/50**; CI #250–#254 are fully recorded in §§1–5, and #255 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **6/50**; CI #250–#255 are fully recorded in §§1–6, and #256 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -273,4 +273,43 @@ The implementation attempts in this range form these groups:
 - Run `43699965749`; Job `132768724986`; exact SHA `391cba4b8b411e0d1c85e31e5d1c562ffe6218c7`.
 - Job step list and complete decoded job log retrieved; log failure lines include `sdkmanager tools`, `Failed to find package 'tools'`, and exit code 1.
 - Workflow artifacts: none. Commit diff: one modified Kotlin file, 19 additions / 29 deletions.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/artifact cross-check complete.
+
+
+## §6 CI #255 — Use existing coroutine core in template tests
+
+**1. CI identity and snapshot**
+- CI #255; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: `43699969391`; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43699969391
+- Exact HEAD SHA: `b7399cddfc16e956b9c63a10bf227c3835c39f24`; created `2026-11-15T09:35:18Z`; workflow completed/failure.
+- Job `assemble-debug`; Job ID `132768735884`; completed/failure.
+
+**2. Job / Step matrix**
+- Steps 1–3 (Set up job, Check out source, Set up JDK 21): completed/success.
+- Step 4 `Set up Android SDK`: completed/failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): completed/skipped.
+- Steps 17–19 (post JDK, post checkout, complete job): completed/success.
+- Log evidence: preinstalled sdkmanager revision 20.0 was rejected; command-line tools 16.0 were downloaded; `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited 1. Gradle did not start.
+
+**3. Actual functional coverage**
+- Commit `b7399cdd...` modifies only `integration-contract/src/test/kotlin/app/badcat/engine/LegadoEmbeddedUrlTemplateTest.kt` (4 additions / 4 deletions).
+- It replaces `kotlinx.coroutines.test.runTest` with `kotlinx.coroutines.runBlocking` in the four focused template tests, avoiding reliance on the coroutine-test API in this test source.
+- This changes test harness setup only; it does not add production behavior. None of the tests executed in this CI.
+
+**4. Failure, skipped, and unexecuted work**
+- Android SDK setup failed at Step 4 because `sdkmanager tools` could not find package `tools`.
+- Gradle, contract tests, APK assembly and upload were skipped. The modified tests were not compiled or executed.
+
+**5. Real-source E2E**
+- None. The tests use an injected evaluator fixture and no real source or Android Runtime request was run.
+
+**6. Layered conclusion**
+- Workflow: failure. Job: failure. Step: SDK setup failure. Automated tests: not executed.
+- Functional coverage: test harness switched to `runBlocking`; the tests remain authored but unexecuted.
+- Real-source coverage: none. Product acceptance: not accepted.
+
+**7. Evidence and review**
+- Run `43699969391`; Job `132768735884`; exact SHA `b7399cddfc16e956b9c63a10bf227c3835c39f24`.
+- Job step list and complete decoded job log retrieved; log failure lines include `sdkmanager tools`, `Failed to find package 'tools'`, and exit code 1.
+- Workflow artifacts: none. Commit diff: one modified test file, 4 additions / 4 deletions.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/artifact cross-check complete.
