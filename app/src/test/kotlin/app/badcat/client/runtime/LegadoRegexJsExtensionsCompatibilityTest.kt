@@ -295,7 +295,7 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             var aesRandom = java.createSymmetricCrypto(
               'AES/ECB/PKCS5Padding',
               null,
-              new Packages.java.lang.String('').getBytes()
+              ''
             );
 
             var aesByteArrayIvRoundTrip = aesByteArrayIv.decryptStr(
