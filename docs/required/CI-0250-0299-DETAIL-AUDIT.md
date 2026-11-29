@@ -118,3 +118,42 @@ The implementation attempts in this range form these groups:
 - Job step list and complete decoded job log retrieved; log failure lines include `sdkmanager tools`, `Failed to find package 'tools'`, and exit code 1.
 - Workflow artifacts: none. Commit diff: one added documentation file, `docs/analyze-url-js-compatibility-gate.md`, 43 additions / 0 deletions.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/artifact cross-check complete.
+
+
+## §2 CI #251 — Record AnalyzeUrl JavaScript compatibility audit
+
+**1. CI identity and snapshot**
+- CI #251; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: `43699778269`; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43699778269
+- Exact HEAD SHA: `305ca8f1d26811a57348dfced31f2f98e989c78d`; created `2026-11-15T09:33:00Z`; workflow completed/failure.
+- Job `assemble-debug`; Job ID `132768157637`; completed/failure.
+
+**2. Job / Step matrix**
+- Steps 1–3 (Set up job, Check out source, Set up JDK 21): completed/success.
+- Step 4 `Set up Android SDK`: completed/failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): completed/skipped.
+- Steps 17–19 (post JDK, post checkout, complete job): completed/success.
+- Log evidence: preinstalled sdkmanager revision 20.0 was rejected; command-line tools 16.0 were downloaded; the action then executed `sdkmanager tools`, emitted `Warning: Failed to find package 'tools'`, and exited 1. No Gradle step ran.
+
+**3. Actual functional coverage**
+- Commit `305ca8f1...` modifies only `docs/build-status.md` (+6 lines).
+- It records the source-level AnalyzeUrl compatibility gate: embedded JS runs before URL option parsing and query/form encoding; the sandbox lacks the full upstream binding set and exact encoding pipeline; script-bearing URL rules therefore remain fail-closed.
+- This is status/documentation bookkeeping. It adds no executable code and does not verify runtime behavior.
+
+**4. Failure, skipped, and unexecuted work**
+- Android SDK setup failed at Step 4 because `sdkmanager tools` could not find package `tools`.
+- Gradle, contract tests, APK assembly and upload were skipped. No compile/test result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime AnalyzeUrl or source URL JavaScript request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure. Job: failure. Step: SDK setup failure. Automated tests: not executed.
+- Functional coverage: documentation records the fail-closed AnalyzeUrl boundary only; no runtime feature is accepted.
+- Real-source coverage: none. Product acceptance: not accepted.
+
+**7. Evidence and review**
+- Run `43699778269`; Job `132768157637`; exact SHA `305ca8f1d26811a57348dfced31f2f98e989c78d`.
+- Job step list and complete decoded job log retrieved; log failure lines include `sdkmanager tools`, `Failed to find package 'tools'`, and exit code 1.
+- Workflow artifacts: none. Commit diff: one modified file, `docs/build-status.md`, 6 additions / 0 deletions.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/artifact cross-check complete.
