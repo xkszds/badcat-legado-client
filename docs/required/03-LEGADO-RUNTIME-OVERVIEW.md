@@ -5331,3 +5331,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
 - **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact DAO operations/callers, identity and transaction matrix, restore conflict semantics, and explicit Badcat product-feature deltas.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.472 Task 026FK checkpoint — BookMemoDao / BookHighlightDao owner and lifecycle closure (2026-11-29)
+
+- **Registration commit:** `2215ca41991099bf226548d7b9803d0743fcc361`; execution started from that exact HEAD. Fixed Legado upstream pin unchanged.
+- Static pinned-source audit closed BookMemo's no-FK bookUrl ownership, monotonic timestamp/tombstone save, newer-only restore, and explicit memo migration/cleanup in BookDao REPLACE/delete. BookHighlight's timestamp/bookUrl/chapterUrl ownership, stable chapter anchor, legacy owner binding, metadata rename and backup/restore behavior were mapped.
+- BookHighlight is not a HighlightRule; it is a manual text-range/note/style record. It has no FK or delete-by-book helper, is not migrated by BookDao.replace, and is exported/restored without filtering to current Books. Whether orphaned annotations should persist after book URL replacement/deletion remains a product decision.
+- Badcat currently has chapter-position bookmarks and reading progress but no equivalent BookMemo markdown or BookHighlight text-range/annotation store. No host memo/highlight contract tests found in bounded search.
+- Existing upstream memo/highlight/anchor/backup tests were located but not run. No product/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** inventory HighlightRuleDao and remaining Book/BookChapter read/cleanup callers, then reconcile chapter resource/cache owner lifecycle. Do not select a provider or start Stage-1.

@@ -1858,3 +1858,71 @@ Current Badcat snapshot:
 - **Stop conditions:** branch/pin drift; unclear annotation/memo ownership or data migration; exact caller evidence unavailable; runtime/fault-injection proof needed; or tracked diff outside the two allowed documents.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** inventory entity/DAO declarations and receiver-qualified callers, then build replace/delete/rename/backup transaction matrix. Do not select a provider or start Stage-1.
+
+
+## BookMemoDao / BookHighlightDao owner, replacement and anchor closure (2026-11-29)
+
+### Exact pinned source and caller/test evidence
+
+Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| File | Exact blob SHA | Role |
+|---|---|---|
+| `data/dao/BookMemoDao.kt` | `ff4c8d6cdc03cf92804f092c142889d24d03486a` | memo read/save/restore/tombstone operations |
+| `data/dao/BookHighlightDao.kt` | `a1ed57af637bc24149d32befa232e382e71d9b8f` | annotation read/search/insert/update/delete/anchor mutations |
+| `data/entities/BookMemo.kt` | `83f4e358e58fdc19274c747ff8b74f815bdd12e0` | bookUrl identity and intentional no-FK owner |
+| `data/entities/BookHighlight.kt` | `7532c6de312b1f4553463919aea945a17bc9e2c9` | time identity, book/chapter URL owner, text/layout anchor |
+| `data/entities/HighlightRule.kt` | `6a82c004f4700b69dcc6f08c91907c317a02a7eb` | separate automatic-rule entity (not a manual BookHighlight) |
+| `ui/widget/dialog/BookMemoDialog.kt` | `c40917073debb49a2ffc2525e564b53a1726ce0f` | live memo editor/save/clear |
+| `ui/book/toc/HighlightFragment.kt` | `20da96dae7bb165ef535d89867fe96cb11aa467c` | per-book annotation flow/search and chapter URL mapping |
+| `model/ReadBook.kt` | `2e83d46de8c4351580f0f65e13fe01310d99f3ee` | manual highlight insert/update/delete, legacy anchor binding |
+| `ui/book/read/page/ContentTextView.kt` | `57c2dfa1d05fe83e5cfba3fe2259968432c23811` | selection/tap/long-press annotation creation and interaction |
+| `ui/book/info/edit/BookInfoEditViewModel.kt` | `9c5d624096a120e82bdc0c27c9c810ad2c3497b0` | Book/Highlight/Bookmark/ReadRecord metadata transaction |
+| `help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` | memo/highlight export |
+| `help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | memo filter/restore and legacy highlight owner/style conversion |
+| `data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` | Book REPLACE/delete and memo copy/delete SQL |
+
+Tests located (not run):
+
+| Test | Exact blob SHA | Coverage |
+|---|---|---|
+| `androidTest/data/BookMemoTest.kt` | `048cf41519defb968f4b783051a6420ac4bf631f` | memo replacement/migration, restore timestamp, orphan rejection, delete and rollback |
+| `androidTest/ui/widget/dialog/BookMemoDialogTest.kt` | `3b58e236b8d7e4524da93f7d3dc55b200fe994bb` | markdown edit/clear, recreation and LAN restore without tombstone resurrection |
+| `test/data/entities/BookHighlightTest.kt` | `568ab2aeb72c4e13f488cdee85842d5a66497f1e` | style serialization, legacy owner binding and pinned title-length anchors |
+| `test/model/ReadBookHighlightIsolationTest.kt` | `889bf4dea7d3a22e770d991fd9d938381743d48f` | book/chapter owner isolation, stable chapter URL after reorder, legacy binding |
+| `test/ui/book/toc/HighlightTocIntegrationTest.kt` | `0e59c9467514f6210985966ff7aa0dd41f8cf173` | TOC reorder, stable anchor resolution, highlight search and navigation |
+| `test/help/storage/HighlightBackupCompatibilityTest.kt` | `a71daa165fe140cfae593fc017b704ef85489bd8` | legacy style/rule conversion and automatic rule backup |
+| `test/ui/book/read/ManualHighlightActivityTest.kt` | `e620ec1a37b97217fa795534d2ad250feb7e895c` | highlight editor lifecycle, metadata sync and legacy chapter rebinding |
+| `androidTest/ui/book/read/HighlightTriggerUiTest.kt` | `23d6130564a39baaf3a0565ab7ca9b564f3ca3b0` | tap/long-press selection, notes, duplicate text positions and UI behavior |
+| `androidTest/ui/book/read/ReaderSourceReimportUiTest.kt` | `5a6ad327ce3b13c3e73c9f0424fa9572d728fca6` | memo retained across source reimport/recreation |
+
+### BookMemo owner and transaction contract
+
+- `BookMemo` is keyed by `bookUrl` and intentionally has no cascading FK: import REPLACE of a Book row must not erase the memo automatically. `BookMemoDao.get/flow` read by URL; `all()` inner-joins Books, so only memos whose Book currently exists are included in backup.
+- `BookMemoDao.save` is `@Transaction`: it requires the Book to exist, reads the prior memo and writes `updatedAt = max(now, previous.updatedAt + 1)`. Clearing content writes an empty but newer dated row (tombstone), preventing an older backup from restoring text the user explicitly cleared.
+- `BookMemoDao.restore` is `@Transaction` and accepts a memo only if its Book exists and incoming updatedAt is strictly newer than the current memo. The caller additionally filters the archive to `restoredBookUrls`.
+- `BookDao.insert(REPLACE)` and `BookDao.replace` explicitly copy the newer memo from old URL to new URL when a same-name/author book identity moves; old memo is deleted only after copy. `BookDao.delete` manually deletes the memo before deleting Book. This is why the missing FK is intentional rather than an orphan-cleanup omission.
+- BookMemo is included in bookshelf backup `bookMemo.json`; restore is sequenced after Book rows so `hasBook` succeeds. The memo dialog uses the transactional save API, not direct entity insertion. Empty tombstones are retained by backup because they are real dated rows.
+
+### BookHighlight owner, anchor and transaction contract
+
+- `BookHighlight` is keyed by timestamp `time`, indexed by `bookUrl`, and has no Book/BookChapter FK. It stores stable `bookUrl` and `chapterUrl` owners plus mutable chapterIndex, chapterPos/chapterPosEnd, chapterName, selected text, note and style. It is not the same table as automatic `HighlightRule`.
+- `BookHighlightDao` exposes all/by-book/flow/search reads; REPLACE insert; entity update/delete; metadata update by bookUrl; conditional chapterUrl binding for selected timestamps where chapterUrl is blank; and one-time pinning of layoutTitleLength where the stored value is unknown. No explicit multi-operation `@Transaction` wrapper or delete-by-book operation is present.
+- `ReadBook.addHighlight/updateHighlight/removeHighlight` persist manual annotations and update the active in-memory list. `HighlightFragment` observes only the current bookUrl, maps chapterUrl to the current TOC index and orders by body position/time. Tests confirm chapterUrl wins after TOC reorder; mutable directory index is only a legacy fallback.
+- `BookHighlight.layoutTitleLength` pins the rendered chapter-title prefix so stored layout positions can be converted back to body positions after title/layout changes. `pinLayoutTitleLength` only changes an unknown value. `ReadBook` binds legacy highlights with missing bookUrl/chapterUrl only when the current book/chapter metadata matches, then persists chapterUrl asynchronously. Restore resolves a missing bookUrl by exact bookName/author and a missing chapterUrl by chapterIndex plus exact chapterName; unresolved owners remain blank rather than being guessed.
+- `BookInfoEditViewModel` updates BookHighlight bookName/bookAuthor by bookUrl inside the Book metadata transaction. Book URL replacement does not migrate BookHighlight.bookUrl; BookDao.replace only moves memo. Book deletion does not cascade highlights, and the DAO has no delete-by-book helper. Highlights can therefore remain stored under an old bookUrl and are included in the global highlight backup; whether this retention is intended for removed/replaced books remains a product-owner decision.
+- `BookHighlightDao.insert` is used by ReadBook manual annotation and Restore; update/delete by ReadBook; metadata rename by BookInfoEditViewModel; legacy anchor bind/pin by ReadBook. Backup serializes all highlight rows; restore applies legacy style/owner mapping and inserts rows without filtering to currently restored books. This differs from BookMemo's explicit existing-book filter.
+
+### Badcat host feature boundary
+
+- Bounded host search found no equivalent persistent book memo or text-highlight/annotation entity/DAO/UI. Badcat has chapter-position bookmarks and reading progress in `BadcatReadingStateRepository`, plus FavoriteBooks; those are not equivalent to BookMemo markdown notes or BookHighlight text ranges/styles/notes.
+- Host source content cache stores rendered chapter content, not annotation records. SourceCatalogActivity source removal clears runtime state but does not manage a BookMemo or BookHighlight owner because neither host feature is present in the inspected implementation.
+- No host memo/highlight data was created or modified. No Badcat contract tests for these absent features were found in the bounded search.
+
+### Closed and unresolved
+
+- **Closed in this slice:** BookMemo/BookHighlight identity and DAO operation sets; memo tombstone/restore/URL migration semantics; Book deletion cleanup for memos; manual highlight chapterUrl/layout anchor semantics; metadata rename caller; legacy restore owner/style conversion; backup inclusion; current Badcat feature delta.
+- **Still open:** whether BookHighlight should migrate or be pruned on Book URL replacement/deletion; whether orphaned highlight rows are intentionally retained and how export/import should represent them; BookMemo backup/restore crash window across Book and memo phases; concurrent BookMemo edit vs URL replacement; all automatic HighlightRule DAO and runtime owner/caller rows; dynamic/reflection callers; remaining Book/BookChapter read callers and chapter resource/cache cleanup.
+- Existing upstream tests listed above were located but not run. No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only; no test/build/CI/device/runtime/network/live-source execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** inventory HighlightRuleDao and remaining Book/BookChapter read/cleanup callers, then reconcile chapter resource/cache owner lifecycle. Do not select a provider or start Stage-1.
