@@ -132,3 +132,76 @@ This follow-up closes the previously open direct cleanup path for the current Ba
 - **New explicit blocker:** cleanup success under-reports physical cache deletion failures because both the physical cache helper and per-file deletion suppress/ignore errors.
 - **Existing blocker remains:** catalog persistence and runtime cleanup are not atomic; partial cleanup has no durable retry journal/rollback; no crash/restart/multiprocess proof; no typed HostPort contract; no method-level closure of every upstream DAO/helper alias/reflection caller.
 - No product source/test/Gradle/DB/schema/UI/data changes; no test/build/CI/device/network/live-source execution. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+## Pinned DAO operation / caller follow-up — Book, TOC, history and restore (2026-11-29)
+
+This follow-up reconciles additional exact pinned Legado declarations and production call paths discovered through GitHub code search and fetched from the immutable upstream ref. It supersedes the earlier open item to inspect the direct Book replacement/deletion, TOC refresh, ReadRecord/Bookmark rename/delete and restore phases, but does not claim whole-repository alias/reflection closure.
+
+### Snapshot identity and exact pinned blobs
+
+- Badcat integration branch HEAD: `248f1e3f1c634eb2821e2b701c0e330671593802`; comparison with the prior checkpoint is identical (0 ahead / 0 behind).
+- Comparison from audited Badcat code baseline `0b908512268602b78878527d994df4399fff143b` to current branch reports 41 commits and only documentation paths; no product source/test/build code drift was reported.
+- Legado source ref: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- The following are Git blob SHAs returned by GitHub for files at that pinned ref (not SHA-256 file digests):
+
+| Pinned source file | Git blob SHA |
+|---|---|
+| `app/src/main/java/io/legado/app/data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` |
+| `app/src/main/java/io/legado/app/data/dao/BookChapterDao.kt` | `91c812847908e637343613d7ef43248611efd3e9` |
+| `app/src/main/java/io/legado/app/data/dao/BookmarkDao.kt` | `be19d56f2c0a7a5245573c146bfd359a78970747` |
+| `app/src/main/java/io/legado/app/data/dao/ReadRecordDao.kt` | `5a34a0ec5f491cb3208ec351d5c2300f00862d04` |
+| `app/src/main/java/io/legado/app/data/entities/Book.kt` | `05024a6c71404eb49c23cd1df0482df365bc63fe` |
+| `app/src/main/java/io/legado/app/data/entities/BookChapter.kt` | `9798267c77c9e14d0a673a822930491cd6e44cc1` |
+| `app/src/main/java/io/legado/app/data/entities/Bookmark.kt` | `1093970423bc64d7405a142a75befd23c09ec163` |
+| `app/src/main/java/io/legado/app/data/entities/ReadRecord.kt` | `961637a9da8cf1197afe1c53a76dd9a4da02ba1d` |
+| `app/src/main/java/io/legado/app/data/entities/BookSourceChange.kt` | `9a257e1d77aa763def0160e2b39c0a0dc927efb2` |
+| `app/src/main/java/io/legado/app/ui/main/MainViewModel.kt` | `feb8d15067c05af068b1db8b55c3bd0063619135` |
+| `app/src/main/java/io/legado/app/ui/book/toc/TocViewModel.kt` | `e0e49ba80e0fc6d5489b686ddc1e88545541577b` |
+| `app/src/main/java/io/legado/app/ui/book/info/edit/BookInfoEditViewModel.kt` | `9c5d624096a120e82bdc0c27c9c810ad2c3497b0` |
+| `app/src/main/java/io/legado/app/ui/book/audio/AudioPlayViewModel.kt` | `9a78fdba4cf63f56d97134493ebebca8df75b65b` |
+| `app/src/main/java/io/legado/app/ui/book/read/ReadBookViewModel.kt` | `2aaf3822c05d169e326c0c2073c0e2298151703f` |
+| `app/src/main/java/io/legado/app/model/ReadBook.kt` | `2e83d46de8c4351580f0f65e13fe01310d99f3ee` |
+| `app/src/main/java/io/legado/app/service/ExportBookService.kt` | `e5a4b96b69ab1e902705be31d0c5b5701f6574ad` |
+| `app/src/main/java/io/legado/app/help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` |
+| `app/src/main/java/io/legado/app/help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` |
+| `app/src/main/java/io/legado/app/help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` |
+| `app/src/main/java/io/legado/app/ui/book/manage/BookshelfManageViewModel.kt` | `209075e87a4c999018c8bd308fa0be2f7154a99e` |
+| `app/src/main/java/io/legado/app/ui/book/info/BookInfoViewModel.kt` | `eb0b5853a7e880eb62e33ea1cca4210262adbbb0` |
+| `app/src/main/java/io/legado/app/model/localBook/LocalBook.kt` | `05054759f908c1af8ddec6163b7556f46bc9e0b8` |
+
+### Book replacement, deletion and chapter identity
+
+- `BookDao.replace(oldBook, newBook)` is itself `@Transaction`. It selects the persisted cover owner using the new URL if already present (otherwise the old URL), preserves custom/persisted cover URLs and old `ReadConfig`, deletes the old Book row, inserts the replacement, and when the URL changes copies the newer memo to the new URL and deletes the old memo. The replacement operation is therefore atomic for the Book row and memo operations within that DAO method; it does not by itself include caller-side TOC writes or filesystem cache-folder moves.
+- `BookDao.delete(vararg)` is `@Transaction`: it deletes each book memo then deletes the Book rows. `BookChapter` declares composite primary key `(url, bookUrl)` and a foreign key to Book.bookUrl with `onDelete = CASCADE`; deleting the Book row therefore cascades its chapter rows. This corrects any interpretation that Book deletion necessarily leaves orphan chapter rows.
+- Chapter-body files are not part of the Room cascade. `BookHelp.clearCache(book)` removes the per-book filesystem folder; local-book deletion calls it through `LocalBook.deleteBook`. The ordinary online `Book.delete()` path snapshots history and calls BookDao.delete but does not directly call `BookHelp.clearCache`; stale derived folders are instead eligible for the separate `BookHelp.clearInvalidCache()` sweep, which derives retained folders from the current Book rows. The DB cascade and file cleanup are separate owners and are not one transaction.
+- `Book.delete()` first clears the active ReadBook reference when matching, then calls `saveReadRecordSnapshot()`, then BookDao.delete. The snapshot helper has its own transaction and only updates an existing local-device ReadRecord; it does not create a missing history row. Snapshot persistence and Book/memo deletion are therefore two transactions, not one atomic delete. The retained cover request also occurs after the snapshot transaction.
+- `BookDao.deleteNotShelfBook()` is a transaction for memo and Book row deletion. Its MainViewModel caller first iterates non-shelf books and snapshots each history record individually, then invokes the DAO deletion; the batch of snapshots is not one transaction with the final deletion.
+- `BookSourceChange.replaceBookAfterSourceChange` snapshots the old book first, then wraps Book insert/replace plus chapter insertion in one `appDb.runInTransaction`; the DAO replace handles memo transfer. Active-reader clearing happens after that transaction. This is the strongest observed shared source-change helper and is used by audio, manga, reader, book-info, bookshelf source migration and URL-add paths.
+- Exact additional replacement call paths remain heterogeneous. MainViewModel's TOC update wraps current-book validation, Book replace/update, old-URL chapter deletion and new chapter insertion in one outer transaction; cache-folder move and reader notification happen after commit. By contrast ReadBookViewModel, ReadBook, ReadMangaViewModel/ReadManga, AudioPlayViewModel, BookInfoViewModel and local TOC paths contain direct replace/update plus chapter delete/insert sequences outside one caller-wide transaction. A BookDao.replace transaction alone does not make those later TOC operations atomic. GitHub search also surfaced AudioCacheService, AutoTaskProtocol and BookController TOC refresh callers; their complete method-level bodies remain to be reconciled.
+- TocViewModel local rule refresh and ExportBookService local-modified refresh both perform `delByBook` followed by chapter insert without an enclosing caller transaction in the inspected methods. MainViewModel and AutoTaskProtocol are examples of explicitly transaction-wrapped TOC replacement; the caller family must be preserved rather than generalized to one behavior.
+- Cache-folder rename via `BookHelp.updateCacheFolder(oldBook, newBook)` is a filesystem move and is outside the Room transaction in the inspected reader/main/book-info callers. Failure or process death after DB commit can therefore leave a mismatch between the persisted Book URL/folder identity and the derived file-cache location; no cross-store journal/recovery proof is present.
+- `BookHelp.delContent(book, chapter)` invalidates the chapter's content-save fence before deleting the normal and reversed files. Reader refresh paths also invalidate in-memory CacheBook chapter ranges and resource chapters. These per-chapter invalidations are distinct from whole-book cache-folder deletion and from BookChapter DAO deletion.
+
+### Bookmark and ReadRecord identity, rename and deletion
+
+- `Bookmark` primary key is `time`; the entity stores bookName/bookAuthor and chapter fields but no source URL or Book URL. `BookmarkDao.renameBook` updates every row matching old bookName + bookAuthor. BookInfoEditViewModel invokes it only when metadata synchronization is enabled and the name/author changed, inside an outer DB transaction that also updates Book and highlight metadata. This is not source-scoped; same-name/same-author bookmarks from multiple sources are all in the match set. Bookmark deletion is by supplied Bookmark row(s); no Book foreign-key cascade is declared in the inspected entity.
+- `ReadRecord` physical primary key is `(deviceId, bookName, author)`. It additionally stores displayBookName/displayAuthor and metadataEditedAt. `ReadRecordDao.renameBook` is `@Transaction` and updates display metadata for every row matching the old display name/author; it does not rewrite physical keys. The BookInfoEditViewModel caller groups Book update, highlight metadata, Bookmark rename and ReadRecord display rename in one DB transaction when synchronization is enabled. It then performs a second ReadRecord rename in a NonCancellable queued-writer completion path; this is explicitly intended to finish metadata after an active interval may have been queued, and must not be simplified into an unrelated duplicate write.
+- `ReadRecordDao.deleteByBook(bookName, author)` deletes by display identity, not one device's physical key. The ReadRecord history UI calls it for the selected displayed book and then prunes cover files. Thus the deletion scope can cover all device rows represented by that display identity; it is not a source-ID deletion.
+- ReadRecord snapshot creation/update is transactional per record, and `ReadRecordDao.insert` groups and merges metadata by the physical identity dimensions before updating display metadata. Backup/restore must retain both physical identity and display identity; mapping only a displayed book name/author is lossy.
+- User-owned bookmarks and ReadRecord history are not cascaded by the Book deletion operation. Deleting a bookshelf Book preserves history through the snapshot path and leaves bookmark rows untouched; this is a distinct policy from chapter-row cascade.
+
+### Backup/restore operation details
+
+- Backup reads Books + BookMemos together in one `appDb.runInTransaction(Callable)`, then serializes them; Bookmark, highlight, groups, BookSource, ReadRecord and other domains are read in later independent calls. It is not a cross-domain point-in-time snapshot.
+- Restore is phased, not wrapped in one whole-restore transaction. For Books, LAN transfer calls `upsertPreservingVariable`; normal restore updates an existing URL (falling back to insert on unique conflict) and collects missing rows for DAO insert. BookMemo restore is restricted to URLs in `restoredBookUrls`. Bookmark restore uses BookmarkDao.insert (REPLACE conflict strategy) as a separate phase.
+- ReadRecord restore normalizes legacy blank device IDs, remaps cover paths, then performs a per-record transaction for lookup + merge + insert. This protects an individual row merge but does not make the restore as a whole atomic. Cookie restoration and runtime-source Cache restore occur in later phases; cache insertion is followed by clearing source variables.
+- No fault injection, rollback, process-death/restart, multiprocess, or Android runtime test was run in this audit. The source evidence describes declared transaction boundaries only.
+
+### Updated closure and remaining blockers
+
+- **Closed for the inspected exact paths:** BookDao replacement/delete method semantics; BookChapter cascade relationship; shared source-change helper; MainViewModel atomic TOC refresh path; representative non-atomic TOC refresh paths; BookInfo metadata rename; Bookmark and ReadRecord identities/rename/delete semantics; Book/BookMemo backup snapshot and per-record ReadRecord restore behavior.
+- **Still open:** full production caller closure for aliases/method references/reflection/generated accessors; exact bodies for every search-discovered TOC caller (including AudioCacheService, AutoTaskProtocol and BookController); all chapter-content/cache helper callers and failure handling; source/Book URL collision edge cases; Book cache-folder move crash recovery; whole backup/restore crash consistency and idempotent replay; typed HostPort ownership contracts.
+- The previous host source cleanup finding remains: source removal can clear a whole effective-domain CookieStore bucket shared by sibling sources, and physical cache deletion errors can be suppressed. These are separate blockers and are not closed by this Book/TOC audit.
+- No product source/test/Gradle/DB/schema/UI/data change; no test/build/CI/device/network/live-source execution. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** reconcile exact remaining TOC caller bodies and the direct BookHelp/cache cleanup callers against the qualified matrix; retain dynamic/reflection and recovery gaps explicitly. Do not select a provider or start Stage-1.
