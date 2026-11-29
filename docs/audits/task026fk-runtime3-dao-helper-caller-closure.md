@@ -1843,3 +1843,18 @@ Current Badcat snapshot:
 - Existing upstream tests listed above were located but not run. No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only; no test/build/CI/device/runtime/network/live-source execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
 - **Next:** continue the remaining Book/BookChapter read and mutation caller closure, then BookHighlight/memo and chapter resource/cache ownership; keep cross-domain restore/fault-injection gaps open. Do not select a provider or start Stage-1.
+
+
+## Task 026FK continuation registration — BookMemoDao / BookHighlightDao owner and lifecycle closure (2026-11-29)
+
+- **Parent:** Task 026FK, receiver-qualified DAO/helper caller closure; ReadRecord/Bookmark slice recorded at 214ca4abcc27eb6de9313db9d605e702c419896e.
+- **Registration branch / start HEAD:** `integration/legado-upstream-runtime` / `214ca4abcc27eb6de9313db9d605e702c419896e`.
+- **Fixed upstream:** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** reconcile BookMemoDao and BookHighlightDao schema/identity, insert/update/delete/restore/export behavior, Book replace/delete and BookInfo metadata rename callers, cover/resource ownership, and current Badcat equivalents or explicit product-feature gaps.
+- **Scope:** BookMemo/BookHighlight entities and DAOs; Highlight/HighlightRule/Anchor helpers and UI; BookMemo dialog/export; BookDao insert/replace/delete and BookInfoEditViewModel metadata transactions; Backup/Restore and existing migration/contract tests; current Badcat reader selection/bookmark/favorite and source-content cache owner map.
+- **Required evidence:** exact pinned/host blob SHAs; primary keys and FKs; owner identity (bookUrl vs bookName/author vs chapter URL/anchor); replacement/delete/rename semantics; transaction boundaries; restore filtering and conflict resolution; highlight anchor migration/rebind behavior; memo timestamp merge and tombstone semantics; file/cover/cache dependencies; production caller families and tests.
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Evidence method:** static GitHub reads at fixed upstream SHA and current Badcat snapshot; no tests/build/CI/device/runtime/network/live-source execution.
+- **Stop conditions:** branch/pin drift; unclear annotation/memo ownership or data migration; exact caller evidence unavailable; runtime/fault-injection proof needed; or tracked diff outside the two allowed documents.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** inventory entity/DAO declarations and receiver-qualified callers, then build replace/delete/rename/backup transaction matrix. Do not select a provider or start Stage-1.

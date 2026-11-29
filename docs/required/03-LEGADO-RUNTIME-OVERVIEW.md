@@ -5322,3 +5322,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Existing upstream identity/merge/history/backup/bookmark tests were located but not run. No product/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** continue remaining Book/BookChapter read and mutation callers, then BookHighlight/memo and chapter resource/cache ownership. Do not select a provider or start Stage-1.
+
+
+### 4.27.471 Task 026FK registration — BookMemoDao / BookHighlightDao owner and lifecycle closure (2026-11-29)
+
+- **Registered at exact HEAD:** `214ca4abcc27eb6de9313db9d605e702c419896e`; fixed Legado upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: static pinned-source and current-host reconciliation of memo/highlight entities, keys, FKs, replace/delete/rename, backup/restore and anchor/cache ownership.
+- Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
+- **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact DAO operations/callers, identity and transaction matrix, restore conflict semantics, and explicit Badcat product-feature deltas.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
