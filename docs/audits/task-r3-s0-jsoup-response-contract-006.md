@@ -76,3 +76,25 @@ The pinned response surface is mutable as well as readable. A future implementat
 Continue the Stage-0 API/ABI inventory with the remaining AnalyzeUrl/HTTP request configuration and Jsoup selector/Document surface, then consolidate the exact Runtime-3.0 boundary PoC scope and file allowlist. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; Task 027 remains BLOCKED; full pinned Legado compatibility remains NOT ESTABLISHED.
 
 No CI was queried or audited for this task.
+
+
+## Downstream `parse()` / Document / Element / Elements object-graph closure
+
+The `parse()` mismatch is not just a different Kotlin return class. The pinned Jsoup 1.23.2 object graph is much larger than the current host wrappers.
+
+Pinned source at `jhy/jsoup@fbc7775c462f5b023d8db54c9a73d7ec17d53300`:
+
+- `Document.java`, blob `fccb2ed2a3cde358986920e91382b24c3c49d080`, 597 lines: public document operations include location/connection, head/body, forms/expectForm, title get/set, createElement, text, charset, clone/shallowClone, output settings, parser and quirks mode.
+- `Element.java`, blob `b91e8e608c88d10290eacc1f0da8fffd1cf19082`, 2,203 lines: public operations include attributes/dataset, tag/id/class mutation, parent/parents, indexed child and children, text/data nodes, CSS/XPath selection, node selection, DOM append/prepend/insert/before/after/wrap/empty, sibling traversal, getElementsBy* families, text/wholeText/ownText, class list, val, html get/set, clone, remove attributes, root, traverse and node visitors.
+- `Elements.java`, blob `aaca336fd1657107cd18719e5e780e12d3ccbc74`, 794 lines: collection-wide attribute/class/value/text/HTML operations, eachAttr/eachText, append/prepend/before/after/wrap/unwrap/empty/remove, select/not/eq/is, next/prev/nextAll/prevAll, parents, traversal, forms/comments/textNodes/dataNodes and indexed mutation.
+
+Current host wrapper:
+
+- `integration-contract/src/main/kotlin/app/badcat/engine/LegadoSourceElement.kt`, blob `768cd47e61cff1f4778c757126134749af191e7b`.
+- `LegadoSourceElement` currently exposes a limited read-oriented subset: text/html/attr/hasAttr/val/data/select/selectFirst/first/last/parent/parents/next/prev/siblings/size/getLength/get/toArray/ownText/tagName/className/id/hasClass/absUrl/children/toString.
+- `LegadoSourceElementList` extends `java.util.AbstractList` and exposes only list indexing/size/first/last/getLength; it is not Jsoup `Elements` and does not expose its collection-wide methods.
+- Each call reconstructs Jsoup `Elements` from stored HTML fragments via `Jsoup.parseBodyFragment`; selected nodes are serialized back to HTML and reparsed. This does not preserve live node identity, document head/title/forms/location, DOM mutation state, all parent/sibling relationships or the full Jsoup collection API.
+- The wrapper's selection-context bookkeeping preserves a few common `.first().next()` / `.last().prev()` cases, but it is not a replacement for Jsoup's actual node tree and traversal semantics.
+- `LegadoSourceElementTest.kt`, blob `d7c095630d3eb77ffa333da8eea835e29bc7d634`, covers common read/traversal helpers only; it does not test the full Document/Element/Elements surface, mutations, repeated selection after mutation, XPath/XPath node selection, forms or parser/output settings.
+
+**Conclusion:** the host's current `parse()` / `select()` return graph is a deliberately narrow shadow facade, not the pinned Jsoup `Document` / `Element` / `Elements` ABI. This affects `java.get/head/post(...).parse()` as well as any JS extension that returns a `LegadoSourceElement`. Full compatibility requires either using the actual pinned Jsoup objects through a reviewed Rhino-safe boundary, or proving a complete behaviorally equivalent adapter. Extending the current wrapper with a few more convenience methods is not sufficient evidence.
