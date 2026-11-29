@@ -5404,3 +5404,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - No tests/build/CI/device/runtime/network/live-source execution or product/test/DB/schema/UI/data changes. Static GitHub audit only.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** continue method-specific BookDao/BookChapterDao receiver caller closure and inspect direct link/cacheFile cleanup/backup callers. Do not select a provider or start Stage-1.
+
+
+### 4.27.479 Task 026FK registration — DAO read callers and export/restore cleanup closure (2026-11-29)
+
+- Registered at exact start HEAD: `664d1b30a24f86fb5b989ce3f8060bd484009151`; fixed upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: method-specific BookDao/BookChapterDao read callers and bounded aliases; JsExtensions.cacheFile and DirectLinkUpload cleanup/backup/restore ownership.
+- Allowed tracked files: Task 026FK audit note and this overview only. No product/source/test/build/DB/schema/UI/data changes or test/build/CI/device/runtime execution.
+- Status: REGISTERED / IN PROGRESS. Acceptance requires per-method caller-family map, cache mapping vs physical file lifecycle, direct-link config persistence boundary, backup/restore/deletion callers, and docs-only readback.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
