@@ -2375,3 +2375,49 @@ Current Badcat branch sources:
 - **Stop:** branch or pin drift; unavailable source/caller evidence; bounded search cannot support ownership claims; destructive invalidation could erase valid content without identity proof; or resolution requires production-code/runtime proof. Do not implement the contract in this task.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** execute this static caller/ownership audit only. Do not select provider or start Stage-1.
+
+
+## Book replacement callers and host chapter-cache invalidation ownership (Task 026FK checkpoint 4.27.482, 2026-11-29)
+
+### Exact current-branch evidence
+
+| Source | Blob SHA | Inspected surface |
+|---|---|---|
+| `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt` | `815c081940767dc3ab156f07fc94d3688dab1257` | import/replace/remove/enable/export and post-commit invalidation callback |
+| `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | local/network import, remove and enable UI callers; callback wiring |
+| `app/src/main/java/app/badcat/client/SourceLoginUiV2Activity.kt` | `e165f541f269bf75db96610cb77e85f39c4dfc5b` | read-only catalog lookup |
+| `app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt` | `cd8946aaaffacef3d2a748a537736cf2798c96c8` | default catalog construction and independent chapter-cache construction |
+| `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt` | `879d6ed978894b16271cf5207348176fd040eda7` | source runtime-state cleanup domains |
+| `integration-contract/src/main/kotlin/app/badcat/engine/ChapterContentCache.kt` | `95135a2cdd2b79ee0994b328012f25000ba07ad5` | cache API and only per-chapter invalidation method |
+| `app/src/main/java/app/badcat/client/runtime/FileChapterContentCache.kt` | `585b3fb96b70d2d84536d507dd67112b5a0d312c` | flat digest-keyed file implementation and per-chapter delete |
+| `app/src/main/java/app/badcat/client/runtime/CacheFilePruner.kt` | `e7931b71ec194d6417c03b0f641e1c891395df78` | global LRU size pruning |
+| `integration-contract/src/main/kotlin/app/badcat/engine/ChapterContentSaveFence.kt` | `88fe8e5bdf8ee2ad685376d4a0d1d724c383f9ab` | process-wide per-key generation fence |
+| `integration-contract/src/main/kotlin/app/badcat/engine/SourceChapterContentService.kt` | `8e2da87c300784fe4a0ca96e161c9597590e6e0f` | active index-keyed cache read/write call path |
+| `app/src/test/java/app/badcat/client/FileBookSourceCatalogLifecycleTest.kt` | `6c8e47dcc13cefc8cfa18d128db14f1b39e7da0a` | existing callback-order/changed-ID/failure assertions (read only; not run) |
+
+### Book replacement and source-catalog mutation closure
+
+- The recursive tracked-file tree at this branch contains no Badcat-owned Book/BookChapter DAO, repository, bookshelf-management ViewModel or Book replacement/edit ViewModel. It contains source-detail and bookmark surfaces, but those do not establish a host Book persistence/replacement owner. The earlier `BookHelp.updateCacheFolder`/upstream Book replacement paths in 4.27.481 belong to the pinned Legado upstream, not to this Badcat host tree. Do not attribute those upstream callers to the host.
+- `FileBookSourceCatalog.importJson` compares imported records against existing records by `sourceId`; only changed records with an already-existing ID enter `replacedIds`. It commits the merged catalog via `writeSources` before invoking `onSourceStateInvalidated`. New IDs and unchanged records do not trigger cleanup.
+- `remove(sourceId)` writes the filtered catalog first, then invokes the callback only if the ID existed. Removing a missing ID is a no-op success and does not invalidate.
+- `setEnabled` writes the enabled flag but does not invoke source-state invalidation. `exportJson` is read-only.
+- `SourceCatalogActivity` constructs its catalog with a callback to `RhinoSourceScriptRuntime.clearSourceState(sourceId)`; its local-file and network import paths both call `catalog.importJson`, and its delete action calls `catalog.remove`. The enable switch calls `setEnabled`.
+- `BadcatReadingEngineFactory` constructs a separate `FileBookSourceCatalog(context)` with the default no-op callback and independently constructs/injects `FileChapterContentCache` into `SourceChapterContentService`. Its `sourceCatalog()` accessor exists, but no production mutation caller was surfaced in the bounded call search. `SourceLoginUiV2Activity` constructs another catalog instance for read-only `all()` lookup.
+- `clearSourceState` serializes by source ID and clears Rhino globals/scopes, Java/source/cache extensions, source KV, source file-cache store and physical source-file directory, login session and cookies across live runtime instances. It does not receive or call the chapter-content cache.
+- The lifecycle test source asserts callback-after-catalog-commit, invalidation only for changed existing IDs/removal of an existing source, and that cleanup failure is reported after the catalog mutation remains committed. Tests were inspected only, not executed.
+
+### Host chapter-cache invalidation caller and owner closure
+
+- The typed `ChapterContentCache` contract exposes only `invalidate(sourceId, bookUrl, chapterIndex)`; it has no source-wide or book-wide invalidation operation. The implementation deletes only the index-keyed file and advances that exact key's process-wide save-fence generation.
+- `SourceChapterContentService` uses the index-keyed fenced methods for normal content reads/writes. The factory creates the cache independently from the catalog callback; there is no injected source lifecycle callback or shared owner object connecting the two.
+- The recursive tracked-file tree identifies the interface, one production implementation, service, factory and focused tests. Bounded exact searches for `ChapterContentCache.invalidate`, `cache.invalidate`, and `FileChapterContentCache(` surfaced the implementation/construction but no production invalidation call. This is bounded evidence, not proof against reflection or unindexed aliases.
+- The existing flat SHA-256 file format cannot be enumerated by source/book owner: the digest is one-way and payload JSON omits sourceId/bookUrl/index; legacy URL-keyed and active index-keyed files are separate identities. The LRU pruner is global capacity eviction, not source/book cleanup. AtomicFile sidecars and unowned legacy files also prevent a safe blind directory purge.
+- Historical audits `legado-runtime-3.2f.22-legacy-chapter-cache-callers.md` (blob `38aa329b4af8f8652a86fa7e2443574667d91ec3`) and `legado-runtime-3.2f.27-source-chapter-cache-purge-design.md` (blob `1252dc3b8b1af8d137ef3708d2db150118997e42`) already document the legacy/index split and the NO-GO for source-wide purge without verified ownership metadata. This checkpoint re-confirms their conclusion against the current branch; it does not reopen or implement that design.
+
+### Closed and unresolved at 4.27.482
+
+- **Closed statically in this slice:** current host catalog mutation callers and callback ordering; changed-existing-ID vs new/unchanged/enable semantics; distinction between SourceCatalogActivity's callback-enabled catalog and the factory's default no-op catalog; exact cleanup domains of `clearSourceState`; absence of a host Book/BookChapter replacement persistence owner in the current tracked tree; chapter-cache API/caller/owner boundary.
+- **Still open:** a safe source/book chapter-cache purge requires a separately preregistered ownership-manifest or equivalent versioned storage design, including legacy unowned-file policy, AtomicFile sidecar recovery, source/book save-fence invalidation, concurrency and process-restart tests. No host Book replacement lifecycle exists here to close; any future host persistence implementation must define its owner/callback before claiming cache cleanup.
+- Static GitHub inspection only. No tests/build/CI/device/runtime/network/live-source execution; no product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** if implementation is authorized later, preregister a dedicated source/book ownership-manifest and cache-purge task with focused AtomicFile/concurrency/restart tests. Do not implement purge here; do not select provider or start Stage-1.
