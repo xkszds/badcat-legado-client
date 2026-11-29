@@ -1520,3 +1520,92 @@ Exact host blobs at Badcat branch HEAD `5128b5e7024ecd396503aa548b6ec4da281b1486
 - **Stop conditions:** branch or pin drift; exact source/caller evidence unavailable; runtime/fault-injection proof needed; data-loss or cross-source cleanup ambiguity requiring implementation; file-scope overlap; or tracked diff outside the two allowed documents.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** perform this bounded caller/transaction/owner audit; do not select a provider or start Stage-1.
+
+## BookSource import/replace/delete caller convergence (2026-11-29)
+
+### Exact source and host evidence
+
+Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| File | Exact blob SHA | Evidence role |
+|---|---|---|
+| `data/dao/BookSourceDao.kt` | `1c4fbe213aceb96393f1795abe46be6d09249154` | REPLACE insert wrapper, update, delete overloads |
+| `api/controller/BookSourceController.kt` | `cc5dccf4b38abf9c9d229e7753a712aa751ef391` | HTTP/provider save and delete API |
+| `help/source/SourceHelp.kt` | `09145629dfb8d92772cf5fa339fda5ed33fb555d` | filtered insert and canonical source delete cleanup |
+| `help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | current backup restore and legacy fallback |
+| `help/storage/ImportOldData.kt` | `d4a2a6e91b6eb78d32a94c219a766dcd34de3236` | legacy JSON conversion and direct insert |
+| `model/RuleUpdate.kt` | `6e7e635c6fb6b69df57f443cb1c7750d5ff84230` | silent subscription update and pending import cache |
+| `ui/association/ImportBookSourceViewModel.kt` | `65ef5602476f145e1f95a95eead1ac0551378549` | candidate comparison, user selection and publication |
+| `ui/book/source/edit/BookSourceEditViewModel.kt` | `f6b6bff60998be80b6edb985d600ee4607179305` | manual editor replace/rename |
+| `model/jsSource/JsSourceUpsert.kt` | `cc4120734510dfcf2c5b45b5fbc5e0f8e4c26a9e` | serialized JS-source save, rename guard and cleanup |
+| `ui/book/source/edit/JsSourceEditActivity.kt` | `9167a9805535b18444b337a2bff035613466ede4` | JS editor caller of JsSourceUpsert |
+| `web/mcp/McpSourceStore.kt` | `e8f783931ec3516ee7abf8ed0520899d092c14d2` | MCP declarative source upsert |
+| `web/mcp/McpToolServer.kt` | `19d491675c2836c93f5e9ff76ef212eb292300d6` | MCP save/delete entrypoints |
+| `api/ReaderProvider.kt` | `c32c3f9bc9545dddc1ad088706b12ed4148f9206` | external ContentProvider insert/delete dispatch |
+| `web/HttpServer.kt` | `b084fed70521977fee81c58326a4bb59883b8187` | HTTP save/delete routes |
+| `help/source/BaseSourceExtensions.kt` | `4b70e9848dde0c3adad44f8cc5147a2abe128cb1` | source-keyed shared-global-state clearing |
+| `help/config/SourceConfig.kt` | `6ee84f8ffa0d92902be4b7c8041f3fec16303b49` | source-owned preference cleanup and shared-origin protection |
+| `data/dao/CacheDao.kt` | `2d6ababf7c317367c9d0fc71034e060ef6bc2ce3` | persisted source-variable/cache key-family deletion |
+| `model/SharedJsScope.kt` | `dab7770d746c851c06ad05c08a35a2866a6100b3` | jsLib shared-scope cache |
+| `help/CacheManager.kt` | `9575697d8ed60c0864aa3fd52d548ba059054205` | memory/Room/ACache ownership distinction |
+| `data/entities/BookSourceCheckState.kt` | `566c08c196d256e11531837f07c824d35f4b181b` | local check-state FK cascade |
+| `test/model/jsSource/JsSourceUpsertTest.kt` | `64ce6e8dc89f83f85b37e55fd6f6ac2de6dd44d2` | JS upsert contract tests (not run) |
+| `androidTest/ui/association/SourceImportFilterUiTest.kt` | `3984262105dda2cde0040a8b02e14ad36a0e93ce` | import candidate/filter/recreation tests (not run) |
+| `androidTest/ui/association/SourceManualReplacementUiTest.kt` | `587b3f2325992505043c3665150243eebb649227` | manual/effective replacement UI tests (not run) |
+| `androidTest/ui/book/read/ReaderSourceReimportUiTest.kt` | `5a6ad327ce3b13c3e73c9f0424fa9572d728fca6` | confirmed/cancelled reader re-import tests (not run) |
+| `androidTest/help/storage/BackupRestoreConcurrencyTest.kt` | `0066b87a06eb4b9c265081c36a8e6e4110085d1d` | backup/restore mutex/concurrency tests (not run) |
+
+Current Badcat snapshot:
+
+| File | Exact blob SHA | Evidence role |
+|---|---|---|
+| `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt` | `815c081940767dc3ab156f07fc94d3688dab1257` | AtomicFile catalog merge/replace/remove and runtime invalidation callback |
+| `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | local/network import, export, enabled toggle, remove and cleanup wiring |
+| `app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt` | `cd8946aaaffacef3d2a748a537736cf2798c96c8` | runtime factory's shared catalog instance |
+| `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt` | `879d6ed978894b16271cf5207348176fd040eda7` | source runtime cleanup implementation |
+
+### Pinned DAO identity and state effects
+
+- `BookSourceDao.insert(vararg)` is a Room `@Transaction` wrapper: `insertSources` uses `@Insert(REPLACE)`, then `saveCheckStates` writes fresh default `BookSourceCheckState` rows for each inserted source. A same-URL import/upsert therefore replaces the source row and resets its device-local check state/revisions; the check-state FK also cascades on source replacement/deletion before the new default row is written.
+- `delete(vararg BookSource)` is the Room entity delete; `delete(url)` is a SQL delete; the `delete(List<BookSourcePart>)` wrapper is `@Transaction` and loops URLs. The check-state FK uses `ON DELETE CASCADE`.
+- Source identity is `bookSourceUrl`. A changed URL is a delete-old/insert-new identity transition, not an in-place primary-key update. It can affect source-keyed caches, cookies/login, JS shared state, concurrent rate entries and any book whose `origin` still references the old URL; the DAO itself does not migrate books or chapter content.
+- The check-state reset is confirmed by the DAO wrapper and entity FK, not runtime-reproduced in this slice. No import/replace tests were executed.
+
+### Caller families and transaction/side-effect matrix
+
+| Caller family | Persistence path | Transaction / identity behavior | Explicit side effects and gaps |
+|---|---|---|---|
+| User-confirmed import UI `ImportBookSourceViewModel.importSelect` | `SourceHelp.insertBookSource(*selected)` | DAO insert wrapper is transactional for the selected batch. Publication runs in `NonCancellable` after confirmation. | Optional keep-name/group/enable/order settings are applied before insert; current Reader source snapshot is refreshed only for matching re-import book/source. SourceHelp filters listed 18+ domains and schedules order normalization asynchronously. |
+| Subscription `RuleUpdate.cacheSource` | silent update calls `SourceHelp.insertBookSource(list)` per changed source; non-silent update caches the complete list for later UI selection | Each source insert is its own DAO transaction; no transaction spans a subscription list. Existing group is copied on silent update; non-silent path flows through ImportBookSourceViewModel. | Silent update does not copy the other local managed fields in this method; SourceHelp applies 18+ filter and schedules order normalization. The subscription timestamp is updated before fetching the remote list. |
+| Legacy import `ImportOldData.importOldSource` | direct `BookSourceDao.insert(*sources)` | One DAO insert wrapper transaction for the converted array. | Bypasses SourceHelp's 18+ filter/order normalization and its source-scoped cleanup. Old JSON fields are explicitly converted to current BookSource fields. |
+| Backup restore `Restore.restore` | direct DAO insert for `bookSource.json`; falls back to `ImportOldData.importOldSource` when current typed decode does not produce a list | Source array insert itself is DAO-transactional; the whole restore spans separate DAO/file/config operations and is not one cross-domain transaction. | Restored source rows reset check state. Runtime source cache archive is restored later through CacheDao and then clears AppCacheManager's source-variable memory; no SourceHelp deletion/SourceConfig/shared-global cleanup is called for replaced source URLs in the inspected source restore path. |
+| HTTP / ContentProvider `BookSourceController.saveSource(s)` | direct DAO insert | Single source uses one DAO insert transaction. Array save loops and inserts each valid item separately; no batch transaction. Invalid/blank name or URL entries in array are skipped; successful items are returned. | Plain REPLACE semantics; no SourceHelp 18+ filter, managed-field preservation, source cache/config/shared-global cleanup or order normalization. Routes are exposed by HttpServer and ReaderProvider. |
+| HTTP / ContentProvider delete | `BookSourceController.deleteSources` -> `SourceHelp.deleteBookSources` | SourceHelp deduplicates URLs and wraps per-source DB deletion + CacheDao source-variable deletion in one Room transaction. | After DB commit, removes source-owned SourceConfig keys (protecting still-present origins) and clears source-variable memory. |
+| MCP delete | `McpToolServer` -> `SourceHelp.deleteBookSources` | Same canonical SourceHelp batch-delete transaction. | Same cache/config/shared-global cleanup as above. |
+| Explore / source-change delete | `ExploreViewModel` / `ChangeBookSourceViewModel` -> `SourceHelp.deleteBookSource` | Same single-key SourceHelp transaction. | Same cache/config/shared-global cleanup; caller-specific search-book deletion is separate in ChangeBookSourceViewModel. |
+| Manual declarative editor | `BookSourceEditViewModel.save` | Same URL: direct delete then insert, not one enclosing DB transaction. Changed URL: SourceHelp deletes old identity, then inserts new row. | Editor clears explore cache and removes old SharedJsScope library when those fields change. Same-URL branch only calls SourceConfig.removeSource between delete/insert; it bypasses SourceHelp's CacheDao source-variable deletion and source-keyed shared-global clearing. No explicit target-URL conflict guard is visible in this save path; a target collision would be subject to DAO REPLACE semantics. |
+| JS source editor / Web API | `JsSourceUpsert.save` via JsSourceEditActivity or BookSourceController | Process-local save Mutex serializes this helper; DB delete and insert are sequential, not one Room transaction. Rename rejects an already-existing target URL; same URL uses direct delete+insert. | Preserves enabled/enabledExplore/order/weight/respondTime and blank-group fallback; stamps managed update time only on content change. Changed jsLib removes old SharedJsScope library; changed URL uses SourceHelp delete. Same-URL replacement only removes SourceConfig and bypasses SourceHelp's persisted source-variable deletion/shared-global cleanup. |
+| MCP declarative upsert | `McpSourceStore.saveDeclarative` via McpToolServer | Uses JsSourceUpsert save Mutex; same-URL target lookup, prepare/preserve user state, then direct delete+insert; no single Room transaction. | Clears changed explore cache/jsLib and SourceConfig; does not call SourceHelp's CacheDao source-variable deletion or source-keyed shared-global cleanup. |
+
+- Canonical `SourceHelp.deleteBookSourceKeys` distincts keys, then in one `appDb.runInTransaction` clears source-keyed SharedGlobalState, deletes the BookSource row (and FK-cascaded check state), and deletes CacheDao rows in the explicit source-variable key families: `v_<source>_…`, `userInfo_<source>`, `loginHeader_<source>`, `sourceVariable_<source>`, and `infoMap_<source>`. After DB commit it calls `SourceConfig.removeSources` and globally clears the in-memory source-variable key prefixes in AppCacheManager. SourceConfig scans current origins and protects keys still owned by another source; the DB transaction does not include SharedPreferences or memory cleanup.
+- The explicit CacheDao cleanup is not a blanket ACache/file purge: CacheManager also has independent ACache file entries and generic memory/Room namespaces. The previous CacheManager/ACache audit remains authoritative for those distinct stores.
+- `SharedJsScope.remove(jsLib)` and `clearSharedGlobalStateBySourceKey(sourceClass, sourceKey)` are distinct operations. Some edit/upsert paths remove a changed jsLib scope; SourceHelp deletes source-keyed SharedGlobalState. Do not equate either operation with clearing all source caches.
+- The pinned API delete route and MCP delete route use SourceHelp; the plain save API, restore and legacy import use direct DAO insert. The codebase therefore has multiple intentional persistence entrypoints with different validation, user-state preservation, filtering and cleanup behavior; they are not one unified import transaction.
+
+### Badcat host catalog comparison
+
+- `FileBookSourceCatalog` uses a process-wide Mutex and app-private AtomicFile. `importJson` decodes the incoming object/array, indexes existing entries by sourceId, then merges into a LinkedHashMap: matching IDs are replaced in place, new IDs append, and existing IDs omitted from the import remain present. It is merge/upsert, not replace-all. It returns incoming item count.
+- For changed existing descriptors, the file is written first and then `onSourceStateInvalidated(id)` is invoked. `remove(id)` likewise writes the reduced file before invalidation. If runtime cleanup fails, the API returns Failure even though the AtomicFile update has already committed; no rollback of the catalog write is evidenced. AtomicFile protects the file write, not the later multi-store cleanup.
+- `SourceCatalogActivity` passes `RhinoSourceScriptRuntime.clearSourceState` as the invalidation callback. That method removes source JS globals/scopes, Java/source/cache extensions, source KV, file cache/physical source cache, login session and Cookie state across live runtime instances. The delete UI explicitly says favorite books and reading progress are retained. The Activity's import/export/delete actions use this callback-enabled catalog instance.
+- `setEnabled` rewrites only the enabled field and does not invalidate source runtime state. The factory also constructs a catalog with the default no-op invalidation callback; its `sourceCatalog()` accessor had no other call site in the bounded current-host search, while the management Activity constructs the callback-enabled instance.
+- Host catalog identity is sourceId (mapped from Legado bookSourceUrl), raw source JSON is retained for unknown fields, and list/export order is sorted by customOrder. It does not use Room, BookSourceCheckState or the upstream SourceHelp cleanup path. Host import does not expose upstream's per-field keep-name/group/enable/order selection contract in the inspected UI path.
+- No dedicated FileBookSourceCatalog import/remove contract test was found in the bounded host test search. Existing Rhino runtime tests exercise source-state clearing; no tests/build/CI/device/runtime/network/live-source execution was performed in this audit.
+
+### Closed and unresolved
+
+- **Closed in this slice:** statically indexed BookSource import/replace/delete production caller families; DAO identity/check-state semantics; canonical SourceHelp delete transaction and cache/config/shared-global side effects; differing API/restore/legacy/subscription/editor/MCP upsert behavior; current host AtomicFile merge/remove/invalidation semantics and caller wiring.
+- **Still open:** prove all callers outside indexed search scope (third-party/dependency/reflection/obfuscated/generated/source-JS callers); runtime failure injection between DB delete/insert and non-DB cleanup; process-death behavior during restore/import; whether editor same-URL replacement should invalidate persisted source variables/shared globals; target URL collision behavior in manual BookSourceEditViewModel; complete cross-domain owner/transaction matrix for Book/BookChapter/ReadRecord/Bookmark/cache; remaining receiver-qualified DAO/helper rows.
+- Existing upstream tests located but not run: JsSourceUpsert payload/managed-state/idempotence/target-conflict/timeout/lock tests; source import filtering and recreation UI tests; manual replacement UI tests; Reader re-import/cancellation/recreation tests; backup/restore concurrency tests; previously inventoried BookSourceCheckState persistence/stale-result tests.
+- No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only. No test/build/CI/device/runtime/network/live-source execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** continue receiver-qualified BookDao and BookChapterDao operation/caller/transaction rows, then ReadRecord/Bookmark and chapter-cache ownership; keep the import/replace gaps and runtime fault-injection requirements open. Do not select a provider or start Stage-1.

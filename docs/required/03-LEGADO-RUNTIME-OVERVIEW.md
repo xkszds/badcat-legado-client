@@ -5272,3 +5272,13 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No source/test/build/DB/schema/UI/data/CI execution.
 - **Status:** REGISTERED / IN PROGRESS. Acceptance requires receiver-qualified caller mapping, transaction/side-effect matrix, identity/owner transitions, exact blob evidence and docs-only readback. Runtime/fault-injection behavior remains unverified.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+### 4.27.466 Task 026FK checkpoint — BookSource import/replace/delete caller convergence (2026-11-29)
+
+- **Registration commit:** `cae73c513bdd0b4c650463ca30aa3b5d28784ce2`; execution started from that exact HEAD. Fixed upstream pin unchanged.
+- Static exact-pinned source audit mapped BookSource insert/replace/delete callers across selected user import, subscription update, legacy import, backup restore, HTTP/ContentProvider, MCP, manual editor and JS-source editor. It distinguished DAO per-batch transaction, per-source subscription/API transactions, and sequential delete+insert editor paths.
+- Same-URL DAO REPLACE resets the device-local check-state row/revisions. Canonical SourceHelp deletion atomically removes the source row, FK-cascaded check state and explicit source-variable CacheDao keys, then performs SourceConfig and in-memory cleanup after DB commit. Several direct save/replace paths bypass parts of this helper; exact paths and unresolved invalidation risks are recorded in the audit note.
+- Badcat FileBookSourceCatalog is an AtomicFile merge/upsert catalog, not Room: it preserves omitted entries, replaces matching source IDs, writes before runtime invalidation, and can report cleanup failure after persistence. SourceCatalogActivity wires invalidation to clear Rhino source globals/extensions/KV/files/login/Cookie state; favorites and reading progress remain separate.
+- Existing pinned tests were located but not run. No product/test/build/DB/schema/UI/data changes, and no CI/test/runtime execution. The docs-only registration/result commits use `[skip ci]`; no new CI evidence is claimed.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** continue receiver-qualified BookDao/BookChapterDao operation and transaction rows, then ReadRecord/Bookmark and chapter-cache ownership. Do not select a provider or start Stage-1.
