@@ -2291,3 +2291,75 @@ Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
 - **Stop:** branch/pin drift, source blob/caller unavailable, code-search cap preventing reliable ownership claim, ambiguous destructive cleanup, or need for code/runtime proof.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** execute bounded static file/cache lifecycle audit only. Do not select provider or start Stage-1.
+
+
+## BookChapter body/resource file and host chapter-cache lifecycle closure (Task 026FK checkpoint 4.27.481, 2026-11-29)
+
+### Exact source evidence
+
+Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| Source | Blob SHA | Inspected lifecycle |
+|---|---|---|
+| `help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` | body files, resource staging/commit, image cache, EPUB materialization, clear and orphan sweep |
+| `data/dao/BookChapterDao.kt` | `91c812847908e637343613d7ef43248611efd3e9` | TOC row deletion and metadata updates |
+| `help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` | selected backup JSON and media-directory inclusion |
+| `help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | restored media directories |
+| `help/storage/BackupMedia.kt` | `87cd10b15759c281ca1c1c5b646df614c53a6148` | exact backup/restore media directory allowlist |
+| `model/localBook/LocalBook.kt` | `05054759f908c1af8ddec6163b7556f46bc9e0b8` | local-book deletion and parser cache invalidation |
+| `ui/book/manage/BookshelfManageViewModel.kt` | `209075e87a4c999018c8bd308fa0be2f7154a99e` | bookshelf delete and source-change path |
+| `App.kt` | `71b83735b9a41fe0a459fee3a2175fa7518215b8` | scheduled invalid-cache sweep caller |
+| `ui/main/MainActivity.kt` | `d708dd549c94f879ffee4fed71db23126da370b1` | activity-destroy invalid-cache sweep caller |
+| `ui/book/read/ReadBookViewModel.kt` | `2aaf3822c05d169e326c0c2073c0e2298151703f` | per-chapter body invalidation and chapter-cache caller |
+| `ui/book/info/edit/BookInfoEditViewModel.kt` | `9c5d624096a120e82bdc0c27c9c810ad2c3497b0` | book cache-folder rename/move caller |
+| `help/book/ResourceRefresh.kt` | `e0575685d81c066b6264729fc00758b0425e28d9` | resource refresh staged publication caller |
+
+Current Badcat branch sources:
+
+| Source | Blob SHA | Inspected lifecycle |
+|---|---|---|
+| `app/src/main/java/app/badcat/client/runtime/FileChapterContentCache.kt` | `585b3fb96b70d2d84536d507dd67112b5a0d312c` | file identity, atomic get/put, per-chapter invalidation and pruning |
+| `app/src/main/java/app/badcat/client/runtime/CacheFilePruner.kt` | `e7931b71ec194d6417c03b0f641e1c891395df78` | LRU eviction implementation |
+| `integration-contract/src/main/kotlin/app/badcat/engine/ChapterContentCache.kt` | `95135a2cdd2b79ee0994b328012f25000ba07ad5` | host cache contract |
+| `integration-contract/src/main/kotlin/app/badcat/engine/ChapterContentSaveFence.kt` | `88fe8e5bdf8ee2ad685376d4a0d1d724c383f9ab` | process-wide in-memory generation fence |
+| `integration-contract/src/main/kotlin/app/badcat/engine/SourceChapterContentService.kt` | `8e2da87c300784fe4a0ca96e161c9597590e6e0f` | 12-hour cache TTL and chapter URL validation |
+| `app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt` | `cd8946aaaffacef3d2a748a537736cf2798c96c8` | cache construction/injection |
+| `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt` | `815c081940767dc3ab156f07fc94d3688dab1257` | source replacement/removal invalidation callback |
+| `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | source catalog callback wiring |
+| `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt` | `879d6ed978894b16271cf5207348176fd040eda7` | source runtime-state cleanup |
+
+### Legado BookChapter body/resource ownership
+
+- `BookHelp` stores downloaded text and per-book resources below `appCtx.externalFiles/book_cache/<book.getFolderName()>/`. Chapter text uses `BookChapter.getFileName()`; save paths write text and clear the associated `.reversed` marker. `getContent` reads this file; `delContent(book, chapter)` advances the in-memory save fence and deletes the text file plus its reversed marker.
+- Resource refresh stages image/resource replacements under the same per-book cache tree. Image paths are MD5(source URL)+extension below `images/`; `commitResources` replaces staged chapter/resource/image files and updates TOC resource metadata in a Room transaction. The metadata row is not the resource bytes.
+- EPUB materialization for content-scheme local books is stored separately under `externalFiles/epub/<originName>`. This is a separate local-file cache, not BookChapter text.
+- `clearCache(book)` deletes the whole `book_cache/<book folder>` subtree. `clearInvalidCache()` obtains the live-book cleanup snapshot, removes book-cache folders whose folder names are no longer represented, and removes EPUB cache files whose origin names are no longer represented. It is called by the app maintenance path and from `MainActivity.onDestroy`; this is eventual sweep behavior, not an atomic part of every DAO deletion.
+- `BookshelfManageViewModel.deleteBook` deletes Book rows first. Local books then call `LocalBook.deleteBook`, which calls `BookHelp.clearCache`; non-local books call the source delete callback and do not directly clear the BookHelp folder in that method. The orphan sweep is the observed fallback for unreferenced book-cache/EPUB directories.
+- Book replacement/rename flows call `BookHelp.updateCacheFolder(oldBook,newBook)` to move the old folder when the folder identity changes; TOC rows may be deleted/reinserted separately. Other source-change paths also call this helper. The move is folder-name based and does not prove a cache-content revalidation against changed source rules.
+- `BookChapterDao.delByBook(bookUrl)` deletes chapter rows only. It does not itself delete BookHelp body/resource files. Body/resource cleanup requires the separate BookHelp operations above.
+
+### Backup / restore boundary
+
+- `Backup.selectedBackupFileNames` selects JSON data/config groups; media inclusion is separately delegated to `prepareBackupMediaDirectories`.
+- `BackupMedia.backupMediaDirectoryNames` is exactly `covers`, `bg`, and the read-record cover directory. Backup staging includes selected covers/backgrounds/read-record covers, not `book_cache` or `epub`.
+- `Restore` restores those same allowed media directories. No corresponding body text, per-book images/resources, reversed-body markers, or materialized EPUB cache restoration path was found in the inspected Backup/Restore implementation.
+- Therefore the inspected full backup/restore path preserves bookshelf/TOC metadata according to selected groups and selected media, but does not preserve the BookHelp chapter-body/resource file tree or the EPUB materialization cache. This is a code-path finding, not a claim about external device/cloud backups.
+
+### Badcat host chapter-cache ownership and invalidation
+
+- `FileChapterContentCache` stores already parsed/purified chapter content under `context.filesDir/legado_chapter_cache`. Active index-keyed files use a length-prefixed SHA-256 identity over `sourceId`, `bookUrl`, and `index:<chapterIndex>`; legacy URL-keyed overloads use `url:<chapterUrl>`. The active getter also checks stored `chapterUrl` metadata against the requested chapter URL.
+- Each entry is limited to 4 MiB; the directory budget is 64 MiB. Successful reads touch last-modified time. `CacheFilePruner` evicts oldest modified files until under budget while protecting the just-written target. The prune call is best-effort (`runCatching`); this is bounded LRU capacity management, not source/book ownership cleanup.
+- Writes use Android `AtomicFile`; the file cache and its instances share a process-wide coroutine Mutex. The save fence is process-wide and in-memory, keyed by source/book/index; its generations are intentionally retained for the process lifetime. These mechanisms fence concurrent stale writes and protect a previously committed file on interrupted writes, but do not constitute a durable source/book deletion registry.
+- The public host cache contract exposes only `invalidate(sourceId, bookUrl, chapterIndex)`; the implementation deletes one index-keyed file and advances that key's save generation. No source-wide or book-wide invalidation API exists in this cache.
+- `FileBookSourceCatalog.importJson` identifies changed existing source IDs and `remove` identifies removed IDs; both invoke the configured invalidation callback after writing the catalog. `SourceCatalogActivity` wires that callback to `RhinoSourceScriptRuntime.clearSourceState(sourceId)`.
+- `clearSourceState` clears source JS scopes, bridge instances, script key/value and source-file caches, login session and cookies. It does not receive or call `FileChapterContentCache`. The reading-engine factory constructs the chapter cache independently and injects it into `SourceChapterContentService`; no linkage from source removal/replacement callback to chapter-cache invalidation was found.
+- Bounded receiver/call search for `ChapterContentCache.invalidate`, `cache.invalidate`, and `FileChapterContentCache` surfaced construction and implementation but no production invalidation caller. Search is not proof against reflection/indirect aliases; the contract's lack of bulk operations and callback's explicit cleanup list are direct evidence of the missing owner path in this slice.
+- The service uses a 12-hour TTL and validates chapter URL. If a source is replaced under the same source ID and a book/chapter keeps the same book URL, index and chapter URL, the old cached content can remain eligible until TTL expiry; source-script cleanup alone does not invalidate it. If identity changes, old files remain until LRU eviction. This is a stale-retention risk, not runtime reproduction.
+
+### Closed and unresolved at 4.27.481
+
+- **Closed statically in this slice:** upstream body/resource/EPUB paths; explicit chapter body deletion and per-book folder clear; eventual orphan sweep; rename/source-change folder move callers; selected backup/restore media allowlist; host chapter cache identity, per-entry/directory limits, LRU pruning, per-chapter invalidation and source catalog callback boundary.
+- **Still open:** runtime timing/atomicity of maintenance sweep; failures or process death during folder moves/deletes; whether all indirect Book replacement flows invoke folder migration; source/book-wide host chapter-cache invalidation and stale-entry reclamation; multi-process behavior; backup/restore of chapter bodies/resources if another path exists outside inspected Backup/Restore; generated/reflection/indirect invalidation callers beyond bounded search.
+- Static GitHub inspection only. No tests/build/CI/device/runtime/network/live-source execution; no product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** resolve any remaining book-replacement caller gaps and determine whether an explicit host source/book cache invalidation contract is required. Do not select provider or start Stage-1.
