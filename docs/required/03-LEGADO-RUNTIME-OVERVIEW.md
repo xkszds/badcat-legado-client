@@ -4945,3 +4945,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** static owner/caller crosswalk and Stage-0 closure gaps only.
 
+
+
+### 4.27.436 Task 026FJ scoped result — Book / Chapter / Progress data-owner map (2026-11-29)
+
+- **Task 026FJ SCOPED COMPLETE / ACCEPTED for static owner/caller mapping only.** Code snapshot `0b908512268602b78878527d994df4399fff143b`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`; full evidence: `docs/audits/task026fj-runtime3-book-chapter-progress-data-owner-map.md`.
+- Badcat's source-reading path has no canonical durable Book or BookChapter repository in the inspected production path: `BookDetail`/`BookCandidate`/`BookChapter` are transient contract projections. Favorites, progress/bookmarks and history are separate user-owned SharedPreferences domains; chapter content is a separate AtomicFile cache. Their identities and semantics differ materially from upstream.
+- Pinned upstream uses Room Book (`bookUrl` PK; chapter index/position/time), BookChapter (`url + bookUrl` PK, unique `bookUrl + index`, FK cascade), ReadRecord (`deviceId + bookName + author` PK with elapsed-time aggregation), and Bookmark (timestamp PK with chapter index/position/text). Upstream BookHelp/CacheManager have separate content/file and generic cache responsibilities. These facts do not authorize importing AppDatabase.
+- No atomic transaction spans Badcat catalog, favorites, progress/bookmarks, history and chapter cache. Chapter cache source-wide purge remains unsafe for existing digest-only files; source deletion must preserve user-owned favorites/progress/history/bookmarks by default.
+- **Stage-0 remains IN PROGRESS / NOT ACCEPTED.** Remaining closure: reconcile current-head upstream DAO/helper callers, import/export and owner transitions, backup/restore and migration, crash/restart/multiprocess behavior, typed HostPort contracts, and the unified single-writer map. This task is not a PoC or storage selection.
+- No source/test/Gradle/CI/build/device/data/UI/Reader changes or execution. Gates unchanged: Phase A OPEN; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
