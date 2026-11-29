@@ -294,3 +294,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Current exact-SHA CI:** Android debug run `46283450825` targets `33acdcc8a91cf5885e1959190ee893124a1a8649` and is in progress. Separate pinned Room/model run `46283450815` and HtmlUnit SlotMap run `46283450917` also target this SHA; they do not substitute for the Android task acceptance.
 - **Remaining acceptance review:** tests still need explicit proof for multi-instance lifecycle fan-out/consumer aggregation and cache owner purge sidecar behavior. Cache/catalog revision and epoch coordination remains process-local; no multiprocess guarantee is claimed.
 - **Status:** Task 4.27.484 remains IN PROGRESS. Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 4.27.484 cancellation and owner-purge regression coverage — 2026-11-29
+
+- **Cancellation-safe retry source/test commit:** `33acdcc8a91cf5885e1959190ee893124a1a8649`. If cleanup is cancelled after the catalog mutation commits, all current and pending cleanup targets are now queued before cancellation propagates. Added `cancellationDuringCommittedCleanupIsQueuedForRetry`.
+- **Owner purge regression tests:** `7a105167de8226cca7cb0cd48a52c57338fd6b50` added `sourcePurgeRemovesOwnedBackupSidecarAcrossCacheInstances`; follow-up `6f01c9f22246c6325e76fc80bc16e7d618cff157` made the assertion explicitly verify shared cache visibility from both cache instances. `def90c5f755f8315080d1aec61cf9d8c36265e7a` added `bookPurgeDeletesOnlyExactOwnerBookAndPreservesSiblingBook`.
+- These tests are within the existing Task 4.27.484 allowlist. They have been committed but are not yet confirmed passing on the current exact HEAD.
+- **CI:** exact current source/test SHA `def90c5f755f8315080d1aec61cf9d8c36265e7a` has Android debug run `46283809974` in progress. Its separate pinned Room/model and HtmlUnit PoC runs are `46283810021` and `46283810025`. Earlier Android runs for intermediate commits remain active; their results cannot substitute for current exact SHA.
+- Prior Android run `46282809512` on `438010f...` has already completed Contract unit tests, authentic Legado runtime model contract tests, and the Third-category app unit suite successfully; it is still running later API 28/API 35 instrumentation and best-effort live-source steps. The cancellation and owner-purge regression tests were added after that SHA and are not covered by those successes.
+- **Remaining review:** no dedicated assertion yet proves host lifecycle coordinator fan-out aggregation across every live runtime/cache consumer. Process-death persistence and multiprocess coordination remain out of scope/unproven.
+- **Status:** Task 4.27.484 remains IN PROGRESS; Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
