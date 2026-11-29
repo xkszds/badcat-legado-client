@@ -5480,3 +5480,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Status: REGISTERED / IN PROGRESS (design feasibility only). No cache implementation or purge is authorized by this task.
 - Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: inspect exact current host cache and focused test files at the registered HEAD; do not implement cache ownership or purge here.
+
+
+### 4.27.483 Task 026FK checkpoint — host chapter-cache ownership design feasibility (2026-11-29)
+
+- Static audit of current cache implementation, service, owner callback, factory and focused tests is complete. Current entries are digest-named AtomicFiles; payloads lack reversible source/book/index ownership metadata. Existing tests cover bounded reads, digest identity, LRU and interrupted single-entry AtomicFile recovery, but not owner-wide purge or source revision.
+- Recommended design: add a versioned self-describing owner record to each new indexed cache payload (sourceId, full source-descriptor revision/fingerprint, bookUrl, chapterIndex); avoid a separate global sidecar index so content and owner metadata share one AtomicFile commit. Owner-wide scan deletes only exact, valid metadata matches; unknown/corrupt/missing-owner and legacy URL/index entries remain untouched and are reclaimed only by global LRU.
+- The save fence must gain source/book owner epochs captured in tokens, because a file scan cannot fence a request that has not published a file. Source descriptor revision is required to prevent retained old source objects from publishing after same-ID replacement.
+- Current callback ownership is split: factory constructs a default-callback catalog and separate cache, while SourceCatalogActivity constructs a different callback-enabled catalog. A follow-up must unify them under one application-scoped owner and aggregate source-runtime/cache cleanup failures.
+- **Decision:** GO for a separately preregistered implementation of embedded ownership metadata + descriptor revision + owner epochs + unified lifecycle owner. NO-GO for a separate global manifest file and for deleting legacy/unowned/corrupt entries.
+- Candidate implementation files: ChapterContentCache.kt, ChapterContentSaveFence.kt, SourceChapterContentService.kt, FileChapterContentCache.kt, BadcatReadingEngineFactory.kt, FileBookSourceCatalog.kt, SourceCatalogActivity.kt, and four focused cache/fence test files. No code was changed and no tests/build/CI/device/runtime/network/live-source execution was performed.
+- Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: separately preregister the implementation and focused test task; do not start Stage-1 or select a provider.
