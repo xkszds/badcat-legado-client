@@ -371,3 +371,19 @@ UI 是交互入口，不等于数据库事实源。每个数据域（BookSource�
 
 **本标准的执行顺序：** 先读取总清单与相关分类清单 → 确认 CI 区间及 exact SHA → 逐个获取 run/job/step/log/report → 建立功能覆盖映射 → 分层下结论 → 写入 CI 审计账本 → 重新读取账本复核 → 再更新本总清单的索引/总状态。若 run/job/log/report 无法取得，保留阻断并继续其他独立项，不得虚构功能覆盖。
 
+
+
+## 2026-11-30 CI 过时提交自动收敛规则（所有工作流强制）
+
+当同一分支上的后续提交已经替代旧提交，且旧提交对应的 CI 仍处于 queued / in_progress 时，应取消旧 CI，避免继续消耗 runner 和 CI 配额；不得让已被替代的旧快照与最新代码验证并行空耗资源。
+
+执行规则：
+1. 每次准备触发新 CI、或发现同一分支有多个同类 CI 在运行时，读取分支当前 HEAD，并按 workflow、branch、head SHA、run number、run ID 列出活动运行。
+2. 只有当某个活动 run 的 head SHA 已被该分支更新的提交替代，且同一验证目的已有更新提交的 CI（或后续提交已明确包含该验证修正）时，才将该旧 run 判定为过时并取消。不得仅凭 run number 较小就取消；必须核对提交祖先关系/提交顺序与实际验证范围。
+3. 保留当前分支 HEAD 对应的最新验证 run；若新提交尚未触发验证，不得把旧 run 取消后误认为新代码已验证。新 HEAD 的 CI 应作为当前验证依据。
+4. 只取消 queued / in_progress 的过时 run。completed 的 success/failure/cancelled 均为历史结果，不存在再取消；不得把取消写成测试失败或成功。
+5. 取消范围必须限定到确认过时的同一 workflow 和分支，不得顺手取消其他 workflow、其他分支或仍代表最新代码的验证 run。
+6. 取消后重新查询 GitHub Actions，确认 run 状态确实变为 cancelled；记录 run number、run ID、旧 SHA、替代它的新 SHA、workflow、取消时间和确认结果。若连接器没有 Actions 写/取消能力或授权远程 CLI 不可用，必须明确记录为 blocked，不得声称已取消，也不得通过 GET 请求伪造 POST 操作。
+7. CI 账本应将 cancelled 记录为取消状态，并注明“因后续提交替代而主动取消”，不计入 success/failure；保留其 exact SHA 和取消原因以便审计。
+
+本规则不改变 exact-SHA 证据要求：只有最新提交实际运行并完成的测试，才能作为该提交的验证证据。取消旧 CI 不等于新提交通过验证。
