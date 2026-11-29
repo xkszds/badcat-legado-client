@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **6/50**; CI #250–#255 are fully recorded in §§1–6, and #256 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **7/50**; CI #250–#256 are fully recorded in §§1–7, and #257 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -312,4 +312,43 @@ The implementation attempts in this range form these groups:
 - Run `43699969391`; Job `132768735884`; exact SHA `b7399cddfc16e956b9c63a10bf227c3835c39f24`.
 - Job step list and complete decoded job log retrieved; log failure lines include `sdkmanager tools`, `Failed to find package 'tools'`, and exit code 1.
 - Workflow artifacts: none. Commit diff: one modified test file, 4 additions / 4 deletions.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/artifact cross-check complete.
+
+
+## §7 CI #256 — Use explicit numeric conversion branch
+
+**1. CI identity and snapshot**
+- CI #256; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: `43699998837`; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43699998837
+- Exact HEAD SHA: `7031c0abcda44df680449ed44e5e1a0624fcdfc6`; created `2026-11-15T09:35:40Z`; workflow completed/failure.
+- Job `assemble-debug`; Job ID `132768825505`; completed/failure.
+
+**2. Job / Step matrix**
+- Steps 1–3 (Set up job, Check out source, Set up JDK 21): completed/success.
+- Step 4 `Set up Android SDK`: completed/failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): completed/skipped.
+- Steps 17–19 (post JDK, post checkout, complete job): completed/success.
+- Log evidence: preinstalled sdkmanager revision 20.0 was rejected; command-line tools 16.0 were downloaded; `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited 1. Gradle did not start.
+
+**3. Actual functional coverage**
+- Commit `7031c0ab...` modifies only `integration-contract/src/main/kotlin/app/badcat/engine/LegadoEmbeddedUrlTemplate.kt` (4 additions / 2 deletions).
+- It rewrites the integral-Double formatting branch from a guarded `when` branch to an explicit `is Double` branch with an integral/non-integral conditional.
+- This is a source-level syntax/logic adjustment; no compiler or test result exists for this SHA.
+
+**4. Failure, skipped, and unexecuted work**
+- Android SDK setup failed at Step 4 because `sdkmanager tools` could not find package `tools`.
+- Gradle, contract tests, APK assembly and upload were skipped. The modified Kotlin source was not compiled by this run.
+
+**5. Real-source E2E**
+- None. No Android Runtime URL-template evaluation or real-source request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure. Job: failure. Step: SDK setup failure. Automated tests: not executed.
+- Functional coverage: explicit numeric formatting branch added in source only; compilation and behavior remain unverified.
+- Real-source coverage: none. Product acceptance: not accepted.
+
+**7. Evidence and review**
+- Run `43699998837`; Job `132768825505`; exact SHA `7031c0abcda44df680449ed44e5e1a0624fcdfc6`.
+- Job step list and complete decoded job log retrieved; log failure lines include `sdkmanager tools`, `Failed to find package 'tools'`, and exit code 1.
+- Workflow artifacts: none. Commit diff: one modified Kotlin file, 4 additions / 2 deletions.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/artifact cross-check complete.
