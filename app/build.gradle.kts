@@ -49,6 +49,12 @@ val badcatThirdCategoryTestProfile =
     providers.gradleProperty("badcatThirdCategoryTestProfile").orNull == "true"
 
 tasks.withType<Test>().configureEach {
+    // Robolectric 4.14.1 otherwise downloads Android framework JARs from repo1.maven.org.
+    // Use the same scoped Maven Central mirror configured in settings.gradle.kts.
+    systemProperty(
+        "robolectric.dependency.repo.url",
+        "https://maven-central.storage-download.googleapis.com/maven2",
+    )
     if (badcatThirdCategoryTestProfile) {
         filter {
             excludeTestsMatching("app.badcat.client.BadcatPurificationModelsTest")
