@@ -812,3 +812,63 @@ The search-discovered concrete UI source blobs for these groups include CacheAct
 - Still open: exhaustive reflection/alias/generated JS invocation closure; all dynamically generated key strings and key collisions; cacheFile downloaded-file cleanup; ACache oversized-write/no-progress and filesystem-failure behavior under execution; App startup/backup/restore/cache invalidation ordering under concurrency; all other caches outside ACache/CacheManager such as image, EPUB/MOBI, audio and video caches.
 - No tests/build/CI/device/runtime/network/live-source execution. Pinned tests were not run. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: reconcile remaining independent cache families and helper access paths (including CacheBook/reader resources, EPUB/MOBI and image/audio cache namespaces) only after this slice is reread and verified. Do not select a provider or start Stage-1.
+
+
+## EPUB / MOBI parser and extraction cache lifecycle reconciliation (2026-11-29)
+
+This bounded static slice distinguishes the local EPUB/MOBI parser's open-file/resource cache from BookHelp's separate EPUB copy directory and from the per-book extracted image cache. Evidence is read from the fixed Legado SHA 330e606c4d57e08adc056ff8ab7a4132c784da9a. GitHub code search was used to discover direct call sites, then exact pinned files were fetched. Search remains bounded; it does not prove reflection, aliases or generated access.
+
+### Exact pinned source blobs inspected
+
+| Source | Blob SHA | Responsibility |
+|---|---|---|
+| app/src/main/java/io/legado/app/model/localBook/EpubFile.kt | ad38784197313681b6c0d6ff03e113c255f5e457 | EPUB parser, lazy ZIP/PFD ownership, parser cache clear |
+| app/src/main/java/io/legado/app/model/localBook/MobiFile.kt | f553f46ffa6b590e4bfd15f98a0562a95d562aee | MOBI/AZW parser, PFD and MobiBook ownership |
+| app/src/main/java/io/legado/app/model/localBook/CloseableCache.kt | 9f61d49ca95a98d7581af42feafbfce2b2c0b0fd | Single-entry closeable parser cache |
+| app/src/main/java/io/legado/app/model/localBook/LocalBook.kt | 05054759f908c1af8ddec6163b7556f46bc9e0b8 | Local-file import, parser invalidation, deletion and restore paths |
+| app/src/main/java/io/legado/app/help/book/BookHelp.kt | 78e9e82b67145b835678c7aa1111eaf1631b77d2 | EPUB copy directory, file descriptors, chapter/image cache cleanup |
+| app/src/main/java/io/legado/app/model/ImageProvider.kt | 570d30f1da7fd8adc2b4aa694fd7abfca7485431 | EPUB/MOBI resource image extraction and bitmap LRU |
+| app/src/main/java/io/legado/app/lib/mobi/MobiBook.kt | a2917517fd30ae4d1bc5caa5705c4b1b4f5a41c8 | MOBI parsed-book resource and close delegation |
+| app/src/main/java/io/legado/app/lib/mobi/PDBFile.kt | c26230228bbf7f8f556d1f9ec64a74eacb25964a | MOBI FileChannel and PFD ownership |
+| app/src/main/java/io/legado/app/lib/mobi/MobiReader.kt | 2a8b3eeca415e3ac3a2e30866b2503f1c614118b | PDB-to-KF6/KF8 parser construction |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookActivity.kt | 29d3c6dd3cf75178569416e5e97ec1005d1b1c1b | Reader TOC refresh invalidation |
+| app/src/main/java/io/legado/app/ui/book/read/BaseReadBookActivity.kt | 86df912a874c9ac433b464e8d44be5e4204c3759 | Reader local-file URI rebind |
+| app/src/main/java/io/legado/app/ui/book/import/local/ImportBookActivity.kt | ce40e3daff3534f744ffb9bb72577fb6e42707ed | Import-screen file rebind |
+| app/src/main/java/io/legado/app/ui/association/FileAssociationViewModel.kt | 073995864ec720f6c657adb6a8b5eaf6f4f8e44b | Pending shared-import parser cleanup |
+
+### Parser and descriptor ownership
+
+- EpubFile and MobiFile each use a static CloseableCache with one retained parser object, not a multi-book map. The cache matches the openedBookUrl. Reusing the same book URL reuses the parser and updates its Book reference; switching to another URL closes the prior parser before creating the next one.
+- CloseableCache.getOrCreate, clear and clearIf are synchronized. Replacement clears the stored slot before closing the previous value. clearIf closes only the matching book URL; clear closes the one current parser.
+- EpubFile opens BookHelp.getBookPFD(book), constructs AndroidZipFile and lazily parses the EPUB. Its close resets cached resources, reading-boundary state and per-chapter checked-content markers, then closes AndroidZipFile (or the PFD if ZIP construction did not complete). readEpub closes the previous descriptor before opening and closes again on failure.
+- MobiFile opens BookHelp.getBookPFD(book) and passes the descriptor to MobiReader. MobiReader constructs PDBFile; PDBFile owns a FileChannel and the PFD. MobiBook.close delegates to PDBFile.close, and MobiFile.close closes the MobiBook or the raw descriptor if parsing did not finish. readMobi also closes before opening and on failure.
+- The active EpubFile/MobiFile parser path therefore reads the original local URI through a retained PFD. It does not use BookHelp.getEpubFile's extracted-copy path.
+
+### Parser invalidation and production caller matrix
+
+- LocalBook.getChapterList/getContent/upBookInfo dispatch EPUB to EpubFile and MOBI/AZW variants to MobiFile. ImageProvider.cacheImage obtains embedded resources through EpubFile.getImage or MobiFile.getImage when the per-book image file is absent.
+- LocalBook.withParserCacheInvalidated clears by book URL before replacing a local-file URI. The extension branches cover EPUB, UMD, PDF and MOBI/AZW3/AZW. Search-discovered production paths include: existing-book LocalBook.importFile replacement; archive restore; WebDAV/remote-book restoration; BaseReadBookActivity folder/URI rebind; ImportBookActivity start-read file rebind; and FileAssociationViewModel cleanup of pending shared-import parser state.
+- ReadBookActivity's manual TOC refresh is a distinct global invalidation path: EPUB calls BookHelp.clearCache(book) and EpubFile.clear(); MOBI calls MobiFile.clear(); then the reader reloads the chapter list. The inspected MOBI branch does not also call BookHelp.clearCache.
+- LocalBook.deleteBook clears the book_cache folder, deletes the cover file and optionally deletes the original document. It does not itself call EpubFile.clear(bookUrl) or MobiFile.clear(bookUrl). Existing-book replacement wraps deleteBook(book, false) in withParserCacheInvalidated, but the ordinary local-book deletion helper has no parser-cache invalidation in its body. The parser's PFD can therefore remain retained until a later parser replacement or explicit clear; this is a resource-lifetime possibility, not a reproduced failure.
+- The bounded direct clear search found the reader's global EpubFile.clear()/MobiFile.clear() calls and LocalBook's per-book clear calls. It did not find a general Activity/Application teardown clear for these two parser caches.
+
+### EPUB extracted-copy directory is a separate helper path
+
+- BookHelp.getEpubFile handles content-scheme URIs by copying the source into externalFiles/epub/<originName> and returning a ZipFile over that copy. For ordinary file URIs it returns a ZipFile over the original URI path.
+- The content-URI copy key is originName only, not bookUrl or URI. Freshness is decided by comparing DocumentFile.lastModified() with Book.latestChapterTime. The copy is written directly through FileOutputStream to the final path, without a temp-file/atomic replacement in this method.
+- clearInvalidCache separately builds the retained EPUB originName set from the Room cleanup snapshot and deletes entries in externalFiles/epub whose names are not retained. This is a filename-based sweep, not a parser-cache close or a URI-identity check.
+- The exact pinned search for getEpubFile( / BookHelp.getEpubFile found the declaration in BookHelp.kt but no production call site. Accordingly, the extracted-copy path is recorded as an exposed helper with unresolved reachability, not asserted to be an active production path. If reached indirectly, same-originName URI collisions, timestamp freshness and interrupted direct-to-final-path copies remain unverified risks.
+- No separate MOBI extraction directory was found in the inspected MobiFile/MobiReader path; MOBI parsing retains the source PFD and parsed record reader instead.
+
+### Embedded image relationship
+
+- ImageProvider.cacheImage copies EPUB/MOBI resource streams into BookHelp.getImage(book, src), under the per-book book_cache/<book-folder>/images namespace. The physical filename is derived from MD5(src) plus the selected image suffix. ImageProvider's bitmap LRU uses the absolute cached-file path as its key, avoiding the previously documented collision caused by using a relative EPUB href alone.
+- ImageProvider.clearImage removes the durable image through BookHelp.delImage and removes the corresponding bitmap and image-size entries. EPUB TOC refresh clears the book folder before parser invalidation; the MOBI TOC refresh path only clears MobiFile's parser object in the inspected branch. This records the caller difference; whether any particular MOBI refresh requires image-cache invalidation is not inferred.
+- This slice does not repeat the previously audited imageVersions/saveImage and clearComicCache paths. It only connects embedded EPUB/MOBI resource streams to the per-book image cache.
+
+### Updated result and remaining gaps
+
+- Closed for this slice: fixed-pin EPUB/MOBI parser ownership and close delegation; single-entry parser cache behavior; search-discovered per-book/global invalidation entrypoints; local-file replacement/rebind call families; the distinct EPUB extracted-copy helper and its cleanup namespace; embedded image-resource handoff to ImageProvider.
+- Still open: exhaustive parser clear/invalidation closure across reflection/aliases/generated calls; deletion while a parser PFD is retained; concurrency between parser invalidation and resource extraction; getEpubFile indirect reachability and URI/freshness collision behavior; image-copy vs whole-folder clear races; fault-injection and process-restart evidence.
+- Search evidence is bounded to the exact method/class spellings at the pinned SHA. No tests/build/CI/device/runtime/network/live-source execution. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: audit the independent audio cache/service namespace and its resource ownership/cleanup callers, without repeating the completed chapter-body, ACache/CacheManager, or EPUB/MOBI parser slices. Do not select a provider or start Stage-1.
