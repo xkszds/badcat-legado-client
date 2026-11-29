@@ -15,3 +15,71 @@
 - **Stop conditions:** pinned/source snapshot drift; callsites cannot be proven from available source; runtime proof is required to resolve an item outside this static task; any need for source/test/schema/DB changes; or tracked diff outside the allowed docs. Record the blocker and stop without broadening scope.
 - **Gate at registration:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** trace the host source lifecycle entrypoints and cleanup callsites against the exact code snapshot, then record the ownership/recovery graph and unresolved dynamic requirements without changing code.
+
+
+
+## Result — static source-state ownership, invalidation and recovery crosswalk (2026-11-29)
+
+### Snapshot and evidence
+
+- **Code snapshot audited:** `0b908512268602b78878527d994df4399fff143b`; pinned Legado gitlink `330e606c4d57e08adc056ff8ab7a4132c784da9a`. Documentation branch HEAD at audit start: `7d96177e714ca8b90889d4d44ad3e5abb95b8fc8`. No code changed during this task.
+- **Host source/blob IDs:** `FileBookSourceCatalog.kt` `815c081940767dc3ab156f07fc94d3688dab1257`; `SourceCatalogActivity.kt` `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b`; `SourceLoginUiV2Activity.kt` `e165f541f269bf75db96610cb77e85f39c4dfc5b`; `RhinoSourceScriptRuntime.kt` `879d6ed978894b16271cf5207348176fd040eda7`; `BadcatReadingEngineFactory.kt` `cd8946aaaffacef3d2a748a537736cf2798c96c8`; `LegadoBookSourceCodec.kt` `bee3d5c79049613894f2251f085bb9beff6a45c6`.
+- **State-store blobs:** `SourceLoginSession.kt` `47707cce281d9cdaf79da53d16237334261f69a0`; `SharedPreferencesSourceCookieJar.kt` `2f389d365128529813020b2bd81e242298c298a5`; `SharedPreferencesSourceScriptKeyValueStore.kt` `008996bf594f4e71a397bf6c886f7ac3876d609e`; `SourceScriptKeyValueStore.kt` `9e369657a1d1f531151428373aa72408b612f5c3`; `SourceScriptFileCacheStore.kt` `e2e6ca097ca837926851aae09b81291db28ac583`; `RhinoSourceCacheExtensions.kt` `b014c4f03f4161a49f1037993267934cfbcb2a5e`; `FileChapterContentCache.kt` `585b3fb96b70d2d84536d507dd67112b5a0d312c`.
+- **Existing test evidence inspected, not executed:** `FileBookSourceCatalogLifecycleTest.kt` `6c8e47dcc13cefc8cfa18d128db14f1b39e7da0a`; `RhinoSourceScriptRuntimeTest.kt` `803831e73835409155629a3255776cc3c808a8cf`; `SharedPreferencesSourceCookieJarTest.kt` `cc76faad660fed243eba4d7cc59d143177b8093d`; `SourceLoginSessionTest.kt` `117b1e3d4d4e4558553c0962ebdb6316df032bf6`.
+
+### Lifecycle entrypoints and identity
+
+- `LegadoBookSourceCodec` reads upstream `bookSourceUrl` into `LegadoBookSource.sourceId` (lines 259–270); `toEngineSource` maps it to `BookSource.id` and `baseUrl` (lines 51–55). Source identity is therefore URL-based in this host.
+- Current write entrypoints are `SourceCatalogActivity` network/file import → `catalog.importJson` (lines 363–435, 467–493), enabled toggle → `catalog.setEnabled` (lines 188–220), and delete → `catalog.remove` (lines 208–222). The activity constructs its catalog with an invalidation callback to `sourceScriptRuntime.clearSourceState(sourceId)` (lines 63–67).
+- `SourceLoginUiV2Activity` constructs `FileBookSourceCatalog(applicationContext)` without a callback, but its current use is read-only `all()` (lines 82–90). `BadcatReadingEngineFactory` also constructs a no-callback catalog and exposes it via `sourceCatalog()` (factory lines 48 and 247–249); repository search found no current mutating callsite through that accessor, but the API permits a future caller to bypass invalidation. Treat it as a lifecycle integration hazard, not an observed current write.
+- `setEnabled` atomically rewrites the catalog but does not invalidate runtime state. This preserves cached state for later re-enable; whether in-flight work should be stopped on disable is not specified or dynamically proven.
+- Import replaces an existing record only when an imported object with the same sourceId differs from the existing `LegadoBookSource`; new IDs are added and unchanged IDs are not invalidated. Importing a changed `bookSourceUrl` produces a new source identity and does not implicitly remove the old URL record or its old state.
+
+### Owner / namespace matrix
+
+| Domain | Current owner and namespace | What source deletion/replacement clears |
+|---|---|---|
+| Book-source catalog | `FileBookSourceCatalog`, app-private `filesDir/legado-book-sources.json`, Android `AtomicFile`; one process-wide mutex serializes catalog instances | Catalog record is committed first; cleanup follows |
+| Rhino scopes/globals | Static process-wide maps keyed by sourceId: `sourceScopes`, `sourceGlobals`, JS library/main-script hashes; process-wide per-source Mutex | Removes scope/global/hash entries and shared global state; lock entry itself remains in `sourceLocks` |
+| JS source variables / KV | `SharedPreferencesSourceScriptKeyValueStore`, sourceId-prefixed encoded keys; source variable is a reserved key in same namespace | `clearSource` removes all keys with the source prefix |
+| JS cache memory | Per-runtime `RhinoSourceCacheExtensions.values`, keyed by cache key and sourceId via the adapter instance | Every live runtime's cache extension is cleared |
+| JS cache KV / file cache | SourceId+key namespace in SharedPreferences; file cache is AtomicFile per digest(sourceId,key) | Prefix and source file cache are cleared for each live runtime |
+| Physical JS source files | `sourceFileRoot` (externalCacheDir or cacheDir) with per-source digest directory | `clearPhysicalSourceCache` attempts recursive deletion |
+| Login header/info | `SharedPreferencesSourceLoginSessionStore`, header/info keys keyed by sourceId; login info encrypted with Android-ID-derived AES, header JSON stored as text | `clearSource` removes header and info |
+| HTTP Cookie | Persistent name/value map in SharedPreferences by effective registrable domain; session cookies in process-wide memory by same domain; WebView import metadata also domain+source-identity-hash keyed | Clears the whole effective-domain bucket, session map and domain WebView-import metadata |
+| Login UI v2 form/state | Separate SharedPreferences file `badcat_legado_login_ui_v2`, keys `state_<sourceId>`, `login_<sourceId>`, `form_<sourceId>_<field>` | **Not cleared** by `clearSourceState` or catalog deletion; includes persisted form fields and a duplicate login JSON value |
+| Chapter body cache | Separate `FileChapterContentCache`, app-private files directory; cache identity hashes sourceId+bookUrl+chapter URL/index | **Not cleared** by source invalidation; API exposes per-chapter invalidation, not clearSource |
+| Favorites/history/bookmarks/progress | Badcat product reading-state owners keyed by sourceId/book/chapter | Not part of this task's runtime-state cleanup scope; no deletion policy inferred |
+
+### Actual invalidation order and failure semantics
+
+- `FileBookSourceCatalog.importJson` computes changed IDs, writes the merged catalog with AtomicFile, then calls `invalidateRuntimeSources` (lines 68–84). `remove` similarly commits the reduced catalog before invalidation (lines 123–148). `setEnabled` only writes the flag (lines 97–120).
+- `invalidateRuntimeSources` processes distinct IDs sequentially; it catches ordinary exceptions per ID and returns failures, but rethrows coroutine cancellation (lines 170–180).
+- `RhinoSourceScriptRuntime.clearSourceState` obtains the process-wide source mutex also used by script evaluation and variable get/put, removes shared Rhino scope/global state, then iterates every currently live runtime (lines 561–600). Per runtime it clears Java/source/cache bridge maps, cache values, source KV, source file cache, physical source files, login session and finally the cookie domain. A failure is accumulated while later actions/runtimes continue; cancellation aborts the sequence. It does not cancel in-flight requests; it waits for code holding the same source mutex, and other network/service work not covered by that mutex is not proven fenced.
+- Runtime instances are tracked in a synchronized WeakHashMap; each Rhino runtime registers in init (lines 214–217, 792–803). This supports clearing multiple still-live runtime instances, but is not a durable registry and does not itself prove cancellation/disposal of all in-flight service work.
+- The source mutex map is not pruned when a source is deleted. A long sequence of unique deleted source IDs can retain lock entries for process lifetime.
+- Catalog AtomicFile commit and multi-store invalidation are **not one transaction**. The source record may already be gone/replaced while one or more state stores remain stale. This is directly acknowledged by `FileBookSourceCatalogLifecycleTest.cleanupFailureIsReportedAfterTheCatalogMutationHasCommitted` (test lines 115–127).
+- **Retry trap:** after failed delete cleanup, a retry of `remove(sourceId)` returns Success(false) because the catalog record is already absent, so it does not retry invalidation. After failed replacement cleanup, re-importing the identical replacement sees no changed existing ID and does not retry invalidation. A separate explicit cleanup/reconciliation mechanism is not present in the inspected call graph.
+- `clearPhysicalSourceCache` wraps deletion in `runCatching` and ignores the result; a filesystem deletion failure can therefore be silently omitted from the aggregate cleanup failure. SharedPreferences `apply()` calls and file deletions across domains are independent operations, not a cross-store atomic commit.
+- Catalog AtomicFile itself uses startWrite/finishWrite/failWrite and openRead recovery; the existing lifecycle test covers recovery of the last committed catalog after an interrupted write (test lines 38–54). This protects the catalog file only, not catalog+runtime state as a whole.
+
+### Shared-domain and adjacent-state findings
+
+- Cookie buckets use `legadoSourceDomain(url)` (effective registrable domain) and tests establish sharing across hosts/subdomains (CookieJarTest lines 31–43). Deleting/replacing one source clears the entire eTLD+1 bucket; cookies used by another source on that domain are also removed. This is a real cross-source blast radius.
+- The UI action labelled “清除该书源登录信息” says it clears this source's login data and HTTP Cookie, but calls `removeCookie(source.id)`, which clears the entire effective-domain bucket (SourceCatalogActivity lines 246–258). The wording therefore understates the actual scope.
+- Login UI v2 persists form fields on dispatch and onPause, plus state JSON and duplicate login JSON (SourceLoginUiV2Activity lines 190–218, 244–278). No deletion cleanup callsite for these keys was found. A deleted then re-imported source with the same URL/sourceId can therefore encounter old login UI form/state data.
+- The separate chapter body cache is keyed by sourceId/book/chapter, but the source invalidation graph does not reach `FileChapterContentCache`. Same-ID source replacement can leave old cached chapter bodies available to the content service. Whether that is desired cache retention or stale-content exposure requires a separate data policy/test; no chapter-cache changes are authorized here.
+- Product reading state (favorites/history/bookmarks/progress) is deliberately not cleared by this runtime cleanup path. It is Badcat-owned product data and needs a separate retention decision; do not silently delete it as part of a source cleanup fix.
+
+### Existing test coverage (inspection only; not executed)
+
+- Catalog tests cover atomic catalog recovery, delete invalidation after catalog commit, changed-vs-new/unchanged import invalidation, malformed import with no invalidation, and cleanup failure after committed mutation.
+- Runtime tests cover clearing one source's cookie callback and invalidating cache/global state across multiple live runtime instances; cookie tests cover same-effective-domain sharing, persistent-vs-session behavior and domain-wide removal; login tests cover source-keyed auth state and cookie coupling.
+- Not covered by the inspected test suites: cleanup retry after a committed catalog mutation, atomicity/reconciliation across all stores, failure reporting for physical directory deletion, active request cancellation/fencing, deleted-source Login UI v2 form/state cleanup, chapter body cache invalidation on replacement/delete, same-domain deletion impact on a second source as an end-to-end catalog operation, and process-restart reconciliation after partial cleanup.
+
+### Disposition
+
+- **Task 026FG: SCOPED COMPLETE / ACCEPTED for static ownership and lifecycle mapping only.** All observed current source catalog mutation entrypoints, invalidation callsites, core state owners/namespaces, same-domain cookie blast radius and static failure/retry gaps are mapped above. This is not runtime/dynamic validation and does not authorize a behavior change.
+- **Open blockers for future implementation/test tasks:** cross-store cleanup retry/reconciliation; login UI v2 state/form retention; cookie-domain shared-state deletion policy; sourceId-change/old-source cleanup policy; chapter cache replacement invalidation; in-flight request cancellation/fencing; source-lock map reclamation; physical deletion failure reporting.
+- **No source/test/Gradle/module/dependency/workflow/DB/schema/UI changes. No build/test/CI/device/network/live-source execution.** Existing tests were inspected, not run.
+- **Next:** register a separate design decision for the cleanup transaction/retry contract and its source-state policy; do not patch deletion behavior or clear product reading data until ownership, shared-domain consent and recovery semantics are decided.
