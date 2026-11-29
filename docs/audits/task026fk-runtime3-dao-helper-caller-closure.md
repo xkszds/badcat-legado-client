@@ -96,3 +96,39 @@ These are Git blob SHAs returned by GitHub, not SHA-256 file digests. The upstre
 - No crash injection, process death/restart, multiprocess test, migration rehearsal, backup rollback, or real Android execution was performed.
 - The GitHub Contents API returned 404 for the attempted upstream `Restore.kt` and `ExportBookService.kt` paths; retain prior pinned-source local evidence and do not infer absence from that endpoint result.
 - Status remains **PARTIAL / IN_PROGRESS / NOT ACCEPTED**. Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## Runtime source-state cleanup — method-level GitHub closure (2026-11-29)
+
+This follow-up closes the previously open direct cleanup path for the current Badcat source catalog UI. It is static source inspection only; no runtime, tests, build, CI, device, network or live-source execution was performed.
+
+### Exact current-branch source blobs
+
+| File | Git blob SHA | Verified behavior |
+|---|---|---|
+| `FileBookSourceCatalog.kt` | `815c081940767dc3ab156f07fc94d3688dab1257` | Replaces same-ID descriptors and removes descriptors by writing the AtomicFile catalog first, then invoking invalidation callback(s); returns Failure if callback cleanup fails, without rolling back the already committed catalog |
+| `SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | Supplies `sourceScriptRuntime.clearSourceState(sourceId)` as catalog invalidation callback; the remove UI reports success only after callback returns |
+| `RhinoSourceScriptRuntime.kt` | `879d6ed978894b16271cf5207348176fd040eda7` | Serializes clear with per-source evaluation mutex; clears process-wide scope/hash/global maps, then all live runtime instances' Java/source/cache extensions, KV, file cache, physical cache, login session and Cookie callbacks; aggregates caught cleanup exceptions |
+| `BadcatReadingEngineFactory.kt` | `cd8946aaaffacef3d2a748a537736cf2798c96c8` | Wires one shared cookie store; clear callback resolves source URL through `clearDomain(sourceId)`; cookie state is domain-bucketed, not source-ID partitioned |
+| `SharedPreferencesSourceCookieJar.kt` | `2f389d365128529813020b2bd81e242298c298a5` | Stores persistent name/value cookies by effective registrable domain and session cookies in process memory; `clearDomain(sourceKey)` delegates to whole-domain `removeCookie`, clearing persistent bucket, WebView import metadata and session bucket |
+| `SharedPreferencesSourceScriptKeyValueStore.kt` | `008996bf594f4e71a397bf6c886f7ac3876d609e` | Prefix-encoded source namespace; `clearSource` removes all keys under that source prefix in one SharedPreferences editor apply |
+| `SourceScriptFileCacheStore.kt` | `e2e6ca097ca837926851aae09b81291db28ac583` | Source-prefixed in-memory keys and digest-namespaced AtomicFile cache; disk `clearSource` iterates matching files and calls delete without checking each return value |
+| `SourceLoginSession.kt` | `47707cce281d9cdaf79da53d16237334261f69a0` | Login header and encrypted login-info entries are removed by source ID in one SharedPreferences editor apply; in-memory implementation removes both maps |
+
+### Confirmed cleanup sequence and consequences
+
+1. Source import replacement computes changed same-ID descriptors, persists the merged catalog, then invalidates only those changed IDs. New IDs do not trigger cleanup; unchanged descriptors do not trigger cleanup.
+2. Source removal persists the filtered catalog, then invalidates the removed source ID. A cleanup failure is reported as Failure even though the descriptor deletion is durable. There is no catalog rollback or durable cleanup journal, so callers must not interpret Failure as “no change”.
+3. `clearSourceState` takes the same process-wide per-source mutex used by evaluation, removes global scope/hash state, and attempts cleanup across every currently live runtime instance. Exceptions from individual cleanup actions are accumulated and rethrown after the loop; earlier successful deletions are not rolled back.
+4. The physical cache helper wraps filesystem deletion in `runCatching` and suppresses its error; therefore that particular deletion failure is not represented in the aggregate cleanup failure count. The disk script-cache `clearSource` also ignores individual `File.delete()` return values. A successful callback is not proof that every cache file was physically deleted.
+5. Cookie storage is shared by effective registrable domain rather than by source ID. Clearing one source URL maps to clearing that entire domain bucket, including persistent and in-memory session cookies plus WebView import metadata. Other source descriptors on the same effective domain can therefore lose their shared cookie state. This may match the pinned CookieStore domain-bucket semantics, but it is a cross-source side effect and cannot be described as strictly source-isolated cleanup.
+6. Login header/info and source-script KV/file cache use source-ID namespaces; these are distinct from the shared cookie-domain owner. Runtime scope state is process-wide; source-keyed runtime maps are cleared across the live runtime registry. Weakly reachable runtime instances are not a durable inventory, and process death/restart semantics remain untested.
+7. Favorites, progress, bookmarks and history are not called by this cleanup path; their preservation remains consistent with the user-owned-state boundary in the earlier host owner map.
+
+### Updated method-level result
+
+- **Closed for inspected direct path:** source catalog import replacement/removal → callback → runtime scope and bridge state → source KV/file cache/login state → shared domain CookieStore. This is not proof of alias/method-reference/reflection closure across the whole repository or complete cleanup of all possible dynamic owners.
+- **New explicit blocker:** cookie cleanup has effective-domain scope, so source removal may clear cookies used by sibling sources sharing that domain. The domain-shared semantics and deletion policy need an explicit typed owner contract before any data-owner PoC.
+- **New explicit blocker:** cleanup success under-reports physical cache deletion failures because both the physical cache helper and per-file deletion suppress/ignore errors.
+- **Existing blocker remains:** catalog persistence and runtime cleanup are not atomic; partial cleanup has no durable retry journal/rollback; no crash/restart/multiprocess proof; no typed HostPort contract; no method-level closure of every upstream DAO/helper alias/reflection caller.
+- No product source/test/Gradle/DB/schema/UI/data changes; no test/build/CI/device/network/live-source execution. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
