@@ -4834,3 +4834,13 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Stop conditions:** source/pin drift; missing caller or data-owner evidence requiring runtime proof; any need for source/test/DB changes; or tracked diff outside allowed docs. Record blocker and stop without broadening scope.
 - **Gate at registration:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** inspect exact pinned CookieStore/CacheManager and BaseSource bindings against the current host adapters and persistence lifecycle; write back a bounded static result with explicit unknowns.
+
+
+
+### 4.27.428 Task 026FF partial result — cookie/source/cache provider deltas (2026-11-29)
+
+- Pinned CookieStore blob 09720d79f7009db052c080b54fc5fa2805257b64, CacheManager 9575697d8ed60c0864aa3fd52d548ba059054205, BaseSource 9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa. Host adapters/stores are recorded in docs/audits/task026ff-cookie-source-cache-provider-crosswalk.md.
+- Upstream BaseSource binds global CookieStore/CacheManager and same BaseSource identity as java/source/sourceApi. Host installs separate cookie, cache and login facades; source is not BaseSource. Host cleanup is serialized per source and clears scopes, KV/file caches, login state and cookie domain across live runtimes.
+- CookieStore uses Room CookieDao + session-cookie state; host uses SharedPreferences persistent domain buckets + process-memory session map. Domain name/value semantics broadly align, but WebView cleanup, overflow handling and bounds differ. CacheManager uses app-global memory LRU/Room/ACache with typed getters; host uses source-partitioned SharedPreferences KV/AtomicFile caches, String-only APIs and bounded TTL. BaseSource login/source facade has substantially more methods and different identity/return semantics than host RhinoSourceLoginExtensions.
+- Task disposition: PARTIAL / NOT ACCEPTED; full DB/ACache/WebView/cookie and cache/login behavior parity is not established. No code/test/DB/schema/workflow changes or new CI/runtime execution. Global gates unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: register a bounded source state data-owner and deletion/replacement lifecycle crosswalk; do not alter storage providers before its owner/transaction/recovery implications are resolved.
