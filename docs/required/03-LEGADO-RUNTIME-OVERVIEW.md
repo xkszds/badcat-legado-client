@@ -5362,3 +5362,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Existing HighlightRule/resource/cache tests were located but not run. No production/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** finish remaining receiver-qualified Book/BookChapter read/cleanup and HighlightRule callers, then reconcile CacheDao/ACache and export/restore owner matrix. Do not select a provider or start Stage-1.
+
+
+### 4.27.475 Task 026FK registration — CacheDao / ACache and book/chapter export-restore owner matrix (2026-11-29)
+
+- **Registered at exact HEAD:** `3bd3bfbb8a7586f3d2b1cef18aeb894f6aa8a02d`; fixed Legado upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: static pinned-source and current-host reconciliation of cache key owners/namespaces, persistence tiers, TTL/eviction, source/book/chapter cleanup, backup/restore and export/import.
+- Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
+- **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact owner/key/tier matrix, read/write/cleanup callers, backup/restore filters and explicit stale/orphan risks.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
