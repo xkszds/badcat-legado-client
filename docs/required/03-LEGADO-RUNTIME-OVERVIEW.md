@@ -5417,7 +5417,7 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 
 ### 4.27.480 Task 026FK checkpoint — DAO read callers and cacheFile / DirectLinkUpload recovery closure (2026-11-29)
 
-- **Task registration:** 4.27.479 at start HEAD `232b948e9f5700fb1241ca986c9d06a185b8dc2f`; fixed upstream SHA unchanged.
+- **Task registration:** 4.27.479 was registered from start HEAD `664d1b30a24f86fb5b989ce3f8060bd484009151`; its registration commits are `4e31b93a5b2c710d52abdc0a7974721ebb6a7c32` and `232b948e9f5700fb1241ca986c9d06a185b8dc2f`; fixed upstream SHA unchanged.
 - Static pinned audit method-mapped BookDao/BookChapterDao read surfaces and indexed caller families; generic `BookDao.getBook` remains broad (51 search results) and aliases/generated/reflection callers are not exhaustively closed. BookChapter search/title overloads had no exact production receiver caller in bounded searches; index/search and TOC list/count callers are mapped.
 - `cacheFile` stores URL-MD5 Room mapping to externalCache file path. Runtime source cache backup only includes prefixed source keys, so raw URL-MD5 cacheFile mapping/files are not in that opt-in backup. Deleting the mapping is not physical file deletion; no source-owned orphan collector identified.
 - DirectLinkUpload config is a named ACache user setting. Full backup includes JSON only when configured and rule group enabled; LAN backup excludes it; non-LAN restore writes it back. Upload caller is HandleFileViewModel; compressed temporary file cleanup on failure/cancellation remains open.
