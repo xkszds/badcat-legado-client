@@ -5263,3 +5263,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Exact blob identities and method-level evidence are in the audit note section “BookSourceDao metadata mutation overloads and read-projection caller closure”. No tests/build/CI/runtime or product/test/Gradle/DB/schema/UI/data changes.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** reconcile remaining BookSourceDao identity/read and source mutation callers, then continue the remaining DAO/helper operation rows; keep source-management UI deltas separate from the Runtime-3.0 core gate.
+
+
+### 4.27.465 Task 026FK registration — BookSource import/replace/delete caller convergence (2026-11-29)
+
+- **Registered at exact HEAD:** `28fb838db73a37431a4066c5ddf6743352499526`; fixed upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a).
+- Scope: static pinned-source and current-host reconciliation of BookSource import, subscription update, restore, API/MCP save, editor replacement and delete callers; identity changes, check-state reset/cascade, source variables/cache/login/JS cleanup, and host AtomicFile catalog replacement/removal.
+- Allowed tracked files: Task 026FK audit note and this overview only. No source/test/build/DB/schema/UI/data/CI execution.
+- **Status:** REGISTERED / IN PROGRESS. Acceptance requires receiver-qualified caller mapping, transaction/side-effect matrix, identity/owner transitions, exact blob evidence and docs-only readback. Runtime/fault-injection behavior remains unverified.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.

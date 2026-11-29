@@ -1504,3 +1504,19 @@ Exact host blobs at Badcat branch HEAD `5128b5e7024ecd396503aa548b6ec4da281b1486
 - **Still open:** remaining BookSourceDao read/caller rows beyond the indexed representative UI families; BookSource import/replace/delete caller convergence across API, legacy restore and subscription paths (partially covered in prior sections); receiver-qualified rows across other DAOs/helpers; runtime/process-death/transaction fault-injection proof; dynamic/alias/generated unknowns.
 - Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: reconcile the remaining BookSourceDao source-identity/read and mutation callers against source import/replace/delete paths, then continue receiver-qualified BookDao/BookChapterDao and ReadRecord/Bookmark operation rows. Do not select a provider or start Stage-1.
+
+
+## Task 026FK continuation registration — BookSource import/replace/delete caller convergence (2026-11-29)
+
+- **Parent:** Task 026FK, receiver-qualified DAO/helper caller closure.
+- **Registration branch / start HEAD:** `integration/legado-upstream-runtime` / `28fb838db73a37431a4066c5ddf6743352499526`.
+- **Fixed upstream:** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** reconcile the remaining BookSource import, subscription-update, restore, API/MCP save, editor replacement and delete caller families against exact DAO transaction boundaries, source identity changes, local check-state reset/cascade, source-variable/cache/login/JS runtime cleanup and Badcat catalog behavior.
+- **Scope:** pinned BookSourceDao, BookSourceController, SourceHelp, Restore, ImportOldData, RuleUpdate, BookSourceEditViewModel, JsSourceUpsert, McpSourceStore, ReaderProvider/HTTP routes and directly reached test callers; current Badcat FileBookSourceCatalog, SourceCatalogActivity and shared factory/entrypoint callers. Search for direct/indirect receiver-qualified writers and delete paths; separate import/upsert semantics from replacement and delete semantics.
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- **Evidence method:** static GitHub reads at the fixed upstream SHA and current Badcat branch snapshot; exact blob SHAs, caller locations, transaction/side-effect matrix and tests-existing/not-run status will be recorded. No runtime, build, test, CI, device, network or live-source execution.
+- **Risks to classify, not presume:** same-URL REPLACE versus delete+insert; changed-URL rename/replacement; subscription silent update and manual confirmation; restore/import legacy conversion; source-scoped Cookie/variable/cache/JS global cleanup; derived catalog cache invalidation; partial failure between persistence and side-effect cleanup; duplicate imported IDs and order preservation.
+- **Acceptance:** all statically indexed production caller families are mapped or explicitly marked unknown; identity/owner transition and side effects reconcile; Room and file AtomicFile boundaries are not conflated; no unsupported claim of cross-domain atomicity; source/output hashes and docs-only diff/readback pass.
+- **Stop conditions:** branch or pin drift; exact source/caller evidence unavailable; runtime/fault-injection proof needed; data-loss or cross-source cleanup ambiguity requiring implementation; file-scope overlap; or tracked diff outside the two allowed documents.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** perform this bounded caller/transaction/owner audit; do not select a provider or start Stage-1.
