@@ -23,6 +23,7 @@ import app.badcat.client.runtime.RhinoSourceScriptRuntime
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
+import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import kotlinx.coroutines.CancellationException
 import java.io.ByteArrayOutputStream
@@ -62,8 +63,9 @@ class SourceCatalogActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        HostSourceLifecycleCoordinator.registerRuntime(sourceScriptRuntime)
         catalog = FileBookSourceCatalog(this) { sourceId ->
-            sourceScriptRuntime.clearSourceState(sourceId)
+            HostSourceLifecycleCoordinator.invalidateSource(sourceId)
         }
 
         val root = LinearLayout(this).apply {

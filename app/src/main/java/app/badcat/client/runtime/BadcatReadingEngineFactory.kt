@@ -45,7 +45,9 @@ class BadcatReadingEngineFactory(
     private val bookTextReplacement: BookTextReplacement = BookTextReplacement { text -> text },
     private val loginSessionStore: SourceLoginSessionStore = SharedPreferencesSourceLoginSessionStore(context.applicationContext),
 ) {
-    private val catalog = FileBookSourceCatalog(context.applicationContext)
+    private val catalog = FileBookSourceCatalog(context.applicationContext) { sourceId ->
+        HostSourceLifecycleCoordinator.invalidateSource(sourceId)
+    }
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
@@ -218,6 +220,8 @@ class BadcatReadingEngineFactory(
                 }
             },
         )
+        HostSourceLifecycleCoordinator.registerRuntime(activeScriptRuntime)
+
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
@@ -260,4 +264,58 @@ class BadcatReadingEngineFactory(
     fun webViewPurificationAdapter(): BadcatWebViewPurificationAdapter =
         BadcatWebViewPurificationAdapter(purificationCoordinator())
 
+}
+
+
+/** One process-local invalidation fan-out shared by every host catalog and cache instance. */
+object HostSourceLifecycleCoordinator {
+    private val lock = Any()
+    private val caches = java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<FileChapterContentCache>>()
+    private val runtimes = java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<SourceScriptRuntime>>()
+
+    fun registerCache(cache: FileChapterContentCache) = synchronized(lock) {
+        caches.removeAll { it.get() == null }
+        if (caches.none { it.get() === cache }) caches.add(java.lang.ref.WeakReference(cache))
+    }
+
+    fun registerRuntime(runtime: SourceScriptRuntime) = synchronized(lock) {
+        runtimes.removeAll { it.get() == null }
+        if (runtimes.none { it.get() === runtime }) runtimes.add(java.lang.ref.WeakReference(runtime))
+    }
+
+    suspend fun invalidateSource(sourceId: String) {
+        val cacheSnapshot: List<FileChapterContentCache>
+        val runtimeSnapshot: List<SourceScriptRuntime>
+        synchronized(lock) {
+            caches.removeAll { it.get() == null }
+            runtimes.removeAll { it.get() == null }
+            cacheSnapshot = caches.mapNotNull { it.get() }.distinct()
+            runtimeSnapshot = runtimes.mapNotNull { it.get() }.distinct()
+        }
+        val failures = mutableListOf<Throwable>()
+        cacheSnapshot.forEach { cache ->
+            try {
+                cache.invalidateSource(sourceId)
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                failures += error
+            }
+        }
+        runtimeSnapshot.filterNot { it is RhinoSourceScriptRuntime }.forEach {
+            failures += IllegalStateException("Registered source runtime has no supported source-state cleanup")
+        }
+        runtimeSnapshot.filterIsInstance<RhinoSourceScriptRuntime>().firstOrNull()?.let { runtime ->
+            try {
+                runtime.clearSourceState(sourceId)
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                failures += error
+            }
+        }
+        if (failures.isNotEmpty()) {
+            val aggregate = IllegalStateException("Source '$sourceId' cleanup failed in ${failures.size} consumer(s)")
+            failures.forEach(aggregate::addSuppressed)
+            throw aggregate
+        }
+    }
 }

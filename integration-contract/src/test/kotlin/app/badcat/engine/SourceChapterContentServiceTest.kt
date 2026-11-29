@@ -35,6 +35,29 @@ class SourceChapterContentServiceTest {
             stored = value
         }
     }
+    private class CountingCache : ChapterContentCache {
+        var reads = 0
+        var writes = 0
+        private val fence = ChapterContentSaveFence()
+        override fun beginSave(sourceId: String, bookUrl: String, chapter: BookChapter) =
+            fence.token(ChapterContentCacheKey(sourceId, bookUrl, chapter.index))
+        override suspend fun get(sourceId: String, bookUrl: String, chapter: BookChapter): CachedChapterContent? {
+            reads++
+            return null
+        }
+        override fun isCurrent(token: ChapterContentSaveToken) = fence.isCurrent(token)
+        override suspend fun put(sourceId: String, bookUrl: String, chapter: BookChapter,
+            token: ChapterContentSaveToken, value: CachedChapterContent): Boolean {
+            writes++
+            return fence.publishIfCurrent(token) {}
+        }
+        override suspend fun invalidate(sourceId: String, bookUrl: String, chapterIndex: Int) {
+            fence.invalidate(ChapterContentCacheKey(sourceId, bookUrl, chapterIndex))
+        }
+        override suspend fun get(sourceId: String, bookUrl: String, chapterUrl: String): CachedChapterContent? = null
+        override suspend fun put(sourceId: String, bookUrl: String, chapterUrl: String, value: CachedChapterContent) {}
+    }
+
     private class FixtureClient : SourceRequestClient {
         val requests = mutableListOf<String>()
 
@@ -50,6 +73,43 @@ class SourceChapterContentServiceTest {
             }
             return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
         }
+    }
+
+    @Test
+    fun obsoleteDescriptorIsRejectedBeforeCacheRead() = runBlocking {
+        val old = BookSource("fixture", "Old", "https://reader.example/", rawJson = """{"name":"Old"}""")
+        val current = old.copy(name = "New", rawJson = """{"name":"New"}""")
+        val registry = SourceRevisionRegistry().apply { publishSnapshot(listOf(current)) }
+        val cache = CountingCache()
+        val client = FixtureClient()
+        val result = SourceChapterContentService(
+            http = SourceHttpGateway(client), cache = cache, revisionRegistry = registry,
+        ).load(old, "https://reader.example/book", BookChapter(0, "Chapter", "https://reader.example/chapter"))
+        assertIs<EngineResult.Failure>(result)
+        assertEquals(0, cache.reads)
+        assertEquals(emptyList(), client.requests)
+    }
+
+    @Test
+    fun descriptorReplacementDuringFetchRejectsResponseAndDoesNotCache() = runBlocking {
+        val old = BookSource("fixture", "Old", "https://reader.example/",
+            ruleContentJson = """{"content":"div#content"}""", rawJson = """{"name":"Old"}""")
+        val current = old.copy(name = "New", rawJson = """{"name":"New"}""")
+        val registry = SourceRevisionRegistry().apply { publishSnapshot(listOf(old)) }
+        val cache = CountingCache()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                registry.publishSnapshot(listOf(current))
+                return EngineResult.Success(SourceHttpResponse(200, request.url,
+                    body = "<div id='content'>stale body</div>"))
+            }
+        }
+        val result = SourceChapterContentService(
+            http = SourceHttpGateway(client), cache = cache, revisionRegistry = registry,
+        ).load(old, "https://reader.example/book", BookChapter(0, "Chapter", "https://reader.example/chapter"))
+        assertIs<EngineResult.Failure>(result)
+        assertEquals(1, cache.reads)
+        assertEquals(0, cache.writes)
     }
 
     @Test

@@ -34,6 +34,8 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
         if (!exists()) mkdirs()
     }
 
+    init { HostSourceLifecycleCoordinator.registerCache(this) }
+
     override suspend fun get(
         sourceId: String,
         bookUrl: String,
@@ -93,21 +95,23 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
         }
     }
 
+    override fun beginSave(sourceId: String, bookUrl: String, chapter: BookChapter): ChapterContentSaveToken =
+        beginSave(sourceId, bookUrl, chapter, null)
+
     override fun beginSave(
-        sourceId: String,
-        bookUrl: String,
-        chapter: BookChapter,
+        sourceId: String, bookUrl: String, chapter: BookChapter, descriptorRevision: String?,
     ): ChapterContentSaveToken = chapterCacheSaveFence.token(
-        ChapterContentCacheKey(sourceId, bookUrl, chapter.index),
+        ChapterContentCacheKey(sourceId, bookUrl, chapter.index, descriptorRevision),
     )
 
     override fun isCurrent(token: ChapterContentSaveToken): Boolean =
         chapterCacheSaveFence.isCurrent(token)
 
+    override suspend fun get(sourceId: String, bookUrl: String, chapter: BookChapter): CachedChapterContent? =
+        get(sourceId, bookUrl, chapter, null)
+
     override suspend fun get(
-        sourceId: String,
-        bookUrl: String,
-        chapter: BookChapter,
+        sourceId: String, bookUrl: String, chapter: BookChapter, descriptorRevision: String?,
     ): CachedChapterContent? = withContext(Dispatchers.IO) {
         chapterCacheMutex.withLock {
             val file = AtomicFile(cacheFile(sourceId, bookUrl, chapter.index))
@@ -116,6 +120,11 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
                     ?: return@runCatching null
                 val json = JSONObject(String(encoded, Charsets.UTF_8))
                 if (json.optString("chapterUrl") != chapter.url) return@runCatching null
+                if (descriptorRevision == null) {
+                    if (json.has("ownerVersion")) return@runCatching null
+                } else if (!hasExactOwner(json, sourceId, descriptorRevision, bookUrl, chapter.index, chapter.url)) {
+                    return@runCatching null
+                }
                 CachedChapterContent(
                     content = ChapterContent(
                         title = json.optString("title"),
@@ -138,12 +147,21 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
         token: ChapterContentSaveToken,
         value: CachedChapterContent,
     ): Boolean = withContext(Dispatchers.IO) {
-        if (token.key != ChapterContentCacheKey(sourceId, bookUrl, chapter.index)) return@withContext false
+        if (token.key.sourceId != sourceId || token.key.bookUrl != bookUrl ||
+            token.key.chapterIndex != chapter.index) return@withContext false
         chapterCacheMutex.withLock {
             chapterCacheSaveFence.publishIfCurrent(token) {
                 val target = AtomicFile(cacheFile(sourceId, bookUrl, chapter.index))
                 val json = JSONObject().apply {
                     put("chapterUrl", chapter.url)
+                    token.key.descriptorRevision?.let { revision ->
+                        put("ownerVersion", OWNER_VERSION)
+                        put("ownerSourceId", sourceId)
+                        put("ownerRevision", revision)
+                        put("ownerBookUrl", bookUrl)
+                        put("ownerChapterIndex", chapter.index)
+                        put("ownerChapterUrl", chapter.url)
+                    }
                     put("title", value.content.title)
                     put("text", value.content.text)
                     put("nextPageUrl", value.content.nextPageUrl)
@@ -176,6 +194,59 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
             Unit
         }
 
+    override suspend fun invalidateSource(sourceId: String) = withContext(Dispatchers.IO) {
+        require(sourceId.isNotBlank())
+        chapterCacheMutex.withLock {
+            chapterCacheSaveFence.invalidateSource(sourceId)
+            purgeOwnedEntries { it.sourceId == sourceId }
+        }
+    }
+
+    override suspend fun invalidateBook(sourceId: String, bookUrl: String) = withContext(Dispatchers.IO) {
+        require(sourceId.isNotBlank() && bookUrl.isNotBlank())
+        chapterCacheMutex.withLock {
+            chapterCacheSaveFence.invalidateBook(sourceId, bookUrl)
+            purgeOwnedEntries { it.sourceId == sourceId && it.bookUrl == bookUrl }
+        }
+    }
+
+    private data class Owner(val sourceId: String, val revision: String, val bookUrl: String,
+        val chapterIndex: Int, val chapterUrl: String)
+
+    private fun readOwner(json: JSONObject): Owner? = runCatching {
+        if (json.getInt("ownerVersion") != OWNER_VERSION) return null
+        val owner = Owner(json.getString("ownerSourceId"), json.getString("ownerRevision"),
+            json.getString("ownerBookUrl"), json.getInt("ownerChapterIndex"), json.getString("ownerChapterUrl"))
+        if (owner.sourceId.isBlank() || owner.revision.isBlank() || owner.bookUrl.isBlank() ||
+            owner.chapterIndex < 0 || owner.chapterUrl.isBlank()) return null
+        owner
+    }.getOrNull()
+
+    private fun hasExactOwner(json: JSONObject, sourceId: String, revision: String, bookUrl: String,
+        chapterIndex: Int, chapterUrl: String): Boolean {
+        val owner = readOwner(json) ?: return false
+        return owner.sourceId == sourceId && owner.revision == revision && owner.bookUrl == bookUrl &&
+            owner.chapterIndex == chapterIndex && owner.chapterUrl == chapterUrl
+    }
+
+    private fun purgeOwnedEntries(matches: (Owner) -> Boolean) {
+        if (!directory.exists()) return
+        val candidates = directory.listFiles()?.filter {
+            it.name.endsWith(".json") || it.name.endsWith(".json.bak")
+        } ?: throw IllegalStateException("Unable to enumerate chapter cache directory")
+        candidates.map { file ->
+            if (file.name.endsWith(".json.bak")) File(file.parentFile, file.name.removeSuffix(".bak")) else file
+        }.distinctBy { it.absolutePath }.forEach { base ->
+            val json = runCatching {
+                val bytes = AtomicFile(base).openRead().use { readBoundedChapterCacheEntry(it, MAX_ENTRY_BYTES) }
+                    ?: return@runCatching null
+                JSONObject(String(bytes, Charsets.UTF_8))
+            }.getOrNull() ?: return@forEach
+            val owner = readOwner(json) ?: return@forEach
+            if (matches(owner)) AtomicFile(base).delete()
+        }
+    }
+
     private fun cacheFile(sourceId: String, bookUrl: String, chapterUrl: String): File {
         return File(directory, "${chapterCacheDigest(sourceId, bookUrl, chapterUrl)}.json")
     }
@@ -193,6 +264,7 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
         const val CACHE_DIRECTORY = "legado_chapter_cache"
         const val MAX_ENTRY_BYTES = 4L * 1024 * 1024
         const val MAX_CACHE_BYTES = 64L * 1024 * 1024
+        const val OWNER_VERSION = 1
     }
 }
 

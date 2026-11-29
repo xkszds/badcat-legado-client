@@ -126,6 +126,39 @@ class FileBookSourceCatalogLifecycleTest {
         assertFalse(catalogFile.readText().contains(sourceId))
     }
 
+    @Test
+    fun setEnabledPublishesAndInvalidatesOnlyWhenValueChanges() = runBlocking {
+        val sourceId = "https://enabled-life.example"
+        val invalidated = mutableListOf<String>()
+        val catalog = FileBookSourceCatalog(context) { invalidated += it }
+        assertTrue(catalog.importJson(source("Enabled", sourceId)) is EngineResult.Success)
+        invalidated.clear()
+        assertTrue(catalog.setEnabled(sourceId, false) is EngineResult.Success)
+        assertEquals(listOf(sourceId), invalidated)
+        invalidated.clear()
+        assertTrue(catalog.setEnabled(sourceId, false) is EngineResult.Success)
+        assertTrue(invalidated.isEmpty())
+    }
+
+    @Test
+    fun absentRemoveRetriesCleanupAfterCommittedRemovalFailure() = runBlocking {
+        val sourceId = "https://remove-retry.example"
+        var fail = true
+        var calls = 0
+        val catalog = FileBookSourceCatalog(context) {
+            calls++
+            if (fail) throw IllegalStateException("temporary cleanup failure")
+        }
+        assertTrue(catalog.importJson(source("Retry", sourceId)) is EngineResult.Success)
+        val failed = catalog.remove(sourceId)
+        assertTrue(failed is EngineResult.Failure)
+        fail = false
+        val retry = catalog.remove(sourceId)
+        assertTrue(retry is EngineResult.Success)
+        assertEquals(false, (retry as EngineResult.Success<Boolean>).value)
+        assertTrue(calls >= 2)
+    }
+
     private fun source(name: String, id: String): String =
         """{"bookSourceUrl":"$id","bookSourceName":"$name"}"""
 }

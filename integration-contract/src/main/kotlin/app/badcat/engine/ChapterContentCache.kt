@@ -11,6 +11,7 @@ data class ChapterContentCacheKey(
     val sourceId: String,
     val bookUrl: String,
     val chapterIndex: Int,
+    val descriptorRevision: String? = null,
 ) {
     init {
         require(sourceId.isNotBlank())
@@ -23,6 +24,8 @@ data class ChapterContentCacheKey(
 data class ChapterContentSaveToken(
     val key: ChapterContentCacheKey,
     val version: Long,
+    val sourceEpoch: Long = 0L,
+    val bookEpoch: Long = 0L,
 )
 
 /** Host-owned persistence boundary for offline chapter reading. */
@@ -48,4 +51,18 @@ interface ChapterContentCache {
         value: CachedChapterContent,
     ): Boolean
     suspend fun invalidate(sourceId: String, bookUrl: String, chapterIndex: Int)
+
+    fun beginSave(sourceId: String, bookUrl: String, chapter: BookChapter, descriptorRevision: String?): ChapterContentSaveToken =
+        beginSave(sourceId, bookUrl, chapter).let { it.copy(key = it.key.copy(descriptorRevision = descriptorRevision)) }
+
+    suspend fun get(sourceId: String, bookUrl: String, chapter: BookChapter, descriptorRevision: String?): CachedChapterContent? =
+        get(sourceId, bookUrl, chapter)
+
+    suspend fun invalidateSource(sourceId: String) {
+        throw UnsupportedOperationException("Source-wide chapter cache invalidation is unsupported")
+    }
+
+    suspend fun invalidateBook(sourceId: String, bookUrl: String) {
+        throw UnsupportedOperationException("Book-wide chapter cache invalidation is unsupported")
+    }
 }

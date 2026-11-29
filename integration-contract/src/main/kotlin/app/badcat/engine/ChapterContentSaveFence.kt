@@ -8,7 +8,11 @@ package app.badcat.engine
  * the write, so even a failed replacement invalidates older in-flight tokens.
  */
 class ChapterContentSaveFence {
+    private data class BookOwner(val sourceId: String, val bookUrl: String)
     private val versions = HashMap<ChapterContentCacheKey, Long>()
+    private val sourceEpochs = HashMap<String, Long>()
+    private val bookEpochs = HashMap<BookOwner, Long>()
+    private fun versionKey(key: ChapterContentCacheKey) = key.copy(descriptorRevision = null)
 
     companion object {
         /**
@@ -22,17 +26,24 @@ class ChapterContentSaveFence {
     }
 
     @Synchronized
-    fun token(key: ChapterContentCacheKey): ChapterContentSaveToken =
-        ChapterContentSaveToken(key, versions[key] ?: 0L)
+    fun token(key: ChapterContentCacheKey): ChapterContentSaveToken {
+        val owner = BookOwner(key.sourceId, key.bookUrl)
+        return ChapterContentSaveToken(key, versions[versionKey(key)] ?: 0L,
+            sourceEpochs[key.sourceId] ?: 0L, bookEpochs[owner] ?: 0L)
+    }
 
     @Synchronized
-    fun isCurrent(token: ChapterContentSaveToken): Boolean =
-        (versions[token.key] ?: 0L) == token.version
+    fun isCurrent(token: ChapterContentSaveToken): Boolean {
+        val owner = BookOwner(token.key.sourceId, token.key.bookUrl)
+        return (versions[versionKey(token.key)] ?: 0L) == token.version &&
+            (sourceEpochs[token.key.sourceId] ?: 0L) == token.sourceEpoch &&
+            (bookEpochs[owner] ?: 0L) == token.bookEpoch
+    }
 
     /** Execute publication atomically only if the request generation is current. */
     @Synchronized
     fun publishIfCurrent(token: ChapterContentSaveToken, publish: () -> Unit): Boolean {
-        if ((versions[token.key] ?: 0L) != token.version) return false
+        if (!isCurrent(token)) return false
         publish()
         return true
     }
@@ -40,12 +51,27 @@ class ChapterContentSaveFence {
     /** Advance generation before replacement; a throwing write still fences old requests. */
     @Synchronized
     fun replace(key: ChapterContentCacheKey, write: () -> Unit) {
-        versions[key] = (versions[key] ?: 0L) + 1L
+        val normalized = versionKey(key)
+        versions[normalized] = (versions[normalized] ?: 0L) + 1L
         write()
     }
 
     @Synchronized
     fun invalidate(key: ChapterContentCacheKey) {
-        versions[key] = (versions[key] ?: 0L) + 1L
+        val normalized = versionKey(key)
+        versions[normalized] = (versions[normalized] ?: 0L) + 1L
+    }
+
+    @Synchronized
+    fun invalidateSource(sourceId: String) {
+        require(sourceId.isNotBlank())
+        sourceEpochs[sourceId] = (sourceEpochs[sourceId] ?: 0L) + 1L
+    }
+
+    @Synchronized
+    fun invalidateBook(sourceId: String, bookUrl: String) {
+        require(sourceId.isNotBlank() && bookUrl.isNotBlank())
+        val owner = BookOwner(sourceId, bookUrl)
+        bookEpochs[owner] = (bookEpochs[owner] ?: 0L) + 1L
     }
 }

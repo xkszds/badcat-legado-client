@@ -8,6 +8,8 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoBookSource
 import app.badcat.engine.LegadoBookSourceCodec
+import app.badcat.engine.SourceRevisionRegistry
+import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -37,9 +39,9 @@ class FileBookSourceCatalog(
     override suspend fun all(): EngineResult<List<BookSource>> = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                orderBookSourcesForCatalog(readSources())
-                    .map { source -> source.toEngineSource() }
-                    .let { EngineResult.Success(it) }
+                val snapshot = orderBookSourcesForCatalog(readSources()).map { source -> source.toEngineSource() }
+                SourceRevisionRegistry.processWide.publishSnapshot(snapshot)
+                EngineResult.Success(snapshot)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 EngineResult.Failure(
@@ -74,6 +76,7 @@ class FileBookSourceCatalog(
                 existing.values.forEach { source -> merged[source.sourceId] = source }
                 imported.forEach { source -> merged[source.sourceId] = source }
                 writeSources(merged.values.toList())
+                SourceRevisionRegistry.processWide.publishSnapshot(merged.values.map { it.toEngineSource() })
                 val cleanupFailures = invalidateRuntimeSources(replacedIds)
                 if (cleanupFailures.isNotEmpty()) {
                     return@withLock EngineResult.Failure(
@@ -106,8 +109,21 @@ class FileBookSourceCatalog(
                             "Book source '$sourceId' was not found",
                         )
                     }
-                    sources[index] = LegadoBookSourceCodec.withEnabled(sources[index], enabled)
-                    writeSources(sources)
+                    val updated = LegadoBookSourceCodec.withEnabled(sources[index], enabled)
+                    if (updated != sources[index]) {
+                        sources[index] = updated
+                        writeSources(sources)
+                        SourceRevisionRegistry.processWide.publishSnapshot(sources.map { it.toEngineSource() })
+                        val cleanupFailures = invalidateRuntimeSources(listOf(sourceId))
+                        if (cleanupFailures.isNotEmpty()) {
+                            return@withLock EngineResult.Failure(
+                                EngineErrorCode.UNKNOWN,
+                                "Book source enabled state was committed, but cleanup failed for: ${cleanupFailures.joinToString()}",
+                            )
+                        }
+                    } else {
+                        SourceRevisionRegistry.processWide.publishSnapshot(sources.map { it.toEngineSource() })
+                    }
                     EngineResult.Success(Unit)
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
@@ -126,10 +142,9 @@ class FileBookSourceCatalog(
             try {
                 val sources = readSources()
                 val remaining = sources.filterNot { it.sourceId == sourceId }
-                if (remaining.size == sources.size) {
-                    return@withLock EngineResult.Success(false)
-                }
-                writeSources(remaining)
+                val removed = remaining.size != sources.size
+                if (removed) writeSources(remaining)
+                SourceRevisionRegistry.processWide.publishSnapshot(remaining.map { it.toEngineSource() })
                 val cleanupFailures = invalidateRuntimeSources(listOf(sourceId))
                 if (cleanupFailures.isNotEmpty()) {
                     return@withLock EngineResult.Failure(
@@ -137,7 +152,7 @@ class FileBookSourceCatalog(
                         "Book source was removed, but runtime state cleanup failed for: ${cleanupFailures.joinToString()}",
                     )
                 }
-                EngineResult.Success(true)
+                EngineResult.Success(removed)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 EngineResult.Failure(

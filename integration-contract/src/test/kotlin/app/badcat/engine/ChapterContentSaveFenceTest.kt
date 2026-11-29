@@ -10,6 +10,27 @@ class ChapterContentSaveFenceTest {
     private fun key(index: Int) = ChapterContentCacheKey("source", "book", index)
 
     @Test
+    fun sourceAndBookEpochsFenceRequestsWithoutExistingFiles() {
+        val fence = ChapterContentSaveFence()
+        val sourceToken = fence.token(key(1))
+        fence.invalidateSource("source")
+        assertFalse(fence.isCurrent(sourceToken))
+        assertEquals(sourceToken.sourceEpoch + 1L, fence.token(key(2)).sourceEpoch)
+        val bookToken = fence.token(key(3))
+        fence.invalidateBook("source", "book")
+        assertFalse(fence.isCurrent(bookToken))
+        assertEquals(bookToken.bookEpoch + 1L, fence.token(key(4)).bookEpoch)
+    }
+
+    @Test
+    fun descriptorRevisionDoesNotSplitPerChapterFenceGeneration() {
+        val fence = ChapterContentSaveFence()
+        val old = fence.token(ChapterContentCacheKey("source", "book", 4, "old"))
+        fence.invalidate(ChapterContentCacheKey("source", "book", 4, "new"))
+        assertFalse(fence.isCurrent(old))
+    }
+
+    @Test
     fun currentTokenCanPublishAndRepeatedTokenCannotOverwriteAfterReplacement() {
         val fence = ChapterContentSaveFence()
         val request = fence.token(key(3))

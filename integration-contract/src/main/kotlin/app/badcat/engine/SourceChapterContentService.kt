@@ -13,6 +13,7 @@ class SourceChapterContentService(
     private val cache: ChapterContentCache? = null,
     private val cacheTtlMillis: Long = 12L * 60 * 60 * 1000,
     private val scriptRuntime: SourceScriptRuntime? = null,
+    private val revisionRegistry: SourceRevisionRegistry = SourceRevisionRegistry.processWide,
 ) {
     suspend fun load(
         source: BookSource,
@@ -20,6 +21,7 @@ class SourceChapterContentService(
         chapter: BookChapter,
         bookName: String = "",
     ): EngineResult<ChapterContent> {
+        if (!revisionRegistry.isCurrent(source)) return staleDescriptorFailure(source)
         MainJsSourceGuard.failure(source, "chapter content", scriptRuntimeAvailable = scriptRuntime != null)?.let { return it }
         if (bookUrl.isBlank() || chapter.index < 0 || chapter.url.isBlank() || maxPages < 1) {
             return EngineResult.Failure(
@@ -33,14 +35,17 @@ class SourceChapterContentService(
         }
         // Capture the chapter generation before any network work. A replacement
         // that happens while this request is in flight will fence its later write.
-        val saveToken = cache?.beginSave(source.id, bookUrl, chapter)
+        val descriptorRevision = revisionRegistry.revisionOf(source)
+        val saveToken = cache?.beginSave(source.id, bookUrl, chapter, descriptorRevision)
+        if (!revisionRegistry.isCurrent(source)) return staleDescriptorFailure(source)
         val cached = try {
-            cache?.get(source.id, bookUrl, chapter)
+            cache?.get(source.id, bookUrl, chapter, descriptorRevision)
         } catch (cancelled: java.util.concurrent.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             null
         }
+        if (!revisionRegistry.isCurrent(source)) return staleDescriptorFailure(source)
         if (cached != null &&
             (saveToken == null || cache?.isCurrent(saveToken) != false) &&
             System.currentTimeMillis() - cached.savedAtEpochMillis in 0..cacheTtlMillis
@@ -63,10 +68,14 @@ class SourceChapterContentService(
                 )
             }
             val response = when (val result = http.execute(source, currentUrl, page = pageCount + 1, key = bookName)) {
-                is EngineResult.Failure -> return cached?.takeIf { saveToken == null || cache?.isCurrent(saveToken) != false }
-                    ?.let { EngineResult.Success(it.content) } ?: result
+                is EngineResult.Failure -> {
+                    if (!revisionRegistry.isCurrent(source)) return staleDescriptorFailure(source)
+                    return cached?.takeIf { revisionRegistry.isCurrent(source) && (saveToken == null || cache?.isCurrent(saveToken) != false) }
+                        ?.let { EngineResult.Success(it.content) } ?: result
+                }
                 is EngineResult.Success -> result.value
             }
+            if (!revisionRegistry.isCurrent(source)) return staleDescriptorFailure(source)
             if (response.statusCode !in 200..299) {
                 return cached?.takeIf { saveToken == null || cache?.isCurrent(saveToken) != false }
                     ?.let { EngineResult.Success(it.content) } ?: EngineResult.Failure(
@@ -90,6 +99,7 @@ class SourceChapterContentService(
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
+            if (!revisionRegistry.isCurrent(source)) return staleDescriptorFailure(source)
             if (pageCount == 0) title = parsed.title
             pageTexts += parsed.text
             pageCount++
@@ -149,8 +159,9 @@ class SourceChapterContentService(
                 error,
             )
         }
+        if (!revisionRegistry.isCurrent(source)) return staleDescriptorFailure(source)
         try {
-            if (saveToken != null) {
+            if (saveToken != null && revisionRegistry.isCurrent(source)) {
                 cache?.put(
                     source.id,
                     bookUrl,
@@ -164,6 +175,10 @@ class SourceChapterContentService(
         } catch (_: Exception) {
             // A cache write failure must not discard successfully loaded chapter text.
         }
-        return EngineResult.Success(finalContent)
+        return if (revisionRegistry.isCurrent(source)) EngineResult.Success(finalContent) else staleDescriptorFailure(source)
     }
+
+    private fun staleDescriptorFailure(source: BookSource) =
+        EngineResult.Failure(EngineErrorCode.INVALID_SOURCE,
+            "Book source '${source.id}' changed while chapter content was loading")
 }
