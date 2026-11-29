@@ -2,7 +2,7 @@
 
 ## Status
 
-**in_progress**. This is a new implementation task, preregistered after Task 026FB's accepted static ABI/ownership audit. No production or test source has been changed by this registration.
+**accepted for the scoped replacement ABI implementation and tested bounded behavior** (2026-11-29). This acceptance is limited to the registered Task 026FC scope; it does not establish full pinned Legado compatibility or close any higher gate.
 
 ## Immutable baseline
 
@@ -75,15 +75,13 @@ No broad source-script bridge injection; no source/runtime caller migration; no 
 This registration is committed and re-read before any source/test edit. If exact upstream source inspection or the local API surface contradicts this scope, amend the registration and reread it before editing.
 
 
-## Execution checkpoint — source/API implementation committed; verification pending
+## Implementation checkpoint
 
-- Implementation commit: `6fd7490a50f0770b56f8b728700c0a58195440e9` (parent `d48acf6feaddf79abc2b93e64fd74a21c0d1b021`).
-- Added `io.legado.app.help.JsEncodeUtils` as an exact source copy of pinned blob `c75b61650db2abdd64a09d2bd8340ef14c2947b3`; the new Git blob is identical to the pinned upstream blob SHA. This provides the 30 declared inherited methods, overloads, annotations and default implementations.
-- Added `io.legado.app.utils.MD5Utils` as an exact source copy of pinned blob `261626aa8fef5295d0070c4e9b4b83028d9d7aab`; the new Git blob is identical to the pinned upstream blob SHA.
-- Updated `LegadoRegexJsExtensions` to implement `JsEncodeUtils`, add `t2s/s2t`, retain replacement-only log/get/put, use per-instance HashMap state, and carry `@Keep`. The evaluator still binds only this narrow helper; no source bridge or additional capability is exposed.
-- Added `LegadoRegexJsExtensionsCompatibilityTest` for reflection ABI/annotations, replacement-Rhino digest/HMAC/Chinese/symmetric returned-object calls, four factory overloads, null/random key, AES/DES/3DES legacy quirks, RSA/sign object behavior and the existing host 2 MiB bound.
-- Not yet run: Gradle compilation, unit tests, API28/API35 Robolectric, CI or APK inspection. Any compile/test failure remains open; do not treat this source commit as task acceptance.
-- Known host deltas remain: asymmetric/sign wrappers retain 2 MiB bounds; log sink is Android Log rather than AppLog; t2s/s2t use the audited host converter. No full Legado compatibility claim.
+- Production implementation commit: `6fd7490a50f0770b56f8b728700c0a58195440e9` (parent `d48acf6feaddf79abc2b93e64fd74a21c0d1b021`). Test-fixture correction commits: `9f6721df09df89f3ad833865b18a6917a52e36a0` and `78de2bba90c58bfd4d647ac89be8b5c7689d64db` (final code SHA).
+- `JsEncodeUtils.kt` and `MD5Utils.kt` were added as exact pinned source copies. Their Git blob IDs are respectively `c75b61650db2abdd64a09d2bd8340ef14c2947b3` and `261626aa8fef5295d0070c4e9b4b83028d9d7aab`.
+- `LegadoRegexJsExtensions` implements the full 30-method inherited interface plus its six own methods (`log`, `logType`, `t2s`, `s2t`, `get`, `put`), is `@Keep`, and remains the only replacement `java` binding. No normal source-script bridge is injected.
+- Existing `RhinoLegadoJsReplacementEvaluatorTest` covers helper state across evaluations and isolation across sessions; the new `LegadoRegexJsExtensionsCompatibilityTest` covers the inherited signatures/overloads, runtime `@JavascriptInterface`, Rhino digest/HMAC/Chinese conversion, crypto factories/returned objects, AES/DES/3DES legacy behavior and explicit asymmetric/sign bounds.
+- Known host deltas remain: asymmetric/sign wrappers enforce 2 MiB limits; logging uses Android Log rather than upstream AppLog; `t2s/s2t` use the audited host conversion implementations. The source contract's 18 Kotlin `@Deprecated` annotations are preserved by the exact pinned source copy; they are not counted as runtime Java `Deprecated` annotations.
 
 
 ## CI attempt 1 — failure diagnosis and in-scope test correction
@@ -102,3 +100,16 @@ This registration is committed and re-read before any source/test edit. If exact
 - The 30 inherited unique method signatures, four symmetric factories, 20 runtime `@JavascriptInterface` annotations and six own methods passed. The Rhino behavior, crypto factory/return-object, AES/DES/3DES, RSA/sign and host bound tests also passed in this run; only the duplicated deprecation reflection assertion failed.
 - Corrective action: remove the invalid runtime reflection count. Keep the 18 deprecation annotations verified by the exact pinned source-copy blob SHA and source audit matrix; retain runtime reflection checks for `@JavascriptInterface`, method signatures and own methods. This is a test-only correction, no production change indicated.
 - Other workflow checks and artifacts are still being inspected; this run is not a passing full workflow and Task 026FC remains in progress.
+
+
+## CI attempt 3 and scoped acceptance — final exact code SHA
+
+- Final code SHA: `78de2bba90c58bfd4d647ac89be8b5c7689d64db`; branch `integration/legado-upstream-runtime`; pinned submodule gitlink rechecked as `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Android Debug workflow `46204479037`, job `141163873890`: **completed success**, all 53 steps succeeded. The exact third-category app unit profile `:app:testDebugUnitTest -PbadcatThirdCategoryTestProfile=true` executed 347 tests with 0 failures, 0 errors, 0 skipped; the replacement compatibility test contributed 12/12 passing cases across API 28 and API 35. The separate `:legado-runtime:testDebugUnitTest` reports 24/24 passed in the same workflow artifact set.
+- API 28 connected instrumentation: 5/5 tests passed (pinned RuleAnalyzer packaging/callability, three WebView cookie invalidation cases, real-provider overload observation). API 35 connected instrumentation: 5/5 passed. Both API levels' WebView provider reports record successful String/number/null/undefined cases. Android Debug build and APK DEX verification both succeeded.
+- Separate exact-head workflows: pinned upstream Room/model persistence contract run `46204479111` completed success; HtmlUnit SlotMap API 28 compatibility source PoC run `46204478987` completed success.
+- Live checks in the Android workflow completed successfully: Nyasama endpoint smoke, public Legado source repository probe, Bixiange search -> detail -> paginated TOC -> chapter content, and Pinshuzhai search -> detail -> TOC -> chapter content. These are point-in-time live source observations, not a universal compatibility proof.
+- APK artifact `badcat-legado-debug` (artifact ID `15286974311`) contains `app-debug.apk`, 32,024,793 bytes; inspected SHA-256: `53f83eb0bc10a1bc0f1ece4ab0c2c86ee4135d25b6cf9cd6bd4a65355f604d79`. DEX class-definition artifact `15287033404` confirms `io.legado.app.help.JsEncodeUtils` has 30 unique source methods, `LegadoRegexJsExtensions` has 36 API methods plus its constructor, and authentic `io.legado.app.model.analyzeRule.RuleAnalyzer` is defined in the APK. The APK Analyzer packaging/instrumentation proof passed on API 28 and API 35.
+- JUnit artifacts: `badcat-unit-test-reports` ID `15287152678`; retry/summary bundle ID `15286839760`. The latter's `junit-summary.json` records 347 tests, 0 failures, 0 errors, 0 skipped; the new compatibility suite XML records 12 tests, all passing.
+- **Scoped acceptance:** the preregistered replacement ABI implementation and tested bounded behavior criteria are met. This does not test every dynamic JS call pattern, release/R8 minification, all provider/algorithm combinations, oversized upstream parity, or full Legado runtime compatibility. Physical-device validation was not performed; connected CI emulators were used.
+- Gates remain unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. No final/release APK claim.
