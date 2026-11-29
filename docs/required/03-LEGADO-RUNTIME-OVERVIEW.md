@@ -5532,3 +5532,13 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Implement one process-wide host lifecycle coordinator within the already allowed factory/catalog files; register live Rhino runtimes and chapter-cache instances. Non-Rhino injected runtimes without a cleanup capability must fail closed.
 - Existing allowlist remains sufficient: optional SourceRevisionRegistry.kt + test, service/cache/fence/factory/catalog/activity and the listed focused tests. No additional tracked path authorized.
 - No source/test changes or test/build/CI/runtime execution. Task 4.27.484 remains REGISTERED / IN PROGRESS; parent gates unchanged.
+
+
+### Documentation recovery registration — split oversized third-category overview (2026-11-29)
+
+- Start HEAD: `e4a508c52d857748f29b9d1175e6fdc0983ad228`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Problem: this required-read overview is 1,102,992 bytes / 5,535 lines; GitHub `fetch_file` returns an empty body even for bounded line ranges, preventing routine mandatory readback. The Git blob remains recoverable.
+- Goal: restore a small readable required-read entry point without losing any technical/task/CI history. Preserve the current overview's goal, gates, progress snapshot, CI index, related-file/read-order and next-step sections; move the detailed chronological task/checkpoint history (from the first historical progress checkpoint through the entry immediately preceding current Task 4.27.484) verbatim into a non-mandatory audit archive. Keep the latest Task 4.27.484 registration and current-HEAD lifecycle clarification in the overview.
+- Allowed tracked files: `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`, new `docs/audits/03-legado-runtime-progress-history.md`; this document-only recovery note in the overview. No product/source/test/Gradle/workflow/DB/schema/UI/data changes; no tests/build/CI/device/runtime/network/live-source execution.
+- Acceptance: overview becomes comfortably fetchable via GitHub file API; archive retains every moved byte in original order; overview links archive and existing CI ledgers; exact diff/readback proves no historical evidence loss; branch update uses expected-SHA/CAS and no history rewrite.
+- Status: REGISTERED / IN PROGRESS. No files changed yet. Stop if exact current HEAD moves or any historical text cannot be preserved byte-for-byte.
