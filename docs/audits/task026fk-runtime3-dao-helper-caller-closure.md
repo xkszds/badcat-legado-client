@@ -246,3 +246,77 @@ This follow-up closes the three TOC callers previously surfaced only by search a
 - **Still open:** all BookHelp/CacheBook/ACache callers in the 885-row matrix are not yet reconciled method-by-method; all aliases/method references/reflection/generated accessors remain open; filesystem failure semantics and crash/restart recovery for cache moves/deletes are untested; exact consistency between chapter-body files, resource files, active downloads and Reader caches is not proven for every caller.
 - No source/test/Gradle/DB/schema/UI/data changes and no test/build/CI/device/runtime/network/live-source execution. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED.
 - **Next:** reconcile the remaining helper caller families and map every direct deletion/clear path to owner, key, invalidation layer and failure behavior; keep runtime/recovery proofs as blockers. Do not select a provider or start Stage-1.
+
+
+## Generic CacheManager / ACache / source-variable caller-family reconciliation (2026-11-29)
+
+This section records exact pinned helper implementations and representative production callers. The receiver-qualified 885-row inventory is still not fully reconciled method-by-method; this is a concrete caller-family slice, not an exhaustive proof over reflection, aliases or generated call sites.
+
+### Exact pinned blobs inspected
+
+| Pinned source file | Git blob SHA |
+|---|---|
+| `app/src/main/java/io/legado/app/help/CacheManager.kt` | `9575697d8ed60c0864aa3fd52d548ba059054205` |
+| `app/src/main/java/io/legado/app/utils/ACache.kt` | `0c5f9d052d00cca1932e6eb058be25bc09969f2c` |
+| `app/src/main/java/io/legado/app/data/dao/CacheDao.kt` | `2d6ababf7c317367c9d0fc71034e060ef6bc2ce3` |
+| `app/src/main/java/io/legado/app/data/entities/BaseSource.kt` | `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa` |
+| `app/src/main/java/io/legado/app/help/source/SourceHelp.kt` | `09145629dfb8d92772cf5fa339fda5ed33fb555d` |
+| `app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt` | `4b70e9848dde0c3adad44f8cc5147a2abe128cb1` |
+| `app/src/main/java/io/legado/app/model/SharedJsScope.kt` | `dab7770d746c851c06ad05c08a35a2866a6100b3` |
+| `app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt` | `e81118c3dc32b6c708d5c762f44739a0346f53e5` |
+| `app/src/main/java/io/legado/app/help/source/RssSourceExtensions.kt` | `79d1a96b91f073125250b6cd8be3cccf8f3e07aa` |
+| `app/src/main/java/io/legado/app/utils/InfoMap.kt` | `8c7b3515ada5e39e51aa83b61b81c6b81ecfb0a0` |
+| `app/src/main/java/io/legado/app/help/DirectLinkUpload.kt` | `43f488b224f56dfb77d8796e8258997caf90062d` |
+| `app/src/main/java/io/legado/app/model/BookCover.kt` | `cda1c7ba87aa350a2742502abfdd5b93c3ef5434` |
+| `app/src/main/java/io/legado/app/help/http/HttpHelper.kt` | `2b69aae0123972a5b62e89e6d0b5ea99313d67b4` |
+| `app/src/main/java/io/legado/app/help/http/BackstageWebView.kt` | `285f229ff2f9f00e7588b221a8543a2879bafe86` |
+| `app/src/main/java/io/legado/app/help/http/CookieStore.kt` | `09720d79f7009db052c080b54fc5fa2805257b64` |
+
+### CacheManager is a shared multi-owner service, not a Runtime-only cache
+
+- `CacheManager.put(key, value, saveTime)`: non-ByteArray values are converted with `toString()` and upserted into Room CacheDao; no-expiry entries (`saveTime == 0`) are also put in the process memory LRU, while timed entries evict the memory copy. ByteArray values instead go directly to default ACache. `putFile/getFile/getByteArray` also use ACache.
+- `CacheManager.get` checks memory first, then Room, and returns null for an expired Room row; the inspected get path does not itself delete that expired row. `get(key, onlyDisk=true)` bypasses memory. Typed getters check memory for their exact boxed type before parsing the Room string.
+- `CacheManager.delete(key)` sequentially deletes the Room row, memory LRU entry and default ACache file. This is one synchronized helper method but not a cross-store transaction; ACache remove's Boolean result is ignored. A failure between stores or a failed physical file deletion can leave stale state in one layer.
+- The memory LRU is process-wide and bounded by 50 MiB. `AppCacheManager` is a separate object with query-TTF memory cache and `clearSourceVariables()`; it removes all memory keys with prefixes `v_`, `userInfo_`, `loginHeader_`, `sourceVariable_`, `infoMap_`, not only a supplied source.
+- The same CacheManager is used by source runtime login headers/userInfo/variables and JS `cache` binding, but also by CheckSource settings, BookCover rules, VideoPlay position, AutoTask legacy rules, webReadConfig, BackstageWebView's `webview_result`, HttpHelper domain cookieJar scratch values, CookieStore and WebView/JS bridges. It cannot be modeled as one source-owned cache namespace.
+
+### ACache file semantics and actual caller namespaces
+
+- Default `ACache.get()` stores under `appCtx.cacheDir/ACache`; `cacheDir=false` stores under `appCtx.filesDir/ACache`; named caches create independent subdirectories under the selected root. Instances are memoized per absolute path + process ID.
+- ACache derives each physical filename from `key.hashCode().toString()`; distinct String keys with equal Java hash codes therefore address the same file. This is an implementation-level collision possibility; no collision occurrence was runtime-tested here.
+- Default capacity is 50 MB with effectively unlimited count. Files are touched on access and eviction uses oldest last-access time. Save-time metadata is embedded in file content; expired reads remove the file lazily. `remove` returns a Boolean, but several callers ignore it; `clear` and internal eviction catch exceptions, and per-file delete results during clear are not checked.
+- Confirmed named namespaces:
+  - `explore`: BookSource explore-kind result, key MD5(`bookSourceUrl + exploreUrl`); helper removes both ACache entry and in-memory `exploreKindsMap`. `InfoMap` is a separate CacheManager/Room key `infoMap_<sourceUrl>` and a static in-memory ExploreAdapter map.
+  - `rssSortUrl`: RSS JS sort URL result, key MD5(`sourceUrl + sortUrl`); explicit remove helper exists and RSS source edit calls it when sortUrl changes.
+  - `shareJs`: downloaded external JS library bodies, key MD5(library URL); SharedJsScope.remove deletes the corresponding file, removes the compiled scope LRU entry and shared global state.
+  - `filesDir/ACache`: DirectLinkUpload rule config is persisted here without TTL.
+  - Default ACache also holds ByteArray/file values and UI transient URI keys (e.g. image save/export path) unrelated to source ownership.
+
+### Source-scoped persistence cleanup and wildcard risk
+
+- BaseSource source-owned keys are `loginHeader_<getKey>`, `userInfo_<getKey>`, `sourceVariable_<getKey>`, `v_<getKey>_<userKey>`; InfoMap uses `infoMap_<sourceUrl>`. The source JS binding exposes the generic CacheManager object, so script calls can use the shared keyspace as well as the BaseSource convenience methods.
+- CacheDao.deleteSourceVariables(key) deletes exact equality keys for userInfo/loginHeader/sourceVariable/infoMap, but the `v_` branch is SQL `LIKE 'v_' || :key || '_%'` with no ESCAPE clause. In SQLite LIKE, underscore and percent are wildcards. The fixed literal prefix and separator underscores are also unescaped. Therefore this predicate is not a strict exact source-key namespace boundary; source URLs/keys containing wildcard characters can match additional variable rows. This is a source-level semantic risk, not a runtime-confirmed deletion incident.
+- SourceHelp.deleteBookSourceKeys wraps source DAO deletion + CacheDao.deleteSourceVariables in a Room transaction, then removes SourceConfig and calls AppCacheManager.clearSourceVariables() after commit. The SQL deletion is source-key-filtered (subject to the LIKE issue), while the memory clear is deliberately broad and invalidates all in-memory source-variable/infoMap keys. RSS bulk deletion similarly wraps RSS source/article/cache-row deletion, then globally clears source-variable memory; single RSS deletion calls the internal deletes and then clears memory.
+- SourceHelp.deleteBookSourceInternal calls clearSharedGlobalStateBySourceKey (class + MD5 source key), deletes the source row and CacheDao source-variable rows. The inspected helper itself does not call SharedJsScope.remove(jsLib), BookSource.clearExploreKindsCache(), RSS removeSortCache(), or clear the named ACache folders. Other edit/upsert paths explicitly remove explore/JS-library/RSS-sort entries when those respective configuration fields change; that is not proof that every ordinary source-deletion path reclaims all named file-cache entries.
+- `SharedJsScope.remove(jsLib)` removes each external URL's MD5-named file from shareJs, removes the in-memory scope entry and shared globals. ACache remove failure is not surfaced by this caller. `BookSource.clearExploreKindsCache` removes both named disk entry and in-memory exploreKindsMap entry. RSS sort removal removes its named disk entry. These invalidation operations are distinct from generic source-variable row deletion.
+- SourceHelp deletion and Restore call AppCacheManager.clearSourceVariables; Restore's cache phase inserts runtime source cache rows with REPLACE and then globally clears the source-variable memory subset. Neither operation proves a single cross-store snapshot/transaction over Room Cache rows, memory LRU, ACache files, SharedJsScope and source configuration.
+
+### Representative cross-owner callers found
+
+| Caller / owner | Cache operations and identity | Boundary / caveat |
+|---|---|---|
+| BaseSource login | CacheManager keys by getKey; CookieStore receives cookie header | login header/userInfo/variable are separate Room rows; cookie domain bucket is separate |
+| BaseSource JS `cache` binding | arbitrary caller key through shared CacheManager | not source-prefixed automatically; scripts can collide with app/shared keys |
+| BookSourceExtensions | named explore cache + source URL/explore URL MD5; InfoMap persisted by source URL | explicit clear removes explore disk+memory; InfoMap map is separate |
+| RssSourceExtensions | named RSS sort cache keyed by source URL + sortUrl MD5 | explicit clear on sortUrl edit; not CacheManager DAO row |
+| SharedJsScope | named shareJs cache keyed by URL MD5 | disk file and weak compiled-scope/global-state layers separately removed |
+| BackstageWebView/WebCacheManager | shared `webview_result` and generic JS cache bridge | process-wide memory + Room + ACache layers; lifecycle/test snapshots do not establish production cross-store atomicity |
+| HttpHelper/CookieStore | domain-keyed cookieJar scratch and cookie memory keys | shared effective-domain namespace, not sourceId namespace |
+| BookCover / CheckSource / VideoPlay / AutoTask / DirectLinkUpload | application settings/rules/playback state | demonstrates generic helper is shared app service, not Runtime-only |
+
+### Updated closure and remaining gaps
+
+- **Closed for inspected exact helper semantics:** CacheManager read/write/delete layer order and TTL behavior; ACache roots, key-to-file mapping, expiry/eviction and delete return handling; CacheDao source-variable deletion SQL; SourceHelp source deletion transaction and global memory invalidation; named explore/RSS-sort/shareJs caches and representative caller invalidation; InfoMap and several unrelated app-level CacheManager owners.
+- **Still open:** all 285 helper receiver-qualified caller rows are not reconciled individually; full WebCacheManager/JS-extension method/overload caller matrix; all ACache namespace creators and cleanup owners; full source-key wildcard collision impact against real stored keys; hash-collision/runtime file-failure/restart/fault-injection tests; source deletion cleanup completeness for named caches; CacheManager cross-store crash consistency; aliases/reflection/generated call sites.
+- No runtime/build/test/CI/device/network/live-source execution and no source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** continue exact caller closure for CacheManager/WebCacheManager JS bridge, remaining ACache namespaces, CookieManager/CookieStore and InfoMap owner transitions; then reconcile the resulting gaps against the HostPort contract. Do not select a provider or start Stage-1.
