@@ -442,3 +442,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Exclusions:** no changes to the HTTP response facade or `java.get/head/post(...).parse()`; no expansion of `LegadoSourceElement`; no security allowlist changes; no dynamic external source/network; no broad Jsoup ABI claim; no Stage-1 GO, Task 027, provider selection or full Legado compatibility claim.
 - **Validation plan:** run `:app:testDebugUnitTest --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest`; then rely only on exact-SHA GitHub Actions for any broader app/contract/instrumentation evidence. If invocation fails, record the precise runtime failure and stop; any production fix requires a separately preregistered task.
 - **Stop conditions:** branch/pin drift; result cannot be isolated to the registered test; test requires production/security/dependency changes; or diff escapes the allowlist.
+
+
+## 2026-11-30 过时 Android CI 处理记录
+
+- 已将“后续提交替代旧提交后，取消仍在 queued / in_progress 的旧 CI”写入总必读清单 `docs/required/00-MASTER-WORKFLOW.md`，作为所有工作流强制规则；执行前必须核对分支 HEAD、workflow、run SHA 和替代关系，执行后重新查询确认 cancelled。
+- 本次核查分支：`integration/legado-upstream-runtime`；核查时最新提交为 `39e2c1b7f379b56fbb2b97078db179b2c24ad949`（#3916 对应提交）。
+- Android debug build #3915：Run ID `46321695261`，head SHA `3c7ee79da90581b0b5d553a8f25a5c8ca79cb5e3`，核查时仍为 `in_progress`；该提交已被后续 #3916 提交替代，应取消。
+- Android debug build #3916：Run ID `46321703021`，head SHA `39e2c1b7f379b56fbb2b97078db179b2c24ad949`，核查时仍为 `in_progress`，对应当时分支最新提交，故保留为当前验证 run，不按旧 CI 取消。
+- #3914 至 #3908 在核查时均已 `completed/failure`，不能再取消；保留为历史失败证据。不得将其状态改写为 cancelled。
+- **执行结果：#3915 尚未取消（blocked）。** GitHub 连接器只提供 Actions GET 查询，没有 cancel 写操作；已连接远程设备，但 Desktop Commander 返回本月用量已达上限并暂停工具调用，因此未能运行 `gh run cancel 46321695261`。没有对取消作成功声明。待可用的 GitHub Actions 写权限或远程 CLI 恢复后，按总清单规则取消并复查状态。
+- 本次总清单规则已提交；本条为状态记录，不代表 #3915 已取消，也不代表 #3916 已通过。取消旧 CI 不替代 #3916 的 exact-SHA 验证。
