@@ -5,13 +5,20 @@ import android.content.ContextWrapper
 import android.util.AtomicFile
 import app.badcat.client.runtime.FileChapterContentCache
 import app.badcat.client.runtime.HostSourceLifecycleCoordinator
+import app.badcat.engine.BookChapter
+import app.badcat.engine.CachedChapterContent
+import app.badcat.engine.ChapterContent
 import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceRevisionRegistry
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.UnsupportedSourceScriptRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -239,6 +246,45 @@ class FileBookSourceCatalogLifecycleTest {
 
         assertTrue(retry is EngineResult.Success)
         assertEquals(2, calls)
+    }
+
+    @Test
+    fun separateCatalogInstancesShareRevisionRegistryAndInvalidateSharedCache() = runBlocking {
+        val sourceId = "https://catalog-instance-sharing.example"
+        val bookUrl = "https://catalog-instance-sharing.example/book"
+        val chapter = BookChapter(0, "Shared chapter", "https://catalog-instance-sharing.example/chapter/0")
+        val cacheDirectory = File(context.filesDir, "legado_chapter_cache")
+        cacheDirectory.deleteRecursively()
+        val cache = FileChapterContentCache(context)
+        val firstCatalog = FileBookSourceCatalog(context)
+        val secondCatalog = FileBookSourceCatalog(context) {
+            HostSourceLifecycleCoordinator.invalidateSource(it)
+        }
+
+        try {
+            assertTrue(firstCatalog.importJson(source("Before", sourceId)) is EngineResult.Success)
+            val oldSource = (firstCatalog.all() as EngineResult.Success).value.single()
+            val oldRevision = requireNotNull(SourceRevisionRegistry.processWide.revisionOf(oldSource))
+            val token = cache.beginSave(sourceId, bookUrl, chapter, oldRevision)
+            val cached = CachedChapterContent(ChapterContent("Cached", "old source body"), 1_700_000_000L)
+            assertTrue(cache.put(sourceId, bookUrl, chapter, token, cached))
+            assertNotNull(cache.get(sourceId, bookUrl, chapter, oldRevision))
+
+            val replacement = secondCatalog.importJson(source("After", sourceId))
+            assertTrue(replacement is EngineResult.Success)
+            assertFalse(SourceRevisionRegistry.processWide.isCurrent(oldSource))
+            assertNull(cache.get(sourceId, bookUrl, chapter, oldRevision))
+
+            val newSource = (secondCatalog.all() as EngineResult.Success).value.single()
+            val newRevision = requireNotNull(SourceRevisionRegistry.processWide.revisionOf(newSource))
+            assertNotEquals(oldRevision, newRevision)
+            assertTrue(SourceRevisionRegistry.processWide.isCurrent(newSource))
+        } finally {
+            HostSourceLifecycleCoordinator.unregisterCache(cache)
+            cacheDirectory.deleteRecursively()
+            runCatching { secondCatalog.remove(sourceId) }
+            runCatching { FileBookSourceCatalog(context).all() }
+        }
     }
 
     @Test
