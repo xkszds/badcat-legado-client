@@ -2537,4 +2537,62 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun authenticJsoupElementReturnsRemainCallableAcrossNestedRhinoWrappers() = runBlocking {
+        val source = BookSource(
+            id = "https://rhino-jsoup-element.example/",
+            name = "Rhino Jsoup Element contract",
+            baseUrl = "https://rhino-jsoup-element.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val html = """<html><head><title>Nested Element</title></head><body><main id="root"><article class="entry" data-id="42"><a href="/chapter/1">Chapter <b>One</b></a></article></main></body></html>"""
+        val baseUri = "https://reader.example/books/list"
+        val expectedDocument = org.jsoup.Jsoup.parse(html, baseUri)
+        val expectedEntry = expectedDocument.select("article.entry").first()
+        val expectedLink = expectedEntry.select("a").first()
+
+        try {
+            val result = runtime.evaluate(
+                source,
+                """
+                    var doc = java.parseHtml('$html', '$baseUri');
+                    var selected = doc.select('article.entry');
+                    var first = selected.first();
+                    var indexed = selected.get(0);
+                    var nested = first.select('a').first();
+                    JSON.stringify({
+                        title: doc.title(),
+                        firstTag: first.tagName(),
+                        dataId: first.attr('data-id'),
+                        text: first.text(),
+                        nestedTag: nested.tagName(),
+                        nestedText: nested.text(),
+                        absoluteHref: nested.absUrl('href'),
+                        parentTag: first.parent().tagName(),
+                        childTag: first.children().first().tagName(),
+                        indexedId: indexed.attr('data-id')
+                    });
+                """.trimIndent(),
+            )
+
+            assertTrue("Nested Jsoup Element calls must succeed in Rhino: $result", result is EngineResult.Success)
+            val actual = com.google.gson.JsonParser
+                .parseString((result as EngineResult.Success).value)
+                .asJsonObject
+            assertEquals(expectedDocument.title(), actual.get("title").asString)
+            assertEquals(expectedEntry.tagName(), actual.get("firstTag").asString)
+            assertEquals(expectedEntry.attr("data-id"), actual.get("dataId").asString)
+            assertEquals(expectedEntry.text(), actual.get("text").asString)
+            assertEquals(expectedLink.tagName(), actual.get("nestedTag").asString)
+            assertEquals(expectedLink.text(), actual.get("nestedText").asString)
+            assertEquals(expectedLink.absUrl("href"), actual.get("absoluteHref").asString)
+            assertEquals(expectedEntry.parent()?.tagName(), actual.get("parentTag").asString)
+            assertEquals(expectedEntry.children().first()?.tagName(), actual.get("childTag").asString)
+            assertEquals(expectedEntry.attr("data-id"), actual.get("indexedId").asString)
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
 }
