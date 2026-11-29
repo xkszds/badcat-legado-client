@@ -283,6 +283,10 @@ object HostSourceLifecycleCoordinator {
         if (runtimes.none { it.get() === runtime }) runtimes.add(java.lang.ref.WeakReference(runtime))
     }
 
+    fun unregisterRuntime(runtime: SourceScriptRuntime) = synchronized(lock) {
+        runtimes.removeAll { it.get() == null || it.get() === runtime }
+    }
+
     suspend fun invalidateSource(sourceId: String) {
         val cacheSnapshot: List<FileChapterContentCache>
         val runtimeSnapshot: List<SourceScriptRuntime>

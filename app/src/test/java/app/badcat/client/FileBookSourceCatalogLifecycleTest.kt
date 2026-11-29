@@ -1,7 +1,10 @@
 package app.badcat.client
 
 import android.util.AtomicFile
+import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceScriptRuntime
+import app.badcat.engine.UnsupportedSourceScriptRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -233,6 +236,28 @@ class FileBookSourceCatalogLifecycleTest {
 
         assertTrue(retry is EngineResult.Success)
         assertEquals(2, calls)
+    }
+
+    @Test
+    fun lifecycleCoordinatorAggregatesEveryUnsupportedRuntimeConsumer() = runBlocking {
+        val first = object : SourceScriptRuntime by UnsupportedSourceScriptRuntime {}
+        val second = object : SourceScriptRuntime by UnsupportedSourceScriptRuntime {}
+        HostSourceLifecycleCoordinator.registerRuntime(first)
+        HostSourceLifecycleCoordinator.registerRuntime(second)
+        try {
+            val failure = try {
+                HostSourceLifecycleCoordinator.invalidateSource("https://runtime-fanout.example")
+                null
+            } catch (error: IllegalStateException) {
+                error
+            }
+
+            assertTrue("Expected unsupported runtime cleanup to fail closed", failure != null)
+            assertEquals(2, failure!!.suppressed.size)
+        } finally {
+            HostSourceLifecycleCoordinator.unregisterRuntime(first)
+            HostSourceLifecycleCoordinator.unregisterRuntime(second)
+        }
     }
 
     private fun source(name: String, id: String): String =
