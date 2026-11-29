@@ -1115,3 +1115,107 @@ This bounded continuation maps `BookHelp.getChapterFiles`, `hasContent` and `has
 - `getChapterFiles` creates the directory as a side effect even when called only to inspect cache status. It is not an orphan-file cleanup mechanism and does not identify which entries correspond to live DAO chapters.
 - No new tests were run and no runtime behavior was reproduced. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: continue the remaining receiver-qualified helper rows, particularly unclosed direct cache deletion/read/export and dynamic-key/alias/reflection/generated paths; keep directory snapshots and in-memory indicators separate from canonical ownership. Do not select a provider or start Stage-1.
+
+
+## Exact-SHA CI completion reconciliation — documentation checkpoint 61336f5 (2026-11-29)
+
+**Branch HEAD at this audit continuation:** `bba7d20b6c21efdd5da73ed8f676084b424b965e` (latest branch commit inspected before this append). The three previously pending workflows all completed successfully against the same immutable documentation checkpoint SHA `61336f5c38f9f1f0c7386c50492c3a0610f59f49`. This is a documentation-only checkpoint; do not transfer these results to another SHA.
+
+### Run/job identity and actual coverage
+
+| Workflow | Run / Job | Result | Exact evidence / boundary |
+|---|---|---|---|
+| Android debug build #3828 | Run `46248251488`; Job `141300239063` (`assemble-debug`) | workflow/job success | Exact pin verification; contract tests; authentic Legado model contract tests; generated JS API inventory and pinned source dependency closure; Rhino artifact restore/verify; RuleAnalyzer Android runtime classpath; G2d authentic rule/model source compile probe; third-category app unit suite (fourth-category tests excluded); real API 28 CookieManager + WebView provider / RuleAnalyzer instrumentation; API 35 WebView provider / RuleAnalyzer instrumentation; compiled JVM ABI; Debug APK and DEX class-definition check; live probes. |
+| Room/model persistence #117 | Run `46248251489`; Job `141300239118` (`room-model-persistence`) | workflow/job success | Exact pinned upstream Room/RuleData instrumentation probe on API 35, 3 tests; transient minSdk test override only; cleanup verified pinned submodule clean. |
+| HtmlUnit SlotMap API 28 PoC #103 | Run `46248251490`; Job `141300239363` (`slotmap-api28-poc`) | workflow/job success | Rebuilt patched HtmlUnit core-js from exact fork source; source concurrency tests; original-vs-patched runtime probes on API 28 and API 35; root third-category unit suite 353 tests, 0 failures/errors/skips; ephemeral source/dependency override removed and worktree cleanup checked. |
+
+#### Android debug build #3828 details
+
+- Run URL: https://github.com/xkszds/badcat-legado-client/actions/runs/46248251488
+- Exact APK: `app/build/outputs/apk/debug/app-debug.apk`; 32,024,793 bytes; SHA-256 `a8e38bb6b2e37cd276e36fc619ba7b633b2cc100c137cef6a71896e6b4d634d3`.
+- APK DEX verification found the authentic pinned RuleAnalyzer class definition. API 28 provider report identified Chrome 69.0.3497.100; API 35 identified Google WebView 124.0.6367.219. Both API-level provider/RuleAnalyzer steps ultimately succeeded after transient emulator/ADB retries.
+- Runtime dependency closure artifact ID `15305221072`; JS ABI inventory `15304589108`; compiled Rhino host surface `15304404892`; RuleAnalyzer runtime classpath `15305082262`; G2d source probe `15305117152`; API 28 instrumentation `15305197328`; API 35 instrumentation `15305580298`; JVM ABI `15305605138`; unit reports `15305217492`; APK artifact `15305029221`; DEX class-definition report `15305450740`.
+- Live probes are **external Python/network smoke scripts**, not the Android app or the pinned Legado runtime. Nyasama returned usable results for 3/5 candidates. Feisuzhong Python smoke passed GBK POST search → detail → AJAX TOC page → chapter content. Pinshuzhai Python smoke passed search → detail → TOC (1,650 chapters) → first chapter content. Public-source probing had HTTP 403, 444 and timeout failures among candidates. Reports: general live smoke artifact `15304399285`; Pinshuzhai report `15305276331`. These do not count as Runtime E2E or prove full book-source compatibility.
+
+#### Room/model persistence #117 details
+
+- Run URL: https://github.com/xkszds/badcat-legado-client/actions/runs/46248251489
+- Three API 35 instrumentation cases passed:
+  1. `roomSqlDefaultsDifferFromKotlinAndDaoDefaults`
+  2. `chapterBigVariableUsesFileAtTenThousandAndSupportsObjectRecreationAndDeletion`
+  3. `chapterCompositeIdentityAndUniqueIndexUseReplaceSemantics`
+- The probe used an in-memory Room database and a CI-only minSdk override; product build files and pinned upstream submodule were left clean. Artifact ID `15304373681`, ZIP SHA-256 `2feda8538380e591bffa76537da49b4f339a5a28715747938c6e70dec468c3cf`.
+- This proves only those three bounded persistence contracts. It does not prove all migrations, multi-process behavior, process-death recovery, backup/restore, production schema ownership, or authorize a persistence provider.
+
+#### HtmlUnit SlotMap API 28 PoC #103 details
+
+- Run URL: https://github.com/xkszds/badcat-legado-client/actions/runs/46248251490
+- Exact original artifact reproduced the preregistered API 28 VarHandle verifier failure (including `VerifyError` / `NoClassDefFoundError`) and the expected API 35 private-lookup failure. These are the expected negative controls, not unexpected workflow failures.
+- Patched artifact rebuilt from the patched fork source passed API 28 runtime (3 instrumentation tests, 0 failures/errors/skips) and API 35 runtime; source-level fork concurrency tests passed. Root app suite: 353 tests, 0 failures, 0 errors, 0 skipped. API 35 patched result was PASS; original failure classification was EXPECTED_PRIVATE_LOOKUP_FAILURE.
+- Ephemeral test source, debug probe source, original dependency override and submodule state were removed; cleanup step succeeded. Artifact ID `15305093493`.
+- This closes the bounded dependency compatibility PoC only. It is not proof of complete Rhino/Legado Java ABI or complete Runtime Stage-1.
+
+### Layered CI conclusion
+
+- All 3 workflow runs and their single jobs concluded success; the exact job logs and artifact indexes were inspected.
+- Android debug build, bounded unit/contract tests, API 28/35 instrumentation, APK packaging/DEX identity, Room contracts and patched SlotMap PoC passed on the exact SHA.
+- The two fixed-site live smoke paths passed only as external Python HTTP/HTML scripts. Nyasama was partial (3/5); public-source probes were mixed. No Android Runtime-driven source execution, login/Cookie rule lifecycle or broad source corpus E2E was established by those Python scripts.
+- No CI result upgrades Task 026FK acceptance, Stage-0 GO, Stage-1 GO, Task 027 authorization or full pinned compatibility. No CI was run on the later docs-only branch HEAD `bba7d20...`.
+
+## BookHelp chapter cache delete/read/export helper closure (2026-11-29)
+
+This continuation closes a further receiver-qualified subset of Task 026FK. It is pinned static source/caller analysis only; no test/build/runtime execution or production changes.
+
+### Exact pinned blobs inspected
+
+| File | Blob SHA | Role |
+|---|---|---|
+| `app/src/main/java/io/legado/app/help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` | clearCache, clearInvalidCache, updateCacheFolder, getContent/readContent, delContent, image file helpers |
+| `app/src/main/java/io/legado/app/model/ImageProvider.kt` | `570d30f1da7fd8adc2b4aa694fd7abfca7485431` | image bitmap/size-cache invalidation and delImage caller |
+| `app/src/main/java/io/legado/app/model/CacheBook.kt` | `f1c24dc905664b592a04daccc4e09ae6e8578409` | body/resource cache decisions and invalidation |
+| `app/src/main/java/io/legado/app/model/ReadBook.kt` | `2e83d46de8c4351580f0f65e13fe01310d99f3ee` | reader body reads and downloaded-chapter projection |
+| `app/src/main/java/io/legado/app/model/ReadManga.kt` | `eeaf776896ffc63f16ff408485d82be308998d28` | manga body reads and downloaded-chapter projection |
+| `app/src/main/java/io/legado/app/model/webBook/WebBook.kt` | `d7a924c2d687bc99d6e25099cefacc9d920e1386` | token-aware body read and network save flow |
+| `app/src/main/java/io/legado/app/service/ExportBookService.kt` | `e5a4b96b69ab1e902705be31d0c5b5701f6574ad` | TXT/PDF export body and image reads |
+| `app/src/main/java/io/legado/app/api/controller/BookController.kt` | `7e4755c255b4aaca0f540ec3591f092280dc4392` | API body read and ContentProcessor projection |
+| `app/src/main/java/io/legado/app/service/BaseReadAloudService.kt` | `8ee89f2024614c8274c9fe4d935ed2f61f1ed95e` | read-aloud body read and fallback download |
+| `app/src/main/java/io/legado/app/ui/book/read/ReadBookViewModel.kt` | `2aaf3822c05d169e326c0c2073c0e2298151703f` | per-chapter, range and all-content refresh |
+| `app/src/main/java/io/legado/app/ui/book/manga/ReadMangaViewModel.kt` | `4bc94bae4d241218f778eeaccee4b87d62be439e` | manga current-chapter refresh and image export |
+| `app/src/main/java/io/legado/app/ui/book/read/ContentEditDialog.kt` | `6b15cd0ced819ef6ee250ed0aa11533f57bd10b0` | edit/reset/read caller |
+| `app/src/main/java/io/legado/app/ui/book/read/ReadBookActivity.kt` | `29d3c6dd3cf75178569416e5e97ec1005d1b1c1b` | purchase-triggered body refresh caller |
+| `app/src/main/java/io/legado/app/ui/book/searchContent/SearchContentViewModel.kt` | `955d7f8ce0bf7953d22f91fbdc01507c760f0cf6` | search reads chapter body |
+| `app/src/main/java/io/legado/app/ui/book/changesource/ChangeBookSourceViewModel.kt` | `362a7a3df6b50ed82f42d055d1089d01808f3630` | candidate-source chapter content projection |
+| `app/src/main/java/io/legado/app/ui/config/ConfigViewModel.kt` | `fa6372c2d070a0a59790d08541dc35a3b37a652d` | global cache clear |
+| `app/src/main/java/io/legado/app/model/localBook/LocalBook.kt` | `05054759f908c1af8ddec6163b7556f46bc9e0b8` | local-book deletion/cache clear |
+| `app/src/main/java/io/legado/app/ui/book/info/BookInfoViewModel.kt` | `eb0b5853a7e880eb62e33ea1cca4210262adbbb0` | per-book cache clear and reader projection reset |
+| `app/src/main/java/io/legado/app/ui/book/manage/BookshelfManageViewModel.kt` | `209075e87a4c999018c8bd308fa0be2f7154a99e` | batch cache clear |
+| `app/src/main/java/io/legado/app/App.kt` | not yet captured in this slice | startup invalid-cache cleanup caller |
+| `app/src/main/java/io/legado/app/ui/main/MainActivity.kt` | not yet captured in this slice | activity-destroy invalid-cache cleanup caller |
+
+### Helper semantics and receiver-qualified caller matrix
+
+- `delContent(book, chapter)` computes the current content-save-fence filename (falling back to `chapter.getFileName()`), then executes a `contentSaveFence.replace(contentSaveKey(...), fileName)` operation. Inside the fence it deletes the chapter body file and its `.reversed` companion. It does **not** delete the BookChapter DAO row, update chapter metadata, delete image files, or post a generic delete event.
+- Direct production callers found by exact pinned search:
+  - `ReadBookViewModel.refreshContentDur`: delContent + `CacheBook.invalidateChapters` + clear reader resource-chapter projection + reload.
+  - `ReadBookViewModel.refreshContentAfter`: deletes the selected chapter range, then invalidates the same CacheBook range and reloads.
+  - `ReadMangaViewModel.refreshContentDur`: deletes the current body and calls `openChapter`; no adjacent explicit `CacheBook.invalidateChapters` call appears in this method (whether openChapter transitively reconciles state remains unclosed).
+  - `ContentEditDialog` reset flow: deletes the selected body before re-fetch/re-edit handling.
+  - `ReadBookActivity` purchase-success flow: deletes the chapter body and reloads chapter list; no adjacent explicit CacheBook invalidation in the matched block.
+- `clearCache(book)` recursively deletes the entire per-book cache folder; global `clearCache()` recursively deletes the entire book-cache root. Neither helper itself updates DAO rows or explicitly invalidates content-save-fence tokens / CacheBook in-memory state.
+- Per-book clear production caller families: local-book deletion; book-info manual cache clear (also clears the current reader's text-chapter projection); reader “refresh all content”; bookshelf batch cache clear. EPUB/MOBI TOC update also clears the book folder before clearing the local parser cache. Global clear is invoked by ConfigViewModel and additionally deletes app cacheDir.
+- `clearInvalidCache()` runs on IO using a DAO cleanup snapshot. It deletes cache folders whose folder names are absent from the surviving-book snapshot, removes stale EPUB extraction folders, prunes manga image files outside the configured retained/pre-download chapter window, and removes temp/share-export files. It is called from App startup cleanup and MainActivity destruction. This is orphan cleanup based on a snapshot, not per-chapter transactionality.
+- `updateCacheFolder(oldBook,newBook)` moves the whole old folder to the new folder when derived folder names differ. Pinned direct callers include ReadBook/ReadManga source/TOC replacement paths, BookInfo metadata/source update, BookInfoEdit save, and MainViewModel persisted TOC update. The move itself is not a DAO transaction and this audit has not established rollback/recovery if a process stops between owner update and folder move.
+- `getContent(book,chapter)` uses the current fence filename or canonical chapter filename and delegates to an exclusive read. The token overload checks book URL, chapter index, folder name and current token before reading. For local EPUB, a cache miss may materialize parsed local content back to the chapter cache under the token fence.
+- Current direct read caller families include CacheBook/WebBook network/cache paths; ReadBook and ReadManga readers; ContentEditDialog and SearchContentViewModel; BookController API projection; ExportBookService TXT/PDF content and image export; BaseReadAloudService; and ChangeBookSourceViewModel source-comparison length projection. These are not all equivalent owners: export/API/search/speech are readers/projections, not canonical body writers.
+- `delImage(book,src)` increments the image-save version and deletes the physical file. The direct production caller found is `ImageProvider.clearImage`, which also removes the bitmap LRU and BitmapUtils image-size cache entries. Resource replacement uses ImageProvider cache invalidation separately.
+- `clearInvalidCache` and `clearCache(book)` are filesystem ownership/cleanup operations, while BookChapter DAO and reader downloaded-index sets are separate state domains. Do not model a directory deletion as a DAO deletion or a cache projection update.
+
+### Unresolved consistency questions / non-claims
+
+- Whole-folder `clearCache(book)` does not itself take the per-chapter content-save fence. Some callers reset reader state or subsequently reload; the inspected `ReadBookViewModel.refreshContentAll` block does not show an adjacent explicit `CacheBook.invalidateChapters`. A late in-flight save or stale in-memory claim is a candidate race to trace, **not a reproduced defect**.
+- The `delContent` helper fences body deletion, but caller-side projection invalidation is not uniform in the directly matched blocks. Manga `openChapter` and purchase-triggered TOC reload may reconcile transitively; this needs a targeted call-graph/test proof before any defect claim.
+- Image files can be shared by multiple chapter bodies through URL-derived names, so `delContent` deliberately cannot be equated with deleting all images referenced by the removed body. The current audit did not prove a full reference-counted image ownership scheme.
+- `clearInvalidCache` uses a snapshot of live book folders. Concurrent book insert/rename/delete while cleanup runs, startup-vs-destroy duplicate invocation, and recovery after interrupted folder move remain runtime/fault-injection questions.
+- Search results are static repository-indexed matches at the fixed pin. Dynamic JS calls, reflection, generated bridges and third-party source scripts are not enumerable from this search; do not claim global caller closure.
+- No tests were run in this slice; the three CI results above belong to exact SHA `61336f5...` and do not validate these static findings on a later branch HEAD. No source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: capture exact App.kt/MainActivity cleanup caller blobs; trace CacheBook invalidation/reader open call paths for the non-uniform delContent/clearCache callers; then continue remaining DAO/helper import/export and dynamic-key/alias/reflection/generated caller inventory. Do not select a provider or start Stage-1.
