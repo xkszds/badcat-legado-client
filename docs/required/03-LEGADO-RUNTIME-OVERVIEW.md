@@ -5492,3 +5492,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Candidate implementation files: ChapterContentCache.kt, ChapterContentSaveFence.kt, SourceChapterContentService.kt, FileChapterContentCache.kt, BadcatReadingEngineFactory.kt, FileBookSourceCatalog.kt, SourceCatalogActivity.kt, and four focused cache/fence test files. No code was changed and no tests/build/CI/device/runtime/network/live-source execution was performed.
 - Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: separately preregister the implementation and focused test task; do not start Stage-1 or select a provider.
+
+
+### 4.27.484 Task 026FK continuation registration — host chapter-cache owner metadata and lifecycle invalidation implementation (2026-11-29)
+
+- Registered from exact start HEAD: `8fc9381dc4ca2529e4ef17b141ba6999f2572527`; fixed upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Goal: implement self-describing indexed chapter-cache owner metadata, source descriptor revision, source/book save epochs and exact-owner invalidation; wire source replacement/removal to runtime and chapter-cache cleanup.
+- Allowed tracked files: ChapterContentCache.kt, ChapterContentSaveFence.kt, SourceChapterContentService.kt, ReadingEngine.kt only if required for a compatible source revision accessor, new SourceRevisionRegistry.kt and test if needed, FileChapterContentCache.kt, BadcatReadingEngineFactory.kt, FileBookSourceCatalog.kt, SourceCatalogActivity.kt, focused cache/fence/catalog tests, this audit note and this overview.
+- Required safety: new content + owner metadata share one AtomicFile; exact owner tuple required for purge; source/book epoch increments before delete; obsolete descriptor requests rejected even when begun after replacement; unknown/corrupt/legacy entries retained; no separate global sidecar index; retries idempotent and cleanup errors surfaced.
+- Acceptance: focused tests for same-ID source replacement, stale in-flight and late old-descriptor requests, owner isolation, exact purge, legacy/corrupt retention, AtomicFile recovery/sidecars, concurrent instances, catalog cleanup ordering and existing cache behavior; record exact commands/results.
+- Status: REGISTERED / IN PROGRESS. No source code has been changed by this registration.
+- Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: inspect and implement this cache lifecycle slice only; no Stage-1 or provider selection.

@@ -2482,3 +2482,35 @@ All files below were fetched from `integration/legado-upstream-runtime` after th
 - **Next:** after rereading the updated overview, separately preregister the implementation and focused test task with these exact candidate files. Do not start Stage-1 or select a persistence provider.
 
 
+
+
+## Task 026FK continuation registration — host chapter-cache owner metadata and lifecycle invalidation implementation (2026-11-29)
+
+- **Task checkpoint:** 4.27.484; parent Task 026FK; exact start HEAD `8fc9381dc4ca2529e4ef17b141ba6999f2572527`; branch `integration/legado-upstream-runtime`; fixed Legado upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** implement the approved embedded owner metadata and source/book invalidation design for Badcat's host parsed-chapter cache, so source replacement/removal cannot reuse stale content or allow a request from an obsolete source descriptor to publish into the current cache namespace.
+- **Scope:** version the indexed cache payload with exact owner identity; derive source revision from the complete retained `BookSource.rawJson`; carry source/book lifecycle epochs through save tokens; reject stale descriptor requests before cache read and after network fetch; implement exact-owner source/book invalidation using bounded AtomicFile reads and deletion; wire source catalog replacement/removal to both runtime-state and chapter-cache cleanup; preserve current per-chapter invalidation, legacy URL-keyed API, offline fallback, LRU and size limits.
+- **Allowed tracked files:**
+  - `integration-contract/src/main/kotlin/app/badcat/engine/ChapterContentCache.kt`
+  - `integration-contract/src/main/kotlin/app/badcat/engine/ChapterContentSaveFence.kt`
+  - `integration-contract/src/main/kotlin/app/badcat/engine/SourceChapterContentService.kt`
+  - `integration-contract/src/main/kotlin/app/badcat/engine/ReadingEngine.kt` (only if the source revision contract requires a model accessor; preserve existing positional compatibility)
+  - `integration-contract/src/main/kotlin/app/badcat/engine/SourceRevisionRegistry.kt` (new, if needed)
+  - `app/src/main/java/app/badcat/client/runtime/FileChapterContentCache.kt`
+  - `app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt`
+  - `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt`
+  - `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/FileChapterContentCacheTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/FileChapterContentCacheAtomicFileTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/CacheFilePrunerTest.kt`
+  - `app/src/test/java/app/badcat/client/FileBookSourceCatalogLifecycleTest.kt`
+  - `integration-contract/src/test/kotlin/app/badcat/engine/ChapterContentSaveFenceTest.kt`
+  - `integration-contract/src/test/kotlin/app/badcat/engine/SourceRevisionRegistryTest.kt` (new, if registry is introduced)
+  - this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Dependencies:** completed Task 4.27.483 design feasibility; exact source/test blobs recorded in its checkpoint. No dependency on Stage-1 or provider selection.
+- **Required invariants:** (1) new indexed entry body and owner metadata commit in one AtomicFile; (2) owner match requires exact sourceId + descriptor revision + bookUrl + chapterIndex; (3) source/book epoch increments before scanning/deleting and fences every pre-invalidation token, including requests with no existing file; (4) obsolete descriptor revision is rejected even if a request begins after replacement callback; (5) missing/corrupt/unknown-version/legacy entries are never bulk-deleted; (6) pruning has no separate manifest/index to desynchronize; (7) all catalog instances share revision state and cache invalidation ownership; (8) cleanup failures are surfaced/aggregated and retries are idempotent.
+- **Acceptance tests:** source replacement with unchanged sourceId/book/index/URL; obsolete descriptor rejected before cache access and after in-flight network; owner epochs isolate source and book; in-flight no-file requests are fenced; exact owner purge removes only matching new-format entries; legacy/missing/corrupt/unknown metadata retained; AtomicFile interrupted-write recovery retains committed payload and owner metadata; purge handles base/backup sidecars; concurrent instances share fence/lock; catalog cleanup order/failure/retry semantics; existing digest, TTL/offline fallback, URL validation, LRU and per-chapter invalidation tests remain green.
+- **Validation:** run focused integration-contract and app unit tests for the listed suites, then relevant module test/build tasks if the environment permits. Record exact commands and results. Do not claim tests/build/CI passed unless actually executed against the resulting exact HEAD.
+- **Exclusions:** no Legado upstream changes; no DB/Room/schema or persistence-provider selection; no broad cache rewrite; no deleting legacy/unowned files; no UI redesign; no network/live-source/device testing; no Stage-1, Task 027 or full compatibility claim.
+- **Stop conditions:** branch/pin drift; source revision cannot be derived from the full retained descriptor; no safe shared lifecycle owner can be established within listed files; any implementation would delete ambiguous/legacy entries; process/multiprocess or crash safety cannot be made testable; tracked diff outside the allowlist.
+- **Status at registration:** REGISTERED / IN PROGRESS. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** inspect exact source and tests at this registered HEAD, implement only the listed ownership/cache lifecycle slice, run focused tests, review the complete diff and update this checkpoint. Do not start Stage-1 or select a persistence provider.
