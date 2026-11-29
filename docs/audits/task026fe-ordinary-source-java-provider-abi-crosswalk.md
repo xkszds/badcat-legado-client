@@ -135,15 +135,17 @@ This is the actual URL/HTTP execution object used by upstream AnalyzeUrl JS cont
 - **Disposition:** Task 026FE remains **PARTIAL / NOT ACCEPTED**. No method exposure or source implementation was changed; no build/test/CI/device/network/live-source execution was performed.
 
 
+
 ## Addendum — complete 87-name shared declaration/overload map (static source layer)
 
-- **Snapshot:** pinned `JsExtensions.kt` blob `f6808edd2a0d312e8bd13649935dea444cb82581`, `JsEncodeUtils.kt` blob `c75b61650db2abdd64a09d2bd8340ef14c2947b3`; host `RhinoSafeSourceJavaExtensions.kt` blob `6a00e649895c4c1d223b768c6b288632ec033de9`. The host code snapshot remains `0b908512268602b78878527d994df4399fff143b`; the docs branch HEAD before this append was `a7f1428ba31cf0a7ce09d9ca72c7a78867b29d9f`.
+- **Snapshot:** pinned `JsExtensions.kt` blob `f6808edd2a0d312e8bd13649935dea444cb82581`, `JsEncodeUtils.kt` blob `c75b61650db2abdd64a09d2bd8340ef14c2947b3`; host `RhinoSafeSourceJavaExtensions.kt` blob `6a00e649895c4c1d223b768c6b288632ec033de9`. The host code snapshot remains `0b908512268602b78878527d994df4399fff143b`; the docs branch HEAD before this corrected append was `1c5893477a8f22da69ef4cc0be3a083a1b8ba04d`.
+- The host extraction is restricted to the `RhinoSafeSourceJavaExtensions` class body (source lines before the following top-level response wrapper classes). It does not count methods from `RhinoSourceHttpResponse`, file/URL/crypto wrappers or other later classes in the same Kotlin file.
 - This matrix maps every shared source-declaration name and all extracted overload declarations to source line/signature. It retains explicit source signatures, but it is **not** a compiled JVM descriptor table: Kotlin synthetic `$default` methods, bridge methods, package/file facades, inherited methods, fully-qualified type identity, Kotlin metadata, DEX/R8 and runtime overload selection require separate evidence.
-- Annotation labels below only record a directly adjacent `@JavascriptInterface` found in source; absence is not proof of Rhino invisibility. The pinned class-level `@Keep` and generic Rhino wrapper behavior remain separate concerns.
-- **Count reconciliation:** 148 pinned declarations / 104 unique names; 182 host class-level declarations / 136 names; 87 shared names; 17 pinned-only names; 49 host-only source names. The earlier normalized source-shape summary reports 67 same-shape names and 20 shape-delta names; this table preserves each overload instead of collapsing to one type-shape.
-  
-| Name | Pinned declarations (file:line, signature, direct annotation) | Host declarations (line, signature, direct annotation) | Simple source-shape |
-|---|---|---| 
+- Annotation labels record only a directly adjacent `@JavascriptInterface` found in source; absence is not proof of Rhino invisibility. The pinned class-level `@Keep` and generic Rhino wrapper behavior remain separate concerns.
+- **Corrected count reconciliation:** 148 pinned declarations / 104 unique names; 150 host class-level declarations / 110 names; 87 shared names; 17 pinned-only names; 23 host-only source names. This agrees with the prior 148/104 vs 150/110 inventory. The normalized source-shape summary remains 67 same-shape names / 20 shape-delta names.
+
+| Name | Pinned declarations (file:line, signature, direct annotation) | Host class declarations (line, signature, direct annotation) | Simple source-shape |
+|---|---|---|---|
 | `HMacBase64` | JsEncodeUtils.kt:506 fun HMacBase64( data: String, algorithm: String, key: String ): String { [@JavascriptInterface] | 1347 fun HMacBase64(data: String, algorithm: String, key: String): String = | same simple shape |
 | `HMacHex` | JsEncodeUtils.kt:488 fun HMacHex( data: String, algorithm: String, key: String ): String { [@JavascriptInterface] | 1342 fun HMacHex(data: String, algorithm: String, key: String): String = | same simple shape |
 | `aesBase64DecodeToByteArray` | JsEncodeUtils.kt:170 fun aesBase64DecodeToByteArray( str: String, key: String, transformation: String, iv: String ): ByteArray? { | 1512 fun aesBase64DecodeToByteArray( str: String, key: String, transformation: String, iv: String ): ByteArray? { | same simple shape |
@@ -235,5 +237,5 @@ This is the actual URL/HTTP execution object used by upstream AnalyzeUrl JS cont
 ### Names outside the shared 87
 
 - **Pinned-only (17):** `getReadBookConfig`, `getReadBookConfigMap`, `getThemeConfig`, `getThemeConfigMap`, `getThemeMode`, `getVerificationCode`, `openUrl`, `openVideoPlayer`, `refreshBookInfo`, `refreshBookToc`, `refreshContent`, `showBrowser`, `startBrowser`, `startBrowserAwait`, `webView`, `webViewGetOverrideUrl`, `webViewGetSource`.
-- **Host-only (49):** `aesCrypt`, `base64DecodeBytes`, `base64DecodeToString`, `body`, `callTime`, `charset`, `code`, `copyByteRange`, `decodeURI`, `decodeURIComponent`, `encodeURIComponent`, `functionThisObj`, `getBody`, `getCallTime`, `getElement`, `getElements`, `getHost`, `getOrigin`, `getPath`, `getPathname`, `getProtocol`, `getQuery`, `getRaw`, `getSearchParams`, `getStoredString`, `getString`, `getStringList`, `getUrl`, `getVariable`, `header`, `headers`, `isSuccessful`, `message`, `parse`, `parseHtml`, `parseJsRequestHeaders`, `put`, `putString`, `raw`, `request`, `select`, `setContent`, `statusCode`, `toString`, `url`, `urlDecode`, `urlEncode`, `utf8Decode`, `utf8Encode`.
+- **Host-only (23):** `aesCrypt`, `base64DecodeBytes`, `base64DecodeToString`, `copyByteRange`, `decodeURI`, `decodeURIComponent`, `encodeURIComponent`, `functionThisObj`, `getElement`, `getElements`, `getStoredString`, `getString`, `getStringList`, `getVariable`, `parseHtml`, `parseJsRequestHeaders`, `put`, `putString`, `setContent`, `urlDecode`, `urlEncode`, `utf8Decode`, `utf8Encode`.
 - Source declaration line numbers and signatures are bound to the three blob IDs above; do not transfer them to a later source SHA without re-extraction.
