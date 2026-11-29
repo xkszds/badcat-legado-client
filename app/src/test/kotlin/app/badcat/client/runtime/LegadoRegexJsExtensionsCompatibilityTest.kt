@@ -249,6 +249,246 @@ class LegadoRegexJsExtensionsCompatibilityTest {
     }
 
     @Test
+    fun allCryptoFamiliesAndFactoryOverloadsDispatchThroughReplacementRhino() {
+        val aesKey = "0123456789abcdef"
+        val aesIv = "abcdef0123456789"
+        val aesPlain = "Pinned AES Rhino dispatch"
+        val aesEncrypted = encrypt("AES/CBC/PKCS5Padding", aesKey.toByteArray(), aesIv.toByteArray(), aesPlain)
+        val aesKeyBase64 = Base64.getEncoder().encodeToString(aesKey.toByteArray())
+        val aesIvBase64 = Base64.getEncoder().encodeToString(aesIv.toByteArray())
+
+        val desKey = "12345678"
+        val desIv = "abcdefgh"
+        val desPlain = "Pinned DES Rhino dispatch"
+        val desEncrypted = encrypt("DES/CBC/PKCS5Padding", desKey.toByteArray(), desIv.toByteArray(), desPlain)
+
+        val tripleKey = "123456789012345678901234"
+        val tripleIv = "abcdefgh"
+        val triplePlain = "Pinned 3DES Rhino dispatch"
+        val tripleEncrypted = encrypt(
+            "DESede/CBC/PKCS5Padding",
+            tripleKey.toByteArray(),
+            tripleIv.toByteArray(),
+            triplePlain,
+        )
+        val tripleKeyBase64 = Base64.getEncoder().encodeToString(tripleKey.toByteArray())
+
+        val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val publicKeyBase64 = Base64.getEncoder().encodeToString(pair.public.encoded)
+        val privateKeyBase64 = Base64.getEncoder().encodeToString(pair.private.encoded)
+
+        val script = """
+            var Base64 = Packages.java.util.Base64;
+            var aesByteArrayIv = java.createSymmetricCrypto(
+              'AES/CBC/PKCS5Padding',
+              Base64.getDecoder().decode('$aesKeyBase64'),
+              Base64.getDecoder().decode('$aesIvBase64')
+            );
+            var aesByteArray = java.createSymmetricCrypto(
+              'AES/ECB/PKCS5Padding',
+              Base64.getDecoder().decode('$aesKeyBase64')
+            );
+            var aesString = java.createSymmetricCrypto('AES/ECB/PKCS5Padding', '$aesKey');
+            var aesStringIv = java.createSymmetricCrypto(
+              'AES/CBC/PKCS5Padding', '$aesKey', '$aesIv'
+            );
+            var aesRandom = java.createSymmetricCrypto('AES/ECB/PKCS5Padding', null, null);
+
+            var aesByteArrayIvRoundTrip = aesByteArrayIv.decryptStr(
+              aesByteArrayIv.encryptBase64('factory-byte-array-iv')
+            );
+            var aesByteArrayRoundTrip = aesByteArray.decryptStr(
+              aesByteArray.encryptBase64('factory-byte-array')
+            );
+            var aesStringRoundTrip = aesString.decryptStr(
+              aesString.encryptBase64('factory-string')
+            );
+            var aesStringIvRoundTrip = aesStringIv.decryptStr(
+              aesStringIv.encryptBase64('factory-string-iv')
+            );
+            var aesRandomRoundTrip = aesRandom.decryptStr(
+              aesRandom.encryptBase64('factory-random-null-key')
+            );
+
+            var aesDecodeBytes = java.aesDecodeToByteArray(
+              '$aesEncrypted', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+            var aesBase64DecodeBytes = java.aesBase64DecodeToByteArray(
+              '$aesEncrypted', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+            var aesDecodeString = java.aesDecodeToString(
+              '$aesEncrypted', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+            var aesBase64DecodeString = java.aesBase64DecodeToString(
+              '$aesEncrypted', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+            var aesDecodeArgs = java.aesDecodeArgsBase64Str(
+              '$aesEncrypted', '$aesKeyBase64', 'CBC', 'PKCS5Padding', '$aesIvBase64'
+            );
+            var aesEncodeBytes = java.aesEncodeToByteArray(
+              '$aesPlain', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+            var aesEncodeBase64Bytes = java.aesEncodeToBase64ByteArray(
+              '$aesPlain', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+            var aesEncodeBase64 = java.aesEncodeToBase64String(
+              '$aesPlain', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+            var aesEncodeBase64RoundTrip = aesByteArrayIv.decryptStr(aesEncodeBase64);
+            var aesEncodeArgs = java.aesEncodeArgsBase64Str(
+              '$aesPlain', '$aesKeyBase64', 'CBC', 'PKCS5Padding', '$aesIv'
+            );
+            var aesArgsCrypto = java.createSymmetricCrypto(
+              'AES/CBC/PKCS5Padding', '$aesKeyBase64', '$aesIv'
+            );
+            var aesEncodeArgsRoundTrip = aesArgsCrypto.decryptStr(aesEncodeArgs);
+            var aesLegacyEncodeString = java.aesEncodeToString(
+              '$aesEncrypted', '$aesKey', 'AES/CBC/PKCS5Padding', '$aesIv'
+            );
+
+            var desDecode = java.desDecodeToString(
+              '$desEncrypted', '$desKey', 'DES/CBC/PKCS5Padding', '$desIv'
+            );
+            var desBase64Decode = java.desBase64DecodeToString(
+              '$desEncrypted', '$desKey', 'DES/CBC/PKCS5Padding', '$desIv'
+            );
+            var desEncodeRaw = java.desEncodeToString(
+              '$desPlain', '$desKey', 'DES/CBC/PKCS5Padding', '$desIv'
+            );
+            var desEncodeBase64 = java.desEncodeToBase64String(
+              '$desPlain', '$desKey', 'DES/CBC/PKCS5Padding', '$desIv'
+            );
+            var desCrypto = java.createSymmetricCrypto(
+              'DES/CBC/PKCS5Padding', '$desKey', '$desIv'
+            );
+            var desEncodeRoundTrip = desCrypto.decryptStr(desEncodeBase64);
+
+            var tripleDecode = java.tripleDESDecodeStr(
+              '$tripleEncrypted', '$tripleKey', 'CBC', 'PKCS5Padding', '$tripleIv'
+            );
+            var tripleDecodeArgs = java.tripleDESDecodeArgsBase64Str(
+              '$tripleEncrypted', '$tripleKeyBase64', 'CBC', 'PKCS5Padding', '$tripleIv'
+            );
+            var tripleEncodeBase64 = java.tripleDESEncodeBase64Str(
+              '$triplePlain', '$tripleKey', 'CBC', 'PKCS5Padding', '$tripleIv'
+            );
+            var tripleCrypto = java.createSymmetricCrypto(
+              'DESede/CBC/PKCS5Padding', '$tripleKey', '$tripleIv'
+            );
+            var tripleEncodeRoundTrip = tripleCrypto.decryptStr(tripleEncodeBase64);
+            var tripleEncodeArgs = java.tripleDESEncodeArgsBase64Str(
+              '$triplePlain', '$tripleKeyBase64', 'CBC', 'PKCS5Padding', '$tripleIv'
+            );
+            var tripleArgsCrypto = java.createSymmetricCrypto(
+              'DESede/CBC/PKCS5Padding',
+              Base64.getDecoder().decode('$tripleKeyBase64'),
+              new Packages.java.lang.String('$tripleIv').getBytes()
+            );
+            var tripleEncodeArgsRoundTrip = tripleArgsCrypto.decryptStr(tripleEncodeArgs);
+
+            var asymmetric = java.createAsymmetricCrypto('RSA');
+            asymmetric.setPublicKey(Base64.getDecoder().decode('$publicKeyBase64'));
+            asymmetric.setPrivateKey(Base64.getDecoder().decode('$privateKeyBase64'));
+            var rsaCipherBase64 = asymmetric.encryptBase64('replacement-rsa-dispatch');
+            var rsaPlainBase64 = asymmetric.decryptStr(rsaCipherBase64, false);
+            var rsaCipherHex = asymmetric.encryptHex('replacement-rsa-hex-dispatch');
+            var rsaPlainHex = asymmetric.decryptStr(rsaCipherHex, false);
+
+            var signer = java.createSign('SHA256withRSA');
+            signer.setPrivateKey(Base64.getDecoder().decode('$privateKeyBase64'));
+            signer.setPublicKey(Base64.getDecoder().decode('$publicKeyBase64'));
+            var signature = signer.sign('replacement-sign-dispatch');
+            var signatureValid = signer.verify(
+              new Packages.java.lang.String('replacement-sign-dispatch').getBytes(),
+              signature
+            );
+
+            [
+              aesByteArrayIvRoundTrip,
+              aesByteArrayRoundTrip,
+              aesStringRoundTrip,
+              aesStringIvRoundTrip,
+              aesRandomRoundTrip,
+              aesDecodeBytes.length === '$aesPlain'.length,
+              aesBase64DecodeBytes.length === '$aesPlain'.length,
+              aesDecodeString,
+              aesBase64DecodeString,
+              aesDecodeArgs,
+              aesEncodeBytes.length > 0,
+              aesEncodeBase64Bytes.length > 0,
+              aesEncodeBase64RoundTrip,
+              aesEncodeArgsRoundTrip,
+              aesLegacyEncodeString,
+              desDecode,
+              desBase64Decode,
+              desEncodeRaw.length > 0,
+              desEncodeRoundTrip,
+              tripleDecode,
+              tripleDecodeArgs,
+              tripleEncodeRoundTrip,
+              tripleEncodeArgsRoundTrip,
+              rsaPlainBase64,
+              rsaPlainHex,
+              signatureValid
+            ].join('|');
+        """.trimIndent()
+
+        val actual = RhinoLegadoJsReplacementEvaluator()
+            .createSession("all crypto Rhino dispatch")
+            .evaluate(script, context())
+
+        assertEquals(
+            listOf(
+                "factory-byte-array-iv",
+                "factory-byte-array",
+                "factory-string",
+                "factory-string-iv",
+                "factory-random-null-key",
+                "true",
+                "true",
+                aesPlain,
+                aesPlain,
+                aesPlain,
+                "true",
+                "true",
+                aesPlain,
+                aesPlain,
+                aesPlain,
+                desPlain,
+                desPlain,
+                "true",
+                desPlain,
+                triplePlain,
+                triplePlain,
+                triplePlain,
+                triplePlain,
+                "replacement-rsa-dispatch",
+                "replacement-rsa-hex-dispatch",
+                "true",
+            ).joinToString("|"),
+            actual,
+        )
+    }
+
+    @Test
+    fun malformedCryptoArgumentsSurfaceAsReplacementScriptErrors() {
+        val session = RhinoLegadoJsReplacementEvaluator().createSession("invalid crypto arguments")
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            session.evaluate(
+                "java.createSymmetricCrypto('not-a-transformation', 'key').encryptBase64('x')",
+                context(),
+            )
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            session.evaluate(
+                "java.aesDecodeArgsBase64Str('cipher', '***', 'CBC', 'PKCS5Padding', '***')",
+                context(),
+            )
+        }
+    }
+
+    @Test
     fun asymmetricAndSignFactoriesExposeCryptoObjectsAndEnforceDocumentedHostBounds() {
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val asymmetric: AsymmetricCrypto = LegadoRegexJsExtensions("RSA").createAsymmetricCrypto("RSA")
