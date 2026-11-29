@@ -7,19 +7,53 @@ summary="$work_dir/retry-summary.txt"
 
 should_retry_exact_robolectric_429() {
   local log_file="$1"
-  grep -Fq 'nativeruntime-dist-compat-1.0.16.jar' "$log_file" &&
-    grep -Eq 'HTTP 429|status code 429' "$log_file"
+  local junit_dir="${2:-app/build/test-results/testDebugUnitTest}"
+
+  if grep -Fq 'nativeruntime-dist-compat-1.0.16.jar' "$log_file" &&
+    grep -Eq 'HTTP 429|status code 429' "$log_file"; then
+    return 0
+  fi
+
+  # Gradle's console summary omits the nested IOException message for Robolectric
+  # sandbox setup failures; the exact artifact and HTTP status are retained in JUnit XML.
+  if [ -d "$junit_dir" ]; then
+    while IFS= read -r -d '' report; do
+      if grep -Fq 'org.robolectric:android-all-instrumented:9-robolectric-4913185-2-i7' "$report" &&
+        grep -Fq 'HTTP response code: 429' "$report"; then
+        return 0
+      fi
+    done < <(find "$junit_dir" -type f -name 'TEST-*.xml' -print0)
+  fi
+
+  return 1
 }
 
 if [ "${1:-}" = "--self-test" ]; then
   temp_dir="$(mktemp -d)"
   trap 'rm -rf "$temp_dir"' EXIT
+  mkdir -p "$temp_dir/junit-robolectric" "$temp_dir/junit-unrelated"
   printf '%s\n' "Could not download nativeruntime-dist-compat-1.0.16.jar" "Received status code 429 from server" > "$temp_dir/exact-429.log"
   printf '%s\n' "Could not download unrelated-library.jar" "Received status code 429 from server" > "$temp_dir/other-429.log"
   printf '%s\n' "Execution failed for task" "AssertionError: expected true" > "$temp_dir/assertion.log"
-  should_retry_exact_robolectric_429 "$temp_dir/exact-429.log" || { echo "Exact Robolectric 429 must be retryable"; exit 1; }
-  ! should_retry_exact_robolectric_429 "$temp_dir/other-429.log" || { echo "Unrelated 429 must not be retryable"; exit 1; }
-  ! should_retry_exact_robolectric_429 "$temp_dir/assertion.log" || { echo "Assertion failure must not be retryable"; exit 1; }
+  cat > "$temp_dir/junit-robolectric/TEST-robolectric.xml" <<'XML'
+  <testsuite>
+    <failure message="Failed to fetch maven artifact org.robolectric:android-all-instrumented:9-robolectric-4913185-2-i7">
+      Caused by: java.io.IOException: Server returned HTTP response code: 429
+    </failure>
+  </testsuite>
+XML
+  cat > "$temp_dir/junit-unrelated/TEST-unrelated.xml" <<'XML'
+  <testsuite>
+    <failure message="unrelated artifact">
+      Caused by: java.io.IOException: Server returned HTTP response code: 429
+    </failure>
+  </testsuite>
+XML
+  should_retry_exact_robolectric_429 "$temp_dir/exact-429.log" "$temp_dir/no-junit" || { echo "Exact native-runtime 429 must be retryable"; exit 1; }
+  should_retry_exact_robolectric_429 "$temp_dir/assertion.log" "$temp_dir/junit-robolectric" || { echo "Exact Robolectric SDK 429 in JUnit XML must be retryable"; exit 1; }
+  ! should_retry_exact_robolectric_429 "$temp_dir/other-429.log" "$temp_dir/no-junit" || { echo "Unrelated 429 must not be retryable"; exit 1; }
+  ! should_retry_exact_robolectric_429 "$temp_dir/assertion.log" "$temp_dir/junit-unrelated" || { echo "Unrelated JUnit 429 must not be retryable"; exit 1; }
+  ! should_retry_exact_robolectric_429 "$temp_dir/assertion.log" "$temp_dir/no-junit" || { echo "Assertion failure must not be retryable"; exit 1; }
   echo "RETRY_CLASSIFIER_SELF_TEST=PASS"
   exit 0
 fi
@@ -29,7 +63,7 @@ max_attempts=3
   echo "task=:app:testDebugUnitTest"
   echo "profile=badcatThirdCategoryTestProfile"
   echo "max_attempts=$max_attempts"
-  echo "retry_condition=exact nativeruntime-dist-compat-1.0.16.jar plus HTTP 429"
+  echo "retry_condition=exact nativeruntime-dist-compat 429 or exact Robolectric android-all-instrumented 429 in JUnit XML"
   echo "status=running"
 } > "$summary"
 
