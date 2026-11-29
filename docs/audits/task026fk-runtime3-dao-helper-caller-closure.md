@@ -1258,3 +1258,93 @@ This continuation closes a further receiver-qualified subset of Task 026FK. It i
 - Do not “fix” by blindly invalidating all CacheBook state: preserve explicit manual cache requests and resource-refresh intent semantics in `ChapterDownloadState.invalidate`; any correction needs a dedicated task, race test and proof of manual-queue behavior.
 - No source/test/Gradle/DB/schema/UI/data changes and no tests executed in this follow-up. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: trace export/backup/import paths for Book/BookChapter/ReadRecord/Bookmark identity and delete/replace semantics; then close dynamic-key/alias/reflection/generated caller inventory and remaining transaction ownership rows. Do not select a provider or start Stage-1.
+
+
+## Backup/restore and export/import identity closure — Book / BookChapter / Bookmark / ReadRecord (2026-11-29)
+
+### Bounded continuation registration
+
+- **Parent task:** Task 026FK — Runtime-3.0 pinned DAO/helper caller closure.
+- **Start Badcat HEAD:** `5128b5e7024ecd396503aa548b6ec4da281b1486`; branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** trace the pinned backup/restore and reader-provider/export boundaries for Book, BookChapter, Bookmark and ReadRecord identities, destructive/merge semantics and host-side counterparts; explicitly separate product favorites from upstream Book/Chapter entities.
+- **Allowed writes:** this Task 026FK audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. Upstream and host source/test reads are evidence gathering.
+- **Exclusions:** no production/test/fixture/Gradle/module/dependency/workflow/DB/schema/catalog format/UI/Reader/data changes; no import/export mutation, test/build/CI/device/runtime/network/live-source execution; no provider choice, schema freeze, Stage-1 or Task 027 authorization.
+- **Acceptance for this slice:** exact pinned source/blob identities; backup file selection and entity inclusion/exclusion; Book/BookChapter/Bookmark/ReadRecord identity and cascade/merge rules; restore write ordering and transaction boundary; exact host owner/export paths; confirmed facts vs unverified behavior.
+
+### Exact pinned upstream source blobs
+
+| File | Blob SHA | Inspected boundary |
+|---|---|---|
+| `app/src/main/java/io/legado/app/help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` | selected files and backup serialization |
+| `app/src/main/java/io/legado/app/help/storage/BackupConfig.kt` | `2b63f5e0725114a859af203721e62de6061ece3a` | user-selectable backup content domains |
+| `app/src/main/java/io/legado/app/help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | restore order, identity normalization and DAO writes |
+| `app/src/main/java/io/legado/app/data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` | Book delete/replace/memo ownership |
+| `app/src/main/java/io/legado/app/data/dao/BookChapterDao.kt` | `91c812847908e637343613d7ef43248611efd3e9` | chapter replace/delete APIs |
+| `app/src/main/java/io/legado/app/data/dao/BookmarkDao.kt` | `be19d56f2c0a7a5245573c146bfd359a78970747` | bookmark insert/update/delete and rename |
+| `app/src/main/java/io/legado/app/data/dao/ReadRecordDao.kt` | `5a34a0ec5f491cb3208ec351d5c2300f00862d04` | physical identity, merge, delete and rename |
+| `app/src/main/java/io/legado/app/data/entities/Book.kt` | `05024a6c71404eb49c23cd1df0482df365bc63fe` | Book primary key and delete snapshot |
+| `app/src/main/java/io/legado/app/data/entities/BookChapter.kt` | `9798267c77c9e14d0a673a822930491cd6e44cc1` | composite chapter identity and FK cascade |
+| `app/src/main/java/io/legado/app/data/entities/Bookmark.kt` | `1093970423bc64d7405a142a75befd23c09ec163` | time-keyed chapter-position annotation |
+| `app/src/main/java/io/legado/app/data/entities/ReadRecord.kt` | `961637a9da8cf1197afe1c53a76dd9a4da02ba1d` | per-device history identity and snapshot |
+| `app/src/main/java/io/legado/app/data/entities/ReadRecordMerge.kt` | `b36c3190887e97bbf06286a9911d84920c6ead8a` | restore merge semantics |
+| `app/src/androidTest/java/io/legado/app/ui/about/ReadRecordHistoryTest.kt` | `8c17216e92f7c23975ce160382650ddadf531225` | history/metadata sync and restore integration coverage (not run here) |
+| `app/src/test/java/io/legado/app/data/entities/ReadRecordMergeTest.kt` | `b1b88c048e20841c0c33105b68d2f62ead2b1909` | duration/snapshot merge contracts (not run here) |
+| `app/src/test/java/io/legado/app/data/entities/ReadRecordMetadataTest.kt` | `28919420cadf144daaeeee397219ff431d6cb00e` | old-backup metadata preservation (not run here) |
+
+### Pinned backup selection and entity coverage
+
+- The backup content switches are independent domains: bookshelf, annotations, sources, rules, history, covers, settings, cookies and source runtime variables. Selected bookshelf files include `bookshelf.json`, `bookGroup.json`, `bookMemo.json`; annotation files include `bookmark.json`, `highlight.json`, `highlightRule.json`; history includes `readRecord.json` and `searchHistory.json`.
+- Bookshelf export serializes all `BookDao.all` rows (with selected persisted-cover field and LAN-transfer variable redaction) plus memos. It does **not** serialize BookChapter rows or a chapter TOC file. The selected file list and inspected backup writer contain no chapter entity file; chapter rows are therefore not restored from this backup path and must be rebuilt/refetched through their normal TOC path.
+- Annotation backup serializes `BookmarkDao.all`; history backup serializes `ReadRecordDao.all` through `prepareReadRecordBackup`, optionally carrying local cover assets. These are separate selectable domains; there is no single transaction that snapshots Book, BookChapter, Bookmark and ReadRecord together.
+- The backup code snapshots Books and memos together inside one Room transaction, but then writes the JSON domains separately. Bookmark and ReadRecord reads occur outside that Book/memo snapshot transaction. The backup/restore mutex serializes Backup/Restore entry points within the process; it does not make all database/file domains one atomic snapshot.
+- ReaderProvider exposes BookController bookshelf/content/TOC APIs and BookSourceController operations, but it is not the backup archive mechanism and does not supply a complete Book/BookChapter/Bookmark/ReadRecord export format.
+
+### Pinned identity and ownership matrix
+
+| Domain | Pinned identity / relationship | Export/restore behavior |
+|---|---|---|
+| Book | `bookUrl` primary key; unique secondary `(name,author)` index | bookshelf JSON upserts by bookUrl; existing rows update, with insert fallback on SQLite uniqueness conflict; new rows inserted afterward |
+| BookChapter | composite primary key `(url,bookUrl)`; unique `(bookUrl,index)`; FK to Book with `ON DELETE CASCADE` | not included in bookshelf backup; normal TOC fetch/rebuild writes chapters; DAO exposes insert REPLACE, update, delete-by-book |
+| Bookmark | `time` primary key; non-unique index `(bookName,bookAuthor)`; no Book FK and no source/bookUrl/chapterUrl fields | all bookmark rows exported in annotation JSON and restored by insert(REPLACE); restore does not filter them against `restoredBookUrls` |
+| ReadRecord | composite physical key `(deviceId,bookName,author)`; display metadata is separate from physical identity | history JSON restored row-by-row; blank legacy deviceId maps to current androidId; merge keyed by the physical identity and performed in a transaction per row |
+
+- Book deletion first calls `saveReadRecordSnapshot()` and then `BookDao.delete`; BookDao transaction deletes its memo and Book row. BookChapter FK cascade removes chapter rows. ReadRecord intentionally remains as a displayable history snapshot after the Book row is gone. Bookmark has no FK cascade and is not deleted by BookDao.delete.
+- BookDao.replace is transactional: preserves the stored custom/persisted cover and ReadConfig, deletes the old Book row and inserts the replacement; if bookUrl changes it copies the newer memo and deletes the old memo. The inspected method does not itself migrate BookChapter rows or rewrite Bookmark/ReadRecord physical keys. Do not infer those related transitions from the Book replacement alone.
+- Bookmark metadata rename is a separate explicit DAO update by old bookName/bookAuthor. It is not keyed by bookUrl. Bookmark insertion uses REPLACE on its time key; import is additive/replace-by-time rather than a full-table replacement.
+- ReadRecord restore merges only rows with exactly matching deviceId/bookName/author. For the local device, duration uses max(current,incoming), lastRead uses max, chapter snapshot follows the newer usable snapshot, cover falls back to the other row, resolvedAuthor is retained, and edited display metadata is preserved. For remote devices incoming duration replaces current duration under the established rule. Legacy blank deviceId is normalized to the local device before lookup/merge.
+- ReadRecord DAO insert groups incoming records by (bookName,author,resolvedAuthor-for-blank-author), selects latest metadata, inserts REPLACE rows and reapplies physical display metadata in one transaction. Rename and unknown-author resolution are also transactional. This is a substantially richer model than one “last-read item per book” preference record.
+
+### Restore ordering and atomicity boundary
+
+- Restore reads/validates some encrypted cookie/source-cache inputs first, then restores bookshelf Books, then BookMemo filtered to the restored Book URLs, then Bookmark rows, highlights/rules/groups/sources, and later ReadRecord rows. Restored Book URLs are used for memo filtering, but the observed Bookmark restore call inserts the full bookmark array without filtering by restored Book membership.
+- Each ReadRecord is normalized, cover paths remapped, current row fetched by exact physical key, merged and inserted inside an individual Room transaction. The overall restore is not a single Room transaction across Book, memo, Bookmark, ReadRecord, sources, preferences, external files and caches; partial restore is possible if a later stage fails.
+- The Android integration test includes legacy blank-deviceId ReadRecord restore and Book metadata rename choices; the unit tests cover local duration max, newer snapshot selection, legacy metadata preservation, distinct author/device/name isolation, and old-backup idempotence. These test sources were inspected, not executed in this slice.
+- Static limits: BookChapter TOC and chapter cache content are not present in the inspected bookshelf archive writer; there is no proof that restoring Book rows alone reconstructs the old chapter cache. Bookmark restore can retain bookmarks even when the corresponding Book was omitted/ignored from the restore set. This is a static consequence of the observed unfiltered insertion, not a runtime-reproduced defect.
+
+### Badcat host counterpart and non-isomorphic state
+
+Exact host blobs at Badcat branch HEAD `5128b5e7024ecd396503aa548b6ec4da281b1486`:
+
+| File | Blob SHA | Responsibility |
+|---|---|---|
+| `app/src/main/java/app/badcat/client/BadcatReadingStateRepository.kt` | `916465a757f4430bd17975b4986c352c07d6d413` | SharedPreferences reading progress, bookmark and latest-history state |
+| `app/src/main/java/app/badcat/client/FavoritesActivity.kt` | `f541e0338f74605e2e86cddaf7b6411b03433ee1` | sourceId+bookUrl favorite owner and folder model |
+| `app/src/main/java/app/badcat/client/FavoriteSyncActivity.kt` | `b3c76389ee275021ffda88209e4d2936b72fd235` | favorites-only JSON export/import |
+| `app/src/main/java/app/badcat/client/ReadingHistoryActivity.kt` | `afdb5dbf6d04a11f8005610ee14375fbe0c0c9bb` | UI projection over the latest per-book history record |
+| `app/src/test/kotlin/app/badcat/client/BadcatReadingStateRepositoryTest.kt` | `cee7fddaaf4a80966dcb2195b48770782977656a` | host SharedPreferences persistence/identity tests (not run here) |
+
+- The current host tree has no Book/BookChapter DAO or backup/restore archive implementation. Its durable book-level favorite records live in SharedPreferences as `FavoriteBook(sourceId,bookUrl,...)`; chapter catalog is fetched through the engine and is not persisted as an upstream BookChapter entity.
+- Host `FavoriteSyncActivity` exports/imports **favorites and folders only** (`badcat-favorites`, version 1). It replaces the entire local favorite/folder lists with the imported set; it is not a merge and does not export reading history, bookmarks, last-chapter progress, chapter-scroll positions, Book/BookChapter models, TOC or chapter bodies. Export omits `FavoriteBook.status`, so status is not round-tripped by this file format.
+- Host bookmark identity is the triple `(sourceId,bookUrl,chapterUrl)`, encoded into separate SharedPreferences keys; it stores one scrollY position plus book/chapter display labels and savedAt per chapter identity. The pinned Bookmark is a time-keyed list of annotations with chapterIndex/chapterPos/bookText/content and no sourceId/bookUrl/chapterUrl. These models are not losslessly interchangeable: one is a chapter-scroll marker, the other supports multiple positional/text annotations.
+- Host history is a JSON array upserted to one latest chapter per `(sourceId,bookUrl)`; it stores source identity and chapter URL/title/time. Pinned ReadRecord is a per-device accumulated-duration/history snapshot keyed by (deviceId,bookName,author), supports multiple device rows, author-resolution/display metadata and historical duration merging. Host latest-history cannot be treated as an equivalent ReadRecord without a deliberate mapping/loss policy.
+- Host last-chapter URL, per-chapter scroll position, bookmark keys and history JSON are separate SharedPreferences writes; they are not one transaction. The existing host tests cover repository recreation, identity isolation, bookmark companion-key deletion and history upsert/clear behavior, but no test here proves cross-store atomicity or backup/restore.
+- `FileBookSourceCatalog.exportJson()` exports only the source descriptor catalog. It is not a user-data backup and does not bridge these data domains.
+
+### Closed facts, remaining unknowns and conclusion
+
+- **Closed in this slice:** pinned backup file/domain selection; Book and BookChapter identity/FK; Bookmark and ReadRecord physical identities; restore order and per-row transaction boundaries; Book deletion snapshot/cascade behavior; host favorites-only export/import and host reading-state identity differences.
+- **Static risks / not reproduced:** restore may add orphan Bookmark rows when Books are skipped/not included; a partial failure can leave some restored domains updated and others unchanged; favorites import is destructive replace-all and its exported representation omits status; host reading state has no archive export/restore. No data was imported or mutated.
+- **Not closed:** backup consistency under concurrent readers/writers; process-death during restore; cover/media remap failure recovery; chapter TOC/cache rebuild after Book-only restore; cross-store transaction/restart semantics; dynamic/reflective/generated callers; full host-to-upstream ReadRecord/Bookmark mapping and any explicit policy for unsupported annotation fields.
+- **No tests/build/CI/device/runtime/network/live-source execution.** No production/test/Gradle/DB/schema/catalog/UI/Reader/data changes. This is static source evidence only; tests were located but not run.
+- Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** continue the registered dynamic-key/alias/reflection/generated caller inventory and remaining DAO/helper ownership rows; do not choose a persistence provider, change user data, or start Stage-1.
