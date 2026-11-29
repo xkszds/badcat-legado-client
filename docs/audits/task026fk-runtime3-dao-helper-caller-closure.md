@@ -424,3 +424,59 @@ This section records exact pinned helper implementations and representative prod
 - The old HttpHelper CookieJar object / `_cookieJar` scratch-key path is not wired through the inspected OkHttp builder and AnalyzeUrl consumer; do not treat it as the active cookie persistence path. This is a source-level dead/legacy-path observation, not a runtime proof that no alternate construction installs it.
 - **Still open:** exact full receiver-qualified caller reconciliation for all 285 helper rows; all remaining ACache namespace creation/cleanup paths; source deletion/import/replace invalidation completeness; CookieManager.saveResponse(Connection.Response) indirect/reflection reachability; WebView cookie lifecycle across supported Android versions; InfoMap resurrection race test; domain-sharing effects under real multi-source use; multiprocess/restart/fault-injection and cross-store failure proof.
 - No tests/build/CI/device/runtime/network/live-source execution and no source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+## ACache namespace census and source deletion/import/replace invalidation matrix (2026-11-29)
+
+### Additional exact pinned source blobs
+
+| Pinned source file | Git blob SHA |
+|---|---|
+| `app/src/main/java/io/legado/app/help/source/SourceHelp.kt` | `09145629dfb8d92772cf5fa339fda5ed33fb555d` |
+| `app/src/main/java/io/legado/app/web/mcp/McpSourceStore.kt` | `e8f783931ec3516ee7abf8ed0520899d092c14d2` |
+| `app/src/main/java/io/legado/app/model/jsSource/JsSourceUpsert.kt` | `cc4120734510dfcf2c5b45b5fbc5e0f8e4c26a9e` |
+| `app/src/main/java/io/legado/app/ui/association/BookSourceImport.kt` | `fe2ba68fd934571d6ea2949b2da86306c9406203` |
+| `app/src/main/java/io/legado/app/ui/association/ImportBookSourceViewModel.kt` | `65ef5602476f145e1f95a95eead1ac0551378549` |
+| `app/src/main/java/io/legado/app/ui/association/ImportRssSourceViewModel.kt` | `bb8be4343f7d0d76d01ed746764d707f480f674f` |
+| `app/src/main/java/io/legado/app/api/controller/RssSourceController.kt` | `51d5f5dada4c9f907ad86d9337acfe69bd7e70fe` |
+| `app/src/main/java/io/legado/app/data/dao/BookSourceDao.kt` | `1c4fbe213aceb96393f1795abe46be6d09249154` |
+| `app/src/main/java/io/legado/app/data/dao/RssSourceDao.kt` | `c39de5107f8a0e58720a1a9c02c651aa2da09501` |
+| `app/src/main/java/io/legado/app/ui/book/source/edit/BookSourceEditViewModel.kt` | `f6b6bff60998be80b6edb985d600ee4607179305` |
+| `app/src/main/java/io/legado/app/ui/rss/source/edit/RssSourceEditViewModel.kt` | `5e4598fc7a12430e87c8bd1770673a17cd818cfa` |
+| `app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt` | `e81118c3dc32b6c708d5c762f44739a0346f53e5` |
+| `app/src/main/java/io/legado/app/help/source/RssSourceExtensions.kt` | `79d1a96b91f073125250b6cd8be3cccf8f3e07aa` |
+| `app/src/main/java/io/legado/app/model/SharedJsScope.kt` | `dab7770d746c851c06ad05c08a35a2866a6100b3` |
+| `app/src/main/java/io/legado/app/help/DirectLinkUpload.kt` | `43f488b224f56dfb77d8796e8258997caf90062d` |
+| `app/src/main/java/io/legado/app/help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` |
+| `app/src/main/java/io/legado/app/ui/book/cache/CacheActivity.kt` | `a85d5eae0d29878abd3e7a9de50e087658d1bdae` |
+| `app/src/main/java/io/legado/app/ui/dict/rule/DictRuleActivity.kt` | `2950d6ce8599cd4d4a84ee374f021455f6380f2a` |
+| `app/src/main/java/io/legado/app/ui/autoTask/AutoTaskActivity.kt` | `9531f6c474a81690158d9bb36ffff17382c75592` |
+
+### ACache namespace census
+
+- Confirmed separate cache roots: default `appCtx.cacheDir/ACache`; `cacheDir=false` -> `appCtx.filesDir/ACache`; explicit `File(appCtx.cacheDir, "shareJs")`; named default-root folders `explore` and `rssSortUrl`. The named folders are distinct from the generic CacheManager Room/memory keyspace.
+- Runtime/source-related named owners:
+  - `explore`: BookSource explore result, key MD5(`bookSourceUrl + exploreUrl`), plus process `exploreKindsMap`. Clear helper removes both named ACache file and map entry.
+  - `rssSortUrl`: RSS sort-rule result, key MD5(`sourceUrl + sortUrl`). Clear helper removes only the named ACache entry.
+  - `shareJs`: downloaded external jsLib content keyed by MD5(URL); SharedJsScope.remove also clears compiled scope LRU and shared global state.
+- Other confirmed ACache consumers are app/UI-owned rather than source-runtime stores: `filesDir/ACache` DirectLinkUpload rule config and restore; import-URL history for book/RSS sources, dictionary rules, replace rules, text-TOC rules, auto tasks and TTS; transient image-save URI and export-book path keys; generic CacheManager ByteArray/file methods. These must not be silently folded into a Runtime-only cache owner.
+- The pinned search for `ACache.get(` returned the above roots plus the listed app-level callers; this is a source search census, not proof against reflection/generated access or dynamically assembled cache names.
+
+### Source deletion and replacement paths
+
+- `SourceHelp.deleteBookSourceKeys` wraps BookSource DAO deletion and CacheDao.deleteSourceVariables in one Room transaction; after commit it removes SourceConfig entries and broadly clears AppCacheManager's source-variable memory prefixes. `deleteBookSourceInternal` clears shared JS global state and deletes source/cache DAO rows. It does not call CookieStore.removeCookie, BookSource.clearExploreKindsCache, SharedJsScope.remove(jsLib), or remove an InfoMap entry from ExploreAdapter's static LRU.
+- `SourceHelp.deleteRssSourceInternal` clears shared JS global state, deletes RSS source/article/cache-variable rows; caller then broadly clears AppCacheManager memory. It does not call CookieStore.removeCookie or RssSource.removeSortCache / SharedJsScope.remove(jsLib).
+- Therefore ordinary SourceHelp deletion can leave named explore/RSS-sort/shareJs files and effective-domain cookie buckets behind. Some are orphaned rather than immediately reused; cookie buckets can remain actively shared by another source on the same effective domain. InfoMap's independent static LRU and conditional onPause resurrection remain as recorded above.
+- `BookSourceEditViewModel` invalidates old explore cache when exploreUrl changes and removes old jsLib when jsLib changes. If source URL changes it delegates old-source deletion to SourceHelp; if the key is unchanged it directly deletes the DAO row and SourceConfig entry before inserting the replacement. It does not explicitly remove the old CookieStore domain bucket or InfoMap static LRU.
+- `JsSourceUpsert` similarly clears explore cache when source URL/exploreUrl changes and SharedJsScope when jsLib changes. A source-key change delegates old-key cleanup to SourceHelp; same-key replacement directly deletes the row/SourceConfig then inserts the new source.
+- `McpSourceStore.upsert` clears explore cache when exploreUrl changes and SharedJsScope when jsLib changes, then DAO delete/insert; no source-variable/cache-row deletion or CookieStore cleanup is visible in that same-key upsert body.
+- `RssSourceEditViewModel` removes RSS sort cache only when sortUrl changes, and removes SharedJsScope only when jsLib changes. On sourceUrl change it clears shared global state, updates RSS star/article origins, deletes old CacheDao source-variable rows and globally clears AppCacheManager memory. Because the sort-cache key includes sourceUrl, changing sourceUrl while sortUrl stays identical leaves the old named cache entry orphaned; CookieStore's effective-domain bucket is not explicitly removed.
+- BookSource import selection calls `SourceHelp.insertBookSource`; that helper performs the DAO insert and sort adjustment but no explore/jsLib/CookieStore/InfoMap invalidation. BookSourceDao.insert uses REPLACE for the source row and a Room transaction for associated check-state insertion; that transaction does not include the other cache stores.
+- RSS import selection calls `SourceHelp.insertRssSource`, which inserts via RssSourceDao without named sort/jsLib/CookieStore/InfoMap invalidation. RssSourceDao.insert uses REPLACE. The RSS API controller saveSource/saveSources writes directly to RssSourceDao and bypasses SourceHelp entirely; those direct replace writes likewise have no cache invalidation in the inspected methods.
+- Manual replacement rules are applied to imported source JSON before selection; they do not themselves establish source-runtime cache cleanup. Import/replace success must not be treated as invalidation or cross-store atomicity.
+
+### Revised closure and remaining gaps
+
+- **Closed for exact inspected paths:** the named ACache namespace set (explore, rssSortUrl, shareJs) and known default/filesDir app-level ACache use; Book/RSS import and source-edit/upsert/delete entrypoints above; BookSourceDao/RssSourceDao conflict strategy and their boundary relative to cache stores.
+- **Still open:** all 285 helper receiver-qualified caller rows remain unreconciled; search-complete inventory of every dynamic ACache key/name and all import/export cleanup paths; all remaining source catalog import/replace/delete call paths including legacy migration/restore; cookie bucket deletion policy and cross-source shared-domain effects; InfoMap LRU eviction/invalidation and resurrection runtime test; named-cache cleanup failures and restart/fault-injection proof; reflection/generated/indirect callers.
+- No tests/build/CI/device/runtime/network/live-source execution and no source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
