@@ -192,7 +192,12 @@ class FileBookSourceCatalog(
                 onSourceStateInvalidated(sourceId)
                 pendingSourceCleanupIds.remove(sourceId)
             } catch (error: Exception) {
-                if (error is CancellationException) throw error
+                if (error is CancellationException) {
+                    // The catalog mutation is already committed. Queue every not-yet-confirmed
+                    // cleanup target before propagating cancellation so a later mutation retries.
+                    pendingSourceCleanupIds.addAll(targets)
+                    throw error
+                }
                 pendingSourceCleanupIds.add(sourceId)
                 failures += sourceId
             }

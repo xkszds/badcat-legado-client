@@ -2,6 +2,7 @@ package app.badcat.client
 
 import android.util.AtomicFile
 import app.badcat.engine.EngineResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -203,6 +204,35 @@ class FileBookSourceCatalogLifecycleTest {
         assertTrue(retry is EngineResult.Success)
         assertEquals(false, (retry as EngineResult.Success<Boolean>).value)
         assertTrue(calls >= 2)
+    }
+
+    @Test
+    fun cancellationDuringCommittedCleanupIsQueuedForRetry() {
+        val sourceId = "https://cancel-cleanup-retry.example"
+        var cancelCleanup = false
+        var calls = 0
+        val catalog = FileBookSourceCatalog(context) {
+            calls++
+            if (cancelCleanup) throw CancellationException("cleanup cancelled")
+        }
+
+        runBlocking {
+            assertTrue(catalog.importJson(source("Before", sourceId)) is EngineResult.Success)
+        }
+        cancelCleanup = true
+        try {
+            runBlocking { catalog.setEnabled(sourceId, false) }
+            assertTrue("Expected cleanup cancellation to propagate", false)
+        } catch (_: CancellationException) {
+            // The descriptor change committed, but cleanup was interrupted.
+        }
+        assertEquals(1, calls)
+
+        cancelCleanup = false
+        val retry = runBlocking { catalog.setEnabled(sourceId, false) }
+
+        assertTrue(retry is EngineResult.Success)
+        assertEquals(2, calls)
     }
 
     private fun source(name: String, id: String): String =
