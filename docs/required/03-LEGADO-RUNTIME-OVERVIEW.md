@@ -4905,3 +4905,20 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - This is not a database/schema or implementation selection. No Room, migration, code/test/Gradle/workflow/UI/data changes and no build/test/CI/device/live-source execution.
 - **Global gates unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: preregister a bounded transaction/outbox feasibility PoC only after checking Stage-0 Runtime-3.0 authoritative owner candidates; no Room install or cleanup implementation before atomicity/recovery proof.
+
+
+## 4.27.433 Task 026FI preregistration — Runtime-3.0 transaction owner candidate feasibility (2026-11-29)
+
+- **Task ID:** R3-S0-T026-PHASE-A-RUNTIME3-TRANSACTION-OWNER-CANDIDATE-FEASIBILITY-026FI
+- **Status:** registered; read-only source/architecture feasibility audit not yet started.
+- **Registration HEAD:** e17a2bd58fe94daea96a19c6affe6570ee919e67; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Trigger:** Task 026FH defined the logical atomic mutation + durable cleanup intent + generation fence contract but deliberately selected no storage technology. Runtime-3.0 requires one authoritative owner/writer per data domain and forbids preselecting Room/schema or dual writes before Stage-0 closure. Task 026FG mapped FileBookSourceCatalog/AtomicFile and separate SharedPreferences/file/runtime stores, but did not establish an atomic owner for catalog + outbox + generation fence.
+- **Goal:** statically determine whether an already-existing authoritative owner can support the Task 026FH contract without choosing a DB/schema, adding a second writer, or crossing Runtime/HostPort/Product boundaries.
+- **Scope:** current Badcat source catalog/repository and callers; AtomicFile serialization/locking; SharedPreferences source-state owners; Runtime factory/lifecycle interfaces; Gradle module boundaries and architecture rules; Task 026FG/026FH evidence; Runtime-3.0 single-writer and Stage-0 constraints. Assess co-commit of catalog/tombstone + cleanup intent + generation fence, crash consistency, idempotent replay, backup/restore, writer ownership, multi-process assumptions and typed HostPort fit.
+- **Required outputs:** exact source/blob hashes; candidate and owner/writer/caller matrix; atomicity/replay/crash/backup/concurrency capability matrix; distinction between a true authoritative owner and sequential multi-store coordination; Runtime/HostPort/Product boundary; evidence-backed feasibility verdict; unresolved proof requirements; minimal next step without selecting storage technology; docs-only diff/readback.
+- **Allowed tracked files:** this overview and `docs/audits/task026fi-runtime3-transaction-owner-candidate-feasibility.md` only. Temporary evidence under `/tmp/task026fi-runtime3-owner-feasibility/`.
+- **Exclusions:** no source/test/Gradle/module/dependency/workflow/DB/Room/schema/catalog format changes; no outbox/generation implementation; no migrations or data mutation; no build/test/CI/device/network/live-source execution; no Stage-1 authorization or full-compatibility claim. This is a static feasibility audit, **not an executed PoC**.
+- **Acceptance:** every current candidate and caller is mapped; sequential independent writes are not called atomic; Runtime-3.0 single-writer and typed HostPort constraints are enforced; unresolved dynamic proof is explicit; only the two allowed docs change and both are reread.
+- **Stop conditions:** source/pin drift; missing owner evidence; need for runtime/fault-injection proof outside scope; need for source/test/schema/Gradle changes; dual-writer risk; or out-of-scope diff.
+- **Gate at registration:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** inspect the registered candidates and architecture constraints; record a static verdict and unresolved proof plan. Do not implement outbox or choose a storage provider.
