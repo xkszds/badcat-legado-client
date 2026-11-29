@@ -320,3 +320,44 @@ This section records exact pinned helper implementations and representative prod
 - **Still open:** all 285 helper receiver-qualified caller rows are not reconciled individually; full WebCacheManager/JS-extension method/overload caller matrix; all ACache namespace creators and cleanup owners; full source-key wildcard collision impact against real stored keys; hash-collision/runtime file-failure/restart/fault-injection tests; source deletion cleanup completeness for named caches; CacheManager cross-store crash consistency; aliases/reflection/generated call sites.
 - No runtime/build/test/CI/device/network/live-source execution and no source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** continue exact caller closure for CacheManager/WebCacheManager JS bridge, remaining ACache namespaces, CookieManager/CookieStore and InfoMap owner transitions; then reconcile the resulting gaps against the HostPort contract. Do not select a provider or start Stage-1.
+
+
+## CookieManager / CookieStore and InfoMap owner-transition follow-up (2026-11-29)
+
+### Additional exact pinned blobs
+
+| Pinned source file | Git blob SHA |
+|---|---|
+| `app/src/main/java/io/legado/app/help/http/CookieManager.kt` | `5d90e52d008f7b71540a402d3e6dec4d6e501dba` |
+| `app/src/main/java/io/legado/app/help/http/CookieStore.kt` | `09720d79f7009db052c080b54fc5fa2805257b64` |
+| `app/src/main/java/io/legado/app/data/dao/CookieDao.kt` | `f08cb75969e964ab4f2494f6ec720f9164bc8b89` |
+| `app/src/main/java/io/legado/app/utils/InfoMap.kt` | `8c7b3515ada5e39e51aa83b61b81c6b81ecfb0a0` |
+| `app/src/main/java/io/legado/app/ui/main/explore/ExploreAdapter.kt` | `c0337fe4c6afe744839582e84e1d788fe1d84534` |
+| `app/src/main/java/io/legado/app/ui/main/explore/ExploreViewModel.kt` | `f5df0209389ac6d0fafcf57b029a33d15c0c5c50` |
+| `app/src/main/java/io/legado/app/ui/main/explore/ExploreFragment.kt` | `598aefa18a38c3ada964b012b9ddec4b7f58c02c` |
+
+### Cookie persistence and session layers
+
+- `CookieManager.saveResponse` parses OkHttp or Jsoup response headers, groups cookies by `NetworkUtils.getSubDomain(url)`, places non-persistent/session cookies in process memory under `<domain>_session_cookie`, and sends persistent cookies through CookieStore into Room + `<domain>_cookie` memory.
+- `CookieStore.setCookie` persists a row keyed by effective subdomain/domain bucket, not source ID, and mirrors it to CacheManager memory. CookieStore.getCookie merges persistent and session cookies. Multiple source descriptors resolving to the same effective domain therefore share these buckets; source-scoped deletion cannot be assumed from the storage key.
+- Session cookies are memory-only and intentionally disappear on process restart. Persistent cookies are in Room and memory. CookieStore.removeCookie(url) deletes the entire effective-domain Room row, removes both persistent and session memory keys, and calls Android WebView CookieManager.removeCookie(url); it is not a source-specific single-cookie removal.
+- CookieManager.removeCookie(url, key) removes a named key from the session map and persistent cookie map, but only persists the persistent rewrite when the resulting map is non-null. CookieManager.loadRequest merges request Cookie with the domain bucket; if request construction fails it calls CookieStore.removeCookie(url), clearing the entire domain bucket.
+- CookieManager.applyToWebView(url) and CookieStore.setWebCookie(url, cookie) call WebView CookieManager.removeSessionCookies(null) before setting cookies for the target base URL. That API call is global to WebView session cookies, not visibly scoped to one source descriptor/domain in these methods.
+- CookieStore.getCookie truncates an oversized merged header (>4096 chars) by randomly removing cookie names via CookieManager.removeCookie; the resulting deletion can touch both session and persistent layers. This is a behavioral detail, not an exact deterministic eviction policy.
+- CookieStore.clear() delegates to CookieDao.deleteOkHttp(), whose predicate only deletes rows where url LIKE '%|%'. It does not clear all normal effective-domain CookieStore rows. This must not be confused with deleting every persisted source cookie.
+- HttpHelper's `<domain>_cookieJar` is another process-memory scratch key; it is distinct from CookieStore's `<domain>_cookie` and `<domain>_session_cookie`.
+
+### InfoMap / ExploreAdapter ownership and deletion ordering
+
+- ExploreAdapter owns a static process-memory `LruCache<String, InfoMap>(99)` keyed by sourceUrl. InfoMap loads from generic CacheManager key `infoMap_<sourceUrl>`, stores mutable values in its own map, and only persists via `saveNow()` after its save/needSave flags are set.
+- ExploreAdapter.onPause clears sourceKinds, cancels its previous save job, then launches saveNow for every cached InfoMap whose needSave flag is true. It does not filter that snapshot against currently existing BookSource rows.
+- ExploreViewModel.deleteSource calls SourceHelp.deleteBookSource. SourceHelp removes the Room `infoMap_<sourceUrl>` row through CacheDao.deleteSourceVariables and clears AppCacheManager's generic memory LRU prefixes, but it does not remove the matching entry from ExploreAdapter.exploreInfoMapList.
+- GitHub exact search for production `exploreInfoMapList.remove` returned no production caller; the only returned explicit removal was in ExploreRefreshUiTest cleanup. This is search evidence, not a proof that no reflective/indirect removal exists.
+- Consequently, if a deleted source still has a cached InfoMap with needSave=true, a later ExploreAdapter.onPause may persist that in-memory map again after SourceHelp removed the Room row. This is a conditional source-level lifecycle race to test, not a runtime-observed incident. No source deletion callback or invalidation of this LruCache was found in the inspected ExploreFragment/ViewModel path.
+- SourceHelp deletion's global AppCacheManager clear does not clear ExploreAdapter's separate LruCache; the two memory owners must remain distinct in any HostPort mapping.
+
+### Revised owner / invalidation distinctions
+
+- Cookie rows, session cookies, WebView cookies, HttpHelper scratch cookieJar, generic CacheManager values, InfoMap persistent rows, InfoMap static LRU, explore-kind ACache files and exploreKindsMap are distinct stores with different key scopes and invalidation calls.
+- Existing earlier conclusion remains: effective-domain CookieStore deletion may affect sibling source descriptors sharing a domain. The additional WebView session-cookie clear calls widen the global side-effect surface; exact Android WebView behavior and process/restart interactions require runtime tests.
+- **Still open:** CookieManager/CookieStore callers outside the inspected response/request helpers; source-level CookieJar enabled/disabled option paths; WebView cookie lifecycle and API behavior on supported Android versions; exact ACache/InfoMap invalidation on all source deletion/import/replace flows; conditional InfoMap resurrection race; multiprocess/restart/fault-injection proof. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED.
