@@ -1184,13 +1184,13 @@ This continuation closes a further receiver-qualified subset of Task 026FK. It i
 | `app/src/main/java/io/legado/app/ui/book/read/ContentEditDialog.kt` | `6b15cd0ced819ef6ee250ed0aa11533f57bd10b0` | edit/reset/read caller |
 | `app/src/main/java/io/legado/app/ui/book/read/ReadBookActivity.kt` | `29d3c6dd3cf75178569416e5e97ec1005d1b1c1b` | purchase-triggered body refresh caller |
 | `app/src/main/java/io/legado/app/ui/book/searchContent/SearchContentViewModel.kt` | `955d7f8ce0bf7953d22f91fbdc01507c760f0cf6` | search reads chapter body |
-| `app/src/main/java/io/legado/app/ui/book/changesource/ChangeBookSourceViewModel.kt` | `362a7a3df6b50ed82f42d055d1089d01808f3630` | candidate-source chapter content projection |
+| `app/src/main/java/io/legado/app/ui/book/changesource/ChangeBookSourceViewModel.kt` | `fa54127de1365b405363f14f64b4d4c8a5a3f296` | candidate-source chapter content projection |
 | `app/src/main/java/io/legado/app/ui/config/ConfigViewModel.kt` | `fa6372c2d070a0a59790d08541dc35a3b37a652d` | global cache clear |
 | `app/src/main/java/io/legado/app/model/localBook/LocalBook.kt` | `05054759f908c1af8ddec6163b7556f46bc9e0b8` | local-book deletion/cache clear |
 | `app/src/main/java/io/legado/app/ui/book/info/BookInfoViewModel.kt` | `eb0b5853a7e880eb62e33ea1cca4210262adbbb0` | per-book cache clear and reader projection reset |
 | `app/src/main/java/io/legado/app/ui/book/manage/BookshelfManageViewModel.kt` | `209075e87a4c999018c8bd308fa0be2f7154a99e` | batch cache clear |
-| `app/src/main/java/io/legado/app/App.kt` | not yet captured in this slice | startup invalid-cache cleanup caller |
-| `app/src/main/java/io/legado/app/ui/main/MainActivity.kt` | not yet captured in this slice | activity-destroy invalid-cache cleanup caller |
+| `app/src/main/java/io/legado/app/App.kt` | `71b83735b9a41fe0a459fee3a2175fa7518215b8` | startup invalid-cache cleanup caller |
+| `app/src/main/java/io/legado/app/ui/main/MainActivity.kt` | `d708dd549c94f879ffee4fed71db23126da370b1` | activity-destroy invalid-cache cleanup caller |
 
 ### Helper semantics and receiver-qualified caller matrix
 
