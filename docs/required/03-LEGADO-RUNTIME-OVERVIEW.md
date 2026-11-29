@@ -4933,3 +4933,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Global gates unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** close Stage-0's authoritative owner/writer map before registering any transaction implementation or fault-injection PoC. Any such PoC must be separately scoped and must prove crash/replay/backup/restart behavior without touching user-owned reading state or shared-domain cookies.
 
+
+
+## 4.27.435 Task 026FJ preregistration — Runtime-3.0 Book / Chapter / Progress data-owner map (2026-11-29)
+
+- **Task 026FJ registered** at HEAD `968647de5ae555ba251b57e574ce5b4099143def`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`. Dedicated note: `docs/audits/task026fj-runtime3-book-chapter-progress-data-owner-map.md`.
+- **Reason:** Runtime-3.0 master plan §6.4 covers BookSource, Book, BookChapter, Progress, Chapter Cache and associated favorites/bookmarks/history. Tasks 026FG–026FI closed only source lifecycle mapping/policy/transaction-owner feasibility; a current cross-domain Book/Chapter/Progress product-vs-runtime owner matrix remains.
+- **Scope:** static current Badcat and pinned upstream audit of BookSource/Book/BookChapter, progress/scroll, favorites, bookmarks, history and chapter cache, including owner, keys, readers/writers, callers, transaction, invalidation and recovery. Explicitly distinguish product-owned user data from source-owned and derived state.
+- **Allowed tracked files:** this overview and `docs/audits/task026fj-runtime3-book-chapter-progress-data-owner-map.md` only. No code/test/Gradle/CI/DB/schema/provider/migration/data/UI changes; no dynamic or runtime execution. No Room/schema selection or Stage-1 authorization.
+- **Acceptance:** exact current blob evidence and callers; upstream Room owner not mistaken for permission to import AppDatabase; no user-owned reading-data cleanup; all unknown transaction/recovery behavior marked; only the two docs changed and reread.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** static owner/caller crosswalk and Stage-0 closure gaps only.
+
