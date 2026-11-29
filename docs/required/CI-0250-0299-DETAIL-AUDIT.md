@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **12/50**; CI #250–#261 are fully recorded in §§1–12, and #262 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **13/50**; CI #250–#262 are fully recorded in §§1–13, and #263 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -547,3 +547,42 @@ The implementation attempts in this range form these groups:
 - Retrieved run metadata, complete Job step list, decoded Job log and exact commit diff. Failure lines show `Failed to find package 'tools'` followed by sdkmanager exit code 1.
 - Workflow artifacts: none. Commit diff: one modified test file, 1 addition / 1 deletion; no production source changes.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/commit diff/artifact and preceding source/test mismatch cross-check complete.
+
+
+## §13 CI #262 — Clarify upstream empty expression semantics
+
+**1. CI identity and snapshot**
+- CI #262; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: `43700070807`; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43700070807
+- Exact HEAD SHA: `2e92e32b7ef81de5204369ad68355a3a20322708`; created `2026-11-15T09:36:34Z`; workflow completed/failure.
+- Job `assemble-debug`; Job ID `132769048428`; completed/failure.
+
+**2. Job / Step matrix**
+- Steps 1–3 (`Set up job`, `Check out source`, `Set up JDK 21`): completed/success.
+- Step 4 (`Set up Android SDK`): completed/failure.
+- Steps 5–9 (`Install Android platform and build tools`, `Set up Gradle`, `Run contract unit tests`, `Assemble debug APK`, `Upload debug APK`): completed/skipped.
+- Steps 17–19 (post JDK, post checkout, complete job): completed/success.
+- Complete Job log shows `sdkmanager tools` emitted `Warning: Failed to find package 'tools'`; sdkmanager exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage**
+- Commit `2e92e32b...` modifies only `docs/analyze-url-js-compatibility-gate.md` (1 addition / 1 deletion); no source or test file changed.
+- It clarifies that the documented `RuleAnalyzer.innerRule("{{", "}}")` empty-result behavior retains literal text surrounding an empty expression, aligning the documentation with the #260 implementation and #261 test expectation.
+- This is documentation clarification only. It does not independently verify the pinned upstream behavior or execute the helper.
+
+**4. Failure, skipped, and unexecuted work**
+- Android SDK setup failed at Step 4 because the legacy SDK package `tools` could not be found; sdkmanager exited 1.
+- Gradle setup, contract tests, APK assembly and upload were skipped. No source or test was compiled or executed.
+
+**5. Real-source E2E**
+- None. No Android Runtime AnalyzeUrl execution, HTTP request, or real-source business flow ran.
+
+**6. Layered conclusion**
+- Workflow: failure. Job: failure. Step: Android SDK setup failure. Automated tests: skipped/not executed.
+- Functional coverage: one compatibility note was clarified; no executable behavior or upstream equivalence is validated.
+- Real-source coverage: none. Product/Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run `43700070807`; Job `132769048428`; exact SHA `2e92e32b7ef81de5204369ad68355a3a20322708`.
+- Retrieved run metadata, complete Job step list, decoded Job log and exact commit diff. Failure lines show `Failed to find package 'tools'` followed by sdkmanager exit code 1.
+- Workflow artifacts: none. Commit diff: one documentation file, 1 addition / 1 deletion; no source/test changes.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/commit diff/artifact cross-check complete.
