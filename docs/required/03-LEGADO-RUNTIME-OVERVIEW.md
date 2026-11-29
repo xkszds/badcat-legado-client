@@ -4984,3 +4984,13 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Evidence: `/tmp/task026fk-runtime3-dao-helper-callers/`; input manifest SHA-256 `b6ddce70992a2a4f92c3182ee12b649d72a84b5e0b2a316fb98342f250a1e991`; caller matrix SHA-256 `79ddd3d1ba197c771dfc1a0a6e7495471a8cba763d2e58a107a03debdff0a936`; checkpoint SHA-256 `f4237e15e7cebcaf2f269a3f1bc8f66fe124fd28274f1b3a30df22c26ce6ae48`.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Next: finish method-level caller/operation and owner-transition closure; do not select a provider or start Stage-1.
 
+
+
+### 4.27.439 Task 026FK host owner-transition follow-up (2026-11-29)
+
+- GitHub source readback extended the Badcat owner map across `FileBookSourceCatalog`, `SourceCatalogActivity`, `FavoriteBooks`, `FavoriteSyncActivity`, `BadcatReadingStateRepository` and `ReadingHistoryActivity`; exact blob SHAs and operation matrix are recorded in the Task 026FK note.
+- Source import/replace and remove persist the source catalog before invoking runtime-state invalidation. If invalidation fails, the API reports Failure although the catalog change is already durable; no rollback spans the catalog and callback-owned stores. The catalog uses a process-local Mutex plus AtomicFile, not demonstrated multiprocess/cross-store atomicity.
+- Source deletion's current UI callback is `RhinoSourceScriptRuntime.clearSourceState(sourceId)`. The UI explicitly preserves favorites and reading progress. Exact complete cleanup coverage of login/session, Cookie, JS key/value and file cache still requires method-level inspection.
+- Favorite identity is `(sourceId, bookUrl)`; favorite/folder data is separate from progress, bookmark and history preferences. Favorite backup/restore replaces only books/folders, writes those preference keys separately, and does not round-trip the optional status field.
+- Progress, bookmark and history are separate preference domains with different identities; history deletion does not delete progress/bookmarks/favorites. No cross-domain transaction or canonical durable Book/BookChapter owner is established.
+- These are static GitHub source observations only. No crash/restart/multiprocess or Android runtime tests were run. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
