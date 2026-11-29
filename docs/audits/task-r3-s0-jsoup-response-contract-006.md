@@ -131,3 +131,17 @@ A closer caller-to-return-type trace narrows the earlier statement that the host
 5. No source/test/Gradle changes, test/build/CI/device/network/live-source execution were performed. This is a static correction only; Stage-0 remains IN PROGRESS / NOT ACCEPTED and Stage-1 remains NO-GO.
 
 **Supersedes:** any unqualified reading of the earlier sentence “the host's current `parse()` / `select()` return graph is a deliberately narrow shadow facade”. The precise statement is: the HTTP response `parse()/select()` and the `getElement(s)` rule-helper paths are shadow wrappers; the separate `java.parseHtml()` path returns authentic Jsoup `Document` / `Elements`.
+
+
+## Addendum — static Rhino eligibility of authentic Jsoup nested Element returns (2026-11-30)
+
+The previous statement that nested `Element` visibility is unproven can be refined using the exact current Rhino wrapper source. The static class/wrap path is permissive for Jsoup; the remaining gap is invocation-level evidence, not an explicit class-shutter denial.
+
+- `RhinoClassShutter.kt`, blob `e9033fa47753038751191926a4f898bf5680c05b`, protected class/package list at lines 49–120 blocks Java reflection/process/file/database/Android internals, `com.script`, `org.mozilla`, `sun`, etc. It does **not** block `org.jsoup.nodes.Document`, `org.jsoup.nodes.Element` or `org.jsoup.select.Elements`.
+- `RhinoWrapFactory.kt`, blob `4a3d8c30329664e725cb64ae89a88a5dfe4ebc6a`, `wrapAsJavaObject` at line 53 sends ordinary permitted objects through `CatchableNativeJavaObject`; it special-cases Jsoup `Elements` at lines 58–74 as a Rhino Java list.
+- `CatchableNativeJavaObject.kt`, blob `d53d606745c8e31a9feeff96b87c2c835b1dfcaa`, `CatchableNativeJavaList.get(index)` at lines 71–78 uses the declared generic element type and calls `context.wrapFactory.wrap(..., elementType)`. The wrapper therefore has an explicit static path to wrap an `Elements` indexed item as its declared `Element` type.
+- Combined with the authentic `java.parseHtml` overloads and Jsoup `Document.select()` / `Elements.first()/get()` signatures, the code is **statically eligible** to expose real Jsoup `Element` objects and their public methods to Rhino. This is stronger than saying the class is blocked or wholly unavailable.
+- The exact-code-SHA artifact `15290636061` still has no separate `Element` object record, and no source script was dynamically executed through `parseHtml().select().first()` or `get()` in this read-only audit. Thus method dispatch, returned wrapper identity and actual property access remain **not dynamically demonstrated**.
+- **Security note:** this is not a per-method allowlist. Once a Jsoup object is returned, its public methods are exposed through the generic wrapper subject to class-level visibility. Keep the real parseHtml path separate from the restricted response/helper wrappers when designing the eventual compatibility boundary.
+
+**Corrected status:** actual Jsoup `Element` is not explicitly denied by the class shutter and the wrapper contains a generic-element wrapping path. The remaining uncertainty is whether the exact nested return chain behaves as expected in the running Rhino version; it requires a separately registered focused runtime contract test, not a broad CI audit.
