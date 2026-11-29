@@ -292,12 +292,18 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             var aesStringIv = java.createSymmetricCrypto(
               'AES/CBC/PKCS5Padding', '$aesKey', '$aesIv'
             );
-            var byteArrayClass = Packages.java.lang.Class.forName('[B');
-            var factoryTypes = java.lang.reflect.Array.newInstance(Packages.java.lang.Class, 3);
+            var byteArrayClass = Packages.java.lang.reflect.Array.newInstance(
+              Packages.java.lang.Byte.TYPE, 0
+            ).getClass();
+            var factoryTypes = Packages.java.lang.reflect.Array.newInstance(
+              Packages.java.lang.Class.class, 3
+            );
             factoryTypes[0] = Packages.java.lang.String.class;
             factoryTypes[1] = byteArrayClass;
             factoryTypes[2] = byteArrayClass;
-            var factoryArgs = java.lang.reflect.Array.newInstance(Packages.java.lang.Object, 3);
+            var factoryArgs = Packages.java.lang.reflect.Array.newInstance(
+              Packages.java.lang.Object.class, 3
+            );
             factoryArgs[0] = 'AES/ECB/PKCS5Padding';
             factoryArgs[1] = null;
             factoryArgs[2] = null;
