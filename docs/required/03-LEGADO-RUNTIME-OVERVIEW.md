@@ -244,6 +244,16 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - No source/test changes or test/build/CI/runtime execution. Task 4.27.484 remains REGISTERED / IN PROGRESS; parent gates unchanged.
 
 
+
+### 4.27.484 latest exact-SHA validation handoff — 2026-11-30
+
+- Source/test SHA `c133a9a6a0ac2b9f48da31466953a145ee529f76`: cleanup fan-out regression added; test proves two failing cache consumers do not prevent two runtime consumers from running and all four failures are aggregated.
+- Android run `46287079686` / job `141422065119`: SUCCESS. App 363/363; lifecycle 14/14; AtomicFile cache 7/7; Runtime module contracts 24/24; API 28 and API 35 instrumentation 5/5 each; APK/DEX checks passed. APK SHA-256: `597c9553a58b9ef7eda4b961eb92fa27356c0eeda70c8e431bc249fa83217669`.
+- Same-SHA companion workflows: pinned Room/model `46287079651` and HtmlUnit SlotMap API 28 `46287079620`, both SUCCESS. Bixiange and Pinshuzhai real-source search→detail→TOC→content smoke tests passed.
+- CI evidence is for source/test SHA `c133a9a6...`; documentation-only follow-up commits do not inherit a new exact-SHA CI claim. See the Task 4.27.484 audit checkpoint for artifact IDs and details.
+- Task 4.27.484 remains IN PROGRESS pending final acceptance-matrix/source review. Process-death durability and multiprocess coordination remain unproven. Parent gates unchanged: Task 026FK PARTIAL / IN PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
 ## 11. 文档可读性恢复结果
 
 - 原 1,102,992-byte / 5,535-line 总进度文件已拆分为本轻量必读入口和独立历史档案；历史检查点正文按原顺序完整迁移。
