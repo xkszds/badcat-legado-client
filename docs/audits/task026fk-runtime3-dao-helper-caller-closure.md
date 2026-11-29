@@ -361,3 +361,66 @@ This section records exact pinned helper implementations and representative prod
 - Cookie rows, session cookies, WebView cookies, HttpHelper scratch cookieJar, generic CacheManager values, InfoMap persistent rows, InfoMap static LRU, explore-kind ACache files and exploreKindsMap are distinct stores with different key scopes and invalidation calls.
 - Existing earlier conclusion remains: effective-domain CookieStore deletion may affect sibling source descriptors sharing a domain. The additional WebView session-cookie clear calls widen the global side-effect surface; exact Android WebView behavior and process/restart interactions require runtime tests.
 - **Still open:** CookieManager/CookieStore callers outside the inspected response/request helpers; source-level CookieJar enabled/disabled option paths; WebView cookie lifecycle and API behavior on supported Android versions; exact ACache/InfoMap invalidation on all source deletion/import/replace flows; conditional InfoMap resurrection race; multiprocess/restart/fault-injection proof. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED.
+
+
+## CookieJar option / transport caller closure and WebCacheManager bridge inventory (2026-11-29)
+
+### Additional exact pinned source blobs
+
+| Pinned source file | Git blob SHA |
+|---|---|
+| `app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt` | `d898c88dfd844d73f06d9396d0b46f39939f7e6c` |
+| `app/src/main/java/io/legado/app/help/http/HttpHelper.kt` | `2b69aae0123972a5b62e89e6d0b5ea99313d67b4` |
+| `app/src/main/java/io/legado/app/help/http/CookieManager.kt` | `5d90e52d008f7b71540a402d3e6dec4d6e501dba` |
+| `app/src/main/java/io/legado/app/help/http/CookieStore.kt` | `09720d79f7009db052c080b54fc5fa2805257b64` |
+| `app/src/main/java/io/legado/app/help/CacheManager.kt` | `9575697d8ed60c0864aa3fd52d548ba059054205` |
+| `app/src/main/java/io/legado/app/help/JsExtensions.kt` | `f6808edd2a0d312e8bd13649935dea444cb82581` |
+| `app/src/main/java/io/legado/app/help/http/BackstageWebView.kt` | `285f229ff2f9f00e7588b221a8543a2879bafe86` |
+| `app/src/main/java/io/legado/app/lib/cronet/CronetInterceptor.kt` | `1c2da0527f2467fe0e27c8cf017b6509aa0175b7` |
+| `app/src/main/java/io/legado/app/lib/cronet/AbsCallBack.kt` | `9942befde1fe17bd01e8684c1b780fa716fedd14` |
+| `app/src/main/java/io/legado/app/lib/cronet/CronetHelper.kt` | `3a1f0e80b9f95674ec21ac58a4ef36e3c3c050d6` |
+| `app/src/main/java/io/legado/app/help/http/ObsoleteUrlFactory.kt` | `51a992f66f823ae0d1a3eb76b7dfe543bd0f5fe7` |
+| `app/src/main/java/io/legado/app/help/webView/WebViewRequestConfig.kt` | `8a1f0895f1a3f95f536d40d56e16566e4a02de7b` |
+| `app/src/main/java/io/legado/app/data/entities/BaseSource.kt` | `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa` |
+| `app/src/main/java/io/legado/app/data/entities/BookSource.kt` | `7f63496ebf25c820b7d0c715d2fbce8e7bd29b9c` |
+| `app/src/main/java/io/legado/app/data/entities/RssSource.kt` | `a166a890cb67188f3411060cf6574f062ceee152` |
+| `app/src/main/java/io/legado/app/data/entities/HttpTTS.kt` | `288b19c93053130ff4286097e4acbe28f866ba65` |
+| `app/src/main/java/io/legado/app/data/entities/AutoTaskRule.kt` | `ec7f13a3b5d1c07419de11cd106f1364e8807122` |
+| `app/src/main/java/io/legado/app/model/AutoTask.kt` | `2001bf9589cf0611ec744d8848369685208798c0` |
+| `app/src/main/java/io/legado/app/ui/main/explore/ExploreAdapter.kt` | `c0337fe4c6afe744839582e84e1d788fe1d84534` |
+| `app/src/main/java/io/legado/app/ui/main/explore/ExploreViewModel.kt` | `f5df0209389ac6d0fafcf57b029a33d15c0c5c50` |
+| `app/src/main/java/io/legado/app/ui/main/explore/ExploreFragment.kt` | `598aefa18a38c3ada964b012b9ddec4b7f58c02c` |
+| `app/src/main/java/io/legado/app/ui/login/WebViewLoginFragment.kt` | `fd9674c11e76d96bdcd476a2eba26ceac48c26da` |
+| `app/src/main/java/io/legado/app/ui/rss/source/edit/RssSourceEditViewModel.kt` | `5e4598fc7a12430e87c8bd1770673a17cd818cfa` |
+| `app/src/main/java/io/legado/app/ui/book/source/edit/BookSourceEditViewModel.kt` | `f6b6bff60998be80b6edb985d600ee4607179305` |
+| `app/src/main/java/io/legado/app/web/mcp/McpToolServer.kt` | `19d491675c2836c93f5e9ff76ef212eb292300d6` |
+| `app/src/main/java/io/legado/app/ui/browser/WebViewActivity.kt` | `fec705d67831e07f6e25a94d94ede9b000ca088f` |
+| `app/src/main/java/io/legado/app/ui/video/VideoPlayerActivity.kt` | `55cb088e9aae21ecfd3f5a3a94c33857d32b3b95` |
+| `app/src/main/java/io/legado/app/ui/rss/read/ReadRssActivity.kt` | `f87efffeef8462e66a46874916f1f8fcc6f00999` |
+| `app/src/main/java/io/legado/app/ui/book/info/BookInfoActivity.kt` | `85be4a69b42f26b0d3710730c668dfeb22223c50` |
+| `app/src/main/java/io/legado/app/ui/widget/dialog/BottomWebViewDialog.kt` | `5d354092597502bafe26424b3c39cdca667d33f6` |
+
+### Source-level CookieJar option and transport matrix
+
+- `BaseSource.enabledCookieJar` is nullable. Pinned `BookSource` and `RssSource` declare default `true`; `HttpTTS` declares default `false`; `AutoTaskRule.enabledCookieJar` is a non-null Boolean defaulting true and `AutoTask` copies it into its generated BookSource. The actual AnalyzeUrl gate is strict `source?.enabledCookieJar == true`; null is therefore disabled.
+- `AnalyzeUrl.setCookie()` merges the effective-domain CookieStore value with any URL-option Cookie header, then adds the internal `CookieJar: 1` marker only when enabled. String-response and Response request entrypoints call setCookie; the same header preparation is used for Glide/media URL construction.
+- The marker is a transport control header, not an outbound HTTP header: HttpHelper, CronetInterceptor/AbsCallBack and ObsoleteUrlFactory remove it before sending and use it to decide whether to load/save cookies. HttpHelper's network interceptor calls CookieManager.loadRequest before proceed and CookieManager.saveResponse after a successful response. ObsoleteUrlFactory mirrors this. CronetInterceptor loads request cookies; AbsCallBack saves response cookies both on redirect and response-start, and reloads cookies for redirect requests.
+- `JsExtensions.get/head/post` adds the marker when its BaseSource has enabledCookieJar=true. `WebViewRequestConfig` explicitly strips the marker (along with proxy and the UA pseudo-header) before building WebView additional headers. BackstageWebView separately copies Android WebView cookies back into CookieStore on page-finished.
+- HttpHelper also declares a standard OkHttp CookieJar whose saveFromResponse writes a domain `_cookieJar` memory scratch key, but the pinned client builder's `.cookieJar(cookieJar = cookieJar)` call is commented out. AnalyzeUrl's read of that scratch key is itself commented out, and its private saveCookie() method has no call sites in the pinned file. Treat this as a retained/legacy path, not proof of the active CookieJar persistence route. The active marker/interceptor route persists through CookieManager.saveResponse.
+- CookieManager.saveResponse(Connection.Response) exists as an overload, but exact pinned receiver-qualified search found no production caller; the active call sites found are HttpHelper, ObsoleteUrlFactory and AbsCallBack. This overload remains an exposed/uncalled candidate until reflection/indirect paths are excluded.
+- Exact search caller set for CookieStore.removeCookie includes CookieManager's loadRequest failure path, BaseSource.removeLoginHeader, BookSourceEditViewModel.clearCookie, RssSourceEditViewModel.clearCookie and the MCP clear-cookies tool. CookieStore.setCookie direct callers include CookieManager internals, BackstageWebView, WebViewLoginFragment, WebViewActivity and ReadRssActivity. These operations remain domain-keyed and can affect sibling sources sharing an effective domain.
+- CookieStore.setWebCookie and applyToWebView both invoke WebView CookieManager.removeSessionCookies(null) before writing target-URL cookies. This is a global WebView session-cookie clearing call in the inspected source; actual platform behavior and version-specific callback timing still require Android runtime tests.
+
+### WebCacheManager / WebView JavaScript bridge closure
+
+- Pinned `WebCacheManager` exposes nine Kotlin methods with `@JavascriptInterface`: `put(key,value,saveTime=0)`, `putMemory(key,value)`, `getFromMemory(key)`, `deleteMemory(key)`, `get(key)`, `get(key,onlyDisk)`, `putFile(key,value,saveTime=0)`, `getFile(key)`, and `delete(key)`. `@JvmOverloads` on put/putFile adds Java-visible reduced-arity overloads; the overloaded get is explicit. The interface is a shared app cache bridge, not a Runtime-private store.
+- These methods share the file-level process memory LRU with CacheManager and AppCacheManager; persistent put/get/delete also reach Room CacheDao, while putFile/getFile reach default ACache. WebCacheManager therefore exposes the same mixed ownership, keyspace and cross-store failure boundaries already described above.
+- Exact production WebCacheManager injection hosts found: BackstageWebView (rule HTML path), WebViewActivity (local HTML), VideoPlayerActivity, ReadRssActivity, BookInfoActivity and BottomWebViewDialog. Search also found CacheManagerTtlContractTest, but no tests were executed in this audit. BackstageWebView uses the bridge for `webview_result` and source-script HTML rendering; the other hosts attach it to their respective WebViews.
+- Search for `WebCacheManager` in the pinned repository returned the declaration, these six production hosts and the contract test; this is a bounded search result, not proof against reflection/generated access.
+
+### Revised findings and remaining gaps
+
+- The CookieJar option-to-transport marker path is now source-mapped across AnalyzeUrl, JsExtensions, HttpHelper, Cronet, ObsoleteUrlFactory and WebView header filtering. The previous “source-level CookieJar option paths open” item is closed for these inspected direct paths.
+- The old HttpHelper CookieJar object / `_cookieJar` scratch-key path is not wired through the inspected OkHttp builder and AnalyzeUrl consumer; do not treat it as the active cookie persistence path. This is a source-level dead/legacy-path observation, not a runtime proof that no alternate construction installs it.
+- **Still open:** exact full receiver-qualified caller reconciliation for all 285 helper rows; all remaining ACache namespace creation/cleanup paths; source deletion/import/replace invalidation completeness; CookieManager.saveResponse(Connection.Response) indirect/reflection reachability; WebView cookie lifecycle across supported Android versions; InfoMap resurrection race test; domain-sharing effects under real multi-source use; multiprocess/restart/fault-injection and cross-store failure proof.
+- No tests/build/CI/device/runtime/network/live-source execution and no source/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
