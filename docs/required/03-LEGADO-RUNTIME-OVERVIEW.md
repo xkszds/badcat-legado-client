@@ -5311,3 +5311,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
 - **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact DAO operations/callers, transaction and owner matrix, backup/restore evidence and explicit orphan/runtime gaps.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.470 Task 026FK checkpoint — ReadRecordDao / BookmarkDao owner and lifecycle closure (2026-11-29)
+
+- **Registration commit:** `a448901a19591f32c20f9a02c363dcea2d42ac25`; execution started from that exact HEAD. Fixed Legado upstream pin unchanged.
+- Static pinned-source audit closed ReadRecord/Bookmark schema and DAO operations, per-device physical identity vs display aggregation, elapsed-time accumulation, snapshot-before-delete, metadata rename, legacy-author resolution, bookmark timestamp identity, persistent history cover ownership, and backup/restore cover remapping.
+- ReadRecord and Bookmark have no FK to Book/BookChapter. Book deletion snapshots the current device's history but does not delete history or bookmarks; explicit metadata synchronization renames Bookmark labels and ReadRecord display metadata in the Book/Highlight/Bookmark/ReadRecord transaction. Restore inserts bookmarks independently and merges ReadRecord by device/name/author.
+- Badcat progress/history/bookmarks and favorites are separate SharedPreferences owners keyed by sourceId/bookUrl/chapterUrl. Source removal clears runtime login/Cookie/script state but retains user-owned favorites/progress; no host contract tests were found in the bounded search.
+- Existing upstream identity/merge/history/backup/bookmark tests were located but not run. No product/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** continue remaining Book/BookChapter read and mutation callers, then BookHighlight/memo and chapter resource/cache ownership. Do not select a provider or start Stage-1.

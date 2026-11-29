@@ -1747,3 +1747,99 @@ Tests located (not run):
 - **Stop conditions:** branch/pin drift; unclear user-data ownership or migration semantics; exact source/caller evidence unavailable; runtime/fault-injection proof needed; or tracked diff outside the two allowed documents.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** inventory DAO operations and direct caller families, then build identity/snapshot/rename/delete/backup transaction matrix. Do not select a provider or start Stage-1.
+
+
+## ReadRecordDao / BookmarkDao identity, snapshot, rename, delete and backup closure (2026-11-29)
+
+### Exact pinned source and caller evidence
+
+Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| File | Exact blob SHA | Role |
+|---|---|---|
+| `data/dao/ReadRecordDao.kt` | `5a34a0ec5f491cb3208ec351d5c2300f00862d04` | history aggregation, physical/display metadata, insert/rename/delete/resolve |
+| `data/dao/BookmarkDao.kt` | `be19d56f2c0a7a5245573c146bfd359a78970747` | bookmark read/insert/update/rename/delete |
+| `data/entities/ReadRecord.kt` | `961637a9da8cf1197afe1c53a76dd9a4da02ba1d` | per-device identity, elapsed-time merge, snapshots, combined-author compatibility |
+| `data/entities/Bookmark.kt` | `1093970423bc64d7405a142a75befd23c09ec163` | timestamp identity and chapter/book label snapshot |
+| `data/entities/ReadRecordMerge.kt` | `b36c3190887e97bbf06286a9911d84920c6ead8a` | backup restore merge |
+| `help/book/ReadRecordCoverCache.kt` | `73bed6193eae367131a28f2729108aba6a653fc6` | persistent history cover copy/request/conditional attach/prune |
+| `help/storage/ReadRecordBackup.kt` | `a5f7f4f042d1a9363bd0823c9a17bca6c9c8646f` | history cover backup staging/remapping |
+| `ui/book/info/edit/BookInfoEditViewModel.kt` | `9c5d624096a120e82bdc0c27c9c810ad2c3497b0` | transactional Book/Highlight/Bookmark/ReadRecord metadata rename |
+| `model/ReadBook.kt` | `2e83d46de8c4351580f0f65e13fe01310d99f3ee` | text-reader elapsed time and snapshot persistence |
+| `model/ReadManga.kt` | `eeaf776896ffc63f16ff408485d82be308998d28` | manga elapsed time and snapshot persistence |
+| `ui/about/ReadRecordActivity.kt` | `b4c029f2ca1e13fab438ff1252f67ae4499375df` | history aggregation, deletion, legacy-author management |
+| `ui/about/ReadRecordEditDialog.kt` | `cbb52a90911badf2616f232fd66145b1a0905868` | display-label rename |
+| `ui/book/bookmark/BookmarkDialog.kt` | `25d7f31d2d1254bee4ac5f4b9d786e7f708ec8a4` | bookmark content edit and delete |
+| `ui/book/bookmark/AllBookmarkViewModel.kt` | `b2557d3b67bf4348820673e8bdf089c4ee3e70a9` | all-bookmark export |
+| `ui/book/toc/TocViewModel.kt` | `e0e49ba80e0fc6d5489b686ddc1e88545541577b` | per-book bookmark export |
+| `ui/book/read/ReadBookActivity.kt` | `29d3c6dd3cf75178569416e5e97ec1005d1b1c1b` | create/toggle/delete reader bookmarks |
+| `help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` | bookmark/history files and optional cover media |
+| `help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | bookmark insert and per-record merge/identity normalization |
+
+Tests located (not run):
+
+| Test | Exact blob SHA | Coverage |
+|---|---|---|
+| `androidTest/data/ReadRecordAuthorIdentityTest.kt` | `10b6b01ba4637f88e7412a637cf21c3e2e2b2815` | author/device identity, restore, snapshots and cover lifecycle |
+| `androidTest/ui/about/ReadRecordHistoryTest.kt` | `8c17216e92f7c23975ce160382650ddadf531225` | history UI, snapshot, rename/delete and restore |
+| `test/data/ReadRecordDeviceScopeTest.kt` | `cb4bec3127275f0d5aaed850a0d322a5048af31c` | device scope and legacy device normalization |
+| `test/data/ReadRecordSnapshotContractTest.kt` | `ad9043f64f361ccaae23b3b1d1b165c3171cdaff` | snapshot/deletion/backup caller contract |
+| `test/data/entities/ReadRecordMergeTest.kt` | `b1b88c048e20841c0c33105b68d2f62ead2b1909` | restored duration/snapshot/author merge rules |
+| `test/data/entities/ReadRecordMetadataTest.kt` | `28919420cadf144daaeeee397219ff431d6cb00e` | old JSON and metadata edit idempotence |
+| `test/help/storage/ReadRecordBackupTest.kt` | `5b8cb6278d0ee5d1b521c199969c7fa70635dd9a` | history cover omission/copy/remap |
+| `test/data/dao/BookmarkDaoSearchContractTest.kt` | `ca70f12709e660ae883941940a8bef5462137c89` | search content constrained to selected book |
+| `test/ui/book/search/SearchReadRecordContractTest.kt` | `b6d40de34ec2996f1f85cff6b992a87a351fd670` | search read-record observation and author identity |
+| `test/ui/book/explore/ExploreReadRecordContractTest.kt` | `a9c4c5b73d586d6a29d9675b8895e6c01c3102d5` | discover read-record indicator contract |
+
+Current Badcat snapshot:
+
+| File | Exact blob SHA | Role |
+|---|---|---|
+| `app/src/main/java/app/badcat/client/BadcatReadingStateRepository.kt` | `916465a757f4430bd17975b4986c352c07d6d413` | progress/history/bookmark SharedPreferences owner |
+| `app/src/main/java/app/badcat/client/FavoritesActivity.kt` | `f541e0338f74605e2e86cddaf7b6411b03433ee1` | favorite identity and persistence |
+| `app/src/main/java/app/badcat/client/SourceBookActivity.kt` | `15c0585b3a4f6dd44f49792563601caaa39158a0` | book/chapter navigation and progress/bookmark calls |
+| `app/src/main/java/app/badcat/client/BookmarkActivity.kt` | `ad301ad390e89e300d0fe4523b0abd1c230ce8bc` | bookmark UI and explicit removal |
+| `app/src/main/java/app/badcat/client/ReadingHistoryActivity.kt` | `afdb5dbf6d04a11f8005610ee14375fbe0c0c9bb` | history UI and explicit removal |
+| `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | source removal and retained-user-data notice |
+
+### ReadRecord identity, transaction and lifecycle
+
+- `ReadRecord` has no Book foreign key. Its physical primary key is `(deviceId, bookName, author)`; indexes support display aggregation and physical name/author lookup. The table stores elapsed readTime, lastRead and snapshot fields (chapter title/index/position/cover), plus `resolvedAuthor`, `displayBookName`, `displayAuthor` and monotonic `metadataEditedAt`.
+- `ReadRecordDao.insert(vararg)` is an explicit `@Transaction`. It groups records by physical name/author and, for blank-author rows, resolvedAuthor; selects the newest display metadata; inserts physical rows with REPLACE; and propagates the selected display metadata to matching physical rows. `allShow` groups by display name/author, sums durations across devices, selects max lastRead and displays the newest snapshot.
+- `ReadRecord.saveWithCover(book, elapsed)` wraps resolveUnknownAuthor, current-row read, elapsed-time accumulation and DAO insert in one DB transaction. It adds elapsed time to the stored total instead of replacing it with a stale in-memory total; when another session has a later lastRead it retains that session's snapshot. Cover request occurs after commit.
+- `Book.saveReadRecordSnapshot` runs a transaction for the current Android device + Book name/author row. It updates chapter index/position/title and display cover from the Book/BookChapter snapshot and retains a local cover copy before the bookshelf row is deleted/replaced. It does not delete the history row.
+- `ReadRecordDao.renameBook` changes displayBookName/displayAuthor only, not the physical primary key. It uses a strictly increasing metadataEditedAt so older device backups cannot undo a later label edit. `removeLegacyAuthor` edits a combined legacy author bucket without splitting its historical duration; `resolveUnknownAuthor` fills resolvedAuthor when a later read establishes the author.
+- `deleteByBook` deletes all physical device rows sharing display name/author; `clear` removes all history. The UI prunes ReadRecordCoverCache after either operation. Exact-row `delete(vararg)` and generic update remain DAO operations but no separate production direct-delete caller was found in the bounded receiver search.
+- `ReadRecordCoverCache` owns persistent copies under externalFiles/readRecordCovers, independent of BookHelp and Glide cache. It bounds concurrent cover downloads, checks the current row still references the expected URL before attaching a downloaded copy, retains local covers during snapshots, and prunes files not referenced by remaining ReadRecord rows. The cover copy/file lifecycle is not a Room foreign key or one atomic DB+filesystem transaction.
+
+### Bookmark identity and caller matrix
+
+- `Bookmark` has no Book/BookChapter foreign key. Its primary key is timestamp `time`; bookName/bookAuthor are non-unique indexed labels; chapterIndex/chapterPos/chapterName and selected text/content are saved as user-owned snapshot data. It does not store bookUrl, source URL or chapter URL.
+- `BookmarkDao.insert` uses REPLACE by timestamp; `renameBook` updates all rows matching old bookName/bookAuthor; `delete` removes selected rows. It has no delete-by-book or clear-all helper and no explicit multi-operation transaction wrapper.
+- Reader `ReadBookActivity` creates bookmarks from the current Book and chapter position, toggles/removes a selection by chapterIndex/chapterPos range, and observes `flowByBook(name,author)`. `BookmarkDialog` updates saved text/content by reinserting the same timestamp identity or deletes that row. Bookmark list/search/export callers use bookName/bookAuthor; all-bookmark and per-book exports serialize the separate Bookmark rows.
+- `BookInfoEditViewModel` wraps Book metadata update, BookHighlight metadata update and optional Bookmark + ReadRecord rename in one outer Room transaction when synchronizeMetadata is enabled. It later repeats ReadRecord display rename in a NonCancellable block after queued reader writes, so a delayed active reading interval cannot restore the old display label. When the user disables metadata synchronization, Bookmark/ReadRecord labels intentionally remain independent of the edited Book labels.
+- Book deletion/source replacement does not cascade Bookmark rows or ReadRecord rows. Book.delete/BookshelfManage/audio paths snapshot the current device's ReadRecord before deleting the Book; history and bookmarks remain separately owned user data. Bookmark labels are not automatically migrated by BookDao.replace or replaceBookAfterSourceChange; only the explicit metadata-sync editor path renames them.
+
+### Backup / restore boundaries
+
+- Backup selection separates bookshelf (bookshelf.json/bookGroup.json/bookMemo.json), annotations (bookmark.json/highlight.json/highlightRule.json), and history (readRecord.json/searchHistory.json). ReadRecord cover media is included only when both history and the optional read-record-cover option are enabled.
+- Backup snapshots Book rows + BookMemo rows together in one Room transaction, but Bookmark and ReadRecord are read/exported separately. `prepareReadRecordBackup` copies owned readRecordCovers into the archive when selected; otherwise local owned cover paths and inline data URLs are nulled while remote URLs are retained. The archive is not one cross-table snapshot transaction.
+- Restore inserts Bookmark rows with REPLACE independently of Book rows and does not filter bookmarks against restored Book URLs (Bookmark has no bookUrl FK). Older ReadRecord JSON with blank deviceId is normalized to the current device ID. Each restored record is merged with the existing physical identity and inserted inside a DB transaction; local-device duration uses max(current,incoming), lastRead uses max, the newest usable chapter snapshot/cover wins, and existing display metadata wins over older backup metadata.
+- ReadRecord cover paths are remapped from the archive's readRecordCovers directory into the current installation. History rows intentionally remain meaningful after the Book row is removed; BookMemo restore, by contrast, is filtered to restoredBookUrls.
+- Backup/restore concurrency is guarded by the shared backupRestoreMutex, but restore across Books, Bookmarks, ReadRecords, covers and preferences is not one database/filesystem transaction. Process death between the separate restore phases remains unverified.
+
+### Badcat host owner comparison
+
+- `BadcatReadingStateRepository` uses SharedPreferences `badcat_reading_progress`. Last chapter and scroll position are keyed by sourceId+bookUrl(+chapterUrl); bookmarks include sourceId+bookUrl+chapterUrl; history keeps a latest row per sourceId+bookUrl. It has no deviceId/readTime aggregation or Book-name/author snapshot semantics.
+- `FavoriteBooks` is a separate SharedPreferences JSON store `badcat_favorites`, keyed by sourceId+bookUrl. It is not part of progress/history/bookmarks.
+- `SourceBookActivity` and its nested chapter reader save last chapter, scroll, bookmark and history values; BookmarkActivity and ReadingHistoryActivity offer explicit user removal/clear. SourceCatalogActivity's delete callback clears Rhino runtime state/login/Cookie, while its confirmation explicitly retains favorites and reading progress; the callback does not clear BadcatReadingStateRepository or FavoriteBooks.
+- Badcat identity therefore differs from upstream: favorite/progress/bookmark/history include sourceId and bookUrl, whereas upstream Book is keyed by bookUrl, ReadRecord by deviceId+bookName+author, and Bookmark by timestamp plus display labels. They are separate persistence owners and must not be collapsed into a single "book row".
+- No BadcatReadingStateRepository/FavoriteBooks dedicated contract test was found in the bounded host search. No host state data or user preferences were changed.
+
+### Closed and unresolved
+
+- **Closed in this slice:** ReadRecord and Bookmark schema/identity/DAO operation sets; device and display identity distinction; elapsed-time/snapshot merge; metadata rename and legacy-author behavior; Book delete/source-change ownership; persistent history-cover lifecycle; backup/restore and optional cover-media rules; primary UI callers; Badcat progress/favorite/bookmark/history owner comparison.
+- **Still open:** exhaustive indirect/dynamic/reflection callers; Bookmark behavior under TOC reorder and same-name/author books from different sources; user choice to disable metadata synchronization and resulting orphan-label handling; restore process-death/failure injection across independent data phases; ReadRecordCoverCache file/DB race behavior under concurrent delete/restore; cross-DAO highlight/memo/export/cache owner matrix; remaining receiver-qualified Book/BookChapter read callers and other DAO/helper rows.
+- Existing upstream tests listed above were located but not run. No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only; no test/build/CI/device/runtime/network/live-source execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** continue the remaining Book/BookChapter read and mutation caller closure, then BookHighlight/memo and chapter resource/cache ownership; keep cross-domain restore/fault-injection gaps open. Do not select a provider or start Stage-1.
