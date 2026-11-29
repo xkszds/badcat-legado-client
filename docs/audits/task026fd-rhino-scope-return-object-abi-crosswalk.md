@@ -15,3 +15,40 @@
 - **Stop conditions:** source/pin/hash drift; missing or mismatched artifact provenance; any claim requiring a new build/runtime execution; need for source/test edits; or any tracked diff outside allowed docs. Record the blocker and stop without broadening scope.
 - **Gate at registration:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** perform the read-only crosswalk from exact pinned source and existing exact-SHA compiled/test artifacts; then append the result to the dedicated note and this overview, reread both, and preserve all global gates.
+
+
+## Result — bounded Debug compiled/Rhino surface inventory (2026-11-29)
+
+- **Execution identity:** source inspection at branch `integration/legado-upstream-runtime`; current registration HEAD was `5dafd89ec1f8222de73d2fc64443a1f76e6b82db`; documentation registration commits are `eb2c10dc99675bfcfb8a5152b1f8d4a23d167e2f` and `1685723d4f0afd72b0cb7f242f99cb0d1109d4ea`. The inspected implementation/test snapshot is exact Badcat code SHA `0b908512268602b78878527d994df4399fff143b`, pinned Legado gitlink `330e606c4d57e08adc056ff8ab7a4132c784da9a`. Android Debug run `46212831907`, job `141190145513`, attempt 1, SUCCESS; the host surface artifact `15290636061` was downloaded from that exact run.
+- **Artifact integrity:** ZIP `legado-host-rhino-surface.zip`, 22,805 bytes, SHA-256 `c4c3c24e10320bf18d2ffb963e8e0ce51995b287a5337d800ad0b7f64fb90c0a`. Extracted JSON `legado-host-rhino-surface.json`, 672,297 bytes, SHA-256 `7f0a7f763b58178eae9eed177ffc459c2370b7815d9d173cb52131324fce7ed6`. Report identifies pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` and says it is compiled JVM reflection plus actual Rhino wrapper member inventory, not upstream bytecode parity.
+- **Runtime construction confirmed from host source:** `RhinoSourceScriptRuntime` installs `scope.java = RhinoSafeSourceJavaExtensions`, `scope.cookie = RhinoSourceCookieExtensions`, `scope.source = RhinoSourceLoginExtensions`, and `scope.cache = RhinoSourceCacheExtensions`. `page` and the caller's other scalar/map bindings are copied separately. No `sourceApi` binding is installed in this factory. `scope.source` is a login/session facade, not an upstream BaseSource object; `scope.java.getSource()` returns a Map, not a BaseSource. No separate RssJsExtensions or WebView/page-RPC object appears in this source-scope report. Replacement evaluation separately binds `java = LegadoRegexJsExtensions` plus `result/book/chapter`.
+- **Measured host Debug surface:** 17 object records, with 467 declared public method descriptors, 950 inherited public method descriptors, 634 Rhino property IDs and 697 Rhino callable names in the report (aggregate counts are per-object and intentionally not deduplicated). Per-object declared/inherited/property/callable counts:
+
+| Binding/object | Declared | Inherited | Rhino properties | Rhino callables |
+|---|---:|---:|---:|---:|
+| `scope.java` RhinoSafeSourceJavaExtensions | 154 | 163 | 124 | 119 |
+| `scope.cookie` RhinoSourceCookieExtensions | 6 | 15 | 14 | 12 |
+| `scope.source` RhinoSourceLoginExtensions | 11 | 20 | 25 | 18 |
+| `scope.cache` RhinoSourceCacheExtensions | 12 | 21 | 18 | 17 |
+| replacement `java` LegadoRegexJsExtensions | 36 | 45 | 41 | 40 |
+| return file handle | 30 | 38 | 43 | 33 |
+| return HTTP response | 19 | 27 | 26 | 24 |
+| return raw response | 5 | 14 | 14 | 12 |
+| return raw request | 1 | 10 | 9 | 8 |
+| return URL | 7 | 16 | 22 | 14 |
+| return LegadoSourceElement | 27 | 35 | 35 | 33 |
+| return LegadoSourceElementList | 17 | 59 | 1 | 44 |
+| return Jsoup Document | 29 | 213 | 157 | 155 |
+| return Jsoup Elements | 70 | 121 | 1 | 86 |
+| return bounded symmetric crypto | 16 | 45 | 28 | 21 |
+| return asymmetric crypto | 19 | 70 | 43 | 37 |
+| return Sign | 8 | 38 | 33 | 24 |
+
+- **Important ABI observation:** `RhinoSafeSourceJavaExtensions` has 154 declared public methods in the compiled inventory; 14 carry `@JavascriptInterface`, while the actual Rhino wrapper reports 119 callable method names. The active wrapper is generic `CatchableNativeJavaObject`; `RhinoWrapFactory` does not install a per-method allowlist for ordinary objects. `RhinoClassShutter` blocks selected classes/packages and object types, not individual methods. Therefore `@JavascriptInterface` is not the filter for Rhino-visible methods. This is a surface/compatibility boundary finding, not by itself a demonstrated exploit or WebView exposure claim.
+- **Returned-object implications:** the HTTP response exposes nested raw response/request objects; HTTP parse/select returns LegadoSourceElement; parseHtml returns Jsoup Document/Elements; toURL returns RhinoLegadoUrl; crypto factories return crypto/sign objects. These objects expose substantial inherited/public APIs through the generic wrapper. The two Jsoup objects have especially broad surfaces (Document: 157 Rhino properties/155 callables; Elements: 86 callable names). The Elements/LegadoSourceElementList wrappers are list-specialized and property IDs are not a method-count proxy.
+- **Pinned/host delta and ownership:** prior 026EA/026EQ–026FC notes provide source declaration/owner contracts for many helper families, but this artifact does not contain a complete compiled pinned-upstream counterpart for all 17 objects. Existing evidence establishes that host `scope.source` is not BaseSource, `sourceApi` alias identity is absent, host `getSource()` is a Map, and cookie/cache are host adapters with distinct storage semantics. Full per-method overload/default/annotation comparison for the ordinary `java` facade, file/HTTP/Jsoup/crypto return objects, and all upstream concrete scope providers remains unresolved. External dependency class provenance and pinned dependency descriptor parity also remain unresolved.
+- **Security/ABI boundaries:** the report is Debug unit-test runtime evidence only. It does not establish Release/R8 retention, post-minification reflection, physical Android WebView JavaScript-interface exposure, or dynamic invocation by arbitrary external book-source scripts. The presence of a public property/method in the wrapper inventory is not proof a particular method call was exercised by a source script.
+- **Source snapshot hashes (Git blob IDs from current branch):** `RhinoScriptEngine.kt` `84552db27cfff78d52905377fa6774dbc5dea34e`; `RhinoWrapFactory.kt` `4a3d8c30329664e725cb64ae89a88a5dfe4ebc6a`; `RhinoClassShutter.kt` `e9033fa47753038751191926a4f898bf5680c05b`; `RhinoSourceScriptRuntime.kt` `879d6ed978894b16271cf5207348176fd040eda7`; `RhinoSafeSourceJavaExtensions.kt` `6a00e649895c4c1d223b768c6b288632ec033de9`; `RhinoSourceCookieExtensions.kt` `c299469c6fb3a70929ac06c7a09c49773d7fc42d`; `RhinoSourceCacheExtensions.kt` `b014c4f03f4161a49f1037993267934cfbcb2a5e`; `SourceLoginSession.kt` `47707cce281d9cdaf79da53d16237334261f69a0`; `RhinoLegadoJsReplacementEvaluator.kt` `e6b95d1fec6d417cc4b06ee9a7dc7f07f9ba6808`; `LegadoSourceElement.kt` `768cd47e61cff1f4778c757126134749af191e7b`.
+- **Scope verification:** only the registered evidence note and Runtime overview were changed for this task. No product source/test/Gradle/module/dependency/workflow/schema/UI files changed. No build/test/CI/device/network/live-source command was run by Task 026FD; the exact-SHA artifact above was inspected, not regenerated.
+- **Disposition:** bounded host Debug scope/member inventory is complete and evidence-backed. The full Task 026FD upstream-vs-host crosswalk is **PARTIAL / NOT ACCEPTED** because complete pinned compiled descriptors and Release/R8/WebView/dynamic invocation evidence are unavailable for several scope and return-object families. Do not promote Stage-0 or unblock Task 027.
+- **Next:** separately register a source-backed pinned provider/descriptor crosswalk for the remaining ordinary source `java`, cookie/source/cache and return-object families; do not change method exposure or production wrappers until that evidence and security review are complete.
