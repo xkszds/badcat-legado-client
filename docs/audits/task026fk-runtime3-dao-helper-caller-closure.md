@@ -1609,3 +1609,18 @@ Current Badcat snapshot:
 - No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only. No test/build/CI/device/runtime/network/live-source execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
 - **Next:** continue receiver-qualified BookDao and BookChapterDao operation/caller/transaction rows, then ReadRecord/Bookmark and chapter-cache ownership; keep the import/replace gaps and runtime fault-injection requirements open. Do not select a provider or start Stage-1.
+
+
+## Task 026FK continuation registration — BookDao / BookChapterDao operation and caller closure (2026-11-29)
+
+- **Parent:** Task 026FK, receiver-qualified DAO/helper caller closure; prior BookSource import/replace/delete slice is closed statically with remaining runtime gaps retained.
+- **Registration branch / start HEAD:** `integration/legado-upstream-runtime` / `2ff161e935ab06d237c0a1d3c16faf21be2253bb`.
+- **Fixed upstream:** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** close exact pinned BookDao and BookChapterDao declarations, operation/transaction semantics, receiver-qualified production callers, book/source identity changes, TOC replacement, chapter-body and resource-cache effects, backup/restore and export paths, and current Badcat canonical/derived owner crosswalk.
+- **Scope:** BookDao, BookChapterDao, Book/BookChapter entities and relevant BookHelp/cache helpers; direct/transitive production callers in import/restore, source change, search/detail/TOC/content, reader, export, cleanup/background jobs and host Badcat book/TOC/content/progress/cache services. Keep canonical records distinct from SearchBook/temporary DTOs, reader state and derived chapter files.
+- **Required evidence:** exact pinned and host blob SHAs; receiver + overload + caller family; insert/upsert/update/delete/clear/replace semantics; primary/composite identity and FK; transaction boundary; TOC ordering/index invariants; content/image/cache side effects; user-owned progress/bookmark/history preservation; backup/export behavior; existing tests and unverified crash/concurrency cases.
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No production/upstream source, test, Gradle/module/dependency/workflow, DB/schema, UI/Reader or user-data changes.
+- **Evidence method:** static GitHub reads at fixed upstream SHA and current Badcat snapshot; no test/build/CI/device/runtime/network/live-source execution.
+- **Stop conditions:** pin/branch drift; incomplete exact caller evidence; need for runtime/fault-injection proof; ambiguity risking cross-source/user-owned data; overlap requiring another task; or tracked diff outside the two allowed documents.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** inventory DAO declarations and receiver-qualified callers, then build operation/transaction and host owner matrices. Do not select a provider or start Stage-1.
