@@ -292,25 +292,26 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             var aesStringIv = java.createSymmetricCrypto(
               'AES/CBC/PKCS5Padding', '$aesKey', '$aesIv'
             );
-            var byteArrayClass = Packages.java.lang.reflect.Array.newInstance(
-              Packages.java.lang.Byte.TYPE, 0
-            ).getClass();
-            var factoryTypes = Packages.java.lang.reflect.Array.newInstance(
-              Packages.java.lang.Class.class, 3
+            var methods = java.getClass().getMethods();
+            var nullableByteArrayFactory = null;
+            for (var i = 0; i < methods.length; i++) {
+              var candidate = methods[i];
+              if (candidate.getName() !== 'createSymmetricCrypto') continue;
+              var parameterTypes = candidate.getParameterTypes();
+              if (parameterTypes.length === 3
+                  && parameterTypes[0].getName() === 'java.lang.String'
+                  && parameterTypes[1].getName() === '[B'
+                  && parameterTypes[2].getName() === '[B') {
+                nullableByteArrayFactory = candidate;
+                break;
+              }
+            }
+            if (nullableByteArrayFactory === null) {
+              throw new Error('Nullable ByteArray factory overload not found');
+            }
+            var aesRandom = nullableByteArrayFactory.invoke(
+              java, 'AES/ECB/PKCS5Padding', null, null
             );
-            factoryTypes[0] = Packages.java.lang.String.class;
-            factoryTypes[1] = byteArrayClass;
-            factoryTypes[2] = byteArrayClass;
-            var factoryArgs = Packages.java.lang.reflect.Array.newInstance(
-              Packages.java.lang.Object.class, 3
-            );
-            factoryArgs[0] = 'AES/ECB/PKCS5Padding';
-            factoryArgs[1] = null;
-            factoryArgs[2] = null;
-            var nullableByteArrayFactory = java.getClass().getMethod(
-              'createSymmetricCrypto', factoryTypes
-            );
-            var aesRandom = nullableByteArrayFactory.invoke(java, factoryArgs);
 
             var aesByteArrayIvRoundTrip = aesByteArrayIv.decryptStr(
               aesByteArrayIv.encryptBase64('factory-byte-array-iv')
