@@ -574,3 +574,53 @@ This is a bounded exact-pinned caller slice added after the source-writer follow
 - Still open: exhaustive caller closure for all BookHelp/CacheBook/ACache/CacheManager receiver-qualified rows; all indirect/alias/reflection/generated call sites; filesystem write/delete/move failure and process-death recovery; consistency of body, reversed companion, resources, image files, CacheBook range and Reader resource state across every caller; cross-store durability between chapter file and Room metadata. No runtime test or crash/fault-injection evidence is added by this static slice.
 - No tests/build/CI/device/runtime/network/live-source execution and no production/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: continue method-level reconciliation of the remaining helper caller families, then close the exact writer/deleter manifest and preserve runtime/recovery gaps as blockers. Do not select a provider or start Stage-1.
+
+## Book cache-folder move caller family and rename failure boundary (2026-11-29)
+
+This bounded slice reconciles the exact pinned BookHelp.updateCacheFolder callers and the underlying filesystem move contract. It is not a runtime or crash-recovery test.
+
+### Exact pinned source blobs read
+
+| Pinned source file | Git blob SHA | Scope |
+|---|---|---|
+| app/src/main/java/io/legado/app/help/book/BookHelp.kt | 78e9e82b67145b835678c7aa1111eaf1631b77d2 | folder derivation and updateCacheFolder |
+| app/src/main/java/io/legado/app/utils/FileUtils.kt | 6cf3255d242c70f0700fcdea83f5c9660d5196c3 | move -> rename -> File.renameTo return contract |
+| app/src/main/java/io/legado/app/help/book/BookExtensions.kt | a223699d6399c1a1caddff501968ed8a0458ed1a | getFolderNameNoCache identity |
+| app/src/main/java/io/legado/app/data/entities/Book.kt | 05024a6c71404eb49c23cd1df0482df365bc63fe | Book.migrateTo field preservation |
+| app/src/main/java/io/legado/app/data/entities/BookSourceChange.kt | 9a257e1d77aa763def0160e2b39c0a0dc927efb2 | source-change DB transaction helper |
+| app/src/main/java/io/legado/app/ui/book/info/edit/BookInfoEditViewModel.kt | 9c5d624096a120e82bdc0c27c9c810ad2c3497b0 | metadata edit and post-transaction move |
+| app/src/main/java/io/legado/app/model/ReadManga.kt | eeaf776896ffc63f16ff408485d82be308998d28 | manga TOC auto-refresh caller |
+| app/src/main/java/io/legado/app/model/ReadBook.kt | 2e83d46de8c4351580f0f65e13fe01310d99f3ee | text-reader TOC auto-refresh caller |
+| app/src/main/java/io/legado/app/ui/main/MainViewModel.kt | feb8d15067c05af068b1db8b55c3bd0063619135 | transaction-wrapped TOC refresh and post-commit move |
+| app/src/main/java/io/legado/app/ui/book/info/BookInfoViewModel.kt | eb0b5853a7e880eb62e33ea1cca4210262adbbb0 | book-info TOC refresh and source-change entrypoint |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookViewModel.kt | 2aaf3822c05d169e326c0c2073c0e2298151703f | reader TOC refresh and source-change entrypoint |
+| app/src/main/java/io/legado/app/ui/book/manga/ReadMangaViewModel.kt | 4bc94bae4d241218f778eeaccee4b87d62be439e | manga TOC refresh and source-change entrypoint |
+
+### Confirmed folder identity and move behavior
+
+- Book.getFolderNameNoCache() removes characters matched by the pinned filename regex from the Book name, keeps at most the first nine remaining characters, then appends the 16-character MD5 of bookUrl. Both display-name and URL changes can therefore change the derived cache-folder name.
+- BookHelp.updateCacheFolder(oldBook, newBook) returns immediately when the two derived folder names match. Otherwise it builds the old/new paths under the external-files book_cache root and calls FileUtils.move(oldFolderPath, newFolderPath).
+- FileUtils.move(String, String) delegates to move(File, File), then rename(File, File), which returns File.renameTo's Boolean. The helper call in BookHelp.updateCacheFolder discards that Boolean. No copy fallback, durable retry marker or move journal is present in the inspected method.
+- This is stronger than merely saying “filesystem move is outside Room”: a false return is not surfaced to the caller. Whether a move succeeds on a particular filesystem/device remains untested.
+
+### Caller-specific ordering and transaction matrix
+
+| Caller | DB ordering / transaction | Move placement | Static consequence |
+|---|---|---|---|
+| BookInfoEditViewModel.saveBook | Book + highlight metadata + optional Bookmark/ReadRecord rename in one Room transaction | after commit | metadata-derived folder rename can leave the committed Book pointing at the new derived folder while the old folder remains if rename fails |
+| ReadBook and ReadManga automatic TOC refresh | Book replace/update then chapter delete/insert are separate operations; no caller-wide transaction in these methods | after Book replace, before old TOC delete/insert | move failure is ignored and the TOC operation continues; partial TOC replacement remains a separate existing risk |
+| ReadBookViewModel.loadChapterListAwait and ReadMangaViewModel.loadChapterListAwait | same direct Book replace/update followed by chapter delete/insert; no caller-wide transaction | after Book replace, before TOC delete/insert | same ignored move result and non-atomic TOC sequence |
+| BookInfoViewModel TOC refresh | BookDao.replace is called, then TOC delete/insert outside one caller-wide transaction | conditional on old/new bookUrl, after replace and before TOC operations | move failure is not reported; later TOC writes are separate |
+| MainViewModel TOC refresh | one outer appDb.runInTransaction contains Book replace/update and chapter delete/insert | after transaction commit | DB snapshot is committed before filesystem move; process death or false move can leave old folder path |
+| BookInfoEditViewModel metadata edit | Book/highlight/optional history rename transaction | after transaction commit | name-derived folder changes are outside that transaction |
+
+- Pinned GitHub search found the six production caller files above plus the additional ReadMangaViewModel caller; a source-level BookHelp.updateCacheFolder search also surfaced the import-path migration test asserting that its unrelated local-file path does not call this helper. This is bounded search evidence, not proof against reflection/generated calls.
+- The shared replaceBookAfterSourceChange helper commits Book and chapter rows in one Room transaction but does not call BookHelp.updateCacheFolder. Its inspected callers include reader/manga source changes and bookshelf batch source changes. The helper's omission is recorded as a distinct path; this audit does not infer whether retaining the old derived cache folder is intentional or a defect. The separate clearInvalidCache sweep later removes folders not represented by current Book rows.
+- clearInvalidCache derives retained folder names from a transactional Book cleanup snapshot and deletes unreferenced book_cache folders. Combined with a failed or interrupted move after the Book row changes, this creates a plausible later cleanup path for the old folder; no runtime reproduction or recovery guarantee is established.
+
+### Updated result and remaining gaps
+
+- Closed for this exact family: folder-name inputs; helper move path; Boolean failure propagation (none); all search-discovered production caller bodies and their caller-specific DB ordering; source-change helper distinction.
+- Still open: exact complete caller closure for all BookHelp.clearCache, clearInvalidCache, delContent, CacheBook, ACache and CacheManager rows; aliases/method references/reflection/generated accessors; file rename behavior across supported Android filesystems, pre-existing target folders, permissions and storage exhaustion; process-death recovery and cache-vs-DB reconciliation tests; full reader resource/image/cache consistency.
+- No tests/build/CI/device/runtime/network/live-source execution and no production/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: reconcile remaining direct BookHelp.clearCache callers and their associated reader/resource state; do not select a provider or start Stage-1.
