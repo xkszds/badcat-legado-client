@@ -5878,3 +5878,17 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **验收 / 退出条件：** 两类依赖均通过 mirror 下载并校验；不再出现上述 429；第三类单元测试零失败；CI exact HEAD 的 build/instrumentation 通过。若镜像缺失 artifact 或校验文件，停止扩大修改并记录实际响应；不得跳过测试或降低 SDK 覆盖。
 - **明确排除：** 不改生产 Kotlin/Java 代码、不改测试断言、不升级 Robolectric/Gradle/Android/Legado 依赖版本、不改 pinned Legado SHA、不修改 UI/数据库/源规则、不写入 main。
 - **实际改动（待 CI）：** `settings.gradle.kts` 增加精确 mirror module；`app/build.gradle.kts` 设置 Robolectric Maven repo URL；retry 脚本增加读取 JUnit XML 的精确 SDK artifact 429 分类和自测。代码提交：`079283d6bd3b223d4e1c5e26cfe932891fa66b9b`、`59e4fae2c5e8a246d4b71e55d3b5da33f89ceadb`、`69d48b15b9b1264d1d1aa3fb9c2340e5adc32971`。
+
+
+## R3-S0-JSOUP-TEST-COMPILE-009 — nullable Jsoup fixture setup compile fix
+
+- **Status:** REGISTERED / IN PROGRESS; test-only compile correction.
+- **Registration HEAD:** `b61c8e540b1bf3211b523084ebd3d73a0e1978f0`; branch `integration/legado-upstream-runtime`.
+- **Pinned Legado:** `330e606c4d57e08adc056ff8ab7a4132c784da9a`; host Jsoup dependency `1.23.2`.
+- **Trigger/evidence:** Android Debug Build #3910 (SHA `c4201127fa6989d50c3ecc9e5eabe2aec15bd008`) and #3911 (SHA `079283d6bd3b223d4e1c5e26cfe932891fa66b9b`) reached `:app:compileDebugUnitTestKotlin` and failed because `Elements.first()` is nullable in Jsoup 1.23.2. Errors are confined to `RhinoSourceScriptRuntimeTest.kt` lines 2553 and 2584–2592; they are Kotlin test compilation errors, not Maven download failures or production runtime failures.
+- **Goal:** make the expected-value fixture setup explicitly require the expected selected Elements before invoking Element methods, preserving the existing Rhino contract assertions and test intent.
+- **Allowed tracked files:** `app/src/test/kotlin/app/badcat/client/runtime/RhinoSourceScriptRuntimeTest.kt` (only nullable fixture dereferences in the registered test); this checklist for registration/result.
+- **Forbidden:** production Kotlin/Java, Gradle/dependency/workflow, runtime bridge, test assertions/fixture semantics, UI/database/schema, pinned upstream changes, main branch; no weakening/removal of assertions.
+- **Risks:** avoid converting a missing expected fixture into a silent skip or nullable expected value; use explicit `requireNotNull` so invalid fixture setup fails immediately with a clear cause. Do not alter Rhino script behavior or claim broader Jsoup ABI parity.
+- **Required validation:** inspect the exact Jsoup 1.23.2 nullable signatures; run `:app:testDebugUnitTest --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest`; then run the third-category unit suite and Android Debug Build on the resulting exact SHA; inspect JUnit XML and confirm the nested Jsoup contract test is present and passing. Separately verify R3-CI-MAVEN-429-001 results; this test compile fix itself does not establish Maven mirror success.
+- **Acceptance:** no Kotlin test compilation errors; focused nested Element test passes; third-category suite reports zero failures; exact-SHA CI and reports are inspected. No production files changed. Parent gates remain Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
