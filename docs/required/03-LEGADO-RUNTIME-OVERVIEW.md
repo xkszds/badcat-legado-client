@@ -4863,3 +4863,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Stop conditions:** pinned/source snapshot drift; callsites cannot be proven from available source; runtime proof is required to resolve an item outside this static task; any need for source/test/schema/DB changes; or tracked diff outside the allowed docs. Record the blocker and stop without broadening scope.
 - **Gate at registration:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** trace the host source lifecycle entrypoints and cleanup callsites against the exact code snapshot, then record the ownership/recovery graph and unresolved dynamic requirements without changing code.
+
+
+
+### 4.27.430 Task 026FG scoped result — source state ownership and cleanup lifecycle (2026-11-29)
+
+- **Task 026FG SCOPED COMPLETE / ACCEPTED for static ownership/lifecycle mapping only.** Exact code snapshot: 0b908512268602b78878527d994df4399fff143b; pinned Legado 330e606c4d57e08adc056ff8ab7a4132c784da9a. Full evidence and blob manifest: `docs/audits/task026fg-source-state-data-owner-lifecycle-crosswalk.md`.
+- Current catalog mutations are in SourceCatalogActivity and use FileBookSourceCatalog's invalidation callback; source identity is bookSourceUrl/sourceId/BookSource.id. Catalog AtomicFile commits before multi-store cleanup. If cleanup fails, delete retry sees the source absent and replacement retry sees the replacement unchanged, so the current mutation API does not retry stale-state cleanup.
+- clearSourceState serializes with Rhino evaluation/source variable operations and clears live runtime scopes/bridges/KV/file cache/physical JS cache/login and effective-domain Cookie. It does not cancel arbitrary in-flight network/service work. Physical cache deletion failures are swallowed; source lock entries are not pruned.
+- Cookie state is shared by effective registrable domain: deleting one source can remove cookies shared with another source. The UI label “this source” understates this domain-wide effect. Login UI v2 state/form and duplicate login JSON are stored separately and not cleared; FileChapterContentCache is also separate and not reached by source invalidation. Badcat reading-state records remain intentionally outside runtime cleanup.
+- Existing lifecycle/runtime/cookie/login tests were inspected, not executed. Missing dynamic coverage includes retry/reconciliation, cross-store partial failure, in-flight cancellation, UI v2 state deletion, chapter-cache replacement, and cross-source cookie impact. No product code/test/Gradle/CI/schema/UI change or execution.
+- **Global gates unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: register a separate cleanup transaction/retry and source-state policy decision before any behavior patch; do not delete Badcat product reading state or alter shared-domain cookie behavior without an explicit owner/policy.
