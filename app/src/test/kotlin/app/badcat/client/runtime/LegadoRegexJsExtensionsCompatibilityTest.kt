@@ -292,7 +292,7 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             var aesStringIv = java.createSymmetricCrypto(
               'AES/CBC/PKCS5Padding', '$aesKey', '$aesIv'
             );
-            var methods = java.getClass().getMethods();
+            var methods = Packages.app.badcat.client.runtime.LegadoRegexJsExtensions.class.getMethods();
             var nullableByteArrayFactory = null;
             for (var i = 0; i < methods.length; i++) {
               var candidate = methods[i];
@@ -309,9 +309,13 @@ class LegadoRegexJsExtensionsCompatibilityTest {
             if (nullableByteArrayFactory === null) {
               throw new Error('Nullable ByteArray factory overload not found');
             }
-            var aesRandom = nullableByteArrayFactory.invoke(
-              java, 'AES/ECB/PKCS5Padding', null, null
+            var invokeArgs = Packages.java.lang.reflect.Array.newInstance(
+              Packages.java.lang.Object.class, 3
             );
+            invokeArgs[0] = 'AES/ECB/PKCS5Padding';
+            invokeArgs[1] = null;
+            invokeArgs[2] = null;
+            var aesRandom = nullableByteArrayFactory.invoke(java, invokeArgs);
 
             var aesByteArrayIvRoundTrip = aesByteArrayIv.decryptStr(
               aesByteArrayIv.encryptBase64('factory-byte-array-iv')
