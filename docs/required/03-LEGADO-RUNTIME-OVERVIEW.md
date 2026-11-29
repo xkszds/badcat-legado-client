@@ -5512,3 +5512,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Catalog lifecycle: changed imports/removals invoke cleanup after commit; setEnabled currently does not. Factory and SourceCatalogActivity create separate catalog/runtime/cache graphs; SourceLoginUiV2Activity only reads catalog data. A shared revision registry must observe catalog reads and post-commit mutation state.
 - Amend 4.27.484 allowlist to include integration-contract/src/test/kotlin/app/badcat/engine/SourceChapterContentServiceTest.kt for stale-descriptor-before-cache and in-flight-network tests. No source/test changes or tests/build/CI/runtime execution occurred.
 - Task remains IN PROGRESS; all parent gates unchanged.
+
+
+### 4.27.484 Task 026FK implementation boundary re-review (2026-11-29)
+
+- Rechecked exact branch HEAD `f660cbc3ed22a350a4a2d5b2dec1f30834f9c15e`. SourceReadingEngine resolves every operation through `catalog.all()`, making complete catalog snapshots the source-revision publication point; BookSource.rawJson retains the complete imported descriptor.
+- Newly confirmed gap: `setEnabled()` changes descriptor JSON but does not invoke invalidation; factory catalog has a no-op callback, while SourceCatalogActivity's separate callback clears only its own runtime. Factory-created caches and runtimes are therefore not part of one cleanup owner.
+- Required implementation: process-wide descriptor revision registry, revision-aware cache keys/tokens/payloads, source/book epochs, and one cleanup fan-out across all active script runtimes and cache instances. Publish the new descriptor snapshot after catalog commit and before cleanup for import/replacement/removal/setEnabled. Reject obsolete descriptors before cache access and after each network await.
+- Preserve fail-closed deletion: only exact, parseable, known-version owner metadata may be deleted. Legacy URL-keyed, pre-owner indexed, corrupt and unknown-version files remain.
+- Current cache/catalog synchronization is process-wide only; multiprocess safety is not established. Add focused coverage for multiple factory/catalog instances, setEnabled, removed-source late requests, in-flight requests, cleanup fan-out failures and retries.
+- No source/test code or runtime validation was performed in this review. Task 4.27.484 remains IN PROGRESS; do not make a partial purge implementation. All parent gates unchanged.
+
