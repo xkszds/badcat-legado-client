@@ -19,6 +19,7 @@ dependencyResolutionManagement {
             content {
                 includeModule("me.zhanghai.android.libarchive", "library")
                 includeModule("org.jetbrains.kotlin", "kotlin-parcelize-runtime")
+                includeModule("org.robolectric", "nativeruntime-dist-compat")
             }
         }
         mavenCentral()
