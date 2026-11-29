@@ -5383,3 +5383,12 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Upstream and host tests were located but not run. No production/test/Gradle/workflow/DB/schema/UI/data changes; no test/build/CI/device/runtime/network/live-source execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
 - **Next:** continue dynamic cache-key/alias and named ACache invalidation caller closure, then finish remaining Book/BookChapter read/cleanup and recovery edges. Do not select a provider or start Stage-1.
+
+
+### 4.27.477 Task 026FK registration — dynamic cache-key ownership and ACache invalidation closure (2026-11-29)
+
+- Registered at exact HEAD: `637cff25651703d8bfbaa5b8b9335875c6679afe`; fixed upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: dynamic WebCacheManager/source-script keys, named ACache namespaces/invalidation, downloaded-file mapping vs physical file ownership, remaining Book/BookChapter read callers and host chapter-cache source/book cleanup.
+- Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data modifications or test/build/CI/runtime execution.
+- Status: REGISTERED / IN PROGRESS. Acceptance requires exact key-owner/caller maps, bounded alias/read-call closure, explicit unknown external script key space and docs-only readback.
+- Gate unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.

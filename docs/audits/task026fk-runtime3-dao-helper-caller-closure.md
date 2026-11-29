@@ -2136,3 +2136,18 @@ Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Existing tests listed above were located but not run. No product/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only; no test/build/CI/device/runtime/network/live-source execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
 - **Next:** continue the registered dynamic-key/alias/ACache invalidation caller closure, then reconcile the remaining read-only Book/BookChapter callers and chapter-cache recovery/cleanup edges. Do not select a provider or start Stage-1.
+
+
+## Task 026FK continuation registration — dynamic cache-key ownership and ACache invalidation closure (2026-11-29)
+
+- Parent: Task 026FK receiver-qualified DAO/helper caller closure; CacheDao/ACache matrix at checkpoint 4.27.476.
+- Registration branch/start HEAD: `integration/legado-upstream-runtime` / `637cff25651703d8bfbaa5b8b9335875c6679afe`.
+- Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Goal: close statically enumerable dynamic cache-key owners, named ACache invalidation paths, downloaded-file mapping/physical-file cleanup, and remaining Book/BookChapter read-only caller aliases. Separate bounded source evidence from arbitrary user JS keys and external dependencies.
+- Scope: pinned CacheManager/WebCacheManager/BaseSource.cache/JsExtensions.cacheFile, ACache directory construction and clear/remove APIs, explore/RSS/jsLib/direct-link callers, Book/BookChapter DAO read callsites beyond closed write/TOC paths, host FileChapterContentCache source/book lifecycle and catalog/runtime invalidation.
+- Allowed tracked files: this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications.
+- Evidence: static GitHub reads at fixed upstream SHA and current host snapshot; exact blob SHAs, receiver-qualified callers, key owner/tier and alias limits. No tests/build/CI/device/runtime/network/live-source execution.
+- Acceptance: map all statically indexed key construction and named ACache read/write/expiry/delete/clear callers; distinguish downloaded mapping from physical bytes; enumerate remaining Book/BookChapter read callers or bounded limits; document host chapter cache source/book invalidation gap; docs-only diff/readback.
+- Stop: branch/pin drift, ambiguous destructive key ownership, unavailable caller evidence, unbounded external script key space, runtime/fault-injection requirement, or files outside allowed scope.
+- Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: bounded static key/alias/cache invalidation closure; retain SQL LIKE, ACache counter, arbitrary dynamic key and process-death risks absent runtime proof. Do not select provider or start Stage-1.
