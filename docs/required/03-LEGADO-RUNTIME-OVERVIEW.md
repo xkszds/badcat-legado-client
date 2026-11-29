@@ -251,3 +251,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 未运行测试、构建、CI、设备、Runtime、网络或真实书源验证。
 - Task 4.27.484 仍为 REGISTERED / IN PROGRESS；Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED；Phase A OPEN；Stage-0 IN PROGRESS / NOT ACCEPTED；Stage-1 NO-GO；Task 027 BLOCKED；完整固定 SHA Legado 兼容 NOT ESTABLISHED。
 - 文档恢复任务状态：COMPLETED；历史迁移以 archive blob 和下方校验值为准。
+
+
+### 4.27.484 mandatory re-read and GitHub source recheck — 2026-11-29
+
+- **Review HEAD:** `760bae759a01c9d808d3263bbe4d466701ff471c`; branch `integration/legado-upstream-runtime`; fixed Legado upstream unchanged at `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Re-read in this continuation: `docs/required/00-MASTER-WORKFLOW.md` (blob `3dc6b27558665422ef246f778887feef275b16a7`), this overview (blob `a81ea2b469be6ea1b6ce38ea7b2e228367a6386c` before this update), and `docs/audits/task026fk-runtime3-dao-helper-caller-closure.md` (blob `f7ae419848f67b373c4a2e3e7bc8814c956c0e2b`). Confirmed the mandatory GitHub-first rule is present in the master checklist.
+- Reconfirmed current product/test blobs: `ChapterContentCache.kt` `95135a2cdd2b79ee0994b328012f25000ba07ad5`; `ChapterContentSaveFence.kt` `88fe8e5bdf8ee2ad685376d4a0d1d724c383f9ab`; `SourceChapterContentService.kt` `8e2da87c300784fe4a0ca96e161c9597590e6e0f`; `FileChapterContentCache.kt` `585b3fb96b70d2d84536d507dd67112b5a0d312c`; `FileBookSourceCatalog.kt` `815c081940767dc3ab156f07fc94d3688dab1257`; `BadcatReadingEngineFactory.kt` `cd8946aaaffacef3d2a748a537736cf2798c96c8`; `SourceCatalogActivity.kt` `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b`; `SourceChapterContentServiceTest.kt` `a8592ea9c645c28e25240169282c6eab146982ca`.
+- Findings remain: the cache payload has no owner/revision tuple; the save fence tracks only per-chapter generations; the service has no descriptor-current check before cache access or after network awaits; catalog `all()` does not publish a revision snapshot; `setEnabled()` does not publish/invalidate; factory and SourceCatalogActivity use separate callback/runtime/cache graphs; cleanup failure after committed removal has no reliable absent-source retry path.
+- Existing `RhinoSourceScriptRuntime.clearSourceState(sourceId)` already fans out to all live Rhino instances and aggregates runtime cleanup failures; reuse that behavior rather than adding a second generic runtime-clear contract. Cache invalidation still must be wired into every mutating catalog entry point and cleanup consumers must not short-circuit each other.
+- **No product or test source changes in this recheck.** No tests, builds, CI, device/runtime, or live-source validation were run. This is a static GitHub review only.
+- **Task 4.27.484 remains REGISTERED / IN PROGRESS.** Implement the full revision-registry + source/book-epoch + self-describing indexed-cache + shared catalog lifecycle/retry slice as one cohesive change; do not land cache-only or fence-only work. Parent gates unchanged.
