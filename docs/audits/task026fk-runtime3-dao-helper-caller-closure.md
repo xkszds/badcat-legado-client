@@ -41,3 +41,58 @@
 - **Not accepted yet:** per-method closure against aliases/method references/generated accessors/reflection is incomplete; detailed import/export/replace/delete and rename/cleanup effects need path-by-path reconciliation; backup/restore crash safety, migration, process death/restart and multiprocess behavior are untested; typed HostPort contracts remain unresolved. No test/build/CI/device/network/live-source execution or source/test/Gradle/DB/schema/UI/data change.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** finish method-level caller/operation closure and source/book owner-transition matrix, then record the remaining recovery and HostPort blockers; do not choose a provider or begin Stage-1.
+
+
+## Host owner-transition follow-up — GitHub source readback (2026-11-29)
+
+This follow-up narrows the Badcat host-side import/export/delete and user-state transitions from the exact files read from the registered integration branch. It is still static source evidence; no execution or mutation was performed.
+
+### Exact host source blobs read
+
+| File | Git blob SHA | What was inspected |
+|---|---|---|
+| `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt` | `815c081940767dc3ab156f07fc94d3688dab1257` | catalog import/replace, enable, remove, export, invalidation callback, AtomicFile, Mutex |
+| `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | catalog construction, import/export entrypoints, source removal UI, explicit login/Cookie clearing |
+| `app/src/main/java/app/badcat/client/FavoritesActivity.kt` | `f541e0338f74605e2e86cddaf7b6411b03433ee1` | favorite identity and CRUD, folder moves/deletes, replaceAll |
+| `app/src/main/java/app/badcat/client/FavoriteSyncActivity.kt` | `b3c76389ee275021ffda88209e4d2936b72fd235` | favorites-only JSON backup/restore |
+| `app/src/main/java/app/badcat/client/BadcatReadingStateRepository.kt` | `916465a757f4430bd17975b4986c352c07d6d413` | progress, bookmark and history keys/operations |
+| `app/src/main/java/app/badcat/client/ReadingHistoryActivity.kt` | `afdb5dbf6d04a11f8005610ee14375fbe0c0c9bb` | history-only removal/clear and navigation |
+
+These are Git blob SHAs returned by GitHub, not SHA-256 file digests. The upstream DAO/Restore/ExportBookService paths were not available through the GitHub Contents endpoint at the attempted repository paths; the previously verified local pinned-source excerpts and input manifest remain the evidence for those upstream paths. Do not treat the 404 as evidence that upstream callers do not exist.
+
+### Confirmed host transition matrix
+
+| Operation | Current owner / identity | Side effect and atomicity evidence | Stage-0 implication |
+|---|---|---|---|
+| Import source JSON | `FileBookSourceCatalog`, keyed by `sourceId` | Decodes one object/array; merges by ID; existing ID is replaced in place in a LinkedHashMap; persists catalog with Android `AtomicFile`; only after write invokes invalidation for changed IDs | Catalog write and runtime-state invalidation are not one transaction |
+| Remove source | `FileBookSourceCatalog`, keyed by `sourceId` | Writes filtered catalog first, then invokes per-source invalidation; cleanup failures return Failure after the catalog has already changed; no rollback of the catalog is shown | Caller can receive failure despite durable deletion; retry/idempotency and partial-cleanup recovery need explicit contract |
+| Enable/disable source | same catalog | Rewrites enabled flag in source JSON; no runtime invalidation callback in this method | Enabled-state transition semantics for already-created runtime objects remain unproven |
+| Export sources | same catalog | Exports only ordered source descriptor JSON; does not export runtime session/cookie state | Descriptor export is not a full runtime-state backup |
+| Source management UI | `SourceCatalogActivity` | Constructs catalog with callback `sourceScriptRuntime.clearSourceState(sourceId)`; UI copy explicitly says source deletion preserves favorites and reading progress; login/Cookie can also be explicitly cleared through separate stores | Source removal must not cascade into user-owned favorite/progress/bookmark/history data |
+| Favorite CRUD | `FavoriteBooks`, identity `(sourceId, bookUrl)` | Separate SharedPreferences JSON for books and folders; source deletion has no direct FavoriteBooks cascade in the inspected path | Favorite is user-owned, not source-owned |
+| Delete favorite folder | `FavoriteBooks` | Reassigns books to default folder in one preference write, then deletes folder in another write | Crash between writes can leave an orphan folder reference or stale folder; no cross-pref transaction |
+| Replace favorite backup | `FavoriteSyncActivity` → `FavoriteBooks.replaceAll` | Parses and validates full payload, then writes folders and books separately; restore replaces all current favorites/folders. Export contains sourceId/bookUrl/name/folderId/coverUrl/addedAt but omits the optional status field | Restore is not atomic across the two preference keys; status is not round-tripped by this backup format |
+| Progress | `BadcatReadingStateRepository`, source+book key; chapter state adds chapter URL | Last chapter and scroll offsets use separate encoded preference keys; save/clear are individual SharedPreferences edits | Progress is not a single transactional record with favorites/history |
+| Bookmark | same repository, identity `(sourceId, bookUrl, chapterUrl)` encoded as URL-safe Base64 of newline-separated fields | Scroll/title/book-name/time are stored under four distinct keys in one editor batch; remove similarly removes four keys; clear scans bookmark-prefixed keys | Bookmark is user-owned; its storage is distinct from progress/history and has no demonstrated source-delete cascade |
+| History | same repository, identity `(sourceId, bookUrl)` | History is a JSON array in a separate SharedPreferences file; save replaces prior entry for same source+book; remove/clear only affect history | History is not transactionally coupled to progress/bookmark/favorite |
+| History UI removal | `ReadingHistoryActivity` | Per-row removal calls `removeHistory`; clear calls `clearHistory`; UI explicitly says it does not delete favorites, bookmarks or progress | User-facing delete semantics preserve other user-owned state |
+
+### Additional exact conclusions
+
+- `FileBookSourceCatalog` uses a process-global coroutine `Mutex` to serialize catalog instances in one process and `AtomicFile` for the source JSON file. This is not evidence of cross-process/multiprocess serialization or atomicity with the callback-owned runtime stores.
+- For import and remove, source JSON is committed before runtime invalidation. If invalidation throws, the API returns Failure while the source descriptor change remains persisted. The caller must not interpret Failure as “nothing changed”.
+- Source removal's invalidation callback in the current UI is `RhinoSourceScriptRuntime.clearSourceState(sourceId)`; the exact complete set of stores cleared by that method still needs method-level inspection before claiming all login, cookie, JS key/value, file-cache and session state is covered.
+- The UI has a separate explicit clear-login action that calls login-session clear and cookie removal as separate operations. No atomic transaction across those stores is shown.
+- Favorite backup is deliberately favorites/folders only; it is not a whole-app backup and does not include progress, bookmarks, history, source descriptors, login state or cookies.
+- Favorite backup export omits `FavoriteBook.status`; restore constructs records without status, so this optional field is lost on a backup/restore round trip.
+- Favorite folder deletion and `replaceAll` persist two preference keys sequentially. The inspected code contains no transaction spanning those keys.
+- Reading progress, bookmark and history remain separate SharedPreferences domains. The repository centralizes access but does not establish a single durable Book/BookChapter owner or a cross-domain transaction.
+
+### Updated unresolved items
+
+- Inspect `RhinoSourceScriptRuntime.clearSourceState` and the exact stores it clears; prove cleanup idempotency and partial-failure recovery.
+- Reconcile source import replacement behavior for same-ID descriptor changes with in-flight runtime instances and cached source-derived data.
+- Complete exact pinned DAO operation-by-operation caller reconciliation for Book replace/delete, TOC refresh, chapter cache cleanup, ReadRecord/Bookmark rename/delete and Restore phases. The local receiver-qualified matrix remains a candidate inventory, not full alias/reflection closure.
+- No crash injection, process death/restart, multiprocess test, migration rehearsal, backup rollback, or real Android execution was performed.
+- The GitHub Contents API returned 404 for the attempted upstream `Restore.kt` and `ExportBookService.kt` paths; retain prior pinned-source local evidence and do not infer absence from that endpoint result.
+- Status remains **PARTIAL / IN_PROGRESS / NOT ACCEPTED**. Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
