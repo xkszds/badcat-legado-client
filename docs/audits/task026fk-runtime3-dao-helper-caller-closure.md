@@ -2205,3 +2205,15 @@ Current Badcat branch at registration execution:
 - Tests/build/CI/device/runtime/network/live-source execution were not performed. Exact source evidence is static only; no source/test/Gradle/workflow/DB/schema/UI/data modifications.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** continue method-specific BookDao/BookChapterDao receiver caller closure and inspect direct link/cacheFile cleanup/backup callers; preserve dynamic arbitrary JS keys and process-death as explicit unknowns. Do not select a provider or start Stage-1.
+
+
+## Task 026FK continuation registration — DAO read callers and export/restore cleanup closure (2026-11-29)
+
+- **Task checkpoint:** 4.27.479; parent Task 026FK; start HEAD `664d1b30a24f86fb5b989ce3f8060bd484009151`; branch `integration/legado-upstream-runtime`; fixed upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** method-specific receiver-qualified closure of BookDao and BookChapterDao reads, generated/reflection/extension aliases within bounded static search, plus JsExtensions.cacheFile and DirectLinkUpload cleanup/backup/restore callers.
+- **Allowed tracked files:** this audit note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No product/source/test/Gradle/workflow/DB/schema/UI/data modifications; no tests/build/CI/device/runtime/network/live-source execution.
+- **Evidence:** pinned upstream source at exact SHA, indexed code search plus targeted caller searches, full method declarations and host backup/restore implementations; record query caps and unsearched aliases. Do not equate search results with exhaustive closure.
+- **Acceptance:** every BookDao/BookChapterDao read method is paired with caller families or explicit no-caller/search-limit evidence; direct-link rule config and cacheFile mapping/file cleanup are traced through backup/restore/deletion; distinguish DB row, physical file, preferences and runtime cache ownership; docs-only diff and readback.
+- **Stop:** branch/pin drift, code-search cap preventing a reliable claim, unavailable source blob/caller, destructive ownership ambiguity, or discovered need for code/runtime proof.
+- **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- **Next:** execute bounded method-by-method DAO and cacheFile/direct-link backup caller audit. Keep unresolved search caps and process-death behavior explicit; do not select provider or start Stage-1.
