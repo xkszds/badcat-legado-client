@@ -1454,3 +1454,53 @@ Exact host blobs at Badcat branch HEAD `5128b5e7024ecd396503aa548b6ec4da281b1486
 - **Still open:** remaining receiver-qualified DAO/helper rows and full operation/transaction matrix; process-death behavior between queue commit, IntentData publication and service startup; cancellation/crash recovery for rows left NEEDS_CHECK; cross-process API/session token behavior beyond the process token guard; dynamic/alias/generated caller unknowns. These are not inferred from source inspection and require separately registered runtime/fault-injection evidence if pursued.
 - Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: continue the remaining receiver-qualified DAO/helper operation rows, prioritizing the explicit transaction/owner matrix for the remaining BookSourceDao metadata mutation overloads and DAO read projections. Do not select a provider or start Stage-1.
+
+
+## BookSourceDao metadata mutation overloads and read-projection caller closure (2026-11-29)
+
+### Bounded continuation registration
+
+- Parent: Task 026FK. Start branch HEAD: `a6341f49cda46c610ef877b52e4690f6f62408c7`; fixed upstream pin unchanged.
+- Scope: reconcile remaining BookSourceDao management mutation overloads and the distinction between full BookSource reads and BookSourcePart database-view projections; map direct UI/helper callers and their transaction/invalidation behavior.
+- Allowed tracked files: this audit note and third-category overview only. Static source/caller reads. No source/test/Gradle/workflow/DB/schema/UI/data changes or test/build/CI/runtime execution.
+
+### Exact pinned and host blobs
+
+| File | Blob SHA | Role |
+|---|---|---|
+| Pinned `app/src/main/java/io/legado/app/data/dao/BookSourceDao.kt` | `1c4fbe213aceb96393f1795abe46be6d09249154` | query projections and metadata mutation overloads |
+| Pinned `app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt` | `4424d7f75162317a73b1c9784e0d504a64e65109` | joined BookSource/check-state view and computed fields |
+| Pinned `app/src/main/java/io/legado/app/ui/book/source/manage/BookSourceViewModel.kt` | `f0d1230b2baef6573f958bbdf2bbfeac6c20a9d0` | source list management mutations |
+| Pinned `app/src/main/java/io/legado/app/help/source/SourceHelp.kt` | `09145629dfb8d92772cf5fa339fda5ed33fb555d` | source enable helper and order normalization |
+| Pinned `app/src/main/java/io/legado/app/ui/main/explore/ExploreViewModel.kt` | `f5df0209389ac6d0fafcf57b029a33d15c0c5c50` | single-source pin-to-top ordering |
+| Pinned `app/src/main/java/io/legado/app/ui/book/manage/SourcePickerDialog.kt` | `9bd7a7d7ca043dc915ed2fc842cd02923f24daaa` | enabled-source selector projection |
+| Pinned `app/src/main/java/io/legado/app/ui/book/source/manage/BookSourceActivity.kt` | `d766d43011b7f6af51f3b3d5f6657534b5f7dfea` | source-management list/filter projection |
+| Pinned `app/src/main/java/io/legado/app/ui/book/search/SearchScopeDialog.kt` | `89d4093624c9cc1508930ecec618bd820b3086d7` | full BookSource search-scope projection |
+| Badcat `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt` | `815c081940767dc3ab156f07fc94d3688dab1257` | JSON catalog persistence and enabled mutation |
+| Badcat `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` | `20ca409aa192ce4e2f7a7d6e41de9a8fac059e6b` | host catalog UI |
+
+### Mutation semantics and transaction boundaries
+
+- `enable(url, enabled)`, `enableExplore(url, enabled)` and `upOrder(url, order)` are direct single-row SQL updates. Their list overloads are `@Transaction` loops; a one-item `upOrder(BookSourcePart)` delegates to the direct SQL overload and has no explicit wrapper.
+- `BookSourceViewModel.enable/enableSelection/disableSelection` call the list enable overload; `enableExplore/enableSelectExplore/disableSelectExplore` call the list explore overload. `SourceHelp.enableSource` is a type-dispatch helper and calls the single-row enable method for BookSource.
+- `BookSourceViewModel.topSource/bottomSource` compute min/max order and write selected rows with the list `upOrder` transaction. Drag `move` wraps its read/reorder/write in an outer `appDb.runInTransaction`. `ExploreViewModel.topSource` computes min order then uses the single-row direct update. `SourceHelp.upOrderIfNeeded` normalizes the entire order list when bounds or duplicate order require it, using the list transaction.
+- `upGroup(url, group)` is transactional and resolves the full current BookSource before calling `update(current.copy(bookSourceGroup=...))`; the list overload is also transactional and loops the per-source operation. `BookSourceViewModel.selectionAddToGroups/selectionRemoveFromGroups` use this path. Group rename/delete in the ViewModel reads `getByGroup`, mutates full BookSource objects, then calls the transactional vararg `update`.
+- Check-state interaction follows the DAO implementation: enabled/enabledExplore/order fields are normalized out by `checkContent()`, so their dedicated SQL mutation paths preserve check state. Group changes flow through `update`; because group remains in `checkContent()`, a changed group resets the local check state to NEEDS_CHECK and rotates revisions. This is a confirmed behavior difference between group edits and enable/order toggles, not a runtime-reproduced defect.
+- These metadata operations update the BookSource row only. They do not update a Badcat catalog record or any source-runtime CacheManager/ACache/BookChapter state; cross-domain invalidation is not part of these DAO methods.
+
+### Read projection and caller families
+
+- `BookSourcePart` is a Room `DatabaseView` left-joining BookSource with BookSourceCheckState. It projects selected management fields plus computed `hasLoginUrl`, `hasExploreUrl`, `hasJs`, status, attempt/source revisions, checkedAt and detail. Missing state is coalesced to NEEDS_CHECK/empty revisions/zero time/empty detail.
+- Management list APIs such as `flowAll`, `flowSearch`, `flowSearchEnabled`, `flowGroupSearch`, enabled/disabled/explore/login/no-group flows, `allPart`, `allEnabledPart` and `getBookSourcePart` return BookSourcePart, not full BookSource entities. They are projections for list/filter/selection and cannot be used as full source rule/request state without resolving the BookSource row.
+- Full entity APIs such as `search`, `groupSearch`, `getByGroup`, `getEnabledByGroup`, `getBookSource(s)`, `all`, `allEnabled`, `allDisabled`, `allLogin` and `getBookSourceAddBook` return BookSource. They do not include the separate check-state row unless joined explicitly.
+- `BookSourceActivity` consumes the management flows, filters status in memory and optionally sorts by host/update time; `SourcePickerDialog` consumes enabled BookSourcePart rows; `SearchScopeDialog` consumes full BookSource rows. These caller families use different projections for different purposes; do not treat BookSourcePart as a second authoritative BookSource model.
+- Group flows derive unique group names from source rows and normalize/sort them in Kotlin; they are projections, not persisted group entities.
+
+### Host comparison and remaining gaps
+
+- Badcat's `FileBookSourceCatalog` persists imported source JSON and exposes import/replace, setEnabled, remove and export. The inspected host management screen includes enabled toggle, import/export/remove, exploration/login entrypoints, but no equivalent DAO-backed customOrder/group/enableExplore mutation model or BookSourcePart/check-state view. This is a host source-management surface delta, not evidence that the underlying source JSON codec cannot preserve those fields.
+- No tests/build/CI/device/runtime/network/live-source execution; no production/test/Gradle/DB/schema/UI/data changes. Static source/caller audit only.
+- **Closed in this slice:** BookSourceDao enabled/explore/order/group mutation overloads and direct caller families; check-state invalidation effects; full entity vs BookSourcePart view semantics and primary management/search projections.
+- **Still open:** remaining BookSourceDao read/caller rows beyond the indexed representative UI families; BookSource import/replace/delete caller convergence across API, legacy restore and subscription paths (partially covered in prior sections); receiver-qualified rows across other DAOs/helpers; runtime/process-death/transaction fault-injection proof; dynamic/alias/generated unknowns.
+- Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: reconcile the remaining BookSourceDao source-identity/read and mutation callers against source import/replace/delete paths, then continue receiver-qualified BookDao/BookChapterDao and ReadRecord/Bookmark operation rows. Do not select a provider or start Stage-1.

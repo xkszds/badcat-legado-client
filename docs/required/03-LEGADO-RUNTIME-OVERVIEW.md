@@ -5251,3 +5251,15 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Process-death after queue commit but before service startup, rows left NEEDS_CHECK after interruption, and cross-process session/revision behavior remain unverified. No production/test/Gradle/DB/schema/UI/data changes and no test/build/CI/runtime execution.
 - **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
 - **Next:** continue receiver-qualified DAO/helper rows, prioritizing remaining BookSourceDao metadata mutation overloads and read projections; keep product management deltas separate from the source-runtime compatibility gate.
+
+
+### 4.27.464 Task 026FK checkpoint — BookSourceDao metadata mutation and read-projection callers (2026-11-29)
+
+- **Start branch HEAD:** `a6341f49cda46c610ef877b52e4690f6f62408c7`; fixed Legado upstream pin unchanged.
+- Static pinned-source audit closed BookSourceDao enable/enableExplore/order/group mutation overloads, their BookSourceViewModel/SourceHelp/ExploreViewModel callers, and the BookSourcePart DatabaseView vs full BookSource read projection split.
+- Enabled/explore/order dedicated SQL paths preserve check state because those fields are normalized out of checkContent; group mutation routes through BookSourceDao.update and therefore resets local check state when group changes. List overloads are transaction-wrapped; single direct SQL overloads and one-item order helper have narrower boundaries.
+- Management list/selection callers use BookSourcePart projections; rule/search-scope callers resolve full BookSource entities. The projection includes computed login/explore/JS flags and local check state but is not a complete BookSource model.
+- Badcat catalog currently persists source JSON and supports enabled/import/export/remove; no equivalent generic group/order/enableExplore/check-state DAO projection was found in the inspected host catalog. This is a product management surface delta, separate from runtime source-rule compatibility.
+- Exact blob identities and method-level evidence are in the audit note section “BookSourceDao metadata mutation overloads and read-projection caller closure”. No tests/build/CI/runtime or product/test/Gradle/DB/schema/UI/data changes.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.**
+- **Next:** reconcile remaining BookSourceDao identity/read and source mutation callers, then continue the remaining DAO/helper operation rows; keep source-management UI deltas separate from the Runtime-3.0 core gate.
