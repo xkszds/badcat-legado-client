@@ -624,3 +624,58 @@ This bounded slice reconciles the exact pinned BookHelp.updateCacheFolder caller
 - Still open: exact complete caller closure for all BookHelp.clearCache, clearInvalidCache, delContent, CacheBook, ACache and CacheManager rows; aliases/method references/reflection/generated accessors; file rename behavior across supported Android filesystems, pre-existing target folders, permissions and storage exhaustion; process-death recovery and cache-vs-DB reconciliation tests; full reader resource/image/cache consistency.
 - No tests/build/CI/device/runtime/network/live-source execution and no production/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: reconcile remaining direct BookHelp.clearCache callers and their associated reader/resource state; do not select a provider or start Stage-1.
+
+
+## BookHelp.clearCache caller matrix and whole-folder invalidation boundary (2026-11-29)
+
+This bounded slice reconciles direct production callers found by receiver-qualified search at the fixed Legado pin. It does not claim reflection/generated/alias closure or runtime behavior.
+
+### Exact pinned source blobs read
+
+| Pinned source file | Git blob SHA | Scope |
+|---|---|---|
+| app/src/main/java/io/legado/app/help/book/BookHelp.kt | 78e9e82b67145b835678c7aa1111eaf1631b77d2 | clearCache(), clearCache(Book), clearInvalidCache(), delContent() |
+| app/src/main/java/io/legado/app/utils/FileUtils.kt | 6cf3255d242c70f0700fcdea83f5c9660d5196c3 | recursive delete and Boolean return behavior |
+| app/src/main/java/io/legado/app/ui/book/info/BookInfoViewModel.kt | eb0b5853a7e880eb62e33ea1cca4210262adbbb0 | detail-page cache clear and reader reset |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookViewModel.kt | 2aaf3822c05d169e326c0c2073c0e2298151703f | single/range refresh and refreshContentAll |
+| app/src/main/java/io/legado/app/ui/book/read/ReadBookActivity.kt | 29d3c6dd3cf75178569416e5e97ec1005d1b1c1b | all-content refresh wrapper and EPUB TOC menu path |
+| app/src/main/java/io/legado/app/model/ReadBook.kt | 2e83d46de8c4351580f0f65e13fe01310d99f3ee | in-memory text/resource chapter clearing and load path |
+| app/src/main/java/io/legado/app/model/ReadManga.kt | eeaf776896ffc63f16ff408485d82be308998d28 | in-memory manga chapter clearing |
+| app/src/main/java/io/legado/app/model/CacheBook.kt | f1c24dc905664b592a04daccc4e09ae6e8578409 | per-book prefetch/download state and invalidation API |
+| app/src/main/java/io/legado/app/model/ChapterDownloadState.kt | 45c07eb6030a010819e908f6bcfa3c1253df3ebf | chapter-scoped in-flight download invalidation |
+| app/src/main/java/io/legado/app/ui/book/manage/BookshelfManageViewModel.kt | 209075e87a4c999018c8bd308fa0be2f7154a99e | batch clear and delete ordering |
+| app/src/main/java/io/legado/app/model/localBook/LocalBook.kt | 05054759f908c1af8ddec6163b7556f46bc9e0b8 | local-book cache/file deletion |
+| app/src/main/java/io/legado/app/ui/config/ConfigViewModel.kt | fa6372c2d070a0a59790d08541dc35a3b37a652d | global cache clear |
+| app/src/main/java/io/legado/app/ui/book/info/BookInfoActivity.kt | 85be4a69b42f26b0d3710730c668dfeb22223c50 | detail-page menu entry and source callback |
+| app/src/main/java/io/legado/app/ui/book/manage/BookshelfManageActivity.kt | a9687fb8563f80cfce3e4cdd4526f35e81125cc9 | selected-book menu entry |
+| app/src/main/java/io/legado/app/ui/config/OtherConfigFragment.kt | ceadc9d00b0d663fa7429f01ebef8e2d08dcca35 | global-clear confirmation entry |
+| app/src/main/java/io/legado/app/App.kt | 71b83735b9a41fe0a459fee3a2175fa7518215b8 | startup invalid-cache sweep |
+| app/src/main/java/io/legado/app/ui/main/MainActivity.kt | d708dd549c94f879ffee4fed71db23126da370b1 | activity-destroy invalid-cache sweep |
+
+### Direct production caller matrix
+
+| Entry/caller | Disk scope | Reader / in-memory / prefetch side effects visible in the inspected path | Static caveat |
+|---|---|---|---|
+| BookInfoActivity -> SourceCallBack.CLICK_CLEAR_CACHE -> BookInfoViewModel.clearCache(Book) | one book folder | clears ReadBook text chapters and ReadManga manga chapters when bookUrl matches | does not explicitly call CacheBook.invalidateChapters or stop/remove the CacheBookModel; whole-folder deletion and reader reset are separate from the prefetch download-state owner |
+| ReadBookActivity.refreshContentAll -> ReadBookViewModel.refreshContentAll(Book) | one book folder | activity wrapper resets review-summary state, calls ReadBook.clearTextChapter(), updates view, then VM reloads current content | this route does not explicitly invalidate CacheBook chapter tickets or call ReadBook.clearResourceChapters; contrast with refreshContentDur/After, which explicitly invalidate CacheBook indexes and clear reader resource chapters |
+| ReadBookActivity menu_update_toc (EPUB branch) | one book folder | calls EpubFile.clear(); MOBI branch separately calls MobiFile.clear() | the handler itself does not explicitly invalidate CacheBook chapter tickets; subsequent loadChapterList behavior is a separate stage and not treated as equivalent to explicit cache invalidation |
+| BookshelfManageViewModel.clearCache(selectedBooks) | each selected book folder | no active ReadBook/ReadManga state reset and no CacheBook invalidation in this method | selecting the currently open book can leave in-memory reader/prefetch state outside the direct deletion path |
+| LocalBook.deleteBook(Book, deleteOriginal) | one local-book folder, then cover and optional original document | no reader/prefetch invalidation in this method | caller deletes Book DAO row first; cleanup is wrapped in runCatching, so deletion exceptions are swallowed |
+| ConfigViewModel.clearCache() | entire book_cache root plus app cacheDir | no explicit reader-state, CacheBook, or content-save-fence invalidation | global filesystem clear does not itself establish that in-flight saves/prefetch jobs have stopped |
+
+- Production search found the direct entrypoints above. UI entries are BookInfoActivity, BookshelfManageActivity and OtherConfigFragment; they delegate to the ViewModels listed. `LocalBook.deleteBook` is only selected by BookshelfManageViewModel for local books; non-local deletion instead invokes the source DEL_BOOK_SHELF callback and relies on later cleanup rather than a direct per-book BookHelp.clearCache call in that branch.
+- `BookHelp.clearInvalidCache()` is a separate sweep, not a direct `clearCache` overload: App startup and MainActivity.onDestroy call it. It snapshots current books, removes unreferenced book_cache directories and stale EPUB extraction folders, then clears several transient share/temp files. It is not a synchronous completion guarantee for the delete-book operation.
+
+### Whole-folder delete vs chapter invalidation
+
+- `BookHelp.clearCache(Book)` and `BookHelp.clearCache()` only call `FileUtils.delete` on the selected book folder or entire book_cache root. They do not call `contentSaveFence.replace`, increment a content-save token, or call `CacheBook.invalidateChapters` in the inspected method bodies.
+- By contrast, `BookHelp.delContent(Book, BookChapter)` uses `contentSaveFence.replace` for the chapter key and removes both the body file and `.reversed` companion. `ReadBookViewModel.refreshContentDur/After` additionally call `CacheBook.invalidateChapters` and `ReadBook.clearResourceChapters` before reloading. This establishes three distinct invalidation layers: durable chapter files, in-flight save fencing, and in-memory/prefetch reader state. The whole-folder clear helper only performs the first layer.
+- Because `saveContent`/local EPUB materialization writes through `contentSaveFence`, while whole-folder clear does not mutate that fence, an already-authorized in-flight write is not explicitly made stale by the clear operation. A subsequent write could recreate cache content; this is a source-level race possibility, not a reproduced runtime defect.
+- `FileUtils.delete` returns Boolean, but both BookHelp clearCache overloads discard it. The inspected recursive delete also does not aggregate every child result robustly (the local result is overwritten while iterating); `deleteResolveEBUSY` ignores the result of the preliminary rename and returns the renamed-path delete result. Therefore a caller's success toast is not proof that every file was deleted. No permission/storage/full-disk/fault-injection test was run.
+
+### Updated result and remaining gaps
+
+- Closed for this exact search slice: all search-discovered direct production clearCache overload callers; per-book vs global disk scope; reader-state/prefetch differences; contrast with fenced chapter deletion and explicit CacheBook range invalidation; FileUtils delete-result propagation boundary.
+- Still open: alias/import/static-reference/reflection/generated caller closure; CacheBookService and reader-prefetch lifecycle under whole-folder deletion; exact downstream TOC reload behavior for EPUB menu path; remote-book delete cleanup timing; image/reversed/resource/EPUB extraction consistency; filesystem deletion failure, concurrent writer, and process-death recovery evidence.
+- No tests/build/CI/device/runtime/network/live-source execution and no production/test/Gradle/DB/schema/UI/data change. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: reconcile the remaining `clearInvalidCache`, `delContent`, CacheBook/ACache/CacheManager caller families and close the exact cache mutation manifest; do not select a provider or start Stage-1.
