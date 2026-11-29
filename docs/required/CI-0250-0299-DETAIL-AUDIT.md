@@ -78,3 +78,42 @@ The implementation attempts in this range form these groups:
 - Gradle, contract tests, compile, Debug APK, DEX, instrumentation and live-source steps skipped.
 - No JUnit/APK/DEX/source artifacts.
 - All code changes are historical implementation attempts; not accepted Runtime features.
+
+
+## §1 CI #250 — Document pinned AnalyzeUrl JavaScript compatibility gate
+
+**1. CI identity and snapshot**
+- CI #250; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: `43699774743`; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43699774743
+- Exact HEAD SHA: `fc75b8f1acca892e88da48eb38aa5e35aefbe279`; created `2026-11-15T09:32:58Z`; workflow completed/failure.
+- Job `assemble-debug`; Job ID `132768147190`; completed/failure.
+
+**2. Job / Step matrix**
+- Steps 1–3 (Set up job, Check out source, Set up JDK 21): completed/success.
+- Step 4 `Set up Android SDK`: completed/failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): completed/skipped.
+- Steps 17–19 (post JDK, post checkout, complete job): completed/success.
+- Log evidence: preinstalled sdkmanager revision 20.0 was rejected; command-line tools 16.0 were downloaded and SDK licenses accepted; the action then executed `sdkmanager tools`, emitted `Warning: Failed to find package 'tools'`, and exited 1. The fatal condition is the unavailable legacy `tools` SDK package, not an observed Gradle or project-code failure.
+
+**3. Actual functional coverage**
+- Commit `fc75b8f1...` adds only `docs/analyze-url-js-compatibility-gate.md` (43 lines).
+- The document records the pinned AnalyzeUrl processing order (`analyzeJs`, embedded `{{...}}` replacement, then URL/options/query-or-form preparation), relevant upstream bindings/conversions, and why the current primitive-only Rhino sandbox is insufficient for full AnalyzeUrl semantics.
+- It explicitly keeps script-bearing URL rules fail-closed and defines a safe future implementation sequence. This is a source-level design audit/documentation change only; it does not implement or enable AnalyzeUrl JS.
+
+**4. Failure, skipped, and unexecuted work**
+- Android SDK setup failed at Step 4 because `sdkmanager tools` could not find package `tools`.
+- Gradle, contract tests, APK assembly and upload were skipped. No compile/test result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime URL-template execution, HTTP request, Cookie/Login, search/detail/TOC/content flow, or real-source request was run.
+
+**6. Layered conclusion**
+- Workflow: failure. Job: failure. Step: SDK setup failure. Automated tests: not executed.
+- Functional coverage: AnalyzeUrl compatibility requirements and fail-closed boundary documented only; runtime behavior unverified.
+- Real-source coverage: none. Product acceptance: not accepted.
+
+**7. Evidence and review**
+- Run `43699774743`; Job `132768147190`; exact SHA `fc75b8f1acca892e88da48eb38aa5e35aefbe279`.
+- Job step list and complete decoded job log retrieved; log failure lines include `sdkmanager tools`, `Failed to find package 'tools'`, and exit code 1.
+- Workflow artifacts: none. Commit diff: one added documentation file, `docs/analyze-url-js-compatibility-gate.md`, 43 additions / 0 deletions.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/artifact cross-check complete.
