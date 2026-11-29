@@ -140,3 +140,14 @@ Task 006 already records the HTTP response branch: `RhinoSourceHttpResponse.pars
 **Deduplication:** Task 006 remains the HTTP response facade audit; Task 008 remains the nested real Jsoup Element Rhino invocation test; Task 010 remains the receiver/object ownership audit. This task adds the AnalyzeRule mode-specific selector return graph and the host callback serialization boundary. None of these slices establishes full Jsoup ABI or full Legado compatibility.
 
 **Result:** COMPLETE — STATIC AUDIT ONLY. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; Task 027 remains BLOCKED; full pinned Legado compatibility remains NOT ESTABLISHED.
+
+
+### 3.2.1 Host collection evaluator also erases non-DOM value types
+
+The host dispatcher contract is `EngineResult<List<String>>` (`LegadoRuleExpressionDispatcher.kt`, blob `c81c67147fa59b8fb0cd424d5aae01e82b6f1303`, lines 20–95). Its adapters flatten distinct upstream result families to strings:
+- CSS bridge emits each selected element's `outerHtml()` (`PinnedLegadoJsoupBridge.kt`, blob `42b4af2e689764cad0d6b7af552566e964075791`, lines 20–33).
+- XPath bridge emits `outerHtml()` for element nodes but `JXNode.asString()` for non-element nodes (`PinnedLegadoXPathBridge.kt`, blob `f484c73352b9bc703ffd71a1a91f72cce96e15c1`, lines 11–13).
+- JSONPath collection adapter stringifies primitive values and JSON-serializes other objects (`UpstreamLegadoJsonPathRuleEvaluator.kt`, blob `0d24ef5d5fbe38a458aa35421a4238d34a891a85`, lines 10–28).
+- The dispatcher then supplies these strings to `LegadoSourceElement.fromSelection`, which treats them as HTML fragments.
+
+This confirms a second loss beyond the wrapper's DOM identity loss: XPath text/attribute nodes and JSON values do not retain their native upstream JXNode / JSON object types through the host `java.getElement(s)` return path. A text result may be reparsed as a fragment, and a JSON object becomes serialized text before the wrapper is created. This is a static contract delta; no dynamic source script was executed in this audit.
