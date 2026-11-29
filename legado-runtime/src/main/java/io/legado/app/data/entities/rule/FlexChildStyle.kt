@@ -1,0 +1,34 @@
+package io.legado.app.data.entities.rule
+
+/**
+ * Pinned Legado child-layout data contract.
+ *
+ * Android View/Flexbox mutation is intentionally implemented by the App host
+ * adapter so the Runtime model has no dependency on product UI widgets.
+ */
+data class FlexChildStyle(
+    val layout_flexGrow: Float = 0F,
+    val layout_flexShrink: Float = 1F,
+    val layout_alignSelf: String = "auto",
+    val layout_flexBasisPercent: Float = -1F,
+    val layout_wrapBefore: Boolean = false,
+    /** 自定义的内部水平对齐属性 **/
+    val layout_justifySelf: String = "auto"
+) {
+
+    fun alignSelf(): Int {
+        return when (layout_alignSelf) {
+            "auto" -> -1
+            "flex_start" -> 0
+            "flex_end" -> 1
+            "center" -> 2
+            "baseline" -> 3
+            "stretch" -> 4
+            else -> -1
+        }
+    }
+
+    companion object {
+        val defaultStyle = FlexChildStyle()
+    }
+}
