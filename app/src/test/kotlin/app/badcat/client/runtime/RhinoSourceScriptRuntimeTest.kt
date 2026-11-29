@@ -2549,8 +2549,8 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val html = """<html><head><title>Nested Element</title></head><body><main id="root"><article class="entry" data-id="42"><a href="/chapter/1">Chapter <b>One</b></a></article></main></body></html>"""
         val baseUri = "https://reader.example/books/list"
         val expectedDocument = org.jsoup.Jsoup.parse(html, baseUri)
-        val expectedEntry = expectedDocument.select("article.entry").first()
-        val expectedLink = expectedEntry.select("a").first()
+        val expectedEntry = requireNotNull(expectedDocument.select("article.entry").first())
+        val expectedLink = requireNotNull(expectedEntry.select("a").first())
 
         try {
             val result = runtime.evaluate(
