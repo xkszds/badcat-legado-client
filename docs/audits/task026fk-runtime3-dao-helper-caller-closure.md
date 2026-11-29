@@ -1004,3 +1004,54 @@ The exact search for `refreshBookResources` found the declaration, the two Cache
 - Still open: the remaining 285 BookHelp/CacheManager/ACache receiver-qualified rows; arbitrary dynamic key/alias/reflection/generated calls; durable cleanup of orphaned staging/backup files and stale image files; process-death/multiprocess/fault-injection behavior; filesystem rename semantics across supported Android filesystems; SharedPreferences generation durability; typed HostPort ownership contracts.
 - No tests/build/CI/device/runtime/network/live-source execution. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: close the outstanding `JsExtensions.cacheFile` downloaded-file mapping/file-lifecycle callers and its dynamic CacheManager key, then continue the remaining receiver-qualified helper rows. Do not select a provider or start Stage-1.
+
+
+## JsExtensions.cacheFile downloaded-file mapping and lifecycle reconciliation (2026-11-29)
+
+**Task 026FK bounded continuation.** Start HEAD: `16110e8e33ab4b2423a6ff1de78e878674f2dfc9`; branch: `integration/legado-upstream-runtime`; fixed upstream: `330e606c4d57e08adc056ff8ab7a4132c784da9a`. This slice is static source/caller audit only. Allowed write scope remains this audit note and the third-category overview; no product, test, Gradle, workflow, database/schema, UI or data changes.
+
+### Exact pinned source blobs
+
+| Source | Blob SHA | Responsibility |
+|---|---|---|
+| `app/src/main/java/io/legado/app/help/JsExtensions.kt` | `f6808edd2a0d312e8bd13649935dea444cb82581` | cacheFile/importScript/downloadFile/getFile/readTxtFile/deleteFile |
+| `app/src/main/java/io/legado/app/help/CacheManager.kt` | `9575697d8ed60c0864aa3fd52d548ba059054205` | Room + memory CacheManager, ACache delegation, WebCacheManager JS facade |
+| `app/src/main/java/io/legado/app/utils/FileUtils.kt` | `6cf3255d242c70f0700fcdea83f5c9660d5196c3` | path construction and recursive file deletion |
+| `app/src/main/assets/web/help/md/jsHelp.md` | `17f51c144ccfeb33bb228df29f0e5600206a1a98` | documented Java file/cache APIs and WebView cache API |
+| `app/src/main/java/io/legado/app/help/webView/WebJsExtensions.kt` | `dd6532396b8f02e37376885aa2c6c1e430af1ad9` | WebView JS bridge dispatch, including downloadFileAwait/readTxtFileAwait |
+
+### cacheFile execution and key identity
+
+- `cacheFile(urlStr)` delegates to `cacheFile(urlStr, 0)`; the two-argument overload computes `key = md5Encode16(urlStr)`, then reads `CacheManager.get(key)`.
+- On a missing/blank mapping, or when `getFile(cachePath)` reports that the mapped file does not exist, it calls `downloadFile(urlStr)`, logs the resulting relative path, stores that path with `CacheManager.put(key, path, saveTime)`, and returns `readTxtFile(path)`. A valid existing mapping returns `readTxtFile(cachePath)` without a network request.
+- The key is URL-only: no source key, source identity, request headers, Cookie/session identity, or response type is included. However, `downloadFile` creates `AnalyzeUrl(url, source=getSource(), coroutineContext=context)`, so the actual HTTP request can depend on the active source. This creates a source-level cross-source cache-sharing risk when the same URL is requested with different source credentials/headers; no runtime reproduction or proof of an affected real source is claimed.
+- The physical filename is also URL-derived (`md5(url)` plus response-derived type/suffix). If the same URL produces a different response type, the metadata key remains the same while the physical extension can change; the prior extension file is not explicitly removed by this mapping flow.
+
+### CacheManager store distinction and TTL
+
+- `CacheManager.put` routes ByteArray values to ACache. Other values, including the downloaded relative path string, become Room `Cache(key,value,deadline)` rows. Non-expiring values are also placed in the memory LRU; expiring values remove the memory entry.
+- `CacheManager.get` checks memory first, then the Room row, and returns the row only if deadline is zero or still in the future. The inspected get path does not delete an expired row; startup `CacheDao.clearDeadline` is the separate expiry cleanup already recorded in the prior cache audit.
+- `CacheManager.getFile/putFile` are ACache string-file operations, distinct from `cacheFile`'s Room-stored relative path and externalCache downloaded file. `CacheManager.delete(key)` deletes the Room row, memory entry and same-key ACache entry; it does not resolve and delete the externalCache file whose relative path was stored as the Room value.
+- Default `cacheFile(url)` uses saveTime=0 and therefore a non-expiring mapping. Explicit saveTime is seconds and applies to the mapping deadline, not an independent filesystem TTL/deletion policy for the downloaded file.
+
+### Downloaded file path and lifecycle
+
+- `downloadFile(url)` uses the active source's AnalyzeUrl, derives the extension from response type or URL suffix, and writes to `FileUtils.getCachePath()/md5(url).<type>`. It deletes the existing target before opening/copying the new response; a copy exception deletes the partial target and is rethrown. The returned value is relative to the cache root.
+- `getFile(path)` resolves the relative path under `appCtx.externalCache` (also accepting a leading separator) and rejects paths not equal to or descending from `appCtx.externalCache.parentFile`. `readTxtFile` reads the file using detected or caller-specified charset and returns an empty string when absent.
+- `deleteFile(path)` resolves through the same getFile guard and calls `FileUtils.delete(file, true)`; it returns the physical deletion result but does not delete the URL-to-path Room mapping. If a source script deletes a cacheFile result, the next cacheFile call detects the missing file and downloads again, while the stale mapping remains until replaced/expired.
+- Conversely, expiry or `CacheManager.delete(md5(url))` removes mapping/cache-store state but does not delete the externalCache downloaded file. Expired mappings and URL-extension changes can therefore leave unreferenced downloaded files. No dedicated cacheFile orphan sweep was found in this bounded caller search.
+- The API documentation describes `java.cacheFile(url[,saveTime])`, `java.downloadFile(url)`, `java.readTxtFile(path)` and `java.deleteFile(path)`; the documented usage evaluates the returned text. `importScript(http...)` internally calls cacheFile, while local import uses readTxtFile.
+
+### Caller search and limits
+
+- Exact fixed-pin repository search for `cacheFile(` found the JsExtensions declaration/internal importScript call and the JS help documentation; no additional statically indexed production Kotlin caller was returned. The completion-language method list also advertises cacheFile.
+- Exact searches for `downloadFile(` and `deleteFile(` found their JsExtensions declarations, API documentation, and the WebView asynchronous bridge path for downloadFileAwait/readTxtFileAwait. The JS source-rule corpus is external/user-provided and is not enumerable from this repository search; therefore the universe of dynamic rule-script callers remains open.
+- `WebCacheManager.delete` is a WebView bridge that delegates to generic `CacheManager.delete`; it is not the same operation as `java.deleteFile(path)`, and neither operation is a demonstrated externalCache file garbage collector for cacheFile artifacts.
+- Do not conflate the URL-to-downloaded-path mapping in Room, ACache's own file namespace, WebCacheManager's generic API, chapter-body `book_cache`, or the independent audio cache.
+
+### Updated result and remaining blockers
+
+- Closed for this slice: pinned cacheFile overload and URL key construction; internal importScript caller; downloadFile physical naming/write/delete-on-failure behavior; relative path resolution/security guard; read/delete helper semantics; Room/memory/ACache routing and TTL interaction; statically indexed API/documentation/bridge caller families.
+- Confirmed static risks / unresolved behavior: URL-only cache key can share source-dependent responses; mapping expiry/deletion does not remove downloaded externalCache files; deleteFile does not invalidate the mapping; same-URL response-type changes can strand the prior extension file; dynamic third-party book-source JS callers and cache cleanup behavior remain unenumerated. These are source-level observations, not reproduced defects.
+- No tests, build, CI, device, runtime, network or live-source execution. No production/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: continue the already-open receiver-qualified helper reconciliation and dynamic-key/alias/reflection/generated-call inventory, prioritizing concrete unresolved source-runtime cache invalidation and ownership edges. Do not select a provider or start Stage-1.
