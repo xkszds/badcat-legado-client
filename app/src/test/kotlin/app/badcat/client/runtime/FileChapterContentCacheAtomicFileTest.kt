@@ -165,6 +165,26 @@ class FileChapterContentCacheAtomicFileTest {
     }
 
     @Test
+    fun bookPurgeDeletesOnlyExactOwnerBookAndPreservesSiblingBook() = runBlocking {
+        val cache = FileChapterContentCache(context)
+        val sourceId = "https://owner-book-purge.example/"
+        val firstBook = "https://owner-book-purge.example/book/1"
+        val secondBook = "https://owner-book-purge.example/book/2"
+        val firstChapter = BookChapter(1, "First book chapter", "https://owner-book-purge.example/chapter/1")
+        val secondChapter = BookChapter(1, "Second book chapter", "https://owner-book-purge.example/chapter/2")
+        val value = CachedChapterContent(ChapterContent("Cached", "body"), 1_700_000_012L)
+        val firstToken = cache.beginSave(sourceId, firstBook, firstChapter, "descriptor-book")
+        val secondToken = cache.beginSave(sourceId, secondBook, secondChapter, "descriptor-book")
+        assertTrue(cache.put(sourceId, firstBook, firstChapter, firstToken, value))
+        assertTrue(cache.put(sourceId, secondBook, secondChapter, secondToken, value))
+
+        cache.invalidateBook(sourceId, firstBook)
+
+        assertNull(cache.get(sourceId, firstBook, firstChapter, "descriptor-book"))
+        assertEquals(value, cache.get(sourceId, secondBook, secondChapter, "descriptor-book"))
+    }
+
+    @Test
     fun openReadRestoresLastCommittedEntryAfterInterruptedAtomicWrite() = runBlocking {
         val cache = FileChapterContentCache(context)
         val sourceId = "https://atomic-recovery.example/"
