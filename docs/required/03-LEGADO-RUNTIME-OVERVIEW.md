@@ -506,3 +506,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Forbidden:** production/upstream source, tests, Gradle/dependencies/workflows, database/schema, UI/Reader, adapters/fixes, builds/tests/CI/device/network/live-source execution, Stage-1 promotion and Task 027.
 - **Acceptance:** exact dependency/source hashes and line-backed caller inventory; return-type/object-graph matrix for Document/Elements/Element/Response; selector mode, collection, traversal and mutation semantics; Task 006/008/010 evidence deduplicated; host gaps and dynamic/compiled unknowns explicit; docs-only diff in allowlist; no runtime parity claim.
 - **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### R3-S0-JSOUP-DOCUMENT-ELEMENTS-SELECTOR-GRAPH-011 result
+
+- **Status:** COMPLETE — STATIC AUDIT ONLY.
+- **Audit:** `docs/audits/task-r3-s0-jsoup-document-elements-selector-graph-011.md`, blob `aed85d02ce3e8f24b1ee9de9cea64fb8809f6d34`.
+- **Confirmed:** pinned AnalyzeRule `getElement(s)` returns mode-dependent native objects; CSS preserves Jsoup `Elements`, XPath/JSON/regex/WebJs/JS do not share that return type. Upstream source compatibility and DOM tests exercise collection methods and live node/parent identity. Host `java.parseHtml` is an authentic Jsoup Document route, but host `java.getElement(s)` converts mode results into HTML-fragment shadow wrappers and loses native types, DOM identity/mutation continuity and the full Elements collection surface. XPath non-element and JSON values are stringified before wrapper construction.
+- **Callers:** BookInfo init, BookList, BookChapterList, RssParserByRule and RssJsExtensions are inventoried in the audit. Task 006/008/010 evidence is cross-referenced without promotion or duplication.
+- **Diff / validation:** documentation-only; no production, test, Gradle or workflow files changed; no build/test/CI/device/network/live-source execution. Static audit only.
+- **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
