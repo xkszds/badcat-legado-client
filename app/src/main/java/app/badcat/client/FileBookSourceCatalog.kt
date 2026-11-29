@@ -20,6 +20,8 @@ import java.io.File
 import java.io.FileNotFoundException
 
 private val catalogFileMutex = Mutex()
+// Accessed only while holding catalogFileMutex; survives catalog-instance changes in this process.
+private val pendingSourceCleanupIds = linkedSetOf<String>()
 
 /**
  * A small, durable host-side catalog for imported Legado source descriptors.
@@ -110,19 +112,19 @@ class FileBookSourceCatalog(
                         )
                     }
                     val updated = LegadoBookSourceCodec.withEnabled(sources[index], enabled)
-                    if (updated != sources[index]) {
+                    val changed = updated != sources[index]
+                    if (changed) {
                         sources[index] = updated
                         writeSources(sources)
-                        SourceRevisionRegistry.processWide.publishSnapshot(sources.map { it.toEngineSource() })
-                        val cleanupFailures = invalidateRuntimeSources(listOf(sourceId))
-                        if (cleanupFailures.isNotEmpty()) {
-                            return@withLock EngineResult.Failure(
-                                EngineErrorCode.UNKNOWN,
-                                "Book source enabled state was committed, but cleanup failed for: ${cleanupFailures.joinToString()}",
-                            )
-                        }
-                    } else {
-                        SourceRevisionRegistry.processWide.publishSnapshot(sources.map { it.toEngineSource() })
+                    }
+                    SourceRevisionRegistry.processWide.publishSnapshot(sources.map { it.toEngineSource() })
+                    // Repeating the same value retries cleanup after an earlier committed failure.
+                    val cleanupFailures = invalidateRuntimeSources(if (changed) listOf(sourceId) else emptyList())
+                    if (cleanupFailures.isNotEmpty()) {
+                        return@withLock EngineResult.Failure(
+                            EngineErrorCode.UNKNOWN,
+                            "Book source enabled state was committed, but cleanup failed for: ${cleanupFailures.joinToString()}",
+                        )
                     }
                     EngineResult.Success(Unit)
                 } catch (error: Exception) {
@@ -184,11 +186,14 @@ class FileBookSourceCatalog(
 
     private suspend fun invalidateRuntimeSources(sourceIds: List<String>): List<String> {
         val failures = mutableListOf<String>()
-        sourceIds.distinct().forEach { sourceId ->
+        val targets = (pendingSourceCleanupIds + sourceIds).distinct()
+        targets.forEach { sourceId ->
             try {
                 onSourceStateInvalidated(sourceId)
+                pendingSourceCleanupIds.remove(sourceId)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
+                pendingSourceCleanupIds.add(sourceId)
                 failures += sourceId
             }
         }

@@ -64,7 +64,7 @@ class FileBookSourceCatalogLifecycleTest {
     }
 
     @Test
-    fun removeInvalidatesOnlyAfterCatalogCommitAndOnlyWhenSourceExists() = runBlocking {
+    fun removeInvalidatesOnlyAfterCommitAndRetriesCleanupForAbsentSource() = runBlocking {
         val invalidated = mutableListOf<String>()
         val catalog = FileBookSourceCatalog(context) { sourceId ->
             assertFalse(catalogFile.readText().contains(sourceId))
@@ -78,7 +78,7 @@ class FileBookSourceCatalogLifecycleTest {
 
         val absent = catalog.remove("https://missing-life.example")
         assertEquals(false, (absent as EngineResult.Success).value)
-        assertEquals(listOf("https://remove-life.example"), invalidated)
+        assertEquals(listOf("https://remove-life.example", "https://missing-life.example"), invalidated)
     }
 
     @Test
@@ -101,6 +101,49 @@ class FileBookSourceCatalogLifecycleTest {
     }
 
     @Test
+    fun importRetriesCleanupAfterCommittedReplacementFailure() = runBlocking {
+        val sourceId = "https://import-retry.example"
+        var fail = false
+        var calls = 0
+        val catalog = FileBookSourceCatalog(context) {
+            calls++
+            if (fail) throw IllegalStateException("temporary cleanup failure")
+        }
+        assertTrue(catalog.importJson(source("Before", sourceId)) is EngineResult.Success)
+
+        fail = true
+        val committedButUnclean = catalog.importJson(source("After", sourceId))
+        assertTrue(committedButUnclean is EngineResult.Failure)
+        assertTrue(catalogFile.readText().contains("After"))
+
+        fail = false
+        val retry = catalog.importJson(source("After", sourceId))
+        assertTrue(retry is EngineResult.Success)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun setEnabledRetriesCleanupAfterCommittedChangeFailure() = runBlocking {
+        val sourceId = "https://enabled-retry.example"
+        var fail = false
+        var calls = 0
+        val catalog = FileBookSourceCatalog(context) {
+            calls++
+            if (fail) throw IllegalStateException("temporary cleanup failure")
+        }
+        assertTrue(catalog.importJson(source("Enabled", sourceId)) is EngineResult.Success)
+
+        fail = true
+        val committedButUnclean = catalog.setEnabled(sourceId, false)
+        assertTrue(committedButUnclean is EngineResult.Failure)
+
+        fail = false
+        val retry = catalog.setEnabled(sourceId, false)
+        assertTrue(retry is EngineResult.Success)
+        assertEquals(2, calls)
+    }
+
+    @Test
     fun malformedImportDoesNotInvalidateAnyRuntimeState() = runBlocking {
         val invalidated = mutableListOf<String>()
         val catalog = FileBookSourceCatalog(context) { sourceId -> invalidated += sourceId }
@@ -115,8 +158,9 @@ class FileBookSourceCatalogLifecycleTest {
     @Test
     fun cleanupFailureIsReportedAfterTheCatalogMutationHasCommitted() = runBlocking {
         val sourceId = "https://cleanup-failure.example"
+        var fail = true
         val catalog = FileBookSourceCatalog(context) {
-            throw IllegalStateException("cleanup unavailable")
+            if (fail) throw IllegalStateException("cleanup unavailable")
         }
         assertTrue(catalog.importJson(source("Before", sourceId)) is EngineResult.Success)
 
@@ -124,6 +168,8 @@ class FileBookSourceCatalogLifecycleTest {
 
         assertTrue(result is EngineResult.Failure)
         assertFalse(catalogFile.readText().contains(sourceId))
+        fail = false
+        assertTrue(catalog.remove(sourceId) is EngineResult.Success)
     }
 
     @Test
