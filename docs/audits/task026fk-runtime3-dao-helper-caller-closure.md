@@ -1624,3 +1624,111 @@ Current Badcat snapshot:
 - **Stop conditions:** pin/branch drift; incomplete exact caller evidence; need for runtime/fault-injection proof; ambiguity risking cross-source/user-owned data; overlap requiring another task; or tracked diff outside the two allowed documents.
 - **Gate unchanged:** Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - **Next:** inventory DAO declarations and receiver-qualified callers, then build operation/transaction and host owner matrices. Do not select a provider or start Stage-1.
+
+
+## BookDao / BookChapterDao core identity, transaction and owner crosswalk (2026-11-29)
+
+### Exact pinned source and caller blobs
+
+Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+
+| File | Exact blob SHA | Role |
+|---|---|---|
+| `data/dao/BookDao.kt` | `1bbdd64cfe9ee60254837aef795a2063125cea82` | all book query, write, replace, delete and cache-cleanup snapshot operations |
+| `data/dao/BookChapterDao.kt` | `91c812847908e637343613d7ef43248611efd3e9` | TOC row queries, insert/update/delete and metadata mutations |
+| `data/entities/Book.kt` | `05024a6c71404eb49c23cd1df0482df365bc63fe` | book identity, unique name/author, save/delete/migrateTo |
+| `data/entities/BookChapter.kt` | `9798267c77c9e14d0a673a822930491cd6e44cc1` | composite chapter identity/FK and metadata update helpers |
+| `data/entities/BookSourceChange.kt` | `9a257e1d77aa763def0160e2b39c0a0dc927efb2` | transaction wrapper for book+TOC source replacement |
+| `help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` | chapter body files, image/EPUB cache, cache folder migration and save fence |
+| `help/book/BookExtensions.kt` | `a223699d6399c1a1caddff501968ed8a0458ed1a` | common update/save wrappers |
+| `model/ReadBook.kt` | `2e83d46de8c4351580f0f65e13fe01310d99f3ee` | reader TOC refresh and direct persistence caller |
+| `model/ReadManga.kt` | `eeaf776896ffc63f16ff408485d82be308998d28` | manga TOC refresh and direct persistence caller |
+| `ui/book/read/ReadBookViewModel.kt` | `2aaf3822c05d169e326c0c2073c0e2298151703f` | local/remote TOC refresh |
+| `ui/book/manga/ReadMangaViewModel.kt` | `4bc94bae4d241218f778eeaccee4b87d62be439e` | manga TOC refresh |
+| `ui/book/info/BookInfoViewModel.kt` | `eb0b5853a7e880eb62e33ea1cca4210262adbbb0` | detail/TOC refresh and shelf publication |
+| `ui/book/toc/TocViewModel.kt` | `e0e49ba80e0fc6d5489b686ddc1e88545541577b` | local TOC regeneration and display preferences |
+| `ui/main/MainViewModel.kt` | `feb8d15067c05af068b1db8b55c3bd0063619135` | background TOC refresh and non-shelf cleanup |
+| `ui/book/manage/BookshelfManageViewModel.kt` | `209075e87a4c999018c8bd308fa0be2f7154a99e` | shelf metadata, order, delete and source migration |
+| `ui/book/info/edit/BookInfoEditViewModel.kt` | `9c5d624096a120e82bdc0c27c9c810ad2c3497b0` | metadata update + highlight/bookmark/read-record rename transaction |
+| `api/controller/BookController.kt` | `7e4755c255b4aaca0f540ec3591f092280dc4392` | external bookshelf and TOC API |
+| `help/storage/Backup.kt` | `174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8` | bookshelf/memo/bookmark/read-record export |
+| `help/storage/Restore.kt` | `bc41f8d8b01d07232c039c7fab1dc3593e66986b` | restore/upsert and bookmark/memo import |
+| `help/storage/ImportOldData.kt` | `d4a2a6e91b6eb78d32a94c219a766dcd34de3236` | legacy bookshelf conversion/import |
+| `model/localBook/LocalBook.kt` | `05054759f908c1af8ddec6163b7556f46bc9e0b8` | local import identity and TOC invalidation |
+| `service/CacheBookService.kt` | `44e6df5a7b678c0f1e4f9da5ba938614536eb4f4` | chapter pre-download and metadata update |
+| `service/ExportBookService.kt` | `e5a4b96b69ab1e902705be31d0c5b5701f6574ad` | TOC refresh/export chapter traversal |
+| `ui/book/audio/AudioPlayViewModel.kt` | `9a78fdba4cf63f56d97134493ebebca8df75b65b` | temporary audio book and TOC replacement |
+| `ui/video/VideoPlayerViewModel.kt` | `f1a43d57bad6912ee766acf4c45fdb716093a426` | video shelf deletion |
+| `help/book/SearchBookShelfHelp.kt` | `e631bd936781dbfe95e5acd7bf80ac83451db780` | identity-aware shelf insertIgnore/update adapter |
+
+Tests located (not run):
+
+| Test | Exact blob SHA | Coverage |
+|---|---|---|
+| `androidTest/data/BookMemoTest.kt` | `048cf41519defb968f4b783051a6420ac4bf631f` | memo migration/reimport/reopen, URL replacement, destination-newer conflict, deletion and transaction rollback |
+| `test/help/book/ContentSaveFenceTest.kt` | `345872018dc4722047513166fd0a355ec48c7a32` | stale body-write rejection and chapter metadata write fence |
+| `test/data/ReadRecordSnapshotContractTest.kt` | `ad9043f64f361ccaae23b3b1d1b165c3171cdaff` | read-record schema/migration and caller snapshot contract |
+| `test/data/entities/BookCacheInfoTest.kt` | `739b71d92ea7e7c26c6d99f259abd1d675a2fa0c` | cache cleanup projection and transaction/flag behavior |
+| `test/help/book/BookCoverPersistenceTest.kt` | `b3bf49c990b66b59e3542bd2854ddded7f1be2f0` | cover preservation, replacement and conditional writes |
+| `test/ui/main/TocUpdateRequestsTest.kt` | `a43fc867cc0068667d974943a94e06c947d6a846` | concurrent/merged TOC update request policy |
+| `test/model/localBook/LocalBookReaderLifecycleTest.kt` | `75bc7504f04efaffab940db7d4c297802355ec2a` | local parser/cache invalidation lifecycle |
+
+### Canonical identity and DAO operation matrix
+
+- `Book` primary key is `bookUrl`; a unique index also exists on `(name, author)`. Entity equality/hash use only `bookUrl`. A new book insert can therefore conflict either on URL or on the unique name/author pair.
+- `BookChapter` primary key is composite `(url, bookUrl)`; a unique index enforces `(bookUrl, index)`. It has a foreign key to Book.bookUrl with `ON DELETE CASCADE`. Chapter entity equality/hash compare URL only, which is not identical to the database composite identity.
+- `BookDao.insert(vararg)` is an explicit `@Transaction`: it looks up a previous memo owner for same name+author/different URL, performs `insertRows(REPLACE)`, then copies the previous memo only when newer and deletes the old memo. A REPLACE on a different URL under the unique name/author index replaces the old Book row and cascades its chapter rows; memo transfer is the explicit preservation path here.
+- `insertIgnore` uses `OnConflictStrategy.IGNORE` and returns the inserted row id or -1. Local-file import uses it to reject name/author identity collision, optionally adding a suffix only for confirmed shared copies. Audio's temporary not-shelf book path uses the same conflict result to resolve an existing book.
+- `update` is a direct Room entity update. `updateOrder(List)` wraps per-book order updates in `@Transaction`. `updatePreservingCustomCoverUrl` is transactional and reads current custom/persisted cover fields before updating; `Book.update()` routes through this helper. `upsertPreservingVariable` transactionally keeps variable data from same URL or same name+author, then update-or-insert fallback on uniqueness conflict.
+- `updatePreservingReadConfig` transactionally keeps persisted readConfig and cover overrides. Audio mode/speed, TOC-expanded, reverse-TOC and reverse-display helpers are read-modify-write transactions. Conditional cover URL mutations compare expected origin/URL/custom/persisted fields before changing the row.
+- `delete(vararg)` is transactional: deletes BookMemo rows then Book rows; BookChapter rows cascade from the Book FK. It does not itself snapshot ReadRecord, remove Bookmark rows, or delete BookHelp body/image/EPUB files. Snapshot and external cache cleanup are caller/helper responsibilities.
+- `replace(old,new)` is transactional: chooses cover fields from the existing destination URL if present, otherwise old URL; preserves old readConfig; deletes old row and inserts the new row; when URL changes it copies the newer memo to the new URL and deletes the old memo. It does not itself snapshot read history or move BookHelp cache folders; callers use `Book.migrateTo`, `saveReadRecordSnapshot` and/or `BookHelp.updateCacheFolder` as applicable.
+- `deleteNotShelfBook` transactionally removes memos for not-shelf rows and deletes those books; chapter FK cascade applies. MainViewModel snapshots their read records before invoking it.
+- Read/query families include shelf/group/audio/video/local flows, search and update-error flows, full entity lookup by URL/name+author/origin/file, lightweight `BookshelfBook` projection, used source list, last-read/count/order queries and an explicit `@Transaction` cache-cleanup snapshot. Cache cleanup reads a stable Book/BookCacheInfo set before sweeping files.
+
+### BookChapter DAO and chapter-body ownership
+
+- `BookChapterDao` has no explicit multi-operation `@Transaction` wrapper. It exposes ordered search/list/range/index/title/count reads; REPLACE insert; entity update; metadata-only title/imgUrl update; resource metadata title/imgUrl/variable update; whole-book `delByBook`; and word-count update by bookUrl+chapter URL.
+- `delByBook` and subsequent `insert(*chapters)` are separate DAO calls unless the caller adds an outer `appDb.runInTransaction`. A single TOC replacement that performs delete then insert without that outer transaction has an interruption window in which the book has no chapter rows or only a partial new TOC. Several production callers use this two-call pattern; see matrix below.
+- Chapter rows contain TOC/resource metadata, not chapter body text. `BookHelp` stores body files under its book cache folder, handles images/EPUB extracted resources, moves cache folders on selected URL/name changes and later sweeps orphaned folders with a transactional Book cleanup snapshot. Content save uses a per-book/chapter version fence; accepted writes may update chapter metadata in the same fence, rejecting stale network content after authoritative replacement.
+- `BookChapter.update()` delegates to DAO update unless deferred; image/lyric/danmaku setters persist through that path. Large chapter variables use RuleBigDataHelp rather than being equivalent to the BookChapter.variable JSON field.
+
+### Caller and transaction crosswalk
+
+| Caller family | Path | Persistence boundary / semantics |
+|---|---|---|
+| Canonical source/book replacement | `replaceBookAfterSourceChange` | Snapshots old ReadRecord before one `appDb.runInTransaction` that inserts/replaces Book and inserts all chapters. Used by ReadBook/ReadManga/Audio source change, BookInfo, bookshelf URL-add/migration, and reader/activity source-change entrypoints. |
+| Background bookshelf TOC update | `MainViewModel` | One outer DB transaction re-reads current Book and source identity, syncs metadata, updates/replaces Book, deletes old TOC and inserts new TOC. Cache-folder move and reader notification occur after DB commit. |
+| Reader/manga TOC refresh | `ReadBookViewModel`, `ReadMangaViewModel`, `ReadBook`, `ReadManga` | Several refresh branches update/replace Book then call `delByBook` and `insert` as separate DAO calls, without an enclosing transaction in the inspected methods. Some changed-URL branches move BookHelp cache folders afterward. |
+| Book info / TOC UI refresh | `BookInfoViewModel`, `TocViewModel` | Local/remote TOC refresh often performs Book update/replace, delete TOC, insert TOC as separate calls; `saveChapterList` inserts only. No cross-call transaction in the inspected methods. |
+| External Book API | `BookController.refreshToc` | Reads book/source, obtains local or remote TOC, then delete+insert chapter rows and update Book as separate calls. |
+| Cache / export / background | `CacheBookService`, `ExportBookService`, `AutoTaskProtocol` and cache/read callers | Read TOC by bookUrl/index; cache pre-download inserts or updates metadata; export traverses chapter rows and content files; these are not canonical book+TOC transaction owners. |
+| Local file import/update | `LocalBook`, `ImportBookViewModel`, shared local import | Uses insertIgnore for identity conflicts; on local file update, deletes old TOC before parsing/publishing regenerated TOC. Parser invalidation and local file ownership are separate from Room row operations. |
+| Book delete | `Book.delete`, `BookshelfManageViewModel`, audio/video shelf actions, MainViewModel not-shelf cleanup | Book.delete and BookshelfManage/audio paths snapshot ReadRecord before DAO delete; video delete path directly calls DAO. BookDao handles memo and FK chapter rows; local source files, callbacks, body/cache folder cleanup and ReadRecord/Bookmark ownership remain separate. |
+| Backup/restore | `Backup`, `Restore`, `ImportOldData` | Backup snapshots Book rows + BookMemo rows in one Room transaction, then writes bookshelf/memo JSON and separately exports Bookmark, ReadRecord, highlights and other tables. TOC BookChapter rows are not serialized by the inspected bookshelf backup. Restore updates existing Book rows, uses LAN `upsertPreservingVariable`, batches new Books through DAO insert, and restores memo/bookmark/read-record data separately. |
+
+- `Book.migrateTo` maps the current chapter position into the new TOC and carries progress time, group/order, custom and persisted covers, custom intro/tag, canUpdate and readConfig. This is caller-level migration, not an automatic BookDao side effect.
+- `BookInfoEditViewModel` wraps Book metadata update, highlight metadata update, and optional Bookmark/ReadRecord name-author rename in one DB transaction; cache-folder move and active-reader object refresh happen after commit.
+- BookDao delete does not imply deletion of user-owned bookmarks/read records. Snapshot/rename/restore paths use separate DAOs; their full owner/identity closure remains a separate ReadRecord/Bookmark audit.
+
+### Badcat host owner crosswalk
+
+| Host owner | Identity / persistence | Relationship to upstream Book/BookChapter |
+|---|---|---|
+| `SourceBookActivity` / nested `SourceChapterActivity` | Fetches Book detail and chapter lists from SourceReadingEngine using `sourceId + bookUrl`; it does not persist canonical Book/BookChapter Room rows. | UI/runtime descriptors, not upstream DAO entities. |
+| `FavoriteBooks` in FavoritesActivity | SharedPreferences JSON, keyed by `sourceId + bookUrl`; supports manual remove and folder organization. | Separate favorite owner; source/book removal does not cascade automatically. |
+| `BadcatReadingStateRepository` | SharedPreferences progress/history/bookmarks; identities are `sourceId + bookUrl` and `sourceId + bookUrl + chapterUrl`. | Separate progress/history/bookmark owner; no Room FK to source/book descriptors. |
+| `FileChapterContentCache` | AtomicFile JSON cache keyed by SHA-256 of length-prefixed sourceId/bookUrl/chapter URL or chapter index; 4 MiB entry cap and 64 MiB total prune budget; stale content may be used as offline fallback. | Derived chapter content cache, not TOC metadata or canonical BookChapter persistence. |
+| `RhinoSourceScriptRuntime.clearSourceState` via SourceCatalogActivity | Clears per-source JS globals/scopes, extensions, KV, source file cache, login session and Cookie state across live runtimes. | Does not clear FavoriteBooks, BadcatReadingStateRepository or FileChapterContentCache. |
+
+- Host `FileChapterContentCache.invalidate` is per `sourceId + bookUrl + chapterIndex`; no source-wide/book-wide clear operation was found in the inspected cache implementation. SourceCatalogActivity's source-removal callback clears Rhino state but does not invoke chapter-cache invalidation. Old chapter-cache entries can remain until shared size pruning; same-ID/same-book/same-chapter re-import may therefore encounter old offline fallback content. This is a bounded static risk, not a reproduced stale-read defect.
+- Host source deletion deliberately retains favorites and reading progress per SourceCatalogActivity confirmation copy; bookmarks/history are stored in the same separate progress repository and are not cleared by the runtime callback. This is an ownership difference, not a BookDao cascade.
+- No dedicated BookDaoTest/BookChapterDaoTest or FileChapterContentCache contract test was found in the bounded GitHub search. Existing named tests above were source-read only; none were run.
+
+### Closed and unresolved
+
+- **Closed in this slice:** Book/BookChapter primary and unique identities/FK; BookDao insert/ignore/update/replace/delete and preservation helpers; BookChapterDao operation set; memo, cover, readConfig, progress migration and chapter body/cache separation; primary TOC replacement caller families; backup/restore inclusion boundary; Badcat progress/favorite/chapter-cache owner crosswalk.
+- **Still open:** exhaustive receiver-qualified read caller inventory (the broad `bookDao.` code search reached its 100-result cap); remaining chapter read/update callers and dynamic/reflection/generated callers; direct TOC delete+insert fault injection/process-death behavior; source-change cache-folder migration consistency across all helper callers; Book/BookChapter-to-ReadRecord/Bookmark/highlight/export/cache ownership and deletion semantics; cross-DAO Book/BookChapter/ReadRecord/Bookmark transaction matrix.
+- No production/test/Gradle/workflow/DB/schema/UI/data changes. Static GitHub source/caller audit only. No test/build/CI/device/runtime/network/live-source execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** continue ReadRecordDao and BookmarkDao owner/identity/snapshot/rename/restore/delete closure, then reconcile the remaining read-only Book/BookChapter receiver rows and chapter-cache invalidation. Do not select a provider or start Stage-1.

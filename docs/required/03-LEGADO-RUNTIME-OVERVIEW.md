@@ -5291,3 +5291,14 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Allowed tracked files: Task 026FK audit note and this overview only. No product/test/build/DB/schema/UI/data changes or test/build/CI/runtime execution.
 - **Status:** REGISTERED / IN PROGRESS. Acceptance requires exact receiver-qualified callers, transaction/identity matrix, Badcat owner crosswalk and explicit unresolved runtime proofs.
 - **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.468 Task 026FK checkpoint — BookDao / BookChapterDao core identity and transaction crosswalk (2026-11-29)
+
+- **Registration commit:** `3669548c87e3ae83feeb85fb3961882699b2be08`; execution started from that exact HEAD. Fixed Legado upstream pin unchanged.
+- Static pinned-source audit closed Book/BookChapter key and FK definitions, BookDao insert/ignore/update/replace/delete preservation semantics, BookChapterDao operation declarations, memo/cover/readConfig preservation, chapter body/cache separation, principal TOC replacement caller families, and backup/restore data inclusion.
+- The canonical `replaceBookAfterSourceChange` helper and MainViewModel background refresh wrap Book+TOC persistence in outer Room transactions. Several direct reader/info/API/local TOC refresh paths still perform separate delete+insert DAO calls; runtime interruption/fault injection is not performed.
+- Badcat has no equivalent durable Book/BookChapter Room owner: source detail/chapters are fetched through SourceReadingEngine; favorites and progress/bookmarks/history live in separate SharedPreferences stores; chapter content is a separate AtomicFile cache. Source removal clears Rhino/login/Cookie state but does not clear favorites/progress or the per-chapter content cache. This is recorded as an owner/invalidation gap, not an asserted runtime defect.
+- Existing upstream memo/cover/read-record/cache/content-fence/TOC request tests were located but not run. Broad `bookDao.` search reached 100 results, so exhaustive read-caller closure remains open. No product/test/build/DB/schema/UI/data changes or CI/test/runtime execution.
+- **Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.**
+- **Next:** continue ReadRecordDao and BookmarkDao owner/identity/snapshot/rename/restore/delete closure, then reconcile remaining read-only Book/BookChapter receiver rows and chapter-cache invalidation. Do not select a provider or start Stage-1.
