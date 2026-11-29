@@ -105,6 +105,38 @@ class FileChapterContentCacheAtomicFileTest {
     }
 
     @Test
+    fun ownerRevisionIsRequiredAndBulkPurgePreservesLegacyUnknownAndCorruptEntries() = runBlocking {
+        val cache = FileChapterContentCache(context)
+        val sourceId = "https://owner-cache.example/"
+        val bookUrl = "https://owner-cache.example/book"
+        val chapter = BookChapter(9, "Owner chapter", "https://owner-cache.example/chapter/9")
+        val token = cache.beginSave(sourceId, bookUrl, chapter, "descriptor-a")
+        val value = CachedChapterContent(ChapterContent("Owner", "owned payload"), 1_700_000_009L)
+        assertTrue(cache.put(sourceId, bookUrl, chapter, token, value))
+        assertEquals(value, cache.get(sourceId, bookUrl, chapter, "descriptor-a"))
+        assertNull(cache.get(sourceId, bookUrl, chapter, "descriptor-b"))
+
+        val legacyUrl = "https://owner-cache.example/legacy"
+        cache.put(sourceId, bookUrl, legacyUrl, value)
+        val ownerFile = File(cacheDirectory,
+            "${chapterCacheDigest(sourceId, bookUrl, chapter.index)}.json")
+        val legacyFile = File(cacheDirectory,
+            "${chapterCacheDigest(sourceId, bookUrl, legacyUrl)}.json")
+        val unknownFile = File(cacheDirectory, "unknown-owner.json").apply {
+            writeText("""{"ownerVersion":77,"ownerSourceId":"https://owner-cache.example/","ownerRevision":"x","ownerBookUrl":"https://owner-cache.example/book","ownerChapterIndex":9,"ownerChapterUrl":"https://owner-cache.example/chapter/9"}""")
+        }
+        val corruptFile = File(cacheDirectory, "corrupt-owner.json").apply { writeText("{broken") }
+
+        cache.invalidateSource(sourceId)
+
+        assertFalse(ownerFile.exists())
+        assertNull(cache.get(sourceId, bookUrl, chapter, "descriptor-a"))
+        assertTrue(legacyFile.isFile)
+        assertTrue(unknownFile.isFile)
+        assertTrue(corruptFile.isFile)
+    }
+
+    @Test
     fun openReadRestoresLastCommittedEntryAfterInterruptedAtomicWrite() = runBlocking {
         val cache = FileChapterContentCache(context)
         val sourceId = "https://atomic-recovery.example/"
