@@ -1066,3 +1066,52 @@ The exact search for `refreshBookResources` found the declaration, the two Cache
 - All three runs have the same exact HEAD above. These are separate workflows with independent run-number sequences; do not confuse #3828, #117 and #103 or merge their coverage.
 - **Current conclusion:** pending/in_progress, not passed. No final conclusion, test report, APK, emulator proof or live-source result is available yet. The successful setup/checkout/toolchain steps prove only those setup operations. Continue polling these exact run IDs and inspect final jobs/steps/logs/artifacts; do not transfer any result to a later SHA.
 - This is a documentation-only CI status addendum. It does not change the static source-audit result or upgrade Task 026FK acceptance.
+
+
+## Chapter cache presence and directory-enumeration caller reconciliation (2026-11-29)
+
+This bounded continuation maps `BookHelp.getChapterFiles`, `hasContent` and `hasImageContent` to their exact pinned callers. It remains static source evidence under Task 026FK; no code/test/build/CI changes are included in this slice.
+
+### Exact pinned source blobs
+
+| File | Git blob SHA | Inspected role |
+|---|---|---|
+| `app/src/main/java/io/legado/app/help/book/BookHelp.kt` | `78e9e82b67145b835678c7aa1111eaf1631b77d2` | directory listing, body-presence and image-presence predicates |
+| `app/src/main/java/io/legado/app/ui/book/cache/CacheViewModel.kt` | `2453879c0472eb79abc17fc91f9c897314088bc9` | bookshelf cache-management chapter status projection |
+| `app/src/main/java/io/legado/app/help/book/ContentProcessor.kt` | `4afcd448d4d02d121a2160ac1b1768b8bdd2d6ae` | persisted duplicate-title removal cache |
+| `app/src/main/java/io/legado/app/ui/book/toc/ChapterListFragment.kt` | `d5849add19ad691dcf0bc0d3b751f1e7aab32d13` | TOC chapter offline indicator and SAVE_CONTENT event update |
+| `app/src/main/java/io/legado/app/ui/book/searchContent/SearchContentActivity.kt` | `362a7a3df6b50ed82f42d055d1089d01808f3630` | chapter-content search candidate filtering |
+| `app/src/main/java/io/legado/app/model/AutoTaskProtocol.kt` | `a577244d0e88eed65ee2265a6787ccc71e3c8e65` | automated chapter caching postcondition |
+| `app/src/main/java/io/legado/app/model/CacheBook.kt` | `f1c24dc905664b592a04daccc4e09ae6e8578409` | batch candidate and image-resource cache decisions |
+| `app/src/main/java/io/legado/app/model/ReadManga.kt` | `eeaf776896ffc63f16ff408485d82be308998d28` | manga reader downloaded-chapter projection |
+| `app/src/main/java/io/legado/app/model/ReadBook.kt` | `2e83d46de8c4351580f0f65e13fe01310d99f3ee` | text reader downloaded-chapter and batch-prefetch projection |
+
+### Helper semantics
+
+- `getChapterFiles(book)` returns an empty set for local TXT books. For other books it creates the per-book cache directory if necessary, calls `File.list()`, and returns every entry name without filtering by file type or extension. It is a directory snapshot, not a canonical chapter-cache database query.
+- `hasContent(book, chapter)` returns true for local TXT and synthetic volume chapters whose URL starts with the title. Otherwise it chooses the current content-save-fence filename when present (falling back to `chapter.getFileName()`) and checks filesystem existence under `book_cache/<book-folder>`. It does not read/parse the body or validate nonzero length.
+- `hasImageContent` first requires `hasContent`, then scans the stored body for image sources. Missing image files make the result false. Existing images are checked for raster dimensions; SVG dimensions are accepted through SvgUtils; an image with neither supported size result is deleted and marks the result false. If `getContent` returns null after the initial existence check, the initialized true result is returned; this is recorded as exact source behavior, not a reproduced defect.
+- These predicates are derived-cache observations, not DAO facts. A caller's in-memory `downloadedChapters` set or UI cache indicator must not be treated as proof of durable chapter metadata or successful full resource caching.
+
+### Direct caller / ownership matrix
+
+| Helper | Caller | Use and boundary |
+|---|---|---|
+| `getChapterFiles` | `CacheViewModel.loadCacheFiles` | Lists the directory, then intersects names with DAO chapter rows using `chapter.getFileName()`; volume rows are treated as cached. It stores a per-book in-memory set for the cache-management UI. |
+| `getChapterFiles` | `ContentProcessor.upRemoveSameTitle` | Filters listed names ending in `nr` into an in-memory duplicate-title-removal cache. This is a derived marker/file lookup, not a BookChapter row update. |
+| `getChapterFiles` | `ChapterListFragment` | Loads filenames off the main thread into the adapter's offline indicator set; subsequent SAVE_CONTENT events add the standard chapter filename. Audio books use a separate audio-cache key path. |
+| `getChapterFiles` | `SearchContentActivity.initCacheFileNames` | Loads filenames into an in-memory set; content search skips chapters whose standard chapter filename is absent (except the explicit local-book branch). |
+| `hasContent` | `AutoTaskProtocol` | Checks before network fetch and again after `WebBook.getContentAwait`; failure of the second check throws a cache failure. This is a task postcondition, not a transaction joining the body file and task record. |
+| `hasContent` | `CacheBook` | Filters batch candidates and updates skip/claim behavior for ordinary body download. It excludes volumes and separately consults `needsResourceRefresh`. |
+| `hasContent` | `ReadBook`, `ReadManga` | Projects file existence into in-memory downloaded chapter indexes before deciding whether to fetch; those sets are process-local reader state. |
+| `hasImageContent` | `CacheBook` | Determines whether a chapter with existing body content can skip image/resource work, unless resource-generation refresh is required. |
+| `hasImageContent` | test callers | Existing BatchContentDownload and cache/resource tests assert behavior; these tests were located but not executed in this audit. |
+
+### Consistency limits and remaining questions
+
+- `getChapterFiles` returns raw directory entry names, while its UI/search callers compare against `chapter.getFileName()`; `hasContent` can use the content-save-fence filename. The inspected `saveContent` path currently writes `chapter.getFileName()` through the fence, but arbitrary legacy files, reversed companions and non-chapter entries remain in the directory listing. No false-positive UI or search result was reproduced.
+- TOC and content-search indicators are populated from a directory snapshot and then incrementally updated by SAVE_CONTENT events. The snapshot is not synchronized with concurrent deletes/refreshes; the event path shown adds a filename on save, while delete/refresh invalidation is handled through separate UI paths. Full cross-screen convergence is not proven here.
+- `hasContent` is only a presence predicate; it does not validate readable content, freshness, content-save token, image completeness or chapter metadata. `hasImageContent` is stronger but still does not establish a transactional all-resource snapshot.
+- `getChapterFiles` creates the directory as a side effect even when called only to inspect cache status. It is not an orphan-file cleanup mechanism and does not identify which entries correspond to live DAO chapters.
+- No new tests were run and no runtime behavior was reproduced. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: continue the remaining receiver-qualified helper rows, particularly unclosed direct cache deletion/read/export and dynamic-key/alias/reflection/generated paths; keep directory snapshots and in-memory indicators separate from canonical ownership. Do not select a provider or start Stage-1.
