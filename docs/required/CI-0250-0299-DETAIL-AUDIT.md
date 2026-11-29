@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **18/50**; CI #250–#267 are fully recorded in §§1–18, and #268 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **19/50**; CI #250–#268 are fully recorded in §§1–19, and #269 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -782,3 +782,42 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, full Job step summary, decoded Job log, exact commit diff and full test file. Failure log includes `Failed to find package 'tools'` and sdkmanager exit code 1.
 - No workflow artifacts. Commit diff changes only 3 assertions in the encoder test file; no production source changes.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/commit diff/test source/artifact cross-check complete.
+
+
+## §19 CI #268 — Align query and form test cases with upstream encoding behavior
+
+**1. CI identity and snapshot**
+- CI #268; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: `43700804257`; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43700804257
+- Exact HEAD SHA: `6368d9983098d3d411ea9ff8256dcb4f23bdb1f8`; created `2026-11-15T09:45:53Z`; workflow completed/failure.
+- Job `assemble-debug`; Job ID: `132771283493`; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Steps 1–3 (`Set up job`, `Check out source`, `Set up JDK 21`): completed/success.
+- Step 4 (`Set up Android SDK`): completed/failure.
+- Steps 5–9 (`Install Android platform and build tools`, `Set up Gradle`, `Run contract unit tests`, `Assemble debug APK`, `Upload debug APK`): completed/skipped.
+- Steps 17–19 (post JDK, post checkout, complete job): completed/success.
+- Full Job log shows `sdkmanager tools`, warning `Failed to find package 'tools'`, then sdkmanager exit code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit `6368d998...` has the same Git tree SHA as its parent `fc52f144...` (`5eff48d1707e76965e9591100cea8155f8be7584`); GitHub commit metadata reports 0 additions / 0 deletions and no changed files.
+- The encoder test file blob is identical at parent and current SHA (`145c961294f85daeba6067eaf1ea41b23aaf0ea5`). Despite the commit message, this commit introduces no source or test content change. The 9 test methods remain present from #266/#267 but are not newly changed here.
+- Therefore the actual code/test functional coverage contributed by this commit is **none**. No test was executed in this CI.
+
+**4. Failure, skipped, and unexecuted work**
+- Android SDK setup failed at Step 4: `sdkmanager tools` could not find package `tools`; process exit code 1.
+- Gradle setup, contract unit tests, APK assembly and artifact upload were skipped. No JUnit report or APK exists; artifact list is empty.
+
+**5. Real-source E2E**
+- None. No Android Runtime request or real book-source flow was executed.
+
+**6. Layered conclusion**
+- Workflow: failure. Job: failure. Step: Android SDK setup failure. Automated tests: skipped/not executed.
+- Functional coverage: none from this commit (empty tree delta). Existing encoder tests remain unexecuted.
+- Real-source coverage: none. Product/Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run `43700804257`; Job `132771283493`; exact SHA `6368d9983098d3d411ea9ff8256dcb4f23bdb1f8`.
+- Retrieved Run metadata, complete Job step summary, decoded Job log, commit metadata, parent tree comparison and test-file blob identity.
+- No workflow artifacts. GitHub reports zero changed files; current and parent tree SHA and test-file blob SHA match exactly.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/tree/diff/test-blob/artifact cross-check complete.
