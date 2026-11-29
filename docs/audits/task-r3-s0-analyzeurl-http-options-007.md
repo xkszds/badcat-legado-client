@@ -85,3 +85,27 @@ Important pinned behavior:
 Continue Stage-0 closure of the AnalyzeUrl/JsExtensions object surface and the Jsoup Document/Elements/selector object graph, including all reachable source-script callers. Then consolidate the exact Runtime-3.0 boundary PoC scope and file allowlist. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; Task 027 remains BLOCKED; full pinned Legado compatibility remains NOT ESTABLISHED.
 
 No CI was queried or audited for this task.
+
+
+## Reconciliation with the existing Task 026AT authoritative URL-option matrix
+
+The Runtime-3.0 Phase-B addendum §5.5 / Stage-0 audit §24.195 contains a more detailed caller-backed option matrix than this task's initial static pass. This addendum supersedes any overbroad wording above:
+
+- `method`: pinned AnalyzeUrl URL options special-case only POST and HEAD; every other value becomes GET. `getResponseAwait()` treats HEAD as GET, unlike the `getStrResponseAwait()` string-response path. Host resolver/transport accepting PUT/PATCH/PROPPATCH/REPORT is a compatibility mismatch, not an upstream extension to count as parity.
+- `charset`: pinned option charset controls query/form encoding; response decoding uses the underlying ResponseBody text behavior, not the URL-option charset. The host currently applies `responseCharset` to response decoding, which is a mismatch. Pinned `escape` is a supported legacy UTF-16-code-unit query/form encoding mode; the host rejects it before dispatch.
+- `headers` and `proxy`: upstream source headers include same-site-gated login headers; the source header key `proxy` is extracted into proxy client configuration, then URL-option headers override source headers. The host currently has no proxy field/extraction and may send `proxy` as an ordinary HTTP header. Same-site login-header gating is also not established.
+- `body`: upstream accepts `Any?`; blank becomes null; JSON object/array values are serialized; POST defaults to form encoding unless JSON/XML or Content-Type applies; non-POST request builders ignore the body. The host request DTO is String-only and rejects GET/HEAD bodies, so both input shape and behavior differ.
+- `retry`: pinned defaults to zero, clamps negative values to zero, and retries every non-success/non-3xx HTTP response regardless of method; it does not retry IOException in the audited `newCallResponse` path. Host retry policy is limited to selected transient status/I/O cases and GET/HEAD. This is a mismatch.
+- `timeout`: pinned uses read timeout plus a derived call timeout (at least 60 seconds or twice the read timeout); constructor call timeout can override. Host applies one timeout to connect/read/write/call and rejects some integral floating JSON values. This is a mismatch.
+- `followRedirects`: pinned applies the option to both ordinary and SSL redirects. Host deliberately refuses HTTPS downgrade. This is an explicit security divergence and must remain a separately approved policy; do not silently claim exact upstream parity or weaken the normal-source transport.
+- `dnsIp/resolveIp`: pinned supports IPv4/IPv6 literal lists, target-host-only DNS override and rejects incompatible proxy combinations. Host explicitly rejects the option and has no DNS HostPort.
+- `js/bodyJs`: pinned `js` executes in the live AnalyzeUrl receiver before dispatch. Pinned `bodyJs` transforms the StrResponse body only after XML-prefix handling and only on the non-WebView path. Host SourceHttpGateway has option-js/bodyJs stages, but uses the generic source evaluator rather than the live AnalyzeUrl binding; bodyJs currently transforms the gateway response body too broadly. Direct production `java.ajax` callbacks in the gateway and reading-engine factories use resolver/factory/client lambdas and bypass SourceHttpGateway's js/bodyJs stages.
+- `webView/webJs/webViewDelayTime`: pinned dispatches through Hidden/BackstageWebView with page JS and nonnegative delay. Host rejects active WebView options and does not carry the delay. See the separate WebView task.
+- `type`: pinned is not only a string-response flag: it selects hex byte-response mode and is also used by upload MIME / download suffix-path callers. Host rejects it; the file/download/upload security contract remains a separate required proof.
+- `origin/serverID`: the existing caller audit classifies these as product metadata, not transport fields: `origin` selects a source in the add-to-bookshelf flow and `serverID` selects a WebDAV server in `WebDav.fromPath`. Preserve them in their App product callers; do not label their absence from `SourceHttpRequest` as a generic HTTP transport bug. Their product callers remain outside the source-runtime-only task unless a book-source execution caller is proven.
+
+### Corrected disposition
+
+The earlier note's statement that `origin/serverID` were simply "silently discarded" is too broad; treat them as App product metadata per the caller-backed 026AT result. `webViewDelayTime` remains a source-runtime request gap. Likewise, option-js/bodyJs are present in SourceHttpGateway, but they are not yet upstream-equivalent because their execution receiver/order/branch scope differs and direct `java.ajax` paths bypass them.
+
+**Reference:** `docs/audits/legado-runtime-3.0-phase-b-implementation-addendum.md` §5.5 (Task 026AT), with caller inventory and exact source hashes in Stage-0 audit §24.195. This task remains static/read-only and does not authorize any source/transport change.
