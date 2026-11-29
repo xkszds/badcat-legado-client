@@ -5446,3 +5446,13 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - **Still open:** maintenance sweep timing/failure/process-death; all indirect replacement paths; explicit host source/book-wide invalidation and stale-entry reclamation; multi-process behavior; any backup path outside inspected Backup/Restore. No tests/build/CI/device/runtime/network/live-source execution.
 - Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: close remaining replacement caller gaps and decide whether host source/book cache invalidation contract is required. Do not select provider or start Stage-1.
+
+
+### 4.27.482 Task 026FK continuation registration — book replacement caller closure and host chapter-cache invalidation ownership (2026-11-29)
+
+- Registered at exact start HEAD: `8e05bc4ea2f41f391d80212d5a3db2567fcc1c2e`; paired audit registration commit: `d14d42fa65009b56fee27bafcc4299e36f062408`; fixed upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: close bounded caller paths for Book replacement/rename/source-change and cache-folder migration; trace host source catalog mutation entry points and chapter-cache invalidation wiring; determine whether typed host cache contract needs source-wide/book-wide invalidation and whether an existing lifecycle owner can safely invoke it.
+- Allowed tracked files: paired Task 026FK audit note and this overview only. No product/source/test/Gradle/workflow/DB/schema/UI/data edits; no tests/build/CI/device/runtime/network/live-source execution.
+- Acceptance: method/path-level map of replacement and rename entry points; source catalog add/import/update/remove callback ownership; exact cache identity transitions and invalidation caller closure; safe/unsafe invalidation conclusions; bounded limitations and docs-only readback. This is static audit only; do not implement a cache contract.
+- Stop on branch/pin drift, unavailable evidence, bounded search preventing ownership claims, destructive invalidation without identity proof, or need for code/runtime proof. Do not select provider or start Stage-1.
+- Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
