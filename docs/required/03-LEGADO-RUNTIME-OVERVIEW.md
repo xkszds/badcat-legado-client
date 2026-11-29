@@ -4738,3 +4738,11 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Exact-head supporting CI: Room/model contract run `46204479111` success; HtmlUnit SlotMap API28 PoC run `46204478987` success. Live source checks passed for Nyasama endpoint smoke, Bixiange E2E, and Pinshuzhai E2E (search/detail/TOC/content).
 - Known deltas remain: asymmetric/sign 2 MiB host limits; Android Log sink vs upstream AppLog; host Chinese conversion implementation. No release/R8 minification or physical-device validation. Acceptance is limited to Task 026FC scope; no full Legado claim.
 - Gates unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 4.27.420 Task 026FC self-review correction — missing Rhino dispatch coverage blocks acceptance (2026-11-29)
+
+- Correction to §4.27.419: the final test-file review shows only MD5/digest/HMAC/Chinese conversion and one symmetric returned-object path execute through the actual replacement Rhino evaluator. Four factory overloads, AES/DES/3DES wrappers and RSA/sign returned-object tests currently call `LegadoRegexJsExtensions` directly from Kotlin.
+- This does not satisfy the registered Rhino-level test requirement for those method families or prove Rhino overload resolution. The earlier “scoped acceptance” wording is superseded. Task 026FC is **in_progress / NOT ACCEPTED**; production implementation and exact-SHA CI results remain valid but are insufficient for task acceptance.
+- Required continuation, still within the registered allowed test path: add actual replacement-session scripts for crypto wrappers, all four factory overloads including byte-array/null/random-key forms where representable, and asymmetric/sign returned-object dispatch. Preserve direct Kotlin tests as lower-level coverage. Re-run exact-SHA Android Debug workflow and inspect JUnit/APK artifacts.
+- No production code change is indicated by this review. All gates remain unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full Legado compatibility NOT ESTABLISHED.

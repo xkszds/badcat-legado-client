@@ -2,7 +2,7 @@
 
 ## Status
 
-**accepted for the scoped replacement ABI implementation and tested bounded behavior** (2026-11-29). This acceptance is limited to the registered Task 026FC scope; it does not establish full pinned Legado compatibility or close any higher gate.
+**in_progress / NOT ACCEPTED** (2026-11-29 correction). Implementation and CI pass, but required Rhino-level dispatch coverage for several crypto methods/overloads was not actually exercised; see the post-run self-review below. The prior scoped acceptance statement is superseded.
 
 ## Immutable baseline
 
@@ -102,7 +102,7 @@ This registration is committed and re-read before any source/test edit. If exact
 - Other workflow checks and artifacts are still being inspected; this run is not a passing full workflow and Task 026FC remains in progress.
 
 
-## CI attempt 3 and scoped acceptance — final exact code SHA
+## CI attempt 3 — unit and packaging verification pass; Rhino dispatch coverage still open
 
 - Final code SHA: `78de2bba90c58bfd4d647ac89be8b5c7689d64db`; branch `integration/legado-upstream-runtime`; pinned submodule gitlink rechecked as `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
 - Android Debug workflow `46204479037`, job `141163873890`: **completed success**, all 53 steps succeeded. The exact third-category app unit profile `:app:testDebugUnitTest -PbadcatThirdCategoryTestProfile=true` executed 347 tests with 0 failures, 0 errors, 0 skipped; the replacement compatibility test contributed 12/12 passing cases across API 28 and API 35. The separate `:legado-runtime:testDebugUnitTest` reports 24/24 passed in the same workflow artifact set.
@@ -111,5 +111,14 @@ This registration is committed and re-read before any source/test edit. If exact
 - Live checks in the Android workflow completed successfully: Nyasama endpoint smoke, public Legado source repository probe, Bixiange search -> detail -> paginated TOC -> chapter content, and Pinshuzhai search -> detail -> TOC -> chapter content. These are point-in-time live source observations, not a universal compatibility proof.
 - APK artifact `badcat-legado-debug` (artifact ID `15286974311`) contains `app-debug.apk`, 32,024,793 bytes; inspected SHA-256: `53f83eb0bc10a1bc0f1ece4ab0c2c86ee4135d25b6cf9cd6bd4a65355f604d79`. DEX class-definition artifact `15287033404` confirms `io.legado.app.help.JsEncodeUtils` has 30 unique source methods, `LegadoRegexJsExtensions` has 36 API methods plus its constructor, and authentic `io.legado.app.model.analyzeRule.RuleAnalyzer` is defined in the APK. The APK Analyzer packaging/instrumentation proof passed on API 28 and API 35.
 - JUnit artifacts: `badcat-unit-test-reports` ID `15287152678`; retry/summary bundle ID `15286839760`. The latter's `junit-summary.json` records 347 tests, 0 failures, 0 errors, 0 skipped; the new compatibility suite XML records 12 tests, all passing.
-- **Scoped acceptance:** the preregistered replacement ABI implementation and tested bounded behavior criteria are met. This does not test every dynamic JS call pattern, release/R8 minification, all provider/algorithm combinations, oversized upstream parity, or full Legado runtime compatibility. Physical-device validation was not performed; connected CI emulators were used.
+- **Acceptance status:** NOT ACCEPTED pending the Rhino-dispatch test gap recorded below. CI/build/instrumentation and direct-helper tests passed, but those results do not satisfy the registered requirement that all factory overloads and AES/DES/3DES/asymmetric/sign helper paths be exercised through the actual replacement Rhino evaluator. Physical-device validation was not performed; connected CI emulators were used.
 - Gates remain unchanged: Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. No final/release APK claim.
+
+
+## Post-run self-review correction — Rhino-level dispatch coverage is incomplete (2026-11-29)
+
+- The final source review of `LegadoRegexJsExtensionsCompatibilityTest.kt` found that only MD5/digest/HMAC/Chinese conversion and one symmetric returned-object path run through `RhinoLegadoJsReplacementEvaluator.Session` (test lines 92–131). The four factory overloads, AES/DES/3DES wrappers and RSA/sign factories are exercised by direct Kotlin calls on `LegadoRegexJsExtensions` (lines 133–279), not by Rhino scripts.
+- This does **not** meet the registered Required tests and Acceptance criteria, which explicitly require Rhino-level dispatch for all four factory overloads, nullable/random key paths, AES/DES/3DES quirks, asymmetric/sign returned-object dispatch and overload resolution. Reflection/DEX inventory proves the methods exist but does not prove Rhino selects/invokes the intended overloads.
+- The CI results remain valid for what they tested: 347/347 third-category app unit tests, 24/24 Runtime module tests, 12/12 current compatibility cases, API28/API35 connected instrumentation, APK build/DEX and point-in-time live source flows. They are not revoked; they simply do not close the missing Rhino-dispatch acceptance item.
+- The current production implementation is unchanged. Task 026FC remains **in_progress / NOT ACCEPTED** until tests invoke the missing methods through the actual replacement evaluator and pass on API28/API35, then a new exact-SHA Android Debug workflow and artifact inspection are completed.
+- Remaining in-scope correction: extend the existing compatibility test file only (already allowed) with replacement-session scripts covering the inherited crypto wrapper calls, all four factory overloads (including byte-array forms and null/random keys where Rhino can represent them), returned asymmetric/sign object methods, and JavaScript overload selection. Preserve the direct Kotlin tests as lower-level helper tests. If a pinned API cannot be represented by the current Rhino bindings, record exact evidence and amend acceptance only after a source-backed contract decision; do not silently count direct calls as Rhino coverage.
