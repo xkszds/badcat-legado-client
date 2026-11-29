@@ -77,7 +77,7 @@ This registration is committed and re-read before any source/test edit. If exact
 
 ## Execution checkpoint — source/API implementation committed; verification pending
 
-- Implementation commit: pending at preregistration HEAD `d48acf6feaddf79abc2b93e64fd74a21c0d1b021`.
+- Implementation commit: `6fd7490a50f0770b56f8b728700c0a58195440e9` (parent `d48acf6feaddf79abc2b93e64fd74a21c0d1b021`).
 - Added `io.legado.app.help.JsEncodeUtils` as an exact source copy of pinned blob `c75b61650db2abdd64a09d2bd8340ef14c2947b3`; the new Git blob is identical to the pinned upstream blob SHA. This provides the 30 declared inherited methods, overloads, annotations and default implementations.
 - Added `io.legado.app.utils.MD5Utils` as an exact source copy of pinned blob `261626aa8fef5295d0070c4e9b4b83028d9d7aab`; the new Git blob is identical to the pinned upstream blob SHA.
 - Updated `LegadoRegexJsExtensions` to implement `JsEncodeUtils`, add `t2s/s2t`, retain replacement-only log/get/put, use per-instance HashMap state, and carry `@Keep`. The evaluator still binds only this narrow helper; no source bridge or additional capability is exposed.
@@ -93,3 +93,12 @@ This registration is committed and re-read before any source/test edit. If exact
 - The remaining four failures were existing `BadcatReadingStateRepositoryTest` cases and failed inside Robolectric `MavenArtifactFetcher.java:129` with `HttpURLConnection` IOExceptions. This is a dependency/artifact-fetch failure, not evidence of a reading-state assertion regression; it remains separately pending retry/diagnosis.
 - The new factory-overload/random-key, RSA/sign returned-object, AES, DES and 3DES legacy tests passed on both configured SDKs. The replacement Rhino crypto/Chinese test failed only at the incorrect MD5-16 expected field; the full expected/actual comparison is in the uploaded `badcat-unit-test-reports` artifact (ID `15286299501`).
 - In-scope correction: filter synthetic/bridge declarations and compare unique API signatures; correct MD5-16 expected vector to the pinned upstream substring result. No production behavior change is indicated by this attempt. Re-run all tests on the next exact source SHA.
+
+
+## CI attempt 2 — remaining deprecation-reflection fixture failure
+
+- Android Debug run `46203967929`, job `141162250780`, exact source SHA `9f6721df09df89f3ad833865b18a6917a52e36a0`. Production and test Kotlin compilation succeeded; the third-category test profile executed 347 tests with 345 passing and 2 failing.
+- Both failures are the same API-28/API-35 duplicate in `LegadoRegexJsExtensionsCompatibilityTest.replacementHelperImplementsAllPinnedInheritedMethodsAndOwnAbi`, at the assertion expecting 18 runtime-visible `java.lang.Deprecated` annotations. The pinned source contains 18 Kotlin `@Deprecated` source annotations (verified at source lines 102, 119, 140, 166, 183, 201, 218, 236, 253, 275, 291, 302, 313, 324, 346, 371, 401, 427); Kotlin's `kotlin.Deprecated` annotation is not a runtime `java.lang.Deprecated` reflection contract, so this test checks the wrong representation.
+- The 30 inherited unique method signatures, four symmetric factories, 20 runtime `@JavascriptInterface` annotations and six own methods passed. The Rhino behavior, crypto factory/return-object, AES/DES/3DES, RSA/sign and host bound tests also passed in this run; only the duplicated deprecation reflection assertion failed.
+- Corrective action: remove the invalid runtime reflection count. Keep the 18 deprecation annotations verified by the exact pinned source-copy blob SHA and source audit matrix; retain runtime reflection checks for `@JavascriptInterface`, method signatures and own methods. This is a test-only correction, no production change indicated.
+- Other workflow checks and artifacts are still being inspected; this run is not a passing full workflow and Task 026FC remains in progress.

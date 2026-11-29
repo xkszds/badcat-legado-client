@@ -4720,3 +4720,10 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Four new test failures were fixture assertions duplicated across API28/API35: Robolectric/JVM reflection exposed 60 declared interface methods (including synthetic/bridge compatibility declarations), while the pinned source ABI contains 30 declarations; filter synthetic/bridge and deduplicate descriptors. MD5-16 test vector was wrong: pinned `substring(8,24)` yields `3cd24fb0d6963f7d` for abc.
 - Four other failures were existing `BadcatReadingStateRepositoryTest` cases failing in Robolectric `MavenArtifactFetcher.java:129` with HttpURLConnection IOExceptions; separate external artifact-fetch failure, not a replacement-helper assertion. New factory, RSA/sign, AES, DES and 3DES tests passed on both SDKs.
 - JUnit artifact `15286299501` and diagnostics artifact `15286307463` captured. Test-fixture corrections are in scope; no production code correction indicated yet. CI rerun pending. Gates unchanged.
+
+
+### 4.27.418 Task 026FC CI attempt 2 — deprecation annotation reflection mismatch isolated (2026-11-29)
+
+- Android Debug run `46203967929`, job `141162250780`, exact SHA `9f6721df09df89f3ad833865b18a6917a52e36a0`: production/test Kotlin compilation succeeded; third-category test profile ran 347 tests, 345 passed, 2 failed.
+- Both failures duplicate the assertion expecting 18 runtime-visible Java `Deprecated` annotations. The pinned Kotlin source has 18 `@Deprecated` source annotations, but Kotlin's annotation is not equivalent to runtime `java.lang.Deprecated` reflection. The 30 inherited method signatures, four factory overloads, 20 `@JavascriptInterface` annotations, six own methods and crypto/Rhino/legacy behavior tests passed.
+- Test-only correction is to remove the invalid runtime deprecation-reflection count; exact upstream source blob/hash plus source annotation matrix remain the evidence for all 18 Kotlin deprecations. No production behavior change indicated. Full workflow remains in progress and no task acceptance is claimed.
