@@ -145,3 +145,16 @@ The previous statement that nested `Element` visibility is unproven can be refin
 - **Security note:** this is not a per-method allowlist. Once a Jsoup object is returned, its public methods are exposed through the generic wrapper subject to class-level visibility. Keep the real parseHtml path separate from the restricted response/helper wrappers when designing the eventual compatibility boundary.
 
 **Corrected status:** actual Jsoup `Element` is not explicitly denied by the class shutter and the wrapper contains a generic-element wrapping path. The remaining uncertainty is whether the exact nested return chain behaves as expected in the running Rhino version; it requires a separately registered focused runtime contract test, not a broad CI audit.
+
+
+## R3-S0-JSOUP-RHINO-ELEMENT-INVOCATION-008 — registration (2026-11-30)
+
+The current static evidence shows that Jsoup classes are not denied by the class shutter and that the wrapper contains a typed `Elements` index-to-`Element` path. It does not prove that Rhino successfully invokes the nested return chain.
+
+- Start HEAD: `f404d37131bcce2bd407c244017bfc446eea3483`; branch `integration/legado-upstream-runtime`; upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Allowed test file: `app/src/test/kotlin/app/badcat/client/runtime/RhinoSourceScriptRuntimeTest.kt`; add a focused test that evaluates `java.parseHtml(...).select(...).first()/get(0)` and nested `Element.select(...).first()` through the real source runtime. Compare tag, attribute, text, parent/child and absolute-URL method results with direct Jsoup 1.23.2 for the same fixture.
+- Documentation files allowed: this note and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- No production, Gradle, dependency, workflow, UI, DB/schema or data changes. No HTTP-response facade, shadow-element wrapper or security-policy changes.
+- Acceptance is limited to the nested real Element Rhino invocation path; it does not establish complete Jsoup ABI compatibility. A failure blocks acceptance and requires a separately registered production-fix task.
+- Validation command: `:app:testDebugUnitTest --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest`; all broader results must be tied to the exact resulting SHA.
+- Status: REGISTERED / IN_PROGRESS. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
