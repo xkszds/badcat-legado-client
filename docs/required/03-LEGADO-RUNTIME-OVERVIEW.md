@@ -5504,3 +5504,11 @@ Correction to the 026DV preregistration wording: :legado-runtime is an Android l
 - Status: REGISTERED / IN PROGRESS. No source code has been changed by this registration.
 - Gate unchanged: Task 026FK PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: inspect and implement this cache lifecycle slice only; no Stage-1 or provider selection.
+
+
+### 4.27.484 Task 026FK implementation source-review checkpoint (2026-11-29)
+
+- Static source review at exact HEAD 7319e3134526735af6b869d8b160d2de6a04ba25 confirms the cache lacks descriptor revision/owner metadata, the service lacks a stale-descriptor check before cache access, and the fence tracks only per-chapter generations.
+- Catalog lifecycle: changed imports/removals invoke cleanup after commit; setEnabled currently does not. Factory and SourceCatalogActivity create separate catalog/runtime/cache graphs; SourceLoginUiV2Activity only reads catalog data. A shared revision registry must observe catalog reads and post-commit mutation state.
+- Amend 4.27.484 allowlist to include integration-contract/src/test/kotlin/app/badcat/engine/SourceChapterContentServiceTest.kt for stale-descriptor-before-cache and in-flight-network tests. No source/test changes or tests/build/CI/runtime execution occurred.
+- Task remains IN PROGRESS; all parent gates unchanged.
