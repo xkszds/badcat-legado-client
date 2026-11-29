@@ -733,3 +733,82 @@ This bounded slice follows the exact pinned cache cleanup, per-chapter deletion 
 - Still open: exhaustive aliases/reflection/generated helper callers; complete CacheBook/ACache/CacheManager receiver-qualified rows and dynamic keys; image deletion vs imageVersions race under actual concurrency; cleanup vs new book/cache writer races; EPUB extraction and MOBI lifecycle; deletion failures and restart recovery; reader resource/image/body coherence under concurrent refresh and service stop.
 - No tests/build/CI/device/runtime/network/live-source execution. Existing pinned tests were not executed in this audit. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
 - Next: continue the cache namespace split—ACache and CacheManager dynamic/runtime cache rows, including key construction, expiry and invalidation callers—without conflating those APIs with book_cache chapter files. Do not select a provider or start Stage-1.
+
+
+## ACache / CacheManager namespace and caller reconciliation (2026-11-29)
+
+This bounded static slice separates ACache files, CacheManager's Room + memory + ACache stores, and the book_cache chapter namespace. Evidence is from the fixed upstream SHA and pinned GitHub source search/body reads; no execution, tests, or runtime behavior is claimed.
+
+### Core pinned source blobs
+
+| Source | Blob SHA | Inspected responsibility |
+|---|---|---|
+| app/src/main/java/io/legado/app/utils/ACache.kt | 0c5f9d052d00cca1932e6eb058be25bc09969f2c | ACache directory selection, key-to-file mapping, TTL payload, LRU/size/count eviction |
+| app/src/main/java/io/legado/app/help/CacheManager.kt | 9575697d8ed60c0864aa3fd52d548ba059054205 | Room-backed CacheManager, memory LRU, AppCacheManager, WebCacheManager JS facade |
+| app/src/main/java/io/legado/app/data/dao/CacheDao.kt | 2d6ababf7c317367c9d0fc71034e060ef6bc2ce3 | persistent key/deadline CRUD, source-key queries, startup expiry deletion |
+| app/src/main/java/io/legado/app/App.kt | 71b83735b9a41fe0a459fee3a2175fa7518215b8 | startup CacheDao.clearDeadline invocation |
+| app/src/main/java/io/legado/app/model/SharedJsScope.kt | dab7770d746c851c06ad05c08a35a2866a6100b3 | remote jsLib disk cache and shared-scope invalidation |
+| app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt | e81118c3dc32b6c708d5c762f44739a0346f53e5 | explore JS result cache and explicit invalidation |
+| app/src/main/java/io/legado/app/help/source/RssSourceExtensions.kt | 79d1a96b91f073125250b6cd8be3cccf8f3e07aa | RSS sort-script result cache and explicit invalidation |
+| app/src/main/java/io/legado/app/help/DirectLinkUpload.kt | 43f488b224f56dfb77d8796e8258997caf90062d | filesDir-backed direct-link upload config |
+| app/src/main/java/io/legado/app/help/JsExtensions.kt | f6808edd2a0d312e8bd13649935dea444cb82581 | JS cacheFile URL-to-downloaded-path mapping |
+| app/src/main/java/io/legado/app/data/entities/BaseSource.kt | 9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa | login header, encrypted login info and source variable keys |
+| app/src/main/java/io/legado/app/utils/InfoMap.kt | 8c7b3515ada5e39e51aa83b61b81c6b81ecfb0a0 | per-source infoMap persistence |
+| app/src/main/java/io/legado/app/help/http/CookieStore.kt | 09720d79f7009db052c080b54fc5fa2805257b64 | persistent cookie DB + memory cache synchronization |
+| app/src/main/java/io/legado/app/help/http/CookieManager.kt | 5d90e52d008f7b71540a402d3e6dec4d6e501dba | in-memory session-cookie namespace |
+| app/src/main/java/io/legado/app/help/http/HttpHelper.kt | 2b69aae0123972a5b62e89e6d0b5ea99313d67b4 | per-domain in-memory cookieJar snapshot |
+| app/src/main/java/io/legado/app/help/http/BackstageWebView.kt | 285f229ff2f9f00e7588b221a8543a2879bafe86 | WebCacheManager injection in rule WebView and webview_result persistence |
+| app/src/main/java/io/legado/app/help/webView/WebJsExtensions.kt | dd6532396b8f02e37376885aa2c6c1e430af1ad9 | randomized JS cache alias and bridge injection string |
+| app/src/main/java/io/legado/app/help/source/SourceHelp.kt | 09145629dfb8d92772cf5fa339fda5ed33fb555d | source deletion and memory/disk source-variable invalidation |
+| app/src/main/java/io/legado/app/ui/rss/source/edit/RssSourceEditViewModel.kt | 5e4598fc7a12430e87c8bd1770673a17cd818cfa | RSS source rename invalidation |
+| app/src/main/java/io/legado/app/help/storage/Backup.kt | 174a721b30ea2e52d9cdd4fe01f4cc0bb4a8e7f8 | source-runtime cache backup selection and export |
+| app/src/main/java/io/legado/app/help/storage/Restore.kt | bc41f8d8b01d07232c039c7fab1dc3593e66986b | source-runtime cache restore and direct-link config restore |
+
+### ACache storage identity, TTL and eviction semantics
+
+- ACache.get() defaults to app cacheDir/ACache. A named cache creates cacheDir/<cacheName>; inspected names include explore, rssSortUrl and the SharedJsScope custom cacheDir/shareJs. Passing cacheDir=false selects filesDir/ACache, used by direct-link config and import-history lists.
+- ACacheManager.newFile(key) maps a key to File(cacheDir, key.hashCode().toString()). The original key is not stored alongside the file. Distinct keys with the same Java hash therefore share one physical filename; this is a source-level identity/collision risk, not a reproduced collision.
+- String/byte TTL is embedded as a timestamp-duration prefix in the stored payload. getAsString/getAsBinary check expiry and remove expired entries on read. ACache.file(key) only checks physical existence and does not apply that TTL check. ACache.put(String, ..., saveTime=0) is non-expiring.
+- Default size limit is 50 MB and count limit is Integer.MAX_VALUE. Startup size/count accounting is initialized on a background Thread. The inspected put/eviction loops have no explicit no-progress exit when removeNext returns 0; if a write exceeds the size limit while there is no evictable entry, the size loop has no source-visible progress condition. This is a static algorithm risk only; no oversized-file or filesystem-failure test was run.
+- ACacheManager.clear clears lastUsageDates and cacheSize and deletes files, but does not reset cacheCount in the inspected method. No production ACache.clear() caller was found by the bounded direct-call search. No general ACache sweep/clear caller was established.
+- removeNext subtracts the selected file's size at the caller even if File.delete fails; the failed file remains in lastUsageDates. The cache counters may therefore diverge from actual disk contents under deletion failure. No fault injection was run.
+
+### Direct ACache caller matrix
+
+| Production caller family | Directory / key construction | Read/write/delete behavior |
+|---|---|---|
+| SharedJsScope | cacheDir/shareJs; MD5(remote jsLib URL) | fetches and caches remote JS library text without TTL; remove(jsLib) removes its files and in-memory shared-scope entry |
+| BookSourceExtensions | cacheDir/explore; MD5(bookSourceUrl + exploreUrl) | caches evaluated @js/<js> explore result without TTL; clearExploreKindsCache removes disk entry and exploreKindsMap entry |
+| RssSourceExtensions | cacheDir/rssSortUrl; MD5(sourceUrl + sortUrl) | caches evaluated RSS sort script without TTL; removeSortCache removes the disk entry |
+| DirectLinkUpload | filesDir/ACache; ruleFileName | persistent config get/put/remove; Restore rewrites this cache from backup |
+| Import-history UIs | filesDir/ACache; importRecordKey/importTocRuleKey/ttsUrlKey | BookSourceActivity, RssSourceActivity, DictRuleActivity, AutoTaskActivity, ReplaceRuleActivity, TxtTocRuleActivity/Dialog and SpeakEngineDialog read/write URL lists; no TTL specified |
+| Image-save folder preference | cacheDir/ACache; imagePathKey | Browser, RSS reader, Manga reader, Book reader and BottomWebViewDialog persist selected folder URI/path; error paths remove the key |
+| Book export folder preference | cacheDir/ACache; exportBookPathKey | CacheActivity stores and reads export destination URI/path |
+
+The search-discovered concrete UI source blobs for these groups include CacheActivity a85d5eae0d29878abd3e7a9de50e087658d1bdae; WebViewActivity fec705d67831e07f6e25a94d94ede9b000ca088f; WebViewModel 29ec42f2f1e7eee534a6d26a9a3daa3812062f31; ReadRssActivity f87efffeef8462e66a46874916f1f8fcc6f00999; ReadRssViewModel efed61c360891760413f02162dacfde7d5930c14; ReadMangaActivity a07384cbfcad1d05ebdc24e70eb953a77a5d75a0; ReadMangaViewModel 4bc94bae4d241218f778eeaccee4b87d62be439e; ReadBookActivity 29d3c6dd3cf75178569416e5e97ec1005d1b1c1b; BottomWebViewDialog 5d354092597502bafe26424b3c39cdca667d33f6; DictRuleActivity 2950d6ce8599cd4d4a84ee374f021455f6380f2a; AutoTaskActivity 9531f6c474a81690158d9bb36ffff17382c75592; ReplaceRuleActivity 2b799a4b28f3093d25ce5086ab8469a436e32a12; TxtTocRuleActivity e9a41ed95f12ed07ad064e709e4653af4f76b008; TxtTocRuleDialog 1268fe3cceb495df43c5d39e13288b4d57f17cdb; SpeakEngineDialog 21dc9f542781235a81bb87dee98e861c674f50fd; RssSourceActivity 5db71f1942d0c692ed35a4690a7d352343d99a8c; BookSourceActivity d766d43011b7f6af51f3b3d5f6657534b5f7dfea.
+
+### CacheManager stores and invalidation
+
+- CacheManager.put(key, value, saveTime) routes ByteArray values to default ACache; all other values are stringified and persisted as Room Cache(key,value,deadline). saveTime=0 means deadline 0/non-expiring and also populates the shared memory LRU; positive saveTime writes a deadline and removes the memory entry.
+- CacheManager.get first checks memory for a String, then Room; expired Room rows return null but are not deleted by the read. get(key, onlyDisk=true) bypasses memory. Typed getters check typed memory values and otherwise parse disk strings. getByteArray/putFile/getFile use ACache. CacheManager.delete deletes the Room row, memory entry and same key in ACache.
+- CacheDao.clearDeadline deletes expired Room rows only at App startup. There is no periodic sweep shown in the inspected direct caller set. CacheManager.delete is not a global clear.
+- AppCacheManager is a separate helper over a shared 50-MB memoryLruCache plus a four-entry QueryTTF LRU. clearSourceVariables removes memory keys beginning v_, userInfo_, loginHeader_, sourceVariable_ or infoMap_; it does not clear QueryTTF entries or ACache files.
+- SourceHelp.deleteBookSource/deleteRssSource deletes the corresponding Room source-cache rows and then clears matching-prefix memory entries. RssSourceEditViewModel does the same for the old RSS source key during origin change. Backup exports unexpired Room rows with those source prefixes; Restore inserts restored rows with REPLACE and clears source-variable memory afterward.
+- BaseSource uses dynamic source-keyed Room entries: loginHeader_<sourceKey>, userInfo_<sourceKey>, sourceVariable_<sourceKey>. Login info is encrypted before persistence; login header removal also clears cookies. InfoMap uses infoMap_<sourceUrl>. These are not book_cache chapter files.
+- CookieStore persists domain cookies in cookieDao and mirrors them in memory under <domain>_cookie; CookieManager keeps <domain>_session_cookie only in memory. HttpHelper stores <domain>_cookieJar in memory. CookieStore.removeCookie removes DB and both cookie memory entries, while source deletion and cache expiry are separate operations.
+- Other discovered keys: CheckSource's fixed check* settings; BookCover's cover-rule config; AutoTask's legacy rule migration key; BookController's webReadConfig; VideoPlay's VIDEO_POS_NAME + URL with VIDEO_POS_SAVE_TIME; RSS image aspect ratio img_ar_<URL> with 20-day TTL; BackstageWebView's shared webview_result; CodeEditViewModel/TextDialog temporary memory keys.
+- JsExtensions.cacheFile uses MD5(url) as a Room CacheManager key whose value is a downloaded file path. The saveTime applies to that mapping. The downloaded file's own deletion/expiry coupling is not closed by this slice.
+
+### JavaScript bridge surface and caller closure
+
+- WebJsExtensions defines a randomized nameCache and injects it as the JS variable cache. WebCacheManager is attached to rule BackstageWebView and to WebViewActivity, ReadRssActivity, VideoPlayerActivity, BookInfoActivity and BottomWebViewDialog.
+- Exposed methods are put, putMemory, getFromMemory, deleteMemory, get(key), get(key, onlyDisk), putFile, getFile and delete. The facade delegates to CacheManager or the shared memory LRU. It does not expose CacheManager.getByteArray in the inspected bridge.
+- jsHelp documents cache as a source-rule helper object. The JS bridge is therefore part of the upstream source-runtime host contract, not merely an internal application cache.
+- The search was bounded to exact receiver/class/method spellings and source files at the pinned SHA. It does not prove closure over reflection, obfuscated JS names, generated access, arbitrary string-based invocation or all runtime-created keys.
+
+### Updated result and remaining gaps
+
+- Closed for this slice: core ACache implementation semantics; discovered direct production ACache caller families and their key/directory strategy; CacheManager Room/memory/ACache routing and TTL semantics; source-variable backup/restore/delete callers; cookie/session memory vs DB split; WebCacheManager method surface and discovered WebView injection sites.
+- Still open: exhaustive reflection/alias/generated JS invocation closure; all dynamically generated key strings and key collisions; cacheFile downloaded-file cleanup; ACache oversized-write/no-progress and filesystem-failure behavior under execution; App startup/backup/restore/cache invalidation ordering under concurrency; all other caches outside ACache/CacheManager such as image, EPUB/MOBI, audio and video caches.
+- No tests/build/CI/device/runtime/network/live-source execution. Pinned tests were not run. No product/test/Gradle/DB/schema/UI/data changes. Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+- Next: reconcile remaining independent cache families and helper access paths (including CacheBook/reader resources, EPUB/MOBI and image/audio cache namespaces) only after this slice is reread and verified. Do not select a provider or start Stage-1.
