@@ -306,4 +306,89 @@ class OkHttpSourceRequestClientTest {
         )
     }
 
+
+    @Test
+    fun actualCrossRegistrableDomainRedirectDoesNotForwardAutomaticLoginHeaders() {
+        val server = java.net.ServerSocket(0, 2, java.net.InetAddress.getLoopbackAddress())
+        server.soTimeout = 5_000
+        val port = server.localPort
+        val receivedHeaders = java.util.Collections.synchronizedList(mutableListOf<Map<String, String>>())
+        val serverFailure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+        val serverThread = Thread {
+            try {
+                repeat(2) { index ->
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val reader = java.io.BufferedReader(
+                            java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                        )
+                        reader.readLine() // request line
+                        val headers = linkedMapOf<String, String>()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                            val separator = line.indexOf(':')
+                            if (separator > 0) {
+                                headers[line.substring(0, separator).lowercase()] =
+                                    line.substring(separator + 1).trim()
+                            }
+                        }
+                        receivedHeaders += headers
+                        val response = if (index == 0) {
+                            "HTTP/1.1 302 Found\\r\\n" +
+                                "Location: http://attacker.test:$port/landing\\r\\n" +
+                                "Content-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        } else {
+                            "HTTP/1.1 200 OK\\r\\n" +
+                                "Content-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        }
+                        socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
+                        socket.getOutputStream().flush()
+                    }
+                }
+            } catch (failure: Throwable) {
+                serverFailure.set(failure)
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        try {
+            val client = okhttp3.OkHttpClient.Builder()
+                .dns { java.util.List.of(java.net.InetAddress.getLoopbackAddress()) }
+                .followRedirects(true)
+                .addNetworkInterceptor(SafeRedirectInterceptor)
+                .callTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+            val context = SourceLoginHeaderContext(
+                sourceBaseUrl = "http://reader.example.com:$port/",
+                automaticHeaders = mapOf(
+                    "Authorization" to "Bearer saved-secret",
+                    "Cookie" to "sid=saved-secret",
+                ),
+                explicitHeaders = emptyMap(),
+            )
+            val request = Request.Builder()
+                .url("http://reader.example.com:$port/start")
+                .tag(SourceLoginHeaderContext::class.java, context)
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                assertEquals(200, response.code)
+                assertEquals("ok", response.body?.string())
+            }
+            serverThread.join(5_000)
+            assertTrue(!serverThread.isAlive, "redirect fixture server did not finish")
+            serverFailure.get()?.let { throw AssertionError("redirect fixture failed", it) }
+            assertEquals(2, receivedHeaders.size)
+            assertEquals("Bearer saved-secret", receivedHeaders[0]["authorization"])
+            assertEquals("sid=saved-secret", receivedHeaders[0]["cookie"])
+            assertEquals(null, receivedHeaders[1]["authorization"])
+            assertEquals(null, receivedHeaders[1]["cookie"])
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
 }
