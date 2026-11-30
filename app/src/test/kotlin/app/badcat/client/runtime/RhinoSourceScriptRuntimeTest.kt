@@ -1891,9 +1891,9 @@ private class LoopbackHttpFixture(
                     val (status, responseHeaders, responseBody) = responder(path, method, headers, body)
                     val reason = when (status) { 200 -> "OK"; 302 -> "Found"; 404 -> "Not Found"; else -> "Fixture" }
                     val headerText = buildString {
-                        append("HTTP/1.1 $status $reason\\r\\n")
-                        responseHeaders.forEach { (name, value) -> append("$name: $value\\r\\n") }
-                        append("Content-Length: ${responseBody.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                        append("HTTP/1.1 $status $reason\r\n")
+                        responseHeaders.forEach { (name, value) -> append("$name: $value\r\n") }
+                        append("Content-Length: ${responseBody.size}\r\nConnection: close\r\n\r\n")
                     }
                     socket.getOutputStream().apply {
                         write(headerText.toByteArray(Charsets.ISO_8859_1))
