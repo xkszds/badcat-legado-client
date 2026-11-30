@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **33/50**; CI #250–#282 are fully recorded in §§1–33, and #283 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **34/50**; CI #250–#283 are fully recorded in §§1–34, and #284 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1485,3 +1485,50 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact SourceRequestFactory source and unchanged 14-test file.
 - Artifact list is empty. Commit diff removes only the pre-encoding URI-validation block from SourceRequestFactory.kt.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/call-order/artifact cross-check complete.
+
+
+## §34 CI #283 — Align encoded-query allowlist with Legado NetworkUtils
+
+**1. CI identity and snapshot**
+- CI #283; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701547486; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701547486
+- Exact HEAD SHA: b91b148adc7af923280f34ca893bc16af8e63e4e; created 2026-11-15T09:55:14Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132773568305; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit b91b148a... changes one line in `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlParameterEncoder.kt`; new blob `1ac60b2a6c136156aae247896ddc7443df8cb7c8`.
+- It changes the encoded-query-safe character literal from four source backslashes to two source backslashes, so the Kotlin string represents one literal backslash and matches pinned Legado NetworkUtils.notNeedEncodingQuery.
+- As with #280, the previous set was a Set<Char> and adding the same backslash twice did not change membership. This is a literal/source-fidelity correction rather than an effective allowlist behavior change.
+- The nine encoder tests remain unchanged at blob `c3a49a780350efa8f5218f6d18ff28109732b7df`; no test or other production file changed.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, encoder tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime query/form encoding or real book-source request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: one encoded-query allowlist literal was aligned with the pinned upstream spelling; no effective Set membership change or runtime result is established.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701547486; Job 132773568305; exact SHA b91b148adc7af923280f34ca893bc16af8e63e4e.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source and unchanged tests.
+- Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt (one line).
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-allowlist/artifact cross-check complete.
