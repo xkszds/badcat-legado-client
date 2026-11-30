@@ -52,10 +52,11 @@ class RhinoSourceScriptRuntimeTest {
         )
 
         assertTrue(parsed is EngineResult.Success)
-        assertEquals("Rhino collection book", (parsed as EngineResult.Success).value.single().name)
+        val candidates = (parsed as EngineResult.Success).value
+        assertEquals("Rhino collection book", candidates.single().name)
         assertEquals(
             "https://js-search.example/book/1",
-            parsed.value.single().bookUrl,
+            candidates.single().bookUrl,
         )
         runtime.clearSourceState(source.id)
     }
