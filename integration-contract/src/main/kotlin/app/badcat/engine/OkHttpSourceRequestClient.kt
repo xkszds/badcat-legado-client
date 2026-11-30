@@ -299,7 +299,7 @@ internal fun shouldRetryIOException(method: String, error: IOException): Boolean
 internal fun shouldRetryHttpResponse(method: String, statusCode: Int): Boolean {
     val idempotentRead = method.equals("GET", ignoreCase = true) ||
         method.equals("HEAD", ignoreCase = true)
-    return idempotentRead && statusCode in setOf(408, 425, 429, 500, 502, 503, 504)
+    return idempotentRead && statusCode in setOf(408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 524)
 }
 
 /** In-memory cookie storage, scoped to one source by the owning client. */
