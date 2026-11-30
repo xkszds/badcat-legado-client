@@ -2,7 +2,7 @@
 """Select a small, deterministic set of public Legado novel sources for Kotlin E2E tests.
 
 The downloaded upstream collections are temporary CI inputs. This script does not
-commit or publish their source JSON; it emits at most 12 static-rule source records.
+commit or publish their source JSON; it emits at most 16 static-rule source records.
 """
 import ast
 import json
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MAX_SOURCES = 12
+MAX_SOURCES = 16
 MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 DYNAMIC_MARKERS = ("<js>", "</js>", "@js:", "java.ajax", "webview")
 ALLOWED_TEMPLATE = re.compile(r"\{\{(?:key|page)\}\}", re.I)
@@ -29,7 +29,26 @@ def as_rule(value):
     return {}
 
 
+def has_valid_header(source):
+    """Match SourceRequestFactory's JSON-object-of-string-values contract."""
+    raw = source.get("header")
+    if raw is None or raw == "":
+        return True
+    if not isinstance(raw, str):
+        return False
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return False
+    return isinstance(parsed, dict) and all(
+        isinstance(key, str) and isinstance(value, str)
+        for key, value in parsed.items()
+    )
+
+
 def is_static_source(source):
+    if not has_valid_header(source):
+        return False
     if source.get("enabled") is False or source.get("bookSourceType", 0) != 0:
         return False
     base = source.get("bookSourceUrl")
@@ -76,7 +95,21 @@ def is_static_source(source):
     return bool(host)
 
 
+def self_test():
+    assert has_valid_header({"header": ""})
+    assert has_valid_header({"header": "{\\"User-Agent\\": \\"Mozilla/5.0\\"}"})
+    assert has_valid_header({"header": "{\\"X-Test\\": \\"ok\\"}"})
+    assert not has_valid_header({"header": "not-json"})
+    assert not has_valid_header({"header": "[]"})
+    assert not has_valid_header({"header": "{\\"X-Test\\": 1}"})
+    assert not has_valid_header({"header": {"X-Test": "ok"}})
+    print("LIVE_CORPUS_SELECTOR_SELF_TEST_PASS")
+
+
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] == "--self-test":
+        self_test()
+        return
     if len(sys.argv) < 3:
         raise SystemExit("usage: select-live-legado-corpus.py OUTPUT INPUT [INPUT ...]")
     output = Path(sys.argv[1])
