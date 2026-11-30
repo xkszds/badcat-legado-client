@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **28/50**; CI #250–#277 are fully recorded in §§1–28, and #278 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **29/50**; CI #250–#278 are fully recorded in §§1–29, and #279 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1240,3 +1240,51 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source, request factory, HTTP gateway, unchanged tests and pinned AnalyzeUrl source.
 - Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; no callsite or test was changed.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/callsite/test/upstream-contract/artifact cross-check complete.
+
+
+## §29 CI #278 — Wire Legado query and form preparation into HTTP request factory
+
+**1. CI identity and snapshot**
+- CI #278; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701436001; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701436001
+- Exact HEAD SHA: e451cf3f36802e8b8374765f52a7b28f35d165e8; created 2026-11-15T09:53:48Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132773221560; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit e451cf3f... changes only `integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`; new blob `04739bbb5e02afcf66ad04c09e4e33dc38ae1578`.
+- It now calls LegadoUrlParameterEncoder.prepareRequest after source/request headers are merged, then validates the prepared URL and uses prepared.url / prepared.body in SourceHttpRequest. This wires the #277 helper into the factory.
+- **Static integration defect:** SourceRequestFactory still parses and validates the original URL with `URI(url)` at lines 62–72, before it calls prepareRequest at lines 120–126. Raw Unicode or spaces in a query string are rejected by that first URI construction, so the new query encoder cannot receive the very raw query input it is meant to encode. The later preparedUri validation (128–138) occurs only after the early rejection point. This is a source-order finding, not an observed CI/test failure.
+- Existing SourceRequestFactoryTest blob `f2bcb02f590a7f695ca73f5ca138ab069b97c2a6` has 11 test methods covering headers, method normalization, URL validity, cookies, retries/timeouts and option forwarding, but no raw Unicode/space query preparation or method-aware encoder integration assertion. The commit does not change this test file.
+- The nine LegadoUrlParameterEncoder tests are also unchanged. Neither test suite ran in this CI.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime request preparation, HTTP request, or real book-source flow was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: method-aware encoder is now wired into SourceRequestFactory, but the original URL is validated before encoding, leaving raw Unicode/space query inputs rejected; no regression test or runtime proof exists.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701436001; Job 132773221560; exact SHA e451cf3f36802e8b8374765f52a7b28f35d165e8.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact SourceRequestFactory source, its test file and encoder source.
+- Artifact list is empty. Commit diff changes only SourceRequestFactory.kt; no test source changed.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/call-order/artifact cross-check complete.
