@@ -370,3 +370,13 @@ Last updated: 2026-11-15
 - Added a GitHub Actions step after Debug APK upload using an Android API 28 x86_64 emulator. It installs `app/build/outputs/apk/debug/app-debug.apk`, launches the exported launcher activity, and checks that the app process starts.
 - This is a reproducible emulator install/launch smoke test, not a substitute for physical-device acceptance, UI screenshot parity, or full search-to-reading regression.
 - The first run on the new workflow revision is pending; do not mark API 28 runtime acceptance complete until the emulator step itself passes.
+
+
+## 2026-11-30 API 28 emulator boot diagnosis and retry
+
+- The first emulator-gate run was [#46386179700](https://github.com/xkszds/badcat-legado-client/actions/runs/46386179700), on commit `59e7b3f7acdbc74c2c6f7476a09bd938461f4102`.
+- Contract tests, pinned Rhino artifact verification, bounded Rhino host tests, Debug APK assembly and APK artifact upload all passed. The API 28 emulator step failed before the APK install command ran.
+- Root cause is explicit in the emulator log: the hosted Linux runner had no hardware CPU accelerator; the action launched the emulator with `-accel off`, and the emulator exited with `Software CPU emulation (-accel off) is not supported`. ADB consequently never saw `emulator-5554`; this is an emulator infrastructure/launch configuration failure, not an app crash.
+- Corrected the workflow to opt into the emulator's TCG software CPU backend via `ANDROID_I_WANT_MY_TCG=yes`, explicitly disable unavailable Linux hardware acceleration, and allow up to 900 seconds for boot (18-minute step timeout).
+- The retry must pass its emulator step before API 28 emulator install/launch acceptance is marked complete. Even a passing emulator smoke remains separate from physical-device, UI parity and full reading-flow acceptance.
+- Debug artifact from the failed run remains available: 5,398,514 bytes, SHA-256 `0faeba49573acb20578eccc1311a0ffaf0f4cea5a405dae84d93ed2fd4a0f262`. It is a Debug APK, not a release build.
