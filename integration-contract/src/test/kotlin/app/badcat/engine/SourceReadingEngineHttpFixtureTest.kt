@@ -337,6 +337,15 @@ class SourceReadingEngineHttpFixtureTest {
                 engine.search(source.id, "剑来"),
             ).value.single()
             assertEquals("剑来", candidate.name)
+            val authorProbe = LegadoRuleExpressionDispatcher.evaluate(
+                SourceDocument(baseUrl, """<tr><td><a href="/book/1">剑来</a></td><td>仙侠</td><td>烽火戏诸侯</td><td>百万</td></tr>"""),
+                "td.2@text",
+            )
+            assertEquals(
+                listOf("烽火戏诸侯"),
+                assertIs<EngineResult.Success<List<String>>>(authorProbe).value,
+                "Direct Legado td.2@text probe: $authorProbe; parsed candidate: $candidate",
+            )
             assertEquals("烽火戏诸侯", candidate.author)
             assertEquals(baseUrl + "book/1", candidate.bookUrl)
 
