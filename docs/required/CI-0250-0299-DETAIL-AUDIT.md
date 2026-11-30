@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **30/50**; CI #250–#279 are fully recorded in §§1–30, and #280 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **31/50**; CI #250–#280 are fully recorded in §§1–31, and #281 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1340,3 +1340,50 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact test file and unchanged SourceRequestFactory source.
 - Artifact list is empty. Commit diff changes only SourceRequestFactoryTest.kt; production code is unchanged.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/test/source/call-order/artifact cross-check complete.
+
+
+## §31 CI #280 — Correct upstream URL-safe backslash character sets
+
+**1. CI identity and snapshot**
+- CI #280; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701494303; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701494303
+- Exact HEAD SHA: 00c0a4d7cd00485d8a5fde46292f28f1d3740622; created 2026-11-15T09:54:34Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132773405489; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log explicitly shows `sdkmanager tools`, `Warning: Failed to find package 'tools'`, and exit code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit 00c0a4d7... changes one line in `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlParameterEncoder.kt`; new blob `10fb1b20513494c967d87d6aeccbae678ef12535`.
+- It changes the query-safe character-set literal from four source backslashes to two source backslashes, so the Kotlin string represents one literal backslash, matching the pinned Legado query encoder's safe-character string.
+- The prior set contained the backslash character twice; because it is a Set<Char>, duplicate insertion does not change membership. This is a source-literal fidelity correction, not a change to the effective safe-character membership.
+- The unchanged encoder test file is blob `c3a49a780350efa8f5218f6d18ff28109732b7df` with nine tests. No tests or other production files changed in this commit.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, encoder tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime query/form encoding or real book-source request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: one source literal was aligned with the pinned upstream safe-character spelling; no behavior change is established and no test/compile result exists.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701494303; Job 132773405489; exact SHA 00c0a4d7cd00485d8a5fde46292f28f1d3740622.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source and unchanged encoder tests.
+- Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt (one line).
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-character-set/artifact cross-check complete.
