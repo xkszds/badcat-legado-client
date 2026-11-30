@@ -14,6 +14,82 @@ import kotlin.concurrent.thread
 
 class OkHttpSourceRequestClientTest {
 
+
+    @Test
+    fun productionTransportSendsLegadoDefaultUserAgentAndHonorsNullOptOut() = runBlocking {
+        val server = ServerSocket(0, 2, java.net.InetAddress.getLoopbackAddress())
+        server.soTimeout = 5_000
+        val received = java.util.Collections.synchronizedList(mutableListOf<String?>())
+        val serverFailure = AtomicReference<Throwable?>(null)
+        val serverThread = Thread {
+            try {
+                repeat(2) {
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val reader = java.io.BufferedReader(
+                            java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                        )
+                        reader.readLine()
+                        var userAgent: String? = null
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                            if (line.substringBefore(':').equals("User-Agent", ignoreCase = true)) {
+                                userAgent = line.substringAfter(':').trim()
+                            }
+                        }
+                        received += userAgent
+                        val response = "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
+                        socket.getOutputStream().flush()
+                    }
+                }
+            } catch (failure: Throwable) {
+                serverFailure.set(failure)
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        try {
+            val port = server.localPort
+            val baseUrl = "http://127.0.0.1:$port/"
+            val transport = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 3,
+                readTimeoutSeconds = 3,
+                writeTimeoutSeconds = 3,
+            )
+            val defaultSource = BookSource(
+                id = "http://127.0.0.1:$port/default",
+                name = "default UA",
+                baseUrl = baseUrl,
+            )
+            val disabledSource = defaultSource.copy(
+                id = "http://127.0.0.1:$port/disabled",
+                header = """{"User-Agent":"null"}""",
+            )
+            val defaultRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(
+                SourceRequestFactory.create(defaultSource, baseUrl),
+            ).value
+            val disabledRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(
+                SourceRequestFactory.create(disabledSource, baseUrl),
+            ).value
+
+            assertIs<EngineResult.Success<SourceHttpResponse>>(transport.execute(defaultRequest))
+            assertIs<EngineResult.Success<SourceHttpResponse>>(transport.execute(disabledRequest))
+            serverThread.join(5_000)
+            assertTrue(!serverThread.isAlive, "User-Agent fixture server did not finish")
+            serverFailure.get()?.let { throw AssertionError("User-Agent fixture failed", it) }
+            assertEquals(
+                listOf(SourceRequestFactory.LEGADO_DEFAULT_USER_AGENT, null),
+                received,
+            )
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
     @Test
     fun cookieJarStoresAndReturnsMatchingCookies() {
         val jar = MemorySourceCookieJar()
