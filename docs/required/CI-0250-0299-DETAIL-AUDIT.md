@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **35/50**; CI #250–#284 are fully recorded in §§1–35, and #285 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **36/50**; CI #250–#285 are fully recorded in §§1–36, and #286 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1579,3 +1579,51 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact resolver test and unchanged resolver/factory tests.
 - Artifact list is empty. Commit diff adds one resolver test method (13 lines); no production source changed.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/call-path/artifact cross-check complete.
+
+
+## §36 CI #285 — Document static Legado query and form request integration
+
+**1. CI identity and snapshot**
+- CI #285; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: 43701668494; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701668494
+- Exact HEAD SHA: `6619f2fcb4d3d7c496205c4b8344b721d88dfa2e`; created 2026-11-15T09:56:48Z; completed/failure.
+- Workflow ID: 418958540; Job `assemble-debug`; Job ID: 132773939656; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log explicitly shows `sdkmanager tools`, `Warning: Failed to find package 'tools'`, and exit code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit `6619f2fc...` changes only `docs/analyze-url-js-compatibility-gate.md`; new blob `6cdd9f5a6538cb1579b2e3d139480bf0dee7c7db`. No production or test source changed.
+- The document records the existing static-request path: the Legado query/form encoder is wired into `SourceRequestFactory`; non-POST query strings are encoded, POST bodies use form encoding only when effective headers have no Content-Type and the body is neither JSON nor XML; the resolver pre-encodes raw Unicode/space query values before URI resolution.
+- It also records the compatibility boundary: the embedded URL-template helper exists but remains unwired; `@js`, URL-option `js`, `bodyJs`, login/session, proxy and WebView behavior remain gated, and script-bearing source URLs are still rejected. This is a static-request subset, not full AnalyzeUrl/Legado JS compatibility.
+- The documentation says a standalone `kotlinc` smoke harness passed eight encoder/preparation checks, while repository tests and the full Android build had not run. The commit tree contains no smoke/harness file or corresponding log/artifact, so this is a documentation-recorded claim only, not independently reproducible evidence in this CI.
+- The document's Verification section explicitly characterizes itself as a source-level audit and does not claim a successful build, test, CI, device validation or APK.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; `sdkmanager tools` cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for this CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime request, HTTP request, or real book-source flow was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: documentation updated to reflect the static query/form request path and explicitly preserve the JS/WebView compatibility gate; no executable functionality was tested by this run.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701668494; Job 132773939656; exact SHA 6619f2fcb4d3d7c496205c4b8344b721d88dfa2e.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact changed documentation and complete commit tree search for smoke/harness artifacts.
+- Artifact list is empty. Commit diff changes only docs/analyze-url-js-compatibility-gate.md.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/documentation/scope/artifact cross-check complete.
