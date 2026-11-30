@@ -138,3 +138,44 @@ No test found in the inspected lifecycle fixtures proves process-death recovery 
 **COMPLETE — STATIC LIFECYCLE AUDIT ONLY.** The identified source mutation paths and cleanup fan-out are mapped. Confirmed compatibility blockers are the host's destructive cleanup on enable/disable and same-ID import replacement, whole-domain cookie removal on source lifecycle events, lack of old-ID/new-ID edit replacement, and the process-local cleanup retry queue's lack of restart durability.
 
 Only the registered audit note, category-3 overview and category-3 checklist are allowed to change. No production code, tests, Gradle, workflow, database/schema, UI or APK was changed. Phase A remains OPEN; Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; Task 027 remains BLOCKED; full pinned Legado compatibility remains NOT ESTABLISHED.
+
+
+## 8. Post-review addendum — Login UI v2 state, WebView bridge wiring and deletion verification
+
+A second pass over the exact host lifecycle consumers found three additional details that were not represented in the initial result above. This addendum is still within the registered read-only scope; it does not change the audit's status or imply runtime proof.
+
+### 8.1 Login UI v2 has a separate persistent state namespace
+
+Host SourceLoginUiV2Activity.kt (blob e165f541f269bf75db96610cb77e85f39c4dfc5b) stores state outside SourceLoginSessionStore:
+- SharedPreferences file: badcat_legado_login_ui_v2.
+- Form values: form_<sourceId>_<field>, written by persistForm from onPause.
+- Login UI state: state_<sourceId>, persisted after a successful action.
+- Login result JSON: login_<sourceId>, persisted after a successful action and also copied into SourceLoginSessionStore.
+
+The Activity's onDestroy only cancels its coroutine scope. The source cleanup graph (HostSourceLifecycleCoordinator → RhinoSourceScriptRuntime.clearSourceState) clears the runtime's login session store and source KV/file stores, but does not access this Activity-specific preference namespace. The manual clear-login action in SourceCatalogActivity likewise clears the login session store and cookie jar only.
+
+**Additional confirmed host gap:** deleting/replacing a source and later re-adding the same sourceId can restore stale Login UI v2 form/state/login JSON. Manual clear-login does not remove those keys either. This is distinct from the already recorded source login header/info store cleanup.
+
+### 8.2 WebView cookie invalidation bridge exists but is not connected to the inspected lifecycle wiring
+
+Host DefaultProcessCookieBridge.kt (blob cb4eeb5f004a5a7607ba5afb69a577ace865a7e4) implements bounded observed-URL tracking, WebView cookie expiry across candidate host/domain/path identities, flush and readback verification, and authoritative jar removal after successful WebView cleanup. Its direct unit test is DefaultProcessCookieBridgeTest.kt (blob c6f688da660fed243eba4d7cc59d143177b8093d); the Android instrumentation test exercises the bridge directly.
+
+However, the inspected production injection graph does not construct or invoke this bridge:
+- SourceCatalogActivity and BadcatReadingEngineFactory inject SharedPreferencesSourceCookieJar.clearDomain as the runtime cookie clearer.
+- RhinoSourceScriptRuntime.clearSourceState invokes only each live runtime's configured sourceCookieClearer.
+- SourceLoginUiV2Activity injects a cookie reader but no WebView invalidation callback.
+- The bridge's observed-URL set is keyed by effective domain, not sourceId; if wired to source deletion, all tracked URLs in that domain can be targeted, so sibling-source effects must remain explicit.
+
+**Additional confirmed host gap:** the existence and isolated tests of DefaultProcessCookieBridge do not prove lifecycle WebView-cookie cleanup. No call from the audited catalog/runtime wiring reaches invalidateDomain; the current lifecycle callback clears the authoritative SharedPreferences jar/domain bucket but not the Android WebView CookieManager through this bridge. This is a wiring gap, not a failure of the bridge's direct tests.
+
+### 8.3 File cleanup success is not fully verified
+
+- SourceScriptFileCacheStore.clearSource enumerates matching digest-prefixed files and calls File.delete() without checking its Boolean result.
+- RhinoSourceScriptRuntime.clearPhysicalSourceCache wraps deletion in runCatching, suppresses errors, and does not check the Boolean result from deleteRecursively().
+- Consequently, clearSourceState can return successfully even if one of these file deletions failed. The catalog retry queue only observes thrown cleanup failures; it cannot retry a silent Boolean failure.
+- SharedPreferences cleanup paths use apply(); this updates the in-process view but is not a synchronous disk-commit acknowledgement. No process-kill durability test was run.
+- Current FileChapterContentCache.invalidateSource advances the source save fence and purges only entries with a readable owner manifest. The indexed write path emits that manifest only when a descriptor revision is supplied; URL-keyed and other ownerless legacy entries remain outside source-wide purge. This is cross-referenced to the existing chapter-cache purge audit rather than re-audited as a separate cache-design task.
+
+### 8.4 Revised completeness statement
+
+The original lifecycle caller matrix remains valid for the registered import/edit/enable/delete paths, but the complete host cleanup inventory must now include Login UI v2 preferences, actual WebView-cookie bridge wiring, and checked file-deletion outcomes. These findings strengthen the existing NOT-ACCEPTED compatibility disposition; they do not authorize implementation changes. No source/test/build/CI/device execution was performed.
