@@ -226,11 +226,27 @@ class CssSearchResultsParser {
                 return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, trimmed)) }
                     .getOrElse { unsupported(source, "$fieldName literal must resolve to a credential-free HTTP(S) URL") }
             }
-            val jsSuffixIndex = trimmed.indexOf("@js:", ignoreCase = true)
-            val scriptSuffix = jsSuffixIndex > 0
+            val atJsSuffixIndex = trimmed.indexOf("@js:", ignoreCase = true)
+            val jsBlockStart = trimmed.indexOf("<js>", ignoreCase = true)
+            val useJsBlock = jsBlockStart > 0 &&
+                (atJsSuffixIndex < 0 || jsBlockStart < atJsSuffixIndex)
+            val jsBlockEnd = if (useJsBlock) {
+                trimmed.indexOf("</js>", jsBlockStart + "<js>".length, ignoreCase = true)
+            } else -1
+            val scriptSuffix = atJsSuffixIndex > 0 || useJsBlock
             if (scriptSuffix) {
-                val selectorExpression = trimmed.substring(0, jsSuffixIndex).trim()
-                val script = trimmed.substring(jsSuffixIndex + "@js:".length).trim()
+                val selectorExpression: String
+                val script: String
+                if (useJsBlock) {
+                    if (jsBlockEnd < 0 || trimmed.substring(jsBlockEnd + "</js>".length).isNotBlank()) {
+                        return unsupported(source, "JavaScript block for '$fieldName' must end with </js>")
+                    }
+                    selectorExpression = trimmed.substring(0, jsBlockStart).trim()
+                    script = trimmed.substring(jsBlockStart + "<js>".length, jsBlockEnd).trim()
+                } else {
+                    selectorExpression = trimmed.substring(0, atJsSuffixIndex).trim()
+                    script = trimmed.substring(atJsSuffixIndex + "@js:".length).trim()
+                }
                 if (selectorExpression.isBlank() || script.isBlank()) {
                     return unsupported(source, "JavaScript suffix for '$fieldName' requires a selector and script")
                 }
