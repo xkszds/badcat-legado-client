@@ -402,11 +402,16 @@ class OkHttpSourceRequestClientTest {
                     "Authorization" to "Bearer saved-secret",
                     "Cookie" to "sid=saved-secret",
                 ),
-                explicitHeaders = emptyMap(),
+                explicitHeaders = mapOf(
+                    "Authorization" to "Basic explicit-secret",
+                    "X-API-Key" to "explicit-api-key",
+                ),
                 initialRequestUrl = "http://reader.example.com:$port/start".toHttpUrl(),
             )
             val request = Request.Builder()
                 .url("http://reader.example.com:$port/start")
+                .header("Authorization", "Basic explicit-secret")
+                .header("X-API-Key", "explicit-api-key")
                 .tag(SourceLoginHeaderContext::class.java, context)
                 .build()
 
@@ -420,8 +425,10 @@ class OkHttpSourceRequestClientTest {
             assertEquals(2, receivedHeaders.size)
             assertEquals("Bearer saved-secret", receivedHeaders[0]["authorization"])
             assertEquals("sid=saved-secret", receivedHeaders[0]["cookie"])
+            assertEquals("explicit-api-key", receivedHeaders[0]["x-api-key"])
             assertEquals(null, receivedHeaders[1]["authorization"])
             assertEquals(null, receivedHeaders[1]["cookie"])
+            assertEquals(null, receivedHeaders[1]["x-api-key"])
         } finally {
             server.close()
             serverThread.join(1_000)
