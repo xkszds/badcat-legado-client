@@ -59,15 +59,19 @@ class OkHttpSourceRequestClient(
         }
         return try {
             val client = clientFor(request)
-            val builder = Request.Builder().url(request.url)
+            val initialRequestUrl = request.url.toHttpUrlOrNull()
+                ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Invalid request URL")
+            val builder = Request.Builder().url(initialRequestUrl)
             request.headers.forEach { (name, value) -> builder.header(name, value) }
-            if (request.automaticLoginHeaders.isNotEmpty()) {
+            val explicitCredentialHeaders = request.headers.keys.filter(::isCredentialHeader)
+            if (request.automaticLoginHeaders.isNotEmpty() || explicitCredentialHeaders.isNotEmpty()) {
                 builder.tag(
                     SourceLoginHeaderContext::class.java,
                     SourceLoginHeaderContext(
                         sourceBaseUrl = request.sourceBaseUrl,
                         automaticHeaders = request.automaticLoginHeaders.toMap(),
                         explicitHeaders = request.headers.toMap(),
+                        initialRequestUrl = initialRequestUrl,
                     ),
                 )
             }
@@ -308,12 +312,45 @@ internal data class SourceLoginHeaderContext(
     val sourceBaseUrl: String?,
     val automaticHeaders: Map<String, String>,
     val explicitHeaders: Map<String, String>,
+    val initialRequestUrl: HttpUrl? = null,
 )
 
+/** Treat conventional and custom authentication/session headers as credentials. */
+internal fun isCredentialHeader(name: String): Boolean {
+    val normalized = name.lowercase().replace('_', '-')
+    return normalized in setOf(
+        "authorization",
+        "proxy-authorization",
+        "cookie",
+        "cookie2",
+        "api-key",
+        "x-api-key",
+        "x-auth-token",
+        "x-access-token",
+        "x-refresh-token",
+        "x-session",
+        "x-csrf-token",
+        "x-xsrf-token",
+    ) || normalized.contains("auth") ||
+        normalized.contains("token") ||
+        normalized.contains("session") ||
+        normalized.contains("secret") ||
+        normalized.contains("credential") ||
+        normalized.endsWith("-key")
+}
+
+/** Explicit credentials are restricted to the exact original origin. */
+internal fun isSameOrigin(initial: HttpUrl?, target: HttpUrl): Boolean =
+    initial != null &&
+        initial.scheme.equals(target.scheme, ignoreCase = true) &&
+        initial.host.equals(target.host, ignoreCase = true) &&
+        initial.port == target.port
+
 /**
- * Applies saved login headers independently on every network exchange. OkHttp's
- * redirect follow-up retains the request tag, so a cross-site hop loses only the
- * automatic credentials while explicit rule headers remain explicit.
+ * Reapplies saved login headers independently on every network exchange. Explicit
+ * credentials are restored only for the exact initial origin; automatic login
+ * headers use the source's registrable-domain boundary. Non-credential rule
+ * headers retain OkHttp's normal redirect behavior.
  */
 internal fun isSameRegistrableDomain(sourceBaseUrl: String?, target: HttpUrl): Boolean {
     val source = sourceBaseUrl?.toHttpUrlOrNull() ?: return false
@@ -329,15 +366,16 @@ internal fun applySourceLoginHeaders(
     request: Request,
     context: SourceLoginHeaderContext?,
 ): Request {
-    if (context == null || context.automaticHeaders.isEmpty()) return request
+    if (context == null) return request
+    val explicitCredentialHeaders = context.explicitHeaders.filterKeys(::isCredentialHeader)
+    if (context.automaticHeaders.isEmpty() && explicitCredentialHeaders.isEmpty()) return request
+
     val builder = request.newBuilder()
     context.automaticHeaders.keys.forEach(builder::removeHeader)
-    // Restore an explicitly configured URL-option header if it shares a name
-    // with a saved login header; explicit rule intent is not silently discarded.
-    context.explicitHeaders.forEach { (name, value) ->
-        if (context.automaticHeaders.keys.any { it.equals(name, ignoreCase = true) }) {
-            builder.header(name, value)
-        }
+    explicitCredentialHeaders.keys.forEach(builder::removeHeader)
+
+    if (isSameOrigin(context.initialRequestUrl, request.url)) {
+        explicitCredentialHeaders.forEach { (name, value) -> builder.header(name, value) }
     }
     if (isSameRegistrableDomain(context.sourceBaseUrl, request.url)) {
         context.automaticHeaders.forEach { (name, value) -> builder.header(name, value) }
