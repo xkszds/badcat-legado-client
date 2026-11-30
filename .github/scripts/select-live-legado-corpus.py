@@ -48,6 +48,8 @@ def is_static_source(source):
         return False
     if source.get("webView") is True:
         return False
+    if "大厂正版" in str(source.get("bookSourceGroup", "")):
+        return False
     rules = {
         "search": as_rule(source.get("ruleSearch")),
         "info": as_rule(source.get("ruleBookInfo")),
@@ -78,7 +80,7 @@ def main():
     if len(sys.argv) < 3:
         raise SystemExit("usage: select-live-legado-corpus.py OUTPUT INPUT [INPUT ...]")
     output = Path(sys.argv[1])
-    selected = []
+    grouped = {}
     seen_hosts = set()
     for filename in sys.argv[2:]:
         raw = Path(filename).read_text(encoding="utf-8-sig")
@@ -96,11 +98,17 @@ def main():
             if host in seen_hosts:
                 continue
             seen_hosts.add(host)
-            selected.append(item)
-            if len(selected) >= MAX_SOURCES:
-                break
-        if len(selected) >= MAX_SOURCES:
-            break
+            group = str(item.get("bookSourceGroup") or "未分组")
+            grouped.setdefault(group, []).append(item)
+
+    # Round-robin source groups so the sample is not just the first 12 entries
+    # from one mirror family/category in the upstream file.
+    selected = []
+    group_names = list(grouped)
+    while len(selected) < MAX_SOURCES and any(grouped.values()):
+        for group in group_names:
+            if grouped[group] and len(selected) < MAX_SOURCES:
+                selected.append(grouped[group].pop(0))
 
     if not selected:
         raise SystemExit("No static, complete novel sources were selected from the public corpora")
@@ -111,7 +119,7 @@ def main():
     output.write_text(encoded, encoding="utf-8")
     print(f"CORPUS_SELECTED {len(selected)} unique hosts -> {output} ({len(encoded.encode('utf-8'))} bytes)")
     for index, item in enumerate(selected, 1):
-        print(f"CORPUS_SOURCE {index:02d} {item.get('bookSourceName')} | {item.get('bookSourceUrl')} | {item.get('searchUrl')}")
+        print(f"CORPUS_SOURCE {index:02d} [{item.get('bookSourceGroup') or '未分组'}] {item.get('bookSourceName')} | {item.get('bookSourceUrl')} | {item.get('searchUrl')}")
 
 
 if __name__ == "__main__":
