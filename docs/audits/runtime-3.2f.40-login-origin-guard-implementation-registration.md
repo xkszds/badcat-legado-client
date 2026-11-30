@@ -76,3 +76,25 @@
 - `SharedPreferencesSourceCookieJar` 按 sourceId 隔离并保留 Cookie 的 domain/path/secure/hostOnly/expiry 属性；本任务不迁移其存储模型，也不把登录 header 中的 Cookie 自动写入/清除 CookieJar（那属于 R39-04，需单独设计）。
 
 因此，最小实现范围必须在 `SourceHttpRequest` 增加经来源确认的 `sourceBaseUrl` 并由 request factory 传递；只改 `SourceLoginSessionRequestClient` 的目标 URL 判断是不充分的。此项属于 R39-01 的必要接口改动，不代表动态 header 或 CookieStore 兼容已获准实现。
+
+
+## 2026-11-30 implementation increment
+
+The following code changes are now committed on this isolated branch:
+
+- `SourceHttpRequest` carries the original `sourceBaseUrl` and a separate `automaticLoginHeaders` map. Both fields are appended after existing constructor fields to preserve positional call compatibility.
+- `SourceRequestFactory` copies `BookSource.baseUrl` into every request; it does not infer origin from the request URL or source ID.
+- `SourceLoginSessionRequestClient` no longer merges saved credentials into ordinary request headers. It places them in the dedicated automatic-header field.
+- `OkHttpSourceRequestClient` attaches an internal request tag and `SafeRedirectInterceptor` scopes automatic headers on every network exchange using OkHttp 5.4.0 `HttpUrl.topPrivateDomain()`. This uses the pinned OkHttp Public Suffix List and adds no third-party PSL dependency.
+- If the source URL, host, IP/public-suffix lookup or target URL cannot yield a registrable domain, automatic credentials are not added. Matching eTLD+1 allows source subdomains. On a cross-eTLD+1 redirect, automatic Authorization/Cookie/custom login headers are removed on the follow-up exchange. Explicit request headers remain separate and are restored if they share a header name with saved login credentials.
+- Tests were added for subdomains, deceptive suffixes, unrelated hosts, `.co.uk`, IDN/punycode, IP/public suffix/invalid origins, cross-site follow-up credential removal, explicit-header restoration and source-base URL propagation.
+
+### Current verification state
+
+- Production and test source edits: committed.
+- CI workflow: branch added to the existing push filter so a branch push can run the repository's Android build workflow.
+- Tests: authored; execution result has not yet been observed.
+- Build/APK/device: not verified in this increment.
+- The PSL behavior for unknown TLDs must not be overstated: OkHttp's API exposes registrable-domain lookup, but it does not provide a separate “unknown TLD” status. Public suffix and IP cases are explicitly fail-closed.
+- The redirect unit test exercises the same per-exchange header-scoping function used by the network interceptor; an actual end-to-end redirect transport fixture is still desirable before closing R39-01.
+- Dynamic headers remain NO-GO. CookieJar storage semantics remain unchanged.
