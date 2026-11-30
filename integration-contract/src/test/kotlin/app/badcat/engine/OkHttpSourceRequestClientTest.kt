@@ -161,6 +161,74 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun redirectObserverCapturesIntermediateLocationBeforeFollowUp() = runBlocking {
+        val server = ServerSocket(0, 2, java.net.InetAddress.getLoopbackAddress())
+        server.soTimeout = 5_000
+        val serverFailure = AtomicReference<Throwable?>(null)
+        val serverThread = Thread {
+            try {
+                repeat(2) { index ->
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val reader = java.io.BufferedReader(
+                            java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                        )
+                        reader.readLine()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                        }
+                        val response = if (index == 0) {
+                            "HTTP/1.1 302 Found\\r\\nLocation: /final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        } else {
+                            "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        }
+                        socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
+                        socket.getOutputStream().flush()
+                    }
+                }
+            } catch (failure: Throwable) {
+                serverFailure.set(failure)
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val redirects = java.util.Collections.synchronizedList(
+            mutableListOf<String>(),
+        )
+        try {
+            val transport = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 3,
+                readTimeoutSeconds = 3,
+                writeTimeoutSeconds = 3,
+                redirectObserver = { request, fromUrl, status, location ->
+                    redirects += "${request.sourceId}|${request.method}|$status|$fromUrl|$location"
+                },
+            )
+            val result = transport.execute(
+                SourceHttpRequest(
+                    sourceId = "redirect-trace-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/start",
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals(200, response.statusCode)
+            assertTrue(response.finalUrl.endsWith("/final"))
+            serverThread.join(5_000)
+            assertTrue(!serverThread.isAlive, "redirect trace fixture server did not finish")
+            serverFailure.get()?.let { throw AssertionError("redirect trace fixture failed", it) }
+            assertEquals(
+                listOf("redirect-trace-fixture|GET|302|http://127.0.0.1:${server.localPort}/start|/final"),
+                redirects,
+            )
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun cookieJarStoresAndReturnsMatchingCookies() {
         val jar = MemorySourceCookieJar()
         val url = "https://reader.example/path/page".toHttpUrl()
