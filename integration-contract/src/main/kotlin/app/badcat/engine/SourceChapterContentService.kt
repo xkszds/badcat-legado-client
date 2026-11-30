@@ -53,7 +53,8 @@ class SourceChapterContentService(
             if (!visited.add(requestedIdentity)) {
                 return EngineResult.Failure(
                     EngineErrorCode.PARSE,
-                    "Chapter content pagination contains a URL cycle for source '${source.id}'",
+                    "Chapter content pagination contains a URL cycle for source '${source.id}': " +
+                        "duplicate=$requestedIdentity visited=${visited.joinToString()}",
                 )
             }
             val response = when (val result = http.execute(source, currentUrl, page = pageCount + 1, key = bookName)) {
@@ -74,7 +75,8 @@ class SourceChapterContentService(
             ) {
                 return EngineResult.Failure(
                     EngineErrorCode.PARSE,
-                    "Chapter content pagination contains a redirect URL cycle for source '${source.id}'",
+                    "Chapter content pagination contains a redirect URL cycle for source '${source.id}': " +
+                        "duplicate=$finalIdentity visited=${visited.joinToString()}",
                 )
             }
             val parsed = when (val result = scriptRuntime?.let { parser.parseWithScripts(source, response, chapter, it, page = pageCount + 1) }
