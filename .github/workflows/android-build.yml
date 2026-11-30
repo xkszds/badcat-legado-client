@@ -716,6 +716,7 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
         run: |
+          python3 .github/scripts/select-live-legado-corpus.py --self-test
           mkdir -p app/build/live-source-corpus
           corpus="app/build/live-source-corpus/public-books.json"
           selected="app/build/live-source-corpus/selected-static-novel-sources.json"
