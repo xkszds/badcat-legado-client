@@ -14,6 +14,7 @@ import app.badcat.engine.SourceReadingEngine
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceSearchService
 import app.badcat.engine.SourceTocService
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -96,6 +97,39 @@ class ImportedLiveSourceReadingSmokeTest {
     }
 
     @Test
+    fun curatedPublicSourcesRunThroughProductionKotlinReadingEngine() = runBlocking {
+        assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
+        val corpusPath = System.getenv("BADCAT_LIVE_SOURCE_CORPUS_PATH")
+        assumeTrue("Set BADCAT_LIVE_SOURCE_CORPUS_PATH to the selected public corpus JSON", !corpusPath.isNullOrBlank())
+
+        val imported = LegadoBookSourceCodec.decode(File(corpusPath!!).readText(Charsets.UTF_8))
+        assertTrue("Expected 1..12 selected public novel sources, got ${imported.size}", imported.isNotEmpty() && imported.size <= 12)
+        println("LIVE_CORPUS_BEGIN sources=${imported.size} path=$corpusPath")
+
+        var passed = 0
+        val failures = mutableListOf<String>()
+        imported.forEachIndexed { index, descriptor ->
+            val source = descriptor.toEngineSource()
+            try {
+                println("LIVE_CORPUS_SOURCE_BEGIN index=${index + 1} name=${source.name} url=${source.id}")
+                runEngineFullRead(source, "斗罗大陆")
+                passed++
+                println("LIVE_CORPUS_SOURCE_PASS index=${index + 1} name=${source.name}")
+            } catch (failure: Throwable) {
+                val reason = "${source.name}: ${failure.javaClass.simpleName}: ${failure.message}"
+                failures += reason
+                println("LIVE_CORPUS_SOURCE_FAIL index=${index + 1} name=${source.name} reason=$reason")
+            }
+        }
+        println("LIVE_CORPUS_SUMMARY total=${imported.size} full_read_pass=$passed failed=${failures.size}")
+        failures.forEach { println("LIVE_CORPUS_FAILURE_DETAIL $it") }
+        assertTrue(
+            "Public Kotlin source corpus had ${failures.size}/${imported.size} full-read failures; see LIVE_CORPUS_FAILURE_DETAIL",
+            failures.isEmpty(),
+        )
+    }
+
+    @Test
     fun biqugeFunSearchEndpointUsesProductionRequestHeadersAndReturnsSuccess() = runBlocking {
         assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
         val traces = CopyOnWriteArrayList<HttpTrace>()
@@ -148,7 +182,10 @@ class ImportedLiveSourceReadingSmokeTest {
         val imported = LegadoBookSourceCodec.decode(json).single()
         val source = imported.toEngineSource()
         assertTrue("Wrong fixture source: ${source.name}", source.name.contains(expectedName))
+        runEngineFullRead(source, "剑来")
+    }
 
+    private suspend fun runEngineFullRead(source: BookSource, keyword: String) {
         val traces = CopyOnWriteArrayList<HttpTrace>()
         val transport = tracedClient(traces)
         val runtime = RhinoSourceScriptRuntime()
@@ -164,7 +201,7 @@ class ImportedLiveSourceReadingSmokeTest {
             )
 
             val candidates = timedStage(source.name, "search", traces) {
-                engine.search(source.id, "剑来")
+                engine.search(source.id, keyword)
             }
             assertTrue("Search returned zero candidates for ${source.name}", candidates.isNotEmpty())
             val candidate = candidates.first()
