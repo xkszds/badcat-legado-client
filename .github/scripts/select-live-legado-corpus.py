@@ -65,7 +65,7 @@ def is_static_source(source):
         return False
     # Avoid knowingly retired/test entries; never rewrite their URLs or rules.
     description = " ".join(str(source.get(k, "")) for k in ("bookSourceName", "bookSourceGroup", "bookSourceComment")).lower()
-    if any(word in description for word in ("已失效", "搜索失效", "已下线", "测试源", "dead source")):
+    if any(word in description for word in ("已失效", "搜索失效", "已下线", "测试源", "dead source", "成人", "色情", "情色", "porn")):
         return False
     # Keep this initial sweep focused on deterministic static rules; JS and
     # browser-dependent sources will be a separate compatibility batch.
