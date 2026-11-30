@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **31/50**; CI #250–#280 are fully recorded in §§1–31, and #281 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **32/50**; CI #250–#281 are fully recorded in §§1–32, and #282 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1387,3 +1387,53 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source and unchanged encoder tests.
 - Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt (one line).
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-character-set/artifact cross-check complete.
+
+
+## §32 CI #281 — Encode raw URL query before URI resolution
+
+**1. CI identity and snapshot**
+- CI #281; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701510804; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701510804
+- Exact HEAD SHA: ae9f93aa29917fc8fdaab3a566e25e945412e95b; created 2026-11-15T09:54:47Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132773456702; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit ae9f93aa... changes only `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`; new blob `f2c964419ae4a91fcac6f99d1540016e3b266a81`.
+- It adds encodeQueryForUri and calls it after page-token/URL-option expansion but before URI(baseUrl).resolve(expanded). This addresses the real LegadoUrlResolver path where raw Unicode or spaces in the query previously reached URI resolution unencoded.
+- The new helper isolates the query before a fragment, calls LegadoUrlParameterEncoder.encodeQuery with the URL option charset, and reinserts the encoded query while preserving the fragment. The resolved URL then flows to SourceRequestFactory.create(source, resolved), whose prepareRequest sees the query as already encoded and should leave it unchanged.
+- **Remaining direct-factory gap:** SourceRequestFactory.create(source, url, ...) still validates URI(url) before prepareRequest. The #279 test getQueryUsesLegadoRfc3986EncodingAfterSourceAndRequestHeadersMerge calls that direct overload with a raw space in the query; that test remains unchanged at blob `63a61d413331c8a78f4dbd01f7b4d359ccfc6bd8` and is still statically expected to fail before the encoder runs. The new resolver preprocessing does not change this direct overload.
+- LegadoUrlResolverTest is unchanged at blob `544ff5bd1dcb99736793af83aa687554055be212` (13 tests); no raw-Unicode/space-query resolver test was added in this commit.
+- The resolver still explicitly rejects charset=escape at lines 97–101, so the pinned upstream escape-charset query/form path remains unsupported. The helper's fragment-preservation behavior also differs from the pinned AnalyzeUrl query extraction, which takes the substring after '?' through the end of the URL.
+- The commit adds no test source. These are source-level observations only; this CI did not compile or execute them.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime URL resolution, HTTP request, or real book-source flow was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: resolver-level raw query preprocessing was added before URI resolution; direct factory raw-query handling, escape charset, fragment parity and regression tests remain open.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701510804; Job 132773456702; exact SHA ae9f93aa29917fc8fdaab3a566e25e945412e95b.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact resolver source, unchanged SourceRequestFactory and both relevant test files.
+- Artifact list is empty. Commit diff changes only LegadoUrlResolver.kt; no test source changed.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/callsite/test/upstream-contract/artifact cross-check complete.
