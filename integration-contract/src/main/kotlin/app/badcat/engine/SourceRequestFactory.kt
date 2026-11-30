@@ -12,6 +12,14 @@ import java.net.URI
  */
 object SourceRequestFactory {
 
+    /**
+     * Pinned Legado AppConfig.getPrefUserAgent() default for this upstream
+     * revision (CronetMainVersion=152.0.0.0). BaseSource/HttpHelper adds it
+     * whenever an imported source does not define a User-Agent.
+     */
+    const val LEGADO_DEFAULT_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+
     fun create(
         source: BookSource,
         url: String,
@@ -102,6 +110,9 @@ object SourceRequestFactory {
         }
         sourceHeaders.forEach { (name, value) -> putHeader(name, value) }
         headers.forEach { (name, value) -> putHeader(name, value) }
+        if (merged.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
+            putHeader("User-Agent", LEGADO_DEFAULT_USER_AGENT)
+        }
         if (merged.any { (name, value) -> !isValidHeader(name, value) }) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
