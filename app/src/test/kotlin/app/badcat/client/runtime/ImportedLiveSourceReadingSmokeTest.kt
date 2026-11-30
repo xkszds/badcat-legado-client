@@ -49,7 +49,7 @@ class ImportedLiveSourceReadingSmokeTest {
             println(
                 "LIVE_HTTP_REQUEST source=${request.sourceId} method=${request.method} " +
                     "url=${request.url} ua=${userAgent ?: "<none>"} " +
-                    "configuredRetries=${request.retryCount} timeoutMillis=${request.timeoutMillis ?: "client-default"}",
+                    "configuredRetries=${request.retryCount} timeoutMillis=${request.timeoutMillis ?: "client-default(connect=20s,read=45s,write=30s,call=60s)"}",
             )
             val result = delegate.execute(request)
             val elapsed = (System.nanoTime() - started) / 1_000_000
@@ -82,11 +82,7 @@ class ImportedLiveSourceReadingSmokeTest {
         assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
         val traces = CopyOnWriteArrayList<HttpTrace>()
         val transport = TracingRequestClient(
-            OkHttpSourceRequestClient(
-                connectTimeoutSeconds = 10,
-                readTimeoutSeconds = 18,
-                writeTimeoutSeconds = 10,
-            ),
+            OkHttpSourceRequestClient(),
             traces,
         )
         val runtime = RhinoSourceScriptRuntime()
@@ -123,11 +119,7 @@ class ImportedLiveSourceReadingSmokeTest {
 
         val traces = CopyOnWriteArrayList<HttpTrace>()
         val transport = TracingRequestClient(
-            OkHttpSourceRequestClient(
-                connectTimeoutSeconds = 10,
-                readTimeoutSeconds = 18,
-                writeTimeoutSeconds = 10,
-            ),
+            OkHttpSourceRequestClient(),
             traces,
         )
         val runtime = RhinoSourceScriptRuntime()
