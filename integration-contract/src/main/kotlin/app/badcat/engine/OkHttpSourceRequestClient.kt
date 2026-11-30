@@ -13,6 +13,14 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
 import okhttp3.Interceptor
+import okhttp3.EventListener
+import okhttp3.Call
+import okhttp3.Connection
+import okhttp3.Handshake
+import okhttp3.Protocol
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.EOFException
@@ -46,6 +54,8 @@ class OkHttpSourceRequestClient(
     private val attemptObserver: ((SourceHttpRequest, Int, Long, Int?, IOException?) -> Unit)? = null,
     /** Receives every intermediate redirect response before OkHttp follows it. */
     private val redirectObserver: ((SourceHttpRequest, String, Int, String?) -> Unit)? = null,
+    /** Per-call DNS/TCP/TLS/response lifecycle events; observer failures never affect requests. */
+    private val networkEventObserver: ((SourceHttpRequest, SourceNetworkEvent) -> Unit)? = null,
 ) : SourceRequestClient {
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
@@ -62,7 +72,14 @@ class OkHttpSourceRequestClient(
             )
         }
         return try {
-            val client = clientFor(request)
+            val baseClient = clientFor(request)
+            // The base client is cached by source. Attach a fresh listener per execute()
+            // so diagnostics always describe this request, never the first cached request.
+            val client = networkEventObserver?.let { observer ->
+                baseClient.newBuilder()
+                    .eventListenerFactory { call -> SourceNetworkEventListener(request, observer) }
+                    .build()
+            } ?: baseClient
             val initialRequestUrl = request.url.toHttpUrlOrNull()
                 ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Invalid request URL")
             val builder = Request.Builder().url(initialRequestUrl)
@@ -468,4 +485,124 @@ internal fun isSafeRedirectTarget(from: HttpUrl, location: String): Boolean {
     if (target.username.isNotEmpty() || target.password.isNotEmpty()) return false
     if (from.scheme == "https" && target.scheme != "https") return false
     return true
+}
+
+
+/** A redacted, per-call view of the actual OkHttp route and connection lifecycle. */
+data class SourceNetworkEvent(
+    val phase: String,
+    val host: String? = null,
+    val addresses: List<String> = emptyList(),
+    val socketAddress: String? = null,
+    val proxyType: String? = null,
+    val protocol: String? = null,
+    val tlsVersion: String? = null,
+    val cipherSuite: String? = null,
+    val elapsedMillis: Long,
+    val error: String? = null,
+)
+
+private class SourceNetworkEventListener(
+    private val request: SourceHttpRequest,
+    private val observer: (SourceHttpRequest, SourceNetworkEvent) -> Unit,
+) : EventListener() {
+    private val startedNanos = System.nanoTime()
+
+    private fun emit(
+        phase: String,
+        host: String? = null,
+        addresses: List<String> = emptyList(),
+        socketAddress: String? = null,
+        proxy: Proxy? = null,
+        protocol: Protocol? = null,
+        handshake: Handshake? = null,
+        error: IOException? = null,
+    ) {
+        runCatching {
+            observer(
+                request,
+                SourceNetworkEvent(
+                    phase = phase,
+                    host = host,
+                    addresses = addresses,
+                    socketAddress = socketAddress,
+                    proxyType = proxy?.type()?.name,
+                    protocol = protocol?.toString(),
+                    tlsVersion = handshake?.tlsVersion,
+                    cipherSuite = handshake?.cipherSuite,
+                    elapsedMillis = (System.nanoTime() - startedNanos) / 1_000_000,
+                    error = error?.let { "${it.javaClass.simpleName}: ${it.message}" },
+                ),
+            )
+        }
+    }
+
+    override fun callStart(call: Call) = emit("callStart", host = call.request().url.host)
+
+    override fun dnsStart(call: Call, domainName: String) =
+        emit("dnsStart", host = domainName)
+
+    override fun dnsEnd(call: Call, domainName: String, inetAddressList: List<InetAddress>) =
+        emit("dnsEnd", host = domainName, addresses = inetAddressList.map { it.hostAddress ?: it.hostName })
+
+    override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) =
+        emit(
+            "connectStart",
+            host = call.request().url.host,
+            socketAddress = inetSocketAddress.toString(),
+            proxy = proxy,
+        )
+
+    override fun secureConnectStart(call: Call) =
+        emit("tlsStart", host = call.request().url.host)
+
+    override fun secureConnectEnd(call: Call, handshake: Handshake?) =
+        emit("tlsEnd", host = call.request().url.host, handshake = handshake)
+
+    override fun connectEnd(
+        call: Call,
+        inetSocketAddress: InetSocketAddress,
+        proxy: Proxy,
+        protocol: Protocol?,
+    ) = emit(
+        "connectEnd",
+        host = call.request().url.host,
+        socketAddress = inetSocketAddress.toString(),
+        proxy = proxy,
+        protocol = protocol,
+    )
+
+    override fun connectFailed(
+        call: Call,
+        inetSocketAddress: InetSocketAddress,
+        proxy: Proxy,
+        protocol: Protocol?,
+        ioe: IOException,
+    ) = emit(
+        "connectFailed",
+        host = call.request().url.host,
+        socketAddress = inetSocketAddress.toString(),
+        proxy = proxy,
+        protocol = protocol,
+        error = ioe,
+    )
+
+    override fun responseHeadersStart(call: Call) =
+        emit("responseHeadersStart", host = call.request().url.host)
+
+    override fun responseHeadersEnd(call: Call, response: Response) =
+        emit("responseHeadersEnd", host = response.request.url.host, protocol = response.protocol)
+
+    override fun connectionAcquired(call: Call, connection: Connection) =
+        emit(
+            "connectionAcquired",
+            host = call.request().url.host,
+            socketAddress = connection.socket().remoteSocketAddress?.toString(),
+            protocol = connection.protocol(),
+        )
+
+    override fun callEnd(call: Call) = emit("callEnd", host = call.request().url.host)
+
+    override fun callFailed(call: Call, ioe: IOException) =
+        emit("callFailed", host = call.request().url.host, error = ioe)
 }

@@ -183,6 +183,16 @@ class ImportedLiveSourceReadingSmokeTest {
                             "status=${statusCode ?: "FAIL"} failure=${causes.ifBlank { "none" }}",
                     )
                 },
+                networkEventObserver = { request, event ->
+                    println(
+                        "LIVE_NETWORK_EVENT source=${request.sourceId} phase=${event.phase} " +
+                            "host=${event.host ?: "<none>"} addresses=${event.addresses.joinToString(",").ifBlank { "<none>" }} " +
+                            "socket=${event.socketAddress ?: "<none>"} proxy=${event.proxyType ?: "<none>"} " +
+                            "protocol=${event.protocol ?: "<none>"} tls=${event.tlsVersion ?: "<none>"} " +
+                            "cipher=${event.cipherSuite ?: "<none>"} elapsed_ms=${event.elapsedMillis} " +
+                            "error=${event.error ?: "none"}",
+                    )
+                },
                 redirectObserver = { request, fromUrl, statusCode, location ->
                     println(
                         "LIVE_HTTP_REDIRECT source=${request.sourceId} method=${request.method} " +

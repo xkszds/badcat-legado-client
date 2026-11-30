@@ -161,6 +161,67 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun networkObserverReportsDnsTcpAndResponseLifecycle() = runBlocking {
+        val server = ServerSocket(0, 2)
+        server.soTimeout = 5_000
+        val serverFailure = AtomicReference<Throwable?>(null)
+        val serverThread = Thread {
+            try {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val reader = java.io.BufferedReader(
+                        java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                    )
+                    reader.readLine()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                    }
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok".toByteArray(Charsets.UTF_8),
+                    )
+                    socket.getOutputStream().flush()
+                }
+            } catch (failure: Throwable) {
+                serverFailure.set(failure)
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val events = java.util.Collections.synchronizedList(mutableListOf<SourceNetworkEvent>())
+        try {
+            val transport = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 3,
+                readTimeoutSeconds = 3,
+                writeTimeoutSeconds = 3,
+                networkEventObserver = { _, event -> events += event },
+            )
+            val result = transport.execute(
+                SourceHttpRequest(
+                    sourceId = "network-event-fixture",
+                    url = "http://localhost:${server.localPort}/probe",
+                ),
+            )
+            assertEquals(200, assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.statusCode)
+            serverThread.join(5_000)
+            assertTrue(!serverThread.isAlive, "network event fixture server did not finish")
+            serverFailure.get()?.let { throw AssertionError("network event fixture failed", it) }
+            val phases = events.map { it.phase }
+            assertTrue("missing DNS start: $phases", "dnsStart" in phases)
+            assertTrue("missing DNS result: $phases", "dnsEnd" in phases)
+            assertTrue("missing TCP connect start: $phases", "connectStart" in phases)
+            assertTrue("missing TCP connect result: $phases", "connectEnd" in phases)
+            assertTrue("missing response headers: $phases", "responseHeadersEnd" in phases)
+            assertTrue("missing call completion: $phases", "callEnd" in phases)
+            assertTrue(events.all { it.elapsedMillis >= 0L })
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun redirectObserverCapturesIntermediateLocationBeforeFollowUp() = runBlocking {
         val server = ServerSocket(0, 2, java.net.InetAddress.getLoopbackAddress())
         server.soTimeout = 5_000
