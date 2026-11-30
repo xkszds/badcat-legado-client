@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import app.badcat.engine.BookSource
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.CssSearchResultsParser
+import app.badcat.engine.CssBookInfoParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpResponse
 import kotlinx.coroutines.Dispatchers
