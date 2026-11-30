@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import org.jsoup.Jsoup
+import org.jsoup.parser.Parser
 import org.seimicrawler.xpath.JXDocument
 
 /**
@@ -17,7 +18,7 @@ object XPathRuleEvaluator {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
         }
         return try {
-            val context = JXDocument.create(Jsoup.parse(document.body, document.url))
+            val context = JXDocument.create(parseXPathRoot(document.body, document.url))
             RuleCombinationEvaluator.evaluateNestedResult(raw) { branch ->
                 val rule = branch.trim().let {
                     if (it.startsWith("@xpath:", ignoreCase = true)) it.substringAfter(':').trim() else it
@@ -68,5 +69,28 @@ object XPathRuleEvaluator {
                 error,
             )
         }
+    }
+}
+
+
+/**
+ * Match the pinned Legado AnalyzeByXPath input normalization:
+ * XML declarations use Jsoup's XML parser; serialized table fragments are
+ * wrapped in their required HTML insertion context before XPath evaluation.
+ */
+private fun parseXPathRoot(body: String, baseUrl: String): org.jsoup.nodes.Document {
+    var normalized = body
+    if (normalized.endsWith("</td>", ignoreCase = true)) {
+        normalized = "<tr>$normalized</tr>"
+    }
+    if (normalized.endsWith("</tr>", ignoreCase = true) ||
+        normalized.endsWith("</tbody>", ignoreCase = true)
+    ) {
+        normalized = "<table>$normalized</table>"
+    }
+    return if (normalized.trimStart().startsWith("<?xml", ignoreCase = true)) {
+        Jsoup.parse(normalized, baseUrl, Parser.xmlParser())
+    } else {
+        Jsoup.parse(normalized, baseUrl)
     }
 }
