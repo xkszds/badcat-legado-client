@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **22/50**; CI #250–#271 are fully recorded in §§1–22, and #272 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **23/50**; CI #250–#272 are fully recorded in §§1–23, and #273 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -945,3 +945,53 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff and artifact list.
 - Artifact list is empty. Commit diff contains only `docs/build-status.md` (+7/-0).
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/commit-diff/artifact cross-check complete.
+
+
+## §23 CI #272 — Fix character-set construction in URL encoder
+
+**1. CI identity and snapshot**
+- CI #272; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43700878245; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43700878245
+- Exact HEAD SHA: 5034aa370b9662dcf98b0e5c48df75e4a1299e50; created 2026-11-15T09:46:50Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132771517706; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit 5034aa37... changes only `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlParameterEncoder.kt`. The parent blob was `fa9a20048119eba54d60f74bb77d52bdb8c8fd37`; the new blob is `e13a98dd47a37ad50dda4e682781554b2ec4d180`.
+- Intended change: construct query-safe, already-encoded-safe and form-safe character sets by iterating each character with `forEach(::add)` instead of the previous `addAll(String)` calls.
+- **Static source defect found:** line 21 in the exact committed blob is `"!addAll("!$&()*+,-./:;=?@[\\\\]^_\u0060{|}~")()*+,-./:;=?@[\\\\]^_\u0060{|}~".forEach(::add)`. The nested quote placement leaves an unterminated/fragmented Kotlin expression and is a clear source-level syntax/compile risk. The raw.githubusercontent.com copy matches the Git blob exactly; this is not a display-only formatting artifact.
+- The parent line 21 was the valid `addAll("!$&()*+,-./:;=?@[\\\\]^_\u0060{|}~")`. The commit therefore introduces the malformed line while changing the construction style.
+- The test file is unchanged in this commit (blob `483fd2feb4d7f2766d76977309436f6a21a8fba3`); the nine previously authored encoder tests are not executed by this run.
+- This static source finding is **not** the CI's observed failure cause: the workflow stopped earlier during Android SDK setup and never invoked Kotlin compilation.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+- Separately, static inspection identifies the malformed line 21 as a likely compile blocker that requires a later code fix and an actual compile/test run to confirm.
+
+**5. Real-source E2E**
+- None. No Android Runtime query/form encoding or real book-source request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: source file changed, but the changed encoder was neither compiled nor tested; static line 21 is malformed.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43700878245; Job 132771517706; exact SHA 5034aa370b9662dcf98b0e5c48df75e4a1299e50.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact source file, parent source file, test file and artifact list.
+- Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; test source is unchanged.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source-blob/raw-source/test/artifact cross-check complete.
