@@ -178,7 +178,7 @@ class OkHttpSourceRequestClientTest {
                         if (line.isEmpty()) break
                     }
                     socket.getOutputStream().write(
-                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok".toByteArray(Charsets.UTF_8),
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".toByteArray(Charsets.UTF_8),
                     )
                     socket.getOutputStream().flush()
                 }
@@ -208,12 +208,12 @@ class OkHttpSourceRequestClientTest {
             assertTrue(!serverThread.isAlive, "network event fixture server did not finish")
             serverFailure.get()?.let { throw AssertionError("network event fixture failed", it) }
             val phases = events.map { it.phase }
-            assertTrue("missing DNS start: $phases", "dnsStart" in phases)
-            assertTrue("missing DNS result: $phases", "dnsEnd" in phases)
-            assertTrue("missing TCP connect start: $phases", "connectStart" in phases)
-            assertTrue("missing TCP connect result: $phases", "connectEnd" in phases)
-            assertTrue("missing response headers: $phases", "responseHeadersEnd" in phases)
-            assertTrue("missing call completion: $phases", "callEnd" in phases)
+            assertTrue("dnsStart" in phases, "missing DNS start: $phases")
+            assertTrue("dnsEnd" in phases, "missing DNS result: $phases")
+            assertTrue("connectStart" in phases, "missing TCP connect start: $phases")
+            assertTrue("connectEnd" in phases, "missing TCP connect result: $phases")
+            assertTrue("responseHeadersEnd" in phases, "missing response headers: $phases")
+            assertTrue("callEnd" in phases, "missing call completion: $phases")
             assertTrue(events.all { it.elapsedMillis >= 0L })
         } finally {
             server.close()
