@@ -37,3 +37,19 @@ The first option preserves this repository's current host direction but requires
 ## Current state
 
 The upstream commit and build versions are recorded. The source JSON import/export codec is implemented with tests, but no upstream runtime rule engine has been copied or compiled into this project. No engine functionality is claimed complete.
+
+
+## Current integration status correction (2026-11-30)
+
+The statement above that “no engine functionality is claimed complete” refers to the **full upstream online source engine**, not to the absence of all parser/transport implementation. The host repository now contains a bounded, independently implemented subset and deterministic tests. It has **not** copied or built the complete upstream `:app` AnalyzeRule/AnalyzeUrl engine.
+
+Verified bounded implementation in this repository:
+
+- Search/explore collection roots and scalar fields dispatch among supported CSS, XPath, JSONPath and bounded regex modes; legacy selector syntax and top-level combination operators have explicit adapters and contract tests.
+- Search, detail, TOC and chapter-content parsing paths include bounded embedded-template and JavaScript integration points backed by a source-scoped Rhino host. This does not implement every upstream `SourceRule`, `RuleAnalyzer`, `AnalyzeRule`, extension, scope, or initialization behavior.
+- `@put` / `@get` variable directives, selected replacement helpers, static URL options and a limited `AnalyzeUrl`-style URL script subset are implemented separately. The HTTP host uses production OkHttp with per-source cookie isolation, redirect controls and credential boundaries.
+- A deterministic production-transport fixture verifies search → 302 detail redirect → detail → paginated TOC → paginated chapter content. Separate tests exercise selected real-OkHttp URL options and bounded Rhino AJAX.
+- Latest relevant code validation at the time of this update: Actions [#46405687670](https://github.com/xkszds/badcat-legado-client/actions/runs/46405687670), code HEAD `40b40abc13befe78e2e1e42390d30aa6fe2bc872`, passed contract tests, bounded Rhino tests, Debug APK assembly and API 28 emulator install/launcher smoke. The later documentation-only HEAD `79440716d9064facb121f05464f725c984e945f2` has its own CI run #46408418214 still in progress at the time this section was written.
+- Uploaded 235-source live probe remains 1/4 complete and is implemented with Python `urllib`/BeautifulSoup rather than this Android/Kotlin engine. It is not source-corpus acceptance.
+
+Therefore, the architecture decision above remains in force: adding only `:modules:book` and `:modules:rhino` does not provide online source execution. The present adapters are an incremental bridge, not a substitute for extracting or adopting the complete pinned upstream app-layer engine. Full compatibility, real-source E2E, original Badcat UI/purification parity, physical-device acceptance, GPL corresponding-source delivery and signed Release remain open.
