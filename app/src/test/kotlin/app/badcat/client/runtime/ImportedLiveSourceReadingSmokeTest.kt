@@ -30,11 +30,14 @@ import org.junit.Test
 class ImportedLiveSourceReadingSmokeTest {
 
     private data class HttpTrace(
+        val method: String,
         val url: String,
+        val userAgent: String?,
         val elapsedMillis: Long,
         val statusCode: Int?,
         val failure: String?,
         val configuredRetries: Int,
+        val configuredTimeoutMillis: Long?,
     )
 
     private class TracingRequestClient(
@@ -54,11 +57,26 @@ class ImportedLiveSourceReadingSmokeTest {
             val result = delegate.execute(request)
             val elapsed = (System.nanoTime() - started) / 1_000_000
             val status = (result as? EngineResult.Success)?.value?.statusCode
-            val failure = (result as? EngineResult.Failure)?.let { "${it.code}: ${it.message}" }
-            traces += HttpTrace(request.url, elapsed, status, failure, request.retryCount)
+            val failure = (result as? EngineResult.Failure)?.let { failed ->
+                val causes = generateSequence(failed.cause as Throwable?) { it.cause }
+                    .take(6)
+                    .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" }
+                "${failed.code}: ${failed.message}" + if (causes.isNotBlank()) "; causes=$causes" else ""
+            }
+            traces += HttpTrace(
+                method = request.method,
+                url = request.url,
+                userAgent = userAgent,
+                elapsedMillis = elapsed,
+                statusCode = status,
+                failure = failure,
+                configuredRetries = request.retryCount,
+                configuredTimeoutMillis = request.timeoutMillis,
+            )
             println(
-                "LIVE_HTTP_RESULT source=${request.sourceId} elapsed_ms=$elapsed " +
-                    "status=${status ?: "FAIL"} retries_configured=${request.retryCount} " +
+                "LIVE_HTTP_RESULT source=${request.sourceId} method=${request.method} url=${request.url} " +
+                    "elapsed_ms=$elapsed status=${status ?: "FAIL"} " +
+                    "retries_configured=${request.retryCount} timeout_ms=${request.timeoutMillis ?: "client-default"} " +
                     "failure=${failure ?: "none"}",
             )
             return result
@@ -200,7 +218,8 @@ class ImportedLiveSourceReadingSmokeTest {
             return when (result) {
                 is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw AssertionError(
-                    "Source $sourceName stage $stage failed: ${result.code}: ${result.message}",
+                    "Source $sourceName stage $stage failed: ${result.code}: ${result.message}; " +
+                        "requestTrace=${formatTrace(traces.drop(before))}",
                     result.cause,
                 )
             }
@@ -210,11 +229,20 @@ class ImportedLiveSourceReadingSmokeTest {
             println(
                 "LIVE_SOURCE_STAGE_FAIL source=$sourceName stage=$stage total_ms=$elapsed " +
                     "http_ms=$stageHttp rule_and_orchestration_ms=${(elapsed - stageHttp).coerceAtLeast(0)} " +
-                    "http_requests=${traces.size - before} error=${failure.javaClass.simpleName}: ${failure.message}",
+                    "http_requests=${traces.size - before} error=${failure.javaClass.simpleName}: ${failure.message} " +
+                    "requestTrace=${formatTrace(traces.drop(before))}",
             )
             throw failure
         }
     }
+
+    private fun formatTrace(traces: List<HttpTrace>): String =
+        if (traces.isEmpty()) "<no completed transport result>" else traces.joinToString(" || ") { trace ->
+            "${trace.method} ${trace.url} ua=${trace.userAgent ?: "<none>"} " +
+                "elapsed_ms=${trace.elapsedMillis} status=${trace.statusCode ?: "FAIL"} " +
+                "retries_configured=${trace.configuredRetries} timeout_ms=${trace.configuredTimeoutMillis ?: "client-default"} " +
+                "failure=${trace.failure ?: "none"}"
+        }
 
     private fun liveEnabled(): Boolean = System.getenv("BADCAT_LIVE_SOURCE_SMOKE") == "1"
 }
