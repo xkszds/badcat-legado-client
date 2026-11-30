@@ -56,7 +56,7 @@ object XPathRuleEvaluator {
         }
 
         return try {
-            val parsed = Jsoup.parse(document.body, document.url)
+            val parsed = parseXPathRoot(document.body, document.url)
             val context = JXDocument.create(parsed)
             val values = RuleCombinationEvaluator.evaluateNested(rule) { part ->
                 context.selN(part).orEmpty().map { it.asString() }
