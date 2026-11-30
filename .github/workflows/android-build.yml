@@ -5,6 +5,9 @@ on:
   # for this long-running feature branch without adding a different artifact.
   push:
     branches: [ main, fix/favorites-search-ui, integration/legado-upstream-runtime, fix/runtime-3.2f.40-login-origin-guard-20261130 ]
+  pull_request:
+    branches: [ fix/runtime-3.2f.40-login-origin-guard-20261130 ]
+    types: [ opened, synchronize, reopened ]
   workflow_dispatch:
 
 # Cancel superseded builds so rapid source updates do not queue redundant jobs.
