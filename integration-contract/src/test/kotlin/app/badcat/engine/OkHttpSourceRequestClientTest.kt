@@ -3,6 +3,7 @@ package app.badcat.engine
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
+import okhttp3.Request
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -179,4 +180,103 @@ class OkHttpSourceRequestClientTest {
         assertTrue(!shouldRetryIOException("GET", javax.net.ssl.SSLHandshakeException("certificate verify failed")))
         assertTrue(!shouldRetryIOException("POST", java.net.SocketTimeoutException("write timed out")))
     }
+
+    @Test
+    fun savedLoginHeadersAllowSameRegistrableDomainIncludingSubdomains() {
+        val request = Request.Builder().url("https://cdn.reader.example.com/book").build()
+        val context = SourceLoginHeaderContext(
+            sourceBaseUrl = "https://reader.example.com/",
+            automaticHeaders = mapOf("Authorization" to "Bearer saved"),
+            explicitHeaders = emptyMap(),
+        )
+
+        val scoped = applySourceLoginHeaders(request, context)
+        assertEquals("Bearer saved", scoped.header("Authorization"))
+        assertTrue(isSameRegistrableDomain("https://reader.example.com/", request.url))
+    }
+
+    @Test
+    fun savedLoginHeadersAreRemovedForDeceptiveAndUnrelatedDomains() {
+        val context = SourceLoginHeaderContext(
+            sourceBaseUrl = "https://reader.example.com/",
+            automaticHeaders = mapOf("Authorization" to "Bearer saved", "Cookie" to "sid=secret"),
+            explicitHeaders = emptyMap(),
+        )
+        listOf(
+            "https://reader-example.com/",
+            "https://reader.example.com.evil.test/",
+            "https://attacker.test/",
+        ).forEach { target ->
+            val scoped = applySourceLoginHeaders(Request.Builder().url(target).build(), context)
+            assertEquals(null, scoped.header("Authorization"), target)
+            assertEquals(null, scoped.header("Cookie"), target)
+        }
+    }
+
+    @Test
+    fun publicSuffixAndIdnRegistrableDomainsAreComparedByThePsl() {
+        assertTrue(
+            isSameRegistrableDomain(
+                "https://reader.example.co.uk/",
+                "https://cdn.example.co.uk/".toHttpUrl(),
+            ),
+        )
+        assertTrue(
+            isSameRegistrableDomain(
+                "https://bücher.de/",
+                "https://shop.xn--bcher-kva.de/".toHttpUrl(),
+            ),
+        )
+        assertTrue(
+            !isSameRegistrableDomain(
+                "https://reader.example.co.uk/",
+                "https://other.co.uk/".toHttpUrl(),
+            ),
+        )
+    }
+
+    @Test
+    fun invalidPublicSuffixAndIpOriginsFailClosed() {
+        val ipTarget = "https://127.0.0.1/".toHttpUrl()
+        val publicSuffix = "https://com/".toHttpUrl()
+        assertTrue(!isSameRegistrableDomain("https://127.0.0.1/", ipTarget))
+        assertTrue(!isSameRegistrableDomain("not a URL", ipTarget))
+        assertTrue(!isSameRegistrableDomain("https://com/", publicSuffix))
+        assertTrue(!isSameRegistrableDomain(null, "https://reader.example.com/".toHttpUrl()))
+        assertTrue(!isSameRegistrableDomain("https://reader.example.com./", "https://reader.example.com/".toHttpUrl()))
+    }
+
+    @Test
+    fun crossSiteRedirectHopDropsOnlyAutomaticCredentialsAndRestoresExplicitHeaders() {
+        val context = SourceLoginHeaderContext(
+            sourceBaseUrl = "https://reader.example.com/",
+            automaticHeaders = mapOf(
+                "Authorization" to "Bearer saved",
+                "Cookie" to "sid=saved",
+                "X-Session" to "saved-session",
+            ),
+            explicitHeaders = mapOf(
+                "Authorization" to "Basic explicitly-configured",
+                "Accept" to "text/html",
+            ),
+        )
+        val firstHop = applySourceLoginHeaders(
+            Request.Builder().url("https://reader.example.com/start").build(),
+            context,
+        )
+        assertEquals("Bearer saved", firstHop.header("Authorization"))
+        assertEquals("sid=saved", firstHop.header("Cookie"))
+        assertEquals("saved-session", firstHop.header("X-Session"))
+
+        // SafeRedirectInterceptor applies the same tag to each OkHttp network exchange.
+        val redirected = applySourceLoginHeaders(
+            firstHop.newBuilder().url("https://third-party.test/landing").build(),
+            context,
+        )
+        assertEquals("Basic explicitly-configured", redirected.header("Authorization"))
+        assertEquals(null, redirected.header("Cookie"))
+        assertEquals(null, redirected.header("X-Session"))
+        assertEquals("text/html", redirected.header("Accept"))
+    }
+
 }
