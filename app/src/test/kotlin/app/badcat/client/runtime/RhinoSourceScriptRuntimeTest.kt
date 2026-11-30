@@ -1813,4 +1813,48 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             }
         }
 
+
+    @org.junit.Test
+    fun boundedRhinoJavaAjaxUsesRealLoopbackOkHttpTransport() =
+        kotlinx.coroutines.runBlocking {
+            val paths = java.util.concurrent.CopyOnWriteArrayList<String>()
+            val server = com.sun.net.httpserver.HttpServer.create(
+                java.net.InetSocketAddress("127.0.0.1", 0),
+                0,
+            )
+            server.createContext("/") { exchange ->
+                paths += exchange.requestURI.path
+                val body = when (exchange.requestURI.path) {
+                    "/ajax" -> "ajax-fixture-body"
+                    "/result" -> "final-fixture-body"
+                    else -> "not-found"
+                }.toByteArray(Charsets.UTF_8)
+                val status = if (exchange.requestURI.path in setOf("/ajax", "/result")) 200 else 404
+                exchange.sendResponseHeaders(status, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            server.start()
+
+            try {
+                val baseUrl = "http://127.0.0.1:${server.address.port}/"
+                val source = app.badcat.engine.BookSource(
+                    id = "loopback-rhino-ajax",
+                    name = "Loopback Rhino AJAX",
+                    baseUrl = baseUrl,
+                )
+                val gateway = BadcatSourceHttpGatewayFactory().create()
+
+                val result = gateway.execute(
+                    source,
+                    "@js:var ajaxBody = java.ajax('/ajax'); " +
+                        "ajaxBody === 'ajax-fixture-body' ? '${baseUrl}result' : '${baseUrl}missing'",
+                ) as app.badcat.engine.EngineResult.Success
+
+                assertEquals("final-fixture-body", result.value.body)
+                assertEquals(listOf("/ajax", "/result"), paths.toList())
+            } finally {
+                server.stop(0)
+            }
+        }
+
 }
