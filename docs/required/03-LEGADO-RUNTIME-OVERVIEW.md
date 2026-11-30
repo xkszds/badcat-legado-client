@@ -564,3 +564,15 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - SourceScriptFileCacheStore.clearSource ignores File.delete() results; RhinoSourceScriptRuntime.clearPhysicalSourceCache suppresses exceptions and ignores deleteRecursively() results. clearSourceState can therefore report success despite silent file deletion failures. SharedPreferences apply() is not a synchronous disk-commit acknowledgement.
 - FileChapterContentCache.invalidateSource purges only entries with readable owner metadata. Current writes add that metadata only on the descriptor-revision indexed path; URL-keyed and other ownerless legacy entries remain outside source-wide purge (see existing chapter-cache purge audit).
 - This is a documentation-only supplement to Task 012 audit blob 0a3c5049851451cf973b1bf5771147e1b5517416. Status remains COMPLETE — STATIC LIFECYCLE AUDIT ONLY; compatibility gaps remain open. No source/test/build/CI/device execution or runtime parity claim.
+
+
+### R3-S0-ANALYZERULE-CONTENT-JS-CONTEXT-013 result
+
+- **Status:** COMPLETE — STATIC AUDIT ONLY. Audit: `docs/audits/task-r3-s0-analyzerule-content-js-context-013.md`, blob `b09ccf62319227cef86d54ab31c11807b1202638`.
+- **Confirmed:** upstream AnalyzeRule is a stateful per-rule object with arbitrary content, separate baseUrl/redirectUrl, RuleData, chapter, nextChapterUrl, batchContext, per-instance parser/script caches, local variables and coroutine context. Its string/list chain retains intermediate Any? values and has distinct nullable-list, empty-string, HTML-unescape and URL-resolution contracts.
+- **Variable ownership:** upstream writes resolve chapter → book → ruleData → source; values below 10,000 characters use variableMap, larger values use owner-specific big-variable storage. Host @put/@get uses source-scoped KV only.
+- **JS ABI:** upstream java=this AnalyzeRule and source=BaseSource, with live book/chapter/chapters/src/nextChapterUrl/rssArticle/fromBookInfo context. Host java is RhinoSafeSourceJavaExtensions, source is a separate RhinoSourceLoginExtensions; script bindings are string maps and results are normalized to strings/bounded arrays.
+- **Callers:** BookInfo, BookList, BookChapterList, BookContent and RssParserByRule construction and stage transitions are inventoried. Host search/detail/TOC/content parser paths and stage-specific binding differences are mapped.
+- **Confirmed gaps:** SourceDocument has one URL and string body rather than arbitrary content plus distinct base/redirect URLs; parser-specific adapters do not share the full AnalyzeRule state/context; chapter/book/ruleData variable owners, WebJS and batch context are not established in Host.
+- **Validation:** documentation-only; no production/test/Gradle/workflow files changed; no build/test/CI/device/network/live-source execution. Existing tests were inspected as source evidence only.
+- **Gate unchanged:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
