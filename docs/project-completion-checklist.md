@@ -155,3 +155,13 @@
 
 - Run [#46388854143](https://github.com/xkszds/badcat-legado-client/actions/runs/46388854143) proved the TCG emulator now boots successfully and reached the APK installation command. It then failed because the emulator action's shell runner did not execute the multi-line `for` loop as expected (`expecting "done"`).
 - The launch assertion has been simplified to a POSIX-compatible `sleep`, `pidof | grep` and package-version check. API 28 install/launch acceptance remains open pending the next CI result.
+
+
+## 2026-11-30 API 28 emulator / live-source verification update
+
+- [x] CI API 28 x86_64 emulator Debug APK install and launcher-process startup smoke — run [#46390203541](https://github.com/xkszds/badcat-legado-client/actions/runs/46390203541), tested commit `df4b284a217ee0bf7a9b0bbe797c6ea7f2af5c3d`. Emulator boot completed; APK install succeeded; launcher process PID was observed; package version was read back. This closes only the CI emulator smoke subtask, **not** the physical-device acceptance item below.
+- [x] Live reading flow: Feisuzhong/Bixiange GBK POST search → detail → paginated TOC → chapter content passed.
+- [x] Live reading flow: Pinshuzhai search → detail → 1,650-chapter TOC → chapter content passed.
+- [ ] Imported 235-source corpus compatibility: only 1/4 selected candidates completed the full reading flow (精华书阁). 唐三中文 and 零零小说 timed out; 笔趣阁fun returned HTTP 404. This is a partial corpus result, not a completed compatibility gate.
+- [ ] Physical-device acceptance: still requires installation and the complete regression list on a real target Android device, with screenshot/UI checks.
+- [ ] Full original UI parity, complete Legado runtime compatibility, original Badcat purification behavior, GPL corresponding source, and Release signing remain open.

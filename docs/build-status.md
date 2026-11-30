@@ -387,3 +387,16 @@ Last updated: 2026-11-15
 - Retry run [#46388854143](https://github.com/xkszds/badcat-legado-client/actions/runs/46388854143) successfully booted the API 28 x86_64 emulator using TCG software emulation; the log reports `sys.boot_completed=1` and `Emulator booted`.
 - The Debug APK install command ran. The step then failed in the launch-check loop with `/usr/bin/sh: Syntax error: end of file unexpected (expecting "done")`. This is a shell-script compatibility issue in the action's script runner, not an emulator boot failure or demonstrated app crash.
 - Replaced the multi-line shell loop with a simple POSIX-compatible delay, `pidof | grep` process assertion and package-version check. The next run must confirm install and launch before the API 28 gate is closed.
+
+
+## 2026-11-30 API 28 emulator and live-source batch — run #46390203541
+
+- Current tested commit: `df4b284a217ee0bf7a9b0bbe797c6ea7f2af5c3d`; workflow run [#46390203541](https://github.com/xkszds/badcat-legado-client/actions/runs/46390203541) completed with overall conclusion `success`.
+- Contract unit tests, pinned Rhino artifact restore/integrity verification, bounded Rhino host tests, Debug APK assembly and artifact upload all passed.
+- **API 28 x86_64 emulator install/launch smoke passed.** The TCG-backed emulator reached `sys.boot_completed=1`; `adb install -r` returned `Success`; launcher intent was sent; after 3 seconds `pidof app.badcat.client` returned PID `3149`; package reported `versionName=0.1.0-integration`. This confirms process startup in the emulator only. It does not verify UI parity, sustained stability, reading flow or a physical device.
+- Live source regression: Feisuzhong/Bixiange passed a GBK POST search → detail → paginated TOC → chapter-content flow. Pinshuzhai passed search → detail → TOC (1,650 chapters) → chapter content (3,116 chars).
+- Imported Nyasama endpoint smoke: 3/5 named checks returned usable search results. This is partial compatibility, not blanket source support.
+- Public source probe: 14 GET attempts produced 8 non-empty HTTP 200 responses. Several responses still yielded zero parsed result rows or no matching title; 0 static POST candidates were exercised in that sweep. A non-empty HTTP response is not counted as a working source.
+- Uploaded 235-source corpus sample: 1/4 selected source candidates completed search → detail → TOC → chapter content (精华书阁). The other three failed: 唐三中文 and 零零小说 timed out; 笔趣阁fun returned HTTP 404. The best-effort CI step is configured not to fail the whole workflow for these live-source failures, so the overall green workflow must not be read as a 4/4 corpus pass.
+- Branch comparison at this check: `main` remains at `26bb1ce0a5f9ff232892719949762?` (see branch comparison below); working branch is 40 commits ahead and 0 behind. Main remains untouched.
+- Remaining gates: physical-device installation/regression, original Badcat page-by-page UI parity, full Legado AnalyzeRule/AnalyzeUrl and JS-host compatibility, complete Badcat purification migration, broader source corpus coverage, GPL corresponding-source delivery, release signing and reproducible Release build.
