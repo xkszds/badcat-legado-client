@@ -555,3 +555,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Forbidden:** production/upstream source, tests, Gradle/modules/dependencies/workflows, DB/schema/data, UI/Reader, fixes/adapters/migration, builds/tests/CI/device/network/live-source execution, Stage-1 promotion and Task 027.
 - **Acceptance:** exact pinned/host hashes and line-backed caller matrix; overload/result/null/empty/URL behavior; JS binding and variable owner graph; host gaps and dynamic unknowns; Task 010/011/026FE deduplicated; docs-only allowlist diff; no runtime parity claim.
 - **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### Task 012 post-review addendum (2026-11-30)
+
+- A second pass found additional source-owned state not represented in the initial result: SourceLoginUiV2Activity persists form_<sourceId>_<field>, state_<sourceId> and login_<sourceId> in the separate badcat_legado_login_ui_v2 SharedPreferences file. clearSourceState and the manual clear-login action do not remove these keys; delete/re-add with the same sourceId can restore stale login UI state.
+- DefaultProcessCookieBridge implements WebView-cookie invalidation and has direct unit/instrumentation coverage, but the inspected production lifecycle wiring only injects SharedPreferencesSourceCookieJar.clearDomain. RhinoSourceScriptRuntime.clearSourceState does not call DefaultProcessCookieBridge.invalidateDomain; WebView CookieManager cleanup is therefore not established by the lifecycle tests.
+- SourceScriptFileCacheStore.clearSource ignores File.delete() results; RhinoSourceScriptRuntime.clearPhysicalSourceCache suppresses exceptions and ignores deleteRecursively() results. clearSourceState can therefore report success despite silent file deletion failures. SharedPreferences apply() is not a synchronous disk-commit acknowledgement.
+- FileChapterContentCache.invalidateSource purges only entries with readable owner metadata. Current writes add that metadata only on the descriptor-revision indexed path; URL-keyed and other ownerless legacy entries remain outside source-wide purge (see existing chapter-cache purge audit).
+- This is a documentation-only supplement to Task 012 audit blob 0a3c5049851451cf973b1bf5771147e1b5517416. Status remains COMPLETE — STATIC LIFECYCLE AUDIT ONLY; compatibility gaps remain open. No source/test/build/CI/device execution or runtime parity claim.
