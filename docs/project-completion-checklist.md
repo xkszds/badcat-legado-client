@@ -149,3 +149,9 @@
 - Contract tests, bounded Rhino host tests, Debug APK assembly and artifact upload passed for commit `59e7b3f7acdbc74c2c6f7476a09bd938461f4102`.
 - The workflow now opts into Android Emulator TCG software CPU emulation with `ANDROID_I_WANT_MY_TCG=yes`, allows a longer boot window and explicitly disables unavailable hardware acceleration.
 - API 28 emulator acceptance remains **open** until the corrected retry passes installation and launcher-process checks. Physical-device acceptance remains a separate open gate.
+
+
+## 2026-11-30 API 28 emulator shell follow-up
+
+- Run [#46388854143](https://github.com/xkszds/badcat-legado-client/actions/runs/46388854143) proved the TCG emulator now boots successfully and reached the APK installation command. It then failed because the emulator action's shell runner did not execute the multi-line `for` loop as expected (`expecting "done"`).
+- The launch assertion has been simplified to a POSIX-compatible `sleep`, `pidof | grep` and package-version check. API 28 install/launch acceptance remains open pending the next CI result.
