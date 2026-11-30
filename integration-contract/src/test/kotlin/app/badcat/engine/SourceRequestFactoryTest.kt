@@ -73,6 +73,30 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun proxyOptionIsRemovedFromDestinationHeadersAndRequestOverrideWins() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"proxy":"http://source:pass@proxy.example:8080","Accept":"text/html"}"""),
+            "https://reader.example/search",
+            headers = mapOf("Proxy" to "socks5://reader:secret@proxy.example:1080"),
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals(null, request.headers["Proxy"])
+        assertEquals(null, request.headers["proxy"])
+        assertEquals(ProxyProtocol.SOCKS5, request.proxyConfig?.protocol)
+        assertEquals("reader", request.proxyConfig?.credentials?.username)
+        assertEquals("text/html", request.headers["Accept"])
+    }
+
+    @Test
+    fun rejectsDnsIpCombinedWithProxy() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"proxy":"http://proxy.example:8080"}"""),
+            LegadoResolvedUrl(url = "https://reader.example/", dnsIp = "203.0.113.10"),
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(result).code)
+    }
+
+    @Test
     fun cookieJarCanBeDisabledAndMethodIsNormalized() {
         val result = SourceRequestFactory.create(
             source = source(cookieJar = false),

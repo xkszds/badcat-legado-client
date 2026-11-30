@@ -121,6 +121,28 @@ object SourceRequestFactory {
         }
         sourceHeaders.forEach { (name, value) -> putHeader(name, value) }
         headers.forEach { (name, value) -> putHeader(name, value) }
+
+        // Legado treats proxy as a transport option, never as a destination header.
+        val proxyHeader = merged.entries.firstOrNull { it.key.equals("proxy", ignoreCase = true) }
+        val proxyConfig = proxyHeader?.value?.takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { parseProxyConfig(raw) }.getOrElse { failure ->
+                return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Invalid Legado proxy configuration: ${failure.message}",
+                    failure,
+                )
+            }
+        }
+        proxyHeader?.key?.let(merged::remove)
+        runCatching { validateDnsIpProxyCompatibility(proxyConfig, validatedDnsIp) }
+            .getOrElse { failure ->
+                return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    failure.message ?: "Invalid DNS/proxy combination",
+                    failure,
+                )
+            }
+
         if (merged.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
             putHeader("User-Agent", LEGADO_DEFAULT_USER_AGENT)
         }
@@ -167,6 +189,7 @@ object SourceRequestFactory {
                 retryCount = retryCount,
                 responseCharset = responseCharset,
                 dnsIp = validatedDnsIp,
+                proxyConfig = proxyConfig,
             ),
         )
     }

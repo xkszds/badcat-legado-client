@@ -19,6 +19,7 @@ import okhttp3.Call
 import okhttp3.Connection
 import okhttp3.Handshake
 import okhttp3.Protocol
+import okhttp3.Credentials
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -206,45 +207,65 @@ class OkHttpSourceRequestClient(
     }
 
     internal fun clientFor(request: SourceHttpRequest): OkHttpClient {
-        val key = request.sourceId + if (request.useCookieJar) "|cookies" else "|no-cookies"
+        val proxyConfig = request.proxyConfig
+        validateDnsIpProxyCompatibility(proxyConfig, request.dnsIp)
+        val key = request.sourceId +
+            (if (request.useCookieJar) "|cookies" else "|no-cookies") +
+            "|proxy=" + (proxyConfig?.hashCode()?.toString() ?: "direct")
         val baseClient = clients.computeIfAbsent(key) {
             val jar = if (request.useCookieJar) {
                 cookieJarProvider?.invoke(request.sourceId)
                     ?: cookieJars.computeIfAbsent(request.sourceId) { MemorySourceCookieJar() }
-            } else {
-                NoSourceCookies
-            }
-            OkHttpClient.Builder()
+            } else NoSourceCookies
+            val builder = OkHttpClient.Builder()
                 .cookieJar(jar)
                 .dns(dns)
                 .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
                 .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
                 .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
-                // Bound the complete request, including DNS, redirects and body consumption.
                 .callTimeout(60, TimeUnit.SECONDS)
                 .followRedirects(true)
-                // Permit HTTP-to-HTTPS upgrades; SafeRedirectInterceptor rejects HTTPS downgrades.
                 .followSslRedirects(true)
                 .addNetworkInterceptor(SafeRedirectInterceptor)
-                .build()
+            proxyConfig?.let { config ->
+                val address = InetSocketAddress(config.host, config.port)
+                when (config.protocol) {
+                    ProxyProtocol.HTTP -> {
+                        builder.proxy(Proxy(Proxy.Type.HTTP, address))
+                        config.credentials?.let { credentials ->
+                            builder.proxyAuthenticator { _, response ->
+                                val alreadyAuthorized = response.request.header("Proxy-Authorization") != null
+                                val challenges = generateSequence(response as Response?) { it.priorResponse }
+                                    .takeWhile { it.code == 407 }.count()
+                                if (!shouldRetryProxyAuthentication(response.code, alreadyAuthorized, challenges)) null
+                                else response.request.newBuilder()
+                                    .header("Proxy-Authorization", Credentials.basic(credentials.username, credentials.password))
+                                    .build()
+                            }
+                        }
+                    }
+                    ProxyProtocol.SOCKS4 -> builder.proxy(Proxy(Proxy.Type.SOCKS, address))
+                    ProxyProtocol.SOCKS5 -> if (config.credentials == null) {
+                        builder.proxy(Proxy(Proxy.Type.SOCKS, address))
+                    } else {
+                        builder.proxy(Proxy.NO_PROXY)
+                            .dns(socks5ProxyDns)
+                            .socketFactory(Socks5SocketFactory(config.host, config.port, config.credentials))
+                    }
+                }
+            }
+            builder.build()
         }
         val dnsAddresses = request.dnsIp?.let(::parseDnsIpAddresses)
         val dnsTargetHost = dnsAddresses?.let {
-            request.url.toHttpUrlOrNull()?.host
-                ?: throw IllegalArgumentException("dnsIp requires a valid HTTP URL")
+            request.url.toHttpUrlOrNull()?.host ?: throw IllegalArgumentException("dnsIp requires a valid HTTP URL")
         }
-        if (request.timeoutMillis == null && request.followRedirects == null && dnsAddresses == null) {
-            return baseClient
-        }
+        if (request.timeoutMillis == null && request.followRedirects == null && dnsAddresses == null) return baseClient
         return baseClient.newBuilder().apply {
             dnsAddresses?.let { addresses ->
                 dns(buildScopedDns(requireNotNull(dnsTargetHost), addresses, baseClient.dns))
             }
             request.timeoutMillis?.let { timeout ->
-                // Legado's per-request timeout must cover connection setup,
-                // request writes, response reads and the complete redirected
-                // call. Applying it only to reads allowed slow connects and
-                // redirect chains to exceed the source's configured limit.
                 connectTimeout(timeout, TimeUnit.MILLISECONDS)
                 readTimeout(timeout, TimeUnit.MILLISECONDS)
                 writeTimeout(timeout, TimeUnit.MILLISECONDS)
@@ -252,7 +273,6 @@ class OkHttpSourceRequestClient(
             }
             request.followRedirects?.let {
                 followRedirects(it)
-                // Permit safe scheme upgrades; SafeRedirectInterceptor independently blocks HTTPS downgrades.
                 followSslRedirects(true)
             }
         }.build()
