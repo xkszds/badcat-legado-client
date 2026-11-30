@@ -246,7 +246,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun crossSiteRedirectHopDropsOnlyAutomaticCredentialsAndRestoresExplicitHeaders() {
+    fun crossSiteRedirectHopDropsCredentialHeadersButRetainsNonCredentialHeaders() {
         val context = SourceLoginHeaderContext(
             sourceBaseUrl = "https://reader.example.com/",
             automaticHeaders = mapOf(
@@ -258,6 +258,7 @@ class OkHttpSourceRequestClientTest {
                 "Authorization" to "Basic explicitly-configured",
                 "Accept" to "text/html",
             ),
+            initialRequestUrl = "https://reader.example.com/start".toHttpUrl(),
         )
         val firstHop = applySourceLoginHeaders(
             Request.Builder().url("https://reader.example.com/start").build(),
@@ -272,12 +273,48 @@ class OkHttpSourceRequestClientTest {
             firstHop.newBuilder().url("https://third-party.test/landing").build(),
             context,
         )
-        assertEquals("Basic explicitly-configured", redirected.header("Authorization"))
+        assertEquals(null, redirected.header("Authorization"))
         assertEquals(null, redirected.header("Cookie"))
         assertEquals(null, redirected.header("X-Session"))
         assertEquals("text/html", redirected.header("Accept"))
     }
 
+
+    @Test
+    fun explicitCredentialHeadersWithoutSavedLoginAreRestrictedToOriginalOrigin() {
+        val originalUrl = "https://reader.example.com/start".toHttpUrl()
+        val context = SourceLoginHeaderContext(
+            sourceBaseUrl = "https://reader.example.com/",
+            automaticHeaders = emptyMap(),
+            explicitHeaders = mapOf(
+                "Authorization" to "Bearer explicit",
+                "Cookie" to "sid=explicit",
+                "X-API-Key" to "key-secret",
+                "Accept" to "text/html",
+            ),
+            initialRequestUrl = originalUrl,
+        )
+        val original = Request.Builder()
+            .url(originalUrl)
+            .header("Authorization", "Bearer explicit")
+            .header("Cookie", "sid=explicit")
+            .header("X-API-Key", "key-secret")
+            .header("Accept", "text/html")
+            .build()
+        val sameOrigin = applySourceLoginHeaders(original, context)
+        assertEquals("Bearer explicit", sameOrigin.header("Authorization"))
+        assertEquals("sid=explicit", sameOrigin.header("Cookie"))
+        assertEquals("key-secret", sameOrigin.header("X-API-Key"))
+
+        val crossOrigin = applySourceLoginHeaders(
+            original.newBuilder().url("https://attacker.test/landing").build(),
+            context,
+        )
+        assertEquals(null, crossOrigin.header("Authorization"))
+        assertEquals(null, crossOrigin.header("Cookie"))
+        assertEquals(null, crossOrigin.header("X-API-Key"))
+        assertEquals("text/html", crossOrigin.header("Accept"))
+    }
 
     @Test
     fun automaticLoginHeaderContextSurvivesRedirectRequestRebuilding() {
@@ -366,6 +403,7 @@ class OkHttpSourceRequestClientTest {
                     "Cookie" to "sid=saved-secret",
                 ),
                 explicitHeaders = emptyMap(),
+                initialRequestUrl = "http://reader.example.com:$port/start".toHttpUrl(),
             )
             val request = Request.Builder()
                 .url("http://reader.example.com:$port/start")
