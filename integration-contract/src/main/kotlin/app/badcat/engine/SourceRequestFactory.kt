@@ -47,6 +47,7 @@ object SourceRequestFactory {
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
         responseCharset = resolved.charset,
+        dnsIp = resolved.dnsIp,
     )
 
     private fun createRequest(
@@ -59,6 +60,7 @@ object SourceRequestFactory {
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
         responseCharset: String? = null,
+        dnsIp: String? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -81,6 +83,15 @@ object SourceRequestFactory {
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
                     "Unsupported response charset '$responseCharset'",
+                )
+            }
+        }
+        val validatedDnsIp = dnsIp?.takeIf { it.isNotBlank() }?.also {
+            runCatching { parseDnsIpAddresses(it) }.getOrElse { failure ->
+                return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Invalid Legado dnsIp/resolveIp option: ${failure.message}",
+                    failure,
                 )
             }
         }
@@ -155,6 +166,7 @@ object SourceRequestFactory {
                 followRedirects = followRedirects,
                 retryCount = retryCount,
                 responseCharset = responseCharset,
+                dnsIp = validatedDnsIp,
             ),
         )
     }

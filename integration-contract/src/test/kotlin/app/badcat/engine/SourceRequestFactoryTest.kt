@@ -282,6 +282,7 @@ class SourceRequestFactoryTest {
             followRedirects = false,
             retryCount = 2,
             charset = "UTF-8",
+            dnsIp = "127.0.0.1, [::1]",
         )
 
         val result = SourceRequestFactory.create(source(), resolved)
@@ -296,6 +297,7 @@ class SourceRequestFactoryTest {
         assertEquals(false, request.followRedirects)
         assertEquals(2, request.retryCount)
         assertEquals("UTF-8", request.responseCharset)
+        assertEquals("127.0.0.1, [::1]", request.dnsIp)
     }
     @Test
     fun rejectsHeaderInjectionInsideImportedSourceHeaderJson() {

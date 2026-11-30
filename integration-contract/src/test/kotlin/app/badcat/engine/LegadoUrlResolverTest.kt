@@ -141,6 +141,28 @@ class LegadoUrlResolverTest {
         }
     }
 
+
+    @Test
+    fun parsesDnsIpAndResolveIpAliasAsScopedTransportOptions() {
+        val dnsIp = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """search, {"dnsIp":"1.1.1.1, [2001:db8::1]"}"""),
+        ).value
+        assertEquals("1.1.1.1, [2001:db8::1]", dnsIp.dnsIp)
+        val alias = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """search, {"resolveIp":"127.0.0.1"}"""),
+        ).value
+        assertEquals("127.0.0.1", alias.dnsIp)
+    }
+
+    @Test
+    fun rejectsDnsOverrideHostnamesAndEmptyAddressLists() {
+        listOf("dns.example", "127.0.0.1,not-an-ip", ", ,").forEach { value ->
+            assertIs<EngineResult.Failure>(
+                LegadoUrlResolver.resolve("https://example.com/", """search, {"dnsIp":"$value"}"""),
+            )
+        }
+    }
+
     @Test
     fun rejectsLegadoEscapeCharsetUntilItsDecoderExists() {
         val failure = assertIs<EngineResult.Failure>(

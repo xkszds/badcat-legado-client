@@ -221,6 +221,72 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun dnsIpOverrideIsScopedToInitialHostAndRedirectUsesFallbackDns() = runBlocking {
+        val loopback = java.net.InetAddress.getLoopbackAddress()
+        val server = ServerSocket(0, 2, loopback)
+        server.soTimeout = 5_000
+        val serverFailure = AtomicReference<Throwable?>(null)
+        val serverThread = Thread {
+            try {
+                repeat(2) { index ->
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val reader = java.io.BufferedReader(java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                        reader.readLine()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                        }
+                        val response = if (index == 0) {
+                            "HTTP/1.1 302 Found\\r\\nLocation: http://redirect.fixture.test:${server.localPort}/final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        } else {
+                            "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        }
+                        socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
+                        socket.getOutputStream().flush()
+                    }
+                }
+            } catch (failure: Throwable) {
+                serverFailure.set(failure)
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+        val fallbackLookups = java.util.Collections.synchronizedList(mutableListOf<String>())
+        try {
+            val transport = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 3,
+                readTimeoutSeconds = 3,
+                writeTimeoutSeconds = 3,
+                dns = okhttp3.Dns { host ->
+                    fallbackLookups += host
+                    if (host.equals("redirect.fixture.test", ignoreCase = true)) listOf(loopback)
+                    else throw java.net.UnknownHostException(host)
+                },
+            )
+            val result = transport.execute(
+                SourceHttpRequest(
+                    sourceId = "dns-override-fixture",
+                    url = "http://source.fixture.test:${server.localPort}/start",
+                    dnsIp = "127.0.0.1",
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals(200, response.statusCode)
+            assertTrue(response.finalUrl.endsWith("/final"))
+            serverThread.join(5_000)
+            assertTrue(!serverThread.isAlive, "DNS override fixture server did not finish")
+            serverFailure.get()?.let { throw AssertionError("DNS override fixture failed", it) }
+            assertTrue("source.fixture.test" !in fallbackLookups, "Initial host should use dnsIp override: $fallbackLookups")
+            assertTrue("redirect.fixture.test" in fallbackLookups, "Redirect host must use fallback DNS: $fallbackLookups")
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
     @Test
     fun redirectObserverCapturesIntermediateLocationBeforeFollowUp() = runBlocking {
         val server = ServerSocket(0, 2, java.net.InetAddress.getLoopbackAddress())
