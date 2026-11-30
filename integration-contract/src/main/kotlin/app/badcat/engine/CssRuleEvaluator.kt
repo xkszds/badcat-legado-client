@@ -166,10 +166,17 @@ object CssRuleEvaluator {
             // class named "4". Apply it before extracting text/attributes.
             val indexedRule = if (allowChainedSelectors) LegadoElementIndex.parse(parsed.selector) else null
             val selector = indexedRule?.selector ?: parsed.selector
-            val selected = if (allowChainedSelectors) {
-                selectLegadoStep(doc, selector)
-            } else {
-                doc.select(selector).toList()
+            val selected = when {
+                selector.isEmpty() -> {
+                    // Legado AnalyzeByJSoup treats a bare terminal token such as
+                    // "text" or "href" as extraction from the current element,
+                    // not as a CSS tag selector. For an isolated result/TOC
+                    // fragment, that current element is its sole body child.
+                    val body = doc.body()
+                    listOf(body.children().singleOrNull() ?: body)
+                }
+                allowChainedSelectors -> selectLegadoStep(doc, selector)
+                else -> doc.select(selector).toList()
             }
             val elements = if (indexedRule == null) selected else LegadoElementIndex.apply(selected, indexedRule)
             val values = when (parsed.valueMode) {
@@ -392,7 +399,19 @@ object CssRuleEvaluator {
     private fun parseExpression(expression: String): ParsedExpression? {
         val marker = findSuffixMarker(expression)
         if (marker < 0) {
-            return ParsedExpression(expression, ValueMode.TEXT)
+            // Pinned Legado AnalyzeByJSoup.getResultLast() accepts these bare
+            // extraction tokens against the current element. Treating "text"
+            // or "href" as a CSS tag selector silently drops common TOC rows.
+            return when (expression.trim().lowercase()) {
+                "text" -> ParsedExpression("", ValueMode.TEXT)
+                "textnodes" -> ParsedExpression("", ValueMode.TEXT_NODES)
+                "owntext" -> ParsedExpression("", ValueMode.OWN_TEXT)
+                "html" -> ParsedExpression("", ValueMode.HTML)
+                "all" -> ParsedExpression("", ValueMode.ALL)
+                "href" -> ParsedExpression("", ValueMode.ATTRIBUTE, "href")
+                "src" -> ParsedExpression("", ValueMode.ATTRIBUTE, "src")
+                else -> ParsedExpression(expression, ValueMode.TEXT)
+            }
         }
 
         val selector = expression.substring(0, marker).trim()
