@@ -97,11 +97,11 @@ def is_static_source(source):
 
 def self_test():
     assert has_valid_header({"header": ""})
-    assert has_valid_header({"header": "{\\"User-Agent\\": \\"Mozilla/5.0\\"}"})
-    assert has_valid_header({"header": "{\\"X-Test\\": \\"ok\\"}"})
+    assert has_valid_header({"header": "{\"User-Agent\": \"Mozilla/5.0\"}"})
+    assert has_valid_header({"header": "{\"X-Test\": \"ok\"}"})
     assert not has_valid_header({"header": "not-json"})
     assert not has_valid_header({"header": "[]"})
-    assert not has_valid_header({"header": "{\\"X-Test\\": 1}"})
+    assert not has_valid_header({"header": "{\"X-Test\": 1}"})
     assert not has_valid_header({"header": {"X-Test": "ok"}})
     print("LIVE_CORPUS_SELECTOR_SELF_TEST_PASS")
 
@@ -134,7 +134,7 @@ def main():
             group = str(item.get("bookSourceGroup") or "未分组")
             grouped.setdefault(group, []).append(item)
 
-    # Round-robin source groups so the sample is not just the first 12 entries
+    # Round-robin source groups so the sample is not just the first 16 entries
     # from one mirror family/category in the upstream file.
     selected = []
     group_names = list(grouped)
