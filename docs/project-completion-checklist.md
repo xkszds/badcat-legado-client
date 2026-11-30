@@ -135,8 +135,9 @@
 
 ## 2026-11-30 security increment — Runtime-3.2f.40
 
-- Saved source login headers are now represented separately from explicit request headers in the isolated implementation branch `fix/runtime-3.2f.40-login-origin-guard-20261130`.
-- The original `BookSource.baseUrl` is propagated into `SourceHttpRequest`; OkHttp's network interceptor scopes automatic login headers by the pinned OkHttp Public Suffix List on each exchange and removes them on cross-registrable-domain follow-ups.
-- Regression tests have been authored for origin propagation, same registrable domain/subdomains, deceptive/unrelated domains, `.co.uk`, IDN, IP/public-suffix fail-closed behavior, redirect context retention and explicit-header restoration.
-- **Not yet verified:** no completed CI run or local test execution is available for this increment. Do not mark the security gate complete, merge, or distribute an APK until the contract tests and Android build have run successfully and an actual redirect transport test is reviewed.
-- This increment does not resolve dynamic-header reentrancy, CookieJar/login-Cookie synchronization, the minimum API 28 target, full Legado runtime, original UI/purification parity, device acceptance or GPL corresponding-source delivery.
+- Saved source login headers are separated from explicit request headers in the isolated branch `fix/runtime-3.2f.40-login-origin-guard-20261130`; the original `BookSource.baseUrl` is propagated into `SourceHttpRequest`.
+- Automatic login headers are scoped to the source's registrable domain using the pinned OkHttp Public Suffix List on every network exchange. Explicit credential-like headers (Authorization, Cookie, API keys, token/session/auth headers) are restricted to the exact original request origin; ordinary headers retain normal redirect behavior.
+- Regression coverage includes PSL/subdomain/IDN/IP cases and a real local HTTP redirect from `reader.example.com` to `attacker.test`, asserting that automatic and explicit credentials are not forwarded.
+- **CI verified for code commit `272e51fdd238416e46fc547de52b6b247fc8cfa4`:** contract tests, pinned Rhino artifact restore/integrity check, bounded Rhino host tests, Android Debug APK assembly and artifact upload all passed. Actions run [#46353004423](https://github.com/xkszds/badcat-legado-client/actions/runs/46353004423). APK SHA-256: `d50744c0585ec531bfff5bbe73e1828bd1f8a8fcc30088de69bd5d427a002041`.
+- App `minSdk` is now API 28. Device installation/runtime validation remains outstanding; the security gate is therefore only partially verified and must not be treated as release approval.
+- Remaining separate gaps: dynamic-header reentrancy remains disabled, CookieJar/login-Cookie synchronization is unresolved, unknown-TLD status is not separately exposed by OkHttp's PSL API, and full Legado runtime, original UI/purification parity, GPL source delivery and release signing remain open.
