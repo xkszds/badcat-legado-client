@@ -1,0 +1,228 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.BookSource
+import app.badcat.engine.BookSourceCatalog
+import app.badcat.engine.BookSourceSearchUrlResolver
+import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoBookSourceCodec
+import app.badcat.engine.OkHttpSourceRequestClient
+import app.badcat.engine.SourceBookDetailService
+import app.badcat.engine.SourceChapterContentService
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceReadingEngine
+import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceSearchService
+import app.badcat.engine.SourceTocService
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+/**
+ * Opt-in public-source tests. These load imported BookSource JSON through the real
+ * codec and run the production SourceReadingEngine, Rhino runtime and OkHttp client.
+ * They are intentionally separate from deterministic unit tests because websites
+ * can change, but failures are retained as CI artifacts and are not excused as
+ * "external connectivity" without recording the failed engine stage.
+ */
+class ImportedLiveSourceReadingSmokeTest {
+
+    private data class HttpTrace(
+        val url: String,
+        val elapsedMillis: Long,
+        val statusCode: Int?,
+        val failure: String?,
+        val configuredRetries: Int,
+    )
+
+    private class TracingRequestClient(
+        private val delegate: SourceRequestClient,
+        private val traces: MutableList<HttpTrace>,
+    ) : SourceRequestClient {
+        override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+            val started = System.nanoTime()
+            val userAgent = request.headers.entries
+                .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+                ?.value
+            println(
+                "LIVE_HTTP_REQUEST source=${request.sourceId} method=${request.method} " +
+                    "url=${request.url} ua=${userAgent ?: "<none>"} " +
+                    "configuredRetries=${request.retryCount} timeoutMillis=${request.timeoutMillis ?: "client-default"}",
+            )
+            val result = delegate.execute(request)
+            val elapsed = (System.nanoTime() - started) / 1_000_000
+            val status = (result as? EngineResult.Success)?.value?.statusCode
+            val failure = (result as? EngineResult.Failure)?.let { "${it.code}: ${it.message}" }
+            traces += HttpTrace(request.url, elapsed, status, failure, request.retryCount)
+            println(
+                "LIVE_HTTP_RESULT source=${request.sourceId} elapsed_ms=$elapsed " +
+                    "status=${status ?: "FAIL"} retries_configured=${request.retryCount} " +
+                    "failure=${failure ?: "none"}",
+            )
+            return result
+        }
+    }
+
+    @Test
+    fun importedTangSanSourceCompletesSearchDetailTocAndChapterContent() = runBlocking {
+        assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
+        runImportedFullRead("legado-live-sources/tangsan.json", "唐三中文")
+    }
+
+    @Test
+    fun importedZeroZeroSourceCompletesSearchDetailTocAndChapterContent() = runBlocking {
+        assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
+        runImportedFullRead("legado-live-sources/zerozero.json", "零零小说")
+    }
+
+    @Test
+    fun biqugeFunSearchEndpointUsesProductionRequestHeadersAndReturnsSuccess() = runBlocking {
+        assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
+        val traces = CopyOnWriteArrayList<HttpTrace>()
+        val transport = TracingRequestClient(
+            OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 10,
+                readTimeoutSeconds = 18,
+                writeTimeoutSeconds = 10,
+            ),
+            traces,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val gateway = BadcatSourceHttpGatewayFactory(client = transport, scriptRuntime = runtime).create()
+        val source = BookSource(
+            id = "https://www.bqg.fun",
+            name = "笔趣阁fun",
+            baseUrl = "https://www.bqg.fun/",
+            searchUrl = "/search.php?searchkey={{key}}",
+        )
+        val response = timedStage("笔趣阁fun", "search-http", traces) {
+            gateway.execute(source, source.searchUrl.orEmpty(), key = "剑来")
+        }
+        val preview = response.body.take(240).replace(Regex("\\s+"), " ")
+        println(
+            "LIVE_SOURCE_ENDPOINT name=笔趣阁fun status=${response.statusCode} " +
+                "finalUrl=${response.finalUrl} bodyPreview=${preview}",
+        )
+        assertTrue(
+            "笔趣阁fun search endpoint returned HTTP ${response.statusCode}; finalUrl=${response.finalUrl}; body=$preview",
+            response.statusCode in 200..299,
+        )
+    }
+
+    private suspend fun runImportedFullRead(resource: String, expectedName: String) {
+        val json = javaClass.classLoader
+            ?.getResourceAsStream(resource)
+            ?.bufferedReader(Charsets.UTF_8)
+            ?.use { it.readText() }
+            ?: throw AssertionError("Missing imported source fixture: $resource")
+        val imported = LegadoBookSourceCodec.decode(json).single()
+        val source = imported.toEngineSource()
+        assertTrue("Wrong fixture source: ${source.name}", source.name.contains(expectedName))
+
+        val traces = CopyOnWriteArrayList<HttpTrace>()
+        val transport = TracingRequestClient(
+            OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 10,
+                readTimeoutSeconds = 18,
+                writeTimeoutSeconds = 10,
+            ),
+            traces,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        try {
+            val gateway = BadcatSourceHttpGatewayFactory(client = transport, scriptRuntime = runtime).create()
+            val engine = SourceReadingEngine(
+                catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+                searchUrlResolver = BookSourceSearchUrlResolver(),
+                searchService = SourceSearchService(gateway, scriptRuntime = runtime),
+                detailService = SourceBookDetailService(gateway, scriptRuntime = runtime),
+                tocService = SourceTocService(gateway, scriptRuntime = runtime),
+                contentService = SourceChapterContentService(gateway, scriptRuntime = runtime),
+            )
+
+            val candidates = timedStage(source.name, "search", traces) {
+                engine.search(source.id, "剑来")
+            }
+            assertTrue("Search returned zero candidates for ${source.name}", candidates.isNotEmpty())
+            val candidate = candidates.first()
+            println(
+                "LIVE_SOURCE_SEARCH_OK source=${source.name} title=${candidate.name} " +
+                    "author=${candidate.author ?: ""} bookUrl=${candidate.bookUrl}",
+            )
+
+            val detail = timedStage(source.name, "detail", traces) {
+                engine.bookDetailWithFallback(source.id, candidate.bookUrl, candidate.name)
+            }
+            println(
+                "LIVE_SOURCE_DETAIL_OK source=${source.name} title=${detail.name} " +
+                    "tocUrl=${detail.tocUrl ?: "<book-url>"}",
+            )
+
+            val chapters = timedStage(source.name, "toc", traces) {
+                engine.chaptersIncrementalWithFallback(source.id, candidate.bookUrl, detail.name) { partial ->
+                    println("LIVE_SOURCE_TOC_PARTIAL source=${source.name} chapters=${partial.size}")
+                }
+            }
+            assertTrue("TOC returned zero chapters for ${source.name}", chapters.isNotEmpty())
+            val chapter = chapters.first()
+            println(
+                "LIVE_SOURCE_TOC_OK source=${source.name} chapters=${chapters.size} " +
+                    "first=${chapter.title} chapterUrl=${chapter.url}",
+            )
+
+            val content = timedStage(source.name, "content", traces) {
+                engine.chapterContent(source.id, candidate.bookUrl, chapter.url, detail.name)
+            }
+            assertTrue(
+                "Chapter content too short for ${source.name}: ${content.text.length} chars",
+                content.text.length >= 100,
+            )
+            println(
+                "LIVE_SOURCE_FULL_READ_PASS source=${source.name} search->detail->toc->content " +
+                    "chapters=${chapters.size} contentChars=${content.text.length}",
+            )
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
+    private suspend fun <T> timedStage(
+        sourceName: String,
+        stage: String,
+        traces: List<HttpTrace>,
+        action: suspend () -> EngineResult<T>,
+    ): T {
+        val before = traces.size
+        val started = System.nanoTime()
+        try {
+            val result = action()
+            val elapsed = (System.nanoTime() - started) / 1_000_000
+            val stageHttp = traces.drop(before).sumOf { it.elapsedMillis }
+            println(
+                "LIVE_SOURCE_STAGE source=$sourceName stage=$stage total_ms=$elapsed " +
+                    "http_ms=$stageHttp rule_and_orchestration_ms=${(elapsed - stageHttp).coerceAtLeast(0)} " +
+                    "http_requests=${traces.size - before}",
+            )
+            return when (result) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw AssertionError(
+                    "Source $sourceName stage $stage failed: ${result.code}: ${result.message}",
+                    result.cause,
+                )
+            }
+        } catch (failure: Throwable) {
+            val elapsed = (System.nanoTime() - started) / 1_000_000
+            val stageHttp = traces.drop(before).sumOf { it.elapsedMillis }
+            println(
+                "LIVE_SOURCE_STAGE_FAIL source=$sourceName stage=$stage total_ms=$elapsed " +
+                    "http_ms=$stageHttp rule_and_orchestration_ms=${(elapsed - stageHttp).coerceAtLeast(0)} " +
+                    "http_requests=${traces.size - before} error=${failure.javaClass.simpleName}: ${failure.message}",
+            )
+            throw failure
+        }
+    }
+
+    private fun liveEnabled(): Boolean = System.getenv("BADCAT_LIVE_SOURCE_SMOKE") == "1"
+}
