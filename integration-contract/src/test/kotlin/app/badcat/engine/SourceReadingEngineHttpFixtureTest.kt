@@ -169,4 +169,98 @@ class SourceReadingEngineHttpFixtureTest {
             server.stop(0)
         }
     }
+
+    @Test
+    fun parsesCommonImportedCorpusSelectorChainsThroughTheProductionEngine() = runBlocking {
+        val seen = CopyOnWriteArrayList<String>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            seen += exchange.requestURI.path
+            val body = when (exchange.requestURI.path) {
+                "/s.php" -> """
+                    <div class="bookbox">
+                      <div class="bookname">剑来</div>
+                      <a href="/book/1">第一条链接</a>
+                      <a href="/book/wrong">第二条链接</a>
+                    </div>
+                """.trimIndent()
+                "/book/1" -> """
+                    <div class="info"><h2>剑来</h2></div>
+                    <a class="toc" href="/toc">目录</a>
+                """.trimIndent()
+                "/toc" -> """
+                    <div class="listmain"><dl>
+                      <dd><a href="/chapter/1">第一章 少年</a></dd>
+                      <dd><a href="/chapter/2">第二章 山水</a></dd>
+                    </dl></div>
+                """.trimIndent()
+                "/chapter/1" -> """<div id="content"><p>少年提剑。</p></div>"""
+                "/chapter/2" -> """<div id="content"><p>山水有相逢。</p></div>"""
+                else -> {
+                    exchange.sendResponseHeaders(404, -1)
+                    exchange.close()
+                    return@createContext
+                }
+            }
+            exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
+            val bytes = body.toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val baseUrl = "http://127.0.0.1:${server.address.port}/"
+            val source = BookSource(
+                id = "imported-selector-chain-fixture",
+                name = "Imported selector chain fixture",
+                baseUrl = baseUrl,
+                searchUrl = "/s.php?ie=utf-8&s=&q={{key}}",
+                ruleSearchJson = """{"bookList":".bookbox","name":".bookname@text","bookUrl":"a.0@href"}""",
+                ruleBookInfoJson = """{"name":".info@h2@text","tocUrl":"a.toc@href"}""",
+                ruleTocJson = """{"chapterList":".listmain@dd@a","chapterName":"text","chapterUrl":"href"}""",
+                ruleContentJson = """{"content":"id.content@html"}""",
+            )
+            val gateway = SourceHttpGateway(
+                OkHttpSourceRequestClient(connectTimeoutSeconds = 3, readTimeoutSeconds = 3, writeTimeoutSeconds = 3),
+                embeddedScriptEvaluator = LegadoEmbeddedScriptEvaluator { script, key, _ ->
+                    if (script == "key") EngineResult.Success(key)
+                    else EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected fixture URL expression: $script")
+                },
+            )
+            val engine = SourceReadingEngine(
+                catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+                searchUrlResolver = BookSourceSearchUrlResolver(),
+                searchService = SourceSearchService(gateway),
+                detailService = SourceBookDetailService(gateway),
+                tocService = SourceTocService(gateway),
+                contentService = SourceChapterContentService(gateway),
+            )
+
+            val candidate = assertIs<EngineResult.Success<List<BookCandidate>>>(
+                engine.search(source.id, "剑来"),
+            ).value.single()
+            assertEquals("剑来", candidate.name)
+            assertEquals(baseUrl + "book/1", candidate.bookUrl)
+
+            val detail = assertIs<EngineResult.Success<BookDetail>>(
+                engine.bookDetail(source.id, candidate.bookUrl),
+            ).value
+            assertEquals("剑来", detail.name)
+            assertEquals(baseUrl + "toc", detail.tocUrl)
+
+            val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(
+                engine.chapters(source.id, candidate.bookUrl),
+            ).value
+            assertEquals(listOf("第一章 少年", "第二章 山水"), chapters.map { it.title })
+
+            val content = assertIs<EngineResult.Success<ChapterContent>>(
+                engine.chapterContent(source.id, candidate.bookUrl, chapters.first().url, detail.name),
+            ).value
+            assertEquals("少年提剑。", content.text)
+            assertEquals(listOf("/s.php", "/book/1", "/book/1", "/toc", "/chapter/1"), seen)
+        } finally {
+            server.stop(0)
+        }
+    }
+
 }
