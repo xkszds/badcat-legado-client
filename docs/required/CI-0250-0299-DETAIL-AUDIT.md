@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **32/50**; CI #250–#281 are fully recorded in §§1–32, and #282 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **33/50**; CI #250–#282 are fully recorded in §§1–33, and #283 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1437,3 +1437,51 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact resolver source, unchanged SourceRequestFactory and both relevant test files.
 - Artifact list is empty. Commit diff changes only LegadoUrlResolver.kt; no test source changed.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/callsite/test/upstream-contract/artifact cross-check complete.
+
+
+## §33 CI #282 — Validate prepared URL after Legado query encoding
+
+**1. CI identity and snapshot**
+- CI #282; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701519313; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701519313
+- Exact HEAD SHA: 0cc5cf50c45f618bb5b583b41fa5cdd321512368; created 2026-11-15T09:54:53Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132773483390; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit 0cc5cf50... changes only `integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`; new blob `e7fbee060f08b131fea832894071ab73f9f79e81`.
+- It removes the initial `URI(url)` validation that ran before LegadoUrlParameterEncoder.prepareRequest. It retains the HTTP(S), host and no-embedded-credentials validation on prepared.url after encoding (lines 108–126).
+- This corrects the #278 call order for the direct factory overload: raw query text can now reach prepareRequest before URI validation, and the resulting encoded URL is then validated. The #279 raw Chinese/space query test (unchanged blob `63a61d413331c8a78f4dbd01f7b4d359ccfc6bd8`, 14 tests) is now statically consistent with the source order and is no longer blocked by the old early URI check.
+- The prepared-URL validation remains in place, so the original URL is not simply accepted without validation. No tests were added or modified in this commit.
+- This is a static source-order correction only. No test execution confirms the raw-query case or the security behavior for malformed schemes, credentials and invalid hosts.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime request preparation, HTTP request, or real book-source flow was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: the raw-query-before-URI validation order was corrected in source; HTTP(S)/host/credential checks remain after preparation; no compile/test proof exists.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701519313; Job 132773483390; exact SHA 0cc5cf50c45f618bb5b583b41fa5cdd321512368.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact SourceRequestFactory source and unchanged 14-test file.
+- Artifact list is empty. Commit diff removes only the pre-encoding URI-validation block from SourceRequestFactory.kt.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/call-order/artifact cross-check complete.
