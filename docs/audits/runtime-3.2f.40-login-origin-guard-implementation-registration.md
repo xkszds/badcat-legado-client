@@ -110,3 +110,27 @@ The following code changes are now committed on this isolated branch:
 - This branch is 16 commits ahead of `main`, with no divergence behind it at the last compare.
 - GitHub combined status for the latest inspected documentation commit returned no status checks; commit-associated workflow lookup returned no runs. A draft PR creation attempt was denied by the GitHub integration (403), so it did not start PR CI.
 - Therefore compilation, test execution and APK assembly remain **unverified**. Do not merge or mark R39-01 complete based on authored tests alone.
+
+
+## 2026-11-30 follow-up: credential-origin hardening and CI verification
+
+The initial redirect review exposed a second credential path: explicit URL-option headers such as Authorization, Cookie and custom API/session tokens must not be restored after a cross-origin redirect merely because they were distinct from saved login headers. The implementation has been tightened:
+
+- The request context records the original request URL.
+- Conventional and custom credential-like explicit headers are removed on every exchange and restored only when the exchange remains on the exact original origin (scheme, host and port).
+- Saved automatic login headers remain governed by the source-base registrable-domain policy. Non-credential headers such as Accept retain normal redirect behavior.
+- The request context is attached even when there are explicit credentials but no saved automatic login headers.
+
+Regression coverage now includes a local HTTP server that performs a real redirect from `reader.example.com` to `attacker.test`. The fixture verifies that automatic Authorization/Cookie and explicit X-API-Key do not reach the redirected host. It also verifies that ordinary Accept is retained. The earlier unit-only redirect fixture now checks that explicit Authorization is not restored cross-site.
+
+The latest code commit tested by Actions is `272e51fdd238416e46fc547de52b6b247fc8cfa4`:
+
+- Integration contract tests: passed.
+- Pinned Rhino artifact restore and integrity check: passed.
+- Bounded Rhino host tests: passed.
+- Android Debug APK assembly: passed.
+- Debug APK artifact upload: passed.
+- Artifact: `badcat-legado-debug`, 5,398,512 bytes; SHA-256 `d50744c0585ec531bfff5bbe73e1828bd1f8a8fcc30088de69bd5d427a002041`; expires 2026-12-14.
+- Workflow run: [#46353004423](https://github.com/xkszds/badcat-legado-client/actions/runs/46353004423). The optional public-source/live-corpus probes were still running when this record was prepared; they are not required to establish the successful unit-test and APK-assembly steps.
+
+The app module's `minSdk` is now 28. This build is still a Debug APK; no API 28 physical-device installation/runtime test, original UI/purification parity, release signing, or GPL corresponding-source delivery has been completed. Dynamic headers remain disabled, and CookieJar/login-Cookie synchronization remains a separate unresolved design item. Do not merge or release on the basis of CI alone.
