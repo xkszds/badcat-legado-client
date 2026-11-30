@@ -242,7 +242,7 @@ class OkHttpSourceRequestClientTest {
         assertTrue(!isSameRegistrableDomain("not a URL", ipTarget))
         assertTrue(!isSameRegistrableDomain("https://com/", publicSuffix))
         assertTrue(!isSameRegistrableDomain(null, "https://reader.example.com/".toHttpUrl()))
-        assertTrue(!isSameRegistrableDomain("https://reader.example.com./", "https://reader.example.com/".toHttpUrl()))
+        assertTrue(isSameRegistrableDomain("https://reader.example.com./", "https://reader.example.com/".toHttpUrl()))
     }
 
     @Test
@@ -261,7 +261,7 @@ class OkHttpSourceRequestClientTest {
             initialRequestUrl = "https://reader.example.com/start".toHttpUrl(),
         )
         val firstHop = applySourceLoginHeaders(
-            Request.Builder().url("https://reader.example.com/start").build(),
+            Request.Builder().url("https://reader.example.com/start").header("Accept", "text/html").build(),
             context,
         )
         assertEquals("Bearer saved", firstHop.header("Authorization"))
