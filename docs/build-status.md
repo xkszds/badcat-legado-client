@@ -420,3 +420,15 @@ Last updated: 2026-11-15
 - Fixture boundary: CSS selector fixtures only; no full Android UI, no physical-device test, and no redirect/static URL-option/Rhino-binding end-to-end coverage in this fixture. Overall CI success is not Release approval.
 - Next test increment: cover redirects and credential stripping, static method/body/charset/timeout URL options, and actual bounded Rhino bindings in the same deterministic local fixture.
 - Branch compare: 46 ahead / 0 behind; `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675` and was not modified.
+
+
+## 2026-11-30 Rhino real-OkHttp regression and API 28 retry — run #46402672181
+
+- Tested HEAD: `1c18858e82f5f09d75fffbdb4bb725b8e654845a`; Actions run [#46402672181](https://github.com/xkszds/badcat-legado-client/actions/runs/46402672181) completed with conclusion `success`.
+- Contract tests, pinned Rhino JAR restore/integrity, Rhino extension-source restore, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launch all passed.
+- Inspected uploaded JUnit XML rather than relying only on the workflow conclusion: `BadcatSourceHttpGatewayFactoryAjaxTest` passed all 4 tests (0 failures/errors), including `staticUrlOptionsReachRealOkHttpPostCharsetAndRedirectPolicy` and `boundedRhinoJavaAjaxUsesRealLoopbackOkHttpTransport`. `RhinoSourceScriptRuntimeTest` passed all 68 tests (0 failures/errors).
+- API 28 emulator log confirms APK installation returned `Success`, the launcher-process assertion passed, and package metadata reported `versionName=0.1.0-integration`. This remains an emulator startup smoke, not physical-device or UI/reading-flow acceptance.
+- Debug artifact `badcat-legado-debug`: 5,398,509 bytes; artifact ZIP SHA-256 `80965508c13467c8e01783c116f48a0c5cbb7d293752eb6f50ecfe688fbaa2d9`. Unit-test report artifact ID: `15371845787`.
+- Best-effort external source probes are not an app-engine acceptance gate. The uploaded 235-source corpus again completed only 1/4 selected candidates; the other three failed at search (two timeouts, one HTTP 404). The probe uses Python `urllib` + BeautifulSoup and copied rule snippets, not the Android/Kotlin engine, OkHttp host or Rhino runtime.
+- Branch compare after this tested HEAD: 53 commits ahead / 0 behind. `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675`; no merge was performed.
+- Remaining gates: extend deterministic Kotlin engine coverage for redirect/credential-boundary behavior and actual runtime binding integration; broader imported-source compatibility; physical-device acceptance; original Badcat UI and purification parity; GPL corresponding-source delivery; reproducible Release build and signing.

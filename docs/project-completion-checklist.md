@@ -185,3 +185,15 @@
 - [!] Scope: this is a real Kotlin orchestration + production OkHttp loopback integration test, not an Android UI/device test. The fixture uses CSS rule fixtures; redirect behavior, static URL-option combinations and actual Rhino rule bindings are not covered by this test. It does not close full Legado compatibility or physical-device acceptance.
 - [ ] Next: extend deterministic fixture coverage for redirect policy and credential boundaries, static POST/charset/timeout URL options, and real bounded Rhino URL/rule bindings; then connect the verified engine path to the original-compatible Android UI.
 - Branch remains isolated from `main`: 46 commits ahead / 0 behind; `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675`.
+
+
+## 2026-11-30 latest CI verification — run #46402672181
+
+- [x] Current tested HEAD `1c18858e82f5f09d75fffbdb4bb725b8e654845a` passed Actions run [#46402672181](https://github.com/xkszds/badcat-legado-client/actions/runs/46402672181): contract tests, pinned Rhino artifact verification, Rhino extension-source restore, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launcher-process smoke.
+- [x] Inspect JUnit XML: `BadcatSourceHttpGatewayFactoryAjaxTest` 4/4 passed, including real loopback OkHttp static URL options and bounded Rhino AJAX; `RhinoSourceScriptRuntimeTest` 68/68 passed.
+- [x] API 28 emulator installed the Debug APK (`adb install -r` returned `Success`), passed launcher-process assertion, and reported `versionName=0.1.0-integration`. This is emulator smoke only; physical-device acceptance remains open.
+- [!] Debug APK artifact is not a Release package. Artifact ZIP: 5,398,509 bytes, SHA-256 `80965508c13467c8e01783c116f48a0c5cbb7d293752eb6f50ecfe688fbaa2d9`.
+- [!] Best-effort 235-source probe remains 1/4 and is Python-based, not the in-app Kotlin/OkHttp/Rhino engine. Do not count the overall green workflow as source-corpus compatibility.
+- [ ] Continue deterministic Kotlin engine coverage for redirect and credential-boundary behavior, and improve the join between bounded Rhino runtime bindings and the reading pipeline.
+- [ ] Physical-device regression, original Badcat UI parity, full Legado AnalyzeRule/AnalyzeUrl compatibility, complete original purification, GPL corresponding-source delivery, Release reproducibility and signing remain open.
+- Branch remains isolated: 53 commits ahead / 0 behind; `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675`.
