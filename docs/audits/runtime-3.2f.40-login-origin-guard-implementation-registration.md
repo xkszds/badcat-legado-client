@@ -63,3 +63,16 @@
 3. 实现请求初始 URL 同站门禁和必要的逐跳重定向凭据保护。
 4. 补齐上述回归矩阵，执行 API 28/35 CI 与两条真实书源回归。
 5. 只有全部通过才将 R39-01 标记为完成；动态 header（R39-02）仍保持 NO-GO，另行登记。
+
+
+## 追加的 transport 代码核对（2026-11-30）
+
+本轮继续读取了 `SourceHttpRequest`、`OkHttpSourceRequestClient`、`SafeRedirectInterceptor` 和持久 CookieJar，发现实现时必须处理以下结构性事实：
+
+- `SourceHttpRequest` 当前只有 `sourceId` 和目标 `url`，没有书源定义的 origin/base URL。因此 `SourceLoginSessionRequestClient` 无法仅凭当前 request 判断“目标是否与书源同站”。实现时必须从已解析的 `BookSource.bookSourceUrl` 显式传递不可变的 `sourceBaseUrl`（或以等价、可验证的方式提供 origin）；禁止猜测 sourceId 是 URL 或从任意目标请求反推书源 origin。
+- 当前 OkHttp transport 的 `SafeRedirectInterceptor` 只阻止不安全 scheme、userinfo 和 HTTPS 降级，并未阻止携带手工 Authorization/Cookie header 的跨 registrable-domain 跳转。它是 network interceptor，可观察每次网络响应；应增加专门测试证明跨站 redirect 在 follow-up 前被拒绝，或采用经验证的逐跳清理方案。
+- 登录头 JSON 可能包含显式 `Cookie`。由于它作为普通 request header 注入，不能假设 OkHttp CookieJar 的 domain/path/secure 匹配会替它做隔离。实现必须把自动登录 Cookie 与普通登录头区分，并避免将 Cookie 字符串当作不受作用域限制的通用 header 转发。
+- OkHttp 5.4.0 的 `HttpUrl.topPrivateDomain()` 是公开 API，使用 OkHttp 内置 Public Suffix List；IP 地址、公用后缀和无法计算 eTLD+1 的 host 返回 null。可优先复用此 API，避免新增 PSL 依赖，但必须在锁定的 5.4.0 实际构建与测试中验证。参考：[OkHttp 5.x API](https://lysine.dev/okhttp/5.x/okhttp/okhttp3/-http-url/top-private-domain.html)。
+- `SharedPreferencesSourceCookieJar` 按 sourceId 隔离并保留 Cookie 的 domain/path/secure/hostOnly/expiry 属性；本任务不迁移其存储模型，也不把登录 header 中的 Cookie 自动写入/清除 CookieJar（那属于 R39-04，需单独设计）。
+
+因此，最小实现范围必须在 `SourceHttpRequest` 增加经来源确认的 `sourceBaseUrl` 并由 request factory 传递；只改 `SourceLoginSessionRequestClient` 的目标 URL 判断是不充分的。此项属于 R39-01 的必要接口改动，不代表动态 header 或 CookieStore 兼容已获准实现。
