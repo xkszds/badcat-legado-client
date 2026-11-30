@@ -39,6 +39,8 @@ class ImportedLiveSourceReadingSmokeTest {
         val failure: String?,
         val configuredRetries: Int,
         val configuredTimeoutMillis: Long?,
+        val finalUrl: String?,
+        val redirectLocation: String?,
     )
 
     private class TracingRequestClient(
@@ -57,7 +59,12 @@ class ImportedLiveSourceReadingSmokeTest {
             )
             val result = delegate.execute(request)
             val elapsed = (System.nanoTime() - started) / 1_000_000
-            val status = (result as? EngineResult.Success)?.value?.statusCode
+            val response = (result as? EngineResult.Success)?.value
+            val status = response?.statusCode
+            val finalUrl = response?.finalUrl
+            val redirectLocation = response?.headers?.entries
+                ?.firstOrNull { it.key.equals("Location", ignoreCase = true) }
+                ?.value?.firstOrNull()
             val failure = (result as? EngineResult.Failure)?.let { failed ->
                 val causes = generateSequence(failed.cause as Throwable?) { it.cause }
                     .take(6)
@@ -73,11 +80,14 @@ class ImportedLiveSourceReadingSmokeTest {
                 failure = failure,
                 configuredRetries = request.retryCount,
                 configuredTimeoutMillis = request.timeoutMillis,
+                finalUrl = finalUrl,
+                redirectLocation = redirectLocation,
             )
             println(
                 "LIVE_HTTP_RESULT source=${request.sourceId} method=${request.method} url=${request.url} " +
                     "elapsed_ms=$elapsed status=${status ?: "FAIL"} " +
                     "retries_configured=${request.retryCount} timeout_ms=${request.timeoutMillis ?: "client-default"} " +
+                    "finalUrl=${finalUrl ?: "<none>"} location=${redirectLocation ?: "<none>"} " +
                     "failure=${failure ?: "none"}",
             )
             return result
@@ -107,7 +117,7 @@ class ImportedLiveSourceReadingSmokeTest {
         )
 
         val imported = LegadoBookSourceCodec.decode(corpusFile!!.readText(Charsets.UTF_8))
-        assertTrue("Expected 1..12 selected public novel sources, got ${imported.size}", imported.isNotEmpty() && imported.size <= 12)
+        assertTrue("Expected 1..16 selected public novel sources, got ${imported.size}", imported.isNotEmpty() && imported.size <= 16)
         println("LIVE_CORPUS_BEGIN sources=${imported.size} path=$corpusPath")
 
         var passed = 0
@@ -292,6 +302,7 @@ class ImportedLiveSourceReadingSmokeTest {
         if (traces.isEmpty()) "<no completed transport result>" else traces.joinToString(" || ") { trace ->
             "${trace.method} ${trace.url} ua=${trace.userAgent ?: "<none>"} " +
                 "elapsed_ms=${trace.elapsedMillis} status=${trace.statusCode ?: "FAIL"} " +
+                "finalUrl=${trace.finalUrl ?: "<none>"} location=${trace.redirectLocation ?: "<none>"} " +
                 "retries_configured=${trace.configuredRetries} timeout_ms=${trace.configuredTimeoutMillis ?: "client-default"} " +
                 "failure=${trace.failure ?: "none"}"
         }
