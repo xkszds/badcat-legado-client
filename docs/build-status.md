@@ -410,3 +410,13 @@ Last updated: 2026-11-15
 - Critical test-scope limitation: the 235-source script `.github/scripts/live-uploaded-source-reading-smoke.py` uses Python `urllib` + BeautifulSoup with copied selector snippets. It does **not** invoke the Android/Kotlin `SourceReadingEngine`, the in-app OkHttp transport, or the Rhino host. It is a live website/rule-shape probe only, not an Android Legado engine end-to-end test. The two named live-source smoke scripts must likewise not be presented as client-engine acceptance without verifying their implementation path.
 - Branch comparison against `main`: 42 commits ahead, 0 behind. `main` remains at `26bb1ce0a5f9ff23289271994913d5c13fc06675`; no merge was performed.
 - Remaining gates: actual Kotlin/Android engine fixture-driven search → detail → TOC → content tests; broader imported-source compatibility; physical-device acceptance; original Badcat UI parity; complete upstream AnalyzeRule/AnalyzeUrl and JS host; complete original purification behavior; GPL corresponding-source delivery; reproducible Release build and signing.
+
+
+## 2026-11-30 Kotlin reading-engine fixture verification — run #46397701274
+
+- Tested HEAD: `7e4021a9a3b22f85a20702a22966efebc29e912a`; Actions run [#46397701274](https://github.com/xkszds/badcat-legado-client/actions/runs/46397701274) completed with conclusion `success`.
+- Contract tests passed with the new `SourceReadingEngineHttpFixtureTest`. It drives the actual platform-neutral reading orchestration through `SourceHttpGateway`, `SourceRequestFactory` and production `OkHttpSourceRequestClient` into a JDK loopback HTTP server. Verified stages: search, detail, two-page TOC, paginated chapter content, static source header and session cookie propagation.
+- Pinned Rhino artifact restore/integrity, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launcher-process smoke also passed for this same commit. The live-source workflow steps completed, but remain best-effort external probes rather than client engine acceptance; see the 235-source 1/4 result above.
+- Fixture boundary: CSS selector fixtures only; no full Android UI, no physical-device test, and no redirect/static URL-option/Rhino-binding end-to-end coverage in this fixture. Overall CI success is not Release approval.
+- Next test increment: cover redirects and credential stripping, static method/body/charset/timeout URL options, and actual bounded Rhino bindings in the same deterministic local fixture.
+- Branch compare: 46 ahead / 0 behind; `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675` and was not modified.
