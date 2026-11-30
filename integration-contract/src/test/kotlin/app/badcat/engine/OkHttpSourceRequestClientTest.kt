@@ -39,7 +39,7 @@ class OkHttpSourceRequestClientTest {
                             }
                         }
                         received += userAgent
-                        val response = "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        val response = "HTTP/1.1 200 OK\r\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
                         socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
                         socket.getOutputStream().flush()
                     }
