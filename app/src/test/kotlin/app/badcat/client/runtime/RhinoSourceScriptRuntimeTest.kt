@@ -61,6 +61,48 @@ class RhinoSourceScriptRuntimeTest {
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun evaluatesImportedLegadoJsBlockSuffixInSearchFields() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://zerozero-js-block.example/",
+            name = "ZeroZero imported JS block fixture",
+            baseUrl = "https://zerozero-js-block.example/",
+            ruleSearchJson = """{
+                "bookList":"div.book",
+                "name":"a@text",
+                "bookUrl":"a@href",
+                "coverUrl":"a@href<js>
+                    var id = result.match(/(\\d+)\\/?$/)[1];
+                    var iid = parseInt(id / 1000);
+                    '/files/article/image/' + iid + '/' + id + '/' + id + 's.jpg';
+                </js>"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://zerozero-js-block.example/search",
+            body = """<div class="book"><a href="/12345">剑来</a></div>""",
+        )
+
+        val parsed = CssSearchResultsParser().parseWithScripts(
+            source = source,
+            response = response,
+            scriptRuntime = runtime,
+            key = "剑来",
+        )
+        assertTrue("Imported <js> field rule failed: $parsed", parsed is EngineResult.Success)
+        val candidate = (parsed as EngineResult.Success).value.single()
+        assertEquals("剑来", candidate.name)
+        assertEquals("https://zerozero-js-block.example/12345", candidate.bookUrl)
+        assertEquals(
+            "https://zerozero-js-block.example/files/article/image/12/12345/12345s.jpg",
+            candidate.coverUrl,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun initializesMainJsOnceAndKeepsSourceGlobalsWithoutLeakingRequestBindings() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
