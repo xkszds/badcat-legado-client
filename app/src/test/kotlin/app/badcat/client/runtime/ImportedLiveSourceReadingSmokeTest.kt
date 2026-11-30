@@ -100,9 +100,13 @@ class ImportedLiveSourceReadingSmokeTest {
     fun curatedPublicSourcesRunThroughProductionKotlinReadingEngine() = runBlocking {
         assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
         val corpusPath = System.getenv("BADCAT_LIVE_SOURCE_CORPUS_PATH")
-        assumeTrue("Set BADCAT_LIVE_SOURCE_CORPUS_PATH to the selected public corpus JSON", !corpusPath.isNullOrBlank())
+        val corpusFile = corpusPath?.let(::File)
+        assumeTrue(
+            "Set BADCAT_LIVE_SOURCE_CORPUS_PATH to an existing selected public corpus JSON",
+            corpusFile?.isFile == true,
+        )
 
-        val imported = LegadoBookSourceCodec.decode(File(corpusPath!!).readText(Charsets.UTF_8))
+        val imported = LegadoBookSourceCodec.decode(corpusFile!!.readText(Charsets.UTF_8))
         assertTrue("Expected 1..12 selected public novel sources, got ${imported.size}", imported.isNotEmpty() && imported.size <= 12)
         println("LIVE_CORPUS_BEGIN sources=${imported.size} path=$corpusPath")
 
