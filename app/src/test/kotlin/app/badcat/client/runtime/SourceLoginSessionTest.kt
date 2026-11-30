@@ -19,7 +19,7 @@ class SourceLoginSessionTest {
     }
 
     @Test
-    fun savedLoginHeadersAreMergedCaseInsensitivelyForOnlyTheirSource() = runBlocking {
+    fun savedLoginHeadersRemainSeparateAndScopedToTheirSource() = runBlocking {
         val store = InMemorySourceLoginSessionStore
         val sourceA = "header-merge-source-A"
         val sourceB = "header-merge-source-B"
