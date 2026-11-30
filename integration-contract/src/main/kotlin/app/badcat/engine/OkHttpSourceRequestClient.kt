@@ -202,8 +202,8 @@ class OkHttpSourceRequestClient(
                 // Bound the complete request, including DNS, redirects and body consumption.
                 .callTimeout(60, TimeUnit.SECONDS)
                 .followRedirects(true)
-                // Never downgrade an HTTPS source request to cleartext HTTP.
-                .followSslRedirects(false)
+                // Permit HTTP-to-HTTPS upgrades; SafeRedirectInterceptor rejects HTTPS downgrades.
+                .followSslRedirects(true)
                 .addNetworkInterceptor(SafeRedirectInterceptor)
                 .build()
         }
@@ -221,8 +221,8 @@ class OkHttpSourceRequestClient(
             }
             request.followRedirects?.let {
                 followRedirects(it)
-                // The source option controls redirects, but not HTTPS downgrade safety.
-                followSslRedirects(false)
+                // Permit safe scheme upgrades; SafeRedirectInterceptor independently blocks HTTPS downgrades.
+                followSslRedirects(true)
             }
         }.build()
     }
