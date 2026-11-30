@@ -197,3 +197,13 @@
 - [ ] Continue deterministic Kotlin engine coverage for redirect and credential-boundary behavior, and improve the join between bounded Rhino runtime bindings and the reading pipeline.
 - [ ] Physical-device regression, original Badcat UI parity, full Legado AnalyzeRule/AnalyzeUrl compatibility, complete original purification, GPL corresponding-source delivery, Release reproducibility and signing remain open.
 - Branch remains isolated: 53 commits ahead / 0 behind; `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675`.
+
+
+## 2026-11-30 redirect-through-reading-engine verification — run #46405687670
+
+- [x] Added and CI-verified a 302 redirect in the real `SourceReadingEngineHttpFixtureTest`: search result points to `/book/redirect`, the loopback fixture redirects to `/book/1`, and the production OkHttp transport completes detail parsing. The same test then completes paginated TOC and chapter reading and checks request order, source header and source-isolated cookies.
+- [x] Run [#46405687670](https://github.com/xkszds/badcat-legado-client/actions/runs/46405687670) passed contract tests, pinned Rhino artifact verification, Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launcher-process smoke.
+- [x] JUnit XML inspection: app AJAX host suite 4/4, Rhino source runtime suite 68/68, no failures/errors. Integration-contract Gradle task succeeded.
+- [!] Debug APK only; artifact ID `15371399794`, 5,398,513 bytes, ZIP SHA-256 `d9f46df7101d61cf1bca57423b7e118109e615431f07394d59c0bbd9f760f8d4`. API 28 emulator success does not equal physical-device acceptance.
+- [!] Uploaded 235-source corpus remains 1/4 end-to-end; public probes encounter site-side HTTP failures/timeouts and are not app-engine E2E.
+- [ ] Continue closing the P0 gates: full upstream Legado rule/runtime integration and source compatibility; original Badcat UI and purification parity; physical-device test; GPL corresponding-source package; reproducible signed Release and upgrade verification.
