@@ -62,6 +62,44 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun initializesMainJsOnceAndKeepsSourceGlobalsWithoutLeakingRequestBindings() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://main-js-scope.example/",
+            name = "mainJs source scope fixture",
+            baseUrl = "https://main-js-scope.example/",
+            mainJs = """
+                var mainJsInitializationCount = typeof mainJsInitializationCount === 'undefined'
+                    ? 1
+                    : mainJsInitializationCount + 1;
+                function readMainJsInitializationCount() {
+                    return mainJsInitializationCount;
+                }
+            """.trimIndent(),
+        )
+
+        val first = runtime.evaluate(
+            source,
+            "readMainJsInitializationCount() + ':' + page",
+            mapOf("page" to "1"),
+        )
+        val second = runtime.evaluate(
+            source,
+            "readMainJsInitializationCount() + ':' + page",
+            mapOf("page" to "2"),
+        )
+        val noRequestBinding = runtime.evaluate(source, "typeof page")
+
+        assertTrue("First mainJs evaluation failed: $first", first is EngineResult.Success)
+        assertTrue("Second mainJs evaluation failed: $second", second is EngineResult.Success)
+        assertTrue("Request binding cleanup evaluation failed: $noRequestBinding", noRequestBinding is EngineResult.Success)
+        assertEquals("1:1", (first as EngineResult.Success).value)
+        assertEquals("1:2", (second as EngineResult.Success).value)
+        assertEquals("undefined", (noRequestBinding as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun evaluatesSourceJsLibBeforeRuleScript() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val source = BookSource(
