@@ -516,3 +516,18 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Callers:** BookInfo init, BookList, BookChapterList, RssParserByRule and RssJsExtensions are inventoried in the audit. Task 006/008/010 evidence is cross-referenced without promotion or duplication.
 - **Diff / validation:** documentation-only; no production, test, Gradle or workflow files changed; no build/test/CI/device/network/live-source execution. Static audit only.
 - **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 4.6 Runtime-3.0 Stage-0 registration — source replacement/deletion cleanup lifecycle
+
+### R3-S0-SOURCE-REPLACEMENT-DELETION-CLEANUP-LIFECYCLE-012
+
+- **Status:** REGISTERED / IN PROGRESS; read-only lifecycle caller/data-owner audit.
+- **Registration HEAD:** `06e35a6cdc06ddb0182283ffe7aa9a20d3cd917d`; branch `integration/legado-upstream-runtime`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** close the lifecycle caller gap left by Task 026FF: trace source import/replacement/edit/disable/delete/re-add through runtime scope, JS globals/library, login state, source variables/KV/file cache, persistent/session cookies and shared-domain cookie state.
+- **Scope:** pinned BookSource persistence/update/delete callers, BaseSource identity, CookieStore/CacheManager/SharedJsScope cleanup; compare host SourceCatalogActivity, FileBookSourceCatalog, BadcatReadingEngineFactory, RhinoSourceScriptRuntime.clearSourceState callers, login/KV/file/cookie stores and WebView/process cookie bridge.
+- **Risks:** URL changes can alter identity/domain; one source deletion may affect another source sharing a domain; sourceId-scoped stores may diverge from upstream-global state; a cleanup method existing does not prove every mutation calls it; async cleanup can race stale writes; process-local state is not restart-durable evidence.
+- **Allowed files:** new `docs/audits/task-r3-s0-source-replacement-deletion-cleanup-lifecycle-012.md`, this overview and `docs/required/03-LEGADO-RUNTIME.md`. Source/test files are read-only evidence.
+- **Forbidden:** production/upstream source, tests, Gradle/modules/dependencies/workflows, DB/schema/data, UI/Reader, behavior fixes/adapters/migration, builds/tests/CI/device/network/live-source execution, Stage-1 promotion and Task 027.
+- **Acceptance:** exact pinned/host blob hashes and line-backed lifecycle caller matrix; import/replace/disable/delete flows traced to cleanup or marked missing; same-domain multi-source side effects and synchronization/failure/durability limits explicit; Task 026FF/PoC-7d/§24.53 deduplicated; docs-only diff in allowlist; no runtime parity claim.
+- **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
