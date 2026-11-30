@@ -135,6 +135,7 @@ object SourceRequestFactory {
             SourceHttpRequest(
                 sourceId = source.id,
                 url = prepared.url,
+                sourceBaseUrl = source.baseUrl,
                 method = normalizedMethod,
                 headers = merged,
                 body = prepared.body,
