@@ -6,7 +6,13 @@ on:
   push:
     branches: [ main, fix/favorites-search-ui, integration/legado-upstream-runtime, fix/runtime-3.2f.40-login-origin-guard-20261130 ]
   pull_request:
-    branches: [ fix/runtime-3.2f.40-login-origin-guard-20261130 ]
+    branches: [ main ]
+    paths:
+      - 'integration-contract/src/main/**'
+      - 'integration-contract/src/test/**'
+      - 'app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt'
+      - 'app/src/test/kotlin/app/badcat/client/runtime/SourceLoginSessionTest.kt'
+      - '.github/workflows/android-build.yml'
     types: [ opened, synchronize, reopened ]
   workflow_dispatch:
 
