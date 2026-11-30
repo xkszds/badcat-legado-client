@@ -1740,4 +1740,77 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         assertEquals("q=cat", requests.first().body)
         assertEquals("https://reader.example/lookup", requests.first().url)
     }
+
+    @org.junit.Test
+    fun staticUrlOptionsReachRealOkHttpPostCharsetAndRedirectPolicy() =
+        kotlinx.coroutines.runBlocking {
+            val seen = java.util.concurrent.CopyOnWriteArrayList<String>()
+            val server = com.sun.net.httpserver.HttpServer.create(
+                java.net.InetSocketAddress("127.0.0.1", 0),
+                0,
+            )
+            server.createContext("/post") { exchange ->
+                val requestBody = exchange.requestBody.use { it.readBytes().toString(Charsets.UTF_8) }
+                seen += "${exchange.requestMethod}|${exchange.requestHeaders.getFirst("X-Fixture")}|$requestBody"
+                val bytes = "章节内容".toByteArray(java.nio.charset.Charset.forName("GBK"))
+                exchange.responseHeaders.add("Content-Type", "text/plain; charset=GBK")
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            }
+            server.createContext("/redirect") { exchange ->
+                seen += "redirect"
+                exchange.responseHeaders.add("Location", "/target")
+                exchange.sendResponseHeaders(302, -1)
+                exchange.close()
+            }
+            server.createContext("/target") { exchange ->
+                seen += "target"
+                val bytes = "should-not-follow".toByteArray(Charsets.UTF_8)
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            }
+            server.start()
+
+            try {
+                val baseUrl = "http://127.0.0.1:${server.address.port}/"
+                val source = app.badcat.engine.BookSource(
+                    id = "loopback-static-options",
+                    name = "Static URL options fixture",
+                    baseUrl = baseUrl,
+                )
+                val resolvedPost = app.badcat.engine.LegadoUrlResolver.resolve(
+                    baseUrl,
+                    """/post,{"method":"POST","body":"q=cat","headers":{"X-Fixture":"yes","Content-Type":"application/x-www-form-urlencoded; charset=utf-8"},"charset":"GBK","retry":0}""",
+                ) as app.badcat.engine.EngineResult.Success
+                val postRequest = app.badcat.engine.SourceRequestFactory.create(source, resolvedPost.value)
+                    as app.badcat.engine.EngineResult.Success
+                val client = app.badcat.engine.OkHttpSourceRequestClient(
+                    connectTimeoutSeconds = 2,
+                    readTimeoutSeconds = 2,
+                    writeTimeoutSeconds = 2,
+                )
+
+                val postResponse = client.execute(postRequest.value)
+                    as app.badcat.engine.EngineResult.Success
+                assertEquals("章节内容", postResponse.value.body)
+                assertEquals("POST|yes|q=cat", seen.first())
+
+                val resolvedNoRedirect = app.badcat.engine.LegadoUrlResolver.resolve(
+                    baseUrl,
+                    """/redirect,{"method":"GET","followRedirects":false,"retry":0}""",
+                ) as app.badcat.engine.EngineResult.Success
+                val redirectRequest = app.badcat.engine.SourceRequestFactory.create(source, resolvedNoRedirect.value)
+                    as app.badcat.engine.EngineResult.Success
+                val redirectResponse = client.execute(redirectRequest.value)
+                    as app.badcat.engine.EngineResult.Success
+
+                assertEquals(302, redirectResponse.value.statusCode)
+                assertEquals("${baseUrl}redirect", redirectResponse.value.finalUrl)
+                assertTrue(seen.contains("redirect"))
+                assertTrue(!seen.contains("target"))
+            } finally {
+                server.stop(0)
+            }
+        }
+
 }
