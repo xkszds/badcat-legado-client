@@ -165,3 +165,13 @@
 - [ ] Imported 235-source corpus compatibility: only 1/4 selected candidates completed the full reading flow (精华书阁). 唐三中文 and 零零小说 timed out; 笔趣阁fun returned HTTP 404. This is a partial corpus result, not a completed compatibility gate.
 - [ ] Physical-device acceptance: still requires installation and the complete regression list on a real target Android device, with screenshot/UI checks.
 - [ ] Full original UI parity, complete Legado runtime compatibility, original Badcat purification behavior, GPL corresponding source, and Release signing remain open.
+
+
+## 2026-11-30 latest HEAD verification — run #46393352622
+
+- [x] Current HEAD `6a01bc8a75ef4c98006066dc5bf8facefeca941a` CI run [#46393352622](https://github.com/xkszds/badcat-legado-client/actions/runs/46393352622) completed successfully, including contract tests, bounded Rhino host tests, Debug APK assembly/upload and API 28 emulator install/launch smoke.
+- [x] Inspect the uploaded 235-source report rather than relying on the overall green workflow: 1/4 selected candidates completed search → detail → TOC → chapter content (精华书阁); 唐三中文 and 零零小说 timed out at search; 笔趣阁fun returned HTTP 404.
+- [!] The 235-source smoke is implemented in Python `urllib` + BeautifulSoup and uses copied source rule snippets. It does not exercise the Android Kotlin reading engine, app OkHttp transport or Rhino host. Count it only as an external live-site probe, not client-engine compatibility or end-to-end acceptance.
+- [ ] Add deterministic end-to-end tests that execute the actual Kotlin/Android `SourceReadingEngine` path against a local HTTP fixture server, covering search, detail, paginated TOC, chapter content, URL options, cookies, redirects and Rhino rule bindings.
+- [ ] Physical-device acceptance, original Badcat page-by-page UI parity, full upstream AnalyzeRule/AnalyzeUrl/JS-host compatibility, complete AdMark/PPRule purification behavior, GPL corresponding-source delivery and Release signing remain open.
+- Branch compare: 42 commits ahead / 0 behind; `main` remains unchanged at `26bb1ce0a5f9ff232892719949762f2d7898b4e2e0dc66574df4c43fa62480e`? No — authoritative main commit is `26bb1ce0a5f9ff23289271994913d5c13fc06675`.
