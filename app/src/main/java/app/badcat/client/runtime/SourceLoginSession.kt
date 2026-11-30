@@ -138,7 +138,7 @@ class RhinoSourceLoginExtensions(
     }
 }
 
-/** Adds the source's saved login header to every subsequent request for that source. */
+/** Keeps saved credentials separate so the transport can scope them on every redirect hop. */
 class SourceLoginSessionRequestClient(
     private val delegate: SourceRequestClient,
     private val sessions: SourceLoginSessionStore,
@@ -150,13 +150,6 @@ class SourceLoginSessionRequestClient(
             RhinoSourceLoginExtensions(request.sourceId, sessions).getLoginHeaderMap()
         }.getOrDefault(hashMapOf())
         if (loginHeaders.isEmpty()) return delegate.execute(request)
-        val merged = LinkedHashMap<String, String>()
-        request.headers.forEach { (name, value) -> merged[name] = value }
-        loginHeaders.forEach { (name, value) ->
-            val existing = merged.keys.firstOrNull { it.equals(name, ignoreCase = true) }
-            if (existing != null) merged.remove(existing)
-            merged[name] = value
-        }
-        return delegate.execute(request.copy(headers = merged))
+        return delegate.execute(request.copy(automaticLoginHeaders = loginHeaders))
     }
 }
