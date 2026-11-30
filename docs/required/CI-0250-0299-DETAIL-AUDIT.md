@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **34/50**; CI #250–#283 are fully recorded in §§1–34, and #284 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **35/50**; CI #250–#284 are fully recorded in §§1–35, and #285 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1532,3 +1532,50 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source and unchanged tests.
 - Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt (one line).
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-allowlist/artifact cross-check complete.
+
+
+## §35 CI #284 — Test raw Unicode query handling in Legado URL resolver
+
+**1. CI identity and snapshot**
+- CI #284; attempt 1; workflow Android debug build; event push; historical branch `main`.
+- Run ID: 43701555667; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701555667
+- Exact HEAD SHA: `4fd14f60eaf4b4206427fd7b890a29e31e78c296`; created 2026-11-15T09:55:20Z; completed/failure.
+- Workflow ID: 418958540; Job `assemble-debug`; Job ID: 132773593665; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log explicitly shows `sdkmanager tools`, `Warning: Failed to find package 'tools'`, and exit code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit `4fd14f60...` changes only `integration-contract/src/test/kotlin/app/badcat/engine/LegadoUrlResolverTest.kt`; the new blob is `f0174653fd70c70bed6bce93e1a0b6216f50d5b3`.
+- Adds `encodesUnicodeAndSpacesInRawQueryBeforeResolvingUri`: resolves relative rule `search?q=中文 x&tag=a+b` against `https://example.com/` and asserts `https://example.com/search?q=%E4%B8%AD%E6%96%87%20x&tag=a+b`. This covers the resolver preprocessing introduced in #281 and verifies that the existing plus sign is preserved.
+- `LegadoUrlResolver.kt` remains unchanged at blob `f2c964419ae4a91fcac6f99d1540016e3b266a81`; the new test file now has 14 test methods. `SourceRequestFactoryTest.kt` remains unchanged at blob `63a61d413331c8a78f4dbd01f7b4d359ccfc6bd8`, including the separate direct-factory raw-query test added in #279.
+- This is test-source coverage only. The new test was not executed in this CI. The direct factory test and resolver test are separate call paths; the #281 resolver preprocessing and #282 post-preparation factory validation are distinct changes.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; `sdkmanager tools` cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for this CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code or test failure.
+- Gradle setup, Kotlin compilation, all contract tests (including the new resolver test), APK assembly and upload were skipped. No JUnit report, test result, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime URL resolution, HTTP request, or real book-source flow was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed; the added assertion has no execution evidence.
+- Functional coverage: a focused resolver regression test was added for raw Chinese/space query encoding and preservation of an existing plus sign; no runtime behavior is proven by this CI.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701555667; Job 132773593665; exact SHA 4fd14f60eaf4b4206427fd7b890a29e31e78c296.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact resolver test and unchanged resolver/factory tests.
+- Artifact list is empty. Commit diff adds one resolver test method (13 lines); no production source changed.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/call-path/artifact cross-check complete.
