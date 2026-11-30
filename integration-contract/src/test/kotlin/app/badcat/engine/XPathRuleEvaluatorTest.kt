@@ -69,7 +69,7 @@ class XPathRuleEvaluatorTest {
                 <catalog><book id="1"><title>Alpha</title></book><book id="2"><title>Beta</title></book></catalog>""".trimIndent(),
             contentType = "application/xml",
         )
-        val result = XPathRuleEvaluator.evaluate(xml, "/catalog/book/title/text()")
+        val result = XPathRuleEvaluator.evaluate(xml, "//catalog/book/title/text()")
         assertEquals(
             listOf("Alpha", "Beta"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
