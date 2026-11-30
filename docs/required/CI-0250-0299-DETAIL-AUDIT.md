@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **27/50**; CI #250–#276 are fully recorded in §§1–27, and #277 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **28/50**; CI #250–#277 are fully recorded in §§1–28, and #278 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1189,3 +1189,54 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source, unchanged test source and pinned upstream AnalyzeUrl/NetworkUtils sources.
 - Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; test source is unchanged.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-contract/artifact cross-check complete.
+
+
+## §28 CI #277 — Add Legado method-aware URL and form preparation
+
+**1. CI identity and snapshot**
+- CI #277; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701423186; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701423186
+- Exact HEAD SHA: e9b695bb5d1037b97e40d386863743f809ef4abf; created 2026-11-15T09:53:39Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132773183436; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit e9b695bb... changes only `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlParameterEncoder.kt`; new blob `f66d4cb8b66b714ac26c47f71e32d66abcfa87cf`.
+- It adds PreparedRequest and prepareRequest(url, method, body, headers, charsetName): non-POST methods encode the query; POST leaves JSON/XML/content-type bodies unchanged and encodes other bodies as form fields.
+- **The helper is not wired into request creation at this SHA.** SourceRequestFactory.kt blob `7660a676284df807ad37fef7bbe1d3b513c5251d` still copies url/method/headers/body into SourceHttpRequest and contains no call to prepareRequest or LegadoUrlParameterEncoder. SourceHttpGateway.kt blob `a175d1def8012123f64201c00d461af7bc81e537` likewise has no call. The commit changes no caller or test file.
+- Static comparison to pinned AnalyzeUrl.kt `d898c88dfd844d73f06d9396d0b46f39939f7e6c`, lines 248–317, shows the method branch and body gate are similar, but exact parity is not established:
+  - upstream POST bypasses encoding when `headerMap["Content-Type"].isNullOrEmpty()` is false; host searches case-insensitively and treats blank whitespace as absent (`isNullOrBlank`), so whitespace and key-case behavior differ;
+  - upstream query extraction takes `url.substring(pos + 1)` through the end; host strips and preserves a URL fragment separately, so a URL containing a fragment can produce different query bytes;
+  - upstream uses its own `String.isJson()` and `isXml()`; host uses Gson parsing plus a trimStart/startsWith("<") check. Differential equivalence is not proven.
+- The existing nine-test encoder file remains unchanged at blob `c3a49a780350efa8f5218f6d18ff28109732b7df`; it contains no prepareRequest method/body/fragment/header tests.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime request preparation, HTTP request, or real book-source flow was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: a method-aware preparation helper was added, but remains unreferenced by the request factory; exact header/fragment/body-detection parity is incomplete.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701423186; Job 132773183436; exact SHA e9b695bb5d1037b97e40d386863743f809ef4abf.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source, request factory, HTTP gateway, unchanged tests and pinned AnalyzeUrl source.
+- Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; no callsite or test was changed.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/callsite/test/upstream-contract/artifact cross-check complete.
