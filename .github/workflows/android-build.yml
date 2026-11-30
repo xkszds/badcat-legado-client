@@ -712,11 +712,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Prepare curated public Legado source corpus for Kotlin engine tests
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          mkdir -p app/build/live-source-corpus
+          corpus="app/build/live-source-corpus/public-books.json"
+          selected="app/build/live-source-corpus/selected-static-novel-sources.json"
+          curl --fail --location --retry 3 --retry-delay 2 --max-time 180 \
+            "https://raw.githubusercontent.com/luanmuc/legado-book-sources/d919b65ccf645a7944233e33ff89b240aa1dce97/books.json" \
+            --output "$corpus"
+          python3 .github/scripts/select-live-legado-corpus.py "$selected" "$corpus" \
+            2>&1 | tee live-legado-corpus-selection.log
+          echo "Selected corpus is transient CI input; it is not committed or uploaded."
+
       - name: Live imported source reading through production Kotlin engine (best effort)
-        timeout-minutes: 4
+        timeout-minutes: 15
         continue-on-error: true
         env:
           BADCAT_LIVE_SOURCE_SMOKE: "1"
+          BADCAT_LIVE_SOURCE_CORPUS_PATH: app/build/live-source-corpus/selected-static-novel-sources.json
         run: |
           set -o pipefail
           gradle --no-daemon :app:testDebugUnitTest \
@@ -729,6 +744,7 @@ jobs:
         with:
           name: badcat-imported-kotlin-engine-live-reading-report
           path: |
+            live-legado-corpus-selection.log
             live-uploaded-source-reading-smoke.log
             app/build/test-results/testDebugUnitTest/TEST-app.badcat.client.runtime.ImportedLiveSourceReadingSmokeTest.xml
           if-no-files-found: ignore
