@@ -14,9 +14,6 @@ interface SourceRequestClient {
 data class SourceHttpRequest(
     val sourceId: String,
     val url: String,
-    /** Original imported book-source URL; never inferred from the request target. */
-    val sourceBaseUrl: String? = null,
-    /** Explicit rule/source headers; kept separate from saved login credentials. */
     val method: String = "GET",
     val headers: Map<String, String> = emptyMap(),
     val body: String? = null,
@@ -25,6 +22,8 @@ data class SourceHttpRequest(
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
     val responseCharset: String? = null,
+    /** Original imported book-source URL; never inferred from the request target. */
+    val sourceBaseUrl: String? = null,
     /** Saved login headers are injected per network hop only when PSL eTLD+1 matches sourceBaseUrl. */
     val automaticLoginHeaders: Map<String, String> = emptyMap(),
 )
