@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
 import app.badcat.engine.CssTocParser
+import app.badcat.engine.CssSearchResultsParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpResponse
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,47 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class RhinoSourceScriptRuntimeTest {
+    @Test
+    fun evaluatesJavascriptBookListWithRealRhinoAndMainJsBeforeJsonFieldRules() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://js-search.example/",
+            name = "JavaScript search fixture",
+            baseUrl = "https://js-search.example/",
+            mainJs = """
+                function buildSearchBooks(html) {
+                    if (html.indexOf('needle') < 0) return '[]';
+                    return JSON.stringify([{
+                        name: 'Rhino collection book',
+                        url: 'https://js-search.example/book/1'
+                    }]);
+                }
+            """.trimIndent(),
+            ruleSearchJson = """{"bookList":"@js:buildSearchBooks(result)","name":"$.name","bookUrl":"$.url"}""",
+        )
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://js-search.example/search",
+            body = "<html><body>needle fixture response</body></html>",
+        )
+
+        val parsed = CssSearchResultsParser().parseWithScripts(
+            source = source,
+            response = response,
+            scriptRuntime = runtime,
+            key = "fixture",
+            page = 2,
+        )
+
+        assertTrue(parsed is EngineResult.Success)
+        assertEquals("Rhino collection book", (parsed as EngineResult.Success).value.single().name)
+        assertEquals(
+            "https://js-search.example/book/1",
+            parsed.value.single().bookUrl,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun evaluatesSourceJsLibBeforeRuleScript() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
