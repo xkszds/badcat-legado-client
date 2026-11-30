@@ -380,3 +380,10 @@ Last updated: 2026-11-15
 - Corrected the workflow to opt into the emulator's TCG software CPU backend via `ANDROID_I_WANT_MY_TCG=yes`, explicitly disable unavailable Linux hardware acceleration, and allow up to 900 seconds for boot (18-minute step timeout).
 - The retry must pass its emulator step before API 28 emulator install/launch acceptance is marked complete. Even a passing emulator smoke remains separate from physical-device, UI parity and full reading-flow acceptance.
 - Debug artifact from the failed run remains available: 5,398,514 bytes, SHA-256 `0faeba49573acb20578eccc1311a0ffaf0f4cea5a405dae84d93ed2fd4a0f262`. It is a Debug APK, not a release build.
+
+
+## 2026-11-30 API 28 emulator retry: boot passed, launch script shell failure
+
+- Retry run [#46388854143](https://github.com/xkszds/badcat-legado-client/actions/runs/46388854143) successfully booted the API 28 x86_64 emulator using TCG software emulation; the log reports `sys.boot_completed=1` and `Emulator booted`.
+- The Debug APK install command ran. The step then failed in the launch-check loop with `/usr/bin/sh: Syntax error: end of file unexpected (expecting "done")`. This is a shell-script compatibility issue in the action's script runner, not an emulator boot failure or demonstrated app crash.
+- Replaced the multi-line shell loop with a simple POSIX-compatible delay, `pidof | grep` process assertion and package-version check. The next run must confirm install and launch before the API 28 gate is closed.
