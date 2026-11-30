@@ -363,3 +363,10 @@ Last updated: 2026-11-15
 - Android debug APK assembly: passed.
 - Artifact upload: passed; `badcat-legado-debug`, 4,714,869 bytes (artifact expires 2026-11-29).
 - Physical-device installation, live source compatibility, original Badcat UI parity, original purification parity and release signing: not verified/completed.
+
+
+## 2026-11-30 API 28 emulator acceptance gate added
+
+- Added a GitHub Actions step after Debug APK upload using an Android API 28 x86_64 emulator. It installs `app/build/outputs/apk/debug/app-debug.apk`, launches the exported launcher activity, and checks that the app process starts.
+- This is a reproducible emulator install/launch smoke test, not a substitute for physical-device acceptance, UI screenshot parity, or full search-to-reading regression.
+- The first run on the new workflow revision is pending; do not mark API 28 runtime acceptance complete until the emulator step itself passes.
