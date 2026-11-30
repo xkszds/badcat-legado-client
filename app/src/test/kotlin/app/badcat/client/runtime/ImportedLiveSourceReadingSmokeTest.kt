@@ -183,6 +183,12 @@ class ImportedLiveSourceReadingSmokeTest {
                             "status=${statusCode ?: "FAIL"} failure=${causes.ifBlank { "none" }}",
                     )
                 },
+                redirectObserver = { request, fromUrl, statusCode, location ->
+                    println(
+                        "LIVE_HTTP_REDIRECT source=${request.sourceId} method=${request.method} " +
+                            "status=$statusCode from=$fromUrl location=${location ?: "<missing>"}",
+                    )
+                },
             ),
             traces,
         )
