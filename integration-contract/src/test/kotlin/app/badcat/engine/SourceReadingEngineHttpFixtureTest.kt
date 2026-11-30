@@ -39,7 +39,13 @@ class SourceReadingEngineHttpFixtureTest {
 
             val response = when (request.path) {
                 "/search" ->
-                    """<div class="result"><h2>Fixture Novel</h2><a href="/book/1">Open</a></div>"""
+                    """<div class="result"><h2>Fixture Novel</h2><a href="/book/redirect">Open</a></div>"""
+                "/book/redirect" -> {
+                    exchange.responseHeaders.add("Location", "/book/1")
+                    exchange.sendResponseHeaders(302, -1)
+                    exchange.close()
+                    return@createContext
+                }
                 "/book/1" ->
                     """<h1 class="title">Fixture Novel</h1><a class="toc" href="/toc">Catalog</a>"""
                 "/toc" -> if (request.query == "page=2") {
@@ -119,7 +125,7 @@ class SourceReadingEngineHttpFixtureTest {
                 engine.search(source.id, "Novel"),
             ).value.single()
             assertEquals("Fixture Novel", candidate.name)
-            assertEquals("$baseUrl" + "book/1", candidate.bookUrl)
+            assertEquals("$baseUrl" + "book/redirect", candidate.bookUrl)
 
             val detail = assertIs<EngineResult.Success<BookDetail>>(
                 engine.bookDetail(source.id, candidate.bookUrl),
@@ -144,7 +150,9 @@ class SourceReadingEngineHttpFixtureTest {
             assertEquals(
                 listOf(
                     "/search" to "q=Novel",
+                    "/book/redirect" to null,
                     "/book/1" to null,
+                    "/book/redirect" to null,
                     "/book/1" to null,
                     "/toc" to null,
                     "/toc" to "page=2",
