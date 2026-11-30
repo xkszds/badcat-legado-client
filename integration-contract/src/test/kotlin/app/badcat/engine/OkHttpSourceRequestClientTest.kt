@@ -331,6 +331,8 @@ class OkHttpSourceRequestClientTest {
         assertEquals(45_000, client.readTimeoutMillis)
         assertEquals(30_000, client.writeTimeoutMillis)
         assertEquals(60_000, client.callTimeoutMillis)
+        // SafeRedirectInterceptor permits HTTP -> HTTPS upgrades while blocking HTTPS -> HTTP.
+        assertTrue(client.followSslRedirects)
     }
 
     @Test
