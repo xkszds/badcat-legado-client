@@ -6010,3 +6010,13 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **Acceptance:** exact pinned/host blob hashes and line-backed declaration/caller matrix; overload/result/null/empty/URL behavior recorded; JS binding and variable owner graph traced; host loss/missing context explicitly mapped; Task 010/011/026FE findings deduplicated; docs-only diff in allowlist; no runtime parity claim.
 - **Stop:** branch/pin drift, unavailable exact caller evidence, dynamic dispatch requiring unregistered runtime proof, or need to modify source/tests/Gradle/Android behavior. Record blocker without expanding scope.
 - **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### R3-S0-SOURCE-REPLACEMENT-DELETION-CLEANUP-LIFECYCLE-012 — post-review addendum (2026-11-30)
+
+- Updated audit note: docs/audits/task-r3-s0-source-replacement-deletion-cleanup-lifecycle-012.md, blob 0a3c5049851451cf973b1bf5771147e1b5517416.
+- Additional host state gap: SourceLoginUiV2Activity stores form_<sourceId>_<field>, state_<sourceId> and login_<sourceId> in badcat_legado_login_ui_v2 SharedPreferences. Neither RhinoSourceScriptRuntime.clearSourceState nor the manual clear-login action removes these keys; delete/re-add of the same sourceId can restore stale login UI state.
+- WebView bridge wiring: DefaultProcessCookieBridge has direct unit/instrumentation tests, but the inspected production catalog/runtime graph injects only SharedPreferencesSourceCookieJar.clearDomain. clearSourceState calls configured sourceCookieClearer and does not reach DefaultProcessCookieBridge.invalidateDomain. WebView CookieManager lifecycle cleanup is not established.
+- Deletion verification: SourceScriptFileCacheStore.clearSource ignores File.delete() Boolean results; RhinoSourceScriptRuntime.clearPhysicalSourceCache suppresses errors and ignores deleteRecursively() results. Cleanup can report success after silent file deletion failure. SharedPreferences apply() is not a synchronous disk-commit acknowledgement.
+- Chapter cache boundary: FileChapterContentCache.invalidateSource deletes only entries with readable owner metadata; URL-keyed and other ownerless legacy entries are not source-purgeable through this path. Reuse the existing 3.2f.27 purge audit; no generic cache redesign is claimed.
+- These additions strengthen the NOT-ACCEPTED compatibility disposition. Task 012 remains COMPLETE — STATIC LIFECYCLE AUDIT ONLY; no source/test/build/CI/device/network/live-source execution or runtime parity claim.
