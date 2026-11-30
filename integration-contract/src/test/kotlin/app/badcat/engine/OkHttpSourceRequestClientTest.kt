@@ -112,9 +112,9 @@ class OkHttpSourceRequestClientTest {
                             if (line.isEmpty()) break
                         }
                         val response = if (index == 0) {
-                            "HTTP/1.1 503 Service Unavailable\\r\\nContent-Length: 4\\r\\nConnection: close\\r\\n\\r\\nbusy"
+                            "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbusy"
                         } else {
-                            "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                            "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         }
                         socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
                         socket.getOutputStream().flush()
@@ -150,7 +150,9 @@ class OkHttpSourceRequestClientTest {
             serverThread.join(5_000)
             assertTrue(!serverThread.isAlive, "retry fixture server did not finish")
             serverFailure.get()?.let { throw AssertionError("retry fixture failed", it) }
-            assertEquals(listOf(Triple(1, 503, attempts.first().third), Triple(2, 200, attempts.last().third)), attempts.toList())
+            assertEquals(listOf(1, 2), attempts.map { it.first })
+            assertEquals(listOf(503, 200), attempts.map { it.second })
+            assertTrue(attempts.all { it.third >= 0L })
             assertTrue(attempts.all { it.third >= 0L })
         } finally {
             server.close()
