@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **21/50**; CI #250–#270 are fully recorded in §§1–21, and #271 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **22/50**; CI #250–#271 are fully recorded in §§1–22, and #272 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -899,3 +899,49 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, complete Job step list, decoded Job log, exact commit diff and artifact listing. Failure evidence: `Failed to find package 'tools'`, sdkmanager exit code 1.
 - No workflow artifacts. Commit diff is documentation-only; no source/test file modifications.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/commit diff/artifact cross-check complete.
+
+
+## §22 CI #271 — Record Legado URL parameter encoder implementation
+
+**1. CI identity and snapshot**
+- CI #271; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43700837403; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43700837403
+- Exact HEAD SHA: 5e5a6c18d96975dc75fba6a9b6dd57c1ef6a4144; created 2026-11-15T09:46:19Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132771387671; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms the action accepted SDK licenses, invoked `sdkmanager tools`, emitted `Warning: Failed to find package 'tools'`, and exited with code 1. No Gradle step started.
+
+**3. Actual functional coverage from this commit**
+- Commit 5e5a6c18... modifies only `docs/build-status.md` (+7 lines, 0 deletions). It records the isolated LegadoUrlParameterEncoder implementation, its nine authored regression cases and the fact that the encoder remains separate from URL-template orchestration.
+- There is no production source or test source change in this commit. The commit message says “implementation”, but the actual diff is documentation-only; the encoder behavior itself was not changed or exercised by this CI.
+- The documentation says nine regression tests exist from earlier commits. Their presence is not execution evidence for this run.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification: Android SDK/toolchain setup/package-resolution failure. The log proves the requested package was unavailable; it does not establish an application-code defect.
+- Gradle setup, contract unit tests, APK assembly and artifact upload were skipped. No JUnit report, compile result, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime request, query/form preparation, URL-template execution, or real book-source search/detail/TOC/content request was issued.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: documentation-only; no URL encoder or runtime behavior verified.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43700837403; Job 132771387671; exact SHA 5e5a6c18d96975dc75fba6a9b6dd57c1ef6a4144.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff and artifact list.
+- Artifact list is empty. Commit diff contains only `docs/build-status.md` (+7/-0).
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/commit-diff/artifact cross-check complete.
