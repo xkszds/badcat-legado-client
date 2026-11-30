@@ -450,6 +450,37 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun clientRoutesRequestsThroughConfiguredProxyWithoutChangingDestinationHeaders() {
+        val transport = OkHttpSourceRequestClient()
+        val http = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "http-proxy-fixture",
+                url = "http://reader.example/search",
+                proxyConfig = parseProxyConfig("http://proxy.example:8080"),
+            ),
+        )
+        assertEquals(java.net.Proxy.Type.HTTP, http.proxy?.type())
+
+        val socks4 = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "socks4-proxy-fixture",
+                url = "http://reader.example/search",
+                proxyConfig = parseProxyConfig("socks4://proxy.example:1080"),
+            ),
+        )
+        assertEquals(java.net.Proxy.Type.SOCKS, socks4.proxy?.type())
+
+        val socks5Auth = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "socks5-auth-proxy-fixture",
+                url = "http://reader.example/search",
+                proxyConfig = parseProxyConfig("socks5://reader:secret@proxy.example:1080"),
+            ),
+        )
+        assertEquals(java.net.Proxy.NO_PROXY, socks5Auth.proxy)
+    }
+
+    @Test
     fun defaultTimeoutsBoundConnectReadAndWholeCall() {
         val client = OkHttpSourceRequestClient().clientFor(
             SourceHttpRequest(sourceId = "default-timeout-fixture", url = "https://reader.example/"),

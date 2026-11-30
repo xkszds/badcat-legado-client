@@ -8,20 +8,20 @@ import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
-internal enum class ProxyProtocol(val proxyType: Proxy.Type) {
+enum class ProxyProtocol(val proxyType: Proxy.Type) {
     HTTP(Proxy.Type.HTTP),
     SOCKS4(Proxy.Type.SOCKS),
     SOCKS5(Proxy.Type.SOCKS),
 }
 
-internal data class ProxyCredentials(
+data class ProxyCredentials(
     val username: String,
     val password: String,
 ) {
     override fun toString(): String = "ProxyCredentials(***)"
 }
 
-internal data class ProxyConfig(
+data class ProxyConfig(
     val protocol: ProxyProtocol,
     val host: String,
     val port: Int,
@@ -179,3 +179,11 @@ private fun invalidProxyPort(): Nothing =
 
 private fun unsupportedSocksAuthentication(): Nothing =
     throw IllegalArgumentException("SOCKS4 proxy authentication is not supported")
+
+
+/** Type-safe overload used after the proxy option has been parsed and validated. */
+internal fun validateDnsIpProxyCompatibility(proxy: ProxyConfig?, dnsIp: String?) {
+    require(proxy == null || dnsIp.isNullOrBlank()) {
+        "dnsIp cannot be used together with a proxy"
+    }
+}
