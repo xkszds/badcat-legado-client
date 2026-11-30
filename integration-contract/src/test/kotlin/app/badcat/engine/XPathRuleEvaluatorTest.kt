@@ -60,4 +60,43 @@ class XPathRuleEvaluatorTest {
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
+
+    @Test
+    fun parsesXmlDocumentsWithThePinnedLegadoXmlMode() {
+        val xml = SourceDocument(
+            url = "https://example.test/catalog.xml",
+            body = """<?xml version="1.0" encoding="UTF-8"?>
+                <catalog><book id="1"><title>Alpha</title></book><book id="2"><title>Beta</title></book></catalog>""".trimIndent(),
+            contentType = "application/xml",
+        )
+        val result = XPathRuleEvaluator.evaluate(xml, "/catalog/book/title/text()")
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun restoresTableContextForSerializedRowAndCellFragments() {
+        val row = SourceDocument(
+            url = "https://example.test/catalog",
+            body = """<tr><td>Chapter One</td><td><a href="/c1">Read</a></td></tr>""",
+        )
+        val rowResult = XPathRuleEvaluator.evaluate(row, "//tr/td[1]/text()")
+        assertEquals(
+            listOf("Chapter One"),
+            assertIs<EngineResult.Success<List<String>>>(rowResult).value,
+        )
+
+        val cell = SourceDocument(
+            url = "https://example.test/catalog",
+            body = "<td>Chapter Two</td>",
+        )
+        val cellResult = XPathRuleEvaluator.evaluate(cell, "//tr/td/text()")
+        assertEquals(
+            listOf("Chapter Two"),
+            assertIs<EngineResult.Success<List<String>>>(cellResult).value,
+        )
+    }
+
 }
