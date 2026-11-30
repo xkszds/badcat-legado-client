@@ -32,16 +32,18 @@ class SourceLoginSessionTest {
 
         client.execute(SourceHttpRequest(
             sourceId = sourceA,
-            url = "https://example.test/book",
+            url = "https://example.com/book",
+            sourceBaseUrl = "https://example.com/",
             headers = mapOf("authorization" to "Bearer stale", "Accept" to "application/json"),
         ))
         val request = requireNotNull(delegate.lastRequest)
-        assertEquals("Bearer token-A", request.headers["Authorization"])
-        assertEquals("session-A", request.headers["X-Session"])
+        assertEquals("Bearer stale", request.headers["authorization"])
         assertEquals("application/json", request.headers["Accept"])
+        assertEquals("Bearer token-A", request.automaticLoginHeaders["Authorization"])
+        assertEquals("session-A", request.automaticLoginHeaders["X-Session"])
 
-        client.execute(SourceHttpRequest(sourceId = sourceB, url = "https://example.test/book"))
-        assertTrue(requireNotNull(delegate.lastRequest).headers.isEmpty())
+        client.execute(SourceHttpRequest(sourceId = sourceB, url = "https://example.com/book"))
+        assertTrue(requireNotNull(delegate.lastRequest).automaticLoginHeaders.isEmpty())
         store.clearSource(sourceA)
         store.clearSource(sourceB)
     }
