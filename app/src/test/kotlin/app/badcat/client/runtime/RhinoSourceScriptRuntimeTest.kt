@@ -1828,7 +1828,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 
                 val result = gateway.execute(
                     source,
-                    "@js:var ajaxBody = java.ajax('/ajax'); " +
+                    "@js:var ajaxBody = String(java.ajax('/ajax')); " +
                         "ajaxBody === 'ajax-fixture-body' ? '${baseUrl}result' : '${baseUrl}missing'",
                 ) as app.badcat.engine.EngineResult.Success
 
