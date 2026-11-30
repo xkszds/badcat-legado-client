@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
 import okhttp3.Interceptor
 import java.io.ByteArrayOutputStream
@@ -60,6 +61,16 @@ class OkHttpSourceRequestClient(
             val client = clientFor(request)
             val builder = Request.Builder().url(request.url)
             request.headers.forEach { (name, value) -> builder.header(name, value) }
+            if (request.automaticLoginHeaders.isNotEmpty()) {
+                builder.tag(
+                    SourceLoginHeaderContext::class.java,
+                    SourceLoginHeaderContext(
+                        sourceBaseUrl = request.sourceBaseUrl,
+                        automaticHeaders = request.automaticLoginHeaders.toMap(),
+                        explicitHeaders = request.headers.toMap(),
+                    ),
+                )
+            }
 
             val method = request.method.uppercase()
             val requestBody = request.body?.let { body ->
@@ -293,9 +304,53 @@ private object NoSourceCookies : CookieJar {
  * redirect across hosts, but redirects must remain credential-free HTTP(S), and
  * HTTPS requests must never be downgraded to cleartext HTTP.
  */
+internal data class SourceLoginHeaderContext(
+    val sourceBaseUrl: String?,
+    val automaticHeaders: Map<String, String>,
+    val explicitHeaders: Map<String, String>,
+)
+
+/**
+ * Applies saved login headers independently on every network exchange. OkHttp's
+ * redirect follow-up retains the request tag, so a cross-site hop loses only the
+ * automatic credentials while explicit rule headers remain explicit.
+ */
+internal fun isSameRegistrableDomain(sourceBaseUrl: String?, target: HttpUrl): Boolean {
+    val source = sourceBaseUrl?.toHttpUrlOrNull() ?: return false
+    if (source.scheme != "http" && source.scheme != "https") return false
+    if (source.username.isNotEmpty() || source.password.isNotEmpty()) return false
+    if (target.scheme != "http" && target.scheme != "https") return false
+    val sourceDomain = runCatching { source.topPrivateDomain() }.getOrNull() ?: return false
+    val targetDomain = runCatching { target.topPrivateDomain() }.getOrNull() ?: return false
+    return sourceDomain.equals(targetDomain, ignoreCase = true)
+}
+
+internal fun applySourceLoginHeaders(
+    request: Request,
+    context: SourceLoginHeaderContext?,
+): Request {
+    if (context == null || context.automaticHeaders.isEmpty()) return request
+    val builder = request.newBuilder()
+    context.automaticHeaders.keys.forEach(builder::removeHeader)
+    // Restore an explicitly configured URL-option header if it shares a name
+    // with a saved login header; explicit rule intent is not silently discarded.
+    context.explicitHeaders.forEach { (name, value) ->
+        if (context.automaticHeaders.keys.any { it.equals(name, ignoreCase = true) }) {
+            builder.header(name, value)
+        }
+    }
+    if (isSameRegistrableDomain(context.sourceBaseUrl, request.url)) {
+        context.automaticHeaders.forEach { (name, value) -> builder.header(name, value) }
+    }
+    return builder.build()
+}
+
 internal object SafeRedirectInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val response = chain.proceed(chain.request())
+        val original = chain.request()
+        val context = original.tag(SourceLoginHeaderContext::class.java)
+        val scopedRequest = applySourceLoginHeaders(original, context)
+        val response = chain.proceed(scopedRequest)
         if (response.code !in REDIRECT_CODES) return response
         val location = response.header("Location") ?: return response
         if (!isSafeRedirectTarget(response.request.url, location)) {
