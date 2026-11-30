@@ -118,6 +118,47 @@ class CssBookInfoParser {
                     is EngineResult.Success -> EngineResult.Success(result.value.trim().takeIf(String::isNotEmpty))
                 }
             }
+            // Legado permits a JS suffix after a CSS/regex extraction pipeline,
+            // e.g. ".intro@textNodes##pattern##replacement@js:result.replace(...)"
+            // Evaluate the selector and ## replacement first, then pass that
+            // extracted value as the script's result binding.
+            val jsSuffixIndex = trimmed.indexOf("@js:", ignoreCase = true)
+            if (jsSuffixIndex > 0) {
+                val selectorExpression = trimmed.substring(0, jsSuffixIndex).trim()
+                val script = trimmed.substring(jsSuffixIndex + "@js:".length).trim()
+                if (selectorExpression.isBlank() || script.isBlank()) {
+                    return EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "JavaScript suffix for book-info field '$name' requires a selector and script",
+                    )
+                }
+                val selected = when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, selectorExpression)) {
+                    is EngineResult.Failure -> return parsed
+                    is EngineResult.Success ->
+                        LegadoRuleExpressionDispatcher.firstScalarValue(selectorExpression, parsed.value)
+                } ?: return EngineResult.Success(null)
+                val evaluated = when (val result = scriptRuntime.evaluate(
+                    source,
+                    script,
+                    mapOf(
+                        "result" to selected,
+                        "baseUrl" to response.finalUrl,
+                        "sourceUrl" to source.id,
+                        "sourceId" to source.id,
+                        "sourceName" to source.name,
+                        "ruleName" to name,
+                    ),
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value.trim().takeIf(String::isNotEmpty)
+                }
+                if (name == "coverUrl" || name == "tocUrl") {
+                    val url = evaluated ?: return EngineResult.Success(null)
+                    return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, url)) }
+                        .getOrElse { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info $name script result must resolve to a credential-free HTTP(S) URL", it) }
+                }
+                return EngineResult.Success(evaluated)
+            }
             trimmed = normalizeJsonRuleForDocument(document, trimmed)
             val normalized = when (name) {
                 "coverUrl" -> LegadoRuleReplacement.transformExpression(trimmed) {
