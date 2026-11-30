@@ -62,7 +62,15 @@ class OkHttpSourceRequestClient(
             val initialRequestUrl = request.url.toHttpUrlOrNull()
                 ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Invalid request URL")
             val builder = Request.Builder().url(initialRequestUrl)
-            request.headers.forEach { (name, value) -> builder.header(name, value) }
+            request.headers.forEach { (name, value) ->
+                // Match pinned Legado HttpHelper: literal "null" disables
+                // its default User-Agent instead of sending "null" on the wire.
+                if (name.equals("User-Agent", ignoreCase = true) && value == "null") {
+                    builder.removeHeader("User-Agent")
+                } else {
+                    builder.header(name, value)
+                }
+            }
             val explicitCredentialHeaders = request.headers.keys.filter(::isCredentialHeader)
             if (request.automaticLoginHeaders.isNotEmpty() || explicitCredentialHeaders.isNotEmpty()) {
                 builder.tag(
