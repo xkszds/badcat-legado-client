@@ -131,6 +131,30 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Install and launch Debug APK on Android API 28 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 12
+        with:
+          api-level: 28
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop app.badcat.client
+            adb shell monkey -p app.badcat.client -c android.intent.category.LAUNCHER 1
+            for attempt in $(seq 1 20); do
+              if adb shell pidof app.badcat.client >/dev/null; then
+                echo "API 28 launch smoke: process started"
+                adb shell dumpsys package app.badcat.client | grep -m 1 'versionName='
+                exit 0
+              fi
+              sleep 2
+            done
+            adb logcat -d -t 1200
+            echo "::error::API 28 launch smoke: app process did not start"
+            exit 1
+
       - name: Live smoke imported Nyasama source endpoints (best effort)
         timeout-minutes: 4
         continue-on-error: true
