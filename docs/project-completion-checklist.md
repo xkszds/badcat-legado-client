@@ -141,3 +141,11 @@
 - **CI verified for code commit `272e51fdd238416e46fc547de52b6b247fc8cfa4`:** contract tests, pinned Rhino artifact restore/integrity check, bounded Rhino host tests, Android Debug APK assembly and artifact upload all passed. Actions run [#46353004423](https://github.com/xkszds/badcat-legado-client/actions/runs/46353004423). APK SHA-256: `d50744c0585ec531bfff5bbe73e1828bd1f8a8fcc30088de69bd5d427a002041`.
 - App `minSdk` is now API 28. A GitHub Actions API 28 emulator install/launch smoke step has been added; its first run must pass before emulator acceptance can be marked. Physical-device and UI acceptance remain outstanding; this is not release approval.
 - Remaining separate gaps: dynamic-header reentrancy remains disabled, CookieJar/login-Cookie synchronization is unresolved, unknown-TLD status is not separately exposed by OkHttp's PSL API, and full Legado runtime, original UI/purification parity, GPL source delivery and release signing remain open.
+
+
+## 2026-11-30 API 28 emulator gate diagnosis
+
+- The first API 28 emulator attempt [#46386179700](https://github.com/xkszds/badcat-legado-client/actions/runs/46386179700) failed before APK installation because the GitHub-hosted Linux VM had no KVM/hardware CPU acceleration and the emulator rejected `-accel off`. This is not evidence of an application startup crash.
+- Contract tests, bounded Rhino host tests, Debug APK assembly and artifact upload passed for commit `59e7b3f7acdbc74c2c6f7476a09bd938461f4102`.
+- The workflow now opts into Android Emulator TCG software CPU emulation with `ANDROID_I_WANT_MY_TCG=yes`, allows a longer boot window and explicitly disables unavailable hardware acceleration.
+- API 28 emulator acceptance remains **open** until the corrected retry passes installation and launcher-process checks. Physical-device acceptance remains a separate open gate.
