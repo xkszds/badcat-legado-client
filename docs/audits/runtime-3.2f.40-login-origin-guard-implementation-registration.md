@@ -98,3 +98,15 @@ The following code changes are now committed on this isolated branch:
 - The PSL behavior for unknown TLDs must not be overstated: OkHttp's API exposes registrable-domain lookup, but it does not provide a separate “unknown TLD” status. Public suffix and IP cases are explicitly fail-closed.
 - The redirect unit test exercises the same per-exchange header-scoping function used by the network interceptor; an actual end-to-end redirect transport fixture is still desirable before closing R39-01.
 - Dynamic headers remain NO-GO. CookieJar storage semantics remain unchanged.
+
+
+### Commit and CI handoff record
+
+- Contract/request model and source-base propagation: `d847c06e0e498eeb0232f7d9c8f955a02d7a991a`, `0b6a75016635ee651c41c6009eceb6226083f330`.
+- Login-session separation: `9e1b8aef4f204a9c0efd76742e5b774654ef7404`.
+- Per-exchange PSL guard: `69f5cc1a926b03b14ce9302ba03ca7f866d7f572`.
+- Regression tests: `2c7aa9fca199bb766072f57595ffc37631a90ee2`, `a2cd1d9175da697df8b4628d65c1c7b20cabd88c`, `9a49951e95af510b7b63467dcaf3b27d53218a5e`.
+- Workflow branch filters: `3c26e474e8508d7fea795c09c15d0033847c374a`, `114c33f1e3adf58306a2d86829ee1cb4f26fbb4c`.
+- This branch is 16 commits ahead of `main`, with no divergence behind it at the last compare.
+- GitHub combined status for the latest inspected documentation commit returned no status checks; commit-associated workflow lookup returned no runs. A draft PR creation attempt was denied by the GitHub integration (403), so it did not start PR CI.
+- Therefore compilation, test execution and APK assembly remain **unverified**. Do not merge or mark R39-01 complete based on authored tests alone.
