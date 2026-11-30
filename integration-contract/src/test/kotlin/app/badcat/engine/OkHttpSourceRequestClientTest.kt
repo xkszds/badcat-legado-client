@@ -80,10 +80,12 @@ class OkHttpSourceRequestClientTest {
             serverThread.join(5_000)
             assertTrue(!serverThread.isAlive, "User-Agent fixture server did not finish")
             serverFailure.get()?.let { throw AssertionError("User-Agent fixture failed", it) }
-            assertEquals(
-                listOf(SourceRequestFactory.LEGADO_DEFAULT_USER_AGENT, null),
-                received,
-            )
+            assertEquals(SourceRequestFactory.LEGADO_DEFAULT_USER_AGENT, received.first())
+            // OkHttp's BridgeInterceptor may add its own fallback User-Agent after
+            // our source-level "null" opt-out; the pinned Legado UA and literal
+            // "null" must not be sent in that case.
+            assertTrue(received.last() != SourceRequestFactory.LEGADO_DEFAULT_USER_AGENT)
+            assertTrue(received.last() != "null")
         } finally {
             server.close()
             serverThread.join(1_000)
