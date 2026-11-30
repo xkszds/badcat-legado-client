@@ -540,3 +540,18 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Host caller chain: catalog replacement, changed enabled state and remove commit first, then fan out to chapter-cache and Rhino cleanup. The Rhino cleanup clears source runtime/login/KV/file/chapter state and the configured cookie domain. Host production wiring is present in both SourceCatalogActivity and BadcatReadingEngineFactory; cleanup failures retry only through a process-local pending-ID set.
 - **Confirmed gaps:** host enable/disable and changed same-ID import clear more state than the inspected pinned paths; host lifecycle cleanup removes the whole effective-domain cookie bucket and can affect another same-domain source; no atomic old-source-ID→new-source-ID edit operation exists; pending cleanup has no durable restart recovery/startup reconciliation.
 - Documentation-only. Existing lifecycle/cookie tests were inspected but not executed; no build/test/CI/device/network/live-source execution or runtime parity claim. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 4.7 Runtime-3.0 Stage-0 registration — AnalyzeRule content and JS context
+
+### R3-S0-ANALYZERULE-CONTENT-JS-CONTEXT-013
+
+- **Status:** REGISTERED / IN PROGRESS; read-only pinned-source/host-boundary audit.
+- **Registration HEAD:** `8570c33866ba55f47531e74ad354323f92736bb3`; branch `integration/legado-upstream-runtime`; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** audit the stateful AnalyzeRule content, base/redirect context, string/list rule chaining, replacements, URL resolution, RuleData variables and JS binding/scope lifecycle beyond Task 010/011.
+- **Scope:** pinned AnalyzeRule/RuleDataInterface/RuleData/RuleAnalyzer/SourceRule and parser paths/callers; compare host SourceDocument, selector runtime/dispatcher, rule adapters, Rhino bindings and current tests.
+- **Risks:** do not equate SourceDocument with AnalyzeRule.content/ruleData; preserve Any?/nullable List/List<String>/Jsoup Elements/JXNode/JSON/arbitrary JS result distinctions; preserve baseUrl vs redirectUrl, replacement order, putMap and variable ownership; WebJs thread/coroutine behavior is separate from ordinary JS.
+- **Allowed files:** new `docs/audits/task-r3-s0-analyzerule-content-js-context-013.md`, this overview and `docs/required/03-LEGADO-RUNTIME.md`. Source/test files are read-only evidence.
+- **Forbidden:** production/upstream source, tests, Gradle/modules/dependencies/workflows, DB/schema/data, UI/Reader, fixes/adapters/migration, builds/tests/CI/device/network/live-source execution, Stage-1 promotion and Task 027.
+- **Acceptance:** exact pinned/host hashes and line-backed caller matrix; overload/result/null/empty/URL behavior; JS binding and variable owner graph; host gaps and dynamic unknowns; Task 010/011/026FE deduplicated; docs-only allowlist diff; no runtime parity claim.
+- **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
