@@ -22,6 +22,8 @@ data class SourceHttpRequest(
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
     val responseCharset: String? = null,
+    /** Legado dnsIp/resolveIp override, scoped to this request's initial host only. */
+    val dnsIp: String? = null,
     /** Original imported book-source URL; never inferred from the request target. */
     val sourceBaseUrl: String? = null,
     /** Saved login headers are injected per network hop only when PSL eTLD+1 matches sourceBaseUrl. */

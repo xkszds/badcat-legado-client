@@ -80,11 +80,12 @@ object LegadoUrlResolver {
             val retry = options?.get("retry")?.let(::nonNegativeInt) ?: 1
             require(retry <= 5) { "URL option retry must be between 0 and 5" }
             val charset = options?.string("charset")
-            if (options?.has("dnsIp") == true || options?.has("resolveIp") == true ||
-                options?.has("type") == true
-            ) {
+            val dnsIp = (options?.string("dnsIp") ?: options?.string("resolveIp"))
+                ?.takeIf { it.isNotBlank() }
+            dnsIp?.let(::parseDnsIpAddresses)
+            if (options?.has("type") == true) {
                 throw UnsupportedOperationException(
-                    "URL options dnsIp, resolveIp and type are not implemented by the current HTTP transport",
+                    "URL option type is not implemented by the current HTTP transport",
                 )
             }
             val webView = options?.get("webView")?.let(::booleanValue) ?: false
@@ -114,6 +115,7 @@ object LegadoUrlResolver {
                     followRedirects = redirects,
                     retryCount = retry,
                     charset = charset,
+                    dnsIp = dnsIp,
                     js = js,
                     bodyJs = bodyJs,
                 ),
@@ -291,6 +293,7 @@ data class LegadoResolvedUrl(
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
     val charset: String? = null,
+    val dnsIp: String? = null,
     val js: String? = null,
     val bodyJs: String? = null,
 )
