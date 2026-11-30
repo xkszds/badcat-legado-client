@@ -712,19 +712,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Live full reading from uploaded 235-source corpus (best effort)
+      - name: Live imported source reading through production Kotlin engine (best effort)
         timeout-minutes: 4
         continue-on-error: true
+        env:
+          BADCAT_LIVE_SOURCE_SMOKE: "1"
         run: |
-          python3 -m pip install --quiet beautifulsoup4==4.13.4
           set -o pipefail
-          python3 .github/scripts/live-uploaded-source-reading-smoke.py 2>&1 | tee live-uploaded-source-reading-smoke.log
+          gradle --no-daemon :app:testDebugUnitTest \
+            --tests "app.badcat.client.runtime.ImportedLiveSourceReadingSmokeTest" 2>&1 \
+            | tee live-uploaded-source-reading-smoke.log
 
-      - name: Upload uploaded-corpus live reading report
+      - name: Upload imported Kotlin engine live reading report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: badcat-uploaded-corpus-live-reading-report
-          path: live-uploaded-source-reading-smoke.log
+          name: badcat-imported-kotlin-engine-live-reading-report
+          path: |
+            live-uploaded-source-reading-smoke.log
+            app/build/test-results/testDebugUnitTest/TEST-app.badcat.client.runtime.ImportedLiveSourceReadingSmokeTest.xml
           if-no-files-found: ignore
           retention-days: 7
