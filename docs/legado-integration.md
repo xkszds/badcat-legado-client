@@ -54,3 +54,26 @@ The platform-neutral engine port, purification boundaries and source JSON codec 
 - Collection roots `bookList` and `chapterList` remain CSS element collections in this iteration. XPath/JSONPath collection-root semantics, regex extraction, JS rule execution, Legado chained rule operations, filters, variable state, and full `AnalyzeRule` behavior are not claimed.
 - Tests cover default CSS, explicit XPath, explicit JSONPath, and fail-closed JS/regex dispatch, plus book-detail XPath/JSONPath fields.
 - This is an incremental compatibility improvement, not complete Legado engine parity. The next gate is connecting the script runtime to the full source rule pipeline and broadening collection/pagination semantics.
+
+
+## 2026-11-30 implementation status correction
+
+This section supersedes older statements above that describe all collection roots as CSS-only or imply that no JavaScript execution is wired into stage parsers. The implementation remains bounded and is **not** full upstream AnalyzeRule/AnalyzeUrl parity.
+
+### Current bounded parser and runtime coverage
+
+- Collection-root dispatch in `LegadoRuleExpressionDispatcher.evaluateElements` supports CSS, XPath, JSONPath and bounded regex branches, including the supported top-level combination operators. Search/explore `bookList` and TOC `chapterList` use this dispatcher for non-JavaScript roots. Search and TOC also have script-aware parsing entry points for bounded `@js:` / `javascript:` collection results.
+- Search/explore item fields and book-detail, TOC and chapter-content scalar fields dispatch among explicitly supported CSS/XPath/JSONPath modes, with bounded regex paths where configured. Script-aware parser methods can execute supported `@js:` / `javascript:` fields and embedded `{{...}}` URL/rule templates using the injected per-source script runtime.
+- The platform-neutral `SourceReadingEngine` has a real deterministic integration fixture using the production `OkHttpSourceRequestClient`: search → HTTP 302 detail redirect → detail → two-page TOC → two-page chapter content. It verifies static source headers and source CookieJar propagation. This fixture currently uses controlled CSS rule fixtures; it does not prove compatibility with arbitrary imported sources or every parser mode.
+- Static Legado URL option handling now covers supported HTTP methods, request body, headers, timeout, redirect preference and response charset. The app-layer real-OkHttp tests verify POST/body/header, GBK response decoding and redirect policy; a bounded Rhino `java.ajax` test reaches a loopback HTTP server through the production source HTTP gateway.
+- The Android host has a bounded Rhino runtime with tested helpers for HTTP access, response metadata, cookie/source variables, Jsoup element access, digest/HMAC and selected crypto/Chinese conversion helpers. This is a controlled allow-list and source-scoped host, not an unrestricted Java environment or a claim that every upstream extension is present.
+- HTTP transport applies bounded response sizes/timeouts, per-source CookieJar isolation, redirect safety and credential scoping. Automatic login headers are constrained to the source registrable domain; explicit credential-like headers are constrained to the original origin. The tested redirect-security boundary is separate from full Legado login/session UI and source compatibility.
+
+### Still unsupported or not accepted as complete
+
+- Full upstream `AnalyzeRule` / `AnalyzeUrl` behavior, all rule filters and chained rule semantics, all JS libraries/extensions, all `mainJs` initialization patterns, complete source-variable semantics and every request helper are not implemented.
+- A parser mode passing an isolated unit test does not prove that a real third-party source using that mode works end-to-end. The current full reading-engine fixture is deterministic and CSS-based; the separate Rhino/URL-option tests exercise bounded runtime and transport behavior rather than a full real-source script pipeline.
+- The uploaded 235-source corpus probe completed only 1/4 candidates, and that probe uses Python `urllib`/BeautifulSoup with copied rule snippets rather than the app engine. Public live probes also encounter website-side HTTP errors, empty results, timeouts and redirect loops.
+- Full original Badcat UI integration, complete AdMark/PPRule/WebView purification, physical-device acceptance, GPL corresponding-source package and reproducible signed Release remain separate P0/P1 gates.
+
+Latest directly relevant CI evidence: [run #46405687670](https://github.com/xkszds/badcat-legado-client/actions/runs/46405687670), code HEAD `40b40abc13befe78e2e1e42390d30aa6fe2bc872`; its contract tests, bounded Rhino tests, Debug APK build and API 28 emulator startup smoke passed. See `docs/build-status.md` for exact scope and artifact metadata.
