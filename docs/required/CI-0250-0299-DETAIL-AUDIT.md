@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **26/50**; CI #250–#275 are fully recorded in §§1–26, and #276 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **27/50**; CI #250–#276 are fully recorded in §§1–27, and #277 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1138,6 +1138,54 @@ The implementation attempts in this range form these groups:
 
 **7. Evidence and review**
 - Run 43701332945; Job 132772907006; exact SHA d012fb2384647c5ab6246345b234508d3a33196b.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source, unchanged test source and pinned upstream AnalyzeUrl/NetworkUtils sources.
+- Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; test source is unchanged.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-contract/artifact cross-check complete.
+
+
+## §27 CI #276 — Match Legado query PercentCodec path
+
+**1. CI identity and snapshot**
+- CI #276; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701357553; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701357553
+- Exact HEAD SHA: 53ac1083d87f267ede0d4b6c7243210f2d112190; created 2026-11-15T09:52:49Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132772980371; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit 53ac1083... changes only `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlParameterEncoder.kt`; new blob `977743557b2167cd0d0dda70c8c94153e7d114fc`.
+- It restores a dedicated query path: when a charset exists, already-encoded queries are checked first; otherwise the full query string is percent-encoded using the RFC3986 query-safe set. Escape mode continues through the form-field splitter with the legacy escape encoder. Form requests remain on their separate segment-wise path.
+- Static comparison against pinned upstream supports this correction: AnalyzeUrl.kt `d898c88dfd844d73f06d9396d0b46f39939f7e6c` lines 333–345 uses NetworkUtils.encodedQuery then queryEncoder.encode; its queryEncoder is defined at lines 816–821. NetworkUtils.kt `517f63c18998be2f57087486069df9f67281d642` lines 59–73 defines the encoded-query safe set and lines 99–122 validates existing percent escapes. The host implementation now has the same high-level branch split and uses percentEncode for unencoded query text.
+- The #275 semantic mismatch is therefore corrected at source level: query encoding no longer routes ordinary UTF-8 query text through form-style URLEncoder, so spaces follow the RFC3986 percent-encoding path rather than becoming '+'.
+- The test file is unchanged at blob `c3a49a780350efa8f5218f6d18ff28109732b7df` and still contains nine test methods, including the UTF-8 expectation with `%20`. This CI did not execute them; the source-level alignment is not a passing test result.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime query/form encoding or real book-source request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: query-path source correction is present and statically aligns with the pinned branch structure; no compilation or test pass is established.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701357553; Job 132772980371; exact SHA 53ac1083d87f267ede0d4b6c7243210f2d112190.
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source, unchanged test source and pinned upstream AnalyzeUrl/NetworkUtils sources.
 - Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; test source is unchanged.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-contract/artifact cross-check complete.
