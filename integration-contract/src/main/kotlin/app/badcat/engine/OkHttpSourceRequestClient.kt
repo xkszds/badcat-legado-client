@@ -42,6 +42,8 @@ class OkHttpSourceRequestClient(
     private val maxResponseBytes: Long = 8L * 1024 * 1024,
     /** Optional host-owned cookie persistence; jars remain isolated by source ID. */
     private val cookieJarProvider: ((String) -> CookieJar)? = null,
+    /** Optional per-wire-attempt diagnostics; observer failures never affect the request. */
+    private val attemptObserver: ((SourceHttpRequest, Int, Long, Int?, IOException?) -> Unit)? = null,
 ) : SourceRequestClient {
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
@@ -109,9 +111,13 @@ class OkHttpSourceRequestClient(
 
             var attempt = 0
             while (true) {
+                val attemptStarted = System.nanoTime()
+                var attemptStatus: Int? = null
                 try {
                     val response = awaitResponse(client.newCall(builder.build()))
+                    attemptStatus = response.code
                     val parsed = response.use { readResponse(it, request.responseCharset) }
+                    reportAttempt(request, attempt + 1, attemptStarted, attemptStatus, null)
                     if (attempt < request.retryCount &&
                         shouldRetryHttpResponse(method, parsed.statusCode)
                     ) {
@@ -125,6 +131,7 @@ class OkHttpSourceRequestClient(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (io: IOException) {
+                    reportAttempt(request, attempt + 1, attemptStarted, attemptStatus, io)
                     if (attempt >= request.retryCount || !shouldRetryIOException(method, io)) throw io
                     attempt++
                     delay((250L shl (attempt - 1).coerceAtMost(3)).coerceAtMost(2_000L))
@@ -147,6 +154,24 @@ class OkHttpSourceRequestClient(
             EngineResult.Failure(
                 EngineErrorCode.NETWORK,
                 "HTTP request failed for source '${request.sourceId}': ${failure.message}",
+                failure,
+            )
+        }
+    }
+
+    private fun reportAttempt(
+        request: SourceHttpRequest,
+        attemptNumber: Int,
+        startedNanos: Long,
+        statusCode: Int?,
+        failure: IOException?,
+    ) {
+        runCatching {
+            attemptObserver?.invoke(
+                request,
+                attemptNumber,
+                (System.nanoTime() - startedNanos) / 1_000_000,
+                statusCode,
                 failure,
             )
         }
