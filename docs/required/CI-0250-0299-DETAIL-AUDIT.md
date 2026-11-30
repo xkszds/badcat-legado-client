@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **25/50**; CI #250–#274 are fully recorded in §§1–25, and #275 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **26/50**; CI #250–#275 are fully recorded in §§1–26, and #276 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -1091,3 +1091,53 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact build-status document, encoder source, test source and artifact list.
 - Artifact list is empty. Commit diff changes only docs/build-status.md; encoder and test blobs are unchanged.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/document/source/test/artifact cross-check complete.
+
+
+## §26 CI #275 — Repair Legado URL encoder character sets and upstream branching
+
+**1. CI identity and snapshot**
+- CI #275; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701332945; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701332945
+- Exact HEAD SHA: d012fb2384647c5ab6246345b234508d3a33196b; created 2026-11-15T09:52:30Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132772907006; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit d012fb23... changes only `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlParameterEncoder.kt`.
+- It fixes the malformed character-set literal introduced by #272 by escaping the dollar sign as `${'$'}`, and consolidates form-field processing into encodeFields.
+- Exact source blob: `e5a2c762a469a3f651cc7a02c0984ff900bd2b6d`. The earlier #272 syntax defect is no longer present in this version.
+- **Static semantic mismatch against pinned upstream:** upstream AnalyzeUrl.kt blob `d898c88dfd844d73f06d9396d0b46f39939f7e6c`, lines 333–345, takes the query branch through `queryEncoder.encode(params, charset)`; its RFC3986 encoder is defined at lines 816–821. NetworkUtils.kt blob `517f63c18998be2f57087486069df9f67281d642`, lines 93–122, is only the already-encoded query check. The host implementation's encodeQuery at lines 26–30 instead routes every non-already-encoded query into encodeFields; encodeFields splits on '&' and '=', then encodePart uses Java URLEncoder at line 70.
+- This changes query behavior: Java URLEncoder encodes spaces as '+', while the pinned RFC3986 query encoder uses '%20'; it also treats query components as form fields rather than encoding the full query with the pinned query-safe set. The declared querySafe set is no longer used by encodeQuery.
+- The unchanged test blob `c3a49a780350efa8f5218f6d18ff28109732b7df` still expects `q=%E4%B8%AD%E6%96%87%20x%x` for the UTF-8 query case. Based on the source path above, that expectation is likely incompatible with the current URLEncoder '+' path. This is a **static predicted mismatch**, not an observed test failure; this CI did not run the test.
+- This commit fixes the obvious #272 syntax defect but does not establish correct query parity.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime query/form encoding or real book-source request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: encoder source was changed and the #272 syntax defect was corrected; static comparison identifies a likely query-encoding semantic mismatch against pinned Legado.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701332945; Job 132772907006; exact SHA d012fb2384647c5ab6246345b234508d3a33196b.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact encoder source, unchanged test source and pinned upstream AnalyzeUrl/NetworkUtils sources.
+- Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; test source is unchanged.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source/test/upstream-contract/artifact cross-check complete.
