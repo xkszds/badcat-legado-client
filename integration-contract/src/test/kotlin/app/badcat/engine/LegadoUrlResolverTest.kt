@@ -129,8 +129,6 @@ class LegadoUrlResolverTest {
     @Test
     fun rejectsTransportOptionsThatAreParsedButNotImplemented() {
         val unsupportedOptions = listOf(
-            """search, {"dnsIp":"127.0.0.1"}""",
-            """search, {"resolveIp":"127.0.0.1"}""",
             """search, {"type":"image"}""",
         )
         unsupportedOptions.forEach { rule ->

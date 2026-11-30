@@ -5,7 +5,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Cookie
 import okhttp3.CookieJar
-import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -57,8 +56,6 @@ class OkHttpSourceRequestClient(
     private val redirectObserver: ((SourceHttpRequest, String, Int, String?) -> Unit)? = null,
     /** Per-call DNS/TCP/TLS/response lifecycle events; observer failures never affect requests. */
     private val networkEventObserver: ((SourceHttpRequest, SourceNetworkEvent) -> Unit)? = null,
-    /** Injectable system DNS fallback; request-level dnsIp overrides remain host-scoped. */
-    private val dns: Dns = Dns.SYSTEM,
 ) : SourceRequestClient {
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
@@ -216,7 +213,6 @@ class OkHttpSourceRequestClient(
             }
             OkHttpClient.Builder()
                 .cookieJar(jar)
-                .dns(dns)
                 .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
                 .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
                 .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
@@ -228,18 +224,8 @@ class OkHttpSourceRequestClient(
                 .addNetworkInterceptor(SafeRedirectInterceptor)
                 .build()
         }
-        val dnsAddresses = request.dnsIp?.let(::parseDnsIpAddresses)
-        val dnsTargetHost = dnsAddresses?.let {
-            request.url.toHttpUrlOrNull()?.host
-                ?: throw IllegalArgumentException("dnsIp requires a valid HTTP URL")
-        }
-        if (request.timeoutMillis == null && request.followRedirects == null && dnsAddresses == null) {
-            return baseClient
-        }
+        if (request.timeoutMillis == null && request.followRedirects == null) return baseClient
         return baseClient.newBuilder().apply {
-            dnsAddresses?.let { addresses ->
-                dns(buildScopedDns(requireNotNull(dnsTargetHost), addresses, baseClient.dns))
-            }
             request.timeoutMillis?.let { timeout ->
                 // Legado's per-request timeout must cover connection setup,
                 // request writes, response reads and the complete redirected

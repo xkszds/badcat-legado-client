@@ -224,7 +224,7 @@ class OkHttpSourceRequestClientTest {
 
     @Test
     fun dnsIpOverrideIsScopedToInitialHostAndRedirectUsesFallbackDns() = runBlocking {
-        val loopback = java.net.InetAddress.getLoopbackAddress()
+        val loopback = java.net.InetAddress.getByName("127.0.0.1")
         val server = ServerSocket(0, 2, loopback)
         server.soTimeout = 5_000
         val serverFailure = AtomicReference<Throwable?>(null)
@@ -240,9 +240,9 @@ class OkHttpSourceRequestClientTest {
                             if (line.isEmpty()) break
                         }
                         val response = if (index == 0) {
-                            "HTTP/1.1 302 Found\\r\\nLocation: http://redirect.fixture.test:${server.localPort}/final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                            "HTTP/1.1 302 Found\r\nLocation: http://redirect.fixture.test:${server.localPort}/final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                         } else {
-                            "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                            "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         }
                         socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
                         socket.getOutputStream().flush()
