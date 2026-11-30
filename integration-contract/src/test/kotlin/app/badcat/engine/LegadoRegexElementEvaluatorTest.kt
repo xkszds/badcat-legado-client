@@ -7,6 +7,19 @@ import kotlin.test.assertTrue
 
 class LegadoRegexElementEvaluatorTest {
     @Test
+    fun usesProductionDefaultRegexBudgetForImportedSourceRules() {
+        assertEquals(1_500L, LegadoRegexElementEvaluator.DEFAULT_TIMEOUT_MILLISECONDS)
+        val result = LegadoRegexElementEvaluator.evaluate(
+            "<div class=\\\"book\\\">剑来</div><div class=\\\"book\\\">雪中悍刀行</div>",
+            "<div class=\\\"book\\\">[\\\\s\\\\S]*?</div>",
+        )
+        assertEquals(
+            listOf("<div class=\\\"book\\\">剑来</div>", "<div class=\\\"book\\\">雪中悍刀行</div>"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun evaluatesSingleRegexPredicatesAndReportsMalformedPatterns() {
         assertEquals(
             true,
