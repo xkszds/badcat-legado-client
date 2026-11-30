@@ -17,6 +17,31 @@ class SourceRequestFactoryTest {
         enabledCookieJar = cookieJar,
     )
 
+
+    @Test
+    fun appliesPinnedLegadoDefaultUserAgentOnlyWhenSourceDoesNotOverrideIt() {
+        val defaultRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), "https://reader.example/search"),
+        ).value
+        assertEquals(SourceRequestFactory.LEGADO_DEFAULT_USER_AGENT, defaultRequest.headers["User-Agent"])
+
+        val customRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"user-agent":"CustomSourceUA"}"""),
+                "https://reader.example/search",
+            ),
+        ).value
+        assertEquals("CustomSourceUA", customRequest.headers["user-agent"])
+
+        val disabledRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"User-Agent":"null"}"""),
+                "https://reader.example/search",
+            ),
+        ).value
+        assertEquals("null", disabledRequest.headers["User-Agent"])
+    }
+
     @Test
     fun parsesSourceHeadersAndAppliesPerRequestOverrideCaseInsensitively() {
         val result = SourceRequestFactory.create(
