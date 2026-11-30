@@ -99,10 +99,7 @@ class ImportedLiveSourceReadingSmokeTest {
     fun biqugeFunSearchEndpointUsesProductionRequestHeadersAndReturnsSuccess() = runBlocking {
         assumeTrue("Set BADCAT_LIVE_SOURCE_SMOKE=1 to enable public-source probes", liveEnabled())
         val traces = CopyOnWriteArrayList<HttpTrace>()
-        val transport = TracingRequestClient(
-            OkHttpSourceRequestClient(),
-            traces,
-        )
+        val transport = tracedClient(traces)
         val runtime = RhinoSourceScriptRuntime()
         val gateway = BadcatSourceHttpGatewayFactory(client = transport, scriptRuntime = runtime).create()
         val source = BookSource(
@@ -125,6 +122,23 @@ class ImportedLiveSourceReadingSmokeTest {
         )
     }
 
+    private fun tracedClient(traces: MutableList<HttpTrace>): SourceRequestClient =
+        TracingRequestClient(
+            OkHttpSourceRequestClient(
+                attemptObserver = { request, attemptNumber, elapsedMillis, statusCode, failure ->
+                    val causes = generateSequence(failure as Throwable?) { it.cause }
+                        .take(6)
+                        .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" }
+                    println(
+                        "LIVE_HTTP_ATTEMPT source=${request.sourceId} method=${request.method} " +
+                            "url=${request.url} attempt=$attemptNumber elapsed_ms=$elapsedMillis " +
+                            "status=${statusCode ?: "FAIL"} failure=${causes.ifBlank { "none" }}",
+                    )
+                },
+            ),
+            traces,
+        )
+
     private suspend fun runImportedFullRead(resource: String, expectedName: String) {
         val json = javaClass.classLoader
             ?.getResourceAsStream(resource)
@@ -136,10 +150,7 @@ class ImportedLiveSourceReadingSmokeTest {
         assertTrue("Wrong fixture source: ${source.name}", source.name.contains(expectedName))
 
         val traces = CopyOnWriteArrayList<HttpTrace>()
-        val transport = TracingRequestClient(
-            OkHttpSourceRequestClient(),
-            traces,
-        )
+        val transport = tracedClient(traces)
         val runtime = RhinoSourceScriptRuntime()
         try {
             val gateway = BadcatSourceHttpGatewayFactory(client = transport, scriptRuntime = runtime).create()
