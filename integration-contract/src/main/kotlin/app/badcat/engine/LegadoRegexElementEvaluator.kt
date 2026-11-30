@@ -9,7 +9,10 @@ import java.util.regex.Pattern
  * stage, matching the upstream multi-stage extraction shape.
  */
 object LegadoRegexElementEvaluator {
-    const val DEFAULT_TIMEOUT_MILLISECONDS = 250L
+    // Imported source regex rules often scan large HTML fragments and use multi-stage extraction.
+    // 250ms caused valid rules to time out on ordinary pages; retain the hard ceiling while
+    // giving the parser a practical default budget.
+    const val DEFAULT_TIMEOUT_MILLISECONDS = 1_500L
     const val MAX_INPUT_CHARACTERS = 8 * 1024 * 1024
     const val MAX_PATTERN_CHARACTERS = 2_000
     const val MAX_STAGES = 8
