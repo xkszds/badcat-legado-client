@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 /**
@@ -170,9 +171,14 @@ object CssRuleEvaluator {
                 selector.isEmpty() -> {
                     // Legado AnalyzeByJSoup treats a bare terminal token such as
                     // "text" or "href" as extraction from the current element,
-                    // not as a CSS tag selector. parseRuleRoot preserves the
-                    // isolated fragment's original element context (notably <tr>). 
-                    listOf(doc)
+                    // not as a CSS tag selector. Keep a lone HTML fragment child
+                    // as the current element, while table fragments are already
+                    // returned as their context-preserved row/cell element.
+                    val current = if (doc is Document) {
+                        val body = doc.body()
+                        body.children().singleOrNull() ?: body
+                    } else doc
+                    listOf(current)
                 }
                 allowChainedSelectors -> selectLegadoStep(doc, selector)
                 else -> doc.select(selector).toList()
