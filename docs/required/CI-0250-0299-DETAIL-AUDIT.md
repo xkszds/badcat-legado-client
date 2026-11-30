@@ -7,7 +7,7 @@
 - Outcome: 0 success / 50 failure / 0 pending.
 - All 50 jobs fail at Android SDK setup Step 4. Platform install, Gradle setup, contract tests, Debug APK assembly and upload are skipped. Logs sampled at #250 and #300 show sdkmanager package tools missing, after preinstalled sdkmanager version mismatch; the step exits code 1. No JUnit/APK/DEX/instrumentation/source-smoke evidence is produced.
 - The exact source/docs changes below were committed, but none was compiled or tested by these CI runs.
-- Per-run seven-part evidence audit progress: **23/50**; CI #250–#272 are fully recorded in §§1–23, and #273 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
+- Per-run seven-part evidence audit progress: **24/50**; CI #250–#273 are fully recorded in §§1–24, and #274 is the next candidate. The aggregate index below is not a substitute for the remaining per-run evidence records.
 
 ## Per-run identity and commit diff
 
@@ -995,3 +995,50 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact source file, parent source file, test file and artifact list.
 - Artifact list is empty. Commit diff changes only LegadoUrlParameterEncoder.kt; test source is unchanged.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/source-blob/raw-source/test/artifact cross-check complete.
+
+
+## §24 CI #273 — Correct UTF-8 query encoding expectation
+
+**1. CI identity and snapshot**
+- CI #273; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43700927535; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43700927535
+- Exact HEAD SHA: baa580bec1ec4ecf211ea0beccd14fc111317feb; created 2026-11-15T09:47:27Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132771671838; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit baa580be... changes only `integration-contract/src/test/kotlin/app/badcat/engine/LegadoUrlParameterEncoderTest.kt` (one expected-value edit).
+- The test now expects the UTF-8 encoding of both Chinese characters in `中文`: `%E4%B8%AD%E6%96%87`, followed by the encoded space `%20`; the literal suffix `x%x` remains as authored. The previous expectation encoded only the first Chinese character.
+- This is a test expectation correction only. It adds no production behavior and this CI did not execute the test.
+- The exact encoder source blob remains `e13a98dd47a37ad50dda4e682781554b2ec4d180`; its malformed line 21 from #272 is still present at this SHA. This static issue is not the observed CI failure cause because compilation never started.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime query/form encoding or real book-source request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: one test expectation was corrected; it was not compiled or executed, and the implementation remains unverified with a static syntax defect still visible.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43700927535; Job 132771671838; exact SHA baa580bec1ec4ecf211ea0beccd14fc111317feb.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact test file, encoder source and artifact list.
+- Artifact list is empty. Commit diff changes only the encoder test file (one assertion expectation); encoder source is unchanged from #272.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/test/source/artifact cross-check complete.
