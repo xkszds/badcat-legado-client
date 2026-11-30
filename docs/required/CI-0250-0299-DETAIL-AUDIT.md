@@ -1627,3 +1627,51 @@ The implementation attempts in this range form these groups:
 - Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff, exact changed documentation and complete commit tree search for smoke/harness artifacts.
 - Artifact list is empty. Commit diff changes only docs/analyze-url-js-compatibility-gate.md.
 - Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/documentation/scope/artifact cross-check complete.
+
+
+## §36 CI #285 — Document static Legado query and form request integration
+
+**1. CI identity and snapshot**
+- CI #285; attempt 1; workflow Android debug build; event push; historical branch main.
+- Run ID: 43701668494; URL: https://github.com/xkszds/badcat-legado-client/actions/runs/43701668494
+- Exact HEAD SHA: 6619f2fcb4d3d7c496205c4b8344b721d88dfa2e; created 2026-11-15T09:56:48Z; completed/failure.
+- Workflow ID: 418958540; Job assemble-debug; Job ID: 132773939656; completed/failure.
+
+**2. Job / Step actual execution matrix**
+- Step 1 Set up job: success.
+- Step 2 Check out source: success.
+- Step 3 Set up JDK 21: success.
+- Step 4 Set up Android SDK: failure.
+- Steps 5–9 (Install Android platform and build tools, Set up Gradle, Run contract unit tests, Assemble debug APK, Upload debug APK): skipped.
+- Steps 17–19 (Post Set up JDK 21, Post Check out source, Complete job): success.
+- Decoded Job log confirms `sdkmanager tools` emitted `Warning: Failed to find package 'tools'` and exited with code 1. Gradle did not start.
+
+**3. Actual functional coverage from this commit**
+- Commit 6619f2fc... changes only `docs/analyze-url-js-compatibility-gate.md` (documentation-only; the commit diff replaces two prose sections).
+- The updated document records the static request path: LegadoUrlParameterEncoder is wired into SourceRequestFactory after header merging; non-POST query strings and eligible POST form bodies are prepared; LegadoUrlResolver pre-encodes raw Unicode/space query values before URI resolution.
+- It also records the boundary correctly: template evaluation remains unwired and script-bearing source URLs remain rejected. The earlier detailed audit additionally identifies remaining exact-parity differences in whitespace Content-Type handling and fragment treatment; the phrase “ports” in the document should be read as a partial static-request implementation, not full AnalyzeUrl parity.
+- The document states that a standalone kotlinc smoke harness passed eight encoder/preparation checks, while repository tests and the full Android build have not run. This CI did not run that harness: the commit includes no harness source, command transcript, exact input/output report, log or artifact. The manual smoke claim is therefore recorded as documentation context but is not independently verifiable from this run.
+- No production or test source changed in this commit. The smoke harness claim is not counted as CI test coverage.
+
+**4. Failure, skipped, and unexecuted work**
+- Direct failure point: Android SDK setup Step 4; sdkmanager cannot resolve package `tools`; process exit code 1.
+- Root-cause classification for the CI: Android SDK/toolchain setup/package-resolution failure, not an observed application-code failure.
+- Gradle setup, Kotlin compilation, repository contract tests, APK assembly and upload were skipped. No JUnit report, compile diagnostic, APK, DEX or instrumentation result exists for this SHA.
+
+**5. Real-source E2E**
+- None. No Android Runtime request or real book-source search/detail/TOC/content request was executed.
+
+**6. Layered conclusion**
+- Workflow: failure.
+- Job: failure.
+- Step: Android SDK setup failure.
+- Automated tests: skipped / not executed.
+- Functional coverage: documentation-only status update; it records the static encoder integration and its limitations, but adds no executable evidence.
+- Real-source coverage: none.
+- Product / Runtime acceptance: not accepted.
+
+**7. Evidence and review**
+- Run 43701668494; Job 132773939656; exact SHA 6619f2fcb4d3d7c496205c4b8344b721d88dfa2e.
+- Retrieved Run metadata, Job list, all Job steps, decoded full Job log, commit metadata/diff and exact updated compatibility-gate document.
+- Artifact list is empty. Commit diff changes only docs/analyze-url-js-compatibility-gate.md; no production/test file changed.
+- Audit date: 2026-11-30; review status: Run/Job/Step/log/diff/document/claims/artifact cross-check complete.
