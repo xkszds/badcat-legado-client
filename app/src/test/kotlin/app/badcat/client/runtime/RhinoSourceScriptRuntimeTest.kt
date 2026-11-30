@@ -99,6 +99,39 @@ class RhinoSourceScriptRuntimeTest {
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun evaluatesImportedBookInfoJsSuffixAfterRegexReplacement() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://tangsan-js-suffix.example/",
+            name = "TangSan imported detail script fixture",
+            baseUrl = "https://tangsan-js-suffix.example/",
+            ruleBookInfoJson = """{
+                "name":".info@h2@text",
+                "intro":".intro@textNodes##(^|[。！？]+[”」）】]?)##$1<br>@js:result.replace(/作者.*《.*|无弹窗推荐.*/g,\"\")"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://tangsan-js-suffix.example/book/1",
+            body = """<div class="info"><h2>剑来</h2></div>
+                <div class="intro">第一句。第二句。作者：烽火戏诸侯《剑来》无弹窗推荐内容</div>""",
+        )
+
+        val detail = CssBookInfoParser().parseWithScripts(
+            source = source,
+            response = response,
+            requestedBookUrl = response.finalUrl,
+            scriptRuntime = runtime,
+        )
+        assertTrue("Imported detail JS suffix failed: $detail", detail is EngineResult.Success)
+        val intro = (detail as EngineResult.Success).value.intro.orEmpty()
+        assertTrue("JS suffix did not remove trailing recommendation text: $intro", !intro.contains("无弹窗推荐"))
+        assertTrue("JS suffix was returned as literal text: $intro", !intro.contains("@js:"))
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun initializesMainJsOnceAndKeepsSourceGlobalsWithoutLeakingRequestBindings() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
