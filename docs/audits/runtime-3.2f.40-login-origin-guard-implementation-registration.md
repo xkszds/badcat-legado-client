@@ -1,0 +1,65 @@
+# Runtime-3.2f.40：登录凭据同站隔离实现登记
+
+- 登记日期：2026-11-30
+- 实现分支：fix/runtime-3.2f.40-login-origin-guard-20261130
+- 基线分支/提交：main @ 26bb1ce0a5f9ff23289271994913d5c13fc06675
+- 上游 Legado：330e606c4d57e08adc056ff8ab7a4132c784da9（GPL-3.0）
+- 状态：实现范围已登记；生产代码尚未修改；不得将本登记视为修复完成。
+
+## 本次允许的唯一生产范围
+
+只处理 R39-01：保存的 source login headers 在 HTTP 请求前的站点资格判断，以及该判断所需的最小回归测试。不得在本任务顺便启用动态 header、改 Cookie 数据模型、改 UI 或修改原版 APK。
+
+## 安全策略
+
+1. 书源站点与目标请求 URL 均须成功解析为合法 HTTP/HTTPS URL。
+2. 以 Public Suffix List 计算 registrable domain（eTLD+1）；仅当两者 eTLD+1 相同才允许自动附加保存的 login headers。
+3. 无效 URL、缺失 host、IP literal、无法识别的 public suffix、非 HTTP(S) scheme 一律 fail-closed：不自动附加保存的 Authorization/Cookie 等登录头。
+4. 不使用字符串后缀判断域名；必须覆盖 example.com.evil.test、evil-example.com、子域、大小写、尾点、IDN/punycode、公共后缀（如 co.uk）和 IP 地址。
+5. 明确区分自动保存的 login headers 与书源规则显式配置的 per-request URL option headers。此任务只阻止自动登录头跨站注入，不删除用户在规则中明确配置的请求头。
+6. 检查 HTTP transport 的每跳重定向行为。跨 registrable domain 的 301/302/303/307/308 不得转发自动登录凭据；不能只凭 OkHttp 默认行为推断安全，必须以真实 transport 测试证明。若当前 transport 无法逐跳保证，采用不跟随跨站跳转并返回可诊断结果的 fail-closed 策略。
+7. 不得记录登录头、Cookie、Authorization 或 loginInfo 明文。
+
+## 必须修改/测试的范围
+
+- app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt
+- app/src/test/kotlin/app/badcat/client/runtime/SourceLoginSessionTest.kt
+- 仅当逐跳重定向保护确实需要时，最小修改 OkHttpSourceRequestClient 及其专属测试；不得扩大到其他网络 helper 的语义变更。
+- 新增纯函数/单元测试可放在现有 Android/JVM 测试结构中；PSL 解析依赖必须有明确版本、许可证和离线构建可用性审查。
+
+## 验收测试
+
+- 同 eTLD+1 的书源与子域请求：按策略允许自动登录头。
+- 不同 eTLD+1、第三方 CDN、相似后缀域名：不得携带自动登录头。
+- co.uk 等多段公共后缀、IDN、尾点、大小写、IP literal、非法 URL、非 HTTP scheme：结果符合 fail-closed 规则。
+- URL option 显式 header 仍按既定规则传递，且大小写不敏感；本任务不得悄悄改变现有优先级。
+- 301/302/303/307/308 跨站重定向：Authorization/Cookie 不泄漏；同站重定向行为有独立断言。
+- 其他 sourceId 的登录态完全隔离。
+- 日志脱敏测试不得出现任何凭据值。
+- API 28 与 API 35 CI 测试通过；两条已知书源 search→detail→TOC→content 回归通过。
+- Android Debug APK 构建成功后才可登记候选产物；设备安装/启动另行验证。
+
+## 回滚点与边界
+
+- 回滚点：本分支起点 26bb1ce0a5f9ff23289271994913d5c13fc06675。
+- 仅在本分支实现和验证；不直接 cherry-pick 旧 integration 分支代码，因为其 CookieJar 数据模型与 main 不同。
+- 若 PSL 依赖无法在现有依赖策略下安全、离线、可重建地使用，则停止并记录阻塞，不以简单 host 字符串后缀比较替代。
+- 不修改 minSdk；项目现有 Android API 兼容约束不得被本任务降低。
+- 不修改、覆盖、重签原版坏坏猫 1.5.0.5 APK，不接触其用户数据，不绕过 native/签名校验。
+- 本任务不改变 Legado GPL-3.0 源码分发义务；任何后续分发仍须提供对应完整源码、构建脚本和修改/版权/许可证声明。
+
+## 当前已核实的基线事实
+
+- 当前 main 的 SourceLoginSessionRequestClient.execute() 只按 sourceId 读取 login headers，并合并到该 sourceId 的每个请求，没有校验 request URL。
+- 当前测试验证 sourceId 隔离和 header 名大小写合并，但未覆盖同 sourceId 跨域请求。
+- 当前 app 使用 OkHttp 5.4.0；是否能安全逐跳处理自定义 Authorization/Cookie 必须从实际 transport 和测试验证，不得猜测。
+- 当前 app/build.gradle.kts 的 minSdk=26；本任务不得擅自调整。
+- 本登记本身未修改生产代码、测试代码或 APK，也未运行测试/CI。
+
+## 执行顺序
+
+1. 检查当前 OkHttp transport 的 redirect/cookie/header 实际路径与依赖树。
+2. 确定并固定 PSL 解析实现及许可证；若无法确认，停止。
+3. 实现请求初始 URL 同站门禁和必要的逐跳重定向凭据保护。
+4. 补齐上述回归矩阵，执行 API 28/35 CI 与两条真实书源回归。
+5. 只有全部通过才将 R39-01 标记为完成；动态 header（R39-02）仍保持 NO-GO，另行登记。
