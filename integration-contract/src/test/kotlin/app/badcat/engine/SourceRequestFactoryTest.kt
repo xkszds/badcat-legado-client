@@ -30,6 +30,7 @@ class SourceRequestFactoryTest {
         assertEquals("text/html", request.headers["Accept"])
         assertEquals(2, request.headers.size)
         assertEquals(true, request.useCookieJar)
+        assertEquals("https://reader.example/", request.sourceBaseUrl)
     }
 
     @Test
@@ -262,6 +263,7 @@ class SourceRequestFactoryTest {
         val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
 
         assertEquals(resolved.url, request.url)
+        assertEquals("https://reader.example/", request.sourceBaseUrl)
         assertEquals("POST", request.method)
         assertEquals("url-option", request.headers["X-Source"])
         assertEquals(resolved.body, request.body)
