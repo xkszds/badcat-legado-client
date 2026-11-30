@@ -153,6 +153,18 @@ def main():
     print(f"CORPUS_SELECTED {len(selected)} unique hosts -> {output} ({len(encoded.encode('utf-8'))} bytes)")
     for index, item in enumerate(selected, 1):
         print(f"CORPUS_SOURCE {index:02d} [{item.get('bookSourceGroup') or '未分组'}] {item.get('bookSourceName')} | {item.get('bookSourceUrl')} | {item.get('searchUrl')}")
+        # Keep source rules visible in CI so invalid source syntax is not misreported as an engine defect.
+        rules = {
+            "search": as_rule(item.get("ruleSearch")),
+            "info": as_rule(item.get("ruleBookInfo")),
+            "toc": as_rule(item.get("ruleToc")),
+            "content": as_rule(item.get("ruleContent")),
+        }
+        print("CORPUS_SOURCE_RULES " + json.dumps({
+            "name": item.get("bookSourceName"),
+            "searchUrl": item.get("searchUrl"),
+            **rules,
+        }, ensure_ascii=False, separators=(",", ":")))
 
 
 if __name__ == "__main__":
