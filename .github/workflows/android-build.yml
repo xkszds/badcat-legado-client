@@ -735,7 +735,7 @@ jobs:
           BADCAT_LIVE_SOURCE_CORPUS_PATH: ${{ github.workspace }}/app/build/live-source-corpus/selected-static-novel-sources.json
         run: |
           set -o pipefail
-          gradle --no-daemon :app:testDebugUnitTest \
+          gradle --no-daemon --info :app:testDebugUnitTest \
             --tests "app.badcat.client.runtime.ImportedLiveSourceReadingSmokeTest" 2>&1 \
             | tee live-uploaded-source-reading-smoke.log
 
