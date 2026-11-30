@@ -44,6 +44,8 @@ class OkHttpSourceRequestClient(
     private val cookieJarProvider: ((String) -> CookieJar)? = null,
     /** Optional per-wire-attempt diagnostics; observer failures never affect the request. */
     private val attemptObserver: ((SourceHttpRequest, Int, Long, Int?, IOException?) -> Unit)? = null,
+    /** Receives every intermediate redirect response before OkHttp follows it. */
+    private val redirectObserver: ((SourceHttpRequest, String, Int, String?) -> Unit)? = null,
 ) : SourceRequestClient {
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
@@ -108,6 +110,12 @@ class OkHttpSourceRequestClient(
                 else -> requestBody
             }
             builder.method(method, bodyForMethod)
+            if (redirectObserver != null) {
+                builder.tag(
+                    SourceRedirectTraceContext::class.java,
+                    SourceRedirectTraceContext(request, redirectObserver),
+                )
+            }
 
             var attempt = 0
             while (true) {
@@ -416,6 +424,11 @@ internal fun applySourceLoginHeaders(
     return builder.build()
 }
 
+private data class SourceRedirectTraceContext(
+    val sourceRequest: SourceHttpRequest,
+    val observer: (SourceHttpRequest, String, Int, String?) -> Unit,
+)
+
 internal object SafeRedirectInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
@@ -423,7 +436,17 @@ internal object SafeRedirectInterceptor : Interceptor {
         val scopedRequest = applySourceLoginHeaders(original, context)
         val response = chain.proceed(scopedRequest)
         if (response.code !in REDIRECT_CODES) return response
-        val location = response.header("Location") ?: return response
+        val location = response.header("Location")
+        runCatching {
+            val trace = response.request.tag(SourceRedirectTraceContext::class.java)
+            trace?.observer?.invoke(
+                trace.sourceRequest,
+                response.request.url.toString(),
+                response.code,
+                location,
+            )
+        }
+        if (location == null) return response
         if (!isSafeRedirectTarget(response.request.url, location)) {
             response.close()
             throw IOException("Blocked unsafe or HTTPS-downgrade redirect")
