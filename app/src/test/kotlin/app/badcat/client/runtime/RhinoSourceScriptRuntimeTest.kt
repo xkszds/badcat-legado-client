@@ -73,7 +73,7 @@ class RhinoSourceScriptRuntimeTest {
                 "bookList":"div.book",
                 "name":"a@text",
                 "bookUrl":"a@href",
-                "coverUrl":"a@href<js>\n                    var id = result.match(/(\d+)\/?$/)[1];\n                    var iid = parseInt(id / 1000);\n                    '/files/article/image/' + iid + '/' + id + '/' + id + 's.jpg';\n                </js>"
+                "coverUrl":"a@href<js>\n                    var id = result.match(/(\\d+)\\/?$/)[1];\n                    var iid = parseInt(id / 1000);\n                    '/files/article/image/' + iid + '/' + id + '/' + id + 's.jpg';\n                </js>"
             }""",
         )
         val response = SourceHttpResponse(
