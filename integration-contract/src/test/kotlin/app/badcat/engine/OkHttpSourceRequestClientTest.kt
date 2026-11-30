@@ -94,6 +94,71 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun observerReportsEveryActualHttpRetryAttempt() = runBlocking {
+        val server = ServerSocket(0, 2, java.net.InetAddress.getLoopbackAddress())
+        server.soTimeout = 5_000
+        val serverFailure = AtomicReference<Throwable?>(null)
+        val serverThread = Thread {
+            try {
+                repeat(2) { index ->
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val reader = java.io.BufferedReader(
+                            java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                        )
+                        reader.readLine()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                        }
+                        val response = if (index == 0) {
+                            "HTTP/1.1 503 Service Unavailable\\r\\nContent-Length: 4\\r\\nConnection: close\\r\\n\\r\\nbusy"
+                        } else {
+                            "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        }
+                        socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
+                        socket.getOutputStream().flush()
+                    }
+                }
+            } catch (failure: Throwable) {
+                serverFailure.set(failure)
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        val attempts = java.util.Collections.synchronizedList(
+            mutableListOf<Triple<Int, Int?, Long>>(),
+        )
+        try {
+            val transport = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 3,
+                readTimeoutSeconds = 3,
+                writeTimeoutSeconds = 3,
+                attemptObserver = { _, number, elapsed, status, _ ->
+                    attempts += Triple(number, status, elapsed)
+                },
+            )
+            val result = transport.execute(
+                SourceHttpRequest(
+                    sourceId = "retry-observer-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/search",
+                    retryCount = 1,
+                ),
+            )
+            assertEquals(200, assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.statusCode)
+            serverThread.join(5_000)
+            assertTrue(!serverThread.isAlive, "retry fixture server did not finish")
+            serverFailure.get()?.let { throw AssertionError("retry fixture failed", it) }
+            assertEquals(listOf(Triple(1, 503, attempts.first().third), Triple(2, 200, attempts.last().third)), attempts.toList())
+            assertTrue(attempts.all { it.third >= 0L })
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun cookieJarStoresAndReturnsMatchingCookies() {
         val jar = MemorySourceCookieJar()
         val url = "https://reader.example/path/page".toHttpUrl()
