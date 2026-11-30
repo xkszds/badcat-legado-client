@@ -131,3 +131,12 @@
 - Legado contract tests (362), bounded Rhino host tests, Android Debug APK assembly and artifact upload all passed for that exact commit. Artifact SHA-256: `a0227b5b66675954a12e8b544a1d788a1b836bf00e5a57fa8999fcc3007b5339`.
 - Reader/UI stability: cover image loading now needs a bounded pending-work queue; this is being added with an executor contract test to prevent unbounded task accumulation during rapid list scrolling.
 - Passing CI does not close the remaining P0 gates: full upstream Legado compatibility, full original UI parity, complete AdMark/PPRule behavior, real-device acceptance and release signing remain incomplete.
+
+
+## 2026-11-30 security increment — Runtime-3.2f.40
+
+- Saved source login headers are now represented separately from explicit request headers in the isolated implementation branch `fix/runtime-3.2f.40-login-origin-guard-20261130`.
+- The original `BookSource.baseUrl` is propagated into `SourceHttpRequest`; OkHttp's network interceptor scopes automatic login headers by the pinned OkHttp Public Suffix List on each exchange and removes them on cross-registrable-domain follow-ups.
+- Regression tests have been authored for origin propagation, same registrable domain/subdomains, deceptive/unrelated domains, `.co.uk`, IDN, IP/public-suffix fail-closed behavior, redirect context retention and explicit-header restoration.
+- **Not yet verified:** no completed CI run or local test execution is available for this increment. Do not mark the security gate complete, merge, or distribute an APK until the contract tests and Android build have run successfully and an actual redirect transport test is reviewed.
+- This increment does not resolve dynamic-header reentrancy, CookieJar/login-Cookie synchronization, the minimum API 28 target, full Legado runtime, original UI/purification parity, device acceptance or GPL corresponding-source delivery.
