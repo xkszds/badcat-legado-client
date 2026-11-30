@@ -279,4 +279,31 @@ class OkHttpSourceRequestClientTest {
         assertEquals("text/html", redirected.header("Accept"))
     }
 
+
+    @Test
+    fun automaticLoginHeaderContextSurvivesRedirectRequestRebuilding() {
+        val context = SourceLoginHeaderContext(
+            sourceBaseUrl = "https://reader.example.com/",
+            automaticHeaders = mapOf("Authorization" to "Bearer saved"),
+            explicitHeaders = emptyMap(),
+        )
+        val original = Request.Builder()
+            .url("https://reader.example.com/start")
+            .tag(SourceLoginHeaderContext::class.java, context)
+            .build()
+
+        val followUp = original.newBuilder()
+            .url("https://cdn.reader.example.com/next")
+            .build()
+
+        assertEquals(context, followUp.tag(SourceLoginHeaderContext::class.java))
+        assertEquals(
+            "Bearer saved",
+            applySourceLoginHeaders(
+                followUp,
+                followUp.tag(SourceLoginHeaderContext::class.java),
+            ).header("Authorization"),
+        )
+    }
+
 }
