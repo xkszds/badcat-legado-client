@@ -731,7 +731,7 @@ jobs:
         continue-on-error: true
         env:
           BADCAT_LIVE_SOURCE_SMOKE: "1"
-          BADCAT_LIVE_SOURCE_CORPUS_PATH: app/build/live-source-corpus/selected-static-novel-sources.json
+          BADCAT_LIVE_SOURCE_CORPUS_PATH: ${{ github.workspace }}/app/build/live-source-corpus/selected-static-novel-sources.json
         run: |
           set -o pipefail
           gradle --no-daemon :app:testDebugUnitTest \
