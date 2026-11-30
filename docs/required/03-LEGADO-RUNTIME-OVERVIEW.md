@@ -185,7 +185,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 ## 8. 下一步唯一顺序
 
-1. 历史第 1 册 #0001–#0199 已完成 151/151 候选审计；历史第 2 册 #0200–#0399 正在逐条核验：#0200–#0249 已完成，#0250–#0281 已完成七组证据记录（见 `CI-0250-0299-DETAIL-AUDIT.md` §§1–32），下一条为 #0282；先检索真实 run 和第三类边界，不预造编号。
+1. 历史第 1 册 #0001–#0199 已完成 151/151 候选审计；历史第 2 册 #0200–#0399 正在逐条核验：#0200–#0249 已完成，#0250–#0282 已完成七组证据记录（见 `CI-0250-0299-DETAIL-AUDIT.md` §§1–33），下一条为 #0283；先检索真实 run 和第三类边界，不预造编号。
 2. 第 17 册 #3200–#3399 已登记 198/200 实际 run：165 success / 33 failure；#3398–#3399 无真实 run。
 3. 第 18 册 #3400–#3599 已建立，当前 19 次实际 run：16 success / 3 failure；完整状态见 CI-3400-3599-AUDIT.md。
 4. 第 19 册 #3600–#3799 已建立，当前 #3600–#3680 共 81 次实际 run：69 success / 12 failure；完整索引见 CI-3600-3799-AUDIT.md。该册保持开放，继续只登记后续真实 run。
@@ -214,7 +214,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Status: COMPLETE for the registered process-local cache-owner and lifecycle-invalidation scope. Validation is bound to source/test SHA `a5ac2a2aec965804c7c13c86c104694e0dcc251a`; the earlier CI evidence is not inherited by later HEADs.
 - Current-branch recheck: HEAD `0a1e8bbc2b71a072136846b6bbc56ca4ef40a44a`. The registered cache/fence/service/revision/catalog/factory source files and focused cache/service/fence tests retain the validated blob SHAs. `RhinoSourceScriptRuntimeTest.kt` has one later unrelated nested-Jsoup test addition; Gradle mirror settings and the CI retry classifier also changed after the validated SHA. No current-HEAD CI pass is claimed.
 - Explicit limits: pending cleanup retry, revision registry, owner epochs and synchronization are process-local; process-death durability and multiprocess coordination remain unproven. Parent Task 026FK remains PARTIAL / IN_PROGRESS / NOT ACCEPTED; Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
-- Next: no new implementation task is registered. Follow §8 historical CI sequence (#0282 next), then register the next technical task from the remaining Stage-0 gaps; no Stage-1 promotion or provider selection.
+- Next: no new implementation task is registered. Follow §8 historical CI sequence (#0283 next), then register the next technical task from the remaining Stage-0 gaps; no Stage-1 promotion or provider selection.
 
 
 ### 4.27.484 Task 026FK implementation source-review checkpoint (2026-11-29)
