@@ -1745,34 +1745,25 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     fun staticUrlOptionsReachRealOkHttpPostCharsetAndRedirectPolicy() =
         kotlinx.coroutines.runBlocking {
             val seen = java.util.concurrent.CopyOnWriteArrayList<String>()
-            val server = com.sun.net.httpserver.HttpServer.create(
-                java.net.InetSocketAddress("127.0.0.1", 0),
-                0,
-            )
-            server.createContext("/post") { exchange ->
-                val requestBody = exchange.requestBody.use { it.readBytes().toString(Charsets.UTF_8) }
-                seen += "${exchange.requestMethod}|${exchange.requestHeaders.getFirst("X-Fixture")}|$requestBody"
-                val bytes = "章节内容".toByteArray(java.nio.charset.Charset.forName("GBK"))
-                exchange.responseHeaders.add("Content-Type", "text/plain; charset=GBK")
-                exchange.sendResponseHeaders(200, bytes.size.toLong())
-                exchange.responseBody.use { it.write(bytes) }
+            val server = LoopbackHttpFixture(maxRequests = 2) { path, method, headers, body ->
+                when (path) {
+                    "/post" -> {
+                        seen += "$method|${headers["x-fixture"]}|${body.toString(Charsets.UTF_8)}"
+                        Triple(200, mapOf("Content-Type" to "text/plain; charset=GBK"), "章节内容".toByteArray(java.nio.charset.Charset.forName("GBK")))
+                    }
+                    "/redirect" -> {
+                        seen += "redirect"
+                        Triple(302, mapOf("Location" to "/target"), ByteArray(0))
+                    }
+                    else -> {
+                        seen += path
+                        Triple(200, emptyMap(), "should-not-follow".toByteArray(Charsets.UTF_8))
+                    }
+                }
             }
-            server.createContext("/redirect") { exchange ->
-                seen += "redirect"
-                exchange.responseHeaders.add("Location", "/target")
-                exchange.sendResponseHeaders(302, -1)
-                exchange.close()
-            }
-            server.createContext("/target") { exchange ->
-                seen += "target"
-                val bytes = "should-not-follow".toByteArray(Charsets.UTF_8)
-                exchange.sendResponseHeaders(200, bytes.size.toLong())
-                exchange.responseBody.use { it.write(bytes) }
-            }
-            server.start()
 
             try {
-                val baseUrl = "http://127.0.0.1:${server.address.port}/"
+                val baseUrl = "http://127.0.0.1:${server.port}/"
                 val source = app.badcat.engine.BookSource(
                     id = "loopback-static-options",
                     name = "Static URL options fixture",
@@ -1807,36 +1798,27 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 assertEquals(302, redirectResponse.value.statusCode)
                 assertEquals("${baseUrl}redirect", redirectResponse.value.finalUrl)
                 assertTrue(seen.contains("redirect"))
-                assertTrue(!seen.contains("target"))
+                assertTrue(!seen.contains("/target"))
             } finally {
-                server.stop(0)
+                server.close()
             }
         }
-
 
     @org.junit.Test
     fun boundedRhinoJavaAjaxUsesRealLoopbackOkHttpTransport() =
         kotlinx.coroutines.runBlocking {
             val paths = java.util.concurrent.CopyOnWriteArrayList<String>()
-            val server = com.sun.net.httpserver.HttpServer.create(
-                java.net.InetSocketAddress("127.0.0.1", 0),
-                0,
-            )
-            server.createContext("/") { exchange ->
-                paths += exchange.requestURI.path
-                val body = when (exchange.requestURI.path) {
-                    "/ajax" -> "ajax-fixture-body"
-                    "/result" -> "final-fixture-body"
-                    else -> "not-found"
-                }.toByteArray(Charsets.UTF_8)
-                val status = if (exchange.requestURI.path in setOf("/ajax", "/result")) 200 else 404
-                exchange.sendResponseHeaders(status, body.size.toLong())
-                exchange.responseBody.use { it.write(body) }
+            val server = LoopbackHttpFixture(maxRequests = 2) { path, _, _, _ ->
+                paths += path
+                when (path) {
+                    "/ajax" -> Triple(200, emptyMap(), "ajax-fixture-body".toByteArray(Charsets.UTF_8))
+                    "/result" -> Triple(200, emptyMap(), "final-fixture-body".toByteArray(Charsets.UTF_8))
+                    else -> Triple(404, emptyMap(), "not-found".toByteArray(Charsets.UTF_8))
+                }
             }
-            server.start()
 
             try {
-                val baseUrl = "http://127.0.0.1:${server.address.port}/"
+                val baseUrl = "http://127.0.0.1:${server.port}/"
                 val source = app.badcat.engine.BookSource(
                     id = "loopback-rhino-ajax",
                     name = "Loopback Rhino AJAX",
@@ -1853,8 +1835,84 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 assertEquals("final-fixture-body", result.value.body)
                 assertEquals(listOf("/ajax", "/result"), paths.toList())
             } finally {
-                server.stop(0)
+                server.close()
             }
         }
 
+}
+
+
+/**
+ * Minimal loopback HTTP fixture compatible with Android's unit-test boot classpath.
+ * Uses java.net.ServerSocket rather than the JDK-only com.sun.net.httpserver module.
+ */
+private class LoopbackHttpFixture(
+    maxRequests: Int,
+    private val responder: (path: String, method: String, headers: Map<String, String>, body: ByteArray) -> Triple<Int, Map<String, String>, ByteArray>,
+) : AutoCloseable {
+    private val server = java.net.ServerSocket(0, maxRequests, java.net.InetAddress.getLoopbackAddress())
+    val port: Int get() = server.localPort
+    private val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+    private val worker = Thread {
+        try {
+            repeat(maxRequests) {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val input = socket.getInputStream()
+                    fun readLine(): String {
+                        val bytes = java.io.ByteArrayOutputStream()
+                        while (true) {
+                            val value = input.read()
+                            if (value < 0 || value == 10) break
+                            if (value != 13) bytes.write(value)
+                        }
+                        return bytes.toString(Charsets.ISO_8859_1.name())
+                    }
+                    val requestLine = readLine()
+                    if (requestLine.isBlank()) return@use
+                    val parts = requestLine.split(' ')
+                    val method = parts.getOrElse(0) { "GET" }
+                    val path = parts.getOrElse(1) { "/" }.substringBefore('?')
+                    val headers = linkedMapOf<String, String>()
+                    while (true) {
+                        val line = readLine()
+                        if (line.isEmpty()) break
+                        val separator = line.indexOf(':')
+                        if (separator > 0) headers[line.substring(0, separator).lowercase()] = line.substring(separator + 1).trim()
+                    }
+                    val length = headers["content-length"]?.toIntOrNull()?.coerceIn(0, 1_048_576) ?: 0
+                    val body = ByteArray(length)
+                    var offset = 0
+                    while (offset < length) {
+                        val count = input.read(body, offset, length - offset)
+                        if (count < 0) break
+                        offset += count
+                    }
+                    val (status, responseHeaders, responseBody) = responder(path, method, headers, body)
+                    val reason = when (status) { 200 -> "OK"; 302 -> "Found"; 404 -> "Not Found"; else -> "Fixture" }
+                    val headerText = buildString {
+                        append("HTTP/1.1 $status $reason\\r\\n")
+                        responseHeaders.forEach { (name, value) -> append("$name: $value\\r\\n") }
+                        append("Content-Length: ${responseBody.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    }
+                    socket.getOutputStream().apply {
+                        write(headerText.toByteArray(Charsets.ISO_8859_1))
+                        write(responseBody)
+                        flush()
+                    }
+                }
+            }
+        } catch (error: Throwable) {
+            if (!server.isClosed) failure.set(error)
+        } finally {
+            runCatching { server.close() }
+        }
+    }.apply { isDaemon = true; name = "badcat-loopback-http-fixture"; start() }
+
+    override fun close() {
+        runCatching { server.close() }
+        worker.join(5_000)
+        check(!worker.isAlive) { "loopback fixture server did not stop" }
+        failure.get()?.let { throw AssertionError("loopback fixture failed", it) }
+    }
 }
