@@ -531,3 +531,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Forbidden:** production/upstream source, tests, Gradle/modules/dependencies/workflows, DB/schema/data, UI/Reader, behavior fixes/adapters/migration, builds/tests/CI/device/network/live-source execution, Stage-1 promotion and Task 027.
 - **Acceptance:** exact pinned/host blob hashes and line-backed lifecycle caller matrix; import/replace/disable/delete flows traced to cleanup or marked missing; same-domain multi-source side effects and synchronization/failure/durability limits explicit; Task 026FF/PoC-7d/§24.53 deduplicated; docs-only diff in allowlist; no runtime parity claim.
 - **Gate:** Phase A OPEN; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### R3-S0-SOURCE-REPLACEMENT-DELETION-CLEANUP-LIFECYCLE-012 result
+
+- **Status:** COMPLETE — STATIC LIFECYCLE AUDIT ONLY. Audit: `docs/audits/task-r3-s0-source-replacement-deletion-cleanup-lifecycle-012.md`, blob `d3d57568de57ef0771bc422075e4db26f7bafbbf`.
+- Pinned caller chain: source delete uses SourceHelp's Room transaction, shared-global-state removal, source-variable/login cache-key deletion and SourceConfig cleanup; enable/disable only changes the DAO flag; edit performs targeted explore/jsLib invalidation and has different same-URL versus changed-URL cleanup; import upsert does not invoke full cleanup. The inspected pinned delete/enable/import paths do not explicitly remove CookieStore state.
+- Host caller chain: catalog replacement, changed enabled state and remove commit first, then fan out to chapter-cache and Rhino cleanup. The Rhino cleanup clears source runtime/login/KV/file/chapter state and the configured cookie domain. Host production wiring is present in both SourceCatalogActivity and BadcatReadingEngineFactory; cleanup failures retry only through a process-local pending-ID set.
+- **Confirmed gaps:** host enable/disable and changed same-ID import clear more state than the inspected pinned paths; host lifecycle cleanup removes the whole effective-domain cookie bucket and can affect another same-domain source; no atomic old-source-ID→new-source-ID edit operation exists; pending cleanup has no durable restart recovery/startup reconciliation.
+- Documentation-only. Existing lifecycle/cookie tests were inspected but not executed; no build/test/CI/device/network/live-source execution or runtime parity claim. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
