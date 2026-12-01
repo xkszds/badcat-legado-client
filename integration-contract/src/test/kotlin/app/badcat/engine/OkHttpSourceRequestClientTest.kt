@@ -16,6 +16,20 @@ import kotlin.concurrent.thread
 
 class OkHttpSourceRequestClientTest {
 
+    @Test
+    fun retriesTransientConnectionFailuresOnlyForIdempotentReads() {
+        val timeout = java.net.SocketTimeoutException("connect timed out")
+        val reset = java.net.SocketException("connection reset")
+        val dns = java.net.UnknownHostException("temporary DNS failure")
+        val tls = javax.net.ssl.SSLHandshakeException("certificate rejected")
+        assertTrue(shouldRetryIOException("GET", timeout))
+        assertTrue(shouldRetryIOException("HEAD", reset))
+        assertTrue(shouldRetryIOException("GET", dns))
+        assertTrue(!shouldRetryIOException("GET", tls))
+        assertTrue(!shouldRetryIOException("POST", timeout))
+        assertTrue(!shouldRetryIOException("PUT", reset))
+    }
+
 
     @Test
     fun productionTransportSendsLegadoDefaultUserAgentAndHonorsNullOptOut() = runBlocking {
