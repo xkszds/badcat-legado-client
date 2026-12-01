@@ -752,14 +752,6 @@ jobs:
             app/build/test-results/testDebugUnitTest/TEST-app.badcat.client.runtime.ImportedLiveSourceReadingSmokeTest.xml
           if-no-files-found: ignore
           retention-days: 7
- || { adb devices -l; adb logcat -d -t 1200; echo "::error::API 28 emulator did not finish booting"; exit 1; }
-            timeout 120s adb install -r app/build/outputs/apk/debug/app-debug.apk || { adb devices -l; adb logcat -d -t 1600; echo "::error::API 28 APK install timed out or failed"; exit 1; }
-            timeout 30s adb shell am force-stop app.badcat.client
-            timeout 30s adb shell monkey -p app.badcat.client -c android.intent.category.LAUNCHER 1
-            sleep 3
-            timeout 30s adb shell pidof app.badcat.client | grep -E '[0-9]+' || { adb logcat -d -t 1600; echo "::error::API 28 launch smoke: app process did not start"; exit 1; }
-            echo "API 28 launch smoke: process started"
-            timeout 30s adb shell dumpsys package app.badcat.client | grep -m 1 'versionName='
 
       - name: Live smoke imported Nyasama source endpoints (best effort)
         timeout-minutes: 4
