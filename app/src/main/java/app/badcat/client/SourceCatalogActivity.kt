@@ -562,13 +562,17 @@ class SourceCatalogActivity : Activity() {
                                 editorStatus.text = "校验失败，原书源未修改：${it.message}"
                                 return@setOnClickListener
                             }
+                            val savedName = runCatching {
+                                com.google.gson.JsonParser.parseString(edited).asJsonObject
+                                    .get("bookSourceName")?.asString
+                            }.getOrNull()?.takeIf { it.isNotBlank() } ?: sourceName
                             saveButton.isEnabled = false
                             saveButton.text = "正在保存…"
                             editorStatus.text = "正在保存书源配置…"
                             scope.launch {
                                 when (val saved = catalog.updateSourceJson(sourceId, edited)) {
                                     is app.badcat.engine.EngineResult.Success -> {
-                                        message.text = "书源已保存：$sourceName"
+                                        message.text = "书源已保存：$savedName"
                                         refreshCatalog()
                                         dialog.dismiss()
                                     }
