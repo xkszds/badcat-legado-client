@@ -25,6 +25,17 @@ class ProxyConfigTest {
             assertFailsWith<IllegalArgumentException> { parseProxyConfig(it) }
         }
     }
+    @Test fun supportsInternationalizedHostsAndProtocolSpecificAuthentication() {
+        assertEquals("xn--bcher-kva.example", parseProxyConfig("http://bücher.example:8080").host)
+        assertEquals("", parseProxyConfig("http://user:@proxy.example:8080").credentials?.password)
+        assertFailsWith<IllegalArgumentException> {
+            parseProxyConfig("socks5://user:@proxy.example:1080")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            parseProxyConfig("socks4://user:pass@proxy.example:1080")
+        }
+    }
+
     @Test fun redactsCredentialValues() {
         val config = parseProxyConfig("http://user:very-secret@proxy.example:8080")
         assertFalse(config.toString().contains("very-secret"))
