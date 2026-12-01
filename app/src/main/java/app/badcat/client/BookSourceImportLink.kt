@@ -22,8 +22,8 @@ internal object BookSourceImportLink {
         ) return null
 
         val routeMatches =
-            (uri.host.equals("import", ignoreCase = true) && uri.path == "/bookSource") ||
-            (uri.host.equals("booksource", ignoreCase = true) && uri.path == "/importonline")
+            (uri.host?.equals("import", ignoreCase = true) == true && uri.path == "/bookSource") ||
+            (uri.host?.equals("booksource", ignoreCase = true) == true && uri.path == "/importonline")
         if (!routeMatches) return null
 
         val values = uri.rawQuery.orEmpty().split('&').mapNotNull { pair ->
