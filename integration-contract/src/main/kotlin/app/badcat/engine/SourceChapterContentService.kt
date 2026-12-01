@@ -21,6 +21,12 @@ class SourceChapterContentService(
         bookName: String = "",
     ): EngineResult<ChapterContent> {
         MainJsSourceGuard.failure(source, "chapter content", scriptRuntimeAvailable = scriptRuntime != null)?.let { return it }
+        if (!source.mainJs.isNullOrBlank() || !source.jsLib.isNullOrBlank()) {
+            when (val initialized = scriptRuntime?.initialize(source)) {
+                is EngineResult.Failure -> return initialized
+                is EngineResult.Success, null -> Unit
+            }
+        }
         if (bookUrl.isBlank() || chapter.url.isBlank() || maxPages < 1) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
