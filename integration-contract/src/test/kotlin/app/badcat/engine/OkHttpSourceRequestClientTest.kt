@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import okhttp3.Cookie
+import okhttp3.ConnectionSpec
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import kotlin.test.Test
@@ -521,6 +522,12 @@ class OkHttpSourceRequestClientTest {
         assertEquals(45_000, client.readTimeoutMillis)
         assertEquals(30_000, client.writeTimeoutMillis)
         assertEquals(60_000, client.callTimeoutMillis)
+        // Match the pinned Legado connection fallback order and retry policy.
+        assertEquals(
+            listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.COMPATIBLE_TLS, ConnectionSpec.CLEARTEXT),
+            client.connectionSpecs,
+        )
+        assertTrue(client.retryOnConnectionFailure)
         // SafeRedirectInterceptor permits HTTP -> HTTPS upgrades while blocking HTTPS -> HTTP.
         assertTrue(client.followSslRedirects)
     }
