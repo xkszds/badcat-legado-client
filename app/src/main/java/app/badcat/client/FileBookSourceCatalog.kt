@@ -103,19 +103,13 @@ class FileBookSourceCatalog(context: Context) : BookSourceCatalog {
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 val edited = try {
-                    LegadoBookSourceCodec.decode(json).single()
+                    LegadoBookSourceCodec.decodeForUpdate(sourceId, json)
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
                     return@withLock EngineResult.Failure(
                         EngineErrorCode.INVALID_SOURCE,
                         error.message ?: "Invalid book-source JSON",
                         error,
-                    )
-                }
-                if (edited.sourceId != sourceId) {
-                    return@withLock EngineResult.Failure(
-                        EngineErrorCode.INVALID_SOURCE,
-                        "Editing cannot change bookSourceUrl; use import to add or replace a source identity",
                     )
                 }
                 try {

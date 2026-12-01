@@ -110,6 +110,15 @@ object LegadoBookSourceCodec {
         return decoded
     }
 
+    /** Decode one edited source and reject any attempt to change its stable bookSourceUrl identity. */
+    fun decodeForUpdate(expectedSourceId: String, json: String): LegadoBookSource {
+        val edited = decode(json).single()
+        require(edited.sourceId == expectedSourceId) {
+            "Editing cannot change bookSourceUrl; use import to add or replace a source identity"
+        }
+        return edited
+    }
+
     fun withEnabled(source: LegadoBookSource, enabled: Boolean): LegadoBookSource {
         val json = JsonParser.parseString(source.rawJson).asJsonObject
         json.addProperty("enabled", enabled)

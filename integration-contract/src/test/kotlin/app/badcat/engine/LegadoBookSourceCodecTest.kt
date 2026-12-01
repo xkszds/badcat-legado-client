@@ -126,6 +126,33 @@ class LegadoBookSourceCodecTest {
         assertEquals("main", exported.getAsJsonObject("ruleSearch").get("bookList").asString)
     }
 
+
+    @Test
+    fun editedSourceMustKeepItsOriginalIdentityAndRetainUnknownFields() {
+        val edited = LegadoBookSourceCodec.decodeForUpdate(
+            "https://stable.example",
+            """{"bookSourceUrl":"https://stable.example","bookSourceName":"Renamed","ruleSearch":{"bookList":"main"},"futureField":{"keep":true}}"""
+        )
+        assertEquals("Renamed", edited.name)
+        val exported = JsonParser.parseString(
+            LegadoBookSourceCodec.encode(listOf(edited))
+        ).asJsonArray.single().asJsonObject
+        assertTrue(exported.getAsJsonObject("futureField").get("keep").asBoolean)
+
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBookSourceCodec.decodeForUpdate(
+                "https://stable.example",
+                """{"bookSourceUrl":"https://changed.example","bookSourceName":"Changed identity"}"""
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBookSourceCodec.decodeForUpdate(
+                "https://stable.example",
+                """[{"bookSourceUrl":"https://stable.example","bookSourceName":"One"},{"bookSourceUrl":"https://stable.example","bookSourceName":"Two"}]"""
+            )
+        }
+    }
+
     @Test
     fun rejectsMissingIdentityFields() {
         assertFailsWith<IllegalArgumentException> {
