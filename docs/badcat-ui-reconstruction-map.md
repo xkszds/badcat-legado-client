@@ -230,3 +230,10 @@ The personal center currently shows only implemented routes: reading history, bo
 - This replaces the previous long-press behavior that silently entered multi-select mode, which did not match the requested original shelf interaction.
 - The three-option overflow menu and its in-menu novel-folder toggle remain unchanged.
 - Source-level interaction correction only; physical-device touch validation and screenshot parity remain open.
+
+## 2026-12-01 search-history visual correction
+
+- Search history remains a two-column layout and now renders each query as an individual rounded chip with balanced horizontal spacing and a soft surface color (including a dark-theme variant).
+- Tapping a chip still reruns that query; long-press still removes only that query; the heading-level clear action remains unchanged.
+- This addresses the plain-text history rows that did not match the rounded-tag treatment recorded in the original search reference.
+- Search input/result-page screenshot parity and physical-device layout checks remain open.
