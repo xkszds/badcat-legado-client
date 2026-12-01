@@ -389,7 +389,7 @@ class SourceChapterContentServiceTest {
             }
         }
 
-        val result = assertIs<EngineResult.Success<String>>(
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
             SourceChapterContentService(SourceHttpGateway(client)).load(
                 source,
                 "https://reader.example/book/1",
@@ -397,7 +397,7 @@ class SourceChapterContentServiceTest {
             ),
         )
 
-        assertEquals("First page.", result.value)
+        assertEquals("First page.", result.value.text)
         assertEquals(listOf(requestedUrl), requests)
     }
 
