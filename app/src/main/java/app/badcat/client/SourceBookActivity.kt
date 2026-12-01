@@ -791,8 +791,10 @@ class SourceChapterActivity : Activity() {
 
     private fun loadInitial(fallbackTitle: String) {
         val requestToken = chapterRequestGate.beginRequest()
-        retryChapter = BookChapter(index = 0, title = fallbackTitle.ifBlank { bookName }, url = currentChapterUrl)
-        retryChapterIndex = 0
+        val requestedChapterUrl = currentChapterUrl
+        retryChapter = BookChapter(index = 0, title = fallbackTitle.ifBlank { bookName }, url = requestedChapterUrl)
+        // The requested chapter may not yet be present in the asynchronously loaded TOC.
+        retryChapterIndex = -1
         status.setOnClickListener(null)
         status.isClickable = false
         status.text = "正在加载正文和目录…"
@@ -804,7 +806,7 @@ class SourceChapterActivity : Activity() {
                     }
                     val contentTask = async(Dispatchers.IO) {
                         safeEngineCall {
-                            engine.chapterContent(sourceId, bookUrl, currentChapterUrl, bookName)
+                            engine.chapterContent(sourceId, bookUrl, requestedChapterUrl, bookName)
                         }
                     }
                     // Do not make the reader wait for a slow table of contents.
@@ -813,7 +815,7 @@ class SourceChapterActivity : Activity() {
                     val fallbackChapter = BookChapter(
                         index = 0,
                         title = fallbackTitle.ifBlank { bookName },
-                        url = currentChapterUrl,
+                        url = requestedChapterUrl,
                     )
                     mainHandler.post {
                         if (chapterRequestGate.isCurrent(requestToken) && !isFinishing && !isDestroyed) {
@@ -829,27 +831,41 @@ class SourceChapterActivity : Activity() {
                     // Navigation metadata can arrive later without blocking the text.
                     val toc = tocTask.await()
                     val chapterList = (toc as? EngineResult.Success)?.value.orEmpty()
-                    val selection = resolveReaderInitialChapterSelection(
-                        chapters = chapterList,
-                        chapterUrl = currentChapterUrl,
-                        fallbackTitle = fallbackTitle,
-                        bookName = bookName,
-                    )
                     mainHandler.post {
-                        if (chapterRequestGate.isCurrent(requestToken) && !isFinishing && !isDestroyed) {
-                            chapters = chapterList
+                        if (isFinishing || isDestroyed) return@post
+                        // TOC loading is independent of the chapter-content request. A
+                        // retry or chapter turn must not discard this navigation result.
+                        chapters = chapterList
+                        val activeChapterUrl = currentChapterUrl
+                        val selection = resolveReaderInitialChapterSelection(
+                            chapters = chapterList,
+                            chapterUrl = activeChapterUrl,
+                            fallbackTitle = fallbackTitle,
+                            bookName = bookName,
+                        )
+                        val retryUrl = retryChapter?.url
+                        val retryIndex = chapterList.indexOfFirst { it.url == retryUrl }
+                        if (retryIndex >= 0) retryChapterIndex = retryIndex
+
+                        if (chapterRequestGate.isCurrent(requestToken)) {
                             currentIndex = selection.index
-                            // The initial content request may fail before the TOC arrives.
-                            // Keep retry metadata aligned with the actual opened chapter.
                             retryChapter = selection.chapter
                             retryChapterIndex = selection.index
-                            previousButton.isEnabled = selected > 0
-                            nextButton.isEnabled = selected >= 0 && selected < chapterList.lastIndex
+                            previousButton.isEnabled = selection.index > 0
+                            nextButton.isEnabled = selection.index >= 0 &&
+                                selection.index < chapterList.lastIndex
                             if (toc is EngineResult.Failure) {
                                 status.append("\n目录导航不可用：${toc.message}")
                             }
-                            updateReaderProgress()
+                        } else if (retryUrl == activeChapterUrl &&
+                            retryIndex >= 0 && currentChapterText.isNotBlank()
+                        ) {
+                            // The content retry may have completed before the slower TOC.
+                            currentIndex = retryIndex
+                            previousButton.isEnabled = retryIndex > 0
+                            nextButton.isEnabled = retryIndex < chapterList.lastIndex
                         }
+                        updateReaderProgress()
                     }
                 }
             }
@@ -1330,7 +1346,12 @@ class SourceChapterActivity : Activity() {
             }
             mainHandler.post {
                 if (!chapterRequestGate.isCurrent(requestToken) || isFinishing || isDestroyed) return@post
-                if (result is EngineResult.Success) currentIndex = targetIndex
+                if (result is EngineResult.Success) {
+                    val resolvedIndex = chapters.indexOfFirst { it.url == chapter.url }
+                        .takeIf { it >= 0 } ?: targetIndex
+                    currentIndex = resolvedIndex
+                    retryChapterIndex = resolvedIndex
+                }
                 renderChapter(chapter, result, EngineResult.Success(chapters))
             }
         }
