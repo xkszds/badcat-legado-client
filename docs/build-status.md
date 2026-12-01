@@ -1,0 +1,523 @@
+## Chapter redirect destination cycle guard (2026-11-17)
+
+- Integrated the redirect-destination regression into the active implementation without replacing its current cache, script-runtime, or existing chapter tests.
+- The service records the post-redirect URL identity before parsing the next-page URL; a next link back to that destination must return a typed parse failure after one HTTP request.
+- The standalone branch was based on an older file snapshot; its complete source/test/docs blobs must not overwrite newer active-branch implementations.
+
+## Pagination URL identity hardening (2026-11-16)
+
+- Added a shared pagination identity helper that strips URL fragments before loop detection. TOC pending-page deduplication also compares fragment-free identities.
+- Added chapter and TOC regressions where only the fragment changes between the redirect's final URL and the next-page link; both must fail with a typed parse error after exactly one request.
+- Implementation commits: `47f8cd3f4ee2` (identity helper), `df60dbfe3ef8` (chapter service), `1888f0d52d2b` (TOC service). Regression test commits: `35de54fad493` (chapter) and `bbd49679b375` (TOC).
+- Run [#43828525378](https://github.com/xkszds/badcat-legado-client/actions/runs/43828525378) for `bbd49679b375` passed contract tests, bounded Rhino host tests, and Android Debug APK assembly; artifact upload completed. Artifact: 4,723,309 bytes, SHA-256 `42c7da1a07078276f7e045a756e44e825e6a1875d28a3aea6b4db35fdb1de42e`. GitHub Actions was still in post-job cleanup at last poll.
+- Run [#43828479790](https://github.com/xkszds/badcat-legado-client/actions/runs/43828479790) for the TOC implementation also completed successfully; artifact 4,723,305 bytes, SHA-256 `60bfe6db723d95774ce428db9121d23bdfc2f36bf84fb907a14022a5178fbc0b`.
+- This validates the automated contract suite and APK assembly, not real-device installation/runtime, full Legado compatibility, original Badcat UI parity or original purification parity.
+
+## Latest implementation update (2026-11-16)
+
+- Corrected chapter-content pagination page accounting: redirect request aliases and final URLs are tracked for cycle detection, while the safety limit counts only successfully parsed content pages. The implementation already uses a separate `pageCount`; this update adds a regression fixture proving two pages that each redirect still fit a two-page limit.
+- Regression test commit: `825c2d5aae8b`; GitHub Actions run [#43827758043](https://github.com/xkszds/badcat-legado-client/actions/runs/43827758043) completed successfully, including contract tests, bounded Rhino host tests, Android Debug APK assembly and artifact upload.
+- Artifact: `badcat-legado-debug`, 4,722,660 bytes, SHA-256 `111d6605081ad2e472438b0f092ea6da258417c3cb8e528464f754bdc96c56e9`.
+- The initial test commit `01b5e2c74597` failed because the expected test string encoded newline characters incorrectly; the assertion was corrected in `825c2d5aae8b`. A follow-up diagnostic assertion commit `86b152506bdc` also passed CI (run [#43827995701](https://github.com/xkszds/badcat-legado-client/actions/runs/43827995701)); its artifact is 4,722,658 bytes, SHA-256 `ecf62f2e3c7f90727cd317ee4da0b8bd02670ac346b1ea11e2e6a23b1864bea6`.
+- The documentation commits were also built successfully: run [#43828065748](https://github.com/xkszds/badcat-legado-client/actions/runs/43828065748) for `0f4e49fe74e1` (4,722,655 bytes; SHA-256 `81fad054258b16727d840fc96e325b0d7963eb191840bb1e9cdf57df40968499`) and run [#43828086379](https://github.com/xkszds/badcat-legado-client/actions/runs/43828086379) for `46369d43a5c5` (4,722,657 bytes; SHA-256 `9b5000591af0e3ba19275029282849f5d75f9d14e6f4a02f496bd46de5f1d137`). Both completed successfully.
+- This validates automated contract tests and APK assembly only. Physical-device installation/runtime, complete Legado compatibility, original Badcat UI parity and original purification parity remain unverified.
+
+## Latest implementation update (2026-11-16)
+
+- Chapter-content pagination now records each successful HTTP response's final redirect URL as a visited pagination identity. A subsequent next-page link targeting that canonical URL is rejected as a cycle before issuing a duplicate request.
+- Added a regression fixture where the chapter request redirects to `/canonical-chapter` and the parsed next-page link points back to that final URL; the expected behavior is a typed `PARSE` failure after exactly one HTTP request.
+- Implementation commit: `6fd9cae85d8f`; regression test commit: `8f8d51e9b823`.
+- GitHub Actions runs #43826998580 and #43827018055 both completed contract tests and Android Debug APK assembly and uploaded `badcat-legado-debug` artifacts. At the last poll, both jobs were still in post-job cleanup, with no failed steps reported.
+- Run #43827018055 artifact: 4,722,555 bytes, SHA-256 `a7cef2a8ccb206dd9fe7f80773c8843058103b86c9d8461404bf01354e06c6ca`.
+- This confirms CI contract tests and APK assembly only. It does not confirm installation, runtime behavior on a physical device, full Legado rule compatibility, original Badcat UI parity, or original Badcat purification parity.
+
+
+## Latest implementation update (2026-11-15)
+
+- Hardened Legado book-source JSON import and local persistence: strict UTF-8 decoding, a 5 MiB limit measured in encoded bytes, chunked document reads, and matching bounds on local catalog reads/writes. Added regression coverage for malformed UTF-8, multibyte Chinese input and oversize documents.
+- CI passed with Debug APK artifacts for commits `818047a7`, `1e4a660a` and `32604f47`. Runs for `c17501f6`, `cf85c715` and `cd227524` have also produced Debug APK artifacts; their GitHub Actions cleanup steps were still running at last inspection.
+- Extended the CSS extraction subset with `@ownText` and `@tag`, with regression tests authored in commits `c41b6d55` and `b15c95a4`. Those newest selector changes still require CI confirmation.
+- These are source-level and CI build checks only. No real device install/acceptance, full Legado AnalyzeRule runtime, original Badcat UI restoration, or original Badcat purification parity is claimed.
+
+## Latest CI diagnosis (2026-11-15)
+
+- Inspected the failed GitHub Actions job logs for run `43705149699`. The job failed during `android-actions/setup-android@v3`: that action invoked `sdkmanager tools`, and the current Android SDK repository reports `Failed to find package 'tools'`. The Gradle setup, contract tests, Rhino artifact preflight and APK assembly were all skipped; this run says nothing yet about whether the Rhino JAR is present.
+- Replaced the deprecated Android SDK setup action with explicit configuration of the Android SDK preinstalled on the GitHub-hosted runner, locating its command-line tools and adding platform-tools to `PATH`; SDK platform/build-tools installation now uses `sdkmanager --sdk_root` directly.
+- This is a CI setup correction only. The new workflow commit must run before the next failure point can be diagnosed. No APK has been built or uploaded.
+## Latest implementation update (2026-11-15)
+
+- Hardened the existing GitHub Actions Android build workflow with an explicit preflight for the pinned Legado HtmlUnit/Rhino fork JAR. It checks the expected path and 1,900,654-byte size, then verifies the Git blob SHA-1 (`d240cdd66f5269ed33da53cde7e4e690cee6e162`) with `git hash-object`. This is deliberately identified as a Git blob SHA-1, not a SHA-256.
+- The workflow file exists and is configured for pushes/PRs to `main` plus manual dispatch. The latest queried commit still has no associated workflow run or status checks; adding the preflight does not itself run CI.
+- The expected JAR remains absent from the repository. No successful Gradle build, device validation or APK is confirmed.
+## Latest implementation update (2026-11-15)
+
+- Extended the development reader's book-level bookmark picker with a per-book management action: select a bookmarked chapter, then open its saved position or delete that chapter's bookmark. Deletion removes only the selected source/book/chapter key; the automatic last-read position and other chapter bookmarks remain intact.
+- The manager is derived from the currently loaded TOC and existing single-bookmark-per-chapter storage. It is not a full multi-anchor bookmark database and does not reproduce the original Badcat bookmark screen.
+- Verified the edit paths by source inspection only. No Gradle compilation, automated tests, device validation, CI result or APK generation is confirmed.
+## Latest implementation update (2026-11-15)
+
+- Added a book-level bookmark picker to the development reader's TOC screen. It lists chapters that have saved per-chapter bookmarks; selecting one opens that chapter and restores its explicit bookmark offset after content is laid out.
+- The feature reuses the existing source/book/chapter-isolated bookmark keys. It remains a single bookmark per chapter and does not provide text anchors, bookmark editing, or the original Badcat bookmark UI.
+- This change is code-reviewed by source inspection only. No Gradle compilation, automated test run, device validation, CI result, or APK generation is confirmed.
+## Latest implementation update (2026-11-15)
+
+- Added per-chapter bookmarks to the development reader. A user can save the current vertical reading offset and jump back to that bookmark; bookmark keys are isolated by source ID, book URL and chapter URL, so different books and chapters do not overwrite one another. The existing automatic last-read scroll position remains separate from the explicit bookmark.
+- This is a single saved bookmark per chapter in the prototype ScrollView, not a multi-bookmark manager, text-anchor bookmark or original Badcat bookmark UI. No Gradle compilation, automated tests, device validation or APK generation is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added persistent reader display settings to the development reader: line spacing can be adjusted from 1.0× to 2.0×, and the background can cycle between white/day, warm sepia and dark themes. Text size, line spacing and theme are stored in the existing reader preferences and reapplied when the reader opens.
+- These controls style only the prototype TextView/ScrollView reader. They do not reproduce Badcat's original reader settings panel, system brightness control, page-turn gestures, or per-book profiles. No Gradle compilation, tests, device validation or APK generation is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added per-chapter reading-position persistence to the development reader. The current ScrollView offset is saved when leaving the reader and before chapter navigation; each position is keyed by source ID, book URL and chapter URL using URL-safe Base64, then restored after the newly loaded chapter has been laid out. Switching chapters therefore restores that chapter's own last position rather than reusing the previous chapter's offset.
+- This is scroll-position restoration for the current TextView/ScrollView prototype only. It does not provide paragraph anchors, pagination/page-turn gestures, background/line-spacing/brightness controls, or the original Badcat reading UI. No compilation, tests, device validation or APK generation is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Extended the development reader with TOC-based previous/next chapter navigation, persistent last-read chapter URL, a book-detail `继续上次阅读` entry, and adjustable 14–32sp text size persisted across sessions. Progress keys use URL-safe Base64 of the source ID and book URL to avoid ordinary hash collisions. Chapter navigation is only available when the current chapter URL matches an entry in the fetched TOC.
+- The reader still uses a plain selectable `TextView` in a `ScrollView`; it does not yet preserve intra-chapter scroll position, implement swipe/page-turn gestures, or match Badcat's original reading UI. Reading progress is chapter-level only.
+- Changes are source edits only. No Gradle compilation, automated test run, device validation, or APK generation is confirmed.
+
+- Extended the development search flow: search result rows now open `SourceBookActivity`, which requests book detail and TOC through `ReadingEngine`; selecting a chapter opens `SourceChapterActivity`, which fetches and displays chapter text. Both activities are registered as non-exported. This is an end-to-end UI path for the currently supported engine subset, not the original Badcat UI or a complete Legado reader.
+- The reader currently displays extracted text only; paging/next-chapter navigation, typography controls, bookmarks, offline caching and the original reading gestures are not implemented. `chapterContent()` currently passes a URL-only chapter descriptor, so source-specific title fallback is handled in the UI.
+- No live source fixture, Gradle build/test, CI/device validation or APK is confirmed.
+
+- Added `SourceSearchActivity`, a minimal development search workflow: it loads enabled imported sources with a configured `searchUrl`, lets the user select a source and enter a keyword, invokes `ReadingEngine.search()` on a worker thread, and displays candidate metadata or typed errors. Registered it in the manifest and added a launcher-shell entry. This is not the original Badcat search UI.
+- Declared `kotlinx-coroutines-android` directly in the app module because the Android host screens use coroutine APIs; the engine search call itself is run off the UI thread.
+- Scope remains deliberately bounded: CSS parser subset and limited URL template evaluation only. Sources depending on unsupported `@js`, advanced Legado rules, or missing selector definitions may fail. No live source fixture, Gradle build, test execution, CI/device validation or APK is confirmed.
+
+- Added a minimal `SourceSearchActivity` that loads enabled imported sources with a nonblank `searchUrl`, lets the user choose a source and enter a keyword, calls `ReadingEngine.search()` off the UI thread, and displays parsed candidate metadata/errors. Added a launcher-shell entry and manifest registration. This is a development validation screen, not the original Badcat search UI.
+- Search remains limited to the implemented CSS parser and bounded URL-template path. Sources requiring unsupported `@js`, advanced Legado rules, or missing rule definitions will not work as in full Legado. No live source fixture, network test, Gradle build, device validation or APK is confirmed.
+
+- Added `BadcatReadingEngineFactory` as the Android composition root: it creates one durable `FileBookSourceCatalog`, `BookSourceSearchUrlResolver`, a shared per-source-aware gateway, and the search/detail/TOC/chapter-content services behind `SourceReadingEngine`. Chapter-text purification remains an explicit injection and defaults to identity until Badcat's real rules are ported.
+- `MainActivity` now constructs this engine graph at launch without changing the temporary screen layout or claiming the original Badcat UI has been restored. The factory exposes its catalog instance for import/export and source-management UI to share.
+- This is dependency composition, not yet a user-facing search workflow. No Gradle build, tests, CI/device validation or APK generation is confirmed; the pinned HtmlUnit Rhino fork JAR remains a build blocker.
+
+- Fixed the multi-source evaluator isolation hazard in the shared HTTP gateway: it now supports a per-request evaluator provider receiving the exact `BookSource` passed to `execute()`. The Android factory exposes `create()` for shared service graphs and retains `forSource()` for intentionally single-source graphs.
+- Added a gateway regression test that sends requests for two distinct source IDs through one gateway and asserts the evaluator sees the matching source each time. This guards against capturing source A's runtime context for source B.
+- This addresses source-context selection only; it does not add full Legado source bindings or wire the engine into the launcher/search UI. Tests are authored but not executed. No Gradle build, CI/device validation or APK generation is confirmed.
+
+- Added `BookSourceSearchUrlResolver`, the concrete `SearchUrlResolver` for imported source metadata. It returns the configured `searchUrl` without prematurely substituting or encoding `{{key}}`; the HTTP gateway remains responsible for bounded template expansion before URI parsing/encoding.
+- The resolver rejects disabled sources, blank keywords, missing search URLs and unsupported `@js` syntax. Added four contract tests for those cases and preservation of the raw template.
+- This fills the missing search-URL resolution contract, but does not yet constitute an end-to-end Android search screen: the app still needs a source-aware engine composition path and UI wiring. The current gateway factory is source-scoped, so a single shared service graph must not reuse one source's evaluator for other sources.
+- Tests are authored but not executed. No Gradle build, CI run, device validation or APK generation is confirmed. The pinned HtmlUnit Rhino fork JAR remains missing.
+
+## Latest implementation update (2026-11-15)
+
+- Added `BadcatSourceHttpGatewayFactory` as the Android-side composition entry point. It constructs a source-scoped gateway with the bounded Rhino embedded-template adapter and the OkHttp transport, while allowing the transport and script runtime to be injected for tests/host configuration.
+- The factory opts into only the `{{...}}` URL-template subset and the string `key` binding. It does not enable `@js`, `bodyJs`, WebView, Java host objects, login/session services or full Legado AnalyzeUrl bindings. Directly constructed gateways remain fail-closed by default.
+- This is a composition entry point, not evidence that the app's launcher/search UI calls it. `MainActivity` remains a temporary validation shell; no end-user search flow is wired.
+- No Gradle build/test, CI run, device validation or APK generation has been performed. The pinned HtmlUnit Rhino fork JAR remains missing and blocks a verified build.
+
+## Latest implementation update (2026-11-15)
+
+- Connected the bounded `{{...}}` evaluator to `SourceHttpGateway` as an explicit opt-in dependency. The gateway expands expressions before URL resolution and query/form encoding, passes the search keyword as `key`, and aborts before transport on evaluator failure. The default gateway still rejects unresolved templates.
+- Added an Android adapter that bridges the pinned bounded Rhino runtime to the template contract with only the string `key` binding. No Java host objects, HTTP, cookies, cache, login, proxy, or WebView bindings are exposed. The search service now forwards its keyword to the gateway so the template path can be used end to end when the host explicitly injects the adapter.
+- Added gateway regression cases for fail-closed default behavior, Unicode/space key expansion before percent-encoding, and no network request after script failure. Corrected the template result conversion fallback for other primitive values.
+- This is a narrow embedded-template path, not full Legado AnalyzeUrl: `@js`, `<js>`, `@result`, `page`/ `baseUrl` and shared host bindings, `js`/`bodyJs`, WebView, login/session and other host services remain unsupported. The Android adapter is available but is not yet wired into the app's active search construction path.
+- No Gradle tests/build, CI run, device validation or APK generation has been performed. The pinned HtmlUnit Rhino fork JAR remains missing from the repository and is still a hard build blocker.
+
+## Latest implementation update (2026-11-15)
+
+- Repaired the URL encoder character-set definitions and aligned the query allowlist with the pinned Legado `NetworkUtils` bitset and `AnalyzeUrl` `RFC3986` codec. The query path preserves valid already-encoded strings; otherwise it percent-encodes with the configured charset. The form path retains the upstream `&` / first-`=` splitting and `URLEncoder`/`escape` branches.
+- Integrated request preparation into `SourceRequestFactory` after source headers and URL-option headers are merged. GET/HEAD and other non-POST methods encode query parameters; POST text bodies become form fields only when no effective `Content-Type` is present and the body is neither JSON nor XML. Raw Unicode/space query values are encoded before `URI` resolution.
+- Added resolver and request-factory regression cases for Unicode query values, GET encoding, POST form encoding, JSON bodies and explicit content types. Existing script-bearing URL rules remain rejected; embedded `{{...}}` evaluation is not yet connected to this pipeline.
+- A standalone Kotlin compiler smoke harness passed eight checks covering UTF-8/GBK query encoding, form splitting, existing/malformed escapes, `escape`, GET/POST preparation, and explicit content type. The repository's Gradle/Kotlin test suite, full Android build, CI, device validation and installable APK remain unverified.
+
+## Latest implementation update (2026-11-15)
+
+- Added isolated `LegadoUrlParameterEncoder` matching the pinned upstream `AnalyzeUrl.encodeParams` and `NetworkUtils` behavior: RFC3986 query encoding, upstream already-encoded detection, form splitting at `&` and the first `=`, charset-specific encoding, and legacy `escape` handling.
+- Added nine regression tests for safe query characters, UTF-8 and GBK encoding, literal/malformed percent sequences, form delimiters and empty segments, explicit charset re-encoding, escape mode, and invalid charsets. Tests are authored but not executed.
+- Kept this encoder separate from `LegadoUrlResolver` and the template evaluator. URL preparation still does not orchestrate template expansion followed by GET-query/POST-form encoding, so JavaScript-bearing URLs remain fail-closed.
+- Ran a standalone `kotlinc` smoke harness against a local copy of the isolated encoder: UTF-8/GBK query encoding, form splitting, existing/malformed percent escapes, escape mode, empty segments, and the query-safe set passed. This does not execute the repository's Kotlin test suite or compile the Android/Gradle project. No Gradle build, project test execution, CI success, device validation, or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added isolated `LegadoEmbeddedUrlTemplate` and injected `LegadoEmbeddedScriptEvaluator` contracts. The helper processes complete `{{...}}` segments in order, passes only the search key, mirrors upstream null/string/integral-Double conversion and preserves surrounding literal text when an expression returns empty, leaves unmatched opening markers literal, and propagates evaluation failures without returning a partial URL.
+- Added regression tests for multiple expressions, Unicode key input, null and integral numeric conversion, unmatched markers, and script failure. Tests are authored but not executed.
+- Deliberately did not wire this helper into `LegadoUrlResolver` or search: upstream query/form encoding and already-encoded detection are not implemented yet. Existing script-bearing URLs continue to fail closed. No Gradle build, test run, CI, device validation, or APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added `docs/analyze-url-js-compatibility-gate.md` after re-reading the pinned upstream `AnalyzeUrl.kt`, `ScriptBindings.kt`, and `RhinoScriptEngine.kt`. It records the exact order of `@js`, embedded `{{...}}`, page tokens, URL-option parsing, and query/form encoding; it also records the upstream primitive conversion rules and why the current string-only sandbox is not yet safe to wire into search.
+- Confirmed that upstream embedded JavaScript receives `key` plus additional host bindings, and that query/form encoding happens after expression evaluation. The current adapter exposes neither the complete binding model nor the exact encoding pipeline, so script-bearing URL rules remain fail-closed.
+- This is a source-level compatibility audit only. No runtime behavior was enabled, and no Gradle build, tests, CI run, device validation, or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added `LegadoRhinoSandbox` inside `:legado-rhino`: string-only host bindings, bounded script/binding sizes, primitive-only return values, and a coroutine timeout enforced through the upstream Rhino instruction observer.
+- Added Android `RhinoSourceScriptRuntime` implementing the platform-neutral `SourceScriptRuntime` contract. It maps parse/unsupported/timeout outcomes and propagates caller cancellation. It deliberately does not expose Java/Android services, HTTP, cookies, cache, or WebView objects.
+- Important build dependency correction: the pinned `org.htmlunit:htmlunit-core-js:5.3.0-legado.4` fork is **not** a Maven Central release. Upstream stores it in `third_party/maven`; the local Maven repository and POM metadata are now configured. The required JAR (1,900,654 bytes; upstream Git blob SHA `d240cdd66f5269ed33da53cde7e4e690cee6e162`) is not yet in this repository because the available GitHub integration cannot transfer binary blobs. The project must not substitute stock HtmlUnit 5.3.0, which lacks the pinned Legado fork changes. This missing JAR is a hard build blocker.
+- Script execution is not yet wired into `LegadoUrlResolver`/search URL expansion. Full `AnalyzeUrl` compatibility still requires the source model, headers/login/cookies/proxy, URL options, HTTP semantics and reviewed host bindings. Existing JS-bearing URL rules remain rejected.
+- No Gradle build or tests were run. No CI success, device validation, or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added the pinned Legado Rhino runtime as a separate Android library module `:legado-rhino` and wired it into the app build. All 18 upstream Kotlin source files were copied from `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`, including the class-shutter, wrap-factory, context and execution-gate code.
+- Added the upstream Legado GPL-3.0 license and attribution. Also preserved the HtmlUnit Rhino dependency's MPL-2.0, Apache-2.0, source provenance, NOTICE and diff records under `third_party/htmlunit-core-js-5.3.0-legado.4/`. Original Oracle/Rhino source headers remain unchanged.
+- Added the module's direct dependencies at upstream-pinned versions and included it in the app. This is a build integration step only: no Legado host bindings, AnalyzeUrl compatibility layer, or source-JS execution path is active. Existing fail-closed behavior must remain until security and compatibility tests are implemented.
+- No Gradle build or test was run here. GitHub currently reports no commit status or workflow run for this revision. No device validation or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Vendored all 18 Kotlin source files from LegadoTeam/legado `modules/rhino` at pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, including `RhinoClassShutter`, `RhinoWrapFactory`, context handling and script engine implementation.
+- Added an Android library module `:legado-rhino` with upstream-pinned dependencies (HtmlUnit Rhino 5.3.0-legado.4, coroutines 1.11.0, OkHttp 5.4.0, AndroidX Collection 1.6.0), included it in settings, and added it as an app dependency.
+- Added the upstream GPL-3.0 license and third-party attribution. The upstream Kotlin sources are vendored; this is not yet a complete Legado source-rule integration. No host bindings or JS source-rule execution have been enabled. The app must continue to fail closed for JS until that work and security tests are complete.
+- No Gradle build or test was run in this environment; no CI success, device validation, or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Expanded the pinned Rhino integration audit with the exact upstream Android-library configuration, four direct dependencies and versions, and the complete 18-file Kotlin runtime inventory. This confirms the class-shutter/wrap-factory protections are part of the module and must not be omitted.
+- No runtime source has been copied into the app yet; no JavaScript capability has been enabled. This update is source inventory and integration planning only.
+
+## Latest implementation update (2026-11-15)
+
+- Added `docs/legado-rhino-integration-audit.md` after inspecting the pinned upstream `AnalyzeUrl`, `RhinoScriptEngine`, `ScriptBindings`, `RhinoContext`, `RhinoClassShutter` and `RhinoWrapFactory` sources. It records why the Maven Rhino artifact alone is insufficient and the exact security, binding, encoding, licensing and regression-test gates required before enabling source JavaScript.
+- This is an upstream source audit and integration specification, not a Rhino implementation. JavaScript rules remain fail-closed; no build, CI, device test or APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Corrected error classification for unsupported static URL-option HTTP methods: a syntactically valid but unimplemented method (for example DELETE) now returns `UNSUPPORTED_RULE`, while malformed option data continues to return `INVALID_SOURCE`. Updated the regression expectation accordingly.
+- Clarified the older charset-validation note: the current resolver and request factory reject Legado's `escape` mode; only ordinary JVM-supported charsets are accepted. The older note saying `escape` was retained is historical and no longer describes current behavior.
+- Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
+
+## Source audit correction (2026-11-15)
+
+- A follow-up source review found a compile-blocking stale reference in `LegadoUrlResolver`: the resolver's result constructor still referenced local `dnsIp` and `type` values after those options had been changed to fail closed. Removed the stale constructor arguments and removed the unused fields from `LegadoResolvedUrl`, so the contract no longer implies those unsupported transport features are available.
+- This is a static source correction only. The project has not been compiled and the regression suite has not been executed; additional compile issues may remain.
+
+## Latest implementation update (2026-11-15)
+
+- Removed a misleading charset compatibility path: the transport previously accepted Legado's `escape` response mode but decoded the bytes as UTF-8. The URL resolver and shared request factory now reject this mode explicitly until the actual Legado escape decoder is implemented.
+- Added resolver- and factory-level regression tests for this unsupported mode. Ordinary JVM-supported charsets remain validated and passed to the transport.
+- Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Tightened the static URL resolver so the base and final resolved address must be absolute HTTP(S) URLs with a host and no embedded credentials; this catches unsafe addresses before they reach the request factory.
+- Closed a silent-compatibility gap: `dnsIp`, `resolveIp` and `type` were previously parsed into metadata but never applied by the HTTP transport. They now return explicit `UNSUPPORTED_RULE` instead of appearing to work. Retry values above the transport's 0–5 limit are rejected during URL resolution.
+- Added regression tests for unsafe base/final URLs, unsupported transport options and excessive retry values. Tests are authored but not executed; no compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added validation at the shared request-factory boundary for transport options: retry count is limited to 0–5, timeout must be positive and fit the transport's supported millisecond range, and response charset names must be recognized (with Legado's explicit `escape` mode retained).
+- Added regression tests for excessive retries, zero/oversized timeouts and invalid charset names. This prevents malformed imported source options from reaching OkHttp as late runtime failures.
+- Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Hardened the shared HTTP request factory: only absolute HTTP/HTTPS URLs with a host and without embedded URL credentials are accepted. Header names are restricted to HTTP token characters, and header values containing CR/LF or disallowed control characters are rejected before transport creation.
+- Added regression tests for non-HTTP schemes, relative URLs, credential-bearing URLs, CRLF header injection and invalid header names. Corrected Kotlin character escape literals during source review.
+- Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added method validation at the shared `SourceRequestFactory` boundary, so callers cannot bypass the URL resolver's transport-method allowlist by constructing requests directly. Supported methods are GET, HEAD, POST, PUT, PATCH, PROPPATCH and REPORT; unsupported methods return `UNSUPPORTED_RULE` before transport creation.
+- Added a regression test for direct factory rejection of DELETE.
+- Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added `UnsupportedSourceScriptRuntime` as an explicit fail-closed default for hosts that have not integrated the pinned Legado Rhino runtime. It returns `UNSUPPORTED_RULE` and never echoes script text as if it were an evaluated result.
+- Added a coroutine-based contract test for the fail-closed behavior. This is a safety boundary, not a Rhino implementation; JavaScript-bearing book sources remain unsupported.
+- Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Aligned the static Legado URL-option method allowlist with the methods already implemented by the shared HTTP transport: GET, HEAD, POST, PUT, PATCH, PROPPATCH and REPORT. This removes an avoidable mismatch where the URL resolver rejected body methods the transport could already execute.
+- Added regression tests for PUT/PATCH/PROPPATCH/REPORT forwarding and explicit rejection of DELETE, which is not implemented by the transport.
+- Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Added disabled-source regression tests for the TOC and chapter-content entry points. Together with the existing search and book-detail cases, the tests now exercise the shared source-enabled gate across all four reading operations; the fake transport fails immediately if any disabled operation reaches HTTP.
+- Tests are authored but remain unexecuted. No compile, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Expanded `LegadoUrlResolverTest` with regression cases for the `@js` URL form and the `js`, `bodyJs` and `webView` request options. Each case asserts an explicit `UNSUPPORTED_RULE` result, guarding against accidentally forwarding script-bearing source rules as ordinary URLs.
+- These are authored regression tests only; no local Gradle installation/wrapper is available in this environment, so they have not been executed. No build, CI run, device test or APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Centralized the enabled-source gate in `SourceReadingEngine.findSource`, so disabled sources are rejected consistently for search, book-detail, TOC and chapter-content operations rather than relying only on the HTTP gateway. Search still rejects blank keywords and blank resolved URLs before requesting.
+- Added a regression test that verifies a disabled source cannot enter the book-detail request path; the existing search test verifies the URL resolver is not called for a disabled source. Tests are authored, not executed.
+- Reviewed the pinned Legado Rhino artifact metadata: upstream uses an HtmlUnit Rhino fork (`org.htmlunit:htmlunit-core-js:5.3.0-legado.4`) plus Legado-specific context, bindings, class shutter and execution guards. Adding only the Maven artifact would not reproduce those safety/runtime semantics, so JavaScript URL evaluation remains disabled instead of introducing an unreviewed permissive script engine.
+- No Android search UI or executable full Legado runtime is wired. No compilation, CI run, device test or installable APK is confirmed.
+
+## Latest implementation update (2026-11-15)
+
+- Hardened `SourceReadingEngine.search`: blank/whitespace-only keywords are rejected before source lookup; disabled sources are rejected before the URL resolver or HTTP service can run; blank resolved URLs are rejected before network access.
+- Added unit-test cases proving disabled sources do not invoke the resolver and blank keywords are rejected before resolution. Tests are authored but have not been executed.
+- Verified the pinned upstream Legado `AnalyzeUrl.kt` at commit `330e606c4d57e08adc056ff8ab7a4132c784da9`: `{{...}}` expressions are evaluated as JavaScript with `key` in the runtime bindings, before URL query/form encoding. Therefore a generic text substitution is not a faithful or safe implementation. Dynamic URL expressions remain unsupported until the pinned Rhino behavior and encoding pipeline are integrated.
+- No search UI is wired to `SourceReadingEngine`; no compile, CI run, device test, or installable APK is confirmed.
+## Latest implementation update (2026-11-15)
+
+- Added per-source enable/disable controls to the temporary source catalog screen. Changes are persisted by `FileBookSourceCatalog.setEnabled`; the codec updates only the upstream `enabled` property and retains other JSON fields.
+- Added a codec regression test for toggling the enabled flag while preserving unknown fields and nested search rules. The test is authored but has not been executed.
+- The switch currently controls the catalog's enabled flag only. Search UI, source editing/deletion, and live source execution are not implemented. The temporary screen remains separate from the original Badcat UI.
+- No compile, device test, CI result, or installable APK is confirmed.
+## Latest implementation update (2026-11-15)
+
+- Added a temporary Android `SourceCatalogActivity` with system document-picker import/export for Legado JSON, a local source list, and import/export result messages.
+- Added a launcher entry into that screen and registered it in the manifest. The UI is explicitly a development utility screen, not a recreation of Badcat's original source-management UI.
+- Import/export uses the durable `FileBookSourceCatalog`; the screen displays source names/IDs and now provides per-source enable/disable switches. The flag is persisted back into each source JSON while retaining unknown fields and nested rules. Source execution and search are not yet wired to this screen.
+- These Android changes have not been compiled or exercised on a device. No CI run or APK is confirmed.
+## Latest implementation update (2026-11-15)
+
+- Added Android-host `FileBookSourceCatalog`: imports one Legado book-source JSON object or an array, merges by `bookSourceUrl`, persists the catalog in app-private storage through Android `AtomicFile`, exposes catalog entries through the existing `BookSourceCatalog` contract, and exports the stored entries as a Legado JSON array.
+- Import validation is delegated to `LegadoBookSourceCodec`; full raw JSON is retained so unknown upstream fields survive round trips. The catalog stores source definitions only: it does not execute JavaScript, and it is not yet connected to the launcher or a source-management screen.
+- The catalog implementation has not been compiled or tested. No CI run or APK is confirmed for this change.
+
+# Build status
+
+Last updated: 2026-11-15
+
+## Latest implementation update
+
+- Added `SourceReadingEngine`, a concrete orchestration adapter for the existing `ReadingEngine` contract. It connects source catalog lookup, injected search-URL resolution, search, book detail, TOC and chapter-content services; catalog failures are preserved and unknown source IDs return `NOT_FOUND`. Adapter tests cover catalog exposure and missing-source behavior.
+- The adapter still requires a real persistent source catalog and a Legado-compatible search URL resolver to be supplied by the Android host. It is not yet wired into the placeholder `MainActivity` or the original Badcat UI.
+- Corrected the `nextContentUrl` interpretation: it is same-chapter content pagination, not the next chapter. `ChapterContent.nextPageUrl` now reflects that distinction; chapter navigation remains the responsibility of the TOC.
+- The chapter fetch service now accepts an injected `BookTextReplacement` and applies it only after chapter HTML has been parsed into novel text; replacement failures are returned as typed parse failures. Page HTML, catalog and video purification remain separate domains.
+- Added `CssChapterContentParser` for the bounded CSS subset of Legado `ContentRule`: chapter body, optional title, and same-chapter next-page URL. HTML output is converted to readable text with script/style/iframe/noscript elements removed and paragraph/line breaks preserved.
+- Added `SourceChapterContentService` to fetch all pages of one chapter through the shared HTTP gateway, follow `nextContentUrl` with cycle and 20-page guards, aggregate text, and apply the text-only replacement hook. Added tests for multi-page aggregation, next-link resolution, fallback title, and script-rule rejection.
+- Explicit unsupported content features remain: `webJs`, `callBackJs`, JavaScript/interpolation, `sourceRegex`, `replaceRegex`, `payAction`, image decoding/style, content batching, and full upstream AnalyzeRule semantics. This is not yet full Legado content compatibility; ad purification remains a separate pipeline.
+- Tests remain authored but unexecuted. No successful CI run or installable APK is confirmed.
+- Added `CssTocParser` for the official Legado `TocRule` CSS subset: `chapterList`, `chapterName`, `chapterUrl`, and `nextTocUrl`. Chapter and next-page URLs are resolved against the response URL.
+- Added `SourceTocService` to fetch TOC pages sequentially, follow extracted next-page links, prevent URL loops, cap pagination at 20 pages, deduplicate chapters by URL, and assign stable indices. Added tests for chapter extraction, relative URLs, pagination URL extraction, and script-rule rejection.
+- TOC limitations remain explicit: no full AnalyzeRule, JavaScript/formatJs, volume/VIP/pay metadata, reverse-TOC preferences, or advanced pagination expressions. Tests are authored but not executed; no CI/APK result is available.
+- Added `CssBookInfoParser` for the official Legado `BookInfoRule` field names (`name`, `author`, `intro`, `coverUrl`, `lastChapter`, `tocUrl`) using the current CSS selector subset. It resolves relative cover/catalog URLs, requires a parsed book name, and rejects unsupported script/template/replace expressions.
+- Added `SourceBookDetailService` to fetch detail pages through the shared HTTP gateway, check HTTP status, and parse the result. `BookDetail` now exposes the parsed optional `tocUrl` for the subsequent TOC request.
+- Added book-detail parser tests for field extraction, relative URLs, missing title, and script rejection. These tests are authored but not executed; the detail flow is CSS-only and does not yet implement full Legado `AnalyzeRule` or init/redirect behavior.
+- Added a bounded CSS-only search result parser using the official Legado `SearchRule` field names (`bookList`, `name`, `author`, `intro`, `lastChapter`, `bookUrl`, `coverUrl`). It extracts each book card independently, resolves relative book/cover links, skips incomplete cards, and deduplicates by book URL.
+- Added `SourceSearchService` to execute a caller-resolved search URL through the HTTP gateway, reject unresolved JavaScript/interpolation, check HTTP status, and pass successful responses to the CSS parser.
+- Added parser tests for multiple cards, relative links, missing fields, duplicate URLs, and unsupported script rules. Tests are authored but not executed; URL keyword/script resolution and full Legado `AnalyzeRule` semantics remain unimplemented.
+- Added `SourceHttpGateway` to connect the supported static URL resolver, source-header/request factory, and injectable HTTP transport into one executable request path. Disabled sources are rejected before network access; resolver/factory failures are returned without reaching the transport.
+- Added gateway tests for page token resolution, static POST options/header merging, disabled-source rejection, and script-rule rejection. These tests are authored but have not been run.
+- Wired resolved static Legado URL options through `SourceRequestFactory` into `SourceHttpRequest`, and through `OkHttpSourceRequestClient` into per-request read/call timeouts, redirect policy, bounded retry-on-I/O-failure (0–5), and explicit response charset decoding.
+- POST bodies now honor an explicit `Content-Type`; otherwise JSON/XML-looking bodies get matching media types and ordinary form bodies default to URL-encoded form content.
+- Added a factory test asserting that resolved method, headers, body, timeout, redirect, retry and charset fields reach the transport request.
+- Still not implemented: Legado query/form percent-encoding rules, DNS IP override, binary/data URI `type`, URL-option JavaScript/bodyJs, WebView, and retry semantics beyond bounded transport I/O retries. The parsed DNS/type metadata is not executed by the transport.
+
+- Added a deterministic Legado URL resolver based on the pinned upstream `AnalyzeUrl.kt`: relative URL resolution, numbered page-list tokens such as `<1,2,3>`, and static JSON URL options for method, headers, body, timeout, redirect policy, retry count, charset and DNS IP fields.
+- Added resolver tests for relative/page URL handling, static POST options, malformed option JSON and explicit rejection of script-bearing URL rules.
+- Important boundary: parsed timeout/redirect/retry/charset/DNS metadata is currently returned as a typed result but is not yet wired into the OkHttp transport. JavaScript URL templates (`{{...}}`, `@js`), `js`, `bodyJs` and WebView options are explicitly rejected until the pinned Rhino/WebView runtime exists; they are not sent as literal URL text.
+
+- Added `OkHttpSourceRequestClient` using the pinned Legado baseline OkHttp 5.4.0.
+- HTTP requests now support static source/request headers, GET/HEAD and body-bearing methods, redirect following, final URL/status/headers/content type/body capture, configurable connect/read/write timeouts, and an 8 MiB default response limit.
+- Added an in-memory cookie jar isolated by source ID. It respects cookie domain/path/secure/expiry matching; the existing per-source `enabledCookieJar` flag disables cookie storage and sending for that request.
+- Added cookie-jar unit tests for domain/path/secure scoping and isolation between sources.
+- Added `SourceRuleResolver.evaluateStage` and `SelectorLegadoRuleRuntime` to connect nested stage JSON to selector primitives when each field's selector mode is explicitly configured.
+- These changes are committed to the connected GitHub repository. No successful test/build run has been observed; the latest commit has no reported workflow runs or status checks.
+
+## Added
+
+- Android application module and manifest; launcher remains a temporary build-validation shell.
+- Kotlin/JVM integration contract module and JDK 21 toolchain.
+- Kotlin 2.4.20 and Android Gradle Plugin 8.13.2 aligned with the pinned Legado upstream baseline.
+- Legado book-source JSON import/export codec retaining full raw source JSON and mapping core metadata, URLs, headers, cookie flag, JS fields and nested explore/search/book-info/TOC/content rule JSON.
+- Purification-domain interfaces that keep novel text replacement, page-ad filtering, catalog cleanup and video rules separate.
+- Request-settings factory for static source headers and case-insensitive request overrides.
+- Bounded rule-expression tokenizer and combination evaluator for `&&`, `||` and `%%`.
+- CSS, JSONPath and XPath selector primitives, plus an explicit selector dispatcher.
+- Nested source-stage rule object resolution and selector-only runtime adapter.
+- GitHub Actions workflow intended to run contract tests and assemble a debug APK.
+- Pinned upstream Legado commit and GPL-3.0 license/notice documentation.
+
+## Important limitations
+
+- The selector runtime is deliberately partial. It does not yet implement the full upstream `RuleAnalyzer`, embedded `{$...}` interpolation, regex suffixes, all Legado parser modes, chained rule grammar or replacement semantics.
+- The HTTP adapter handles static headers and HTTP only. It does not yet evaluate Legado URL templates, request JS, source login scripts, custom encodings, or all upstream request options.
+- Cookie persistence is currently in-memory only; it is lost when the process exits. It is source-isolated but not yet integrated with a persistent Android cookie store.
+- There is no Rhino/JavaScript runtime, complete search/detail/TOC/content orchestration, or end-to-end source fixture against a live book source.
+- Original Badcat UI/navigation has not yet been migrated into the new Android app. The current launcher is not a replica of the original UI.
+- Badcat's actual purification rules/behavior have not yet been ported; only separated contracts exist.
+- The original APK remains a read-only reference. No shell/signature/native protection bypass or patching has been performed.
+- Only the upstream GPL-3.0 license text has been copied so far; upstream runtime source is not yet vendored. Any later distribution of incorporated Legado code must meet GPL-3.0 source and notice obligations.
+
+## Verification status
+
+- Unit tests have been authored for codecs, request settings, selectors, rule combination, source-stage dispatch and cookie matching, but have not been executed in this environment.
+- Latest implementation commit before this status update: `91b2a1cd23921e77240cb572412322879823d554`.
+- GitHub Actions query for that commit returned no workflow runs; combined commit status returned no checks. This is not a passing build.
+- No installable APK has been produced, downloaded or installed.
+- No Gradle wrapper is committed; the workflow provisions Gradle 8.14.4 when it runs.
+
+## Next engineering steps
+
+1. Add exact Legado query/form encoding semantics and decide/implement supported DNS/data-URI options; then integrate the pinned Rhino runtime before enabling JavaScript URL templates.
+2. Implement the actual Legado rule mode parser, replacement pipeline and safe Rhino initialization/bindings.
+3. Build the end-to-end search, book-detail, TOC and chapter-content flow on top of the transport and rule runtime.
+4. Port original Badcat UI/navigation and purification behavior without changing its established interaction structure.
+5. Run CI, fix compiler/test failures, then produce and install a candidate APK for device validation.
+
+
+## Latest verified build (2026-11-15)
+
+- Workflow run: [#43719899764](https://github.com/xkszds/badcat-legado-client/actions/runs/43719899764)
+- Commit: `a89b7d494f16b7b7d587f95e649dc711a9f3aa96`
+- Contract unit tests: passed (including the large-timeout regex regression).
+- Bounded Rhino replacement host tests: passed.
+- Android debug APK assembly: passed.
+- Artifact upload: passed; `badcat-legado-debug`, 4,714,869 bytes (artifact expires 2026-11-29).
+- Physical-device installation, live source compatibility, original Badcat UI parity, original purification parity and release signing: not verified/completed.
+
+
+## 2026-11-30 API 28 emulator acceptance gate added
+
+- Added a GitHub Actions step after Debug APK upload using an Android API 28 x86_64 emulator. It installs `app/build/outputs/apk/debug/app-debug.apk`, launches the exported launcher activity, and checks that the app process starts.
+- This is a reproducible emulator install/launch smoke test, not a substitute for physical-device acceptance, UI screenshot parity, or full search-to-reading regression.
+- The first run on the new workflow revision is pending; do not mark API 28 runtime acceptance complete until the emulator step itself passes.
+
+
+## 2026-11-30 API 28 emulator boot diagnosis and retry
+
+- The first emulator-gate run was [#46386179700](https://github.com/xkszds/badcat-legado-client/actions/runs/46386179700), on commit `59e7b3f7acdbc74c2c6f7476a09bd938461f4102`.
+- Contract tests, pinned Rhino artifact verification, bounded Rhino host tests, Debug APK assembly and APK artifact upload all passed. The API 28 emulator step failed before the APK install command ran.
+- Root cause is explicit in the emulator log: the hosted Linux runner had no hardware CPU accelerator; the action launched the emulator with `-accel off`, and the emulator exited with `Software CPU emulation (-accel off) is not supported`. ADB consequently never saw `emulator-5554`; this is an emulator infrastructure/launch configuration failure, not an app crash.
+- Corrected the workflow to opt into the emulator's TCG software CPU backend via `ANDROID_I_WANT_MY_TCG=yes`, explicitly disable unavailable Linux hardware acceleration, and allow up to 900 seconds for boot (18-minute step timeout).
+- The retry must pass its emulator step before API 28 emulator install/launch acceptance is marked complete. Even a passing emulator smoke remains separate from physical-device, UI parity and full reading-flow acceptance.
+- Debug artifact from the failed run remains available: 5,398,514 bytes, SHA-256 `0faeba49573acb20578eccc1311a0ffaf0f4cea5a405dae84d93ed2fd4a0f262`. It is a Debug APK, not a release build.
+
+
+## 2026-11-30 API 28 emulator retry: boot passed, launch script shell failure
+
+- Retry run [#46388854143](https://github.com/xkszds/badcat-legado-client/actions/runs/46388854143) successfully booted the API 28 x86_64 emulator using TCG software emulation; the log reports `sys.boot_completed=1` and `Emulator booted`.
+- The Debug APK install command ran. The step then failed in the launch-check loop with `/usr/bin/sh: Syntax error: end of file unexpected (expecting "done")`. This is a shell-script compatibility issue in the action's script runner, not an emulator boot failure or demonstrated app crash.
+- Replaced the multi-line shell loop with a simple POSIX-compatible delay, `pidof | grep` process assertion and package-version check. The next run must confirm install and launch before the API 28 gate is closed.
+
+
+## 2026-11-30 API 28 emulator and live-source batch — run #46390203541
+
+- Current tested commit: `df4b284a217ee0bf7a9b0bbe797c6ea7f2af5c3d`; workflow run [#46390203541](https://github.com/xkszds/badcat-legado-client/actions/runs/46390203541) completed with overall conclusion `success`.
+- Contract unit tests, pinned Rhino artifact restore/integrity verification, bounded Rhino host tests, Debug APK assembly and artifact upload all passed.
+- **API 28 x86_64 emulator install/launch smoke passed.** The TCG-backed emulator reached `sys.boot_completed=1`; `adb install -r` returned `Success`; launcher intent was sent; after 3 seconds `pidof app.badcat.client` returned PID `3149`; package reported `versionName=0.1.0-integration`. This confirms process startup in the emulator only. It does not verify UI parity, sustained stability, reading flow or a physical device.
+- Live source regression: Feisuzhong/Bixiange passed a GBK POST search → detail → paginated TOC → chapter-content flow. Pinshuzhai passed search → detail → TOC (1,650 chapters) → chapter content (3,116 chars).
+- Imported Nyasama endpoint smoke: 3/5 named checks returned usable search results. This is partial compatibility, not blanket source support.
+- Public source probe: 14 GET attempts produced 8 non-empty HTTP 200 responses. Several responses still yielded zero parsed result rows or no matching title; 0 static POST candidates were exercised in that sweep. A non-empty HTTP response is not counted as a working source.
+- Uploaded 235-source corpus sample: 1/4 selected source candidates completed search → detail → TOC → chapter content (精华书阁). The other three failed: 唐三中文 and 零零小说 timed out; 笔趣阁fun returned HTTP 404. The best-effort CI step is configured not to fail the whole workflow for these live-source failures, so the overall green workflow must not be read as a 4/4 corpus pass.
+- Branch comparison at this check: `main` remains at `26bb1ce0a5f9ff23289271994913d5c13fc06675` (see branch comparison below); working branch is 40 commits ahead and 0 behind. Main remains untouched.
+- Remaining gates: physical-device installation/regression, original Badcat page-by-page UI parity, full Legado AnalyzeRule/AnalyzeUrl and JS-host compatibility, complete Badcat purification migration, broader source corpus coverage, GPL corresponding-source delivery, release signing and reproducible Release build.
+
+
+## 2026-11-30 final verification — run #46393352622
+
+- Tested HEAD: `6a01bc8a75ef4c98006066dc5bf8facefeca941a`; GitHub Actions run [#46393352622](https://github.com/xkszds/badcat-legado-client/actions/runs/46393352622) completed with conclusion `success`.
+- Contract tests, pinned Rhino artifact restore/integrity checks, bounded Rhino host tests, Debug APK assembly/upload, API 28 emulator install/launcher-process smoke, and the live-source probe steps all completed successfully at the workflow-step level.
+- Downloaded and inspected the uploaded 235-source corpus report (artifact `badcat-uploaded-corpus-live-reading-report`, 951 bytes). Result: **1/4** candidates completed the four-stage flow. 精华书阁 passed search → detail → 20 TOC entries → chapter content (1,459 chars). 唐三中文 and 零零小说 each timed out on search after three attempts; 笔趣阁fun returned HTTP 404 on search.
+- Critical test-scope limitation: the 235-source script `.github/scripts/live-uploaded-source-reading-smoke.py` uses Python `urllib` + BeautifulSoup with copied selector snippets. It does **not** invoke the Android/Kotlin `SourceReadingEngine`, the in-app OkHttp transport, or the Rhino host. It is a live website/rule-shape probe only, not an Android Legado engine end-to-end test. The two named live-source smoke scripts must likewise not be presented as client-engine acceptance without verifying their implementation path.
+- Branch comparison against `main`: 42 commits ahead, 0 behind. `main` remains at `26bb1ce0a5f9ff23289271994913d5c13fc06675`; no merge was performed.
+- Remaining gates: actual Kotlin/Android engine fixture-driven search → detail → TOC → content tests; broader imported-source compatibility; physical-device acceptance; original Badcat UI parity; complete upstream AnalyzeRule/AnalyzeUrl and JS host; complete original purification behavior; GPL corresponding-source delivery; reproducible Release build and signing.
+
+
+## 2026-11-30 Kotlin reading-engine fixture verification — run #46397701274
+
+- Tested HEAD: `7e4021a9a3b22f85a20702a22966efebc29e912a`; Actions run [#46397701274](https://github.com/xkszds/badcat-legado-client/actions/runs/46397701274) completed with conclusion `success`.
+- Contract tests passed with the new `SourceReadingEngineHttpFixtureTest`. It drives the actual platform-neutral reading orchestration through `SourceHttpGateway`, `SourceRequestFactory` and production `OkHttpSourceRequestClient` into a JDK loopback HTTP server. Verified stages: search, detail, two-page TOC, paginated chapter content, static source header and session cookie propagation.
+- Pinned Rhino artifact restore/integrity, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launcher-process smoke also passed for this same commit. The live-source workflow steps completed, but remain best-effort external probes rather than client engine acceptance; see the 235-source 1/4 result above.
+- Fixture boundary: CSS selector fixtures only; no full Android UI, no physical-device test, and no redirect/static URL-option/Rhino-binding end-to-end coverage in this fixture. Overall CI success is not Release approval.
+- Next test increment: cover redirects and credential stripping, static method/body/charset/timeout URL options, and actual bounded Rhino bindings in the same deterministic local fixture.
+- Branch compare: 46 ahead / 0 behind; `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675` and was not modified.
+
+
+## 2026-11-30 Rhino real-OkHttp regression and API 28 retry — run #46402672181
+
+- Tested HEAD: `1c18858e82f5f09d75fffbdb4bb725b8e654845a`; Actions run [#46402672181](https://github.com/xkszds/badcat-legado-client/actions/runs/46402672181) completed with conclusion `success`.
+- Contract tests, pinned Rhino JAR restore/integrity, Rhino extension-source restore, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launch all passed.
+- Inspected uploaded JUnit XML rather than relying only on the workflow conclusion: `BadcatSourceHttpGatewayFactoryAjaxTest` passed all 4 tests (0 failures/errors), including `staticUrlOptionsReachRealOkHttpPostCharsetAndRedirectPolicy` and `boundedRhinoJavaAjaxUsesRealLoopbackOkHttpTransport`. `RhinoSourceScriptRuntimeTest` passed all 68 tests (0 failures/errors).
+- API 28 emulator log confirms APK installation returned `Success`, the launcher-process assertion passed, and package metadata reported `versionName=0.1.0-integration`. This remains an emulator startup smoke, not physical-device or UI/reading-flow acceptance.
+- Debug artifact `badcat-legado-debug`: 5,398,509 bytes; artifact ZIP SHA-256 `80965508c13467c8e01783c116f48a0c5cbb7d293752eb6f50ecfe688fbaa2d9`. Unit-test report artifact ID: `15371845787`.
+- Best-effort external source probes are not an app-engine acceptance gate. The uploaded 235-source corpus again completed only 1/4 selected candidates; the other three failed at search (two timeouts, one HTTP 404). The probe uses Python `urllib` + BeautifulSoup and copied rule snippets, not the Android/Kotlin engine, OkHttp host or Rhino runtime.
+- Branch compare after this tested HEAD: 53 commits ahead / 0 behind. `main` remains `26bb1ce0a5f9ff23289271994913d5c13fc06675`; no merge was performed.
+- Remaining gates: extend deterministic Kotlin engine coverage for redirect/credential-boundary behavior and actual runtime binding integration; broader imported-source compatibility; physical-device acceptance; original Badcat UI and purification parity; GPL corresponding-source delivery; reproducible Release build and signing.
+
+
+## 2026-11-30 complete reading-flow redirect fixture — run #46405687670
+
+- Tested code HEAD: `40b40abc13befe78e2e1e42390d30aa6fe2bc872`; [Actions run #46405687670](https://github.com/xkszds/badcat-legado-client/actions/runs/46405687670) completed with workflow conclusion `success`.
+- The deterministic `SourceReadingEngineHttpFixtureTest` now routes the search result to `/book/redirect`; the fixture returns HTTP 302 to `/book/1`. The complete search → detail → paginated TOC → paginated chapter flow passed through production `OkHttpSourceRequestClient`. The recorded request sequence includes both redirect hops at search/detail resolution, then both TOC pages and both chapter pages; source header and per-source CookieJar assertions passed.
+- Contract unit-test Gradle task, pinned Rhino artifact restore/integrity, Rhino extension-source restore, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launcher startup all passed.
+- Downloaded JUnit XML: `BadcatSourceHttpGatewayFactoryAjaxTest` 4 tests, 0 failures/errors; `RhinoSourceScriptRuntimeTest` 68 tests, 0 failures/errors. The integration-contract Gradle task also completed successfully; its report is not included in the uploaded app-unit-test report ZIP.
+- API 28 emulator: APK install returned `Success`; `pidof app.badcat.client` returned a process; package reported `versionName=0.1.0-integration`. Emulator smoke only, not physical-device/UI acceptance.
+- Debug artifact `badcat-legado-debug`: 5,398,513 bytes; artifact ID `15371399794`; ZIP SHA-256 `d9f46df7101d61cf1bca57423b7e118109e615431f07394d59c0bbd9f760f8d4`.
+- Best-effort live probes did not establish broad compatibility: uploaded 235-source corpus completed 1/4; the other three failed at search (two timeouts, one HTTP 404). Other public probes also encountered 403, 404, 444, timeout and redirect-loop responses. These scripts use Python `urllib`/BeautifulSoup and copied rule snippets, not the Android/Kotlin app engine. Their step wrappers are best-effort, so workflow green does not mean the probes all passed.
+- Branch remains isolated from `main`; no merge or main update. Remaining gates include full Legado AnalyzeRule/AnalyzeUrl semantics and source compatibility, original Badcat UI/purification parity, physical-device regression, GPL corresponding-source delivery, reproducible Release build and signing.
+
+## 2026-11-30 imported Kotlin live-source trace — run #46426593731
+
+- Tested HEAD: `07229fc1511b9cf602a780d192670318f45ea5ba`; [Actions run #46426593731](https://github.com/xkszds/badcat-legado-client/actions/runs/46426593731) completed with overall workflow conclusion `success`.
+- Contract tests, pinned Rhino artifact restore/integrity, Rhino extension-source restore, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launcher-process smoke passed.
+- The opt-in Kotlin production-engine live-source suite actually executed all 3 tests and **all 3 failed**. Its workflow step is best-effort/continue-on-error, so the overall green workflow must not be interpreted as live-source success. JUnit XML: 3 tests, 0 skipped, 3 failures, 0 errors.
+- 唐三中文 failed at the search transport stage before parsing: `GET http://www.xtangsanshu.com/s.php?ie=utf-8&s=&q=%E5%89%91%E6%9D%A5`, configured retry count 1, default connect timeout 20 s, aggregate elapsed 40,475 ms, root cause `SocketTimeoutException: Connect timed out`.
+- 零零小说 failed at the search transport stage before parsing: `GET https://www.00shu.la/modules/article/search.php?q=%E5%89%91%E6%9D%A5`, configured retry count 1, default connect timeout 20 s, aggregate elapsed 41,699 ms, root cause `SocketTimeoutException: Connect timed out`.
+- 笔趣阁fun endpoint probe returned HTTP 404 for `GET https://www.bqg.fun/search.php?searchkey=%E5%89%91%E6%9D%A5`; response body begins `404 - Not Found`. This is an endpoint/source-configuration failure, not a parser exception. A later public source snapshot marks 笔趣阁fun as “搜索失效” and says the site is down pending recovery; its newer saved search rule uses POST `/ss/`, but that snapshot also records the source as broken. Do not silently substitute this rule or claim the site is fixed.
+- These are still counted as source-compatibility failures. The two timeout cases did not receive HTTP response bodies, so they cannot validate selector or JavaScript parsing. Current evidence does not justify a parser code change for those failures. Keep investigating transport reachability and verified alternate source endpoints; do not relabel them as passing or simply waive them.
+- The new request trace records request method, URL, User-Agent, configured retry count, aggregate elapsed time, HTTP status/failure and exception cause chain. A follow-up increment adds a production `OkHttpSourceRequestClient` per-attempt observer and a deterministic 503 → 200 retry test; see the run #46429456686 verification section below.
+- Debug artifact: `badcat-legado-debug`, artifact ID `15381911873`, 5,402,669 bytes (artifact ZIP SHA-256 `e5fdfc89a5d7a8fe890cab8b1219e8ecd3187599504138cdd382d683c1a16464`). API 28 emulator success is startup smoke only, not physical-device/UI/reading-flow acceptance.
+- Branch remains isolated; no merge to `main`. Full Legado AnalyzeRule/AnalyzeUrl compatibility, broad source-corpus pass, original Badcat UI/purification parity, physical-device acceptance, GPL corresponding-source delivery and signed reproducible Release remain open.
+
+
+## 2026-11-30 per-attempt HTTP retry diagnostics — run #46429456686
+
+- Tested HEAD: `3eb2e8068ade638769402c21aed926f44ef37507`; [Actions run #46429456686](https://github.com/xkszds/badcat-legado-client/actions/runs/46429456686) completed with workflow conclusion `success`.
+- The contract unit-test Gradle task passed, including the new loopback retry regression: first response HTTP 503, second response HTTP 200; the observer reports both actual attempts with attempt numbers, elapsed milliseconds and status codes. The test verifies attempts `[1, 2]`, statuses `[503, 200]` and nonnegative per-attempt duration.
+- Pinned Rhino artifact integrity/source restore, bounded Rhino host tests, Android Debug APK assembly/upload and API 28 emulator install/launcher-process smoke all passed.
+- Downloaded the Kotlin live-source report artifact (ID `15383279007`) and inspected both its log and JUnit XML. All 3 live-source tests still failed; this step is best-effort and does not fail the overall workflow:
+  - 零零小说: two actual connection attempts, `22,211 ms` and `20,034 ms`; both `SocketTimeoutException: Connect timed out`; total HTTP time `42,679 ms`.
+  - 唐三中文: two actual connection attempts, `20,421 ms` and `20,021 ms`; both `SocketTimeoutException: Connect timed out`; total HTTP time `40,695 ms`.
+  - 笔趣阁fun: one actual attempt, HTTP `404` after `19,698 ms`; response body is the server's `404 - Not Found` page.
+- The observer confirms the configured retry count of 1 means **two wire attempts**. Both timeout sources fail before receiving an HTTP response and before parser execution; their parser compatibility is therefore still unverified. The BQG endpoint is a confirmed HTTP endpoint failure, not a parser failure. All three remain open source-compatibility failures; no parser change or alternate domain is justified by this evidence.
+- Debug APK artifact ID `15384692283`, 5,404,609 bytes; artifact ZIP SHA-256 `1f729440b63cd602321038753420a46c9041c873b86eb1d227b42df46480d971`. This is a Debug artifact, not a release or physical-device acceptance.
+- Branch remains isolated; no merge to `main`. Next work should prioritize verified source endpoint/transport diagnosis and expanding deterministic tests for parser/runtime behavior rather than increasing timeouts or guessing replacement domains.
+
+
+## 2026-11-30 imported public-source Kotlin engine corpus — run #46436484740
+
+- Tested branch: `fix/runtime-3.2f.40-login-origin-guard-20261130`; tested HEAD `9bf3071c12dbcc091369d6c502108d438d9f1964`. GitHub Actions [run #46436484740](https://github.com/xkszds/badcat-legado-client/actions/runs/46436484740) completed with overall workflow conclusion `success`.
+- The corrected absolute `BADCAT_LIVE_SOURCE_CORPUS_PATH` was verified: the Kotlin test loaded the selected JSON at `/home/runner/work/badcat-legado-client/badcat-legado-client/app/build/live-source-corpus/selected-static-novel-sources.json`. The selector read 1,735 public records and selected 12 static-rule sources from 12 unique hosts (39,845 bytes). The live Kotlin test was **not skipped**.
+- The actual production Kotlin `SourceReadingEngine`, production OkHttp source client and bounded Rhino runtime executed search → detail → TOC → chapter-content for the selected sources. Result: **1/12 full-reading pass, 11/12 failures**. The only complete pass was 一起看看 (`http://m.17kankan.org`): search HTTP 200, detail HTTP 200, six TOC requests including pagination, three chapter-content requests including pagination; 94 chapters and 3,247 content characters.
+- Failure classification for the other 11 selected sources:
+  - Transport/connectivity or HTTP response failures before parser acceptance: 笔趣阁5 HTTP 301; 武侠小说1 HTTP 522; 三三言情 OkHttp `StreamResetException: PROTOCOL_ERROR` on POST; 一七小说 HTTP 502; 笔趣阁6 connect timeout (~40.6 s); 玄幻阁书 connect timeout (~41.0 s); 免费言情 HTTP 520; 笔趣阁12 connect timeout (~41.9 s); 玄幻阁吧1 connect timeout (~41.2 s); 呗言情网 HTTP 403.
+  - Source configuration/validation failure before any HTTP request: 七色小说2 rejected because its imported source header was not a JSON object with string values.
+- The test class also ran the two prior named live sources and the 笔趣阁fun endpoint probe: 唐三中文 and 零零小说 each failed at search with `SocketTimeoutException: Connect timed out` (~40.7 s and ~42.0 s respectively); 笔趣阁fun returned HTTP 404. These are additional live-source failures, not part of the 12-source corpus denominator.
+- JUnit XML confirms the targeted live test class executed 4 tests, 0 skipped, 4 failed. The Gradle `:app:testDebugUnitTest` invocation for this opt-in live suite therefore failed. Its workflow step is explicitly best-effort/`continue-on-error`, so the **overall workflow green status does not mean live-source tests passed**.
+- The independent contract-test task, pinned Rhino artifact restore/integrity, bounded Rhino host tests, Debug APK assembly/upload and Android API 28 emulator install/launcher-process smoke all passed. Debug APK artifact ID `15387143317`, 5,404,611 bytes, ZIP digest `sha256:e78c62ed5d2a3b8676a21cb4bf7c34cdb03048a48d5c71ba9a124f41ca122851`. This remains a Debug APK/emulator startup check, not physical-device acceptance or Release approval.
+- Interpretation: the 1/12 result is the first confirmed live-corpus result through this project's production Kotlin engine. Most failures occurred at transport/HTTP stage before rule parsing; they do not establish parser incompatibility or prove the websites are permanently offline. 七色小说2 is an imported-source header validation issue. The HTTP 301 result needs redirect/location diagnosis before changing redirect behavior; do not silently rewrite source URLs. Keep all 11 as unaccepted compatibility cases.
+- Follow-up: inspect the exact redirect response handling and malformed-header validation; continue with a fresh, screened corpus after correcting selector eligibility, and separate source transport status from parser-stage results. Do not increase timeouts or invent replacement domains without evidence. Main remains untouched; no merge was performed.
+
+
+## 2026-12-01 network diagnostic wiring and API 28 build — run #46591993009
+
+- Tested HEAD: `5b680eea24c0f767068b90323898b4828899167f`; GitHub Actions [run #46591993009](https://github.com/xkszds/badcat-legado-client/actions/runs/46591993009) completed with workflow conclusion `success`.
+- The contract test correction now asserts `EngineResult.Success<ChapterContent>` and compares `result.value.text`, matching the actual service return type. The complete contract unit-test step passed.
+- Pinned Legado Rhino artifact restore/integrity, Rhino extension-source restore, bounded Rhino host tests, Android Debug APK assembly/upload, and Android API 28 emulator install/launcher-process smoke all passed.
+- Debug artifact: `badcat-legado-debug`, artifact ID `15459852215`, ZIP size 5,428,104 bytes. Download through the run's Artifacts section; this is a Debug APK, not a signed Release package or physical-device acceptance.
+- Important: the best-effort imported Kotlin live-source Gradle test step executed but its Gradle test task failed; the workflow marks that step continue-on-error, so the overall run remains green. Pinshuzhai's complete production-engine search → detail → TOC → chapter flow passed. 唐三中文 failed before HTTP response: DNS resolved `www.xtangsanshu.com` to `178.107.204.147`, then both direct TCP attempts to port 80 timed out at about 20 seconds each. This is a TCP/connectivity failure on the GitHub runner, not a parser failure.
+- 零零小说 initially resolved `www.00shu.la` to `172.247.240.96`, completed TCP and TLS 1.2, and received HTTP 301 redirect to `https://www.00shuge.com/modules/article/search.php?... `. The redirected host `www.00shuge.com` resolved to `178.107.155.53`, but its TCP connection to port 443 timed out on both attempts. This narrows the observed failure to the redirect destination's connectivity from the GitHub runner; the original host's DNS/TCP/TLS path did work. It does not prove that the redirect target is unreachable from the user's phone or from the original Badcat app.
+- 笔趣阁fun still returned HTTP 404 at its configured search endpoint. These live-source failures remain open compatibility cases and must not be counted as parser failures or passes.
+- The run's live-test logs use the test observer's `LIVE_NETWORK_EVENT` output. The Android production diagnostic logger (`BadcatSourceNet`) is compiled into this APK, but no physical-device log has yet been collected; do not treat runner events as phone evidence.
+- Main remains untouched; this isolated branch was not merged. Physical-device install/log capture, source-specific compatibility and remaining full Legado/UI/purification/release gates remain open.
+
+
+## 2026-12-01 book-source editor CI verification — run #4160
+
+- Tested branch: `fix/runtime-3.2f.40-login-origin-guard-20261130`; tested HEAD `9718ef995a1ed4b1905c7e46c47c8e9ea6ede177`. GitHub Actions [run #4160](https://github.com/xkszds/badcat-legado-client/actions/runs/46644250113) completed with overall workflow conclusion `success`.
+- The normal `:app:testDebugUnitTest` task passed. Uploaded JUnit reports contain 176 test cases: 172 executed, 4 opt-in live-source cases skipped in this normal unit-test invocation, 0 failures and 0 errors. The separate bounded Rhino host test step also passed.
+- Pinned Legado Rhino artifact restore/integrity verification and extension-source restore passed. Android Debug APK assembly and upload passed.
+- Android API 28 x86_64 TCG emulator smoke passed: APK install succeeded; launcher process PID `2981` was observed; package reported `versionName=0.1.0-integration`. This verifies emulator install/startup only, not physical-device/UI acceptance.
+- Debug artifact `badcat-legado-debug`: artifact ID `15484569570`, ZIP size 5,446,958 bytes, SHA-256 `84208e7d73e113f90bb9ded4b79923d61f86651232a55a51630d27babe35d647`. Debug only; not a signed Release.
+- Important separation: the workflow's best-effort live Kotlin source step executed and its Gradle test task failed, but is configured `continue-on-error`; this does not invalidate the independent contract/unit test and APK build result, and it must not be hidden by the overall green workflow. JUnit: 4 tests, 0 skipped, 4 failed. The curated 16-source production Kotlin engine corpus completed 4/16 full-reading flows and failed 12/16. Failures include HTTP 522/502/520/403, HTTP/2 stream reset, TCP connect timeouts, and two sources returning zero search candidates. Named checks also found: 零零小说 TCP connect timeout (~43.5 s), 唐三中文 TCP connect timeout (~40.6 s), and 笔趣阁fun HTTP 404. These cases remain open; timeout failures occur before a response reaches rule parsing, while zero-candidate results require parser/rule investigation. Do not mark source compatibility complete.
+- The independent GBK POST Bixiange search → detail → paginated TOC → chapter-content live smoke passed (2 search rows; 114 TOC pages reported; 2,884 content characters). This single-source smoke does not establish broad source compatibility.
+- Book-source editor code and its committed contract coverage are therefore **CI/build verified** on this HEAD, but editor behavior still requires physical-device acceptance. Overall project gates remain open: full Legado AnalyzeRule/AnalyzeUrl compatibility, broad source corpus, original Badcat UI/purification parity, physical-device acceptance, GPL corresponding-source delivery, and reproducible signed Release. Main remains untouched.
+
+
+## 2026-12-01 reader catalog compile failure — run #4174
+
+- Tested HEAD: `e1a8ff407360a990aeb151254729f255aa38`; GitHub Actions [run #4174](https://github.com/xkszds/badcat-legado-client/actions/runs/46662437655) completed with conclusion `failure`.
+- The integration-contract unit-test step passed. Pinned Legado Rhino artifact restore/integrity verification and Rhino extension-source restore also passed.
+- The build then failed during Kotlin compilation of the Android app, before APK assembly. Exact compiler errors: unresolved reference `reverseCatalog` in `SourceBookActivity.kt` at lines 1093 and 1094, inside the reader chapter-catalog dialog.
+- The workflow step labelled “Run bounded Rhino replacement host tests” surfaced the failure because its Gradle invocation compiled the app first; the log does **not** establish a Rhino test failure. APK assembly, upload and API 28 emulator steps were skipped.
+- Corrective change: declare reader-local `reverseCatalog` state in `SourceChapterActivity`, commit `3b59aa5a2043d3b77bbb4a1c0e8a3081775939b2`. The latest reader failure-state and bookmark-callback fixes are also on the isolated branch.
+- **Current validation status:** the corrected latest branch head still requires a fresh GitHub Actions run. Do not treat #4174 as validation of the fixes, and do not mark the reader/build gate passed.
