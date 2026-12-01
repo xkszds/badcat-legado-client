@@ -416,7 +416,7 @@ class SourceCatalogActivity : Activity() {
                     val headerField = addField("请求头（JSON 对象字符串）", "header", true)
                     val enabledSwitch = addSwitch("启用书源", "enabled", true)
                     val exploreSwitch = addSwitch("启用发现 / 分类探索", "enabledExplore", true)
-                    val cookieSwitch = addSwitch("启用书源 Cookie", "enabledCookieJar", false)
+                    val cookieSwitch = addSwitch("启用书源 Cookie", "enabledCookieJar", true)
                     val reviewSwitch = addSwitch("启用审核标记（enabledReview）", "enabledReview", false)
 
                     section("解析规则")
