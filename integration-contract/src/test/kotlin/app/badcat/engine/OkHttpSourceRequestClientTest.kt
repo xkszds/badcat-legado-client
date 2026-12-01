@@ -33,7 +33,7 @@ class OkHttpSourceRequestClientTest {
                         if (line.isEmpty()) break
                     }
                     socket.getOutputStream().write(
-                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: keep-alive\\r\\n\\r\\nok".toByteArray(Charsets.UTF_8),
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nok".toByteArray(Charsets.UTF_8),
                     )
                     socket.getOutputStream().flush()
                     // Keep the server side open so OkHttp can retain an idle pooled socket.
