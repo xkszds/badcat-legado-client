@@ -575,3 +575,10 @@ Last updated: 2026-11-15
 - Tightened retry classification: malformed `ProtocolException` responses are no longer retried. Bounded retry remains for idempotent GET/HEAD transient DNS/socket/timeout/EOF failures and selected transient HTTP statuses; POST/PUT and TLS validation failures remain excluded.
 - Consolidated contract/Android CI is intentionally deferred until the complete network batch and its documentation are staged together, per user instruction. The prior CI #4213 validated the preceding commit only; it does not include this uncommitted batch.
 - Remaining acceptance boundary: real vivo-device VPN on/off transition and actual proxy-provider interoperability. GitHub Actions runners do not inherit the user's phone VPN, and an emulator without a configured VPN tunnel is not a substitute. Live third-party source failures remain classified by DNS/TCP/TLS/HTTP/redirect/parser stage and must not be relabeled wholesale as parser or VPN defects.
+
+
+## 2026-12-02 network compatibility batch — CI #4214 compile correction
+
+- Consolidated network batch commit `afe033a254b476875e30d315b69af42013ccdd33` triggered Android Actions run [#4214](https://github.com/xkszds/badcat-legado-client/actions/runs/46727022161). Workflow lint passed; Android SDK/JDK/Gradle setup passed.
+- Contract test task stopped at `:integration-contract:compileKotlin` before executing tests. The two compiler diagnostics were: `OkHttpSourceRequestClient.kt` still referenced `ProtocolException` after the import was removed, and `Socks5Socket` passed nullable credentials to a protocol function whose parameter was still non-nullable.
+- These are compile-time integration mistakes in the just-added batch, not runtime VPN/proxy failures. The source signatures and retry predicate are corrected in the follow-up commit; the full CI must rerun before the network batch can be called green.

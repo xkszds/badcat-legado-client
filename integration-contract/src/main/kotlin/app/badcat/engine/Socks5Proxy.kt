@@ -186,7 +186,7 @@ internal object Socks5Protocol {
         output: OutputStream,
         targetHost: String,
         targetPort: Int,
-        credentials: ProxyCredentials,
+        credentials: ProxyCredentials?,
     ) {
         if (targetPort !in 1..65535) throw IOException("Invalid SOCKS5 target port")
         val username = credentials?.username?.toByteArray(Charsets.UTF_8)
