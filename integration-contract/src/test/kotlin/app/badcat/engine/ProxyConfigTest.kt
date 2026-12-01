@@ -46,4 +46,12 @@ class ProxyConfigTest {
             validateDnsIpProxyCompatibility(parseProxyConfig("http://proxy.example:8080"), "192.0.2.10")
         }
     }
+
+    @Test fun retriesOnlyOneUnauthenticatedHttpProxyChallenge() {
+        assertTrue(shouldRetryProxyAuthentication(407, hasAuthorizationHeader = false, consecutiveChallenges = 1))
+        assertFalse(shouldRetryProxyAuthentication(407, hasAuthorizationHeader = true, consecutiveChallenges = 1))
+        assertFalse(shouldRetryProxyAuthentication(407, hasAuthorizationHeader = false, consecutiveChallenges = 2))
+        assertFalse(shouldRetryProxyAuthentication(403, hasAuthorizationHeader = false, consecutiveChallenges = 1))
+    }
+
 }

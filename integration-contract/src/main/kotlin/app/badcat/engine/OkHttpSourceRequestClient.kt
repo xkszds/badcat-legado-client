@@ -35,6 +35,7 @@ import javax.net.ssl.SSLException
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -67,10 +68,12 @@ class OkHttpSourceRequestClient(
         val sourceId: String,
         val useCookieJar: Boolean,
         val proxyConfig: ProxyConfig?,
+        val networkGeneration: Long,
     )
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
     private val clients = ConcurrentHashMap<ClientCacheKey, OkHttpClient>()
+    private val networkGeneration = AtomicLong(0L)
 
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
@@ -214,11 +217,18 @@ class OkHttpSourceRequestClient(
     }
 
     /**
-     * Drop idle pooled sockets after Android changes the default network (including
-     * VPN connect/disconnect), so future calls establish fresh routes and DNS lookups.
+     * Rotate all cached clients after Android changes its default network (including
+     * VPN connect/disconnect). Active calls may finish on their existing sockets,
+     * but subsequent calls receive a fresh pool and cannot reuse a socket returned
+     * to an old pool after this callback has run.
      */
     fun evictIdleConnectionsForNetworkChange() {
-        clients.values.forEach { client -> client.connectionPool.evictAll() }
+        networkGeneration.incrementAndGet()
+        val staleClients = clients.values.toList()
+        clients.clear()
+        staleClients.forEach { client ->
+            runCatching { client.connectionPool.evictAll() }
+        }
     }
 
     internal fun clientFor(request: SourceHttpRequest): OkHttpClient {
@@ -230,6 +240,7 @@ class OkHttpSourceRequestClient(
             sourceId = request.sourceId,
             useCookieJar = request.useCookieJar,
             proxyConfig = proxyConfig,
+            networkGeneration = networkGeneration.get(),
         )
         val baseClient = clients.computeIfAbsent(key) {
             val jar = if (request.useCookieJar) {
@@ -256,7 +267,7 @@ class OkHttpSourceRequestClient(
                 .followSslRedirects(true)
                 .addNetworkInterceptor(SafeRedirectInterceptor)
             proxyConfig?.let { config ->
-                val address = InetSocketAddress(config.host, config.port)
+                val address = InetSocketAddress.createUnresolved(config.host, config.port)
                 when (config.protocol) {
                     ProxyProtocol.HTTP -> {
                         builder.proxy(Proxy(Proxy.Type.HTTP, address))
@@ -265,7 +276,13 @@ class OkHttpSourceRequestClient(
                                 val alreadyAuthorized = response.request.header("Proxy-Authorization") != null
                                 val challenges = generateSequence(response as Response?) { it.priorResponse }
                                     .takeWhile { it.code == 407 }.count()
-                                if (!shouldRetryProxyAuthentication(response.code, alreadyAuthorized, challenges)) null
+                                val supportsBasic = response.challenges().any {
+                                    it.scheme.equals("Basic", ignoreCase = true)
+                                }
+                                if (
+                                    !supportsBasic ||
+                                    !shouldRetryProxyAuthentication(response.code, alreadyAuthorized, challenges)
+                                ) null
                                 else response.request.newBuilder()
                                     .header("Proxy-Authorization", Credentials.basic(credentials.username, credentials.password))
                                     .build()
@@ -278,11 +295,16 @@ class OkHttpSourceRequestClient(
                     } else {
                         builder.proxy(Proxy.NO_PROXY)
                             .dns(socks5ProxyDns)
-                            .socketFactory(Socks5SocketFactory(config.host, config.port, config.credentials))
+                            .socketFactory(Socks5SocketFactory(config.host, config.port, config.credentials, dns))
                     }
                 }
             }
             builder.build()
+        }
+        if (key.networkGeneration != networkGeneration.get()) {
+            clients.remove(key, baseClient)
+            runCatching { baseClient.connectionPool.evictAll() }
+            return clientFor(request)
         }
         val dnsAddresses = request.dnsIp?.let(::parseDnsIpAddresses)
         val dnsTargetHost = dnsAddresses?.let {

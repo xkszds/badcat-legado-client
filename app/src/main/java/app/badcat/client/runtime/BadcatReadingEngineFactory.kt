@@ -52,6 +52,7 @@ class BadcatReadingEngineFactory(
             cookieJarProvider = { sourceId ->
                 SharedPreferencesSourceCookieJar(context.applicationContext, sourceId)
             },
+            dns = createSourceDns(context.applicationContext),
             // Diagnostic-only: record DNS/TCP/TLS/HTTP lifecycle without request URLs,
             // query strings, headers, cookies, bodies, or source credentials.
             networkEventObserver = { _, event ->

@@ -5,14 +5,15 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import app.badcat.engine.OkHttpSourceRequestClient
+import app.badcat.engine.NetworkAwareSourceDns
 import java.util.Collections
 import java.util.WeakHashMap
 
 /**
- * Observes Android's default network once per process. OkHttp uses Android's
- * default socket routing and system DNS; when that default changes (including
- * VPN connect/disconnect), idle pooled sockets must not pin later calls to an
- * old route.
+ * Observes Android's default network once per process. OkHttp uses Android's default socket routing and a resolver that queries the
+ * current default Network. When that default changes (including VPN
+ * connect/disconnect), client pools are rotated so later calls cannot reuse
+ * sockets from the previous route.
  */
 internal object SourceNetworkMonitor {
     private val lock = Any()
@@ -29,23 +30,34 @@ internal object SourceNetworkMonitor {
             val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE)
                 as? ConnectivityManager ?: return
             val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = invalidateIdleConnections()
-                override fun onLost(network: Network) = invalidateIdleConnections()
+                override fun onAvailable(network: Network) = rotateNetworkClients()
+                override fun onLost(network: Network) = rotateNetworkClients()
                 override fun onCapabilitiesChanged(
                     network: Network,
                     networkCapabilities: NetworkCapabilities,
-                ) = invalidateIdleConnections()
+                ) = rotateNetworkClients()
             }
             runCatching { manager.registerDefaultNetworkCallback(callback) }
                 .onSuccess { registeredCallback = callback }
         }
     }
 
-    private fun invalidateIdleConnections() {
+    private fun rotateNetworkClients() {
         val snapshot = synchronized(lock) { clients.toList() }
         snapshot.forEach { client ->
             runCatching { client.evictIdleConnectionsForNetworkChange() }
         }
+    }
+}
+
+
+internal fun createSourceDns(context: Context): NetworkAwareSourceDns {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    return NetworkAwareSourceDns { hostname ->
+        // Resolve against the current default Network for every lookup. If that
+        // network exists but its DNS fails, propagate the failure rather than
+        // falling back outside the VPN's DNS policy.
+        manager?.activeNetwork?.getAllByName(hostname)?.toList()
     }
 }
 

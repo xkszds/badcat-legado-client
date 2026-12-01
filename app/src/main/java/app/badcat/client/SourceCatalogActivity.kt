@@ -418,7 +418,7 @@ class SourceCatalogActivity : Activity() {
                     val exploreScreenField = addField("发现筛选规则（exploreScreen）", "exploreScreen", true)
                     val headerField = addField("请求头（JSON 对象字符串）", "header", true)
                     val proxyField = addField(
-                        "书源独立代理（可选：HTTP / SOCKS4 / SOCKS5）",
+                        "书源独立代理（HTTP / SOCKS4 / SOCKS5；HTTP 认证可能明文传输）",
                         "proxy",
                         true,
                     ).apply {

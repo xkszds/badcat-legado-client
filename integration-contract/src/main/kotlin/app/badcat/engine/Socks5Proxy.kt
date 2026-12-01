@@ -26,13 +26,18 @@ internal class Socks5SocketFactory(
     private val proxyHost: String,
     private val proxyPort: Int,
     private val credentials: ProxyCredentials,
+    private val proxyDns: Dns = Dns.SYSTEM,
 ) : SocketFactory() {
 
     override fun createSocket(): Socket =
-        Socks5Socket(proxyHost, proxyPort, credentials)
+        Socks5Socket(proxyHost, proxyPort, credentials, proxyDns)
 
     override fun createSocket(host: String?, port: Int): Socket =
-        createSocket().apply { connect(InetSocketAddress(host, port)) }
+        createSocket().apply {
+            val targetHost = host?.takeIf { it.isNotBlank() }
+                ?: throw SocketException("SOCKS5 target host is missing")
+            connect(InetSocketAddress.createUnresolved(targetHost, port))
+        }
 
     override fun createSocket(
         host: String?,
@@ -59,12 +64,11 @@ internal class Socks5SocketFactory(
 }
 
 private class Socks5Socket(
-    proxyHost: String,
-    proxyPort: Int,
+    private val proxyHost: String,
+    private val proxyPort: Int,
     private val credentials: ProxyCredentials,
+    private val proxyDns: Dns,
 ) : Socket() {
-
-    private val proxyAddress = InetSocketAddress(proxyHost, proxyPort)
     private val delegate = Socket()
 
     @Volatile
@@ -80,7 +84,9 @@ private class Socks5Socket(
         if (connected) throw SocketException("Socket is already connected")
         val target = endpoint as? InetSocketAddress
             ?: throw SocketException("Unsupported endpoint")
-        delegate.connect(proxyAddress, timeout)
+        val proxyAddress = proxyDns.lookup(proxyHost).firstOrNull()
+            ?: throw java.net.UnknownHostException("SOCKS5 proxy host did not resolve")
+        delegate.connect(InetSocketAddress(proxyAddress, proxyPort), timeout)
         val originalTimeout = delegate.soTimeout
         delegate.soTimeout = timeout.takeIf { it > 0 } ?: 15_000
         try {
