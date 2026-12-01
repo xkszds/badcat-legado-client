@@ -215,4 +215,4 @@
 - The editor covers metadata, source type (0–4), request and explore settings, all rule objects including `ruleReview`, JS/login configuration, cookie behavior, event listener and custom button flags.
 - The save dialog remains open after validation or persistence errors. The catalog validates the edited single source and stable identity before replacement; unknown fields are retained.
 - Contract tests cover extended pinned fields, malformed field types, source-type range, identity immutability and unknown-field round-trip preservation.
-- **Status: implementation and tests are committed; this batch is awaiting its first CI run.** Do not mark the editor build-verified or device-accepted until that run and later device checks complete.
+- **Status: implementation, contract tests, Debug APK assembly and API 28 emulator install/launcher smoke passed CI #4160** for HEAD `9718ef995a1ed4b1905c7e46c47c8e9ea6ede177`. The separate best-effort live Kotlin source suite failed 4/4 and is not an editor-contract test; its corpus result was 4/16 complete reading flows. Physical-device editor acceptance remains open. See `docs/build-status.md`.
