@@ -1,0 +1,16 @@
+name: Actions scheduler probe
+
+on:
+  push:
+    branches:
+      - fix/runtime-3.2f.40-login-origin-guard-20261130
+
+permissions:
+  contents: read
+
+jobs:
+  scheduler-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm GitHub can create a runner job
+        run: echo "GitHub Actions scheduler probe passed"
