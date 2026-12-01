@@ -125,3 +125,17 @@ Jump-to-bookmark now captures the active document generation and chapter URL. Bo
 - A process-wide default-network callback evicts idle OkHttp pooled connections when Android reports default-network availability/loss/capability changes. This makes subsequent source calls establish fresh sockets and DNS lookups after VPN connect/disconnect or network handover. It does not forcibly migrate an already active socket or override VPN routing.
 - HTTP/SOCKS proxy remains an explicit source-level transport option; it is separate from the device VPN. Do not set both Legado `dnsIp` and a proxy for the same request.
 - Validation must cover a VPN on/off transition on an Android device or emulator with a VPN test profile, and compare the same source request before/after transition. A green emulator build without an actual VPN tunnel is not VPN acceptance.
+
+
+## 2026-12-02 network compatibility completion batch — source implementation
+
+The Android source transport now covers the following code-level network compatibility paths:
+
+- Android default-network/VPN observation is process-wide. DNS lookups use the current Android `Network.getAllByName` resolver whenever an active default network exists; only the absence of an active network permits the system resolver fallback. A DNS failure on an active network is propagated rather than silently resolving outside VPN DNS policy.
+- Default-network availability/loss/capability changes rotate the transport's client generation and evict idle pools. Subsequent calls create new clients/sockets and perform fresh DNS lookups; active calls are not forcibly migrated.
+- Per-source `header.proxy` is extracted as a transport setting, never sent as an origin HTTP header. HTTP, SOCKS4a, and SOCKS5 routes use separate transport handling; both authenticated and unauthenticated SOCKS5 use the current-network resolver for the proxy host while preserving remote DNS for the origin hostname.
+- HTTP proxy Basic authentication responds to one explicit 407 challenge only; it does not send proxy credentials pre-emptively and does not answer Digest/other challenge schemes. Proxy configuration, including credentials, is part of the client-cache identity; credential values are redacted from config string representations.
+- `dnsIp` and an explicit proxy are rejected when configured together. Retry is bounded and limited to idempotent GET/HEAD transient network failures; TLS validation errors, malformed protocol responses, and POST/PUT actions are not retried.
+- Deterministic local transport fixtures cover HTTP proxy forwarding, HTTP 407 Basic challenge behavior, non-Basic challenge rejection, authenticated SOCKS5 handshake/failure, unauthenticated SOCKS5 handshake/current-network proxy DNS, SOCKS4a remote hostname forwarding, proxy credential cache isolation, DNS changes and client-pool rotation.
+
+These are source/contract-level compatibility checks. They do not prove that every third-party VPN client, proxy provider, network policy, or imported source is compatible. Real-device VPN on/off and proxy-provider acceptance remain separate gates; CI/API 28 emulator tests without an active VPN tunnel cannot close them.

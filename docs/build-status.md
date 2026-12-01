@@ -564,3 +564,14 @@ Last updated: 2026-11-15
 - Added one process-wide `ConnectivityManager.registerDefaultNetworkCallback` monitor. On default-network availability/loss/capability changes, it evicts idle connections from registered OkHttp source clients so future calls create fresh sockets and perform DNS resolution on the current Android default network, including after VPN connect/disconnect.
 - This does not bypass VPN routing, override per-app VPN policy, or migrate in-flight sockets. `Dns.SYSTEM` and Android's normal socket routing remain authoritative. Explicit HTTP/SOCKS proxy support remains distinct from device VPN.
 - CI and VPN-on/VPN-off device validation are pending. API 28 emulator smoke without a VPN tunnel is not VPN acceptance.
+
+
+## 2026-12-02 network compatibility consolidated batch — implementation staged, CI not yet submitted
+
+- The active isolated branch at the start of this batch was `a9fc5e8ec52e889e1b8e7ca35b66f51da2b4f519`; no changes were made to `main`, the original APK or original app data.
+- Previous network increment already included Android default-network/VPN diagnostics, per-network DNS resolution, idle connection-pool eviction, per-source HTTP/SOCKS proxy parsing and an in-editor `header.proxy` field.
+- This batch closes a routing gap in unauthenticated SOCKS5: it now uses the same explicit socket tunnel as authenticated SOCKS5, resolving the proxy host through the current Android default-network DNS instead of relying on the platform SOCKS proxy's implicit resolver. Origin hostnames remain remote-DNS names inside the SOCKS5 CONNECT request.
+- Added a deterministic unauthenticated SOCKS5 handshake test proving current-network proxy DNS and remote origin DNS. Added a cache-identity regression proving different proxy credentials cannot reuse the same OkHttp client. Existing fixtures cover HTTP proxy forwarding/407 authentication boundaries, authenticated SOCKS5 success and rejection, SOCKS4a remote DNS, active-network DNS failure policy and pool rotation.
+- Tightened retry classification: malformed `ProtocolException` responses are no longer retried. Bounded retry remains for idempotent GET/HEAD transient DNS/socket/timeout/EOF failures and selected transient HTTP statuses; POST/PUT and TLS validation failures remain excluded.
+- Consolidated contract/Android CI is intentionally deferred until the complete network batch and its documentation are staged together, per user instruction. The prior CI #4213 validated the preceding commit only; it does not include this uncommitted batch.
+- Remaining acceptance boundary: real vivo-device VPN on/off transition and actual proxy-provider interoperability. GitHub Actions runners do not inherit the user's phone VPN, and an emulator without a configured VPN tunnel is not a substitute. Live third-party source failures remain classified by DNS/TCP/TLS/HTTP/redirect/parser stage and must not be relabeled wholesale as parser or VPN defects.

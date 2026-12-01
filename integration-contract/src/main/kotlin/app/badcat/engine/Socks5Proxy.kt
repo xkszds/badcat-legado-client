@@ -25,7 +25,7 @@ internal val socks5ProxyDns = Dns { hostname ->
 internal class Socks5SocketFactory(
     private val proxyHost: String,
     private val proxyPort: Int,
-    private val credentials: ProxyCredentials,
+    private val credentials: ProxyCredentials?,
     private val proxyDns: Dns = Dns.SYSTEM,
 ) : SocketFactory() {
 
@@ -46,7 +46,10 @@ internal class Socks5SocketFactory(
         localPort: Int,
     ): Socket = createSocket().apply {
         if (localHost != null) bind(InetSocketAddress(localHost, localPort))
-        connect(InetSocketAddress(host, port))
+        connect(InetSocketAddress.createUnresolved(
+            host?.takeIf { it.isNotBlank() } ?: throw SocketException("SOCKS5 target host is missing"),
+            port,
+        ))
     }
 
     override fun createSocket(host: InetAddress?, port: Int): Socket =
@@ -66,7 +69,7 @@ internal class Socks5SocketFactory(
 private class Socks5Socket(
     private val proxyHost: String,
     private val proxyPort: Int,
-    private val credentials: ProxyCredentials,
+    private val credentials: ProxyCredentials?,
     private val proxyDns: Dns,
 ) : Socket() {
     private val delegate = Socket()
@@ -171,6 +174,7 @@ private class Socks5Socket(
 internal object Socks5Protocol {
     private const val VERSION = 0x05
     private const val AUTH_VERSION = 0x01
+    private const val NO_AUTH = 0x00
     private const val USER_PASSWORD = 0x02
     private const val CONNECT = 0x01
     private const val IPV4 = 0x01
@@ -184,27 +188,30 @@ internal object Socks5Protocol {
         targetPort: Int,
         credentials: ProxyCredentials,
     ) {
-        val username = credentials.username.toByteArray(Charsets.UTF_8)
-        val password = credentials.password.toByteArray(Charsets.UTF_8)
-        if (username.size !in 1..255 || password.size !in 1..255) {
+        if (targetPort !in 1..65535) throw IOException("Invalid SOCKS5 target port")
+        val username = credentials?.username?.toByteArray(Charsets.UTF_8)
+        val password = credentials?.password?.toByteArray(Charsets.UTF_8)
+        if (credentials != null && (username!!.size !in 1..255 || password!!.size !in 1..255)) {
             throw IOException("Invalid SOCKS5 credentials")
         }
-        if (targetPort !in 1..65535) throw IOException("Invalid SOCKS5 target port")
-        output.write(byteArrayOf(VERSION.toByte(), 1, USER_PASSWORD.toByte()))
+        val requestedMethod = if (credentials == null) NO_AUTH else USER_PASSWORD
+        output.write(byteArrayOf(VERSION.toByte(), 1, requestedMethod.toByte()))
         output.flush()
         val method = readFully(input, 2)
-        if (method[0].unsigned() != VERSION || method[1].unsigned() != USER_PASSWORD) {
-            throw IOException("SOCKS5 proxy rejected username/password authentication")
+        if (method[0].unsigned() != VERSION || method[1].unsigned() != requestedMethod) {
+            throw IOException("SOCKS5 proxy rejected the configured authentication method")
         }
 
-        output.write(byteArrayOf(AUTH_VERSION.toByte(), username.size.toByte()))
-        output.write(username)
-        output.write(password.size)
-        output.write(password)
-        output.flush()
-        val auth = readFully(input, 2)
-        if (auth[0].unsigned() != AUTH_VERSION || auth[1].unsigned() != 0) {
-            throw IOException("SOCKS5 proxy authentication failed")
+        if (credentials != null) {
+            output.write(byteArrayOf(AUTH_VERSION.toByte(), username!!.size.toByte()))
+            output.write(username)
+            output.write(password!!.size)
+            output.write(password)
+            output.flush()
+            val auth = readFully(input, 2)
+            if (auth[0].unsigned() != AUTH_VERSION || auth[1].unsigned() != 0) {
+                throw IOException("SOCKS5 proxy authentication failed")
+            }
         }
 
         val request = ByteArrayOutputStream().apply {

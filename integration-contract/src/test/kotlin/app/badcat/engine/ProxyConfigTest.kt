@@ -48,6 +48,24 @@ class ProxyConfigTest {
         }
     }
 
+    @Test fun proxyCredentialsArePartOfTransportClientCacheIdentity() {
+        val transport = OkHttpSourceRequestClient()
+        val base = SourceHttpRequest(
+            sourceId = "same-source",
+            url = "https://reader.example/chapter",
+            proxyConfig = parseProxyConfig("http://first-user:first-pass@proxy.example:8080"),
+        )
+        val firstClient = transport.clientFor(base)
+        val sameConfigClient = transport.clientFor(base.copy(
+            proxyConfig = parseProxyConfig("http://first-user:first-pass@proxy.example:8080"),
+        ))
+        val differentCredentialsClient = transport.clientFor(base.copy(
+            proxyConfig = parseProxyConfig("http://second-user:second-pass@proxy.example:8080"),
+        ))
+        assertTrue(firstClient === sameConfigClient)
+        assertFalse(firstClient === differentCredentialsClient)
+    }
+
     @Test fun retriesOnlyOneUnauthenticatedHttpProxyChallenge() {
         assertTrue(shouldRetryProxyAuthentication(407, hasAuthorizationHeader = false, consecutiveChallenges = 1))
         assertFalse(shouldRetryProxyAuthentication(407, hasAuthorizationHeader = true, consecutiveChallenges = 1))

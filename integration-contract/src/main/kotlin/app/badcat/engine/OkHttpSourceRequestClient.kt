@@ -27,7 +27,6 @@ import java.net.Proxy
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.EOFException
-import java.net.ProtocolException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException

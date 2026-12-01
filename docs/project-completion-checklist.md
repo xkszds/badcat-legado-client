@@ -292,4 +292,16 @@
 - [x] Added a process-wide Android default-network callback that evicts idle OkHttp pooled connections on network availability/loss/capability changes, so subsequent requests reconnect and resolve using the current Android default network after VPN toggles or network handovers.
 - [ ] CI validation pending. Require contract tests, Android compile/Debug APK and API 28 emulator startup.
 - [ ] VPN acceptance remains open until the same source is tested with a real VPN tunnel enabled and disabled on a device. This implementation does not bypass VPN per-app routing, change VPN node policy, or migrate in-flight sockets.
-- [ ] Expose proxy configuration in the source editor as a structured advanced setting; current transport parsing support does not yet equal a user-friendly editor.
+- [x] Expose per-source HTTP/SOCKS4/SOCKS5 proxy configuration in the source editor and persist it through Legado `header.proxy`; canonical parser validation is shared with the transport.
+
+
+### Network compatibility acceptance (2026-12-02)
+
+- [x] Android default-network/VPN snapshot and redacted request-phase diagnostics.
+- [x] Resolve DNS against the current Android default Network; do not fall back outside an active VPN/default network after its resolver fails.
+- [x] Rotate client generations and evict idle connection pools after default-network changes.
+- [x] Per-source HTTP proxy forwarding and bounded 407 Basic authentication; reject unsupported challenge schemes and avoid pre-emptive credentials.
+- [x] SOCKS4a remote hostname forwarding; authenticated and unauthenticated SOCKS5 tunnel handshakes with current-network proxy-host DNS and remote origin DNS.
+- [x] Proxy credential cache isolation; reject simultaneous `dnsIp` and explicit proxy; bounded idempotent-only retry classification.
+- [ ] Run one consolidated CI after the complete network batch is staged; require contract tests, pinned Rhino tests, Android Debug APK and API 28 install/launch.
+- [ ] Verify VPN connect/disconnect and real proxy interoperability on the target vivo device. This cannot be marked complete by a GitHub runner without the user's actual VPN tunnel.

@@ -126,6 +126,7 @@ class OkHttpSourceRequestClientTest {
         assertTrue(!shouldRetryIOException("GET", tls))
         assertTrue(!shouldRetryIOException("POST", timeout))
         assertTrue(!shouldRetryIOException("PUT", reset))
+        assertTrue(!shouldRetryIOException("GET", java.net.ProtocolException("malformed response")))
     }
 
 

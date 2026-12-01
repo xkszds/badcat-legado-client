@@ -350,12 +350,16 @@ class ProxyTransportIntegrationTest {
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
+                dns = NetworkAwareSourceDns { hostname ->
+                    assertEquals("proxy.invalid", hostname)
+                    listOf(InetAddress.getByName("127.0.0.1"))
+                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
                     sourceId = "socks4a-proxy-fixture",
                     url = "http://reader.invalid/chapter?id=4",
-                    proxyConfig = parseProxyConfig("socks4://127.0.0.1:" + server.localPort),
+                    proxyConfig = parseProxyConfig("socks4://proxy.invalid:" + server.localPort),
                 ),
             )
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
