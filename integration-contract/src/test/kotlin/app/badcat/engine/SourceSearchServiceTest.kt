@@ -145,4 +145,33 @@ class SourceSearchServiceTest {
         assertEquals(listOf("Search Novel"), result.value.map { it.name })
         assertEquals(listOf("https://reader.example/book/1"), result.value.map { it.bookUrl })
     }
+
+    @Test
+    fun initializesSourceScriptsBeforeFetchingStaticSearchRules() = runBlocking {
+        val client = FixtureClient()
+        var initializedBeforeRequest = false
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun initialize(source: BookSource): EngineResult<Unit> {
+                initializedBeforeRequest = client.requestCount == 0
+                return EngineResult.Success(Unit)
+            }
+
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("")
+        }
+        val scriptedSource = source().copy(
+            mainJs = "function helper() { return 'ready'; }",
+            ruleSearchJson = """{"bookList":"div.book","name":"h3@text","bookUrl":"a@href"}""",
+        )
+
+        val result = SourceSearchService(SourceHttpGateway(client), scriptRuntime = runtime)
+            .search(scriptedSource, "https://reader.example/search?q=cat")
+
+        assertIs<EngineResult.Success<List<BookCandidate>>>(result)
+        assertEquals(true, initializedBeforeRequest)
+        assertEquals(1, client.requestCount)
+    }
 }
