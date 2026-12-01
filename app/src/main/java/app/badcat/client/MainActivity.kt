@@ -43,44 +43,10 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(page)
         addView(buildHeader())
-        addView(buildHomeShortcutStrip())
         addView(buildHomeEmptyState(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         addView(MainBottomNavigation.create(this@MainActivity, "search"))
-    }
-
-    /**
-     * Keep the one home shortcut the user retained from the original screen.
-     * Ranking and lottery were explicitly removed; Cat Star is not a bottom tab.
-     */
-    private fun buildHomeShortcutStrip(): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        setPadding(dp(12), dp(12), dp(12), dp(12))
-        setBackgroundColor(page)
-
-        addView(LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isClickable = true
-            isFocusable = true
-            contentDescription = "赚取现金"
-            addView(PawShortcutMark(this@MainActivity), LinearLayout.LayoutParams(dp(64), dp(64)))
-            addView(TextView(this@MainActivity).apply {
-                text = "赚取现金"
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTextColor(muted)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(26)))
-            setOnClickListener {
-                android.widget.Toast.makeText(
-                    this@MainActivity,
-                    "原版赚取现金服务暂未接入",
-                    android.widget.Toast.LENGTH_SHORT,
-                ).show()
-            }
-        }, LinearLayout.LayoutParams(dp(104), dp(94)))
     }
 
     /**
