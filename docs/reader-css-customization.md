@@ -42,3 +42,8 @@ Enter the selector in the selector field and declarations (without braces) in th
 
 
 Imported profiles preserve an explicit Boolean enabled flag; if that field is absent, the profile defaults to disabled to avoid unexpectedly activating incomplete backup data. Import also rejects fields whose JSON types are incorrect instead of coercing numbers or text into names, selectors, CSS declarations, enabled states, or rule collections.
+
+
+## Reader tap navigation
+
+The reading page supports three tap zones in addition to native vertical scrolling: the left edge moves upward (or opens the previous chapter when already at the top), the right edge moves downward (or opens the next chapter when already at the bottom), and the center toggles the reader controls. Chapter turns are offered only when the corresponding adjacent chapter is known. A generation token prevents delayed chapter responses from replacing a more recently selected chapter. These interactions are covered by platform-neutral unit tests; touch feel and device-specific behavior still require physical-device verification.

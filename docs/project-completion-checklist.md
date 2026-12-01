@@ -216,3 +216,12 @@
 - The save dialog remains open after validation or persistence errors. The catalog validates the edited single source and stable identity before replacement; unknown fields are retained.
 - Contract tests cover extended pinned fields, malformed field types, source-type range, identity immutability and unknown-field round-trip preservation.
 - **Status: implementation, contract tests, Debug APK assembly and API 28 emulator install/launcher smoke passed CI #4160** for HEAD `9718ef995a1ed4b1905c7e46c47c8e9ea6ede177`. The separate best-effort live Kotlin source suite failed 4/4 and is not an editor-contract test; its corpus result was 4/16 complete reading flows. Physical-device editor acceptance remains open. See `docs/build-status.md`.
+
+
+## 2026-12-01 reader interaction and request-safety increment
+
+- The reader now rejects stale chapter-content callbacks: every initial/chapter request receives a generation token, and only the newest request may replace the visible chapter. Pending callbacks are invalidated when the reader Activity is destroyed.
+- Added deterministic tests for latest-request-wins behavior, Activity invalidation, and invalid tokens.
+- Added three-zone reader tap navigation: left/right edge taps scroll by a viewport fraction; when already at the matching document boundary they navigate to the adjacent chapter if one exists; center taps toggle reader controls. Native vertical WebView scrolling/fling remains unconsumed.
+- Added deterministic tests for tap-zone geometry, boundary navigation, missing adjacent chapters and invalid dimensions.
+- **Status: source and tests committed; pending GitHub Actions validation.** This does not yet close the complete reader UI/gesture, full Legado engine, source-corpus, physical-device or original Badcat parity gates.

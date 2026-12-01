@@ -89,3 +89,8 @@ The source catalog now has an in-app editor with two modes:
 - **Round-trip preservation:** fields not exposed in the structured form are retained from the original JSON; the advanced mode is the escape hatch for those fields.
 
 Contract tests cover the pinned upstream-only fields, malformed values, source identity changes and unknown-field retention. These changes are code-complete but remain pending the next GitHub Actions run; no build or device acceptance is claimed here.
+
+
+## 2026-12-01 reader UI integration increment
+
+The existing `SourceChapterActivity` now has a request-generation guard so a delayed response from an earlier chapter selection cannot overwrite a newer selection, and pending UI callbacks are invalidated on Activity destruction. Three-zone tap navigation is also wired into the reader: left/right edge taps scroll within the chapter and switch to the adjacent chapter only at the document boundary; a center tap toggles the reader chrome. The WebView retains native vertical scrolling and fling behavior. Pure Kotlin tests cover request ordering and tap-navigation decisions. These changes are pending CI validation and do not establish original Badcat visual parity or physical-device acceptance.
