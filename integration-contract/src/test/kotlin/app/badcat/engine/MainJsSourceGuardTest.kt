@@ -26,6 +26,18 @@ class MainJsSourceGuardTest {
     }
 
     @Test
+    fun jsLibAlsoRequiresRuntimeWhenRuntimeIsAbsent() {
+        val source = BookSource(
+            id = "js-lib-source",
+            name = "jsLib source",
+            baseUrl = "https://example.invalid/",
+        ).copy(jsLib = "function helper() { return 'ok'; }")
+
+        val blocked = MainJsSourceGuard.failure(source, "search")
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, blocked?.code)
+    }
+
+    @Test
     fun sourceWithoutMainJsDoesNotRequireRuntime() {
         val source = BookSource(
             id = "plain-source",
