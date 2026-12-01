@@ -65,6 +65,56 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun routesHttpRequestsThroughConfiguredPerSourceProxy() = runBlocking {
+        val server = ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())
+        server.soTimeout = 5_000
+        val requestLine = AtomicReference<String?>()
+        val serverThread = Thread {
+            try {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val reader = java.io.BufferedReader(
+                        java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                    )
+                    requestLine.set(reader.readLine())
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                    }
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".toByteArray(Charsets.UTF_8),
+                    )
+                    socket.getOutputStream().flush()
+                }
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        try {
+            val transport = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 3,
+                readTimeoutSeconds = 3,
+                writeTimeoutSeconds = 3,
+            )
+            val result = transport.execute(
+                SourceHttpRequest(
+                    sourceId = "http-proxy-fixture",
+                    url = "http://reader.invalid/chapter?id=7",
+                    proxyConfig = parseProxyConfig("http://127.0.0.1:${server.localPort}"),
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals(200, response.statusCode)
+            assertEquals("ok", response.body)
+            assertEquals("GET http://reader.invalid/chapter?id=7 HTTP/1.1", requestLine.get())
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun retriesTransientConnectionFailuresOnlyForIdempotentReads() {
         val timeout = java.net.SocketTimeoutException("connect timed out")
         val reset = java.net.SocketException("connection reset")
