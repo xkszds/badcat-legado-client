@@ -231,3 +231,11 @@
 
 - Added an in-reader retry action to the chapter status line after a chapter-content request fails. Retry reuses the last requested chapter and index, does not require reloading the TOC, and is guarded by the same latest-request token so stale retry responses cannot replace a newer chapter selection.
 - Successful content clears the retry action. **Implementation is committed; CI validation pending.** Network retry remains user-triggered and does not mask source/HTTP/parser errors or increase request timeouts.
+
+
+## 2026-12-01 reader failure-state isolation
+
+- Chapter-content failure now invalidates the prior WebView document, switches the active reader document to a safe diagnostic page for the requested chapter, clears stale text and pending scroll/bookmark restoration, and preserves the explicit retry action.
+- The failed chapter URL/title are retained as the current navigation target; no successful reading-progress/history write occurs because the content remains empty. The existing request-generation and document-session guards continue to reject stale responses/callbacks.
+- Added an HTML-escaping helper and regression tests so source/server error text is rendered as text, not executable markup.
+- **Status: implementation committed; pending the next GitHub Actions run.** This is a reader-state correctness fix, not physical-device or full reading-experience acceptance.

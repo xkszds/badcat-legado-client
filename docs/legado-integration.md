@@ -99,3 +99,8 @@ The existing `SourceChapterActivity` now has a request-generation guard so a del
 ## 2026-12-01 reader chapter retry
 
 When a chapter-content request fails, the reader status line becomes an explicit tap-to-retry action for that chapter. Retrying does not reload the TOC or silently alter timeout/retry policy. The retry callback is protected by the chapter request generation guard and is cleared after a successful render. CI validation is pending; physical-device behavior remains unverified.
+
+
+## 2026-12-01 reader failure-state isolation
+
+A failed chapter turn no longer leaves the previous chapter visible under a failure message. The reader clears prior content and pending restoration targets, binds a non-executable escaped diagnostic document to the requested chapter URL, and keeps the retry action. Failure does not write successful progress/history. Unit coverage checks diagnostic HTML escaping; GitHub Actions validation is pending.

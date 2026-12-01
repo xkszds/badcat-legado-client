@@ -1234,6 +1234,27 @@ class SourceChapterActivity : Activity() {
                 }
             }
             is EngineResult.Failure -> {
+                // Do not leave the previous chapter visible after a failed turn.
+                // Bind the empty diagnostic document to the requested chapter so
+                // stale WebView callbacks and scroll writes cannot affect it.
+                currentChapterUrl = chapter.url
+                currentChapterTitle = chapter.title
+                currentChapterText = ""
+                chapters.indexOfFirst { it.url == chapter.url }
+                    .takeIf { it >= 0 }
+                    ?.let { currentIndex = it }
+                chapterTitleView.text = currentChapterTitle
+                pendingBookmarkY = null
+                pendingScrollY = null
+                val errorBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
+                readerDocumentSession.begin(currentChapterUrl, errorBaseUrl)
+                body.loadDataWithBaseURL(
+                    errorBaseUrl,
+                    ReaderErrorDocument.build("章节加载失败：${result.message}。点击上方提示重试"),
+                    "text/html",
+                    "UTF-8",
+                    null,
+                )
                 status.text = "正文加载失败（${result.code}）：${result.message}\n点击此处重试"
                 status.isClickable = true
                 status.setOnClickListener { retryCurrentChapter() }
