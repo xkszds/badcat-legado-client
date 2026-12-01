@@ -15,6 +15,12 @@ class SourceTocService(
         onChapters: suspend (List<BookChapter>) -> Unit = {},
     ): EngineResult<List<BookChapter>> {
         MainJsSourceGuard.failure(source, "table of contents", scriptRuntimeAvailable = scriptRuntime != null)?.let { return it }
+        if (!source.mainJs.isNullOrBlank() || !source.jsLib.isNullOrBlank()) {
+            when (val initialized = scriptRuntime?.initialize(source)) {
+                is EngineResult.Failure -> return initialized
+                is EngineResult.Success, null -> Unit
+            }
+        }
         if (maxPages < 1) {
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "maxPages must be positive")
         }
