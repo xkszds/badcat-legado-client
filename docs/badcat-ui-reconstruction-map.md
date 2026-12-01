@@ -222,3 +222,11 @@ The personal center currently shows only implemented routes: reading history, bo
 - The home shortcut strip is removed in full. This includes `排行榜`, `今日抽奖`, and `赚取现金`; do not retain or recreate any of these shortcuts.
 - The visible bottom navigation remains `搜索 / 收藏夹 / 我的`; `喵星` is not restored.
 - The current home error/empty state remains a temporary screenshot-informed reconstruction, not pixel-parity acceptance.
+
+## 2026-12-01 favorites long-press interaction correction
+
+- Both grid-card and list-row book long presses now open the selected book's action sheet directly.
+- The action sheet exposes the existing `移出收藏` and `移动到文件夹` actions; moving opens the folder picker and updates the selected folder.
+- This replaces the previous long-press behavior that silently entered multi-select mode, which did not match the requested original shelf interaction.
+- The three-option overflow menu and its in-menu novel-folder toggle remain unchanged.
+- Source-level interaction correction only; physical-device touch validation and screenshot parity remain open.
