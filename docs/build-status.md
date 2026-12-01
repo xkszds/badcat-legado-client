@@ -582,3 +582,9 @@ Last updated: 2026-11-15
 - Consolidated network batch commit `afe033a254b476875e30d315b69af42013ccdd33` triggered Android Actions run [#4214](https://github.com/xkszds/badcat-legado-client/actions/runs/46727022161). Workflow lint passed; Android SDK/JDK/Gradle setup passed.
 - Contract test task stopped at `:integration-contract:compileKotlin` before executing tests. The two compiler diagnostics were: `OkHttpSourceRequestClient.kt` still referenced `ProtocolException` after the import was removed, and `Socks5Socket` passed nullable credentials to a protocol function whose parameter was still non-nullable.
 - These are compile-time integration mistakes in the just-added batch, not runtime VPN/proxy failures. The source signatures and retry predicate are corrected in the follow-up commit; the full CI must rerun before the network batch can be called green.
+
+
+## 2026-12-02 network compatibility batch — CI #4215 retry-policy assertion correction
+
+- After the compile corrections, Android Actions run [#4215](https://github.com/xkszds/badcat-legado-client/actions/runs/46727349279) successfully compiled production and test Kotlin and executed 482 contract tests; one existing retry-policy test failed because it still expected `ProtocolException` to be retried.
+- The implementation intentionally excludes `ProtocolException` to avoid replaying malformed/deterministic protocol responses. Updated that stale assertion to require no retry. No SOCKS5 handshake or proxy-routing test failed in this run; the next CI must confirm the complete suite.

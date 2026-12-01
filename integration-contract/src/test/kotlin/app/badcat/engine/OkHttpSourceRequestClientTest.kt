@@ -711,7 +711,7 @@ class OkHttpSourceRequestClientTest {
     fun retriesTransientReadAndDnsFailuresButNeverTlsOrWrites() {
         assertTrue(shouldRetryIOException("GET", java.net.SocketTimeoutException("read timed out")))
         assertTrue(shouldRetryIOException("HEAD", java.io.EOFException("unexpected end of stream")))
-        assertTrue(shouldRetryIOException("GET", java.net.ProtocolException("unexpected end of stream")))
+        assertTrue(!shouldRetryIOException("GET", java.net.ProtocolException("malformed HTTP response")))
         assertTrue(shouldRetryIOException("GET", java.net.UnknownHostException("temporary DNS failure")))
         assertTrue(!shouldRetryIOException("GET", javax.net.ssl.SSLHandshakeException("certificate verify failed")))
         assertTrue(!shouldRetryIOException("POST", java.net.SocketTimeoutException("write timed out")))
