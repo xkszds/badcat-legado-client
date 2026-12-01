@@ -16,6 +16,12 @@ class SourceSearchService(
         keyword: String = "",
     ): EngineResult<List<BookCandidate>> {
         MainJsSourceGuard.failure(source, "search", scriptRuntimeAvailable = scriptRuntime != null)?.let { return it }
+        if (!source.mainJs.isNullOrBlank() || !source.jsLib.isNullOrBlank()) {
+            when (val initialized = scriptRuntime?.initialize(source)) {
+                is EngineResult.Failure -> return initialized
+                is EngineResult.Success, null -> Unit
+            }
+        }
         if (!source.enabled) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
