@@ -42,11 +42,92 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(page)
         addView(buildHeader())
-        // Clean home canvas: no fabricated server-error, ranking, draw or cash-promotion content.
-        addView(View(this@MainActivity), LinearLayout.LayoutParams(
+        addView(buildHomeShortcutStrip())
+        addView(buildHomeEmptyState(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         addView(MainBottomNavigation.create(this@MainActivity, "search"))
+    }
+
+    /**
+     * Keep the one home shortcut the user retained from the original screen.
+     * Ranking and lottery were explicitly removed; Cat Star is not a bottom tab.
+     */
+    private fun buildHomeShortcutStrip(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setBackgroundColor(page)
+
+        addView(LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            contentDescription = "赚取现金"
+            addView(PawShortcutMark(this@MainActivity), LinearLayout.LayoutParams(dp(64), dp(64)))
+            addView(TextView(this@MainActivity).apply {
+                text = "赚取现金"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(muted)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(26)))
+            setOnClickListener {
+                android.widget.Toast.makeText(
+                    this@MainActivity,
+                    "原版赚取现金服务暂未接入",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }, LinearLayout.LayoutParams(dp(104), dp(94)))
+    }
+
+    /**
+     * Screenshot-backed original home empty/error state. Retry enters the real
+     * source-search flow; it does not fabricate a home feed or a server request.
+     */
+    private fun buildHomeEmptyState(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        setPadding(dp(24), dp(20), dp(24), dp(28))
+        setBackgroundColor(page)
+
+        val illustration = FrameLayout(this@MainActivity).apply {
+            background = rounded(Color.rgb(220, 234, 255), 100)
+            addView(PawShortcutMark(this@MainActivity, large = true), FrameLayout.LayoutParams(
+                dp(116), dp(116), Gravity.CENTER
+            ))
+        }
+        addView(illustration, LinearLayout.LayoutParams(dp(148), dp(148)).apply {
+            bottomMargin = dp(16)
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = "服务器异常"
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setTextColor(ink)
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = "当前服务出了点问题，请稍候再试"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(0, dp(8), 0, dp(24))
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = "刷新重试"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(blue, 28)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, SourceSearchActivity::class.java).apply {
+                    putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, contentType)
+                })
+            }
+        }, LinearLayout.LayoutParams(dp(190), dp(48)))
     }
 
     private fun buildHeader(): View = LinearLayout(this).apply {
@@ -133,6 +214,35 @@ class MainActivity : Activity() {
         ).apply {
             topMargin = dp(searchBarTopSpacing())
         })
+    }
+
+    private class PawShortcutMark(
+        context: android.content.Context,
+        private val large: Boolean = false,
+    ) : View(context) {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val density = resources.displayMetrics.density
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            val scale = if (large) 1.22f else 1f
+            val radius = 28f * density * scale
+            paint.color = if (large) Color.rgb(204, 222, 250) else Color.rgb(247, 247, 250)
+            canvas.drawCircle(cx, cy, radius, paint)
+            paint.color = if (large) Color.rgb(164, 190, 232) else Color.rgb(226, 228, 234)
+            val unit = density * scale
+            canvas.drawCircle(cx - 10f * unit, cy - 10f * unit, 5.2f * unit, paint)
+            canvas.drawCircle(cx, cy - 15f * unit, 5.2f * unit, paint)
+            canvas.drawCircle(cx + 10f * unit, cy - 10f * unit, 5.2f * unit, paint)
+            canvas.drawCircle(cx + 15f * unit, cy + 1f * unit, 4.8f * unit, paint)
+            canvas.drawOval(
+                cx - 12f * unit, cy - 1f * unit,
+                cx + 12f * unit, cy + 17f * unit,
+                paint,
+            )
+        }
     }
 
     private fun openSearch(query: String) {
