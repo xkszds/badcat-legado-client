@@ -11,6 +11,13 @@ data class ReaderProgressSnapshot(
 )
 
 object ReaderProgressMetrics {
+    /** Maps a 0..100 slider value to a bounded scroll position without Int overflow. */
+    fun scrollForPercent(maxScroll: Int, percent: Int): Int {
+        val boundedMax = maxScroll.coerceAtLeast(0).toLong()
+        val boundedPercent = percent.coerceIn(0, 100).toLong()
+        return ((boundedMax * boundedPercent) / 100L).toInt()
+    }
+
     fun calculate(
         scrollY: Int,
         contentHeight: Int,
