@@ -410,11 +410,9 @@ class FavoritesActivity : Activity() {
             })
         }
         setOnLongClickListener {
-            if (!selectionMode) {
-                selectionMode = true
-                selectedBooks.clear()
-            }
-            toggleBookSelection(book)
+            // Match the original shelf interaction: a long press opens the
+            // selected book's action sheet, including the explicit Move action.
+            showBookActions(book)
             true
         }
         addView(BookStatusBadge.cover(this@FavoritesActivity, book.coverUrl, book.status, 72, 94),
@@ -594,11 +592,9 @@ class FavoritesActivity : Activity() {
             putExtra(SourceBookActivity.EXTRA_BOOK_STATUS, book.status)
         }) }
         setOnLongClickListener {
-            if (!selectionMode) {
-                selectionMode = true
-                selectedBooks.clear()
-            }
-            toggleBookSelection(book)
+            // Match the original shelf interaction: a long press opens the
+            // selected book's action sheet, including the explicit Move action.
+            showBookActions(book)
             true
         }
         addView(BookStatusBadge.cover(this@FavoritesActivity, book.coverUrl, book.status, 48, 64),
