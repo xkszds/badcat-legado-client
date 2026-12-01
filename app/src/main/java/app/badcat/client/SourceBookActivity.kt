@@ -637,23 +637,16 @@ class SourceChapterActivity : Activity() {
                     if (!readerDocumentSession.isCurrent(token, chapterUrl)) return
                     webViewPurificationAdapter.onPageFinished(view, baseUrl)
                     val target = pendingBookmarkY ?: pendingScrollY
-                    pendingBookmarkY = null
-                    pendingScrollY = null
-                    if (target != null) {
-                        view.post {
-                            if (readerDocumentSession.isCurrent(token, chapterUrl) &&
-                                readerDocumentSession.isReady(chapterUrl)
-                            ) {
-                                view.scrollTo(0, target)
-                                updateReaderProgress()
-                            }
+                    view.post {
+                        if (!readerDocumentSession.isCurrent(token, chapterUrl) ||
+                            !readerDocumentSession.isReady(chapterUrl)
+                        ) return@post
+                        if (target != null) {
+                            pendingBookmarkY = null
+                            pendingScrollY = null
+                            view.scrollTo(0, target)
                         }
-                    } else {
-                        view.post {
-                            if (readerDocumentSession.isCurrent(token, chapterUrl) &&
-                                readerDocumentSession.isReady(chapterUrl)
-                            ) updateReaderProgress()
-                        }
+                        updateReaderProgress()
                     }
                 }
             }
@@ -1310,7 +1303,9 @@ class SourceChapterActivity : Activity() {
     }
 
     private fun jumpToChapterBookmark() {
-        if (currentChapterUrl.isBlank()) return
+        if (currentChapterUrl.isBlank() || currentChapterText.isBlank() ||
+            !readerDocumentSession.isReady(currentChapterUrl)
+        ) return
         val key = chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl)
         if (!preferences.contains(key)) {
             status.text = "本章还没有保存书签"
@@ -1379,8 +1374,8 @@ class SourceChapterActivity : Activity() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
         // Keep the current reading position when changing font, spacing, theme or CSS.
         // A saved chapter position/bookmark already queued for restoration takes priority.
-        if (currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
-            body.contentHeight > 0
+        if (currentChapterUrl.isNotBlank() && readerDocumentSession.isReady(currentChapterUrl) &&
+            pendingBookmarkY == null && pendingScrollY == null && body.contentHeight > 0
         ) {
             pendingScrollY = body.scrollY.coerceAtLeast(0)
         }
@@ -1434,7 +1429,9 @@ class SourceChapterActivity : Activity() {
             mainHandler.postDelayed(infoRefreshRunnable, 60_000L)
         }
         if (::body.isInitialized && currentChapterText.isNotEmpty()) {
-            pendingScrollY = body.scrollY
+            if (readerDocumentSession.isReady(currentChapterUrl)) {
+                pendingScrollY = body.scrollY.coerceAtLeast(0)
+            }
             renderReaderDocument()
             if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
         }
