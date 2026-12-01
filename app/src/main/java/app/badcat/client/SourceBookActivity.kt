@@ -829,11 +829,20 @@ class SourceChapterActivity : Activity() {
                     // Navigation metadata can arrive later without blocking the text.
                     val toc = tocTask.await()
                     val chapterList = (toc as? EngineResult.Success)?.value.orEmpty()
-                    val selected = chapterList.indexOfFirst { it.url == currentChapterUrl }
+                    val selection = resolveReaderInitialChapterSelection(
+                        chapters = chapterList,
+                        chapterUrl = currentChapterUrl,
+                        fallbackTitle = fallbackTitle,
+                        bookName = bookName,
+                    )
                     mainHandler.post {
                         if (chapterRequestGate.isCurrent(requestToken) && !isFinishing && !isDestroyed) {
                             chapters = chapterList
-                            currentIndex = selected
+                            currentIndex = selection.index
+                            // The initial content request may fail before the TOC arrives.
+                            // Keep retry metadata aligned with the actual opened chapter.
+                            retryChapter = selection.chapter
+                            retryChapterIndex = selection.index
                             previousButton.isEnabled = selected > 0
                             nextButton.isEnabled = selected >= 0 && selected < chapterList.lastIndex
                             if (toc is EngineResult.Failure) {
