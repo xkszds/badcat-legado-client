@@ -33,7 +33,7 @@ private val legacyProxyPattern = Regex(
     option = RegexOption.IGNORE_CASE,
 )
 
-internal fun parseProxyConfig(rawProxy: String): ProxyConfig {
+fun parseProxyConfig(rawProxy: String): ProxyConfig {
     val proxy = rawProxy.trim()
     if (proxy.isEmpty()) invalidProxy()
 
