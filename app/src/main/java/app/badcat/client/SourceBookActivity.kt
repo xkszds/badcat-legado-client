@@ -545,6 +545,7 @@ class SourceBookActivity : Activity() {
 class SourceChapterActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val chapterRequestGate = ReaderChapterRequestGate()
     private lateinit var engine: ReadingEngine
     private lateinit var webViewPurificationAdapter: app.badcat.client.runtime.BadcatWebViewPurificationAdapter
     private lateinit var status: TextView
@@ -757,6 +758,7 @@ class SourceChapterActivity : Activity() {
     }
 
     private fun loadInitial(fallbackTitle: String) {
+        val requestToken = chapterRequestGate.beginRequest()
         status.text = "正在加载正文和目录…"
         worker.execute {
             runBlocking {
@@ -778,12 +780,14 @@ class SourceChapterActivity : Activity() {
                         url = currentChapterUrl,
                     )
                     mainHandler.post {
-                        currentIndex = 0
-                        renderChapter(
-                            fallbackChapter,
-                            content,
-                            EngineResult.Success(emptyList()),
-                        )
+                        if (chapterRequestGate.isCurrent(requestToken) && !isFinishing && !isDestroyed) {
+                            currentIndex = 0
+                            renderChapter(
+                                fallbackChapter,
+                                content,
+                                EngineResult.Success(emptyList()),
+                            )
+                        }
                     }
 
                     // Navigation metadata can arrive later without blocking the text.
@@ -791,14 +795,16 @@ class SourceChapterActivity : Activity() {
                     val chapterList = (toc as? EngineResult.Success)?.value.orEmpty()
                     val selected = chapterList.indexOfFirst { it.url == currentChapterUrl }
                     mainHandler.post {
-                        chapters = chapterList
-                        currentIndex = selected
-                        previousButton.isEnabled = selected > 0
-                        nextButton.isEnabled = selected >= 0 && selected < chapterList.lastIndex
-                        if (toc is EngineResult.Failure) {
-                            status.append("\n目录导航不可用：${toc.message}")
+                        if (chapterRequestGate.isCurrent(requestToken) && !isFinishing && !isDestroyed) {
+                            chapters = chapterList
+                            currentIndex = selected
+                            previousButton.isEnabled = selected > 0
+                            nextButton.isEnabled = selected >= 0 && selected < chapterList.lastIndex
+                            if (toc is EngineResult.Failure) {
+                                status.append("\n目录导航不可用：${toc.message}")
+                            }
+                            updateReaderProgress()
                         }
-                        updateReaderProgress()
                     }
                 }
             }
@@ -1015,6 +1021,7 @@ class SourceChapterActivity : Activity() {
     private fun loadChapterAt(target: Int) {
         if (target !in chapters.indices || target == currentIndex) return
         saveCurrentScrollPosition()
+        val requestToken = chapterRequestGate.beginRequest()
         val chapter = chapters[target]
         previousButton.isEnabled = false
         nextButton.isEnabled = false
@@ -1022,6 +1029,8 @@ class SourceChapterActivity : Activity() {
         worker.execute {
             val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter.url, bookName) } }
             mainHandler.post {
+                // A fast second chapter selection must win over a slower earlier response.
+                if (!chapterRequestGate.isCurrent(requestToken) || isFinishing || isDestroyed) return@post
                 if (result is EngineResult.Success) currentIndex = target
                 renderChapter(chapter, result, EngineResult.Success(chapters))
             }
@@ -1233,6 +1242,7 @@ class SourceChapterActivity : Activity() {
         lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
         mainHandler.removeCallbacks(infoRefreshRunnable)
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        chapterRequestGate.invalidate()
         worker.shutdownNow()
         super.onDestroy()
     }
