@@ -239,3 +239,10 @@
 - The failed chapter URL/title are retained as the current navigation target; no successful reading-progress/history write occurs because the content remains empty. The existing request-generation and document-session guards continue to reject stale responses/callbacks.
 - Added an HTML-escaping helper and regression tests so source/server error text is rendered as text, not executable markup.
 - **Status: implementation committed; pending the next GitHub Actions run.** This is a reader-state correctness fix, not physical-device or full reading-experience acceptance.
+
+
+## 2026-12-01 reader bookmark callback guard
+
+- The delayed two-stage jump-to-bookmark scroll now captures the active reader document token and chapter URL and rechecks both document identity and readiness before scrolling.
+- A bookmark action queued for one chapter can no longer move the reader after a rapid chapter switch or CSS/theme document replacement.
+- **Status: implementation committed; pending GitHub Actions validation.**

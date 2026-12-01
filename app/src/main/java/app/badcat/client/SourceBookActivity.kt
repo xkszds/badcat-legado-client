@@ -1335,8 +1335,18 @@ class SourceChapterActivity : Activity() {
             return
         }
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
+        val snapshot = readerDocumentSession.snapshot() ?: return
+        val token = snapshot.token
+        val chapterUrl = currentChapterUrl
         readerScroll.post {
-            readerScroll.post { readerScroll.scrollTo(0, position) }
+            if (!readerDocumentSession.isCurrent(token, chapterUrl) ||
+                !readerDocumentSession.isReady(chapterUrl)
+            ) return@post
+            readerScroll.post {
+                if (readerDocumentSession.isCurrent(token, chapterUrl) &&
+                    readerDocumentSession.isReady(chapterUrl)
+                ) readerScroll.scrollTo(0, position)
+            }
         }
         status.text = "已跳转到本章书签"
     }

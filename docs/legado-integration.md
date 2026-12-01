@@ -104,3 +104,8 @@ When a chapter-content request fails, the reader status line becomes an explicit
 ## 2026-12-01 reader failure-state isolation
 
 A failed chapter turn no longer leaves the previous chapter visible under a failure message. The reader clears prior content and pending restoration targets, binds a non-executable escaped diagnostic document to the requested chapter URL, and keeps the retry action. Failure does not write successful progress/history. Unit coverage checks diagnostic HTML escaping; GitHub Actions validation is pending.
+
+
+## 2026-12-01 reader bookmark callback guard
+
+Jump-to-bookmark now captures the active document generation and chapter URL. Both queued UI callbacks verify that the same document is still current and ready before changing scroll position, preventing a delayed bookmark jump from moving a later chapter. Existing ReaderDocumentSession stale-generation tests cover the identity guard; CI validation is pending.
