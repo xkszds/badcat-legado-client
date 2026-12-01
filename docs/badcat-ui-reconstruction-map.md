@@ -215,3 +215,10 @@ The personal center currently shows only implemented routes: reading history, bo
 - Replaced the previous empty weighted spacer in the home body with a compact **最近阅读** panel backed by the existing local reading-history records. It shows up to three most recently updated books, opens the saved chapter on tap, and links to the full reading-history screen.
 - The panel uses real local records only. The removed ranking, lottery, cash-entry and Cat Star shortcuts are not reintroduced.
 - These are source-level changes; screenshot comparison, touch testing and physical-device verification remain outstanding. The home page is still not claimed to be a complete pixel-level copy of the original.
+
+
+## 2026-12-01 homepage correction
+
+- The home shortcut strip is removed in full. This includes `排行榜`, `今日抽奖`, and `赚取现金`; do not retain or recreate any of these shortcuts.
+- The visible bottom navigation remains `搜索 / 收藏夹 / 我的`; `喵星` is not restored.
+- The current home error/empty state remains a temporary screenshot-informed reconstruction, not pixel-parity acceptance.
