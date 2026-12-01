@@ -761,7 +761,7 @@ class SourceChapterActivity : Activity() {
             }
             action("目录") { showChapterCatalog() }
             action("换源") { showSourceSwitchDialog() }
-            action("亮度") { cycleReaderTheme() }
+            action("亮度") { showReaderBrightness() }
             action("设置") { showReaderTools() }
         }
         readerActionBar = readerActions
@@ -962,8 +962,68 @@ class SourceChapterActivity : Activity() {
         val keepStatusBar = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_STATUS_BAR, true)
         if (keepStatusBar) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
         else window.setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN, android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        applyReaderScreenBrightness()
         updateReaderProgress()
         scheduleReadingLock()
+    }
+
+    private fun applyReaderScreenBrightness() {
+        val saved = preferences.getFloat(KEY_READER_BRIGHTNESS, -1f)
+        val attributes = window.attributes
+        attributes.screenBrightness = ReaderBrightness.normalize(saved)
+        window.attributes = attributes
+    }
+
+    private fun showReaderBrightness() {
+        val current = ReaderBrightness.normalize(preferences.getFloat(KEY_READER_BRIGHTNESS, -1f))
+        val slider = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = ReaderBrightness.toPercent(current)
+        }
+        val valueLabel = TextView(this).apply {
+            text = if (current < 0f) "跟随系统亮度" else "屏幕亮度 ${slider.progress}%"
+            textSize = 14f
+            setPadding(dpReader(18), dpReader(12), dpReader(18), dpReader(4))
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpReader(12), dpReader(8), dpReader(12), dpReader(8))
+            addView(valueLabel)
+            addView(slider, LinearLayout.LayoutParams(-1, -2))
+        }
+        val dialog = BadcatTheme.alertBuilder(this)
+            .setTitle("屏幕亮度")
+            .setView(panel)
+            .setPositiveButton("完成", null)
+            .setNeutralButton("跟随系统", null)
+            .setNegativeButton("取消", null)
+            .create()
+        slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val percent = progress.coerceIn(5, 100)
+                valueLabel.text = "屏幕亮度 ${percent}%"
+                if (fromUser) {
+                    preferences.edit().putFloat(KEY_READER_BRIGHTNESS, ReaderBrightness.fromPercent(percent)).apply()
+                    applyReaderScreenBrightness()
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+        })
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                preferences.edit().putFloat(KEY_READER_BRIGHTNESS, -1f).apply()
+                applyReaderScreenBrightness()
+                valueLabel.text = "跟随系统亮度"
+                slider.progress = 50
+            }
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                preferences.edit().putFloat(KEY_READER_BRIGHTNESS, current).apply()
+                applyReaderScreenBrightness()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
     }
 
     private fun scheduleReadingLock() {
@@ -1544,6 +1604,7 @@ class SourceChapterActivity : Activity() {
     companion object {
         private const val SCROLL_POSITION_SAVE_INTERVAL_MS = 1_000L
         private const val READER_TAP_PAGE_FRACTION = 0.82f
+        private const val KEY_READER_BRIGHTNESS = "reader_screen_brightness"
 
         const val EXTRA_SOURCE_ID = "reader_source_id"
         const val EXTRA_BOOK_URL = "reader_book_url"
