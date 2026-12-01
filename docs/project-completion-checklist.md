@@ -207,3 +207,12 @@
 - [!] Debug APK only; artifact ID `15371399794`, 5,398,513 bytes, ZIP SHA-256 `d9f46df7101d61cf1bca57423b7e118109e615431f07394d59c0bbd9f760f8d4`. API 28 emulator success does not equal physical-device acceptance.
 - [!] Uploaded 235-source corpus remains 1/4 end-to-end; public probes encounter site-side HTTP failures/timeouts and are not app-engine E2E.
 - [ ] Continue closing the P0 gates: full upstream Legado rule/runtime integration and source compatibility; original Badcat UI and purification parity; physical-device test; GPL corresponding-source package; reproducible signed Release and upgrade verification.
+
+
+## 2026-12-01 book-source editor implementation status
+
+- The source catalog editor now exposes the fields in the pinned Legado `BookSource` model in grouped form, while keeping `bookSourceUrl` immutable. Rule objects have dedicated JSON editors; advanced mode edits the complete source JSON for fields not represented in the form.
+- The editor covers metadata, source type (0–4), request and explore settings, all rule objects including `ruleReview`, JS/login configuration, cookie behavior, event listener and custom button flags.
+- The save dialog remains open after validation or persistence errors. The catalog validates the edited single source and stable identity before replacement; unknown fields are retained.
+- Contract tests cover extended pinned fields, malformed field types, source-type range, identity immutability and unknown-field round-trip preservation.
+- **Status: implementation and tests are committed; this batch is awaiting its first CI run.** Do not mark the editor build-verified or device-accepted until that run and later device checks complete.
