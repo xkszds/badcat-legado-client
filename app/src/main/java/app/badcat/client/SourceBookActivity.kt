@@ -1174,7 +1174,27 @@ class SourceChapterActivity : Activity() {
     }
 
     private fun loadChapterAt(target: Int) {
-        if (target !in chapters.indices || target == currentIndex) return
+        if (target !in chapters.indices) return
+        if (target == currentIndex) {
+            // Re-selecting the chapter already on screen is an explicit user choice.
+            // Invalidate any slower chapter request that may still be running.
+            chapterRequestGate.invalidate()
+            val displayedChapter = chapters[target]
+            retryChapter = displayedChapter
+            retryChapterIndex = target
+            status.setOnClickListener(null)
+            status.isClickable = false
+            status.text = if (currentChapterText.isBlank()) {
+                status.isClickable = true
+                status.setOnClickListener { retryCurrentChapter() }
+                "当前章节正文不可用，点击此处重试"
+            } else {
+                "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
+            }
+            previousButton.isEnabled = currentIndex > 0
+            nextButton.isEnabled = currentIndex < chapters.lastIndex
+            return
+        }
         saveCurrentScrollPosition()
         val requestToken = chapterRequestGate.beginRequest()
         val chapter = chapters[target]

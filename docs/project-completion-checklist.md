@@ -246,3 +246,10 @@
 - The delayed two-stage jump-to-bookmark scroll now captures the active reader document token and chapter URL and rechecks both document identity and readiness before scrolling.
 - A bookmark action queued for one chapter can no longer move the reader after a rapid chapter switch or CSS/theme document replacement.
 - **Status: implementation committed; pending GitHub Actions validation.**
+
+
+## 2026-12-01 reader request cancellation follow-up
+
+- [x] Re-selecting the currently displayed chapter invalidates an in-flight request so its delayed response cannot overwrite the reader. Request-gate regression tests cover invalidation and generation ordering.
+- [ ] Run GitHub Actions against the new commit; do not mark this fix validated until contract tests, Debug APK assembly and API 28 emulator smoke complete.
+- [ ] Physical-device reader navigation and rapid re-selection remain unverified.

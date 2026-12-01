@@ -109,3 +109,10 @@ A failed chapter turn no longer leaves the previous chapter visible under a fail
 ## 2026-12-01 reader bookmark callback guard
 
 Jump-to-bookmark now captures the active document generation and chapter URL. Both queued UI callbacks verify that the same document is still current and ready before changing scroll position, preventing a delayed bookmark jump from moving a later chapter. Existing ReaderDocumentSession stale-generation tests cover the identity guard; CI validation is pending.
+
+
+## 2026-12-01 reader chapter re-selection race fix
+
+- Selecting the chapter already displayed now invalidates any outstanding chapter request before restoring the displayed chapter's status and retry target. A late response from the superseded selection therefore cannot replace the user's latest choice.
+- Added `ReaderChapterRequestGateTest` coverage for cancellation invalidation, subsequent request validity and latest-request-wins behavior. Physical-device interaction remains pending.
+- This focused fix does not close full Legado compatibility, original UI/purification parity or physical-device acceptance.
