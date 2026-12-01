@@ -317,8 +317,9 @@ class SourceCatalogActivity : Activity() {
         scope.launch {
             when (val loaded = catalog.sourceJson(sourceId)) {
                 is app.badcat.engine.EngineResult.Success -> {
+                    val originalText = loaded.value
                     val original = runCatching {
-                        com.google.gson.JsonParser.parseString(loaded.value).asJsonObject
+                        com.google.gson.JsonParser.parseString(originalText).asJsonObject
                     }.getOrElse {
                         message.text = "书源数据格式异常，无法编辑：${it.message}"
                         return@launch
@@ -327,12 +328,32 @@ class SourceCatalogActivity : Activity() {
                         orientation = LinearLayout.VERTICAL
                         setPadding(dp(12), dp(8), dp(12), dp(12))
                     }
-                    fun addField(label: String, key: String, multiline: Boolean = false): EditText {
+                    val rawEditor = EditText(this@SourceCatalogActivity).apply {
+                        setText(originalText)
+                        minLines = 12
+                        maxLines = 24
+                        gravity = Gravity.TOP or Gravity.START
+                        textSize = 12f
+                        typeface = android.graphics.Typeface.MONOSPACE
+                        inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                            android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                            android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                        setPadding(dp(10), dp(8), dp(10), dp(8))
+                    }
+                    fun section(label: String) {
+                        form.addView(TextView(this@SourceCatalogActivity).apply {
+                            text = label
+                            textSize = 15f
+                            typeface = android.graphics.Typeface.DEFAULT_BOLD
+                            setPadding(0, dp(14), 0, dp(3))
+                        })
+                    }
+                    fun addField(label: String, key: String, multiline: Boolean = false, numeric: Boolean = false): EditText {
                         form.addView(TextView(this@SourceCatalogActivity).apply {
                             text = label
                             textSize = 13f
                             typeface = android.graphics.Typeface.DEFAULT_BOLD
-                            setPadding(0, dp(10), 0, dp(4))
+                            setPadding(0, dp(9), 0, dp(4))
                         })
                         val raw = original.get(key)
                         val value = when {
@@ -348,8 +369,8 @@ class SourceCatalogActivity : Activity() {
                             gravity = if (multiline) Gravity.TOP or Gravity.START else Gravity.CENTER_VERTICAL
                             textSize = if (multiline) 12f else 14f
                             if (multiline) typeface = android.graphics.Typeface.MONOSPACE
-                            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                                (if (multiline) android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0) or
+                            inputType = (if (numeric) android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+                                else android.text.InputType.TYPE_CLASS_TEXT or (if (multiline) android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0)) or
                                 android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                             setPadding(dp(10), dp(8), dp(10), dp(8))
                             background = GradientDrawable().apply {
@@ -357,101 +378,151 @@ class SourceCatalogActivity : Activity() {
                                 cornerRadius = dp(8).toFloat()
                                 setStroke(dp(1), if (BadcatTheme.isDark(this@SourceCatalogActivity)) android.graphics.Color.rgb(75,84,96) else android.graphics.Color.rgb(218,224,232))
                             }
-                            form.addView(this, LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ))
+                            form.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                         }
                     }
-                    form.addView(TextView(this@SourceCatalogActivity).apply {
-                        text = "基本信息"
-                        textSize = 15f
-                        typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    })
+                    fun addSwitch(label: String, key: String, default: Boolean = true): Switch {
+                        val value = original.get(key)?.takeIf { it.isJsonPrimitive }?.let {
+                            runCatching { it.asBoolean }.getOrNull()
+                        } ?: default
+                        return Switch(this@SourceCatalogActivity).apply {
+                            text = label
+                            isChecked = value
+                            setPadding(0, dp(4), 0, dp(4))
+                            form.addView(this)
+                        }
+                    }
+                    section("基本信息")
+                    val identity = TextView(this@SourceCatalogActivity).apply {
+                        text = "书源地址（身份标识，不可在此修改）\n$sourceId"
+                        textSize = 12f
+                        setPadding(0, dp(4), 0, dp(8))
+                    }
+                    form.addView(identity)
                     val nameField = addField("书源名称", "bookSourceName")
                     val groupField = addField("书源分组", "bookSourceGroup")
+                    val typeField = addField("书源类型（数字，保持原值或按格式填写）", "bookSourceType", numeric = true)
+                    val patternField = addField("书籍 URL 匹配规则（bookUrlPattern）", "bookUrlPattern", true)
+                    val commentField = addField("书源备注", "bookSourceComment", true)
+                    val orderField = addField("自定义排序（customOrder）", "customOrder", numeric = true)
+                    val weightField = addField("权重（weight）", "weight", numeric = true)
+                    val rateField = addField("并发限制（concurrentRate）", "concurrentRate")
                     val searchUrlField = addField("搜索地址（searchUrl）", "searchUrl", true)
                     val exploreUrlField = addField("发现地址（exploreUrl）", "exploreUrl", true)
-                    val headerField = addField("请求头（JSON 字符串）", "header", true)
-                    val enabledSwitch = Switch(this@SourceCatalogActivity).apply {
-                        text = "启用书源"
-                        isChecked = original.get("enabled")?.takeIf { it.isJsonPrimitive }?.let {
-                            runCatching { it.asBoolean }.getOrDefault(true)
-                        } ?: true
-                    }
-                    form.addView(enabledSwitch)
-                    val exploreSwitch = Switch(this@SourceCatalogActivity).apply {
-                        text = "启用发现 / 分类探索"
-                        isChecked = original.get("enabledExplore")?.takeIf { it.isJsonPrimitive }?.let {
-                            runCatching { it.asBoolean }.getOrDefault(true)
-                        } ?: true
-                    }
-                    form.addView(exploreSwitch)
-                    form.addView(TextView(this@SourceCatalogActivity).apply {
-                        text = "解析规则（分别编辑，不影响其他未识别字段）"
-                        textSize = 15f
-                        typeface = android.graphics.Typeface.DEFAULT_BOLD
-                        setPadding(0, dp(14), 0, dp(2))
-                    })
-                    val ruleSearchField = addField("搜索规则（ruleSearch JSON）", "ruleSearch", true)
-                    val ruleExploreField = addField("发现规则（ruleExplore JSON）", "ruleExplore", true)
-                    val ruleInfoField = addField("详情规则（ruleBookInfo JSON）", "ruleBookInfo", true)
-                    val ruleTocField = addField("目录规则（ruleToc JSON）", "ruleToc", true)
-                    val ruleContentField = addField("正文规则（ruleContent JSON）", "ruleContent", true)
-                    form.addView(TextView(this@SourceCatalogActivity).apply {
-                        text = "脚本与登录配置"
-                        textSize = 15f
-                        typeface = android.graphics.Typeface.DEFAULT_BOLD
-                        setPadding(0, dp(14), 0, dp(2))
-                    })
+                    val headerField = addField("请求头（header，JSON 字符串）", "header", true)
+                    val enabledSwitch = addSwitch("启用书源", "enabled")
+                    val exploreSwitch = addSwitch("启用发现 / 分类探索", "enabledExplore")
+                    val cookieSwitch = addSwitch("启用书源 Cookie", "enabledCookieJar")
+                    val reviewSwitch = addSwitch("启用书源审核标记（enabledReview）", "enabledReview", false)
+
+                    section("解析规则")
+                    val ruleSearchField = addField("搜索规则（ruleSearch JSON 对象）", "ruleSearch", true)
+                    val ruleExploreField = addField("发现规则（ruleExplore JSON 对象）", "ruleExplore", true)
+                    val ruleInfoField = addField("详情规则（ruleBookInfo JSON 对象）", "ruleBookInfo", true)
+                    val ruleTocField = addField("目录规则（ruleToc JSON 对象）", "ruleToc", true)
+                    val ruleContentField = addField("正文规则（ruleContent JSON 对象）", "ruleContent", true)
+
+                    section("脚本与登录配置")
                     val jsLibField = addField("JS 库（jsLib）", "jsLib", true)
                     val mainJsField = addField("主脚本（mainJs）", "mainJs", true)
                     val loginUrlField = addField("登录地址（loginUrl）", "loginUrl", true)
+                    val loginUiField = addField("登录界面配置（loginUi JSON 字符串）", "loginUi", true)
                     val loginCheckField = addField("登录状态检查脚本（loginCheckJs）", "loginCheckJs", true)
-                    val scroll = ScrollView(this@SourceCatalogActivity).apply {
+
+                    val rawMode = Switch(this@SourceCatalogActivity).apply {
+                        text = "高级模式：直接编辑完整 JSON（包含所有原始及未来字段）"
+                        setPadding(dp(12), dp(8), dp(12), dp(8))
+                    }
+                    val rawContainer = LinearLayout(this@SourceCatalogActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(TextView(this@SourceCatalogActivity).apply {
+                            text = "完整书源 JSON"
+                            textSize = 13f
+                            typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        })
+                        addView(rawEditor, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                        visibility = ViewGroup.GONE
+                    }
+                    val editorContainer = LinearLayout(this@SourceCatalogActivity).apply {
+                        orientation = LinearLayout.VERTICAL
                         addView(form)
+                        addView(rawContainer)
+                    }
+                    rawMode.setOnCheckedChangeListener { _, checked ->
+                        form.visibility = if (checked) ViewGroup.GONE else ViewGroup.VISIBLE
+                        rawContainer.visibility = if (checked) ViewGroup.VISIBLE else ViewGroup.GONE
+                    }
+                    val scroll = ScrollView(this@SourceCatalogActivity).apply {
+                        addView(LinearLayout(this@SourceCatalogActivity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            addView(rawMode)
+                            addView(editorContainer)
+                        })
                         setPadding(dp(4), dp(2), dp(4), dp(2))
                     }
                     BadcatTheme.alertBuilder(this@SourceCatalogActivity)
                         .setTitle("编辑书源：$sourceName")
-                        .setMessage("按字段编辑书源名称、分组、请求地址、规则和脚本。书源地址 bookSourceUrl 作为身份标识保持不变；未展示的原始字段会保留。规则栏需填写合法 JSON 对象。")
+                        .setMessage("默认使用分栏编辑；高级模式可编辑完整 Legado JSON。书源地址保持不变。规则必须是合法 JSON 对象；请求头和登录界面配置按 Legado 原格式保存。")
                         .setView(scroll)
                         .setNegativeButton("取消", null)
                         .setPositiveButton("校验并保存") { _, _ ->
                             val edited = runCatching {
-                                val json = com.google.gson.JsonParser.parseString(loaded.value).asJsonObject
-                                fun putString(key: String, value: String, required: Boolean = false) {
-                                    val clean = value.trim()
-                                    require(!required || clean.isNotEmpty()) { "书源名称不能为空" }
-                                    if (clean.isEmpty()) json.remove(key) else json.addProperty(key, clean)
-                                }
-                                fun putRule(key: String, value: String) {
-                                    val clean = value.trim()
-                                    if (clean.isEmpty()) {
-                                        json.remove(key)
-                                    } else {
-                                        val parsed = com.google.gson.JsonParser.parseString(clean)
-                                        require(parsed.isJsonObject) { "$key 必须是 JSON 对象" }
-                                        json.add(key, parsed)
+                                if (rawMode.isChecked) {
+                                    rawEditor.text.toString().also {
+                                        LegadoBookSourceCodec.decode(it).single()
                                     }
+                                } else {
+                                    val json = com.google.gson.JsonParser.parseString(originalText).asJsonObject
+                                    fun putString(key: String, value: String, required: Boolean = false) {
+                                        val clean = value.trim()
+                                        require(!required || clean.isNotEmpty()) { "书源名称不能为空" }
+                                        if (clean.isEmpty()) json.remove(key) else json.addProperty(key, clean)
+                                    }
+                                    fun putInt(key: String, value: String) {
+                                        val clean = value.trim()
+                                        if (clean.isEmpty()) json.remove(key) else json.addProperty(key, clean.toIntOrNull()
+                                            ?: throw IllegalArgumentException("$key 必须是整数"))
+                                    }
+                                    fun putRule(key: String, value: String) {
+                                        val clean = value.trim()
+                                        if (clean.isEmpty()) json.remove(key) else {
+                                            val parsed = com.google.gson.JsonParser.parseString(clean)
+                                            require(parsed.isJsonObject) { "$key 必须是 JSON 对象" }
+                                            json.add(key, parsed)
+                                        }
+                                    }
+                                    putString("bookSourceName", nameField.text.toString(), required = true)
+                                    putString("bookSourceGroup", groupField.text.toString())
+                                    putInt("bookSourceType", typeField.text.toString())
+                                    putString("bookUrlPattern", patternField.text.toString())
+                                    putString("bookSourceComment", commentField.text.toString())
+                                    putInt("customOrder", orderField.text.toString())
+                                    putInt("weight", weightField.text.toString())
+                                    putString("concurrentRate", rateField.text.toString())
+                                    putString("searchUrl", searchUrlField.text.toString())
+                                    putString("exploreUrl", exploreUrlField.text.toString())
+                                    val header = headerField.text.toString().trim()
+                                    if (header.isEmpty()) json.remove("header") else {
+                                        val parsedHeader = com.google.gson.JsonParser.parseString(header)
+                                        require(parsedHeader.isJsonObject) { "header 必须是 JSON 对象字符串" }
+                                        json.addProperty("header", parsedHeader.toString())
+                                    }
+                                    putString("jsLib", jsLibField.text.toString())
+                                    putString("mainJs", mainJsField.text.toString())
+                                    putString("loginUrl", loginUrlField.text.toString())
+                                    putString("loginUi", loginUiField.text.toString())
+                                    putString("loginCheckJs", loginCheckField.text.toString())
+                                    putRule("ruleSearch", ruleSearchField.text.toString())
+                                    putRule("ruleExplore", ruleExploreField.text.toString())
+                                    putRule("ruleBookInfo", ruleInfoField.text.toString())
+                                    putRule("ruleToc", ruleTocField.text.toString())
+                                    putRule("ruleContent", ruleContentField.text.toString())
+                                    json.addProperty("enabled", enabledSwitch.isChecked)
+                                    json.addProperty("enabledExplore", exploreSwitch.isChecked)
+                                    json.addProperty("enabledCookieJar", cookieSwitch.isChecked)
+                                    json.addProperty("enabledReview", reviewSwitch.isChecked)
+                                    json.toString().also { LegadoBookSourceCodec.decode(it).single() }
                                 }
-                                putString("bookSourceName", nameField.text.toString(), required = true)
-                                putString("bookSourceGroup", groupField.text.toString())
-                                putString("searchUrl", searchUrlField.text.toString())
-                                putString("exploreUrl", exploreUrlField.text.toString())
-                                putString("header", headerField.text.toString())
-                                putString("jsLib", jsLibField.text.toString())
-                                putString("mainJs", mainJsField.text.toString())
-                                putString("loginUrl", loginUrlField.text.toString())
-                                putString("loginCheckJs", loginCheckField.text.toString())
-                                putRule("ruleSearch", ruleSearchField.text.toString())
-                                putRule("ruleExplore", ruleExploreField.text.toString())
-                                putRule("ruleBookInfo", ruleInfoField.text.toString())
-                                putRule("ruleToc", ruleTocField.text.toString())
-                                putRule("ruleContent", ruleContentField.text.toString())
-                                json.addProperty("enabled", enabledSwitch.isChecked)
-                                json.addProperty("enabledExplore", exploreSwitch.isChecked)
-                                json.toString()
                             }.getOrElse {
                                 message.text = "校验失败，原书源未修改：${it.message}"
                                 return@setPositiveButton
@@ -459,7 +530,7 @@ class SourceCatalogActivity : Activity() {
                             scope.launch {
                                 when (val saved = catalog.updateSourceJson(sourceId, edited)) {
                                     is app.badcat.engine.EngineResult.Success -> {
-                                        message.text = "已保存书源字段和规则：${nameField.text}"
+                                        message.text = "书源已保存：${nameField.text}"
                                         refreshCatalog()
                                     }
                                     is app.badcat.engine.EngineResult.Failure ->
