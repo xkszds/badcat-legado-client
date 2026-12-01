@@ -217,7 +217,7 @@ class OkHttpSourceRequestClient(
      * Drop idle pooled sockets after Android changes the default network (including
      * VPN connect/disconnect), so future calls establish fresh routes and DNS lookups.
      */
-    internal fun evictIdleConnectionsForNetworkChange() {
+    fun evictIdleConnectionsForNetworkChange() {
         clients.values.forEach { client -> client.connectionPool.evictAll() }
     }
 
