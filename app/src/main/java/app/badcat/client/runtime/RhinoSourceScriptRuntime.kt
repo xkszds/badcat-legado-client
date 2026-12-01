@@ -327,6 +327,17 @@ class RhinoSourceScriptRuntime(
         }
     }
 
+    /**
+     * Eagerly install jsLib and mainJs even when the current stage uses only
+     * declarative CSS/XPath/JSONPath rules and therefore has no @js field.
+     * evaluate() caches both libraries per source and resets them when edited.
+     */
+    override suspend fun initialize(source: BookSource): EngineResult<Unit> =
+        when (val result = evaluate(source, "void 0;")) {
+            is EngineResult.Failure -> result
+            is EngineResult.Success -> EngineResult.Success(Unit)
+        }
+
     override suspend fun getString(source: BookSource, key: String): EngineResult<String?> {
         if (key.isBlank() || key.length > MAX_VARIABLE_KEY_CHARS) {
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source variable key is blank or too long")
