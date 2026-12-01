@@ -21,7 +21,29 @@
         <activity android:name=".FavoritesActivity" android:exported="false" />
         <activity android:name=".ReadingHistoryActivity" android:exported="false" />
         <activity android:name=".DownloadManagementActivity" android:exported="false" />
-        <activity android:name=".SourceCatalogActivity" android:exported="false" />
+        <activity
+            android:name=".SourceCatalogActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="legado" android:host="import" android:path="/bookSource" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yuedu" android:host="import" android:path="/bookSource" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="legado" android:host="booksource" android:path="/importonline" />
+            </intent-filter>
+        </activity>
         <activity android:name=".SourceLoginUiV2Activity" android:exported="false" />
         <activity android:name=".SourceSearchActivity" android:exported="false" />
         <activity android:name=".SourceBookActivity" android:exported="false" />
