@@ -1490,8 +1490,15 @@ class SourceChapterActivity : Activity() {
             .putFloat("reader_text_size", textSizeSp)
             .putFloat("reader_line_spacing", lineSpacingMultiplier)
             .putInt("reader_theme", readerTheme)
+            .putString("reader_font_family", "sans")
+            .putString("reader_text_alignment", "justify")
+            .putFloat("reader_text_indent", 2f)
+            .putFloat("reader_paragraph_spacing", 1.15f)
+            .putInt("reader_horizontal_padding", 20)
+            .putFloat(KEY_READER_BRIGHTNESS, -1f)
             .apply()
         applyReaderTheme()
+        applyReaderScreenBrightness()
     }
     private fun dpReader(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
