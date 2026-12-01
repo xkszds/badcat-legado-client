@@ -238,6 +238,15 @@ object LegadoBookSourceCodec {
                 }
             }
         }
+        source.get("bookSourceType")?.let { value ->
+            require(value.isJsonNull || (
+                value.isJsonPrimitive && value.asJsonPrimitive.isNumber &&
+                    runCatching { value.asBigDecimal.intValueExact() }.getOrNull()?.let { it in 0..4 } == true
+                )
+            ) {
+                "Book source at index $index has an unsupported 'bookSourceType' value"
+            }
+        }
         listOf("lastUpdateTime", "respondTime").forEach { key ->
             source.get(key)?.let { value ->
                 require(value.isJsonNull || (

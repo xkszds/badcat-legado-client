@@ -147,7 +147,8 @@ class LegadoBookSourceCodecTest {
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad header","header":{"User-Agent":"x"}}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad review flag","enabledReview":"true"}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad order","customOrder":1.25}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad pattern","bookUrlPattern":42}"""
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad pattern","bookUrlPattern":42}""",
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Unsupported source type","bookSourceType":5}"""
         )
         malformedSources.forEach { json ->
             assertFailsWith<IllegalArgumentException> {
