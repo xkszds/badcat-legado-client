@@ -588,7 +588,7 @@ class SourceChapterActivity : Activity() {
     private var pendingBookmarkY: Int? = null
     private var lastScrollPositionPersistedAt: Long = 0L
     private var readerDocumentVersion: Long = 0L
-    private var latestReaderBaseUrl: String = "https://reader.invalid/"
+    private val readerDocumentSession = ReaderDocumentSession()
     private var readingSessionStartedAt: Long = 0L
     private var lastBatterySampleAt: Long = 0L
     private var cachedBatteryPercent: Int? = null
@@ -631,15 +631,30 @@ class SourceChapterActivity : Activity() {
             webViewClient = object : android.webkit.WebViewClient() {
                 override fun onPageFinished(view: android.webkit.WebView, url: String?) {
                     super.onPageFinished(view, url)
-                    // Ignore callbacks from an older HTML load; only the newest document
-                    // may consume the pending bookmark/scroll restoration position.
-                    if (url != latestReaderBaseUrl) return
-                    webViewPurificationAdapter.onPageFinished(view, url.orEmpty())
+                    val baseUrl = url.orEmpty()
+                    val token = readerDocumentSession.markReady(baseUrl) ?: return
+                    val chapterUrl = readerDocumentSession.snapshot()?.chapterUrl ?: return
+                    if (!readerDocumentSession.isCurrent(token, chapterUrl)) return
+                    webViewPurificationAdapter.onPageFinished(view, baseUrl)
                     val target = pendingBookmarkY ?: pendingScrollY
                     pendingBookmarkY = null
                     pendingScrollY = null
-                    if (target != null) view.post { view.scrollTo(0, target) }
-                    view.post { updateReaderProgress() }
+                    if (target != null) {
+                        view.post {
+                            if (readerDocumentSession.isCurrent(token, chapterUrl) &&
+                                readerDocumentSession.isReady(chapterUrl)
+                            ) {
+                                view.scrollTo(0, target)
+                                updateReaderProgress()
+                            }
+                        }
+                    } else {
+                        view.post {
+                            if (readerDocumentSession.isCurrent(token, chapterUrl) &&
+                                readerDocumentSession.isReady(chapterUrl)
+                            ) updateReaderProgress()
+                        }
+                    }
                 }
             }
         }
@@ -697,8 +712,21 @@ class SourceChapterActivity : Activity() {
                 override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
                 override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
                     val target = seekBar?.progress ?: return
-                    val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)
-                    body.post { body.scrollTo(0, (maxScroll * target / 100).coerceAtLeast(0)) }
+                    val maxScroll = ReaderProgressMetrics.calculate(
+                        scrollY = body.scrollY,
+                        contentHeight = body.contentHeight,
+                        scale = body.scale,
+                        viewportHeight = body.height,
+                    ).maxScroll
+                    val targetY = ReaderProgressMetrics.scrollForPercent(maxScroll, target)
+                    val snapshot = readerDocumentSession.snapshot() ?: return
+                    val token = snapshot.token
+                    val chapterUrl = snapshot.chapterUrl
+                    body.post {
+                        if (readerDocumentSession.isCurrent(token, chapterUrl) &&
+                            readerDocumentSession.isReady(chapterUrl)
+                        ) body.scrollTo(0, targetY)
+                    }
                 }
             })
         }
@@ -826,7 +854,9 @@ class SourceChapterActivity : Activity() {
     }
 
     private fun saveCurrentScrollPosition() {
-        if (!::readerScroll.isInitialized || currentChapterUrl.isBlank()) return
+        if (!::readerScroll.isInitialized || currentChapterUrl.isBlank() ||
+            currentChapterText.isBlank() || !readerDocumentSession.isReady(currentChapterUrl)
+        ) return
         preferences.edit()
             .putInt(
                 chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
@@ -842,7 +872,9 @@ class SourceChapterActivity : Activity() {
      * if Android kills the process before onPause can run.
      */
     private fun persistScrollPositionIfNeeded() {
-        if (currentChapterUrl.isBlank()) return
+        if (currentChapterUrl.isBlank() || currentChapterText.isBlank() ||
+            !readerDocumentSession.isReady(currentChapterUrl)
+        ) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastScrollPositionPersistedAt < SCROLL_POSITION_SAVE_INTERVAL_MS) return
         preferences.edit()
@@ -1012,14 +1044,81 @@ class SourceChapterActivity : Activity() {
             status.text = "目录尚未加载"
             return
         }
-        val labels = chapters.mapIndexed { index, chapter ->
-            (index + 1).toString() + ". " + chapter.title
-        }.toTypedArray()
-        BadcatTheme.alertBuilder(this)
-            .setTitle("章节目录（${chapters.size} 章）")
-            .setItems(labels) { _, index -> loadChapterAt(index) }
-            .setNegativeButton("关闭", null)
-            .show()
+        val dialog = android.app.Dialog(this)
+        val search = android.widget.EditText(this).apply {
+            hint = "搜索章节名称"
+            isSingleLine = true
+            textSize = 14f
+            setPadding(dpReader(12), dpReader(8), dpReader(12), dpReader(8))
+        }
+        val reverse = android.widget.Button(this).apply { text = "倒序" }
+        val adapter = android.widget.ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_list_item_1,
+            mutableListOf(),
+        )
+        var displayed = chapters
+        fun refresh() {
+            displayed = ChapterCatalogQuery.apply(
+                chapters,
+                search.text?.toString().orEmpty(),
+                reverse = reverseCatalog,
+            )
+            adapter.clear()
+            adapter.addAll(displayed.map { "${it.index + 1}. ${it.title}" })
+            adapter.notifyDataSetChanged()
+        }
+        val list = android.widget.ListView(this).apply {
+            this.adapter = adapter
+            setOnItemClickListener { _, _, position, _ ->
+                val selected = displayed.getOrNull(position) ?: return@setOnItemClickListener
+                val actualIndex = chapters.indexOfFirst { it.url == selected.url }
+                if (actualIndex >= 0) {
+                    dialog.dismiss()
+                    loadChapterAt(actualIndex)
+                }
+            }
+        }
+        val tools = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(search, LinearLayout.LayoutParams(0, dpReader(46), 1f))
+            addView(reverse)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpReader(12), dpReader(8), dpReader(12), dpReader(8))
+            addView(TextView(this@SourceChapterActivity).apply {
+                text = "章节目录（${chapters.size} 章）"
+                textSize = 18f
+                setPadding(dpReader(4), dpReader(4), dpReader(4), dpReader(8))
+            })
+            addView(tools)
+            addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        reverse.setOnClickListener {
+            reverseCatalog = !reverseCatalog
+            reverse.text = if (reverseCatalog) "正序" else "倒序"
+            refresh()
+        }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = refresh()
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        dialog.setContentView(content)
+        dialog.setOnShowListener {
+            dialog.window?.setLayout(
+                (resources.displayMetrics.widthPixels * 0.92f).toInt(),
+                (resources.displayMetrics.heightPixels * 0.78f).toInt(),
+            )
+        }
+        refresh()
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.78f).toInt(),
+        )
     }
 
     private fun showSourceSwitchDialog() {
@@ -1113,17 +1212,31 @@ class SourceChapterActivity : Activity() {
                 status.setOnClickListener(null)
                 status.isClickable = false
                 currentChapterTitle = result.value.title.ifBlank { chapter.title }
-                status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
+                currentChapterUrl = chapter.url
                 chapterTitleView.text = currentChapterTitle
                 currentChapterText = result.value.text
                 if (currentChapterText.isBlank()) {
-                    status.text = "正文解析结果为空，请检查该书源的正文规则"
+                    status.text = "正文解析结果为空，请检查该书源的正文规则\n点击此处重试"
+                    status.isClickable = true
+                    status.setOnClickListener { retryCurrentChapter() }
+                    val emptyBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
+                    readerDocumentSession.begin(currentChapterUrl, emptyBaseUrl)
+                    body.loadDataWithBaseURL(
+                        emptyBaseUrl,
+                        "<html><body style='padding:24px;color:#777'>正文为空，点击上方提示重试</body></html>",
+                        "text/html",
+                        "UTF-8",
+                        null,
+                    )
+                } else {
+                    status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
+                    status.isClickable = false
+                    status.setOnClickListener(null)
+                    if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
+                    renderReaderDocument()
+                    preferences.edit().putString(readingProgressKey(sourceId, bookUrl), chapter.url).apply()
+                    ReadingHistoryActivity.save(this, sourceId, bookUrl, bookName.ifBlank { "未命名书籍" }, chapter.url, result.value.title.ifBlank { chapter.title })
                 }
-                if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
-                renderReaderDocument()
-                currentChapterUrl = chapter.url
-                preferences.edit().putString(readingProgressKey(sourceId, bookUrl), chapter.url).apply()
-                ReadingHistoryActivity.save(this, sourceId, bookUrl, bookName.ifBlank { "未命名书籍" }, chapter.url, result.value.title.ifBlank { chapter.title })
             }
             is EngineResult.Failure -> {
                 status.text = "正文加载失败（${result.code}）：${result.message}\n点击此处重试"
@@ -1136,7 +1249,7 @@ class SourceChapterActivity : Activity() {
         }
         previousButton.isEnabled = currentIndex > 0
         nextButton.isEnabled = currentIndex >= 0 && currentIndex < chapters.lastIndex
-        if (result is EngineResult.Success) {
+        if (result is EngineResult.Success && currentChapterText.isNotBlank()) {
             restoreCurrentScrollPosition()
             if (intent.getBooleanExtra(EXTRA_JUMP_TO_BOOKMARK, false)) {
                 intent.removeExtra(EXTRA_JUMP_TO_BOOKMARK)
@@ -1178,7 +1291,9 @@ class SourceChapterActivity : Activity() {
     }
 
     private fun saveChapterBookmark() {
-        if (currentChapterUrl.isBlank()) {
+        if (currentChapterUrl.isBlank() || currentChapterText.isBlank() ||
+            !readerDocumentSession.isReady(currentChapterUrl)
+        ) {
             status.text = "当前章节尚未加载，无法保存书签"
             return
         }
@@ -1284,8 +1399,9 @@ class SourceChapterActivity : Activity() {
             bookTitle = bookName,
             chapterTitle = currentChapterTitle,
         )
-        latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
-        body.loadDataWithBaseURL(latestReaderBaseUrl, html, "text/html", "UTF-8", null)
+        val baseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
+        readerDocumentSession.begin(currentChapterUrl, baseUrl)
+        body.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null)
     }
 
     private fun applyReaderTheme() {
