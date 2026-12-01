@@ -405,19 +405,23 @@ class SourceCatalogActivity : Activity() {
                     })
                     val nameField = addField("书源名称", "bookSourceName")
                     val groupField = addField("书源分组", "bookSourceGroup")
-                    val typeField = addField("书源类型（整数）", "bookSourceType", numeric = true)
+                    val typeField = addField("书源类型（0文本 / 1音频 / 2图片 / 3文件 / 4视频）", "bookSourceType", numeric = true)
                     val patternField = addField("书籍 URL 匹配规则", "bookUrlPattern", true)
                     val commentField = addField("书源备注", "bookSourceComment", true)
                     val orderField = addField("自定义排序（整数）", "customOrder", numeric = true)
                     val weightField = addField("权重（整数）", "weight", numeric = true)
                     val rateField = addField("并发限制", "concurrentRate")
+                    val lastUpdateField = addField("最后更新时间（毫秒时间戳）", "lastUpdateTime", numeric = true)
+                    val respondTimeField = addField("响应时间（毫秒）", "respondTime", numeric = true)
                     val searchUrlField = addField("搜索地址（searchUrl）", "searchUrl", true)
                     val exploreUrlField = addField("发现地址（exploreUrl）", "exploreUrl", true)
+                    val exploreScreenField = addField("发现筛选规则（exploreScreen）", "exploreScreen", true)
                     val headerField = addField("请求头（JSON 对象字符串）", "header", true)
                     val enabledSwitch = addSwitch("启用书源", "enabled", true)
                     val exploreSwitch = addSwitch("启用发现 / 分类探索", "enabledExplore", true)
                     val cookieSwitch = addSwitch("启用书源 Cookie", "enabledCookieJar", true)
-                    val reviewSwitch = addSwitch("启用审核标记（enabledReview）", "enabledReview", false)
+                    val eventListenerSwitch = addSwitch("启用书源事件监听（eventListener）", "eventListener", false)
+                    val customButtonSwitch = addSwitch("启用书源自定义按钮（customButton）", "customButton", false)
 
                     section("解析规则")
                     val ruleSearchField = addField("搜索规则（ruleSearch JSON 对象）", "ruleSearch", true)
@@ -500,6 +504,13 @@ class SourceCatalogActivity : Activity() {
                                                 ?: throw IllegalArgumentException("$key 必须是整数"))
                                         }
                                     }
+                                    fun putLong(key: String, value: String) {
+                                        val clean = value.trim()
+                                        if (clean.isEmpty()) json.remove(key) else {
+                                            json.addProperty(key, clean.toLongOrNull()
+                                                ?: throw IllegalArgumentException("$key 必须是整数"))
+                                        }
+                                    }
                                     fun putRule(key: String, value: String) {
                                         val clean = value.trim()
                                         if (clean.isEmpty()) json.remove(key) else {
@@ -515,9 +526,12 @@ class SourceCatalogActivity : Activity() {
                                     putString("bookSourceComment", commentField.text.toString())
                                     putInt("customOrder", orderField.text.toString())
                                     putInt("weight", weightField.text.toString())
+                                    putLong("lastUpdateTime", lastUpdateField.text.toString())
+                                    putLong("respondTime", respondTimeField.text.toString())
                                     putString("concurrentRate", rateField.text.toString())
                                     putString("searchUrl", searchUrlField.text.toString())
                                     putString("exploreUrl", exploreUrlField.text.toString())
+                                    putString("exploreScreen", exploreScreenField.text.toString())
                                     val header = headerField.text.toString().trim()
                                     if (header.isEmpty()) json.remove("header") else {
                                         val parsedHeader = com.google.gson.JsonParser.parseString(header)
@@ -540,7 +554,8 @@ class SourceCatalogActivity : Activity() {
                                     json.addProperty("enabled", enabledSwitch.isChecked)
                                     json.addProperty("enabledExplore", exploreSwitch.isChecked)
                                     json.addProperty("enabledCookieJar", cookieSwitch.isChecked)
-                                    json.addProperty("enabledReview", reviewSwitch.isChecked)
+                                    json.addProperty("eventListener", eventListenerSwitch.isChecked)
+                                    json.addProperty("customButton", customButtonSwitch.isChecked)
                                     json.toString().also { LegadoBookSourceCodec.decode(it).single() }
                                 }
                             }.getOrElse {

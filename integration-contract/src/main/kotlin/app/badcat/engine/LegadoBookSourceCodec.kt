@@ -208,7 +208,7 @@ object LegadoBookSourceCodec {
         val stringFields = listOf(
             "bookSourceUrl", "bookSourceName", "bookSourceGroup", "bookUrlPattern",
             "header", "jsLib", "loginUrl", "loginUi", "loginCheckJs", "concurrentRate",
-            "bookSourceComment", "exploreUrl", "searchUrl", "mainJs",
+            "bookSourceComment", "exploreUrl", "exploreScreen", "coverDecodeJs", "variableComment", "searchUrl", "mainJs",
         )
         stringFields.forEach { key ->
             val value = source.get(key) ?: return@forEach
@@ -216,7 +216,7 @@ object LegadoBookSourceCodec {
                 "Book source at index $index has a non-string '$key' field"
             }
         }
-        listOf("enabled", "enabledExplore", "enabledCookieJar", "enabledReview").forEach { key ->
+        listOf("enabled", "enabledExplore", "enabledCookieJar", "eventListener", "customButton").forEach { key ->
             val value = source.get(key) ?: return@forEach
             require(value.isJsonNull || (value.isJsonPrimitive && value.asJsonPrimitive.isBoolean)) {
                 "Book source at index $index has a non-boolean '$key' field"
@@ -249,7 +249,7 @@ object LegadoBookSourceCodec {
                 }
             }
         }
-        listOf("ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent").forEach { key ->
+        listOf("ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview").forEach { key ->
             val value = source.get(key) ?: return@forEach
             require(value.isJsonNull || value.isJsonObject || (
                 value.isJsonPrimitive && value.asJsonPrimitive.isString &&
