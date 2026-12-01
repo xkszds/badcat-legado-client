@@ -77,6 +77,70 @@ class FileBookSourceCatalog(context: Context) : BookSourceCatalog {
         }
     }
 
+    /** Return the complete original JSON for the editor without projecting away unknown fields. */
+    suspend fun sourceJson(sourceId: String): EngineResult<String> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            try {
+                val source = readSources().firstOrNull { it.sourceId == sourceId }
+                    ?: return@withLock EngineResult.Failure(
+                        EngineErrorCode.NOT_FOUND,
+                        "Book source '$sourceId' was not found",
+                    )
+                EngineResult.Success(source.rawJson)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                EngineResult.Failure(
+                    EngineErrorCode.UNKNOWN,
+                    "Unable to read the book source for editing",
+                    error,
+                )
+            }
+        }
+    }
+
+    /** Validate and replace one complete source object; its identity cannot be changed here. */
+    suspend fun updateSourceJson(sourceId: String, json: String): EngineResult<Unit> =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val edited = try {
+                    LegadoBookSourceCodec.decode(json).single()
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    return@withLock EngineResult.Failure(
+                        EngineErrorCode.INVALID_SOURCE,
+                        error.message ?: "Invalid book-source JSON",
+                        error,
+                    )
+                }
+                if (edited.sourceId != sourceId) {
+                    return@withLock EngineResult.Failure(
+                        EngineErrorCode.INVALID_SOURCE,
+                        "Editing cannot change bookSourceUrl; use import to add or replace a source identity",
+                    )
+                }
+                try {
+                    val sources = readSources().toMutableList()
+                    val index = sources.indexOfFirst { it.sourceId == sourceId }
+                    if (index < 0) {
+                        return@withLock EngineResult.Failure(
+                            EngineErrorCode.NOT_FOUND,
+                            "Book source '$sourceId' was not found",
+                        )
+                    }
+                    sources[index] = edited
+                    writeSources(sources)
+                    EngineResult.Success(Unit)
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    EngineResult.Failure(
+                        EngineErrorCode.UNKNOWN,
+                        "Unable to save edited book source",
+                        error,
+                    )
+                }
+            }
+        }
+
     /** Persist the enabled flag in the original JSON while retaining all other source fields. */
     suspend fun setEnabled(sourceId: String, enabled: Boolean): EngineResult<Unit> =
         withContext(Dispatchers.IO) {
