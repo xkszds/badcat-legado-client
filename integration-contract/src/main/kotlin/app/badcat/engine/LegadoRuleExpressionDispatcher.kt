@@ -51,6 +51,19 @@ object LegadoRuleExpressionDispatcher {
 
         if (split.operator == null) {
             val leaf = normalized.trim()
+            // Legado default-mode collection rules use a leading '-' to reverse
+            // the selected element list (for example: -class.chapter). This is
+            // not a CSS selector token and must be applied before dispatch.
+            if (leaf.startsWith("-") && !leaf.startsWith("@css:", ignoreCase = true)) {
+                return when (val result = evaluateCollectionBranches(
+                    document,
+                    leaf.drop(1).trim(),
+                    allowUnprefixedRegexFallback,
+                )) {
+                    is EngineResult.Failure -> result
+                    is EngineResult.Success -> EngineResult.Success(result.value.reversed())
+                }
+            }
             if (leaf.startsWith("@regex:", ignoreCase = true)) {
                 return LegadoRegexElementEvaluator.evaluate(document.body, leaf.substringAfter(':'))
             }

@@ -171,7 +171,7 @@ class SourceChapterContentServiceTest {
             }
         }
 
-        val result = assertIs<EngineResult.Failure>(
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
             SourceChapterContentService(SourceHttpGateway(client)).load(
                 source,
                 "https://reader.example/book/1",
@@ -179,12 +179,12 @@ class SourceChapterContentServiceTest {
             ),
         )
 
-        assertEquals(EngineErrorCode.PARSE, result.code)
+        assertEquals("First page.", result.value.text)
         assertEquals(listOf("https://reader.example/chapter/1"), requests)
     }
 
     @Test
-    fun reportsChapterPaginationCycleInsteadOfReturningPartialText() = runBlocking {
+    fun stopsOnChapterPaginationCycleAndReturnsAlreadyFetchedText() = runBlocking {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -201,7 +201,7 @@ class SourceChapterContentServiceTest {
                     ),
                 )
         }
-        val result = assertIs<EngineResult.Failure>(
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
             SourceChapterContentService(SourceHttpGateway(client)).load(
                 source,
                 "https://reader.example/book/1",
@@ -209,11 +209,11 @@ class SourceChapterContentServiceTest {
             ),
         )
 
-        assertEquals(EngineErrorCode.PARSE, result.code)
+        assertEquals("Repeated page.", result.value.text)
     }
 
     @Test
-    fun detectsChapterCycleWhenNextLinkTargetsRedirectDestination() = runBlocking {
+    fun stopsOnRedirectPaginationCycleAndReturnsAlreadyFetchedText() = runBlocking {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -235,7 +235,7 @@ class SourceChapterContentServiceTest {
             }
         }
 
-        val result = assertIs<EngineResult.Failure>(
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
             SourceChapterContentService(SourceHttpGateway(client)).load(
                 source,
                 "https://reader.example/book/1",
@@ -243,7 +243,7 @@ class SourceChapterContentServiceTest {
             ),
         )
 
-        assertEquals(EngineErrorCode.PARSE, result.code)
+        assertEquals("First page.", result.value.text)
         assertEquals(listOf("https://reader.example/chapter/1"), requested)
     }
 

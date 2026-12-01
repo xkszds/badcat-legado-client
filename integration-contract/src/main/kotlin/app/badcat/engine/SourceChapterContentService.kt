@@ -51,11 +51,10 @@ class SourceChapterContentService(
         while (currentUrl.isNotBlank() && pageCount < maxPages) {
             val requestedIdentity = paginationUrlIdentity(currentUrl)
             if (!visited.add(requestedIdentity)) {
-                return EngineResult.Failure(
-                    EngineErrorCode.PARSE,
-                    "Chapter content pagination contains a URL cycle for source '${source.id}': " +
-                        "duplicate=$requestedIdentity visited=${visited.joinToString()}",
-                )
+                // A source may point the last page back to an already-read page.
+                // Stop safely and keep the content already fetched instead of
+                // discarding an otherwise readable chapter.
+                break
             }
             val response = when (val result = http.execute(source, currentUrl, page = pageCount + 1, key = bookName)) {
                 is EngineResult.Failure -> return cached?.let { EngineResult.Success(it.content) } ?: result
@@ -73,11 +72,9 @@ class SourceChapterContentService(
             if (finalIdentity.isNotBlank() && finalIdentity != requestedIdentity &&
                 !visited.add(finalIdentity)
             ) {
-                return EngineResult.Failure(
-                    EngineErrorCode.PARSE,
-                    "Chapter content pagination contains a redirect URL cycle for source '${source.id}': " +
-                        "duplicate=$finalIdentity visited=${visited.joinToString()}",
-                )
+                // Redirect aliases can lead a next-page rule back to an earlier
+                // page. Preserve completed page text and stop before a duplicate.
+                break
             }
             val parsed = when (val result = scriptRuntime?.let { parser.parseWithScripts(source, response, chapter, it, page = pageCount + 1) }
                 ?: parser.parse(source, response, chapter)) {

@@ -91,6 +91,27 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun reversesLegacyDefaultModeCollectionRootsWithLeadingMinus() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """
+                <div class="chapter">Chapter One</div>
+                <div class="chapter">Chapter Two</div>
+                <div class="chapter">Chapter Three</div>
+            """.trimIndent(),
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateElements(document, "-class.chapter")
+        assertEquals(
+            listOf(
+                """<div class="chapter">Chapter Three</div>""",
+                """<div class="chapter">Chapter Two</div>""",
+                """<div class="chapter">Chapter One</div>""",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun evaluatesRealWorldLegadoChainedCollectionRoots() {
         val document = SourceDocument(
             url = "https://reader.example/search",
