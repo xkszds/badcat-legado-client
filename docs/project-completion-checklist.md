@@ -261,3 +261,13 @@
 - [x] Rhino artifact restore/integrity, extension-source restore, bounded Rhino host tests, Debug APK assembly and upload passed.
 - [ ] API 28 emulator boot completed but `adb install` hung until the 18-minute workflow step timeout. The workflow now bounds boot and ADB operations and captures diagnostics; fresh CI must pass install/launch before closing this validation gate.
 - [ ] Physical-device reader navigation remains unverified.
+
+
+## 2026-12-02 continuation checkpoint — Android CI #4190
+
+- [x] Re-read all five mandatory project documents from the isolated working branch before continuing.
+- [x] Verified Actions run #4190 on HEAD `76b49513ca2b67471af4a82fb3efa06a795a8e67`: contract tests, pinned Rhino restore/integrity, bounded Rhino host tests, Debug APK assembly/upload and API 28 emulator install/launcher startup passed. Workflow lint guard run #7 also passed.
+- [x] Recorded exact CI results and the separate live-source failures in `docs/build-status.md`; the overall green status is not treated as a source-corpus pass.
+- [ ] Continue full compatibility work from the verified isolated HEAD. First investigate the two HTTP-200/no-search-candidate sources (万层中文、晋江书斋) at the parser/rule stage; keep connection timeouts, HTTP status failures, protocol resets and redirect-target timeouts classified separately. Do not alter source domains or raise timeouts without evidence.
+- [ ] Expand deterministic parser/AnalyzeRule/AnalyzeUrl compatibility tests and keep the pinned upstream commit unchanged. Full upstream engine, original Badcat UI/purification parity, physical-device acceptance, GPL corresponding-source delivery and signed Release remain open.
+- No changes to `main`, the original APK or its app data.
