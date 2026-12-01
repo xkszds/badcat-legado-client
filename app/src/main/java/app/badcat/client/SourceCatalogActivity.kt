@@ -417,6 +417,21 @@ class SourceCatalogActivity : Activity() {
                     val exploreUrlField = addField("发现地址（exploreUrl）", "exploreUrl", true)
                     val exploreScreenField = addField("发现筛选规则（exploreScreen）", "exploreScreen", true)
                     val headerField = addField("请求头（JSON 对象字符串）", "header", true)
+                    val proxyField = addField(
+                        "书源独立代理（可选：HTTP / SOCKS4 / SOCKS5）",
+                        "proxy",
+                        true,
+                    ).apply {
+                        val rawHeader = original.get("header")?.takeIf { it.isJsonPrimitive }?.asString
+                        val existingProxy = runCatching {
+                            rawHeader?.let(com.google.gson.JsonParser::parseString)
+                                ?.takeIf { it.isJsonObject }
+                                ?.asJsonObject?.get("proxy")
+                                ?.takeIf { it.isJsonPrimitive }?.asString
+                        }.getOrNull().orEmpty()
+                        setText(existingProxy)
+                        hint = "例如 http://user:pass@host:8080 或 socks5://host:1080"
+                    }
                     val enabledSwitch = addSwitch("启用书源", "enabled", true)
                     val exploreSwitch = addSwitch("启用发现 / 分类探索", "enabledExplore", true)
                     val cookieSwitch = addSwitch("启用书源 Cookie", "enabledCookieJar", true)
@@ -533,11 +548,37 @@ class SourceCatalogActivity : Activity() {
                                     putString("exploreUrl", exploreUrlField.text.toString())
                                     putString("exploreScreen", exploreScreenField.text.toString())
                                     val header = headerField.text.toString().trim()
-                                    if (header.isEmpty()) json.remove("header") else {
-                                        val parsedHeader = com.google.gson.JsonParser.parseString(header)
-                                        require(parsedHeader.isJsonObject) { "header 必须是 JSON 对象字符串" }
-                                        json.addProperty("header", parsedHeader.toString())
+                                    val parsedHeader = if (header.isEmpty()) {
+                                        com.google.gson.JsonObject()
+                                    } else {
+                                        com.google.gson.JsonParser.parseString(header).also {
+                                            require(it.isJsonObject) { "header 必须是 JSON 对象字符串" }
+                                        }.asJsonObject
                                     }
+                                    val proxy = proxyField.text.toString().trim()
+                                    if (proxy.isEmpty()) {
+                                        parsedHeader.remove("proxy")
+                                    } else {
+                                        // Validate the structured field before persisting it. The
+                                        // transport performs stricter protocol/auth validation at request time.
+                                        val uri = java.net.URI(proxy)
+                                        require(uri.scheme?.lowercase() in setOf("http", "socks4", "socks5")) {
+                                            "代理协议只支持 HTTP、SOCKS4 或 SOCKS5"
+                                        }
+                                        require(!uri.isOpaque && !uri.host.isNullOrBlank() && uri.port in 1..65535) {
+                                            "代理地址必须包含有效主机和 1–65535 端口"
+                                        }
+                                        require(uri.rawQuery == null && uri.rawFragment == null &&
+                                            (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/")) {
+                                            "代理地址不能包含路径、查询参数或片段"
+                                        }
+                                        require(uri.rawUserInfo == null || uri.rawUserInfo.substringBefore(':').isNotBlank()) {
+                                            "代理用户名不能为空"
+                                        }
+                                        parsedHeader.addProperty("proxy", proxy)
+                                    }
+                                    if (parsedHeader.size() == 0) json.remove("header")
+                                    else json.addProperty("header", parsedHeader.toString())
                                     putString("coverDecodeJs", coverDecodeField.text.toString())
                                     putString("jsLib", jsLibField.text.toString())
                                     putString("mainJs", mainJsField.text.toString())
