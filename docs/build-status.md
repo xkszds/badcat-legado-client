@@ -515,7 +515,7 @@ Last updated: 2026-11-15
 
 ## 2026-12-01 reader catalog compile failure — run #4174
 
-- Tested HEAD: `e1a8ff407360a990aeb151254729f255aa38`; GitHub Actions [run #4174](https://github.com/xkszds/badcat-legado-client/actions/runs/46662437655) completed with conclusion `failure`.
+- Tested HEAD: `e1a8ff407360a9905aeb151254729f79f255aa38`; GitHub Actions [run #4174](https://github.com/xkszds/badcat-legado-client/actions/runs/46662437655) completed with conclusion `failure`.
 - The integration-contract unit-test step passed. Pinned Legado Rhino artifact restore/integrity verification and Rhino extension-source restore also passed.
 - The build then failed during Kotlin compilation of the Android app, before APK assembly. Exact compiler errors: unresolved reference `reverseCatalog` in `SourceBookActivity.kt` at lines 1093 and 1094, inside the reader chapter-catalog dialog.
 - The workflow step labelled “Run bounded Rhino replacement host tests” surfaced the failure because its Gradle invocation compiled the app first; the log does **not** establish a Rhino test failure. APK assembly, upload and API 28 emulator steps were skipped.
