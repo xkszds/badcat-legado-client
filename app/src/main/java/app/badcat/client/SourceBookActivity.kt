@@ -969,9 +969,9 @@ class SourceChapterActivity : Activity() {
                         canGoNext = currentIndex >= 0 && currentIndex < chapters.lastIndex,
                     )) {
                         ReaderTapAction.SCROLL_UP ->
-                            body.smoothScrollBy(0, -(body.height * READER_TAP_PAGE_FRACTION).toInt().coerceAtLeast(1))
+                            body.pageUp(false)
                         ReaderTapAction.SCROLL_DOWN ->
-                            body.smoothScrollBy(0, (body.height * READER_TAP_PAGE_FRACTION).toInt().coerceAtLeast(1))
+                            body.pageDown(false)
                         ReaderTapAction.PREVIOUS_CHAPTER -> moveChapter(-1)
                         ReaderTapAction.NEXT_CHAPTER -> moveChapter(1)
                         ReaderTapAction.TOGGLE_CONTROLS -> setReaderChromeVisible(!readerChromeVisible)
