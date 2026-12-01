@@ -612,7 +612,7 @@ private class SourceNetworkEventListener(
                     host = host,
                     addresses = addresses,
                     socketAddress = socketAddress,
-                    proxyType = proxy?.type()?.name,
+                    proxyType = request.proxyConfig?.protocol?.name ?: proxy?.type()?.name,
                     protocol = protocol?.toString(),
                     tlsVersion = handshake?.tlsVersion?.javaName,
                     cipherSuite = handshake?.cipherSuite?.javaName,

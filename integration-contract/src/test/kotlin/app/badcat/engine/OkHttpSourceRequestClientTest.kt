@@ -581,7 +581,8 @@ class OkHttpSourceRequestClientTest {
                 proxyConfig = parseProxyConfig("socks4://proxy.example:1080"),
             ),
         )
-        assertEquals(java.net.Proxy.Type.SOCKS, socks4.proxy?.type())
+        assertEquals(java.net.Proxy.NO_PROXY, socks4.proxy)
+        assertTrue(socks4.socketFactory is Socks4SocketFactory)
 
         val socks5Auth = transport.clientFor(
             SourceHttpRequest(
@@ -591,6 +592,16 @@ class OkHttpSourceRequestClientTest {
             ),
         )
         assertEquals(java.net.Proxy.NO_PROXY, socks5Auth.proxy)
+        assertTrue(socks5Auth.socketFactory is Socks5SocketFactory)
+
+        val socks5NoAuth = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "socks5-no-auth-proxy-fixture",
+                url = "http://reader.example/search",
+                proxyConfig = parseProxyConfig("socks5://proxy.example:1080"),
+            ),
+        )
+        assertEquals(java.net.Proxy.Type.SOCKS, socks5NoAuth.proxy?.type())
     }
 
     @Test
