@@ -572,8 +572,17 @@ class SourceCatalogActivity : Activity() {
                                             (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/")) {
                                             "代理地址不能包含路径、查询参数或片段"
                                         }
-                                        require(uri.rawUserInfo == null || uri.rawUserInfo.substringBefore(':').isNotBlank()) {
-                                            "代理用户名不能为空"
+                                        val proxyUserInfo = uri.rawUserInfo
+                                        require(proxyUserInfo == null ||
+                                            (proxyUserInfo.contains(':') && proxyUserInfo.substringBefore(':').isNotBlank())) {
+                                            "代理认证格式必须是用户名:密码"
+                                        }
+                                        require(uri.scheme.equals("socks4", ignoreCase = true) || proxyUserInfo == null ||
+                                            proxyUserInfo.substringAfter(':').isNotEmpty()) {
+                                            "代理密码不能为空"
+                                        }
+                                        require(!uri.scheme.equals("socks4", ignoreCase = true) || proxyUserInfo == null) {
+                                            "当前 SOCKS4 传输不支持用户名密码认证"
                                         }
                                         parsedHeader.addProperty("proxy", proxy)
                                     }
