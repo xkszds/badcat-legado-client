@@ -210,6 +210,9 @@ class SourceCatalogActivity : Activity() {
                             }
                         }
                         row.addView(enabledSwitch)
+                        row.addView(actionButton("编辑书源规则") {
+                            promptEditSource(source.id, source.name)
+                        })
                         row.addView(actionButton("删除此书源") {
                             BadcatTheme.alertBuilder(this@SourceCatalogActivity)
                                 .setTitle("删除书源")
@@ -307,6 +310,56 @@ class SourceCatalogActivity : Activity() {
                     message.text = "读取书源失败：${result.message}"
             }
             window.decorView.post { BadcatTheme.applyTree(this@SourceCatalogActivity, window.decorView) }
+        }
+    }
+
+    private fun promptEditSource(sourceId: String, sourceName: String) {
+        scope.launch {
+            when (val loaded = catalog.sourceJson(sourceId)) {
+                is app.badcat.engine.EngineResult.Success -> {
+                    val editor = EditText(this@SourceCatalogActivity).apply {
+                        setText(loaded.value)
+                        setTextIsSelectable(true)
+                        setSingleLine(false)
+                        minLines = 18
+                        maxLines = 28
+                        gravity = Gravity.TOP or Gravity.START
+                        textSize = 12f
+                        typeface = android.graphics.Typeface.MONOSPACE
+                        inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                            android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                            android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        hint = "编辑完整 Legado 书源 JSON"
+                    }
+                    val container = ScrollView(this@SourceCatalogActivity).apply {
+                        addView(editor)
+                        setPadding(dp(8), dp(4), dp(8), dp(4))
+                    }
+                    BadcatTheme.alertBuilder(this@SourceCatalogActivity)
+                        .setTitle("编辑书源：$sourceName")
+                        .setMessage("可修改基本信息、搜索/详情/目录/正文规则、请求头、Cookie、JS 和登录配置。保存前会校验 JSON；bookSourceUrl 身份保持不变，未知字段会原样保留。")
+                        .setView(container)
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("校验并保存") { _, _ ->
+                            val editedJson = editor.text?.toString().orEmpty()
+                            scope.launch {
+                                when (val saved = catalog.updateSourceJson(sourceId, editedJson)) {
+                                    is app.badcat.engine.EngineResult.Success -> {
+                                        message.text = "已保存书源规则：$sourceName"
+                                        refreshCatalog()
+                                    }
+                                    is app.badcat.engine.EngineResult.Failure -> {
+                                        message.text = "保存失败，原书源未修改：${saved.message}"
+                                    }
+                                }
+                            }
+                        }
+                        .show()
+                }
+                is app.badcat.engine.EngineResult.Failure ->
+                    message.text = "无法打开书源编辑器：${loaded.message}"
+            }
         }
     }
 
