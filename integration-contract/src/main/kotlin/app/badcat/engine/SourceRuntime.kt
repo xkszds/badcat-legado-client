@@ -85,6 +85,12 @@ interface SourceScriptRuntime {
         bindings: Map<String, String> = emptyMap(),
     ): EngineResult<String>
 
+    /**
+     * Initialize source-scoped JavaScript libraries before any stage parses rules.
+     * Hosts without a persistent script environment may keep the no-op default.
+     */
+    suspend fun initialize(source: BookSource): EngineResult<Unit> = EngineResult.Success(Unit)
+
     /** Persistent per-source variables used by AnalyzeRule's @get:{key}. */
     suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Persistent source variables are unavailable")
