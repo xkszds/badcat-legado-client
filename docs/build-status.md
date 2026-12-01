@@ -521,3 +521,13 @@ Last updated: 2026-11-15
 - The workflow step labelled “Run bounded Rhino replacement host tests” surfaced the failure because its Gradle invocation compiled the app first; the log does **not** establish a Rhino test failure. APK assembly, upload and API 28 emulator steps were skipped.
 - Corrective change: declare reader-local `reverseCatalog` state in `SourceChapterActivity`, commit `3b59aa5a2043d3b77bbb4a1c0e8a3081775939b2`. The latest reader failure-state and bookmark-callback fixes are also on the isolated branch.
 - **Current validation status:** the corrected latest branch head still requires a fresh GitHub Actions run. Do not treat #4174 as validation of the fixes, and do not mark the reader/build gate passed.
+
+
+## 2026-12-01 reader re-selection fix — CI #4176
+
+- Tested HEAD: `8bd192638359a3a0b9e8812b2f16267f0f0480ed`; GitHub Actions [run #4176](https://github.com/xkszds/badcat-legado-client/actions/runs/46667336544) concluded `failure`.
+- Contract unit tests passed. Pinned Rhino artifact restore/integrity, extension-source restore, bounded Rhino host tests, Debug APK assembly and APK artifact upload all passed. Thus the new `ReaderChapterRequestGateTest` suite compiled and passed as part of the contract test task.
+- API 28 emulator boot completed (reported 136,832 ms), but the subsequent `adb install -r app/build/outputs/apk/debug/app-debug.apk` command produced no completion before the workflow step hit its 18-minute timeout. This is an emulator/ADB installation-stage timeout, not a Kotlin compile/test failure; no successful API 28 install/launch is claimed for this HEAD.
+- The live-source steps were skipped because the required emulator gate failed. Do not interpret this run as a live source compatibility result.
+- Workflow hardening: reduce the emulator boot wait to 6 minutes, bound each ADB operation (including APK install) with explicit timeouts and collect device/logcat diagnostics on failure; cap the complete emulator step at 10 minutes. Re-run CI on the hardened workflow before accepting the reader fix as fully CI/device-smoke verified.
+- Debug APK artifact was uploaded before emulator timeout; it remains a Debug build, not a Release package. Physical-device acceptance and all full Legado/UI/purification/release gates remain open.

@@ -253,3 +253,11 @@
 - [x] Re-selecting the currently displayed chapter invalidates an in-flight request so its delayed response cannot overwrite the reader. Request-gate regression tests cover invalidation and generation ordering.
 - [ ] Run GitHub Actions against the new commit; do not mark this fix validated until contract tests, Debug APK assembly and API 28 emulator smoke complete.
 - [ ] Physical-device reader navigation and rapid re-selection remain unverified.
+
+
+## 2026-12-01 CI #4176 follow-up
+
+- [x] Reader request-cancellation code and regression tests passed the contract-test stage on HEAD `8bd192638359a3a0b9e8812b2f16267f0f0480ed`.
+- [x] Rhino artifact restore/integrity, extension-source restore, bounded Rhino host tests, Debug APK assembly and upload passed.
+- [ ] API 28 emulator boot completed but `adb install` hung until the 18-minute workflow step timeout. The workflow now bounds boot and ADB operations and captures diagnostics; fresh CI must pass install/launch before closing this validation gate.
+- [ ] Physical-device reader navigation remains unverified.
