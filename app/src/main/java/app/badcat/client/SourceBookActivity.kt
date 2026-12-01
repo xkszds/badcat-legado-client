@@ -857,10 +857,9 @@ class SourceChapterActivity : Activity() {
                             if (toc is EngineResult.Failure) {
                                 status.append("\n目录导航不可用：${toc.message}")
                             }
-                        } else if (retryUrl == activeChapterUrl &&
-                            retryIndex >= 0 && currentChapterText.isNotBlank()
-                        ) {
-                            // The content retry may have completed before the slower TOC.
+                        } else if (retryUrl == activeChapterUrl && retryIndex >= 0) {
+                            // A retry may have invalidated the initial request while TOC
+                            // loading continued. Keep navigation aligned even on failure.
                             currentIndex = retryIndex
                             previousButton.isEnabled = retryIndex > 0
                             nextButton.isEnabled = retryIndex < chapterList.lastIndex
