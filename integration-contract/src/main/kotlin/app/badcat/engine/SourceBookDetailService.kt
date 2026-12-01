@@ -12,6 +12,12 @@ class SourceBookDetailService(
         fallbackBookName: String? = null,
     ): EngineResult<BookDetail> {
         MainJsSourceGuard.failure(source, "book detail", scriptRuntimeAvailable = scriptRuntime != null)?.let { return it }
+        if (!source.mainJs.isNullOrBlank() || !source.jsLib.isNullOrBlank()) {
+            when (val initialized = scriptRuntime?.initialize(source)) {
+                is EngineResult.Failure -> return initialized
+                is EngineResult.Success, null -> Unit
+            }
+        }
         val response = when (val result = http.execute(source, bookUrl)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
