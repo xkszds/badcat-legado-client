@@ -39,6 +39,15 @@ class ReaderProgressMetricsTest {
     }
 
     @Test
+    fun mapsSeekPercentWithoutOverflowAndClampsInputs() {
+        assertEquals(0, ReaderProgressMetrics.scrollForPercent(Int.MAX_VALUE, 0))
+        assertEquals(1_073_741_823, ReaderProgressMetrics.scrollForPercent(Int.MAX_VALUE, 50))
+        assertEquals(Int.MAX_VALUE, ReaderProgressMetrics.scrollForPercent(Int.MAX_VALUE, 100))
+        assertEquals(0, ReaderProgressMetrics.scrollForPercent(-1, 150))
+        assertEquals(0, ReaderProgressMetrics.scrollForPercent(100, -10))
+    }
+
+    @Test
     fun clampsNegativeDimensionsAndScrollPositions() {
         assertEquals(
             ReaderProgressSnapshot(0, 0, 1, 1),
