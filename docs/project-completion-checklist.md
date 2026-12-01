@@ -271,3 +271,15 @@
 - [ ] Continue full compatibility work from the verified isolated HEAD. First investigate the two HTTP-200/no-search-candidate sources (万层中文、晋江书斋) at the parser/rule stage; keep connection timeouts, HTTP status failures, protocol resets and redirect-target timeouts classified separately. Do not alter source domains or raise timeouts without evidence.
 - [ ] Expand deterministic parser/AnalyzeRule/AnalyzeUrl compatibility tests and keep the pinned upstream commit unchanged. Full upstream engine, original Badcat UI/purification parity, physical-device acceptance, GPL corresponding-source delivery and signed Release remain open.
 - No changes to `main`, the original APK or its app data.
+
+
+## 2026-12-02 reader typography and final-batch CI policy
+
+- [x] Re-read all five mandatory project documents from the isolated branch before this work.
+- [x] User explicitly requested: finish the reader work as a complete batch, then submit CI once. Do not push intermediate commits that repeatedly trigger/cancel Android Actions. Stage accumulated source, tests and documentation into one atomic Git commit and move the isolated branch ref once.
+- [x] Audited existing reader functions: catalog search/reverse, source switching, chapter retry, progress persistence, bookmarks, tap/volume navigation, brightness, theme and CSS profile manager are already implemented.
+- [x] Added persistent typography controls for font size, line spacing, theme, font family, paragraph alignment, first-line indentation, paragraph spacing and page margins; renderer consumes bounded/whitelisted values and settings return refreshes the current chapter while retaining scroll.
+- [ ] Run one consolidated CI only after all reader batch work is complete; require contract tests, Debug APK assembly and API 28 emulator install/launch. Physical-device acceptance remains separate.
+- [ ] Real vivo-device visual/touch acceptance, original Badcat reader UI parity, full upstream Legado reader/runtime parity and source corpus remain separate open gates.
+- Previous pre-batch CI #4195 passed contract tests, pinned Rhino restore, host tests, Debug APK assembly and artifact upload. Its API 28 emulator step failed while the action attempted to download/replace the Android Emulator package (sdkmanager reported corrupt ZIP content); it failed before emulator boot/install and is not an application failure or reader regression.
+- main, original APK and original app data remain untouched.

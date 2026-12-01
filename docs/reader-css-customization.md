@@ -47,3 +47,8 @@ Imported profiles preserve an explicit Boolean enabled flag; if that field is ab
 ## Reader tap navigation
 
 The reading page supports three tap zones in addition to native vertical scrolling: the left edge moves upward (or opens the previous chapter when already at the top), the right edge moves downward (or opens the next chapter when already at the bottom), and the center toggles the reader controls. Chapter turns are offered only when the corresponding adjacent chapter is known. A generation token prevents delayed chapter responses from replacing a more recently selected chapter. These interactions are covered by platform-neutral unit tests; touch feel and device-specific behavior still require physical-device verification.
+
+
+## Built-in typography controls
+
+The reader settings page also exposes persistent built-in typography controls: font size, line spacing, background theme, generic font family, paragraph alignment, first-line indent, paragraph spacing and horizontal page margins. Values are normalized through a strict allowlist and bounded numeric ranges before being inserted into the local reader document. Returning from settings refreshes the active chapter while preserving its saved scroll position. CSS profiles are emitted after these base defaults, so an enabled profile can intentionally override the corresponding typography declarations.

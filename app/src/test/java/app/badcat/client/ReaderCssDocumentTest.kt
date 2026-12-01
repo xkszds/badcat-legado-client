@@ -51,6 +51,35 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun normalizesReaderLayoutPreferencesToSafeCssValues() {
+        val defaults = ReaderLayoutOptions.normalize(
+            fontFamily = "unknown",
+            textAlignment = "unexpected",
+            textIndentEm = Float.NaN,
+            paragraphSpacingEm = Float.POSITIVE_INFINITY,
+            horizontalPaddingDp = -100,
+        )
+        assertTrue(defaults.fontFamilyCss == "sans-serif")
+        assertTrue(defaults.textAlignCss == "justify")
+        assertTrue(defaults.textIndentEm == 2f)
+        assertTrue(defaults.paragraphSpacingEm == 1.15f)
+        assertTrue(defaults.horizontalPaddingDp == 20)
+
+        val custom = ReaderLayoutOptions.normalize(
+            fontFamily = "serif",
+            textAlignment = "center",
+            textIndentEm = 3f,
+            paragraphSpacingEm = 0.2f,
+            horizontalPaddingDp = 100,
+        )
+        assertTrue(custom.fontFamilyCss == "serif")
+        assertTrue(custom.textAlignCss == "center")
+        assertTrue(custom.textIndentEm == 2.5f)
+        assertTrue(custom.paragraphSpacingEm == 0.5f)
+        assertTrue(custom.horizontalPaddingDp == 40)
+    }
+
+    @Test
     fun rejectsUnsafeDeclarationsAndKeepsValidRules() {
         val css = ReaderCssDocument.renderRules(
             listOf(

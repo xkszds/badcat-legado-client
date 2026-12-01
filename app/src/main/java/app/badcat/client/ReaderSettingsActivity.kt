@@ -22,6 +22,15 @@ class ReaderSettingsActivity : Activity() {
     private val page = Color.rgb(247, 249, 252)
     private lateinit var lockSummary: TextView
     private lateinit var progressSummary: TextView
+    private lateinit var fontSizeSummary: TextView
+    private lateinit var lineSpacingSummary: TextView
+    private lateinit var themeSummary: TextView
+    private lateinit var fontFamilySummary: TextView
+    private lateinit var alignmentSummary: TextView
+    private lateinit var indentSummary: TextView
+    private lateinit var paragraphSpacingSummary: TextView
+    private lateinit var pageMarginSummary: TextView
+    private val readingPrefs by lazy { getSharedPreferences("badcat_reading_progress", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,6 +84,38 @@ class ReaderSettingsActivity : Activity() {
         addSwitch(group, "显示电量", "在阅读界面显示手机电量", KEY_SHOW_BATTERY, true, fg, secondary)
         divider(group)
         addSwitch(group, "手机状态栏常驻展示", "阅读时保留系统顶部时间、信号和电量状态栏", KEY_STATUS_BAR, true, fg, secondary)
+        divider(group)
+        fontSizeSummary = addAction(group, "正文字号", fontSizeLabel(), "调整正文显示大小（14–32sp）", fg, secondary) {
+            chooseFloatOption("正文字号", "reader_text_size", floatArrayOf(14f,16f,18f,20f,22f,24f,26f,28f,30f,32f), fontSizeSummary) { value -> "${value.toInt()}sp" }
+        }
+        divider(group)
+        lineSpacingSummary = addAction(group, "行间距", lineSpacingLabel(), "调整正文行高", fg, secondary) {
+            chooseFloatOption("行间距", "reader_line_spacing", floatArrayOf(1.0f,1.15f,1.3f,1.5f,1.7f,2.0f), lineSpacingSummary) { value -> "${value} 倍" }
+        }
+        divider(group)
+        themeSummary = addAction(group, "阅读背景", themeLabel(), "白纸、护眼米黄和夜间深色", fg, secondary) {
+            chooseIntOption("阅读背景", "reader_theme", intArrayOf(0,1,2), arrayOf("白纸","护眼米黄","夜间深色"), themeSummary)
+        }
+        divider(group)
+        fontFamilySummary = addAction(group, "正文字体", fontFamilyLabel(), "系统无衬线、衬线或等宽字体", fg, secondary) {
+            chooseStringOption("正文字体", "reader_font_family", arrayOf("系统无衬线" to "sans","衬线字体" to "serif","等宽字体" to "monospace"), fontFamilySummary)
+        }
+        divider(group)
+        alignmentSummary = addAction(group, "段落对齐", alignmentLabel(), "选择两端对齐、左对齐或居中", fg, secondary) {
+            chooseStringOption("段落对齐", "reader_text_alignment", arrayOf("两端对齐" to "justify","左对齐" to "left","居中" to "center"), alignmentSummary)
+        }
+        divider(group)
+        indentSummary = addAction(group, "段首缩进", indentLabel(), "设置每段首行缩进", fg, secondary) {
+            chooseFloatOption("段首缩进", "reader_text_indent", floatArrayOf(0f,1f,2f), indentSummary) { value -> "${value.toInt()} 字符" }
+        }
+        divider(group)
+        paragraphSpacingSummary = addAction(group, "段间距", paragraphSpacingLabel(), "调整段落之间的留白", fg, secondary) {
+            chooseFloatOption("段间距", "reader_paragraph_spacing", floatArrayOf(0.5f,0.8f,1.15f,1.5f,2f), paragraphSpacingSummary) { value -> "${value} 倍" }
+        }
+        divider(group)
+        pageMarginSummary = addAction(group, "页面左右边距", pageMarginLabel(), "调整正文与屏幕边缘的距离", fg, secondary) {
+            chooseIntOption("页面左右边距", "reader_horizontal_padding", intArrayOf(12,16,20,24,28,32), arrayOf("12 dp","16 dp","20 dp","24 dp","28 dp","32 dp"), pageMarginSummary)
+        }
         content.addView(group)
 
         val css = LinearLayout(this).apply {
@@ -157,6 +198,56 @@ class ReaderSettingsActivity : Activity() {
                 dialog.dismiss()
             }.setNegativeButton("取消", null).show()
     }
+
+    private fun chooseFloatOption(title: String, key: String, values: FloatArray, summary: TextView, label: (Float) -> String) {
+        val current = readingPrefs.getFloat(key, values[0])
+        val selected = values.indices.minByOrNull { kotlin.math.abs(values[it] - current) } ?: 0
+        BadcatTheme.alertBuilder(this).setTitle(title)
+            .setSingleChoiceItems(values.map(label).toTypedArray(), selected) { dialog, which ->
+                readingPrefs.edit().putFloat(key, values[which]).apply()
+                summary.text = label(values[which])
+                dialog.dismiss()
+            }.setNegativeButton("取消", null).show()
+    }
+
+    private fun chooseIntOption(title: String, key: String, values: IntArray, labels: Array<String>, summary: TextView) {
+        val current = readingPrefs.getInt(key, values.first())
+        val selected = values.indexOf(current).coerceAtLeast(0)
+        BadcatTheme.alertBuilder(this).setTitle(title)
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                readingPrefs.edit().putInt(key, values[which]).apply()
+                summary.text = labels[which]
+                dialog.dismiss()
+            }.setNegativeButton("取消", null).show()
+    }
+
+    private fun chooseStringOption(title: String, key: String, options: Array<Pair<String, String>>, summary: TextView) {
+        val current = readingPrefs.getString(key, options.first().second)
+        val selected = options.indexOfFirst { it.second == current }.coerceAtLeast(0)
+        BadcatTheme.alertBuilder(this).setTitle(title)
+            .setSingleChoiceItems(options.map { it.first }.toTypedArray(), selected) { dialog, which ->
+                readingPrefs.edit().putString(key, options[which].second).apply()
+                summary.text = options[which].first
+                dialog.dismiss()
+            }.setNegativeButton("取消", null).show()
+    }
+
+    private fun fontSizeLabel() = "${readingPrefs.getFloat("reader_text_size", 18f).toInt()}sp"
+    private fun lineSpacingLabel() = "${readingPrefs.getFloat("reader_line_spacing", 1.15f)} 倍"
+    private fun themeLabel() = arrayOf("白纸", "护眼米黄", "夜间深色")[readingPrefs.getInt("reader_theme", 1).coerceIn(0, 2)]
+    private fun fontFamilyLabel() = when (readingPrefs.getString("reader_font_family", "sans")) {
+        "serif" -> "衬线字体"
+        "monospace" -> "等宽字体"
+        else -> "系统无衬线"
+    }
+    private fun alignmentLabel() = when (readingPrefs.getString("reader_text_alignment", "justify")) {
+        "left" -> "左对齐"
+        "center" -> "居中"
+        else -> "两端对齐"
+    }
+    private fun indentLabel() = "${readingPrefs.getFloat("reader_text_indent", 2f).toInt()} 字符"
+    private fun paragraphSpacingLabel() = "${readingPrefs.getFloat("reader_paragraph_spacing", 1.15f)} 倍"
+    private fun pageMarginLabel() = "${readingPrefs.getInt("reader_horizontal_padding", 20)} dp"
 
     private fun lockLabel() = when (prefs.getInt(KEY_LOCK_MINUTES, 0)) {
         1 -> "1 分钟"; 5 -> "5 分钟"; 10 -> "10 分钟"; 30 -> "30 分钟"; 60 -> "60 分钟"; else -> "跟随系统"

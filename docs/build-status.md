@@ -547,3 +547,12 @@ Last updated: 2026-11-15
 - Separate imported Feisuzhong GBK POST live smoke passed search → detail → paginated TOC → chapter content. The separate Pinshuzhai live probe did not establish a pass in this run; its observed TLS/read timeouts are recorded in the uploaded report.
 - Live report artifact ID `15504574589` (7-day retention); Debug artifact and report are attached to the run's Artifacts section.
 - Interpretation: the reader request-gate/selection and workflow-repair changes on this HEAD are covered by the passing contract/build stages. The full imported source corpus, parser/rule compatibility, original Badcat UI/purification parity, physical-device acceptance, GPL corresponding-source delivery and signed Release remain open. Main and the original APK/data remain untouched.
+
+
+## 2026-12-02 pre-batch reader brightness CI #4195
+
+- Tested HEAD 9d8923805506cd50e3c4c7528b05cdbbb8952e13; Actions [run #4195](https://github.com/xkszds/badcat-legado-client/actions/runs/46708047140) concluded failure.
+- Contract unit tests, pinned Rhino artifact restore/integrity, extension-source restore, bounded Rhino host tests, Debug APK assembly and artifact upload all passed.
+- API 28 emulator action failed before emulator boot or APK install while attempting to install/update the Android Emulator SDK package: sdkmanager reported "Error reading Zip content from a SeekableByteChannel". The emulator action's pre-launch setup exited with code 1. This is an SDK download/package integrity failure, not an app crash or reader compile/test failure.
+- The brightness helper/dialog compiled and its unit tests were included in the passing contract-test task. This run does not verify actual brightness behavior on a physical display.
+- Debug artifact uploaded; no Release or physical-device acceptance is claimed. The consolidated reader batch will receive its own single CI after all planned code/tests are staged.

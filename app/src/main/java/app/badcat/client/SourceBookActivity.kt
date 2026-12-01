@@ -1542,7 +1542,7 @@ class SourceChapterActivity : Activity() {
         body.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null)
     }
 
-    private fun applyReaderTheme() {
+    private fun applyReaderTheme(renderDocument: Boolean = true) {
         val (background, foreground) = when (readerTheme) {
             1 -> Color.rgb(244, 234, 211) to Color.rgb(75, 61, 43)
             2 -> Color.rgb(28, 30, 34) to Color.rgb(220, 222, 226)
@@ -1556,7 +1556,7 @@ class SourceChapterActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = if (readerTheme == 2) 0 else
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        if (currentChapterText.isNotEmpty()) renderReaderDocument()
+        if (renderDocument && currentChapterText.isNotEmpty()) renderReaderDocument()
         status.setTextColor(foreground)
         if (::readerInfo.isInitialized) {
             readerInfo.setTextColor(foreground)
@@ -1567,6 +1567,10 @@ class SourceChapterActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::body.isInitialized) {
+            textSizeSp = preferences.getFloat("reader_text_size", 18f).coerceIn(14f, 32f)
+            lineSpacingMultiplier = preferences.getFloat("reader_line_spacing", 1.15f).coerceIn(1.0f, 2.0f)
+            readerTheme = preferences.getInt("reader_theme", 1).coerceIn(0, 2)
+            applyReaderTheme(renderDocument = false)
             applyReaderUiSettings()
             mainHandler.removeCallbacks(infoRefreshRunnable)
             mainHandler.postDelayed(infoRefreshRunnable, 60_000L)

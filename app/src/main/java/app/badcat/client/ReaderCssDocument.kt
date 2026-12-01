@@ -39,6 +39,15 @@ internal object ReaderCssDocument {
         chapterTitle: String = "",
     ): String {
         val css = activeCss(context)
+        val layoutPrefs = context.getSharedPreferences("badcat_reading_progress", Context.MODE_PRIVATE)
+        val layout = ReaderLayoutOptions.normalize(
+            fontFamily = layoutPrefs.getString("reader_font_family", "sans").orEmpty(),
+            textAlignment = layoutPrefs.getString("reader_text_alignment", "justify").orEmpty(),
+            textIndentEm = layoutPrefs.getFloat("reader_text_indent", 2f),
+            paragraphSpacingEm = layoutPrefs.getFloat("reader_paragraph_spacing", 1.15f),
+            horizontalPaddingDp = layoutPrefs.getInt("reader_horizontal_padding", 20),
+        )
+        val horizontalPaddingPx = (layout.horizontalPaddingDp * context.resources.displayMetrics.density).toInt()
         val paragraphs = text.replace("\r\n", "\n").replace('\r', '\n')
             .lineSequence()
             .map(String::trim)
@@ -57,13 +66,13 @@ internal object ReaderCssDocument {
             <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
             <style>
             html,body{margin:0;padding:0;background:$bg;color:$fg}
-            body{font-size:${textSizeSp * context.resources.displayMetrics.scaledDensity}px;line-height:$lineSpacing;font-family:sans-serif}
-            .reader-root{padding:16px 20px 28px;overflow-wrap:anywhere}
+            body{font-size:${textSizeSp * context.resources.displayMetrics.scaledDensity}px;line-height:$lineSpacing;font-family:${layout.fontFamilyCss}}
+            .reader-root{padding:16px ${horizontalPaddingPx}px 28px;overflow-wrap:anywhere}
             .reader-header{margin:0 0 1.5em}
             .reader-book-title{font-size:.78em;color:inherit;opacity:.72;margin-bottom:.5em}
             .reader-chapter-title{font-size:1.25em;line-height:1.4;font-weight:600;margin:0 0 1em;text-indent:0}
-            .reader-content{min-width:0}
-            .reader-paragraph{margin:0 0 1.15em 0;text-indent:2em;white-space:normal}
+            .reader-content{min-width:0;text-align:${layout.textAlignCss}}
+            .reader-paragraph{margin:0 0 ${layout.paragraphSpacingEm}em 0;text-indent:${layout.textIndentEm}em;white-space:normal}
             .reader-footer{margin-top:2em;padding:1em 0;text-align:center;font-size:.8em;opacity:.6}
             $css
             </style></head><body><main class="reader-root">
