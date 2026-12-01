@@ -559,31 +559,9 @@ class SourceCatalogActivity : Activity() {
                                     if (proxy.isEmpty()) {
                                         parsedHeader.remove("proxy")
                                     } else {
-                                        // Validate the structured field before persisting it. The
-                                        // transport performs stricter protocol/auth validation at request time.
-                                        val uri = java.net.URI(proxy)
-                                        require(uri.scheme?.lowercase() in setOf("http", "socks4", "socks5")) {
-                                            "代理协议只支持 HTTP、SOCKS4 或 SOCKS5"
-                                        }
-                                        require(!uri.isOpaque && !uri.host.isNullOrBlank() && uri.port in 1..65535) {
-                                            "代理地址必须包含有效主机和 1–65535 端口"
-                                        }
-                                        require(uri.rawQuery == null && uri.rawFragment == null &&
-                                            (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/")) {
-                                            "代理地址不能包含路径、查询参数或片段"
-                                        }
-                                        val proxyUserInfo = uri.rawUserInfo
-                                        require(proxyUserInfo == null ||
-                                            (proxyUserInfo.contains(':') && proxyUserInfo.substringBefore(':').isNotBlank())) {
-                                            "代理认证格式必须是用户名:密码"
-                                        }
-                                        require(uri.scheme.equals("socks4", ignoreCase = true) || proxyUserInfo == null ||
-                                            proxyUserInfo.substringAfter(':').isNotEmpty()) {
-                                            "代理密码不能为空"
-                                        }
-                                        require(!uri.scheme.equals("socks4", ignoreCase = true) || proxyUserInfo == null) {
-                                            "当前 SOCKS4 传输不支持用户名密码认证"
-                                        }
+                                        // Use the transport's canonical parser so IDN, IPv6,
+                                        // encoded credentials and protocol-specific auth rules match.
+                                        app.badcat.engine.parseProxyConfig(proxy)
                                         parsedHeader.addProperty("proxy", proxy)
                                     }
                                     if (parsedHeader.size() == 0) json.remove("header")
