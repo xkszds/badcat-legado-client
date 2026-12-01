@@ -128,6 +128,23 @@ class SourceCatalogActivity : Activity() {
         root.addView(message)
         setContentView(ScrollView(this).apply { addView(root) })
         refreshCatalog()
+        handleBookSourceImportIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleBookSourceImportIntent(intent)
+    }
+
+    private fun handleBookSourceImportIntent(incoming: Intent?) {
+        val sourceUrl = BookSourceImportLink.sourceUrl(incoming?.dataString) ?: return
+        BadcatTheme.alertBuilder(this)
+            .setTitle("网络导入书源")
+            .setMessage("收到一个 Legado 书源导入链接，是否获取并导入？\\n$sourceUrl")
+            .setNegativeButton("取消") { _, _ -> finish() }
+            .setPositiveButton("导入") { _, _ -> importFromNetwork(sourceUrl) }
+            .show()
     }
 
     private fun actionButton(label: String, action: () -> Unit): Button =
