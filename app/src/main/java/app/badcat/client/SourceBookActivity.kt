@@ -557,6 +557,10 @@ class SourceChapterActivity : Activity() {
     private lateinit var chapterProgress: android.widget.SeekBar
     private lateinit var chapterTitleView: TextView
     private lateinit var readerInfo: TextView
+    private lateinit var readerTopBar: LinearLayout
+    private lateinit var readerBottomBar: LinearLayout
+    private lateinit var readerActionBar: LinearLayout
+    private var readerChromeVisible = true
     private val readerUiPrefs by lazy { getSharedPreferences(ReaderSettingsActivity.PREFS, MODE_PRIVATE) }
     private var lockScreenRunnable: Runnable? = null
     private val infoRefreshRunnable = object : Runnable {
@@ -703,6 +707,7 @@ class SourceChapterActivity : Activity() {
             setPadding(dpReader(10), dpReader(5), dpReader(10), dpReader(5))
             setBackgroundColor(Color.rgb(250, 250, 250))
         }
+        readerTopBar = topBar
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -712,6 +717,7 @@ class SourceChapterActivity : Activity() {
             addView(chapterProgress, LinearLayout.LayoutParams(0, dpReader(40), 2f))
             addView(nextButton, LinearLayout.LayoutParams(0, dpReader(46), 1f))
         }
+        readerBottomBar = bottomBar
         val readerActions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER
@@ -734,6 +740,7 @@ class SourceChapterActivity : Activity() {
             action("亮度") { cycleReaderTheme() }
             action("设置") { showReaderTools() }
         }
+        readerActionBar = readerActions
         readerRoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
@@ -749,6 +756,7 @@ class SourceChapterActivity : Activity() {
         readerScroll = body
         applyReaderTheme()
         setContentView(readerRoot)
+        installReaderTapNavigation()
         applyReaderUiSettings()
         if (sourceId.isBlank() || bookUrl.isBlank() || currentChapterUrl.isBlank()) {
             status.text = "缺少书源、书籍地址或章节地址"
@@ -889,7 +897,7 @@ class SourceChapterActivity : Activity() {
             cachedBatteryPercent?.let { pieces.add("电量 ${it}%") }
         }
         readerInfo.text = pieces.joinToString("   ")
-        readerInfo.visibility = if (pieces.isEmpty()) View.GONE else View.VISIBLE
+        readerInfo.visibility = if (pieces.isEmpty() || !readerChromeVisible) View.GONE else View.VISIBLE
     }
 
     private fun applyReaderUiSettings() {
@@ -939,6 +947,54 @@ class SourceChapterActivity : Activity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun installReaderTapNavigation() {
+        val detector = android.view.GestureDetector(
+            this,
+            object : android.view.GestureDetector.SimpleOnGestureListener() {
+                override fun onSingleTapUp(event: android.view.MotionEvent): Boolean {
+                    val maxScroll = ReaderProgressMetrics.calculate(
+                        scrollY = body.scrollY,
+                        contentHeight = body.contentHeight,
+                        scale = body.scale,
+                        viewportHeight = body.height,
+                    ).maxScroll
+                    when (ReaderTapNavigation.decide(
+                        x = event.x,
+                        width = body.width,
+                        scrollY = body.scrollY,
+                        maxScroll = maxScroll,
+                        canGoPrevious = currentIndex > 0,
+                        canGoNext = currentIndex >= 0 && currentIndex < chapters.lastIndex,
+                    )) {
+                        ReaderTapAction.SCROLL_UP ->
+                            body.smoothScrollBy(0, -(body.height * READER_TAP_PAGE_FRACTION).toInt().coerceAtLeast(1))
+                        ReaderTapAction.SCROLL_DOWN ->
+                            body.smoothScrollBy(0, (body.height * READER_TAP_PAGE_FRACTION).toInt().coerceAtLeast(1))
+                        ReaderTapAction.PREVIOUS_CHAPTER -> moveChapter(-1)
+                        ReaderTapAction.NEXT_CHAPTER -> moveChapter(1)
+                        ReaderTapAction.TOGGLE_CONTROLS -> setReaderChromeVisible(!readerChromeVisible)
+                        null -> Unit
+                    }
+                    return true
+                }
+            },
+        )
+        body.setOnTouchListener { _, event ->
+            detector.onTouchEvent(event)
+            false // Keep native vertical scrolling and fling behavior.
+        }
+    }
+
+    private fun setReaderChromeVisible(visible: Boolean) {
+        readerChromeVisible = visible
+        val visibility = if (visible) View.VISIBLE else View.GONE
+        readerTopBar.visibility = visibility
+        status.visibility = visibility
+        readerActionBar.visibility = visibility
+        readerBottomBar.visibility = visibility
+        updateReaderProgress()
     }
 
     private fun moveChapter(delta: Int) {
@@ -1249,6 +1305,7 @@ class SourceChapterActivity : Activity() {
 
     companion object {
         private const val SCROLL_POSITION_SAVE_INTERVAL_MS = 1_000L
+        private const val READER_TAP_PAGE_FRACTION = 0.82f
 
         const val EXTRA_SOURCE_ID = "reader_source_id"
         const val EXTRA_BOOK_URL = "reader_book_url"
