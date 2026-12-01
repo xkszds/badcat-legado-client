@@ -556,3 +556,11 @@ Last updated: 2026-11-15
 - API 28 emulator action failed before emulator boot or APK install while attempting to install/update the Android Emulator SDK package: sdkmanager reported "Error reading Zip content from a SeekableByteChannel". The emulator action's pre-launch setup exited with code 1. This is an SDK download/package integrity failure, not an app crash or reader compile/test failure.
 - The brightness helper/dialog compiled and its unit tests were included in the passing contract-test task. This run does not verify actual brightness behavior on a physical display.
 - Debug artifact uploaded; no Release or physical-device acceptance is claimed. The consolidated reader batch will receive its own single CI after all planned code/tests are staged.
+
+
+## 2026-12-02 Android VPN/default-network compatibility increment — CI pending
+
+- Added `ACCESS_NETWORK_STATE` and a redacted active-network snapshot to Android source-request diagnostics (`vpn`, Internet capability, validation, metered state). Existing DNS/TCP/TLS/HTTP event logging remains free of request URLs, query strings, headers, cookies, bodies and credentials.
+- Added one process-wide `ConnectivityManager.registerDefaultNetworkCallback` monitor. On default-network availability/loss/capability changes, it evicts idle connections from registered OkHttp source clients so future calls create fresh sockets and perform DNS resolution on the current Android default network, including after VPN connect/disconnect.
+- This does not bypass VPN routing, override per-app VPN policy, or migrate in-flight sockets. `Dns.SYSTEM` and Android's normal socket routing remain authoritative. Explicit HTTP/SOCKS proxy support remains distinct from device VPN.
+- CI and VPN-on/VPN-off device validation are pending. API 28 emulator smoke without a VPN tunnel is not VPN acceptance.

@@ -1,0 +1,93 @@
+package app.badcat.client.runtime
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import app.badcat.engine.OkHttpSourceRequestClient
+import java.util.Collections
+import java.util.WeakHashMap
+
+/**
+ * Observes Android's default network once per process. OkHttp uses Android's
+ * default socket routing and system DNS; when that default changes (including
+ * VPN connect/disconnect), idle pooled sockets must not pin later calls to an
+ * old route.
+ */
+internal object SourceNetworkMonitor {
+    private val lock = Any()
+    private val clients = Collections.newSetFromMap(
+        WeakHashMap<OkHttpSourceRequestClient, Boolean>(),
+    )
+    @Volatile
+    private var registeredCallback: ConnectivityManager.NetworkCallback? = null
+
+    fun register(context: Context, client: OkHttpSourceRequestClient) {
+        synchronized(lock) {
+            clients += client
+            if (registeredCallback != null) return
+            val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+                as? ConnectivityManager ?: return
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = invalidateIdleConnections()
+                override fun onLost(network: Network) = invalidateIdleConnections()
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities,
+                ) = invalidateIdleConnections()
+            }
+            runCatching { manager.registerDefaultNetworkCallback(callback) }
+                .onSuccess { registeredCallback = callback }
+        }
+    }
+
+    private fun invalidateIdleConnections() {
+        val snapshot = synchronized(lock) { clients.toList() }
+        snapshot.forEach { client ->
+            runCatching { client.evictIdleConnectionsForNetworkChange() }
+        }
+    }
+}
+
+/** A privacy-limited snapshot; null means Android could not report that property. */
+internal data class SourceNetworkSnapshot(
+    val vpnActive: Boolean?,
+    val internetAvailable: Boolean?,
+    val validated: Boolean?,
+    val metered: Boolean?,
+) {
+    fun toDiagnosticString(): String = listOf(
+        "vpn=" + (vpnActive?.let { if (it) "active" else "inactive" } ?: "unknown"),
+        "internet=" + (internetAvailable?.let { if (it) "yes" else "no" } ?: "unknown"),
+        "validated=" + (validated?.let { if (it) "yes" else "no" } ?: "unknown"),
+        "metered=" + (metered?.let { if (it) "yes" else "no" } ?: "unknown"),
+    ).joinToString(" ")
+}
+
+internal object VpnNetworkDiagnostics {
+    fun snapshot(context: Context): SourceNetworkSnapshot = runCatching {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? ConnectivityManager ?: return@runCatching unknown()
+        val network = manager.activeNetwork ?: return@runCatching SourceNetworkSnapshot(
+            vpnActive = null,
+            internetAvailable = false,
+            validated = false,
+            metered = null,
+        )
+        val capabilities = manager.getNetworkCapabilities(network)
+            ?: return@runCatching unknown()
+        SourceNetworkSnapshot(
+            vpnActive = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN),
+            internetAvailable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+            validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+            metered = manager.isActiveNetworkMetered,
+        )
+    }.getOrElse { unknown() }
+
+    private fun unknown() = SourceNetworkSnapshot(
+        vpnActive = null,
+        internetAvailable = null,
+        validated = null,
+        metered = null,
+    )
+}

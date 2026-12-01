@@ -55,6 +55,12 @@ class BadcatReadingEngineFactory(
             // Diagnostic-only: record DNS/TCP/TLS/HTTP lifecycle without request URLs,
             // query strings, headers, cookies, bodies, or source credentials.
             networkEventObserver = { _, event ->
+                if (event.phase == "callStart") {
+                    Log.i(
+                        NETWORK_LOG_TAG,
+                        "network=" + VpnNetworkDiagnostics.snapshot(context.applicationContext).toDiagnosticString(),
+                    )
+                }
                 val errorType = event.error?.substringBefore(':')
                 Log.d(
                     NETWORK_LOG_TAG,
@@ -66,6 +72,9 @@ class BadcatReadingEngineFactory(
                 )
             },
         )
+        if (transport is OkHttpSourceRequestClient) {
+            SourceNetworkMonitor.register(context.applicationContext, transport)
+        }
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),

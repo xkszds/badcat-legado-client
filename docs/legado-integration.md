@@ -116,3 +116,12 @@ Jump-to-bookmark now captures the active document generation and chapter URL. Bo
 - Selecting the chapter already displayed now invalidates any outstanding chapter request before restoring the displayed chapter's status and retry target. A late response from the superseded selection therefore cannot replace the user's latest choice.
 - Added `ReaderChapterRequestGateTest` coverage for cancellation invalidation, subsequent request validity and latest-request-wins behavior. Physical-device interaction remains pending.
 - This focused fix does not close full Legado compatibility, original UI/purification parity or physical-device acceptance.
+
+
+## Android VPN and default-network compatibility
+
+- The Android host uses OkHttp's normal Android socket routing and `Dns.SYSTEM`; it does not bind source traffic to a stale `Network` or attempt to bypass a user VPN. The VPN app's per-app routing and node policy remain authoritative.
+- The host declares `ACCESS_NETWORK_STATE` and records a privacy-limited network snapshot at the start of a source call: whether the active default network is a VPN, whether it advertises Internet/validation, and whether it is metered. Per-request lifecycle logs retain DNS/TCP/TLS/HTTP phase and failure type but never include source URLs, query strings, headers, cookies, bodies or credentials.
+- A process-wide default-network callback evicts idle OkHttp pooled connections when Android reports default-network availability/loss/capability changes. This makes subsequent source calls establish fresh sockets and DNS lookups after VPN connect/disconnect or network handover. It does not forcibly migrate an already active socket or override VPN routing.
+- HTTP/SOCKS proxy remains an explicit source-level transport option; it is separate from the device VPN. Do not set both Legado `dnsIp` and a proxy for the same request.
+- Validation must cover a VPN on/off transition on an Android device or emulator with a VPN test profile, and compare the same source request before/after transition. A green emulator build without an actual VPN tunnel is not VPN acceptance.

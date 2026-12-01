@@ -283,3 +283,13 @@
 - [ ] Real vivo-device visual/touch acceptance, original Badcat reader UI parity, full upstream Legado reader/runtime parity and source corpus remain separate open gates.
 - Previous pre-batch CI #4195 passed contract tests, pinned Rhino restore, host tests, Debug APK assembly and artifact upload. Its API 28 emulator step failed while the action attempted to download/replace the Android Emulator package (sdkmanager reported corrupt ZIP content); it failed before emulator boot/install and is not an application failure or reader regression.
 - main, original APK and original app data remain untouched.
+
+
+## 2026-12-02 Android VPN/default-network compatibility increment
+
+- [x] Re-read all five mandatory project documents before modifying the isolated branch.
+- [x] Added Android `ACCESS_NETWORK_STATE` permission and per-call diagnostic snapshot for active VPN/default-network state, Internet capability, validation and metered status. Logs remain redacted: no URL, query, headers, cookies, body or credentials.
+- [x] Added a process-wide Android default-network callback that evicts idle OkHttp pooled connections on network availability/loss/capability changes, so subsequent requests reconnect and resolve using the current Android default network after VPN toggles or network handovers.
+- [ ] CI validation pending. Require contract tests, Android compile/Debug APK and API 28 emulator startup.
+- [ ] VPN acceptance remains open until the same source is tested with a real VPN tunnel enabled and disabled on a device. This implementation does not bypass VPN per-app routing, change VPN node policy, or migrate in-flight sockets.
+- [ ] Expose proxy configuration in the source editor as a structured advanced setting; current transport parsing support does not yet equal a user-friendly editor.
