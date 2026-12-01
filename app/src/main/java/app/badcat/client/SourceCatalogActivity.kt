@@ -425,6 +425,7 @@ class SourceCatalogActivity : Activity() {
                     val ruleInfoField = addField("详情规则（ruleBookInfo JSON 对象）", "ruleBookInfo", true)
                     val ruleTocField = addField("目录规则（ruleToc JSON 对象）", "ruleToc", true)
                     val ruleContentField = addField("正文规则（ruleContent JSON 对象）", "ruleContent", true)
+                    val ruleReviewField = addField("段评规则（ruleReview JSON 对象）", "ruleReview", true)
 
                     section("脚本与登录配置")
                     val coverDecodeField = addField("封面解码脚本（coverDecodeJs）", "coverDecodeJs", true)
@@ -535,6 +536,7 @@ class SourceCatalogActivity : Activity() {
                                     putRule("ruleBookInfo", ruleInfoField.text.toString())
                                     putRule("ruleToc", ruleTocField.text.toString())
                                     putRule("ruleContent", ruleContentField.text.toString())
+                                    putRule("ruleReview", ruleReviewField.text.toString())
                                     json.addProperty("enabled", enabledSwitch.isChecked)
                                     json.addProperty("enabledExplore", exploreSwitch.isChecked)
                                     json.addProperty("enabledCookieJar", cookieSwitch.isChecked)
