@@ -796,7 +796,7 @@ text + re.test('aa}}')"""
 
 
     @Test
-    fun initializesMainJsOnceBeforeSourceRules() = runBlocking {
+    fun initializesMainJsBeforeStaticRuleStagesAndOnlyOnce() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val source = BookSource(
             id = "https://main-js.example/",
@@ -805,9 +805,13 @@ text + re.test('aa}}')"""
             mainJs = "var mainJsRuns = 0; mainJsRuns++; function mainJsValue() { return mainJsRuns; }",
         )
 
+        // Search/detail/TOC/content stages can begin with declarative rules and
+        // therefore must initialize the source scope explicitly before parsing.
+        val initialized = runtime.initialize(source)
         val first = runtime.evaluate(source, "mainJsValue()")
         val second = runtime.evaluate(source, "mainJsValue()")
 
+        assertTrue(initialized is EngineResult.Success)
         assertEquals("1", (first as EngineResult.Success).value)
         assertEquals("1", (second as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
