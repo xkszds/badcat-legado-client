@@ -77,3 +77,15 @@ This section supersedes older statements above that describe all collection root
 - Full original Badcat UI integration, complete AdMark/PPRule/WebView purification, physical-device acceptance, GPL corresponding-source package and reproducible signed Release remain separate P0/P1 gates.
 
 Latest directly relevant CI evidence: [run #46405687670](https://github.com/xkszds/badcat-legado-client/actions/runs/46405687670), code HEAD `40b40abc13befe78e2e1e42390d30aa6fe2bc872`; its contract tests, bounded Rhino tests, Debug APK build and API 28 emulator startup smoke passed. See `docs/build-status.md` for exact scope and artifact metadata.
+
+
+## Book-source editing implementation (pending CI verification)
+
+The source catalog now has an in-app editor with two modes:
+
+- **Structured fields:** all editable fields in the pinned upstream `BookSource` model are represented, including metadata, type, grouping/order/weight, request settings, explore settings, all five core rule objects plus `ruleReview`, JavaScript/login settings, `eventListener` and `customButton`. The stable `bookSourceUrl` is displayed as read-only.
+- **Advanced JSON:** the complete original source object can be edited when a field is not represented by the structured form, including fields added by future upstream versions.
+- **Validation and persistence:** the editor validates the single-source JSON, known field types, source type range (0–4), rule-object shape and immutable source identity before replacing the stored record. Validation/save failures leave the dialog open and do not overwrite the stored source.
+- **Round-trip preservation:** fields not exposed in the structured form are retained from the original JSON; the advanced mode is the escape hatch for those fields.
+
+Contract tests cover the pinned upstream-only fields, malformed values, source identity changes and unknown-field retention. These changes are code-complete but remain pending the next GitHub Actions run; no build or device acceptance is claimed here.
