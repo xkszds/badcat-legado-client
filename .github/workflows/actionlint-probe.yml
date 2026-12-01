@@ -1,9 +1,14 @@
-name: Actions workflow lint probe
+name: GitHub Actions workflow lint
 
 on:
   push:
     branches:
       - fix/runtime-3.2f.40-login-origin-guard-20261130
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/**"
 
 permissions:
   contents: read
@@ -13,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download actionlint
+      - name: Download pinned actionlint
         id: get_actionlint
-        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+        run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
         shell: bash
-      - name: Lint Android build workflow
-        run: ${{ steps.get_actionlint.outputs.executable }} .github/workflows/android-build.yml
+      - name: Lint workflow files
+        run: ${{ steps.get_actionlint.outputs.executable }} -color
         shell: bash
