@@ -614,7 +614,7 @@ class SourceSearchActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            pair.forEach { query ->
+            pair.forEachIndexed { index, query ->
                 row.addView(TextView(this@SourceSearchActivity).apply {
                     text = query
                     textSize = 14f
@@ -622,7 +622,11 @@ class SourceSearchActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding(dp(2), dp(9), dp(10), dp(9))
+                    setPadding(dp(12), dp(9), dp(12), dp(9))
+                    background = rounded(
+                        if (darkMode) Color.rgb(48, 54, 64) else Color.rgb(239, 245, 252),
+                        18,
+                    )
                     isClickable = true
                     isFocusable = true
                     contentDescription = "再次搜索$query"
@@ -638,7 +642,9 @@ class SourceSearchActivity : Activity() {
                         renderSearchHistory()
                         true
                     }
-                }, LinearLayout.LayoutParams(0, dp(42), 1f))
+                }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                    if (index == 0) marginEnd = dp(6) else marginStart = dp(6)
+                })
             }
             if (pair.size == 1) {
                 row.addView(View(this@SourceSearchActivity), LinearLayout.LayoutParams(0, dp(42), 1f))
