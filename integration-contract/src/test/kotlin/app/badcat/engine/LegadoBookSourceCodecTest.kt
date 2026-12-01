@@ -258,6 +258,47 @@ class LegadoBookSourceCodecTest {
         }
     }
 
+
+    @Test
+    fun validatesPinnedLegadoExtendedBookSourceFields() {
+        val input = """
+            {
+              "bookSourceUrl": "https://extended.example",
+              "bookSourceName": "Extended",
+              "exploreScreen": "分类筛选配置",
+              "coverDecodeJs": "function decode(url) { return url; }",
+              "variableComment": "自定义变量说明",
+              "eventListener": true,
+              "customButton": false,
+              "ruleReview": {"content": "div.review"}
+            }
+        """.trimIndent()
+        val source = LegadoBookSourceCodec.decode(input).single()
+        val exported = JsonParser.parseString(
+            LegadoBookSourceCodec.encode(listOf(source))
+        ).asJsonArray.single().asJsonObject
+        assertEquals("分类筛选配置", exported.get("exploreScreen").asString)
+        assertEquals("function decode(url) { return url; }", exported.get("coverDecodeJs").asString)
+        assertEquals("自定义变量说明", exported.get("variableComment").asString)
+        assertTrue(exported.get("eventListener").asBoolean)
+        assertFalse(exported.get("customButton").asBoolean)
+        assertEquals("div.review", exported.getAsJsonObject("ruleReview").get("content").asString)
+
+        val malformed = listOf(
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad explore screen","exploreScreen":42}""",
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad cover decoder","coverDecodeJs":42}""",
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad variable comment","variableComment":42}""",
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad event listener","eventListener":"yes"}""",
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad custom button","customButton":"yes"}""",
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad review rule","ruleReview":[]}"""
+        )
+        malformed.forEach { json ->
+            assertFailsWith<IllegalArgumentException> {
+                LegadoBookSourceCodec.decode(json)
+            }
+        }
+    }
+
     @Test
     fun rejectsOversizedAndDuplicateSourceExports() {
         val source = LegadoBookSourceCodec.decode(
