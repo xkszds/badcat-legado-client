@@ -62,8 +62,14 @@ class OkHttpSourceRequestClient(
     private val dns: Dns = Dns.SYSTEM,
 ) : SourceRequestClient {
 
+    private data class ClientCacheKey(
+        val sourceId: String,
+        val useCookieJar: Boolean,
+        val proxyConfig: ProxyConfig?,
+    )
+
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
-    private val clients = ConcurrentHashMap<String, OkHttpClient>()
+    private val clients = ConcurrentHashMap<ClientCacheKey, OkHttpClient>()
 
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
@@ -209,9 +215,13 @@ class OkHttpSourceRequestClient(
     internal fun clientFor(request: SourceHttpRequest): OkHttpClient {
         val proxyConfig = request.proxyConfig
         validateDnsIpProxyCompatibility(proxyConfig, request.dnsIp)
-        val key = request.sourceId +
-            (if (request.useCookieJar) "|cookies" else "|no-cookies") +
-            "|proxy=" + (proxyConfig?.hashCode()?.toString() ?: "direct")
+        // Use the complete immutable proxy config as part of the key. A hash-only
+        // suffix can collide for distinct credentials and reuse the wrong client.
+        val key = ClientCacheKey(
+            sourceId = request.sourceId,
+            useCookieJar = request.useCookieJar,
+            proxyConfig = proxyConfig,
+        )
         val baseClient = clients.computeIfAbsent(key) {
             val jar = if (request.useCookieJar) {
                 cookieJarProvider?.invoke(request.sourceId)

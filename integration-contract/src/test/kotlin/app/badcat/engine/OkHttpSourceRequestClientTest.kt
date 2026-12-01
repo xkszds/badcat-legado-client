@@ -481,6 +481,38 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun proxyClientCacheUsesFullCredentialsRatherThanHashCodeOnly() {
+        val transport = OkHttpSourceRequestClient()
+        val firstConfig = parseProxyConfig("socks5://Aa:pass@proxy.example:1080")
+        val secondConfig = parseProxyConfig("socks5://BB:pass@proxy.example:1080")
+
+        // Java/Kotlin String hashing gives "Aa" and "BB" the same hash. The
+        // complete proxy data classes therefore collide under the old cache key.
+        assertEquals(firstConfig.hashCode(), secondConfig.hashCode())
+
+        val first = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "same-source",
+                url = "http://reader.example/search",
+                proxyConfig = firstConfig,
+            ),
+        )
+        val second = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "same-source",
+                url = "http://reader.example/search",
+                proxyConfig = secondConfig,
+            ),
+        )
+
+        assertTrue(first !== second, "Different proxy credentials must not share a cached client")
+        assertTrue(
+            first.socketFactory !== second.socketFactory,
+            "Authenticated SOCKS5 socket factories must remain bound to their own credentials",
+        )
+    }
+
+    @Test
     fun defaultTimeoutsBoundConnectReadAndWholeCall() {
         val client = OkHttpSourceRequestClient().clientFor(
             SourceHttpRequest(sourceId = "default-timeout-fixture", url = "https://reader.example/"),
