@@ -304,14 +304,7 @@ class ProxyTransportIntegrationTest {
                         return bytes.toString(Charsets.UTF_8.name())
                     }
 
-                    var version = readByte()
-                    if (version == 5) {
-                        val methodCount = readByte()
-                        repeat(methodCount) { readByte() }
-                        output.write(byteArrayOf(0x05, 0xff.toByte()))
-                        output.flush()
-                        version = readByte()
-                    }
+                    val version = readByte()
                     val command = readByte()
                     val port = (readByte() shl 8) or readByte()
                     val address = ByteArray(4) { readByte().toByte() }

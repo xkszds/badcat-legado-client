@@ -289,7 +289,9 @@ class OkHttpSourceRequestClient(
                             }
                         }
                     }
-                    ProxyProtocol.SOCKS4 -> builder.proxy(Proxy(Proxy.Type.SOCKS, address))
+                    ProxyProtocol.SOCKS4 -> builder.proxy(Proxy.NO_PROXY)
+                        .dns(socks5ProxyDns)
+                        .socketFactory(Socks4SocketFactory(config.host, config.port, dns))
                     ProxyProtocol.SOCKS5 -> if (config.credentials == null) {
                         builder.proxy(Proxy(Proxy.Type.SOCKS, address))
                     } else {
