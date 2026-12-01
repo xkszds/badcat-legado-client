@@ -1212,6 +1212,8 @@ class SourceChapterActivity : Activity() {
                     status.text = "正文解析结果为空，请检查该书源的正文规则\n点击此处重试"
                     status.isClickable = true
                     status.setOnClickListener { retryCurrentChapter() }
+                    pendingBookmarkY = null
+                    pendingScrollY = null
                     val emptyBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
                     readerDocumentSession.begin(currentChapterUrl, emptyBaseUrl)
                     body.loadDataWithBaseURL(
