@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.content.Context
+import android.util.Log
 import app.badcat.client.FileBookSourceCatalog
 import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.BadcatAdMarkCatalog
@@ -50,6 +51,19 @@ class BadcatReadingEngineFactory(
         val transport = requestClient ?: OkHttpSourceRequestClient(
             cookieJarProvider = { sourceId ->
                 SharedPreferencesSourceCookieJar(context.applicationContext, sourceId)
+            },
+            // Diagnostic-only: record DNS/TCP/TLS/HTTP lifecycle without request URLs,
+            // query strings, headers, cookies, bodies, or source credentials.
+            networkEventObserver = { _, event ->
+                val errorType = event.error?.substringBefore(':')
+                Log.d(
+                    NETWORK_LOG_TAG,
+                    "phase=${event.phase} host=${event.host.orEmpty()} " +
+                        "ips=${event.addresses.joinToString(",")} " +
+                        "socket=${event.socketAddress.orEmpty()} proxy=${event.proxyType.orEmpty()} " +
+                        "protocol=${event.protocol.orEmpty()} tls=${event.tlsVersion.orEmpty()} " +
+                        "elapsedMs=${event.elapsedMillis} errorType=${errorType.orEmpty()}",
+                )
             },
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
@@ -163,7 +177,7 @@ class BadcatReadingEngineFactory(
     /** Exposes the same durable catalog for import/export and enabled-state UI. */
     fun sourceCatalog(): FileBookSourceCatalog = catalog
 
-    /** Exposes durable Legado replacement-rule import/export storage. */
+    /** Exposes durable Legado replacement-rule storage. */
     fun replaceRuleCatalog(): FileReplaceRuleCatalog = replaceRuleCatalog
 
     /** Shared Badcat WebView purification side; its rule storage stays separate from Legado. */
@@ -176,4 +190,7 @@ class BadcatReadingEngineFactory(
     fun webViewPurificationAdapter(): BadcatWebViewPurificationAdapter =
         BadcatWebViewPurificationAdapter(purificationCoordinator())
 
+    private companion object {
+        const val NETWORK_LOG_TAG = "BadcatSourceNet"
+    }
 }
