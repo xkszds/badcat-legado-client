@@ -582,6 +582,8 @@ class SourceChapterActivity : Activity() {
     private var readerTheme: Int = 0
     private var currentChapterText: String = ""
     private var currentChapterTitle: String = ""
+    private var retryChapter: BookChapter? = null
+    private var retryChapterIndex: Int = 0
     private var pendingScrollY: Int? = null
     private var pendingBookmarkY: Int? = null
     private var lastScrollPositionPersistedAt: Long = 0L
@@ -767,6 +769,10 @@ class SourceChapterActivity : Activity() {
 
     private fun loadInitial(fallbackTitle: String) {
         val requestToken = chapterRequestGate.beginRequest()
+        retryChapter = BookChapter(index = 0, title = fallbackTitle.ifBlank { bookName }, url = currentChapterUrl)
+        retryChapterIndex = 0
+        status.setOnClickListener(null)
+        status.isClickable = false
         status.text = "正在加载正文和目录…"
         worker.execute {
             runBlocking {
@@ -1079,6 +1085,10 @@ class SourceChapterActivity : Activity() {
         saveCurrentScrollPosition()
         val requestToken = chapterRequestGate.beginRequest()
         val chapter = chapters[target]
+        retryChapter = chapter
+        retryChapterIndex = target
+        status.setOnClickListener(null)
+        status.isClickable = false
         previousButton.isEnabled = false
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
@@ -1100,6 +1110,8 @@ class SourceChapterActivity : Activity() {
     ) {
         when (result) {
             is EngineResult.Success -> {
+                status.setOnClickListener(null)
+                status.isClickable = false
                 currentChapterTitle = result.value.title.ifBlank { chapter.title }
                 status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
                 chapterTitleView.text = currentChapterTitle
@@ -1113,7 +1125,11 @@ class SourceChapterActivity : Activity() {
                 preferences.edit().putString(readingProgressKey(sourceId, bookUrl), chapter.url).apply()
                 ReadingHistoryActivity.save(this, sourceId, bookUrl, bookName.ifBlank { "未命名书籍" }, chapter.url, result.value.title.ifBlank { chapter.title })
             }
-            is EngineResult.Failure -> status.text = "正文加载失败（${result.code}）：${result.message}"
+            is EngineResult.Failure -> {
+                status.text = "正文加载失败（${result.code}）：${result.message}\n点击此处重试"
+                status.isClickable = true
+                status.setOnClickListener { retryCurrentChapter() }
+            }
         }
         if (tocResult is EngineResult.Failure) {
             status.append("\n目录导航不可用：${tocResult.message}")
@@ -1131,6 +1147,32 @@ class SourceChapterActivity : Activity() {
                 if (bookmarkY >= 0) {
                     pendingBookmarkY = bookmarkY
                 }
+            }
+        }
+    }
+
+    /**
+     * Retry the most recently requested chapter without requiring a catalog reload.
+     * The same generation guard used by normal chapter turns prevents an older
+     * retry response from replacing a newer user selection.
+     */
+    private fun retryCurrentChapter() {
+        val chapter = retryChapter ?: return
+        val targetIndex = retryChapterIndex
+        val requestToken = chapterRequestGate.beginRequest()
+        status.setOnClickListener(null)
+        status.isClickable = false
+        status.text = "正在重试：${chapter.title}"
+        previousButton.isEnabled = false
+        nextButton.isEnabled = false
+        worker.execute {
+            val result = runBlocking {
+                safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter.url, bookName) }
+            }
+            mainHandler.post {
+                if (!chapterRequestGate.isCurrent(requestToken) || isFinishing || isDestroyed) return@post
+                if (result is EngineResult.Success) currentIndex = targetIndex
+                renderChapter(chapter, result, EngineResult.Success(chapters))
             }
         }
     }

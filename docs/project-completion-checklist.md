@@ -225,3 +225,9 @@
 - Added three-zone reader tap navigation: left/right edge taps scroll by a viewport fraction; when already at the matching document boundary they navigate to the adjacent chapter if one exists; center taps toggle reader controls. Native vertical WebView scrolling/fling remains unconsumed.
 - Added deterministic tests for tap-zone geometry, boundary navigation, missing adjacent chapters and invalid dimensions.
 - **Status: source and tests committed; pending GitHub Actions validation.** This does not yet close the complete reader UI/gesture, full Legado engine, source-corpus, physical-device or original Badcat parity gates.
+
+
+## 2026-12-01 reader chapter retry
+
+- Added an in-reader retry action to the chapter status line after a chapter-content request fails. Retry reuses the last requested chapter and index, does not require reloading the TOC, and is guarded by the same latest-request token so stale retry responses cannot replace a newer chapter selection.
+- Successful content clears the retry action. **Implementation is committed; CI validation pending.** Network retry remains user-triggered and does not mask source/HTTP/parser errors or increase request timeouts.
