@@ -575,6 +575,7 @@ class SourceChapterActivity : Activity() {
     private lateinit var bookUrl: String
     private lateinit var bookName: String
     private var chapters: List<BookChapter> = emptyList()
+    private var reverseCatalog = false
     private var currentIndex: Int = -1
     private var currentChapterUrl: String = ""
     private var textSizeSp: Float = 18f
