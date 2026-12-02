@@ -1965,8 +1965,8 @@ text + re.test('aa}}')"""
             .substring(8, 24)
         val absoluteChapterWithOptions = "$chapterOne,{\"webView\":true}"
         assertEquals(
-            "chapter|book|book|custom-book-value|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true," +
-                "$bookUrl$absoluteChapterWithOptions,$absoluteChapterWithOptions,00004-$chapterHash16.nb,00004-$chapterHash16.txt,00004-$chapterHash16.ttf",
+            "chapter|book|book|custom-book-value|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery|number|4|true|true|true|" +
+                "$bookUrl$chapterOne  ,  {\"webView\":true}|$absoluteChapterWithOptions,00004-$chapterHash16.nb,00004-$chapterHash16.txt,00004-$chapterHash16.ttf",
             (first as EngineResult.Success).value,
         )
 
