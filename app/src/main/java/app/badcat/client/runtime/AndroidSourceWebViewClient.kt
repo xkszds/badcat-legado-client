@@ -143,11 +143,28 @@ class AndroidSourceWebViewClient(
                                             payload.requestId, rpc.callbackId, false, outcome.message,
                                         )
                                     }
+                                    val cookieSyncFailure = if (
+                                        response.success && http.useCookieJar &&
+                                        !rpc.cookieUrl.isNullOrBlank() && !rpc.cookieHeader.isNullOrBlank()
+                                    ) {
+                                        runCatching {
+                                            cookieBridge(http.sourceId).mergeWebViewCookies(
+                                                rpc.cookieUrl,
+                                                rpc.cookieHeader,
+                                            )
+                                        }.exceptionOrNull()
+                                    } else null
+                                    val completedResponse = if (cookieSyncFailure == null) response else response.copy(
+                                        success = false,
+                                        value = "Unable to synchronize nested WebView cookies: ${cookieSyncFailure.localizedMessage}",
+                                        cookieUrl = null,
+                                        cookieHeader = null,
+                                    )
                                     withContext(Dispatchers.Main.immediate) {
                                         runCatching {
                                             service?.send(Message.obtain(null, SourceWebViewIpc.RPC_RESULT).apply {
                                                 data = Bundle().apply {
-                                                    putString(SourceWebViewIpc.EXTRA_RPC, gson.toJson(response))
+                                                    putString(SourceWebViewIpc.EXTRA_RPC, gson.toJson(completedResponse))
                                                 }
                                             })
                                         }
@@ -330,6 +347,8 @@ class AndroidSourceWebViewClient(
         val callbackId: String,
         val success: Boolean,
         val value: String,
+        val cookieUrl: String? = null,
+        val cookieHeader: String? = null,
     )
     private data class PriorResponsePayload(
         val statusCode: Int,
