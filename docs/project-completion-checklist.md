@@ -545,3 +545,8 @@ This section supersedes earlier entries that described run as entirely absent. I
 - The service waits up to 5 seconds for the acknowledgement before resolving the JavaScript Promise; send failure, merge failure and acknowledgement timeout become an RPC failure. Parent cancellation/finish clears pending acknowledgement timeouts.
 - This closes the asynchronous ordering gap for the nested-cookie merge operation, but does not make Android CookieManager read-back lossless: newly observed cookie Domain/Path/expiry/SameSite attributes remain approximate. It also does not provide device-level proof of durability.
 - Source edits only. No Gradle compilation, tests, CI, emulator or device validation was run; code remains uncompiled/unverified.
+
+
+## 2026-12-02 CI compileTestKotlin cleanup
+
+The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in Android SDK setup or app production compilation. Stale tests still supplied the deleted client-constructor `dns` hook and referenced deleted `NetworkAwareSourceDns`. The proxy fixtures now use loopback proxy endpoints and retain their SOCKS target-host assertions. The Legado request-level `dnsIp` regression remains covered without injecting a custom client DNS resolver. No VPN detection/bypass or client-wide DNS injection was restored. The cleanup has been committed but awaits a fresh CI result.
