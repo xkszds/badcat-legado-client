@@ -45,8 +45,25 @@ object LegadoUrlResolver {
             }
 
             val options = if (optionJson == null) null else parseOptions(optionJson)
-            // URI rejects raw Unicode and spaces in query values; Legado encodes them later.
-            expanded = encodeQueryForUri(expanded, options?.string("charset"))
+            val method = options?.string("method")?.uppercase()?.let {
+                when (it) {
+                    "GET", "HEAD", "POST", "PUT", "PATCH", "PROPPATCH", "REPORT" -> it
+                    else -> throw UnsupportedOperationException("Unsupported URL option method: $it")
+                }
+            } ?: "GET"
+            val charset = options?.string("charset")
+            val hasQuery = expanded.indexOf('?').let { queryAt ->
+                queryAt >= 0 && queryAt < expanded.indexOf('#').let { if (it < 0) expanded.length else it }
+            }
+            if (charset == "escape" && method != "POST" && hasQuery) {
+                throw UnsupportedOperationException(
+                    "Legado escape query encoding is not supported by the HTTP URL representation",
+                )
+            }
+            // AnalyzeUrl encodes URL query only for non-POST methods. POST applies charset to form fields.
+            if (method != "POST") {
+                expanded = encodeQueryForUri(expanded, charset)
+            }
             val base = URI(baseUrl)
             require(
                 base.scheme.equals("http", true) &&
@@ -67,19 +84,12 @@ object LegadoUrlResolver {
             val absolute = resolvedUri.toString()
 
             val headers = parseHeaders(options?.get("headers"))
-            val method = options?.string("method")?.uppercase()?.let {
-                when (it) {
-                    "GET", "HEAD", "POST", "PUT", "PATCH", "PROPPATCH", "REPORT" -> it
-                    else -> throw UnsupportedOperationException("Unsupported URL option method: $it")
-                }
-            } ?: "GET"
             val body = options?.get("body")?.let(::bodyValue)
             val timeout = options?.get("timeout")?.let(::positiveLong)
             val redirects = options?.get("followRedirects")?.let(::booleanValue)
             // One safe retry by default for transient GET/HEAD failures; explicit retry:0 disables it.
             val retry = options?.get("retry")?.let(::nonNegativeInt) ?: 1
             require(retry <= 5) { "URL option retry must be between 0 and 5" }
-            val charset = options?.string("charset")
             val dnsIp = (options?.string("dnsIp") ?: options?.string("resolveIp"))
                 ?.takeIf { it.isNotBlank() }
             dnsIp?.let(::parseDnsIpAddresses)
@@ -97,12 +107,7 @@ object LegadoUrlResolver {
             }
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
-            if (charset != null) {
-                if (charset == "escape") {
-                    throw UnsupportedOperationException(
-                        "Legado escape parameter encoding is not supported by the current HTTP URL validator",
-                    )
-                }
+            if (charset != null && charset != "escape") {
                 java.nio.charset.Charset.forName(charset)
             }
 
