@@ -42,9 +42,23 @@ class SourceTocService(
                 ruleContext = SourceAnalyzeRuleContext(
                     key = key,
                     page = pageCount + 1,
-                    book = mapOf("bookUrl" to bookUrl, "name" to key),
+                    book = mapOf(
+                        "bookUrl" to bookUrl,
+                        "name" to key,
+                        "origin" to source.baseUrl,
+                        "originName" to source.name,
+                    ),
                     chapters = chapters.map { chapter ->
-                        mapOf("url" to chapter.url, "title" to chapter.title, "index" to chapter.index.toString(), "bookUrl" to bookUrl)
+                        mapOf(
+                            "url" to chapter.url,
+                            "title" to chapter.title,
+                            "index" to chapter.index.toString(),
+                            "bookUrl" to bookUrl,
+                            "baseUrl" to source.baseUrl,
+                            "isVolume" to "false",
+                            "isVip" to "false",
+                            "isPay" to "false",
+                        )
                     },
                     title = key,
                     bookUrl = bookUrl,

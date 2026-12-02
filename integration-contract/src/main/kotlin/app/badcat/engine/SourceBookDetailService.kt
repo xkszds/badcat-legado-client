@@ -26,6 +26,8 @@ class SourceBookDetailService(
                 key = fallbackBookName.orEmpty(),
                 book = buildMap {
                     put("bookUrl", bookUrl)
+                    put("origin", source.baseUrl)
+                    put("originName", source.name)
                     fallbackBookName?.let { put("name", it) }
                 },
                 fromBookInfo = true,

@@ -63,6 +63,7 @@ object LegadoPutRule {
         localVariables: MutableMap<String, String>? = null,
         bookUrl: String? = null,
         chapterUrl: String? = null,
+        analyzeRuleContext: SourceAnalyzeRuleContext? = null,
     ): EngineResult<String> {
         val parsed = when (val result = parse(expression)) {
             is EngineResult.Failure -> return result
@@ -80,7 +81,18 @@ object LegadoPutRule {
                             "Legado @put JavaScript assignment '${assignment.key}' is blank",
                         )
                     }
-                    when (val evaluated = runtime.evaluate(
+                    val context = analyzeRuleContext?.copy(
+                        localVariables = localVariables ?: analyzeRuleContext.localVariables,
+                    ) ?: SourceAnalyzeRuleContext(
+                        key = document.key,
+                        page = document.page,
+                        book = bookUrl?.let { mapOf("bookUrl" to it) }.orEmpty(),
+                        chapter = chapterUrl?.let { mapOf("url" to it) }.orEmpty(),
+                        bookUrl = bookUrl,
+                        chapterUrl = chapterUrl,
+                        localVariables = localVariables ?: java.util.concurrent.ConcurrentHashMap(),
+                    )
+                    when (val evaluated = runtime.evaluateAnalyzeRule(
                         source,
                         script,
                         mapOf(
@@ -93,6 +105,7 @@ object LegadoPutRule {
                             "key" to document.key,
                             "page" to document.page.toString(),
                         ),
+                        context,
                     )) {
                         is EngineResult.Failure -> return evaluated
                         is EngineResult.Success -> evaluated.value
@@ -108,7 +121,7 @@ object LegadoPutRule {
                 }
             }
             localVariables?.set(assignment.key, value)
-            val scopedKey = scopedVariableKey(bookUrl, chapterUrl, assignment.key)
+            val scopedKey = variableStorageKey(bookUrl, chapterUrl, assignment.key)
             if (scopedKey != null || localVariables == null) {
                 when (val stored = runtime.putString(source, scopedKey ?: assignment.key, value)) {
                     is EngineResult.Failure -> return stored
@@ -141,7 +154,13 @@ object LegadoPutRule {
             }
             val localValue = localVariables?.get(key)
             val loaded = if (localValue != null) EngineResult.Success(localValue)
-                else readScopedVariable(runtime, source, key, bookUrl, chapterUrl)
+                else when {
+                    key == "bookName" -> EngineResult.Success(analyzeRuleContext?.book?.get("name").orEmpty())
+                    key == "title" -> EngineResult.Success(
+                        analyzeRuleContext?.title ?: analyzeRuleContext?.chapter?.get("title").orEmpty(),
+                    )
+                    else -> readScopedVariable(runtime, source, key, bookUrl, chapterUrl)
+                }
             val value = when (loaded) {
                 is EngineResult.Failure -> return loaded
                 is EngineResult.Success -> loaded.value
@@ -159,8 +178,8 @@ object LegadoPutRule {
         chapterUrl: String?,
     ): EngineResult<String> {
         val scopedKeys = buildList {
-            if (!chapterUrl.isNullOrBlank()) add(scopedVariableKey(bookUrl, chapterUrl, key))
-            if (!bookUrl.isNullOrBlank()) add(scopedVariableKey(bookUrl, null, key))
+            if (!chapterUrl.isNullOrBlank()) add(variableStorageKey(bookUrl, chapterUrl, key))
+            if (!bookUrl.isNullOrBlank()) add(variableStorageKey(bookUrl, null, key))
             add(key)
         }.filterNotNull().distinct()
         for (scopedKey in scopedKeys) {
@@ -174,7 +193,7 @@ object LegadoPutRule {
         return EngineResult.Success("")
     }
 
-    private fun scopedVariableKey(bookUrl: String?, chapterUrl: String?, key: String): String? {
+    fun variableStorageKey(bookUrl: String?, chapterUrl: String?, key: String): String? {
         if (bookUrl.isNullOrBlank()) return null
         val encoder = java.util.Base64.getUrlEncoder().withoutPadding()
         fun encode(value: String) = encoder.encodeToString(value.toByteArray(Charsets.UTF_8))

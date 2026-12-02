@@ -368,6 +368,7 @@ class BadcatReadingEngineFactory(
                 localVariables = ruleContext.localVariables,
                 bookUrl = ruleContext.bookUrl,
                 chapterUrl = ruleContext.chapterUrl,
+                analyzeRuleContext = ruleContext,
             )) {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
@@ -380,7 +381,7 @@ class BadcatReadingEngineFactory(
                 is EngineResult.Failure -> parsed
                 is EngineResult.Success -> EngineResult.Success(
                     app.badcat.engine.LegadoRuleExpressionDispatcher
-                        .firstScalarValue(rule, parsed.value)
+                        .firstScalarValue(expandedRule, parsed.value)
                         .orEmpty(),
                 )
             }
@@ -411,21 +412,11 @@ class BadcatReadingEngineFactory(
                 ruleContext.nextChapterUrl?.let { put("nextChapterUrl", it) }
                 put("fromBookInfo", ruleContext.fromBookInfo.toString())
             }
-            val gson = com.google.gson.Gson()
-            val scriptWithAnalyzeRuleObjects = """
-                (function(book, chapter, chapters, infoMap) {
-                    return eval(${gson.toJson(script)});
-                })(
-                    ${gson.toJson(ruleContext.book.takeIf { it.isNotEmpty() })},
-                    ${gson.toJson(ruleContext.chapter.takeIf { it.isNotEmpty() })},
-                    ${gson.toJson(ruleContext.chapters)},
-                    ${gson.toJson(ruleContext.infoMap)}
-                );
-            """.trimIndent()
-            return scriptRuntime.evaluate(
+            return scriptRuntime.evaluateAnalyzeRule(
                 source = source,
-                script = scriptWithAnalyzeRuleObjects,
+                script = script,
                 bindings = bindings,
+                context = ruleContext,
             )
         }
         val url = arg(0)?.takeIf { it.isNotBlank() }

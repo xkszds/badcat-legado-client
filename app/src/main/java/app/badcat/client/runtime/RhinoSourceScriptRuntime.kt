@@ -9,6 +9,7 @@ import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceAnalyzeRuleContext
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
@@ -66,6 +67,20 @@ class RhinoSourceScriptRuntime(
         source: BookSource,
         script: String,
         bindings: Map<String, String>,
+    ): EngineResult<String> = evaluateInternal(source, script, bindings, null)
+
+    override suspend fun evaluateAnalyzeRule(
+        source: BookSource,
+        script: String,
+        bindings: Map<String, String>,
+        context: SourceAnalyzeRuleContext,
+    ): EngineResult<String> = evaluateInternal(source, script, bindings, context)
+
+    private suspend fun evaluateInternal(
+        source: BookSource,
+        script: String,
+        bindings: Map<String, String>,
+        analyzeRuleContext: SourceAnalyzeRuleContext?,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             try {
@@ -258,6 +273,15 @@ class RhinoSourceScriptRuntime(
                 )
                 javaExtensions[source.id] = javaBridge
                 scope["java"] = javaBridge
+                if (analyzeRuleContext != null) {
+                    scope["__badcatAnalyzeRule"] = RhinoAnalyzeRuleVariableBridge(
+                        sourceId = source.id,
+                        store = sourceKeyValueStore,
+                        context = analyzeRuleContext,
+                    )
+                    analyzeRuleContext.paraIndex?.let { scope["paraIndex"] = it }
+                    analyzeRuleContext.paraData?.let { scope["paraData"] = it }
+                }
                 scope["cookie"] = RhinoSourceCookieExtensions(
                     cookieReader = { url -> sourceCookieReader(source.id, url) },
                     cookieRemover = { url -> sourceCookieRemover(source.id, url) },
@@ -286,11 +310,19 @@ class RhinoSourceScriptRuntime(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                             sourceMainJsHashes[source.id] = mainJsHash
                         }
-                        RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope)
+                        val evaluationScript = analyzeRuleContext?.let {
+                            wrapAnalyzeRuleScript(script, it)
+                        } ?: script
+                        RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(evaluationScript), scope)
                     }
                 } finally {
                     // Request bindings must not leak into the persistent source scope.
                     bindings.keys.forEach(scope::delete)
+                    if (analyzeRuleContext != null) {
+                        scope.delete("__badcatAnalyzeRule")
+                        scope.delete("paraIndex")
+                        scope.delete("paraData")
+                    }
                 }
                 when (result) {
                     null -> EngineResult.Success("")
@@ -325,6 +357,75 @@ class RhinoSourceScriptRuntime(
                 )
             }
         }
+    }
+
+
+    private fun wrapAnalyzeRuleScript(
+        script: String,
+        context: SourceAnalyzeRuleContext,
+    ): String {
+        val gson = com.google.gson.Gson()
+        val book = gson.toJson(context.book.takeIf { it.isNotEmpty() })
+        val chapter = gson.toJson(context.chapter.takeIf { it.isNotEmpty() })
+        val chapters = gson.toJson(context.chapters)
+        val infoMap = gson.toJson(context.infoMap)
+        val scriptJson = gson.toJson(script)
+        return """
+            (function(book, chapter, chapters, infoMap, host, nativeJava) {
+                function bindBookVariables(target) {
+                    if (!target) return target;
+                    target.putVariable = function(key, value) {
+                        return host.putBookVariable(String(key), String(value));
+                    };
+                    target.getVariable = function(key) {
+                        return host.getBookVariable(String(key));
+                    };
+                    target.putCustomVariable = function(value) {
+                        return host.putBookVariable('custom', String(value));
+                    };
+                    target.getCustomVariable = function() {
+                        return host.getBookVariable('custom');
+                    };
+                    target.getKindList = function() {
+                        var result = [];
+                        if (target.wordCount) result.push(String(target.wordCount));
+                        if (target.kind) result = result.concat(String(target.kind).split(/[,\n]+/));
+                        return result;
+                    };
+                    return target;
+                }
+                function bindChapterVariables(target) {
+                    if (!target) return target;
+                    target.putVariable = function(key, value) {
+                        return host.putChapterVariable(String(target.url || ''), String(key), String(value));
+                    };
+                    target.getVariable = function(key) {
+                        return host.getChapterVariable(String(target.url || ''), String(key));
+                    };
+                    return target;
+                }
+                book = bindBookVariables(book);
+                chapter = bindChapterVariables(chapter);
+                for (var i = 0; i < chapters.length; i++) bindChapterVariables(chapters[i]);
+                var scopedJava = Object.create(nativeJava);
+                scopedJava.put = function(key, value) {
+                    return host.put(String(key), String(value));
+                };
+                scopedJava.get = function(key) {
+                    return host.get(String(key));
+                };
+                return (function(java, book, chapter, chapters, infoMap) {
+                    return eval(${scriptJson});
+                })(scopedJava, book, chapter, chapters, infoMap);
+            })(
+                ${book},
+                ${chapter},
+                ${chapters},
+                ${infoMap},
+                __badcatAnalyzeRule,
+                java
+            );
+        """.trimIndent()
     }
 
     /**

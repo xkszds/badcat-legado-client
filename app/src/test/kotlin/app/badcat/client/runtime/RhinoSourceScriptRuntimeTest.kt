@@ -2130,4 +2130,76 @@ private class LoopbackHttpFixture(
         check(!worker.isAlive) { "loopback fixture server did not stop" }
         failure.get()?.let { throw AssertionError("loopback fixture failed", it) }
     }
+    @Test
+    fun analyzeRuleRunBindsBookChapterVariablesAndBatchFields() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://analyze-rule-context.example/source",
+            name = "AnalyzeRule context fixture",
+            baseUrl = "https://analyze-rule-context.example/",
+        )
+        val bookUrl = "https://analyze-rule-context.example/book/1"
+        val chapterOne = "https://analyze-rule-context.example/chapter/1"
+        val firstContext = app.badcat.engine.SourceAnalyzeRuleContext(
+            key = "fixture",
+            page = 2,
+            book = mapOf("bookUrl" to bookUrl, "name" to "Novel", "kind" to "fantasy"),
+            chapter = mapOf("url" to chapterOne, "title" to "Chapter One", "bookUrl" to bookUrl),
+            chapters = listOf(
+                mapOf("url" to chapterOne, "title" to "Chapter One", "bookUrl" to bookUrl),
+            ),
+            title = "Chapter One",
+            bookUrl = bookUrl,
+            chapterUrl = chapterOne,
+            paraIndex = 4,
+            paraData = "paragraph",
+        )
+        val first = runtime.evaluateAnalyzeRule(
+            source,
+            """
+                java.put('chapterValue', 'chapter');
+                book.putVariable('bookValue', 'book');
+                chapter.putVariable('directChapterValue', 'direct');
+                [
+                    java.get('chapterValue'),
+                    java.get('bookValue'),
+                    book.getVariable('bookValue'),
+                    chapter.getVariable('directChapterValue'),
+                    java.get('bookName'),
+                    java.get('title'),
+                    paraIndex,
+                    paraData,
+                    book.getKindList().join(',')
+                ].join('|')
+            """.trimIndent(),
+            context = firstContext,
+        )
+        assertTrue("AnalyzeRule context evaluation failed: $first", first is EngineResult.Success)
+        assertEquals(
+            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|fantasy",
+            (first as EngineResult.Success).value,
+        )
+
+        val second = runtime.evaluateAnalyzeRule(
+            source,
+            "java.get('chapterValue') + '|' + java.get('bookValue')",
+            context = firstContext.copy(
+                chapter = mapOf(
+                    "url" to "https://analyze-rule-context.example/chapter/2",
+                    "title" to "Chapter Two",
+                    "bookUrl" to bookUrl,
+                ),
+                title = "Chapter Two",
+                chapterUrl = "https://analyze-rule-context.example/chapter/2",
+                localVariables = java.util.concurrent.ConcurrentHashMap(),
+                paraIndex = null,
+                paraData = null,
+            ),
+        )
+        assertTrue("AnalyzeRule scope isolation failed: $second", second is EngineResult.Success)
+        assertEquals("|book", (second as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+
 }

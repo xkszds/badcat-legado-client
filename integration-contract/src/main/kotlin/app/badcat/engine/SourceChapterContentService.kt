@@ -70,7 +70,12 @@ class SourceChapterContentService(
                 ruleContext = SourceAnalyzeRuleContext(
                     key = bookName,
                     page = pageCount + 1,
-                    book = mapOf("bookUrl" to bookUrl, "name" to bookName),
+                    book = mapOf(
+                        "bookUrl" to bookUrl,
+                        "name" to bookName,
+                        "origin" to source.baseUrl,
+                        "originName" to source.name,
+                    ),
                     chapter = mapOf(
                         "url" to chapter.url,
                         "title" to title,

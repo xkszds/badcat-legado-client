@@ -612,3 +612,14 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - [ ] Full upstream `BaseBook` / `BookChapter` object parity and methods remain unimplemented. `nextChapterUrl` is intentionally not fabricated because the current content-service contract does not receive the next chapter in the book catalog.
 - [ ] `java.get/put` inside source JavaScript still uses the source-level bridge and is not delegated to active AnalyzeRule book/chapter objects. Full JS/WebJS selectors, paraIndex/paraData, and SourceRule.makeUpRule() sequencing remain open.
 - [ ] Current-head contract/app tests, Rhino tests, Debug APK assembly and API 28 emulator validation are required; no pass is claimed until reports complete.
+
+
+## 2026-12-03 AnalyzeRule live JS object and variable bridge — code pending CI
+
+- [x] Add a dedicated `evaluateAnalyzeRule` runtime entry point so normal source JavaScript stays isolated from per-book/per-chapter state.
+- [x] WebView `run` and JavaScript-valued `@put` assignments now execute with request-scoped `book`, `chapter`, `chapters`, and `infoMap` objects plus a contextual `java` facade.
+- [x] Implement `java.put/get` semantics with chapter → book → source write/read precedence; expose `book.putVariable/getVariable`, `putCustomVariable/getCustomVariable`, `getKindList`, and chapter variable methods. Durable keys are source-isolated and URL-scope encoded.
+- [x] Bind `paraIndex` and `paraData` when supplied by the active context; `java.get('bookName')` and `java.get('title')` resolve from known book/chapter metadata.
+- [x] Expand TOC chapter JS objects with the known upstream fields `baseUrl`, `bookUrl`, `isVolume`, `isVip`, and `isPay`; preserve source origin metadata on book context.
+- [ ] These are compatibility adapters, not actual upstream `BaseBook` / `BookChapter` JVM instances. Remaining methods, `BatchContentContext` production of `paraIndex/paraData`, `nextChapterUrl` propagation, full inherited `RssJsExtensions`, and complete `SourceRule.makeUpRule()` sequencing remain open.
+- [ ] New Rhino regression coverage exercises variable scopes, metadata access and batch bindings. Current-head contract/app tests, bounded Rhino tests, Debug APK assembly and Android API 28 emulator validation are still required; no pass is claimed until CI completes.

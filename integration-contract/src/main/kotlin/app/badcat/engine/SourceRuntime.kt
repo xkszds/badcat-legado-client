@@ -46,6 +46,9 @@ data class SourceAnalyzeRuleContext(
     val title: String? = null,
     val nextChapterUrl: String? = null,
     val fromBookInfo: Boolean = false,
+    /** AnalyzeRule's per-element JavaScript bindings used by batch parsing. */
+    val paraIndex: Int? = null,
+    val paraData: String? = null,
     /** Stable identity for AnalyzeRule's book-scoped variable store. */
     val bookUrl: String? = book["bookUrl"]?.takeIf(String::isNotBlank),
     /** Stable identity for AnalyzeRule's chapter-scoped variable store. */
@@ -229,6 +232,14 @@ interface SourceScriptRuntime {
         script: String,
         bindings: Map<String, String> = emptyMap(),
     ): EngineResult<String>
+
+    /** Evaluate with the live AnalyzeRule object and variable context. */
+    suspend fun evaluateAnalyzeRule(
+        source: BookSource,
+        script: String,
+        bindings: Map<String, String> = emptyMap(),
+        context: SourceAnalyzeRuleContext,
+    ): EngineResult<String> = evaluate(source, script, bindings)
 
     /**
      * Initialize source-scoped JavaScript libraries before any stage parses rules.
