@@ -100,3 +100,8 @@ At the pinned WebJsExtensions revision, connectAwait calls JsExtensions.connect(
 ## 2026-12-02 WebView run/getStringAwait bounded parity
 
 The pinned WebJsExtensions run calls the active AnalyzeRule evalJS and getStringAwait calls its getString(rule, optionalContent). The host now forwards the current HTML handoff response in-process and implements a bounded subset: run evaluates with source jsLib/mainJs plus baseUrl and result bindings in the existing isolated Rhino source runtime; getStringAwait uses the common selector dispatcher on the handoff or explicit content. This is not the same as a live AnalyzeRule instance. Rule context such as key/page/book/chapter/infoMap, mutable @put/@get state and JS-mode selector evaluation are still missing. No validation was run.
+
+
+## 2026-12-02 WebView Promise helper exposure audit
+
+The pinned WebJsExtensions.request dispatcher includes run, ajaxAwait, connectAwait, getAwait, headAwait, postAwait, webViewAwait, webViewGetSourceAwait, decryptStrAwait, encryptBase64Await, encryptHexAwait, createSignHexAwait, downloadFileAwait, readTxtFileAwait, importScriptAwait and getStringAwait. A review found that the host had foreground handlers for run/connectAwait/getStringAwait but the injected rule-mode JavaScript wrapper did not expose those Promise helpers. The wrapper now exposes run/connectAwait/getStringAwait in addition to the previously exposed HTTP helpers. A contract test asserts the injection names. The other listed async operations remain open; this is only a wiring correction, not full parity. No validation was run.
