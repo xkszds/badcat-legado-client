@@ -878,3 +878,11 @@ Last updated: 2026-11-15
 
 - Nested child views now return URL-scoped cookie headers through a dedicated IPC message; the foreground merges them into the owning source CookieJar after checking the parent request ID.
 - Cookie sync is one-way/asynchronous without persistence acknowledgement. No Gradle build, tests, CI, emulator or device validation was run.
+
+
+## 2026-12-02 nested WebView cookie persistence acknowledgement — unverified code
+
+- The nested child WebView cookie handoff now carries both parent request ID and RPC callback ID. The foreground merges the cookie header into the owning source CookieJar on IO, then returns an acknowledgement to the service.
+- The service resolves the waiting nested-WebView Promise only after a positive acknowledgement; failed merge, IPC send failure or a 5-second acknowledgement timeout returns an RPC error. Parent completion/cancellation clears pending acknowledgements and timeout callbacks.
+- This only confirms completion of the host-side merge call; CookieManager's incomplete cookie attributes remain an approximation. It does not claim full cookie-spec parity or device durability.
+- No Gradle build, tests, CI, emulator or device validation was run.
