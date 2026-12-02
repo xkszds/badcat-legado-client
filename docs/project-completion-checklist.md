@@ -530,3 +530,10 @@ This section supersedes earlier entries that described run as entirely absent. I
 - [x] Implemented a separate child WebView execution lane inside the dedicated WebView service, rather than re-enqueueing through the foreground serial request queue. This avoids parent/child queue deadlock.
 - [x] `webViewAwait` supports HTML-or-URL navigation, optional result JavaScript, cache-first mode and bounded result retries. `webViewGetSourceAwait` additionally supports the upstream resource-URL regex match and delay argument.
 - [ ] Full upstream parity remains open: pooled WebView/cache lifecycle, source cookie persistence for every nested origin, exact redirect/status behavior and full source AnalyzeRule context are not yet reproduced. No compile/test/CI/device validation was run.
+
+
+## 2026-12-02 nested WebView cookie handoff increment
+
+- [x] Nested child WebView now captures the applicable CookieManager cookie header at the matched resource URL or final page URL and sends a source-scoped cookie-sync IPC message to the foreground owner.
+- [x] The foreground `AndroidSourceWebViewClient` merges that cookie header into the owning source CookieJar; cookies are not written into another source's jar.
+- [ ] Cookie synchronization is currently one-way/asynchronous and does not acknowledge persistence before the child Promise resolves. Exact browser-cookie attributes remain lossy where Android CookieManager omits them. This increment is uncompiled and untested.
