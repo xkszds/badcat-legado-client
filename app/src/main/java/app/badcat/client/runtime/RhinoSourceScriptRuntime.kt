@@ -372,9 +372,9 @@ class RhinoSourceScriptRuntime(
         context: SourceAnalyzeRuleContext,
     ): String {
         val gson = com.google.gson.Gson()
-        val book = gson.toJson(context.book.takeIf { it.isNotEmpty() })
-        val chapter = gson.toJson(context.chapter.takeIf { it.isNotEmpty() })
-        val chapters = gson.toJson(context.chapters)
+        val book = analyzeRuleObjectJson(context.book, gson)
+        val chapter = analyzeRuleObjectJson(context.chapter, gson)
+        val chapters = gson.toJson(context.chapters.map(::analyzeRuleObject))
         val infoMap = gson.toJson(context.infoMap)
         val scriptJson = gson.toJson(script)
         return """
@@ -395,8 +395,14 @@ class RhinoSourceScriptRuntime(
                     };
                     target.getKindList = function() {
                         var result = [];
-                        if (target.wordCount) result.push(String(target.wordCount));
-                        if (target.kind) result = result.concat(String(target.kind).split(/[,\n]+/));
+                        if (target.wordCount && String(target.wordCount).trim()) {
+                            result.push(String(target.wordCount).trim());
+                        }
+                        if (target.kind) {
+                            result = result.concat(String(target.kind).split(/[,\n]+/)
+                                .map(function(item) { return item.trim(); })
+                                .filter(function(item) { return item.length > 0; }));
+                        }
                         return result;
                     };
                     return target;

@@ -1901,8 +1901,21 @@ text + re.test('aa}}')"""
         val firstContext = app.badcat.engine.SourceAnalyzeRuleContext(
             key = "fixture",
             page = 2,
-            book = mapOf("bookUrl" to bookUrl, "name" to "Novel", "kind" to "fantasy"),
-            chapter = mapOf("url" to chapterOne, "title" to "Chapter One", "bookUrl" to bookUrl),
+            book = mapOf(
+                "bookUrl" to bookUrl,
+                "name" to "Novel",
+                "kind" to " fantasy,\\n mystery , ,",
+                "wordCount" to "12万字",
+            ),
+            chapter = mapOf(
+                "url" to chapterOne,
+                "title" to "Chapter One",
+                "bookUrl" to bookUrl,
+                "index" to "4",
+                "isVolume" to "false",
+                "isVip" to "false",
+                "isPay" to "true",
+            ),
             chapters = listOf(
                 mapOf("url" to chapterOne, "title" to "Chapter One", "bookUrl" to bookUrl),
             ),
@@ -1927,14 +1940,19 @@ text + re.test('aa}}')"""
                     java.get('title'),
                     paraIndex,
                     paraData,
-                    book.getKindList().join(',')
+                    book.getKindList().join(','),
+                    typeof chapter.index,
+                    chapter.index,
+                    chapter.isVolume === false,
+                    chapter.isVip === false,
+                    chapter.isPay === true
                 ].join('|')
             """.trimIndent(),
             context = firstContext,
         )
         assertTrue("AnalyzeRule context evaluation failed: $first", first is EngineResult.Success)
         assertEquals(
-            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|fantasy",
+            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true",
             (first as EngineResult.Success).value,
         )
 
