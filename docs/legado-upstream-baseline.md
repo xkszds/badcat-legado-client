@@ -137,3 +137,8 @@ Nested child WebViews now send the CookieManager header for the matched resource
 The previous one-way cookie handoff has been upgraded to a request/callback-correlated acknowledgement. The foreground merges the URL-scoped CookieManager header into the owning source CookieJar on an IO dispatcher and replies to the dedicated WebView service. The service waits up to five seconds before resolving the nested helper Promise; merge failures, send failures and timeout fail the RPC. Parent cancellation/completion removes pending acknowledgement state.
 
 This ensures the host merge call completes before the JS helper resolves, but does not recover Domain/Path/expiry/SameSite attributes that Android CookieManager does not expose. No compile/test/CI/device validation has been run; this is code-only and unverified.
+
+
+## 2026-12-02 nested WebView resource-loading parity check
+
+The pinned `BackstageWebView.createWebView()` explicitly sets `settings.blockNetworkImage = true` before choosing `SnifferWebClient` for `sourceRegex`. The host nested WebView also blocks network images. This is therefore intentional upstream parity, not a local regression to “fix” by enabling images. `SnifferWebClient.onLoadResource()` still matches resource URLs observed by WebView; image resources are not guaranteed to load under the pinned behavior. No code change was made for this item.
