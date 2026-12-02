@@ -455,3 +455,9 @@
 - [x] For the pinned BackstageWebView HTML-response handoff, install source-scoped `source` and `cache` JavaScript interfaces before `loadDataWithBaseURL`; use the same app-private key/value, login-session and file-cache stores as the foreground runtime.
 - [ ] The `java` bridge and its async request callback protocol are not implemented yet. The source/cache slice is not full WebView rule-host compatibility.
 - Validation intentionally skipped: no unit tests, Gradle build, CI, emulator or device run.
+
+## 2026-12-02 WebView `java` utility bridge increment
+
+- [x] Added a narrow `java` JavaScript interface for deterministic source helpers already implemented by `RhinoSafeSourceJavaExtensions`: URI encoding/decoding, Base64, digest/HMAC, hex, time formatting, UUID, HTML formatting, Chinese conversion, User-Agent and source-scoped string storage.
+- [ ] Still missing upstream `java.request`/`JSBridgeResult`, `run`, async HTTP (`ajaxAwait`/`getAwait`/`postAwait`), selector helpers bound to current AnalyzeRule, WebView helpers, crypto object compatibility and file import/download routing. This is not full WebView `java` parity.
+- No tests/build/CI/device validation was run.

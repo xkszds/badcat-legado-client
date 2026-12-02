@@ -1,0 +1,56 @@
+package app.badcat.client.runtime
+
+import android.webkit.JavascriptInterface
+
+/**
+ * Narrow synchronous utility surface for the pinned Legado `java` object.
+ *
+ * No reflection, class lookup, filesystem paths, Android objects, process APIs
+ * or unrestricted network access are exposed. Network and callback operations
+ * remain separate until they can be routed through the source AnalyzeUrl
+ * transport and the WebView IPC cancellation/response protocol.
+ */
+class SourceWebViewJavaBridge(
+    sourceId: String,
+    keyValueStore: SourceScriptKeyValueStore,
+    userAgent: String,
+) {
+    private val delegate = RhinoSafeSourceJavaExtensions(
+        sourceId = sourceId,
+        store = keyValueStore,
+        webViewUserAgent = userAgent,
+    )
+
+    @JavascriptInterface fun urlEncode(value: String): String = delegate.urlEncode(value)
+    @JavascriptInterface fun urlDecode(value: String): String = delegate.urlDecode(value)
+    @JavascriptInterface fun encodeURI(value: String): String = delegate.encodeURI(value)
+    @JavascriptInterface fun encodeURIComponent(value: String): String = delegate.encodeURIComponent(value)
+    @JavascriptInterface fun decodeURI(value: String): String = delegate.decodeURI(value)
+    @JavascriptInterface fun decodeURIComponent(value: String): String = delegate.decodeURIComponent(value)
+    @JavascriptInterface fun base64Encode(value: String): String = delegate.base64Encode(value)
+    @JavascriptInterface fun base64Decode(value: String): String = delegate.base64Decode(value)
+    @JavascriptInterface fun base64DecodeToString(value: String): String = delegate.base64DecodeToString(value)
+    @JavascriptInterface fun md5Encode(value: String): String = delegate.md5Encode(value)
+    @JavascriptInterface fun md5Encode16(value: String): String = delegate.md5Encode16(value)
+    @JavascriptInterface fun digestHex(data: String, algorithm: String): String = delegate.digestHex(data, algorithm)
+    @JavascriptInterface fun digestBase64Str(data: String, algorithm: String): String =
+        delegate.digestBase64Str(data, algorithm)
+    @JavascriptInterface fun HMacHex(data: String, algorithm: String, key: String): String =
+        delegate.HMacHex(data, algorithm, key)
+    @JavascriptInterface fun HMacBase64(data: String, algorithm: String, key: String): String =
+        delegate.HMacBase64(data, algorithm, key)
+    @JavascriptInterface fun hexEncodeToString(value: String): String = delegate.hexEncodeToString(value)
+    @JavascriptInterface fun hexDecodeToString(value: String): String = delegate.hexDecodeToString(value)
+    @JavascriptInterface fun randomUUID(): String = delegate.randomUUID()
+    @JavascriptInterface fun timeFormat(timestamp: String): String = delegate.timeFormat(timestamp)
+    @JavascriptInterface fun timeFormatUTC(timestamp: String, format: String, offsetMillis: Int): String =
+        delegate.timeFormatUTC(timestamp, format, offsetMillis)
+    @JavascriptInterface fun htmlFormat(value: String): String = delegate.htmlFormat(value)
+    @JavascriptInterface fun htmlFormat(value: String, redirectUrl: String): String =
+        delegate.htmlFormat(value, redirectUrl)
+    @JavascriptInterface fun getWebViewUA(): String = delegate.getWebViewUA()
+    @JavascriptInterface fun t2s(value: String): String = delegate.t2s(value)
+    @JavascriptInterface fun s2t(value: String): String = delegate.s2t(value)
+    @JavascriptInterface fun get(key: String): String = delegate.getStoredString(key)
+    @JavascriptInterface fun put(key: String, value: String): String = delegate.putString(key, value)
+}

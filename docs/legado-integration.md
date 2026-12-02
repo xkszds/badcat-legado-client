@@ -257,3 +257,7 @@ The script-enabled search path now performs capture expansion after `@put` direc
 ## 2026-12-02 WebView rule-mode source/cache bridge
 
 The POST/HTML handoff now installs `source` and `cache` JavaScript interfaces before rendering the preloaded document. Their operations delegate to the same source-scoped persistent stores used by the foreground runtime: key/value data, login header/info state, TTL cache, in-memory bridge results and bounded file cache. Interfaces are deliberately not installed for direct GET navigation, matching the pinned BackstageWebView branch where rule interfaces are attached only when an HTML body is handed off. The `java` interface (including async `request`/`JSBridgeResult`, AnalyzeRule selector helpers, transport methods and crypto helpers) remains outstanding; this is only a partial host bridge.
+
+## 2026-12-02 WebView `java` utility bridge increment
+
+The HTML handoff now also registers a `java` interface backed by the existing restricted `RhinoSafeSourceJavaExtensions`. Exposed methods are limited to deterministic utilities (URI/Base64/hex, digest/HMAC, time, UUID, HTML formatting, Chinese conversion, WebView UA and source-scoped string storage). It intentionally does not expose reflection, class lookup, arbitrary filesystem access or unrestricted networking. The pinned upstream asynchronous `java.request` dispatcher and `JSBridgeResult` promise callback, current AnalyzeRule selector context, HTTP methods, WebView helpers and download/import operations remain unimplemented pending a source-scoped transport/RPC design.

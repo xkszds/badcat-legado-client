@@ -283,6 +283,14 @@ class SourceWebViewService : Service() {
         )
         view.addJavascriptInterface(bridge.cache, "cache")
         view.addJavascriptInterface(bridge.source, "source")
+        view.addJavascriptInterface(
+            SourceWebViewJavaBridge(
+                sourceId = sourceId,
+                keyValueStore = keyValueStore,
+                userAgent = WebSettings.getDefaultUserAgent(this),
+            ),
+            "java",
+        )
     }
 
     private fun ensureWebView(): WebView {

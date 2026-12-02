@@ -79,3 +79,7 @@ The script-enabled search adapter also mirrors the upstream tokenization boundar
 ## 2026-12-02 WebView rule-mode source/cache bridge
 
 The pinned BackstageWebView adds rule-mode interfaces to the HTML handoff branch. This increment mirrors the `source` and `cache` portion using source-scoped host stores. It does not yet implement WebJsExtensions' `java` object or its asynchronous callback protocol, so WebView rule-host parity remains incomplete. Validation was not run.
+
+## 2026-12-02 WebView `java` utility bridge increment
+
+A limited `java` object is now registered for the HTML handoff and delegates only to the reviewed `RhinoSafeSourceJavaExtensions` allow-list. This is not the upstream WebJsExtensions implementation: async `request` and callback injection, network methods, current AnalyzeRule selectors, WebView helpers and download/import APIs are still missing. No validation was run.

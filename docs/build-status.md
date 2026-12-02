@@ -795,3 +795,8 @@ Last updated: 2026-11-15
 
 - Added source/cache JavaScript interfaces for the POST HTML handoff, backed by shared source-scoped app-private stores; added source-isolation and login-session contract tests.
 - `java` bridge and asynchronous callback/RPC remain open. No tests/build/CI/emulator/device validation was run, per current instruction.
+
+## 2026-12-02 WebView `java` utility bridge increment — code only
+
+- Registered a restricted JavaScript `java` interface backed by the existing Rhino safe helper for deterministic utility functions and source-scoped key/value storage.
+- The upstream async dispatcher (`request`/`JSBridgeResult`), `run`, HTTP await methods, selector context, WebView helpers and download/import paths remain open. No tests/build/CI/emulator/device validation was run.
