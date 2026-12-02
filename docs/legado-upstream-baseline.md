@@ -105,3 +105,8 @@ The pinned WebJsExtensions run calls the active AnalyzeRule evalJS and getString
 ## 2026-12-02 WebView Promise helper exposure audit
 
 The pinned WebJsExtensions.request dispatcher includes run, ajaxAwait, connectAwait, getAwait, headAwait, postAwait, webViewAwait, webViewGetSourceAwait, decryptStrAwait, encryptBase64Await, encryptHexAwait, createSignHexAwait, downloadFileAwait, readTxtFileAwait, importScriptAwait and getStringAwait. A review found that the host had foreground handlers for run/connectAwait/getStringAwait but the injected rule-mode JavaScript wrapper did not expose those Promise helpers. The wrapper now exposes run/connectAwait/getStringAwait in addition to the previously exposed HTTP helpers. A contract test asserts the injection names. The other listed async operations remain open; this is only a wiring correction, not full parity. No validation was run.
+
+
+## 2026-12-02 WebView crypto await subset
+
+At pinned WebJsExtensions, decryptStrAwait/encryptBase64Await/encryptHexAwait pass transformation, key, optional IV and data to the inherited symmetric-crypto helper. The host now routes these methods through foreground RPC and injects matching Promise functions. The bounded adapter currently supports AES/DES CBC with PKCS5/PKCS7 padding and requires an explicit UTF-8 IV; decrypt input follows hex-first then Base64 decoding, and encryption returns Base64 or lowercase hex. This is not complete Hutool SymmetricCrypto parity. createSignHexAwait, arbitrary algorithms and omitted-IV modes remain unsupported. Code and regression tests are unverified.
