@@ -184,7 +184,9 @@ class SharedPreferencesSourceCookieJar(
         synchronized(lock) {
             reloadLocked()
             if (replaceApplicable) {
-                cookies.entries.removeAll { (_, cookie) -> cookie.matches(httpUrl) }
+                val removed = cookies.filterValues { it.matches(httpUrl) }.keys.toSet()
+                removed.forEach(cookies::remove)
+                sessionCookies[storageKey]?.let { sessions -> removed.forEach(sessions::remove) }
             }
             val now = System.currentTimeMillis()
             parsed.forEach { cookie ->
