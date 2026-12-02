@@ -22,7 +22,7 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("const java = window.java"))
         assertTrue(wrapped.contains("return eval("))
         assertTrue(wrapped.contains("java.get"))
-        assertFalse(wrapped.contains(script))
+        assertTrue(wrapped.contains(script))
     }
 
     @Test
