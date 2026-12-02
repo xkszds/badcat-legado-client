@@ -54,10 +54,12 @@ internal object SourceNetworkMonitor {
 internal fun createSourceDns(context: Context): NetworkAwareSourceDns {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     return NetworkAwareSourceDns { hostname ->
-        // Resolve against the current default Network for every lookup. If that
-        // network exists but its DNS fails, propagate the failure rather than
-        // falling back outside the VPN's DNS policy.
-        manager?.activeNetwork?.getAllByName(hostname)?.toList()
+        // Resolve against the current default Network for every lookup. If
+        // Android has no active default Network during a VPN handover, fail
+        // closed rather than briefly falling back to an unbound system resolver.
+        val activeNetwork = manager?.activeNetwork
+            ?: throw java.net.UnknownHostException("No active Android default network")
+        activeNetwork.getAllByName(hostname).toList()
     }
 }
 
