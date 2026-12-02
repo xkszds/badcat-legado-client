@@ -140,17 +140,65 @@ class SourceNetworkCompatibilityStore(context: Context) {
     }
 
     fun profile(sourceId: String): SourceTransportProfile? {
-        if (mode() != SourceCompatibilityMode.SMART) return null
         val prefix = sourceKey(sourceId)
-        val forceHttp1 = preferences.getBoolean(prefix + "_http1", false)
-        val connect = preferences.getInt(prefix + "_connect", 20).toLong()
-        val read = preferences.getInt(prefix + "_read", 45).toLong()
-        if (!forceHttp1 && connect <= 20L && read <= 45L) return null
+        return when (mode()) {
+            SourceCompatibilityMode.DIAGNOSE_ONLY -> null
+            SourceCompatibilityMode.MANUAL -> manualProfile(sourceId)
+            SourceCompatibilityMode.SMART -> {
+                val forceHttp1 = preferences.getBoolean(prefix + "_http1", false)
+                val connect = preferences.getInt(prefix + "_connect", 20).toLong()
+                val read = preferences.getInt(prefix + "_read", 45).toLong()
+                if (!forceHttp1 && connect <= 20L && read <= 45L) null
+                else SourceTransportProfile(
+                    forceHttp1 = forceHttp1,
+                    connectTimeoutSeconds = connect.takeIf { it > 20L },
+                    readTimeoutSeconds = read.takeIf { it > 45L },
+                )
+            }
+        }
+    }
+
+    /** Explicit source-scoped settings used only while Manual mode is selected. */
+    fun manualProfile(sourceId: String): SourceTransportProfile? {
+        val key = sourceKey(sourceId) + "_manual"
+        if (!preferences.getBoolean(key + "_enabled", false)) return null
         return SourceTransportProfile(
-            forceHttp1 = forceHttp1,
-            connectTimeoutSeconds = connect.takeIf { it > 20L },
-            readTimeoutSeconds = read.takeIf { it > 45L },
+            forceHttp1 = preferences.getBoolean(key + "_http1", false),
+            connectTimeoutSeconds = preferences.getInt(key + "_connect", 20).toLong(),
+            readTimeoutSeconds = preferences.getInt(key + "_read", 45).toLong(),
         )
+    }
+
+    fun setManualProfile(
+        sourceId: String,
+        forceHttp1: Boolean,
+        connectTimeoutSeconds: Int,
+        readTimeoutSeconds: Int,
+    ) {
+        require(sourceId.isNotBlank())
+        val key = sourceKey(sourceId) + "_manual"
+        preferences.edit()
+            .putBoolean(key + "_enabled", true)
+            .putBoolean(key + "_http1", forceHttp1)
+            .putInt(key + "_connect", connectTimeoutSeconds.coerceIn(20, 30))
+            .putInt(key + "_read", readTimeoutSeconds.coerceIn(45, 60))
+            .putString(sourceKey(sourceId) + "_last", "manual_profile_saved")
+            .apply()
+    }
+
+    /** Clear learned and manual transport overrides without erasing diagnosis history. */
+    fun resetSourceProfile(sourceId: String) {
+        val key = sourceKey(sourceId)
+        preferences.edit()
+            .remove(key + "_http1")
+            .remove(key + "_connect")
+            .remove(key + "_read")
+            .remove(key + "_manual_enabled")
+            .remove(key + "_manual_http1")
+            .remove(key + "_manual_connect")
+            .remove(key + "_manual_read")
+            .putString(key + "_last", "profile_reset")
+            .apply()
     }
 
     /** Persist coarse phase diagnosis and apply only evidence-backed bounded changes. */
