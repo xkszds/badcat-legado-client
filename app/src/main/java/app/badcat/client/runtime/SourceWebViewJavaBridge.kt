@@ -16,6 +16,7 @@ class SourceWebViewJavaBridge(
     userAgent: String,
     cookieReader: (String) -> String = { "" },
     private val rpcRequest: (String, List<String?>, String) -> Unit = { _, _, _ -> },
+    private val analyzeRuleContext: SourceWebViewAnalyzeRuleContext? = null,
 ) {
     private val delegate = RhinoSafeSourceJavaExtensions(
         sourceId = sourceId,
@@ -57,6 +58,29 @@ class SourceWebViewJavaBridge(
     @JavascriptInterface fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String =
         delegate.aesBase64DecodeToString(value, key, transformation, iv)
     @JavascriptInterface fun log(value: String): String = delegate.log(value)
+
+    /** Synchronous selector helpers use only this WebView request's isolated document context. */
+    @JavascriptInterface fun getString(rule: String): String = requireAnalyzeRuleContext().getString(rule)
+    @JavascriptInterface fun getString(rule: String, content: String): String =
+        requireAnalyzeRuleContext().getString(rule, content)
+    @JavascriptInterface fun getStringList(rule: String): Array<String> =
+        requireAnalyzeRuleContext().getStringList(rule)
+    @JavascriptInterface fun getStringList(rule: String, content: String): Array<String> =
+        requireAnalyzeRuleContext().getStringList(rule, content)
+    @JavascriptInterface fun setContent(content: String): String =
+        requireAnalyzeRuleContext().setContent(content)
+    @JavascriptInterface fun setContent(content: String, baseUrl: String?): String =
+        requireAnalyzeRuleContext().setContent(content, baseUrl)
+    @JavascriptInterface fun setBaseUrl(baseUrl: String): String =
+        requireAnalyzeRuleContext().setBaseUrl(baseUrl)
+    @JavascriptInterface fun setRedirectUrl(url: String): String =
+        requireAnalyzeRuleContext().setRedirectUrl(url)
+
+    private fun requireAnalyzeRuleContext(): SourceWebViewAnalyzeRuleContext =
+        analyzeRuleContext ?: throw UnsupportedOperationException(
+            "AnalyzeRule document context is unavailable outside a rule-mode WebView request",
+        )
+
     @JavascriptInterface fun t2s(value: String): String = delegate.t2s(value)
     @JavascriptInterface fun s2t(value: String): String = delegate.s2t(value)
     @JavascriptInterface fun get(urlOrKey: String): String = delegate.get(urlOrKey).toString()

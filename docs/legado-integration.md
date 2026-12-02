@@ -446,3 +446,8 @@ This is the default no-argument helper path only. The host still lacks the pinne
 ## 2026-12-03 WebView Cookie utility regression fixture (#4612)
 
 Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8cec97f24`) passed integration contract tests, pinned Rhino artifact restore/integrity and extension-source restore, and compiled the Android app and unit tests. It then failed one app unit test: `SourceWebViewJavaBridgeContractTest.utilityDelegateSupportsUriEncodingAndSourceScopedStorage`. The fixture asserted CookieManager output but had omitted the injected `cookieReader`, so the bridge correctly returned its default empty cookie string. This is a test-fixture wiring error, not evidence of a CookieManager runtime failure. The fixture now supplies the same deterministic cookie string as the other bridge test. APK assembly, API 28 emulator install/launch and live-source probes were skipped. A fresh current-head CI is required.
+
+
+## WebView synchronous AnalyzeRule selector adapter
+
+The isolated rule-mode WebView now receives a request-scoped document context for synchronous getString/getStringList and setContent/setBaseUrl/setRedirectUrl. It delegates supported CSS/XPath/JSONPath/regex selection to the shared dispatcher and rejects unsupported JS/WebJS, @put/@get interpolation and URL-fetch overloads rather than returning fabricated results. Element-object APIs and full upstream SourceRule sequencing remain open pending further compatibility work and CI validation.

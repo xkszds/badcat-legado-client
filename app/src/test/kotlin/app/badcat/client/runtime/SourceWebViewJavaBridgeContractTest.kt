@@ -61,4 +61,45 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("", bridge.getCookie("https://example.test/reader", "missing"))
         assertEquals("trace", bridge.log("trace"))
     }
+
+    @Test
+    fun analyzeRuleSynchronousSelectorsUseRequestScopedContentAndPreserveListResults() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<html><body><h1>First</h1><ul><li>A</li><li>B</li></ul></body></html>""",
+            baseUrl = "https://reader.example.test/book/1",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+        assertEquals("First", bridge.getString("h1"))
+        assertEquals(listOf("A", "B"), bridge.getStringList("li").toList())
+        assertEquals("Second", bridge.getString("h1", "<h1>Second</h1>"))
+        assertEquals(listOf("X", "Y"), bridge.getStringList("li", "<li>X</li><li>Y</li>").toList())
+        bridge.setContent("<p>Updated</p>", "https://reader.example.test/next")
+        assertEquals("Updated", bridge.getString("p"))
+        assertEquals("https://reader.example.test/next", bridge.setBaseUrl("https://reader.example.test/next"))
+        assertEquals("https://reader.example.test/final", bridge.setRedirectUrl("https://reader.example.test/final"))
+    }
+
+    @Test
+    fun analyzeRuleSynchronousSelectorsFailClosedWhenContextOrRuleIsUnsupported() {
+        val noContext = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+        )
+        assertFailsWith<UnsupportedOperationException> { noContext.getString("h1") }
+        val context = SourceWebViewAnalyzeRuleContext("<p>text</p>", "https://reader.example.test/")
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+        assertFailsWith<IllegalArgumentException> { bridge.getString("@js: return 'not supported'") }
+    }
+
 }

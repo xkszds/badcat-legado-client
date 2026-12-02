@@ -1125,3 +1125,8 @@ Android Debug #4610 (run 46978370888, head a5d0827da3f0957f88f34628b68195fef7eae
 ## 2026-12-03 WebView Cookie utility regression fixture (#4612)
 
 Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8cec97f24`) passed integration contract tests, pinned Rhino artifact restore/integrity and extension-source restore, and compiled the Android app and unit tests. It then failed one app unit test: `SourceWebViewJavaBridgeContractTest.utilityDelegateSupportsUriEncodingAndSourceScopedStorage`. The fixture asserted CookieManager output but had omitted the injected `cookieReader`, so the bridge correctly returned its default empty cookie string. This is a test-fixture wiring error, not evidence of a CookieManager runtime failure. The fixture now supplies the same deterministic cookie string as the other bridge test. APK assembly, API 28 emulator install/launch and live-source probes were skipped. A fresh current-head CI is required.
+
+
+## 2026-12-03 WebView synchronous AnalyzeRule selector slice
+
+A request-local adapter now supplies the supported synchronous document selector methods to rule-mode WebView JavaScript. It reuses the shared selector dispatcher and keeps mutable content/base/redirect URL state isolated per WebView job. Regression tests cover scalar/list extraction, explicit content, state updates and fail-closed unsupported cases. This is a bounded selector slice only; JS/WebJS, @put/@get, URL-fetch overloads, element object semantics and full upstream AnalyzeRule sequencing remain incomplete. Current-head CI validation is pending.

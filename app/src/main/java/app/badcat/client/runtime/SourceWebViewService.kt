@@ -306,6 +306,11 @@ class SourceWebViewService : Service() {
                 sourceId = sourceId,
                 keyValueStore = keyValueStore,
                 userAgent = WebSettings.getDefaultUserAgent(this),
+                analyzeRuleContext = SourceWebViewAnalyzeRuleContext(
+                    content = job.request.preloadedHtml.orEmpty(),
+                    baseUrl = job.request.preloadedBaseUrl ?: job.request.url,
+                    redirectUrl = job.request.preloadedBaseUrl ?: job.request.url,
+                ),
                 cookieReader = { tag ->
                     val url = tag.toHttpUrlOrNull()
                     if (url == null || url.username.isNotEmpty() || url.password.isNotEmpty()) ""
