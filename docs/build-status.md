@@ -180,7 +180,7 @@
 ## Latest implementation update (2026-11-15)
 
 - Corrected error classification for unsupported static URL-option HTTP methods: a syntactically valid but unimplemented method (for example DELETE) now returns `UNSUPPORTED_RULE`, while malformed option data continues to return `INVALID_SOURCE`. Updated the regression expectation accordingly.
-- Clarified the older charset-validation note: the current resolver and request factory reject Legado's `escape` mode; only ordinary JVM-supported charsets are accepted. The older note saying `escape` was retained is historical and no longer describes current behavior.
+- Earlier charset-validation note is superseded by the 2026-12-02 parameter-charset correction: Legado URL-option `charset` is used only for query/form parameter encoding (including the supported `escape` mode), while response text is decoded from the HTTP Content-Type charset. It is not a response-decoding override.
 - Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
 
 ## Source audit correction (2026-11-15)
