@@ -724,3 +724,11 @@ Last updated: 2026-11-15
 - Existing cookies retain their known attributes when values update. Cookies absent from the browser-visible header are removed only when applicable to that final URL. New cookies use host-only/current-path scope and are Secure when observed over HTTPS; no wider domain or root-path scope is inferred.
 - Session cookies are now held in a process-memory map and excluded from SharedPreferences persistence. This also corrects the jar's prior behavior of serializing session cookies as if persistent. Same-name ambiguous cookie cases are preserved rather than guessed.
 - Added pure contract tests for updating while preserving attributes, scoped removal and conservative new-cookie scope. No tests or build were run; compilation/runtime status remains unverified.
+
+## 2026-12-02 WebView GET headers/login scope — code only
+
+- AndroidSourceWebViewClient now passes arbitrary validated source request headers to WebView GET navigation and obtains saved login headers from the per-source login-session store.
+- SourceWebViewService keeps explicit credential-like headers on the exact initial origin and saved automatic login headers within the source base URL's registrable domain. Cross-origin main-frame navigation is re-issued with filtered headers. User-Agent is set through WebSettings.
+- HTTPS-to-HTTP top-level downgrade and non-HTTP(S) navigation are blocked; TLS errors remain rejected.
+- The pinned upstream GET WebView path itself bypasses the HTTP transport and therefore does not apply the HTTP client's proxy, dnsIp or followRedirects options; the adapter now follows that upstream boundary. POST options remain handled by the HTTP-first handoff.
+- No build, tests, CI, emulator or device validation was run. The new header and cookie paths remain code-only/unverified.
