@@ -3,6 +3,8 @@ package app.badcat.client.runtime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import app.badcat.engine.LegadoSourceElement
+import app.badcat.engine.LegadoSourceElementList
 
 class SourceWebViewJavaBridgeContractTest {
     @Test
@@ -101,6 +103,68 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("https://reader.example.test/section/next", bridge.getString("a@href"))
         bridge.setRedirectUrl("https://cdn.example.test/chapter/")
         assertEquals("https://cdn.example.test/chapter/next", bridge.getString("a@href"))
+    }
+
+    @Test
+    fun analyzeRuleSourceRulePutGetAndNestedSelectorInterpolationFollowUpstreamOrder() {
+        val variables = linkedMapOf<String, String>()
+        variables["external"] = "persisted"
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<h1 class="title">Book</h1><div id="Book">Selected</div>""",
+            baseUrl = "https://reader.example.test/book/",
+            variableReader = { variables[it] },
+            variableWriter = { key, value -> variables[key] = value },
+        )
+
+        assertEquals("Selected", context.getString("""#{{@.title@text}}@text"""))
+        assertEquals(
+            "Book",
+            context.getString("""@put:{"savedTitle":"@.title@text"}@.title@text##Book##@get:{savedTitle}"""),
+        )
+        assertEquals("Book", variables["savedTitle"])
+        assertEquals(
+            "persisted",
+            context.getString("""@.title@text##Book##@get:{external}"""),
+        )
+    }
+
+    @Test
+    fun analyzeRuleReplacementAndUrlModesMatchSourceRuleContract() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<p>Old Old</p><a href="next">Next</a>""",
+            baseUrl = "https://reader.example.test/book/",
+        )
+        assertEquals("New New", context.getString("""p@text##Old##New"""))
+        assertEquals("New Old", context.getString("""p@text##Old##New##"""))
+        assertEquals("https://reader.example.test/book/", context.getString("missing", null, true))
+        assertEquals(
+            listOf("https://reader.example.test/book/next"),
+            context.getStringList("a@href", null, true).toList(),
+        )
+    }
+
+    @Test
+    fun analyzeRuleElementApisRetainElementWrappersAndRegexCaptureGroups() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<ul><li>A</li><li>B</li></ul>""",
+            baseUrl = "https://reader.example.test/book/",
+        )
+        val elements = context.getElements("li")
+        assertEquals(listOf("A", "B"), elements.map { (it as LegadoSourceElement).text() })
+        val selected = context.getElement("li") as LegadoSourceElementList
+        assertEquals(2, selected.size)
+        assertEquals("A", selected.first()?.text())
+        assertEquals(
+            listOf("<li>A</li>", "<li>", "A"),
+            context.getElement(":(<li>)([A-Z])</li>") as List<String>,
+        )
+        assertEquals(
+            listOf(
+                listOf("<li>A</li>", "<li>", "A"),
+                listOf("<li>B</li>", "<li>", "B"),
+            ),
+            context.getElements(":(<li>)([A-Z])</li>"),
+        )
     }
 
     @Test

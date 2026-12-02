@@ -63,10 +63,14 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun getString(rule: String): String = requireAnalyzeRuleContext().getString(rule)
     @JavascriptInterface fun getString(rule: String, content: String): String =
         requireAnalyzeRuleContext().getString(rule, content)
+    @JavascriptInterface fun getString(rule: String, content: String?, isUrl: Boolean): String =
+        requireAnalyzeRuleContext().getString(rule, content, isUrl)
     @JavascriptInterface fun getStringList(rule: String): Array<String> =
         requireAnalyzeRuleContext().getStringList(rule)
     @JavascriptInterface fun getStringList(rule: String, content: String): Array<String> =
         requireAnalyzeRuleContext().getStringList(rule, content)
+    @JavascriptInterface fun getStringList(rule: String, content: String?, isUrl: Boolean): Array<String> =
+        requireAnalyzeRuleContext().getStringList(rule, content, isUrl)
     @JavascriptInterface fun setContent(content: String): String =
         requireAnalyzeRuleContext().setContent(content)
     @JavascriptInterface fun setContent(content: String, baseUrl: String?): String =

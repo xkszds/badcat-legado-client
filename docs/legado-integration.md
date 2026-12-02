@@ -451,3 +451,10 @@ Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8ce
 ## WebView synchronous AnalyzeRule selector adapter
 
 The isolated rule-mode WebView now receives a request-scoped document context for synchronous getString/getStringList and setContent/setBaseUrl/setRedirectUrl. It delegates supported CSS/XPath/JSONPath/regex selection to the shared dispatcher and rejects unsupported JS/WebJS, @put/@get interpolation and URL-fetch overloads rather than returning fabricated results. Element-object APIs and full upstream SourceRule sequencing remain open pending further compatibility work and CI validation.
+
+
+## WebView AnalyzeRule SourceRule pipeline increment
+
+The rule-mode WebView's synchronous getString/getStringList adapter now includes pinned-upstream SourceRule preparation: source-scoped `@put:{...}` writes, `@get:{key}` reads, recursive nested selector interpolation, the upstream `##regex##replacement` suffix (including replace-first), and the `isUrl` overload semantics. The same bounded regex engine used by the source runtime enforces time and output limits. The WebView process reads/writes AnalyzeRule variables through its existing app-private source-keyed store with a separate key prefix.
+
+Host-side getElement/getElements now preserve CSS element wrappers and regex capture-group arrays instead of flattening them. These object values are not exported through the Android JavaScript bridge. JavaScript rule segments, WebJS execution, XPath/JSONPath element model fidelity, NativeObject/LinkedTreeMap paths, and upstream Room model side effects remain open. A fresh full CI run is required before treating this increment as validated.

@@ -309,6 +309,10 @@ class SourceWebViewService : Service() {
                 analyzeRuleContext = SourceWebViewAnalyzeRuleContext(
                     content = job.request.preloadedHtml.orEmpty(),
                     baseUrl = job.request.preloadedBaseUrl ?: job.request.url,
+                    variableReader = { key -> keyValueStore.get(sourceId, "analyzeRule:$key") },
+                    variableWriter = { key, value ->
+                        keyValueStore.put(sourceId, "analyzeRule:$key", value)
+                    },
                 ),
                 cookieReader = { tag ->
                     val url = tag.toHttpUrlOrNull()

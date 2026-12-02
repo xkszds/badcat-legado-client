@@ -728,3 +728,12 @@ Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8ce
 - JS/WebJS selector execution, @put/@get interpolation, URL-fetch overloads, and full getElement/getElements model semantics remain explicitly unsupported. No full AnalyzeRule parity is claimed.
 - Regression tests cover scalar/list results, explicit content overrides, content/base URL updates, and fail-closed behavior when context or unsupported rule features are requested.
 - Await current-head contract tests, Rhino tests, Debug APK assembly and API 28 emulator validation.
+
+
+## 2026-12-03 WebView AnalyzeRule SourceRule compatibility increment — code pending CI
+
+- The request-local WebView AnalyzeRule context now follows the pinned SourceRule order for synchronous string/list calls: process `@put:{...}` writes against the active content, resolve `@get:{key}`, recursively evaluate nested `{{rule}}` selector expressions, then apply the `##regex##replacement` suffix including replace-first mode.
+- AnalyzeRule variables use source-scoped private key-value storage in the dedicated WebView process; the adapter keeps a request-local local-variable layer and enforces key/value, recursion, content and URL limits.
+- Added the upstream `isUrl` overloads for getString/getStringList, preserving baseUrl fallback for an empty scalar and redirectUrl-based resolution/deduplication for URL results.
+- Added host-side getElement/getElements adapters for CSS element wrappers and bounded regex capture arrays. Arbitrary model objects are not exposed across the WebView Java bridge.
+- JavaScript `<js>/@js:`, WebJS, XPath/JSONPath element-object models, and complete NativeObject/LinkedTreeMap behavior remain explicit gaps. This is a compatibility increment, not full AnalyzeRule parity. Await the fresh current-head CI before treating this batch as validated.

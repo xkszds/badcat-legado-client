@@ -258,3 +258,10 @@ Remaining differences: no app-level chineseConverterType preference is wired; ex
 ## 2026-12-03 #4610 display-title test fixture correction
 
 The CR/LF regression now supplies actual carriage-return/newline characters. The timeout regression now anchors the pathological expression after the literal `Chapter ` prefix so it exercises the same title value passed to the title-rule executor. #4610 did not reach APK or emulator validation; this correction remains pending CI.
+
+
+## AnalyzeRule SourceRule behavior checked against pinned upstream
+
+At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `AnalyzeRule.getString/getStringList` calls `putRule`, then `SourceRule.makeUpRule`, then dispatches by mode and applies the per-rule regex replacement. `makeUpRule` resolves `@get:{key}`, nested `{{rule}}` expressions, and list capture references before splitting the `##regex##replacement` suffix; `isUrl` scalar and list results intentionally differ (empty scalar falls back to baseUrl, nonempty results resolve against redirectUrl, and lists deduplicate). The new WebView adapter implements the synchronous string/list subset of this ordering with bounded recursion and regex evaluation.
+
+The same upstream source distinguishes getElement/getElements from string extraction: regex element rules return capture groups, while CSS/XPath/JSON/JS paths can return structured parser values. The current host adapter preserves CSS element wrappers and regex capture arrays, but it does not claim XPath/JSONPath object parity, NativeObject/LinkedTreeMap behavior, or JS/WebJS execution. These gaps remain release blockers for full Legado compatibility.
