@@ -367,6 +367,25 @@ class RhinoSourceScriptRuntime(
     }
 
 
+    /**
+     * Convert the known primitive BookChapter fields to their upstream JS types.
+     * Unknown fields remain strings; invalid numeric/boolean values are not guessed.
+     */
+    private fun analyzeRuleObjectJson(
+        values: Map<String, String>,
+        gson: com.google.gson.Gson,
+    ): String = gson.toJson(analyzeRuleObject(values))
+
+    private fun analyzeRuleObject(values: Map<String, String>): Map<String, Any?> =
+        values.mapValues { (key, value) ->
+            when (key) {
+                "index" -> value.toIntOrNull() ?: value
+                "start", "end" -> value.toLongOrNull() ?: value
+                "isVolume", "isVip", "isPay" -> value.toBooleanStrictOrNull() ?: value
+                else -> value
+            }
+        }
+
     private fun wrapAnalyzeRuleScript(
         script: String,
         context: SourceAnalyzeRuleContext,

@@ -1080,3 +1080,8 @@ This is method-level JS adapter parity only. `getDisplayTitle()`, `putImgUrl()`,
 ## 2026-12-03 BaseBook custom-variable regression coverage — code pending CI
 
 The existing AnalyzeRule adapter already implements the pinned `BaseBook.putCustomVariable/getCustomVariable` methods through the book-scoped durable variable store. Added a direct Rhino regression assertion that writes and reads the custom value from the `book` object. This closes a test-coverage gap only; it does not add Room entity persistence or imply full BaseBook model parity. Await current-head CI.
+
+
+## 2026-12-03 Android Debug #4597 compile failure and correction
+
+Android Debug run #4597 for `fef412eafa8ffb0c95ea8f297063464ff37478fe` failed at `:app:compileDebugKotlin`: `analyzeRuleObjectJson` and `analyzeRuleObject` were referenced by the AnalyzeRule wrapper but their helper declarations were absent. This is a genuine production Kotlin compile defect, not an emulator or source-network failure. The current correction adds the missing serializer helpers and maps only upstream-known `BookChapter` primitive fields: `index` to Int, `start/end` to Long, and `isVolume/isVip/isPay` to Boolean; invalid or unknown values remain unchanged. The new head requires fresh contract/Rhino tests and Debug APK CI before validation can be claimed.
