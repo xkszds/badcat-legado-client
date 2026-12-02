@@ -228,10 +228,10 @@ The IPC request now carries a random identifier scoped to the owning app process
 - OkHttp response text is decoded from the response Content-Type charset, falling back to UTF-8, independently of parameterCharset. This matches the upstream response-body string decoding behavior and prevents a source's form charset from corrupting response text.
 - Added regression coverage for POST form escape encoding, non-POST `%u` query rejection, POST query non-encoding, and an ISO-8859-1 response body when the request parameter charset is UTF-16. Tests have not been run; no build/CI/emulator/device validation was performed.
 
-## 2026-12-02 CSS parser repeated-DOM-parse reduction — code staged, validation pending
+## 2026-12-02 CSS/XPath parser repeated-DOM-parse reduction — code staged, validation pending
 
-- SourceDocument now lazily parses its HTML once and returns an isolated DOM clone to each CSS rule evaluation. Search result cards reuse the same SourceDocument while evaluating name, author, intro, cover and other fields, so those fields no longer each reparse the same fragment from raw HTML.
-- Table/list/select fragment insertion contexts (tr/td/li/option and related roots) are retained in the cached root parser.
+- SourceDocument now lazily parses its HTML once and returns isolated DOM clones to CSS and XPath rule evaluations. Search result cards reuse the same SourceDocument while evaluating name, author, intro, cover and other fields, so CSS/XPath fields no longer each reparse the same fragment from raw HTML.
+- Table/list/select fragment insertion contexts (tr/td/li/option and related roots) are retained in the cached CSS root; XPath caches its own Legado-normalized HTML/XML document, including table-fragment and XML-parser behavior.
 - Clones prevent mutating @html extraction (which removes script/style nodes from its working selection) from contaminating later rules on the same source document.
-- Added a regression test that runs a mutating @html extraction followed by a script selector against the same SourceDocument.
-- This removes avoidable CSS parse overhead; it does not prove every reported source timeout is fixed. Regex deadline budgets and XPath/JSONPath paths are unchanged. No tests/build/CI/device validation was run.
+- Added regression tests for mutating @html clone isolation, collection-root selection and independent cached XPath document clones.
+- This removes avoidable CSS parse overhead; it does not prove every reported source timeout is fixed. Regex deadline budgets and JSONPath parsing are unchanged. No tests/build/CI/device validation was run.
