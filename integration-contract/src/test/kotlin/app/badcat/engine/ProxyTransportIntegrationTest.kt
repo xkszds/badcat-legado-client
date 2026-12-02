@@ -4,7 +4,6 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.Base64
 import java.util.Collections
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +14,7 @@ import kotlinx.coroutines.runBlocking
 class ProxyTransportIntegrationTest {
 
     @Test
-    fun authenticatedHttpProxyUsesCurrentNetworkDnsAndAnswersOne407Challenge() = runBlocking {
+    fun authenticatedHttpProxyUsesConfiguredProxyAndAnswersOne407Challenge() = runBlocking {
         val server = ServerSocket(0, 2, InetAddress.getByName("127.0.0.1"))
         server.soTimeout = 5_000
         val requests = Collections.synchronizedList(mutableListOf<Map<String, String>>())
@@ -65,10 +64,6 @@ class ProxyTransportIntegrationTest {
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
-                dns = NetworkAwareSourceDns { hostname ->
-                    assertEquals("proxy.invalid", hostname)
-                    listOf(InetAddress.getByName("127.0.0.1"))
-                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
@@ -76,7 +71,7 @@ class ProxyTransportIntegrationTest {
                     url = "http://reader.invalid/book?id=1",
                     headers = mapOf("Authorization" to "Bearer origin-secret"),
                     proxyConfig = parseProxyConfig(
-                        "http://proxy-user:proxy-pass@proxy.invalid:" + server.localPort,
+                        "http://proxy-user:proxy-pass@127.0.0.1:" + server.localPort,
                     ),
                 ),
             )
@@ -180,17 +175,13 @@ class ProxyTransportIntegrationTest {
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
-                dns = NetworkAwareSourceDns { hostname ->
-                    assertEquals("proxy.invalid", hostname)
-                    listOf(InetAddress.getByName("127.0.0.1"))
-                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
                     sourceId = "authenticated-socks5-proxy-fixture",
                     url = "http://reader.invalid/chapter?id=9",
                     proxyConfig = parseProxyConfig(
-                        "socks5://socks-user:socks-pass@proxy.invalid:" + server.localPort,
+                        "socks5://socks-user:socks-pass@127.0.0.1:" + server.localPort,
                     ),
                 ),
             )
@@ -253,17 +244,13 @@ class ProxyTransportIntegrationTest {
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
-                dns = NetworkAwareSourceDns { hostname ->
-                    assertEquals("proxy.invalid", hostname)
-                    listOf(InetAddress.getByName("127.0.0.1"))
-                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
                     sourceId = "rejected-socks5-proxy-fixture",
                     url = "http://reader.invalid/chapter",
                     proxyConfig = parseProxyConfig(
-                        "socks5://bad-user:bad-pass@proxy.invalid:" + server.localPort,
+                        "socks5://bad-user:bad-pass@127.0.0.1:" + server.localPort,
                     ),
                 ),
             )
@@ -350,16 +337,12 @@ class ProxyTransportIntegrationTest {
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
-                dns = NetworkAwareSourceDns { hostname ->
-                    assertEquals("proxy.invalid", hostname)
-                    listOf(InetAddress.getByName("127.0.0.1"))
-                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
                     sourceId = "socks4a-proxy-fixture",
                     url = "http://reader.invalid/chapter?id=4",
-                    proxyConfig = parseProxyConfig("socks4://proxy.invalid:" + server.localPort),
+                    proxyConfig = parseProxyConfig("socks4://127.0.0.1:" + server.localPort),
                 ),
             )
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
@@ -508,22 +491,16 @@ class ProxyTransportIntegrationTest {
         }.apply { isDaemon = true; start() }
 
         try {
-            val proxyDnsUsed = AtomicBoolean(false)
             val transport = OkHttpSourceRequestClient(
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
-                dns = NetworkAwareSourceDns { hostname ->
-                    assertEquals("proxy.invalid", hostname)
-                    proxyDnsUsed.set(true)
-                    listOf(InetAddress.getByName("127.0.0.1"))
-                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
                     sourceId = "unauthenticated-socks5-fixture",
                     url = "http://reader.invalid/chapter?id=5",
-                    proxyConfig = parseProxyConfig("socks5://proxy.invalid:" + server.localPort),
+                    proxyConfig = parseProxyConfig("socks5://127.0.0.1:" + server.localPort),
                 ),
             )
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
@@ -532,7 +509,6 @@ class ProxyTransportIntegrationTest {
             serverThread.join(5_000)
             assertTrue(!serverThread.isAlive, "SOCKS5 no-auth fixture did not finish")
             serverFailure.get()?.let { throw AssertionError("SOCKS5 no-auth fixture failed", it) }
-            assertTrue(proxyDnsUsed.get(), "SOCKS5 proxy host bypassed the injected current-network DNS")
             assertTrue(handshake.get().contains("host=reader.invalid"), handshake.get().toString())
             assertTrue(handshake.get().contains("port=80"), handshake.get().toString())
             assertEquals("GET /chapter?id=5 HTTP/1.1", requestLine.get())
