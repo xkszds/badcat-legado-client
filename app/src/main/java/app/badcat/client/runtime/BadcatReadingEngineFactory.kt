@@ -189,6 +189,54 @@ class BadcatReadingEngineFactory(
         scriptRuntime: SourceScriptRuntime,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName in setOf("decryptStrAwait", "encryptBase64Await", "encryptHexAwait")) {
+            val transformation = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView crypto transformation is missing",
+                )
+            val key = arg(1)?.takeIf { it.isNotEmpty() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView crypto key is missing",
+                )
+            val iv = arg(2)?.takeIf { it.isNotEmpty() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
+                    "This bounded WebView crypto adapter currently requires an explicit CBC IV",
+                )
+            val data = arg(3) ?: return EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                "WebView crypto input is missing",
+            )
+            if (key.length > 256 || iv.length > 256 || data.length > 4 * 1024 * 1024) {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView crypto input exceeds the size limit",
+                )
+            }
+            return runCatching {
+                val crypto = RhinoLegadoSymmetricCrypto(
+                    transformation,
+                    key.toByteArray(Charsets.UTF_8),
+                    iv.toByteArray(Charsets.UTF_8),
+                )
+                when (functionName) {
+                    "decryptStrAwait" -> crypto.decryptStr(data)
+                    "encryptBase64Await" -> crypto.encryptBase64(data)
+                    else -> crypto.encryptHex(data)
+                }
+            }.fold(
+                onSuccess = { EngineResult.Success(it) },
+                onFailure = {
+                    EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
+                        it.localizedMessage ?: "Unsupported WebView symmetric crypto operation",
+                        it,
+                    )
+                },
+            )
+        }
         if (functionName == "getStringAwait") {
             val rule = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(
