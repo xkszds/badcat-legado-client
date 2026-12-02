@@ -673,7 +673,29 @@ class RhinoLegadoSymmetricCrypto(
     private val keyBytes = key.copyOf()
     private val ivBytes = iv.copyOf()
 
-    fun decryptStr(data: ByteArray): String {
+    fun decryptStr(data: ByteArray): String = String(crypt(data, Cipher.DECRYPT_MODE), Charsets.UTF_8)
+
+    /** Upstream Hutool decrypt(String) treats a valid even-length hex string as hex, otherwise Base64. */
+    fun decryptStr(data: String): String {
+        require(data.length <= 4 * 1024 * 1024) { "Symmetric crypto input exceeds the size limit" }
+        val bytes = if (data.isNotEmpty() && data.length % 2 == 0 && data.all { it.digitToIntOrNull(16) != null }) {
+            ByteArray(data.length / 2) { index ->
+                data.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+            }
+        } else {
+            Base64.getDecoder().decode(data)
+        }
+        return decryptStr(bytes)
+    }
+
+    fun encryptBase64(data: String): String =
+        Base64.getEncoder().encodeToString(crypt(data.toByteArray(Charsets.UTF_8), Cipher.ENCRYPT_MODE))
+
+    fun encryptHex(data: String): String =
+        crypt(data.toByteArray(Charsets.UTF_8), Cipher.ENCRYPT_MODE)
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+
+    private fun crypt(data: ByteArray, mode: Int): ByteArray {
         require(data.size <= 2 * 1024 * 1024) { "Symmetric crypto input exceeds the size limit" }
         when (algorithm) {
             "AES" -> {
@@ -685,9 +707,12 @@ class RhinoLegadoSymmetricCrypto(
                 require(ivBytes.size == 8) { "Invalid DES-CBC IV length" }
             }
         }
+        require(mode == Cipher.ENCRYPT_MODE || mode == Cipher.DECRYPT_MODE) { "Unsupported symmetric crypto mode" }
         val cipher = Cipher.getInstance(transformation)
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, algorithm), IvParameterSpec(ivBytes))
-        return String(cipher.doFinal(data), Charsets.UTF_8)
+        cipher.init(mode, SecretKeySpec(keyBytes, algorithm), IvParameterSpec(ivBytes))
+        return cipher.doFinal(data).also {
+            require(it.size <= 2 * 1024 * 1024) { "Symmetric crypto output exceeds the size limit" }
+        }
     }
 }
 
