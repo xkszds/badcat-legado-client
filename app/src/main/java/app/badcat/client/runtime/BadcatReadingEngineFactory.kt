@@ -142,11 +142,12 @@ class BadcatReadingEngineFactory(
             automaticLoginHeadersProvider = { sourceId ->
                 RhinoSourceLoginExtensions(sourceId, loginSessionStore).getLoginHeaderMap()
             },
-            rpcRequestExecutor = { source, template, handoff, functionName, params ->
+            rpcRequestExecutor = { source, template, handoff, ruleContext, functionName, params ->
                 executeWebViewRpc(
                     source,
                     template,
                     handoff,
+                    ruleContext,
                     functionName,
                     params,
                     durableRequestClient,
@@ -185,6 +186,7 @@ class BadcatReadingEngineFactory(
         source: app.badcat.engine.BookSource,
         template: app.badcat.engine.SourceHttpRequest,
         handoff: app.badcat.engine.SourceHttpResponse?,
+        ruleContext: app.badcat.engine.SourceAnalyzeRuleContext,
         functionName: String,
         params: List<String?>,
         client: SourceRequestClient,
@@ -355,10 +357,23 @@ class BadcatReadingEngineFactory(
                 url = document.finalUrl,
                 body = body,
                 contentType = document.contentType,
+                key = ruleContext.key,
+                page = ruleContext.page.coerceAtLeast(1),
             )
+            val expandedRule = when (val expanded = app.badcat.engine.LegadoPutRule.resolve(
+                source = source,
+                expression = rule,
+                document = sourceDocument,
+                runtime = scriptRuntime,
+                localVariables = ruleContext.localVariables,
+            )) {
+                is EngineResult.Failure -> return expanded
+                is EngineResult.Success -> expanded.value
+            }
+            if (expandedRule.isBlank()) return EngineResult.Success("")
             return when (val parsed = app.badcat.engine.LegadoRuleExpressionDispatcher.evaluate(
                 sourceDocument,
-                rule,
+                expandedRule,
             )) {
                 is EngineResult.Failure -> parsed
                 is EngineResult.Success -> EngineResult.Success(
@@ -384,13 +399,31 @@ class BadcatReadingEngineFactory(
                     "WebView run script or document exceeds the size limit",
                 )
             }
+            val bindings = buildMap {
+                put("baseUrl", document.finalUrl)
+                put("result", document.body)
+                put("src", document.body)
+                put("key", ruleContext.key)
+                put("page", ruleContext.page.coerceAtLeast(1).toString())
+                ruleContext.title?.let { put("title", it) }
+                ruleContext.nextChapterUrl?.let { put("nextChapterUrl", it) }
+                put("fromBookInfo", ruleContext.fromBookInfo.toString())
+            }
+            val gson = com.google.gson.Gson()
+            val scriptWithAnalyzeRuleObjects = """
+                (function(book, chapter, chapters, infoMap) {
+                    return eval(${gson.toJson(script)});
+                })(
+                    ${gson.toJson(ruleContext.book.takeIf { it.isNotEmpty() })},
+                    ${gson.toJson(ruleContext.chapter.takeIf { it.isNotEmpty() })},
+                    ${gson.toJson(ruleContext.chapters)},
+                    ${gson.toJson(ruleContext.infoMap)}
+                );
+            """.trimIndent()
             return scriptRuntime.evaluate(
                 source = source,
-                script = script,
-                bindings = mapOf(
-                    "baseUrl" to document.finalUrl,
-                    "result" to document.body,
-                ),
+                script = scriptWithAnalyzeRuleObjects,
+                bindings = bindings,
             )
         }
         val url = arg(0)?.takeIf { it.isNotBlank() }

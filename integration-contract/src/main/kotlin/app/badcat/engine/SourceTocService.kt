@@ -34,7 +34,19 @@ class SourceTocService(
             val url = pending.removeFirst()
             val requestedIdentity = paginationUrlIdentity(url)
             if (!visited.add(requestedIdentity)) continue
-            val response = when (val result = http.execute(source, url, page = pageCount + 1, key = key)) {
+            val response = when (val result = http.execute(
+                source,
+                url,
+                page = pageCount + 1,
+                key = key,
+                ruleContext = SourceAnalyzeRuleContext(
+                    key = key,
+                    page = pageCount + 1,
+                    book = mapOf("bookUrl" to bookUrl, "name" to key),
+                    chapters = chapters.map { mapOf("title" to it.title, "url" to it.url, "index" to it.index.toString()) },
+                    title = key,
+                ),
+            )) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }

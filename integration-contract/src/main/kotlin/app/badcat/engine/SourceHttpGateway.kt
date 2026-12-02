@@ -18,6 +18,7 @@ class SourceHttpGateway(
         page: Int? = null,
         key: String = "",
         resolveJsonPathUrlTemplates: Boolean = true,
+        ruleContext: SourceAnalyzeRuleContext? = null,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -117,6 +118,7 @@ class SourceHttpGateway(
                     javaScript = resolved.webJs,
                     delayMillis = resolved.webViewDelayMillis,
                     preloadedResponse = preloadedResponse,
+                    ruleContext = ruleContext ?: SourceAnalyzeRuleContext(key = key, page = page ?: 1),
                 ),
             )) {
                 is EngineResult.Failure -> return result

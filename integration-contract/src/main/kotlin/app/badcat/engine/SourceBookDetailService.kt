@@ -18,7 +18,19 @@ class SourceBookDetailService(
                 is EngineResult.Success, null -> Unit
             }
         }
-        val response = when (val result = http.execute(source, bookUrl)) {
+        val response = when (val result = http.execute(
+            source,
+            bookUrl,
+            key = fallbackBookName.orEmpty(),
+            ruleContext = SourceAnalyzeRuleContext(
+                key = fallbackBookName.orEmpty(),
+                book = buildMap {
+                    put("bookUrl", bookUrl)
+                    fallbackBookName?.let { put("name", it) }
+                },
+                fromBookInfo = true,
+            ),
+        )) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }

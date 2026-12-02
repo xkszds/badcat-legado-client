@@ -62,7 +62,25 @@ class SourceChapterContentService(
                 // discarding an otherwise readable chapter.
                 break
             }
-            val response = when (val result = http.execute(source, currentUrl, page = pageCount + 1, key = bookName)) {
+            val response = when (val result = http.execute(
+                source,
+                currentUrl,
+                page = pageCount + 1,
+                key = bookName,
+                ruleContext = SourceAnalyzeRuleContext(
+                    key = bookName,
+                    page = pageCount + 1,
+                    book = mapOf("bookUrl" to bookUrl, "name" to bookName),
+                    chapter = mapOf(
+                        "url" to chapter.url,
+                        "title" to title,
+                        "index" to chapter.index.toString(),
+                        "bookUrl" to bookUrl,
+                    ),
+                    title = title,
+                    nextChapterUrl = currentUrl,
+                ),
+            )) {
                 is EngineResult.Failure -> return cached?.let { EngineResult.Success(it.content) } ?: result
                 is EngineResult.Success -> result.value
             }

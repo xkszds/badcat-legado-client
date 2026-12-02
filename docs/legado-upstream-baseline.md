@@ -159,3 +159,12 @@ Generated-key tests independently verify the produced RSA signature and cover PE
 ## 2026-12-03 WebView async file helpers
 
 The rule-mode Promise wrapper now includes the pinned `downloadFileAwait`, `readTxtFileAwait` and `importScriptAwait` names. Downloads preserve raw response bytes through an opt-in request flag and save into a source-isolated app-private cache; read/import accept only the opaque relative paths returned by this adapter. Remote script imports use the source-scoped HTTP client and per-source persistent text cache. The URL option `type` is retained as a validated file extension. URL `js`/`bodyJs` transforms and WebView-rendered downloads fail closed until the corresponding AnalyzeUrl execution context is available. This is a bounded compatibility slice, not arbitrary filesystem parity or exact upstream EncodingDetect parity. The new code requires a fresh current-head CI run.
+
+
+## 2026-12-03 WebView AnalyzeRule request context — bounded increment
+
+- [x] Carry the active request key/page from search and explore into WebView RPC; carry available book identity for detail/TOC/content and chapter identity/title/page/next-content URL for content parsing.
+- [x] Preserve request-scoped mutable variables across successive WebView RPC calls. `getStringAwait` now applies Legado @put/@get expansion to the active document and reads/writes this request-local state before falling back to the existing source variable store.
+- [x] `run` receives key/page/title/src/nextChapterUrl/fromBookInfo scalar bindings and object-shaped `book`, `chapter`, `chapters` and `infoMap` values built from the metadata currently available in the engine.
+- [ ] Full upstream AnalyzeRule parity remains open: concrete BaseBook/BookChapter instances and their methods, durable book/chapter variable scopes, `java.get/put` AnalyzeRule delegation, local paraIndex/paraData bindings, complete SourceRule.makeUpRule() interpolation/capture/replace sequencing, JS/WebJS selectors and full inherited RssJsExtensions surface.
+- [ ] Add/complete regression tests and validate this increment with current-head contract/app tests, Rhino tests, Debug APK assembly and Android API 28 emulator. No validation result is claimed for this code-only increment.

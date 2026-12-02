@@ -593,3 +593,12 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - [x] Support the pinned URL option `type` as a validated file extension; reject unsafe extension strings.
 - [x] Support remote script import through the source-scoped HTTP client with source-isolated persistent script caching; local imports are limited to files created in this client's source-private download store.
 - [ ] Validate this increment with current-head app/unit tests, contract tests, APK build and API 28 emulator. Scripted URL/body transforms and WebView-rendered downloads fail closed until their upstream runtime context is available.
+
+
+## 2026-12-03 WebView AnalyzeRule request context — bounded increment
+
+- [x] Carry the active request key/page from search and explore into WebView RPC; carry available book identity for detail/TOC/content and chapter identity/title/page/next-content URL for content parsing.
+- [x] Preserve request-scoped mutable variables across successive WebView RPC calls. `getStringAwait` now applies Legado @put/@get expansion to the active document and reads/writes this request-local state before falling back to the existing source variable store.
+- [x] `run` receives key/page/title/src/nextChapterUrl/fromBookInfo scalar bindings and object-shaped `book`, `chapter`, `chapters` and `infoMap` values built from the metadata currently available in the engine.
+- [ ] Full upstream AnalyzeRule parity remains open: concrete BaseBook/BookChapter instances and their methods, durable book/chapter variable scopes, `java.get/put` AnalyzeRule delegation, local paraIndex/paraData bindings, complete SourceRule.makeUpRule() interpolation/capture/replace sequencing, JS/WebJS selectors and full inherited RssJsExtensions surface.
+- [ ] Add/complete regression tests and validate this increment with current-head contract/app tests, Rhino tests, Debug APK assembly and Android API 28 emulator. No validation result is claimed for this code-only increment.

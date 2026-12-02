@@ -70,4 +70,33 @@ class LegadoPutRuleTest {
         assertEquals(listOf("first", "second"), parsed.assignments.map { it.key })
         assertEquals(".item  @get:{first}", parsed.expression)
     }
+
+    @Test
+    fun requestLocalVariablesAreSharedAcrossPutAndGetWithoutPersistingToSource() = runBlocking {
+        val source = BookSource(id = "s", name = "source", baseUrl = "https://example.com")
+        val local = mutableMapOf<String, String>()
+        var persisted = false
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                EngineResult.Success(bindings["result"].orEmpty() + ":" + bindings["page"].orEmpty())
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(null)
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
+                persisted = true
+                return EngineResult.Success(Unit)
+            }
+        }
+        val document = SourceDocument("https://example.com/p/2", "<html/>", key = "keyword", page = 2)
+        val first = LegadoPutRule.resolve(
+            source, "@put:{token:@js:result + ':' + page} @get:{token}",
+            document, runtime, localVariables = local,
+        )
+        assertEquals(EngineResult.Success("<html/>:2"), first)
+        assertEquals("<html/>:2", local["token"])
+        assertEquals(false, persisted)
+        val second = LegadoPutRule.resolve(
+            source, "@get:{token}", document, runtime, localVariables = local,
+        )
+        assertEquals(EngineResult.Success("<html/>:2"), second)
+    }
 }

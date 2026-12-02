@@ -1003,3 +1003,12 @@ A review of the primary WebViewClient found that every cross-origin main-frame c
 - Remote imported scripts are fetched through the source client and cached per source. Local imports/read operations accept only paths emitted by this adapter. Explicit charset and UTF BOM detection are supported with UTF-8 fallback.
 - URL `js`/`bodyJs` transforms and WebView-rendered downloads are rejected explicitly rather than silently bypassed; exact upstream EncodingDetect and legacy external-cache path interoperability are not claimed.
 - This code increment is committed after #4582 and needs its own fresh current-head CI; no build/test result is claimed yet.
+
+
+## 2026-12-03 WebView AnalyzeRule request context — bounded increment
+
+- [x] Carry the active request key/page from search and explore into WebView RPC; carry available book identity for detail/TOC/content and chapter identity/title/page/next-content URL for content parsing.
+- [x] Preserve request-scoped mutable variables across successive WebView RPC calls. `getStringAwait` now applies Legado @put/@get expansion to the active document and reads/writes this request-local state before falling back to the existing source variable store.
+- [x] `run` receives key/page/title/src/nextChapterUrl/fromBookInfo scalar bindings and object-shaped `book`, `chapter`, `chapters` and `infoMap` values built from the metadata currently available in the engine.
+- [ ] Full upstream AnalyzeRule parity remains open: concrete BaseBook/BookChapter instances and their methods, durable book/chapter variable scopes, `java.get/put` AnalyzeRule delegation, local paraIndex/paraData bindings, complete SourceRule.makeUpRule() interpolation/capture/replace sequencing, JS/WebJS selectors and full inherited RssJsExtensions surface.
+- [ ] Add/complete regression tests and validate this increment with current-head contract/app tests, Rhino tests, Debug APK assembly and Android API 28 emulator. No validation result is claimed for this code-only increment.

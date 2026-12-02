@@ -60,6 +60,7 @@ object LegadoPutRule {
         document: SourceDocument,
         runtime: SourceScriptRuntime,
         regexGroups: List<String>? = null,
+        localVariables: MutableMap<String, String>? = null,
     ): EngineResult<String> {
         val parsed = when (val result = parse(expression)) {
             is EngineResult.Failure -> return result
@@ -104,9 +105,13 @@ object LegadoPutRule {
                     } ?: continue
                 }
             }
-            when (val stored = runtime.putString(source, assignment.key, value)) {
-                is EngineResult.Failure -> return stored
-                is EngineResult.Success -> Unit
+            if (localVariables != null) {
+                localVariables[assignment.key] = value
+            } else {
+                when (val stored = runtime.putString(source, assignment.key, value)) {
+                    is EngineResult.Failure -> return stored
+                    is EngineResult.Success -> Unit
+                }
             }
         }
         // SourceRule.makeUpRule() expands capture placeholders from the
@@ -132,7 +137,7 @@ object LegadoPutRule {
             if (key.isBlank() || key.length > MAX_VARIABLE_KEY_CHARS) {
                 return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Invalid Legado @get variable name")
             }
-            val value = when (val loaded = runtime.getString(source, key)) {
+            val value = localVariables?.get(key) ?: when (val loaded = runtime.getString(source, key)) {
                 is EngineResult.Failure -> return loaded
                 is EngineResult.Success -> loaded.value.orEmpty()
             }

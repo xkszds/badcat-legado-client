@@ -31,6 +31,22 @@ data class SourceWebViewRequest(
     val preloadedResponse: SourceHttpResponse? = null,
     /** Original source context for in-process WebView JavaScript RPC; never sent over WebView IPC. */
     val source: BookSource? = null,
+    /** Live AnalyzeRule data available to the current WebView rule request. */
+    val ruleContext: SourceAnalyzeRuleContext = SourceAnalyzeRuleContext(),
+)
+
+/** Request-scoped AnalyzeRule context; mutable values are isolated to one WebView handoff. */
+data class SourceAnalyzeRuleContext(
+    val key: String = "",
+    val page: Int = 1,
+    val book: Map<String, String> = emptyMap(),
+    val chapter: Map<String, String> = emptyMap(),
+    val chapters: List<Map<String, String>> = emptyList(),
+    val infoMap: Map<String, String> = emptyMap(),
+    val title: String? = null,
+    val nextChapterUrl: String? = null,
+    val fromBookInfo: Boolean = false,
+    val localVariables: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap(),
 )
 
 /** Executes a source-scoped WebView request and returns webJs output or default document HTML. */

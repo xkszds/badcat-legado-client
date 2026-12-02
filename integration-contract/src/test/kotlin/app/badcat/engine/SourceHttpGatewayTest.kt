@@ -70,6 +70,8 @@ class SourceHttpGatewayTest {
         ).execute(
             source(),
             """/search,{"method":"POST","body":"q=cat","webView":true,"webJs":"document.documentElement.outerHTML","webViewDelayTime":1200}""",
+            page = 4,
+            key = "cat",
         )
 
         val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
@@ -77,6 +79,8 @@ class SourceHttpGatewayTest {
         assertEquals("<html>rendered</html>", response.body)
         assertEquals("POST", request.httpRequest.method)
         assertEquals("q=cat", request.httpRequest.body)
+        assertEquals("cat", request.ruleContext.key)
+        assertEquals(4, request.ruleContext.page)
         assertEquals("document.documentElement.outerHTML", request.javaScript)
         assertEquals(1200L, request.delayMillis)
         assertEquals(source(), request.source)

@@ -15,6 +15,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.BookSource
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.SourceWebViewClient
 import app.badcat.engine.SourceWebViewRequest
 import com.google.gson.Gson
@@ -39,7 +40,7 @@ class AndroidSourceWebViewClient(
         SourceWebViewCookieBridge(context.applicationContext, id)
     },
     private val automaticLoginHeadersProvider: (String) -> Map<String, String> = { emptyMap() },
-    private val rpcRequestExecutor: (suspend (BookSource, SourceHttpRequest, SourceHttpResponse?, String, List<String?>) -> EngineResult<String>)? = null,
+    private val rpcRequestExecutor: (suspend (BookSource, SourceHttpRequest, SourceHttpResponse?, SourceAnalyzeRuleContext, String, List<String?>) -> EngineResult<String>)? = null,
 ) : SourceWebViewClient {
     private val appContext = context.applicationContext
     private val gson = Gson()
@@ -156,7 +157,7 @@ class AndroidSourceWebViewClient(
                                         )
                                     } else {
                                         runCatching {
-                                            rpcRequestExecutor.invoke(source, http, preloaded, rpc.functionName, rpc.params)
+                                            rpcRequestExecutor.invoke(source, http, preloaded, request.ruleContext, rpc.functionName, rpc.params)
                                         }.getOrElse {
                                             EngineResult.Failure(
                                                 EngineErrorCode.NETWORK,
