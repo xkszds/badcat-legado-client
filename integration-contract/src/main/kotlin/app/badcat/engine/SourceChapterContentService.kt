@@ -78,7 +78,6 @@ class SourceChapterContentService(
                         "bookUrl" to bookUrl,
                     ),
                     title = title,
-                    nextChapterUrl = currentUrl,
                 ),
             )) {
                 is EngineResult.Failure -> return cached?.let { EngineResult.Success(it.content) } ?: result

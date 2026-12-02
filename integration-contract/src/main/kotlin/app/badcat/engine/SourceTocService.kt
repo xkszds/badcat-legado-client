@@ -43,8 +43,6 @@ class SourceTocService(
                     key = key,
                     page = pageCount + 1,
                     book = mapOf("bookUrl" to bookUrl, "name" to key),
-                    chapters = chapters.map { mapOf("title" to it.title, "url" to it.url, "index" to it.index.toString()) },
-                    title = key,
                 ),
             )) {
                 is EngineResult.Failure -> return result
