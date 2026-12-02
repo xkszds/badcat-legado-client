@@ -685,3 +685,9 @@ Android Debug run #4597 for `fef412eafa8ffb0c95ea8f297063464ff37478fe` failed at
 ## 2026-12-03 AnalyzeUrl option delimiter normalization
 
 A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.getAbsoluteURL()` strips whitespace matched around the comma delimiter and re-emits exactly one comma before the JSON options. The adapter now follows that delimiter normalization while preserving the JSON payload verbatim. The Rhino fixture now supplies whitespace on both sides of the delimiter. Current-head CI is pending.
+
+## 2026-12-03 Android Debug #4601 regression fixture correction
+
+- #4601 passed integration-contract tests, pinned Rhino artifact verification and Kotlin compilation, but failed one of 221 app tests at the AnalyzeRule helper-method assertion (4 skipped). The report showed incorrect expected-value formatting: array fields are joined with |, while getKindList() internally joins categories with commas; primaryStr() preserves the raw chapter URL/options suffix as upstream does. This was a test expectation defect, not evidence of a runtime production failure.
+- Corrected the assertion in 41e3e42315e95cb5551ee9bd31525f4c2df3ac31. The expected primary string now retains the original whitespace; the separate getAbsoluteURL() expected value remains normalized to a single comma.
+- Fresh current-head CI is required. #4601 did not reach APK assembly, API 28 emulator launch, or live source probes.
