@@ -1908,7 +1908,7 @@ text + re.test('aa}}')"""
                 "wordCount" to "12万字",
             ),
             chapter = mapOf(
-                "url" to chapterOne,
+                "url" to chapterOne + """,{"webView":true}""",
                 "title" to "Chapter One",
                 "bookUrl" to bookUrl,
                 "index" to "4",
@@ -1956,8 +1956,14 @@ text + re.test('aa}}')"""
             context = firstContext,
         )
         assertTrue("AnalyzeRule context evaluation failed: $first", first is EngineResult.Success)
+        val chapterHash16 = java.security.MessageDigest.getInstance("MD5")
+            .digest("Chapter One".toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .substring(8, 24)
+        val absoluteChapterWithOptions = "$chapterOne,{\"webView\":true}"
         assertEquals(
-            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true,https://analyze-rule-context.example/book/1https://analyze-rule-context.example/chapter/1,https://analyze-rule-context.example/chapter/1,00004-<MD5>.nb,00004-<MD5>.ttf",
+            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true," +
+                "$bookUrl$absoluteChapterWithOptions,$absoluteChapterWithOptions,00004-$chapterHash16.nb,00004-$chapterHash16.ttf",
             (first as EngineResult.Success).value,
         )
 
