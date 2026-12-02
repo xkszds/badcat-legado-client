@@ -220,3 +220,10 @@ The IPC request now carries a random identifier scoped to the owning app process
 - Android WebView does not expose successful main-frame HTTP response headers or exact status/reason phrase through WebViewClient. GET therefore follows upstream's synthetic response contract rather than inventing network metadata.
 - GET document charset is handled by WebView's own HTML decoding. AnalyzeUrl calls BackstageWebView without a non-default encode argument for POST, so loadDataWithBaseURL uses its upstream UTF-8 default. No custom response charset is inferred.
 - Added a pure contract test for the pinned synthetic 302/Found prior-response mapping. No build/tests/CI/emulator/device validation was run.
+
+## 2026-12-02 URL-option charset semantics — code staged, validation pending
+
+- Pinned AnalyzeUrl's charset option is for encoding URL query and form fields; it is not an override for decoding the HTTP response body.
+- SourceHttpRequest now carries this as parameterCharset, and the request factory applies it only through LegadoUrlParameterEncoder. The legacy escape mode is accepted and uses the existing UTF-16-code-unit-compatible %u escape encoder.
+- OkHttp response text is decoded from the response Content-Type charset, falling back to UTF-8, independently of parameterCharset. This matches the upstream response-body string decoding behavior and prevents a source's form charset from corrupting response text.
+- Added regression coverage for escape form encoding and for an ISO-8859-1 response body when the request parameter charset is UTF-16. Tests have not been run; no build/CI/emulator/device validation was performed.
