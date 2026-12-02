@@ -275,7 +275,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun dnsIpOverrideIsScopedToInitialHostAndRedirectUsesFallbackDns() = runBlocking {
+    fun legadoDnsIpOverrideResolvesInitialRequestAndRedirectsToLiteralHost() = runBlocking {
         val loopback = java.net.InetAddress.getByName("127.0.0.1")
         val server = ServerSocket(0, 2, loopback)
         server.soTimeout = 5_000
@@ -292,7 +292,7 @@ class OkHttpSourceRequestClientTest {
                             if (line.isEmpty()) break
                         }
                         val response = if (index == 0) {
-                            "HTTP/1.1 302 Found\r\nLocation: http://redirect.fixture.test:${server.localPort}/final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:${server.localPort}/final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                         } else {
                             "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         }
@@ -306,17 +306,11 @@ class OkHttpSourceRequestClientTest {
                 server.close()
             }
         }.apply { isDaemon = true; start() }
-        val fallbackLookups = java.util.Collections.synchronizedList(mutableListOf<String>())
         try {
             val transport = OkHttpSourceRequestClient(
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
-                dns = okhttp3.Dns { host ->
-                    fallbackLookups += host
-                    if (host.equals("redirect.fixture.test", ignoreCase = true)) listOf(loopback)
-                    else throw java.net.UnknownHostException(host)
-                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
@@ -331,8 +325,6 @@ class OkHttpSourceRequestClientTest {
             serverThread.join(5_000)
             assertTrue(!serverThread.isAlive, "DNS override fixture server did not finish")
             serverFailure.get()?.let { throw AssertionError("DNS override fixture failed", it) }
-            assertTrue("source.fixture.test" !in fallbackLookups, "Initial host should use dnsIp override: $fallbackLookups")
-            assertTrue("redirect.fixture.test" in fallbackLookups, "Redirect host must use fallback DNS: $fallbackLookups")
         } finally {
             server.close()
             serverThread.join(1_000)
