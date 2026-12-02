@@ -23,6 +23,24 @@ class CssRuleEvaluatorTest {
     )
 
     @Test
+    fun cachesParsedHtmlButIsolatesMutatingHtmlExtractionRules() {
+        val page = SourceDocument(
+            url = "https://reader.example/book/1",
+            body = """<div id="content"><script>window.keep=1</script><p>Chapter</p></div>""",
+        )
+
+        val html = assertIs<EngineResult.Success<List<String>>>(
+            CssRuleEvaluator.evaluate(page, "#content@html"),
+        ).value
+        assertEquals(listOf("""<div id="content"><p>Chapter</p></div>"""), html)
+
+        val script = assertIs<EngineResult.Success<List<String>>>(
+            CssRuleEvaluator.evaluate(page, "script@text"),
+        ).value
+        assertEquals(listOf("window.keep=1"), script)
+    }
+
+    @Test
     fun evaluatesLegacyAtRootMarkerWithIndexedTextNodesSuffix() {
         val page = SourceDocument(
             url = "https://reader.example/book/7",
