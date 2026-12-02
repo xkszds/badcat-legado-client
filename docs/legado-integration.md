@@ -326,3 +326,10 @@ The pinned WebJsExtensions async dispatcher passes transformation, key, optional
 ## 2026-12-02 regex fallback timeout propagation
 
 When a mixed collection expression enabled unprefixed-regex fallback, the dispatcher previously discarded a `RULE_TIMEOUT` from the fallback regex and returned the earlier CSS/XPath/JSONPath selector failure. This obscured a real parser execution timeout as a selector error. The dispatcher now preserves the timeout failure, and the regex deadline is injectable for a deterministic regression test. This is a diagnostic/correctness fix, not a claim that all source timeouts are resolved. The test was added but not run.
+
+
+## 2026-12-02 nested WebView-await implementation — code only
+
+The pinned `WebJsExtensions.request` routes `webViewAwait(html, url, js, cacheFirst)` and `webViewGetSourceAwait(html, url, js, sourceRegex, cacheFirst, delayTime)` to `JsExtensions.webView` / `webViewGetSource`, each of which creates a separate `BackstageWebView`. The host now exposes both Promise wrappers and starts a separate child WebView inside the dedicated WebView service. It does not submit the child through the foreground WebView queue, because the parent page is awaiting the Promise and such re-queuing would deadlock. The child supports HTML/base-URL or URL loading, source-scoped filtered navigation headers, cache-first mode, optional JS result extraction with bounded retries, and resource URL regex matching for `webViewGetSourceAwait`. Child views have bounded concurrency, size/timeout limits inherited from the parent request, TLS fail-closed handling, and cleanup on completion/cancellation.
+
+This is a functional bounded increment, not full BackstageWebView parity. WebViewPool reuse/cache invalidation, exact `StrResponse` redirect/status metadata, cookie persistence for every nested child origin, and the full upstream AnalyzeRule/JS host context remain open. The code and injection contract test were not compiled or run.
