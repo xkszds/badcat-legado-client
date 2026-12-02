@@ -307,3 +307,11 @@
 - [x] Proxy credential cache isolation; reject simultaneous `dnsIp` and explicit proxy; bounded idempotent-only retry classification.
 - [ ] Run one consolidated CI after the complete network batch is staged; require contract tests, pinned Rhino tests, Android Debug APK and API 28 install/launch.
 - [ ] Verify VPN connect/disconnect and real proxy interoperability on the target vivo device. This cannot be marked complete by a GitHub runner without the user's actual VPN tunnel.
+
+
+## 2026-12-02 per-source manual network controls
+
+- [x] Added explicit manual transport profiles per source: HTTP/1.1-only toggle, connect timeout 20–30s, read timeout 45–60s.
+- [x] Manual profiles are applied only in Manual mode; Smart and Diagnose-only retain their distinct behavior.
+- [x] Added per-source reset of learned/manual transport overrides without deleting diagnosis history.
+- [ ] CI/build and runtime acceptance intentionally not run for this batch per user instruction; do not mark verified.
