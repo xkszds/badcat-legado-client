@@ -41,6 +41,18 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun cachedCollectionDocumentKeepsTopLevelListItemsSelectable() {
+        val page = SourceDocument(
+            url = "https://reader.example/search",
+            body = """<li class="book"><a href="/book/1">Novel</a></li>""",
+        )
+        val result = assertIs<EngineResult.Success<List<String>>>(
+            CssRuleEvaluator.evaluateElements(page, "li.book"),
+        ).value
+        assertEquals(listOf("""<li class="book"><a href="/book/1">Novel</a></li>"""), result)
+    }
+
+    @Test
     fun evaluatesLegacyAtRootMarkerWithIndexedTextNodesSuffix() {
         val page = SourceDocument(
             url = "https://reader.example/book/7",
