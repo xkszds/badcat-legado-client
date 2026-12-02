@@ -19,6 +19,7 @@ import app.badcat.engine.SourceSearchService
 import app.badcat.engine.SourceTocService
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
+import app.badcat.engine.SourceWebViewClient
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.LegadoUrlResolver
 import app.badcat.engine.WebUrlResolver
@@ -39,6 +40,7 @@ class BadcatReadingEngineFactory(
     private val context: Context,
     private val requestClient: SourceRequestClient? = null,
     private val scriptRuntime: SourceScriptRuntime? = null,
+    private val sourceWebViewClient: SourceWebViewClient? = null,
     private val bookTextReplacement: BookTextReplacement = BookTextReplacement { text -> text },
     private val loginSessionStore: SourceLoginSessionStore = SharedPreferencesSourceLoginSessionStore(context.applicationContext),
 ) {
@@ -164,6 +166,7 @@ class BadcatReadingEngineFactory(
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
+            webViewClient = sourceWebViewClient,
         ).create()
 
         return SourceReadingEngine(
