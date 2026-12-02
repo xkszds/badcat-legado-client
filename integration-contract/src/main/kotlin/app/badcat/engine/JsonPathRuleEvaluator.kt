@@ -1,7 +1,6 @@
 package app.badcat.engine
 
 import com.google.gson.Gson
-import com.jayway.jsonpath.JsonPath
 
 /**
  * JSONPath extraction using the same JsonPath library/version as the pinned
@@ -33,7 +32,7 @@ object JsonPathRuleEvaluator {
                     EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
                 } else {
                     try {
-                        val selected = JsonPath.parse(document.body).read<Any?>(rule)
+                        val selected = document.readJsonPath(rule)
                         val values = when (selected) {
                             null -> emptyList()
                             is Iterable<*> -> selected.mapNotNull { value ->
@@ -70,7 +69,7 @@ object JsonPathRuleEvaluator {
             return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
         }
         return try {
-        val selected = JsonPath.parse(document.body).read<Any?>(path)
+        val selected = document.readJsonPath(path)
         val values = when (selected) {
             null -> emptyList()
             is Iterable<*> -> selected.mapNotNull { it?.let { value -> Gson().toJson(normalizeJsonValue(value)) } }
@@ -109,7 +108,7 @@ object JsonPathRuleEvaluator {
         return try {
             val values = RuleCombinationEvaluator.evaluateNested(rule) { part ->
                 val result = try {
-                    JsonPath.parse(document.body).read<Any?>(part)
+                    document.readJsonPath(part)
                 } catch (_: com.jayway.jsonpath.PathNotFoundException) {
                     null
                 }
@@ -134,7 +133,7 @@ object JsonPathRuleEvaluator {
             return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
         }
         return try {
-        val result = JsonPath.compile(path).read<Any?>(document.body)
+        val result = document.readJsonPath(path)
         val values = when (result) {
             null -> emptyList()
             is Iterable<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
