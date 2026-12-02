@@ -949,3 +949,11 @@ Environment setup succeeded. The contract test task failed, so Rhino tests, APK 
 - Exact compiler error: `SharedPreferencesSourceCookieJar.kt:43` had unsupported escape sequences in character literals `'\\\\r'` and `'\\\\n'`. The intended checks are carriage return and line feed characters, represented by Kotlin character literals `'\\r'` and `'\\n'` (one escape backslash each).
 - Fixed the literals in production cookie-header validation. No cookie matching, scope, persistence, or network behavior was otherwise changed.
 - The replacement commit is pending a fresh full CI run. Rhino, Debug APK assembly, API 28 emulator, and live-source checks were skipped in #4574 and remain unverified.
+
+
+## 2026-12-02 CI #4575 Kotlin test dependency failure
+
+- Android Debug workflow run [#4575](https://github.com/xkszds/badcat-legado-client/actions/runs/46917966391), retry attempt 2, failed in `:app:compileDebugUnitTestKotlin` after the earlier production Kotlin character-literal fix was accepted by compilation.
+- Root cause: app unit tests import `kotlin.test.Test` and assertion helpers, but `app/build.gradle.kts` declared only JUnit 4 and omitted the Kotlin Test JUnit adapter. Compiler reported unresolved `kotlin.test`, `Test`, `assertEquals`, `assertNull`, `assertTrue`, and related symbols across the WebView bridge/injection tests.
+- Fix: add `testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.20")`, matching the project's Kotlin plugin version; retain the existing JUnit 4 dependency.
+- Validation: the dependency fix has been committed; a new current-head Android workflow is required. Do not mark Android build, unit tests, APK assembly, or device compatibility as passed until that workflow completes.
