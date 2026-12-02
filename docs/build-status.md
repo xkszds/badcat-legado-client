@@ -738,3 +738,9 @@ Last updated: 2026-11-15
 - CookieManager is flushed before cookie read-back; the source jar keeps newly observed browser cookies as in-memory session entries and preserves existing persistent cookie attributes.
 - A WebView instance is stopped/destroyed at request completion. All navigation callbacks check that they belong to the currently owned WebView instance, preventing stale callbacks from a completed request from being attributed to the next queued request.
 - This remains uncompiled and untested by user instruction. No build, tests, CI, emulator or device run.
+
+## 2026-12-02 WebView process-restart session reset — code only
+
+- Each app-process lifetime has a random WebView client-session identifier carried over IPC.
+- If the dedicated WebView process outlives and detects a restarted main app process, it clears its old browser cookies, destroys the previous WebView, then imports the current source jar snapshot. Persistent source cookies are reloaded; process-only session cookies are not resurrected. WebStorage is retained for this app-process restart case, while source switches still clear it.
+- No build/tests/CI/emulator/device validation was run.
