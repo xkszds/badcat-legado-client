@@ -385,3 +385,10 @@
 - [x] Keep WebView-created session cookies in source-keyed process memory only; do not serialize them as durable cookies.
 - [x] Stop/destroy each completed WebView instance and reject stale callbacks from any previous instance before processing the next queued request.
 - [ ] Lifecycle/cookie tests and Android API 28 emulator/device behavior remain unverified; do not claim runtime acceptance.
+
+## 2026-12-02 WebView process-restart cookie isolation
+
+- [x] Carry a random owner-app-process session identifier through WebView IPC.
+- [x] When the dedicated WebView process survives an app-process restart, clear old browser cookies and re-import the current source jar so process-only cookies do not leak across app sessions.
+- [x] Preserve persistent source cookies and retain WebStorage in the app-process restart case; source switches continue to clear WebStorage/cache/history.
+- [ ] Runtime/lifecycle validation remains unrun.
