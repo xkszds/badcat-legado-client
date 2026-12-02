@@ -763,3 +763,10 @@ Last updated: 2026-11-15
 - Enabled Legado escape encoding for POST form bodies, where percent-u output remains in the request body. Non-POST query URLs containing percent-u output remain fail-closed because the current HTTP URL model cannot safely preserve that nonstandard form.
 - OkHttp response text now follows the HTTP Content-Type charset, falling back to UTF-8, independently of the request parameter charset.
 - POST URL queries are left untouched by AnalyzeUrl charset processing; only the form body is encoded. Added regression tests for POST form escape encoding, non-POST query rejection, POST query non-encoding at both resolver and request-factory boundaries, and an ISO-8859-1 response with UTF-16 request parameterCharset. No build/tests/CI/emulator/device validation was run.
+
+## 2026-12-02 CSS parser DOM cache — code only
+
+- SourceDocument lazily parses HTML once, preserving Legado table/list/select fragment contexts, and provides cloned DOM roots to CSS rule evaluation.
+- CSS collection, scalar and chained selector paths now reuse the cached parse tree instead of repeatedly parsing the same search-card fragment for each field.
+- Each rule receives a clone, so @html script/style removal cannot mutate the cached tree or affect subsequent fields.
+- Added a regression test for DOM clone isolation. This is a parser-work reduction, not a claim that all source timeouts are fixed. Regex and XPath/JSONPath behavior is unchanged. No tests/build/CI/emulator/device validation was run.
