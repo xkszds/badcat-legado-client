@@ -162,7 +162,7 @@ class SourceNetworkCompatibilityStore(context: Context) {
         val diagnosis = when {
             event.phase == "dnsEnd" -> "dns_resolved"
             event.phase == "connectEnd" -> "tcp_connected"
-            event.phase == "secureConnectEnd" -> "tls_established"
+            event.phase == "tlsEnd" -> "tls_established"
             event.phase == "responseHeadersEnd" &&
                 event.statusCode != null && event.statusCode !in 200..299 ->
                 "http_status_${event.statusCode}"
