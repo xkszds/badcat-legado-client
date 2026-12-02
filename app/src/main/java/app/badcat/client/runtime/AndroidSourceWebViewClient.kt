@@ -49,13 +49,18 @@ class AndroidSourceWebViewClient(
         if (http.method !in setOf("GET", "POST")) {
             return fail(EngineErrorCode.UNSUPPORTED_RULE, "WebView supports GET and form POST only")
         }
-        if (http.proxyConfig != null || http.dnsIp != null || http.followRedirects == false) {
+        val preloaded = request.preloadedResponse
+        if (preloaded == null &&
+            (http.proxyConfig != null || http.dnsIp != null || http.followRedirects == false)
+        ) {
             return fail(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "WebView cannot safely apply source-specific proxy, DNS override, or redirect-disable options",
             )
         }
-        if (http.automaticLoginHeaders.isNotEmpty() || hasSavedLoginHeaders(http.sourceId)) {
+        if (preloaded == null &&
+            (http.automaticLoginHeaders.isNotEmpty() || hasSavedLoginHeaders(http.sourceId))
+        ) {
             return fail(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Saved login headers are blocked for WebView navigation because redirects cannot guarantee exact-origin credential scoping",
@@ -65,16 +70,16 @@ class AndroidSourceWebViewClient(
             return fail(EngineErrorCode.INVALID_SOURCE, "WebView delay or request body exceeds its limit")
         }
         val safeHeaders = setOf("accept", "accept-language", "cache-control", "pragma", "content-type")
-        val unsafeHeader = http.headers.keys.firstOrNull { name ->
+        val unsafeHeader = if (preloaded == null) http.headers.keys.firstOrNull { name ->
             !name.equals("User-Agent", true) && name.lowercase() !in safeHeaders
-        }
+        } else null
         if (unsafeHeader != null) {
             return fail(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This WebView adapter rejects custom headers that cannot be guaranteed origin-scoped across redirects",
             )
         }
-        if (http.method == "POST" && http.headers.any { (name, value) ->
+        if (preloaded == null && http.method == "POST" && http.headers.any { (name, value) ->
                 !name.equals("User-Agent", true) &&
                     !(name.equals("Content-Type", true) &&
                         value.substringBefore(';').trim().equals("application/x-www-form-urlencoded", true))
@@ -82,7 +87,7 @@ class AndroidSourceWebViewClient(
         ) return fail(EngineErrorCode.UNSUPPORTED_RULE, "WebView POST cannot preserve these custom headers safely")
 
         val cookies = if (http.useCookieJar) runCatching {
-            cookieBridge(http.sourceId).snapshotFor(http.url)
+            cookieBridge(http.sourceId).snapshotFor(preloaded?.finalUrl ?: http.url)
         }.getOrElse {
             return fail(EngineErrorCode.INVALID_SOURCE, "Unable to read source-scoped cookies", it)
         } else emptyList()
@@ -93,14 +98,19 @@ class AndroidSourceWebViewClient(
             sourceId = http.sourceId,
             url = http.url,
             method = http.method,
-            headers = http.headers.filterKeys { !it.equals("User-Agent", true) },
+            headers = if (preloaded == null) http.headers.filterKeys { !it.equals("User-Agent", true) } else emptyMap(),
             userAgent = http.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
-            body = http.body,
+            body = if (preloaded == null) http.body else null,
             useCookieJar = http.useCookieJar,
             cookies = cookies,
             javaScript = request.javaScript,
             delayMillis = request.delayMillis,
             timeoutMillis = timeoutMillis,
+            preloadedHtml = preloaded?.body,
+            preloadedBaseUrl = preloaded?.finalUrl,
+            preloadedStatusCode = preloaded?.statusCode,
+            preloadedHeaders = preloaded?.headers,
+            preloadedContentType = preloaded?.contentType,
         )
         val requestFile = File(appContext.cacheDir, "source-webview-request-" + payload.requestId + ".json")
         try {
@@ -232,6 +242,11 @@ class AndroidSourceWebViewClient(
         val javaScript: String?,
         val delayMillis: Long,
         val timeoutMillis: Long,
+        val preloadedHtml: String? = null,
+        val preloadedBaseUrl: String? = null,
+        val preloadedStatusCode: Int? = null,
+        val preloadedHeaders: Map<String, List<String>>? = null,
+        val preloadedContentType: String? = null,
     )
     private data class ResponsePayload(
         val success: Boolean,
