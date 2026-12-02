@@ -1950,6 +1950,7 @@ text + re.test('aa}}')"""
                     chapter.primaryStr(),
                     chapter.getAbsoluteURL(),
                     chapter.getFileName(),
+                    chapter.getFileName('txt'),
                     chapter.getFontName()
                 ].join('|')
             """.trimIndent(),
@@ -1963,7 +1964,7 @@ text + re.test('aa}}')"""
         val absoluteChapterWithOptions = "$chapterOne,{\"webView\":true}"
         assertEquals(
             "chapter|book|book|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true," +
-                "$bookUrl$absoluteChapterWithOptions,$absoluteChapterWithOptions,00004-$chapterHash16.nb,00004-$chapterHash16.ttf",
+                "$bookUrl$absoluteChapterWithOptions,$absoluteChapterWithOptions,00004-$chapterHash16.nb,00004-$chapterHash16.txt,00004-$chapterHash16.ttf",
             (first as EngineResult.Success).value,
         )
 
@@ -1985,6 +1986,26 @@ text + re.test('aa}}')"""
         )
         assertTrue("AnalyzeRule scope isolation failed: $second", second is EngineResult.Success)
         assertEquals("|book", (second as EngineResult.Success).value)
+
+        val volume = runtime.evaluateAnalyzeRule(
+            source,
+            "chapter.getAbsoluteURL()",
+            context = firstContext.copy(
+                chapter = mapOf(
+                    "url" to "Volume One",
+                    "title" to "Volume One",
+                    "baseUrl" to "https://analyze-rule-context.example/toc/page/2",
+                    "isVolume" to "true",
+                ),
+                chapterUrl = "Volume One",
+                localVariables = java.util.concurrent.ConcurrentHashMap(),
+            ),
+        )
+        assertTrue("AnalyzeRule volume URL helper failed: $volume", volume is EngineResult.Success)
+        assertEquals(
+            "https://analyze-rule-context.example/toc/page/2",
+            (volume as EngineResult.Success).value,
+        )
         runtime.clearSourceState(source.id)
     }
 }
