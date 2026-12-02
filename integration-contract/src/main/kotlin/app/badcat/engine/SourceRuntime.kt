@@ -50,6 +50,12 @@ data class SourceHttpRequest(
     val automaticLoginHeaders: Map<String, String> = emptyMap(),
 )
 
+data class SourceHttpPriorResponse(
+    val statusCode: Int,
+    val url: String,
+    val statusMessage: String,
+)
+
 data class SourceHttpResponse(
     val statusCode: Int,
     val finalUrl: String,
@@ -58,6 +64,8 @@ data class SourceHttpResponse(
     val contentType: String? = null,
     /** Actual HTTP reason phrase returned by the server (never synthesized). */
     val statusMessage: String = "",
+    /** Synthetic WebView redirect metadata when Android exposes no full HTTP response. */
+    val priorResponse: SourceHttpPriorResponse? = null,
 )
 
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */
