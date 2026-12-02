@@ -85,6 +85,7 @@ class AndroidSourceWebViewClient(
             preloadedStatusCode = preloaded?.statusCode,
             preloadedHeaders = preloaded?.headers,
             preloadedContentType = preloaded?.contentType,
+            preloadedStatusMessage = preloaded?.statusMessage,
         )
         val requestFile = File(appContext.cacheDir, "source-webview-request-" + payload.requestId + ".json")
         try {
@@ -145,6 +146,14 @@ class AndroidSourceWebViewClient(
                                             response.headers ?: emptyMap(),
                                             body,
                                             response.contentType,
+                                            response.statusMessage,
+                                            response.priorResponse?.let { prior ->
+                                                app.badcat.engine.SourceHttpPriorResponse(
+                                                    prior.statusCode,
+                                                    prior.url,
+                                                    prior.statusMessage,
+                                                )
+                                            },
                                         ),
                                     )
                                 }
