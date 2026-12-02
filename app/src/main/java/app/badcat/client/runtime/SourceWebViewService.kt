@@ -404,12 +404,12 @@ class SourceWebViewService : Service() {
                         job,
                         Response(
                             success = true,
-                            statusCode = job.statusCode,
+                            statusCode = if (job.redirected) 200 else job.statusCode,
                             finalUrl = view.url ?: pageUrl,
                             headers = job.responseHeaders,
                             body = result,
                             contentType = job.contentType,
-                            statusMessage = job.statusMessage,
+                            statusMessage = if (job.redirected) "OK" else job.statusMessage,
                             priorResponse = if (job.request.preloadedHtml == null) {
                                 legadoWebViewPriorResponse(job.request.url, job.redirected)?.let {
                                     PriorResponse(it.statusCode, it.url, it.statusMessage)
