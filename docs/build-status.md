@@ -709,3 +709,11 @@ Last updated: 2026-11-15
 - The prior VPN/default-network compatibility and per-source manual adaptation entries above are superseded historical records, not current requirements.
 - WebView source runtime compatibility work continues; it is not paused. Existing adapter limitations remain open and must be fixed against the pinned upstream revision.
 - **Validation:** no Gradle build, unit tests, CI, emulator or device run was performed. The commits are code-only and compilation/runtime status is unverified.
+
+## 2026-12-02 WebView POST/JS compatibility increment — code only
+
+- Commits: `d0ee3abe4de93721759856339022a496dd1907da` (actual webJs result/default HTML/retry semantics), `94a55a855fb564e1f6cef13a8de636d08278a29b` (preloaded response contract), `137eb83a9790115073f2b119f5e9ff6686c12275` (AnalyzeUrl POST HTTP-first handoff), `cf0868c9c9113baa63d6e63e41711e9527cfea73` (Android adapter metadata and cookie snapshot URL), and `ff1f919e9c551e58cf5444fde67fc244055f7dc4` (loadDataWithBaseURL rendering).
+- WebView POST now runs once through the source HTTP client, then renders the returned HTML at the final URL. This keeps proxy/dnsIp/login-header/redirect handling on the HTTP transport and avoids replaying the POST in WebView. A 3xx is returned directly when followRedirects is false.
+- WebView now returns the webJs result rather than discarding it and always extracting outerHTML. The pinned default outerHTML script and bounded empty-result retry delays are implemented.
+- No browser-cookie export/synchronization is implemented yet. GET navigation credential/header scoping and complete response metadata remain open.
+- Validation was intentionally skipped: no Gradle build, unit tests, GitHub Actions, emulator or physical-device run. Compilation and runtime status remain unverified. This is not full Legado WebView compatibility.
