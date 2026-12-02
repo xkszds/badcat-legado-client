@@ -817,4 +817,25 @@ class CssSearchResultsParserTest {
         assertEquals("Writer S", books.single().author)
     }
 
+
+    @Test
+    fun searchParserExpandsCapturesAfterRegexCollectionInterleave() {
+        val source = source(
+            """{"bookList":"@regex:<book>(.*?)\\|(.*?)</book> %% @regex:<comic>(.*?)\\|(.*?)</comic>","name":"$1","bookUrl":"$2"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/search",
+            body = """<book>Novel Alpha|/novel</book><comic>Comic Beta|/comic</comic>""",
+        )
+        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            CssSearchResultsParser().parse(source, response),
+        ).value
+        assertEquals(listOf("Novel Alpha", "Comic Beta"), books.map { it.name })
+        assertEquals(
+            listOf("https://reader.example/novel", "https://reader.example/comic"),
+            books.map { it.bookUrl },
+        )
+    }
+
 }
