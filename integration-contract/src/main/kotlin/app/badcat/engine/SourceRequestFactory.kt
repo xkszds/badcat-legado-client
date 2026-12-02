@@ -77,7 +77,7 @@ object SourceRequestFactory {
                 "Retry count must be 0..5 and timeout must be within the supported millisecond range",
             )
         }
-        if (parameterCharset != null && !parameterCharset.equals("escape", true)) {
+        if (parameterCharset != null && parameterCharset != "escape") {
             val validCharset = runCatching { java.nio.charset.Charset.forName(parameterCharset) }.isSuccess
             if (!validCharset) {
                 return EngineResult.Failure(
