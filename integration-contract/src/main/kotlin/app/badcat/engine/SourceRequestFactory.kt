@@ -46,7 +46,7 @@ object SourceRequestFactory {
         timeoutMillis = resolved.timeoutMillis,
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
-        responseCharset = resolved.charset,
+        parameterCharset = resolved.charset,
         dnsIp = resolved.dnsIp,
     )
 
@@ -59,7 +59,7 @@ object SourceRequestFactory {
         timeoutMillis: Long? = null,
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
-        responseCharset: String? = null,
+        parameterCharset: String? = null,
         dnsIp: String? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
@@ -77,12 +77,12 @@ object SourceRequestFactory {
                 "Retry count must be 0..5 and timeout must be within the supported millisecond range",
             )
         }
-        if (responseCharset != null) {
-            val validCharset = runCatching { java.nio.charset.Charset.forName(responseCharset) }.isSuccess
+        if (parameterCharset != null && !parameterCharset.equals("escape", true)) {
+            val validCharset = runCatching { java.nio.charset.Charset.forName(parameterCharset) }.isSuccess
             if (!validCharset) {
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
-                    "Unsupported response charset '$responseCharset'",
+                    "Unsupported URL parameter charset '$parameterCharset'",
                 )
             }
         }
@@ -158,7 +158,7 @@ object SourceRequestFactory {
             method = normalizedMethod,
             body = body,
             headers = merged,
-            charsetName = responseCharset,
+            charsetName = parameterCharset,
         )
 
         val preparedUri = runCatching { URI(prepared.url) }.getOrNull()
@@ -187,7 +187,7 @@ object SourceRequestFactory {
                 timeoutMillis = timeoutMillis,
                 followRedirects = followRedirects,
                 retryCount = retryCount,
-                responseCharset = responseCharset,
+                parameterCharset = parameterCharset,
                 dnsIp = validatedDnsIp,
                 proxyConfig = proxyConfig,
             ),
