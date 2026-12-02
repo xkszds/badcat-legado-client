@@ -349,3 +349,13 @@
 - Do not reintroduce custom VPN-state judgement, VPN detection UI, VPN bypass, per-source VPN routing, network diagnosis, or automatic/manual transport adaptation.
 - WebView runtime work remains active and is not paused. Continue porting the pinned Legado `AnalyzeUrl` / `BackstageWebView` / cookie lifecycle; do not treat the existing simplified adapter as full compatibility.
 - Code-only change; no Gradle build, tests, CI, emulator or device validation was run. Compilation/runtime status is unverified.
+
+## 2026-12-02 WebView POST and JavaScript-result parity
+
+- [x] Compare the pinned AnalyzeUrl POST branch and BackstageWebView response handoff.
+- [x] Route WebView-enabled POST through the source HTTP client once, then pass the response body/final URL into WebView using loadDataWithBaseURL; do not replay POST through WebView.
+- [x] Return the actual webJs evaluation result, use the upstream default outerHTML expression when absent, and retry empty/null results with bounded upstream-style delays.
+- [x] Keep redirect-disable 3xx responses outside the WebView handoff; retain Android TLS certificate validation.
+- [ ] Synchronize WebView-created cookies back into the source-scoped CookieJar without broadening cookie scope.
+- [ ] Complete GET navigation header/login handling with redirect-origin credential protection; finish response metadata/charset parity and cover supported request options.
+- [ ] Build, contract tests, API 28 emulator and physical vivo acceptance remain intentionally unrun for this batch. Do not mark compilation or runtime compatibility verified.
