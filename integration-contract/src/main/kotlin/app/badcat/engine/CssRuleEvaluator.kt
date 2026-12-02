@@ -187,9 +187,12 @@ object CssRuleEvaluator {
                 ValueMode.ALL -> listOf(elements.joinToString(separator = "") { it.outerHtml() })
                     .filter(String::isNotEmpty)
                 ValueMode.HTML -> {
-                    elements.forEach { it.select("script, style").remove() }
-                    listOf(elements.joinToString(separator = "") { it.outerHtml() })
-                        .filter(String::isNotEmpty)
+                    // Sanitize an isolated fragment, never the selected nodes of
+                    // the cached working document. This preserves later rules
+                    // such as script@text against the original response.
+                    listOf(elements.joinToString(separator = "") { element ->
+                        element.clone().apply { select("script, style").remove() }.outerHtml()
+                    }).filter(String::isNotEmpty)
                 }
                 ValueMode.ATTRIBUTE -> elements.map { it.attr(parsed.attribute.orEmpty()) }
                     .filter(String::isNotBlank)

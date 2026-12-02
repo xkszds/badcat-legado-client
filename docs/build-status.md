@@ -915,3 +915,12 @@ Failure classification and corrections prepared:
 - The WebView POST fixture expected no HTTP call, but pinned Legado performs POST over HTTP first and then loads the response in WebView. The test now asserts the required POST preflight.
 
 These changes are a targeted regression patch, not a validation result. Re-run the latest current-head workflow; do not claim success until contract tests, Rhino tests, APK assembly and API 28 smoke complete.
+
+
+## 2026-12-02 CI #4566 follow-up
+
+Android Debug Build #4566 (run `46914318368`, commit `b170972f28b6744aa4819e018ffae14b86bc88e3`) compiled production and test Kotlin successfully, then ran 492 contract tests with 2 failures:
+- `CssRuleEvaluatorTest.cachesParsedHtmlButIsolatesMutatingHtmlExtractionRules`: `#content@html` mutated the selected DOM before a later `script@text` query. The production HTML extraction now clones each selected element before stripping script/style, isolating the extraction mutation.
+- `CssSearchResultsParserTest.captureExpansionDoesNotRewriteDollarTokensInsertedByGetVariables`: the fixture's `book@text` returned the entire regex match including the URL separator. The fixture now uses a nested `name` element and `name@text` so the stored value is exactly `literal $1`; this tests capture expansion isolation without confusing it with full-fragment text extraction.
+
+Environment setup succeeded. The contract test task failed, so Rhino tests, APK assembly, API 28 emulator and live-source tests were skipped. These corrections require a fresh current-head run; no APK or compatibility acceptance is claimed.
