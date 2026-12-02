@@ -602,7 +602,8 @@ class OkHttpSourceRequestClientTest {
                 proxyConfig = parseProxyConfig("socks5://proxy.example:1080"),
             ),
         )
-        assertEquals(java.net.Proxy.Type.SOCKS, socks5NoAuth.proxy?.type())
+        assertEquals(java.net.Proxy.NO_PROXY, socks5NoAuth.proxy)
+        assertTrue(socks5NoAuth.socketFactory is Socks5SocketFactory)
     }
 
     @Test

@@ -596,3 +596,10 @@ Last updated: 2026-11-15
 - Unified both SOCKS5 authentication modes on the explicit socket tunnel. The proxy hostname is now resolved through the injected network-aware DNS resolver; the destination hostname remains unresolved locally and is carried in the SOCKS5 CONNECT request for proxy-side DNS.
 - Strengthened the no-auth SOCKS5 integration fixture to use `proxy.invalid`, inject a resolver mapping it to the local fixture, and assert that the injected resolver was actually invoked while the target remains `reader.invalid` in the SOCKS5 handshake.
 - This is a focused transport correction. It does not bypass VPN routing, change per-app VPN policy, or claim physical-device VPN acceptance. Contract/Android CI is pending.
+
+
+## 2026-12-02 CI #4217 — update stale SOCKS5 routing assertion
+
+- CI [#4217](https://github.com/xkszds/badcat-legado-client/actions/runs/46848869900), tested commit `b6d3b5fc6dccedb8d83204f63813299758ae647f`, failed in the contract-test task because `clientRoutesRequestsThroughConfiguredProxyWithoutChangingDestinationHeaders` still expected the unauthenticated SOCKS5 client to expose Java's `Proxy.Type.SOCKS`.
+- The production change intentionally uses `Proxy.NO_PROXY` plus `Socks5SocketFactory` for both authenticated and unauthenticated modes. The independent no-auth end-to-end fixture exercises the actual SOCKS5 handshake and proxy-host DNS resolver.
+- Updated the stale structural assertion to require the explicit tunnel. This is a test expectation correction; the #4217 run did not establish a production transport regression. A fresh CI is required to validate the correction.
