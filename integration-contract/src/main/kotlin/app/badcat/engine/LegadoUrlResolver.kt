@@ -97,7 +97,12 @@ object LegadoUrlResolver {
             }
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
-            if (charset != null && charset != "escape") {
+            if (charset != null) {
+                if (charset == "escape") {
+                    throw UnsupportedOperationException(
+                        "Legado escape parameter encoding is not supported by the current HTTP URL validator",
+                    )
+                }
                 java.nio.charset.Charset.forName(charset)
             }
 
