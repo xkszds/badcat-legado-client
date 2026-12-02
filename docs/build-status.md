@@ -842,3 +842,10 @@ Last updated: 2026-11-15
 - getStringAwait evaluates the active/explicit document using the shared selector dispatcher.
 - Added a Rhino handoff-binding regression test.
 - No tests, Gradle build, CI, emulator or device validation was run. The code is uncompiled/unverified.
+
+
+## 2026-12-02 WebView Promise helper exposure — code only, unverified
+
+- Fixed a wiring gap: run, connectAwait and getStringAwait now have injected Promise wrappers that reach their existing foreground RPC handlers.
+- Extended the script-injection contract test for all currently wired helper names.
+- No tests, Gradle build, CI, emulator or device validation was run.
