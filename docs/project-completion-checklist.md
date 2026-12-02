@@ -485,3 +485,16 @@ This section supersedes the earlier WebView notes above that said the asynchrono
 - [x] Added request contract cases for default/explicit timeout, headers, redirect default and source login context.
 - [ ] Still incomplete: run/current AnalyzeRule state, connect response raw headers/body access semantics beyond Response.toString(), webViewAwait/webViewGetSourceAwait, crypto await methods, file/download/import and inherited RssJsExtensions APIs.
 - [ ] No tests, Gradle build, CI, emulator or device validation was run. Compilation/runtime remain unverified.
+
+
+## 2026-12-02 WebView run/getStringAwait — bounded document-context increment
+
+This section supersedes earlier entries that described run as entirely absent. It is a partial host implementation, not a claim of full AnalyzeRule parity.
+
+- [x] The Android WebView RPC now passes the in-process SourceHttpResponse used for the HTML handoff to the foreground RPC executor; the response is never serialized into the isolated WebView process.
+- [x] run evaluates through the existing source-isolated Rhino runtime with only the active handoff baseUrl and result bindings. Source jsLib/mainJs, existing safe java/source/cache bridges and source scope are reused.
+- [x] getStringAwait evaluates against the active handoff document or its explicitly supplied content using the shared Legado selector dispatcher, including CSS/XPath/JSONPath/regex paths and combined selectors already supported by that dispatcher.
+- [x] Added a Rhino runtime regression case for the handoff baseUrl/result bindings.
+- [ ] This does not yet recreate the live upstream AnalyzeRule object: key, page, book, chapter, infoMap, mutable rule variables, @put/@get sequencing, JS-mode selector evaluation and full AnalyzeRule.getString semantics still require a proper per-request rule execution context. Unsupported selector modes fail through the dispatcher rather than being treated as CSS.
+- [ ] webViewAwait, webViewGetSourceAwait, crypto await methods, file/download/import APIs and inherited RssJsExtensions APIs remain open.
+- [ ] No tests, Gradle build, CI, emulator or device validation was run. Compilation and runtime remain unverified.
