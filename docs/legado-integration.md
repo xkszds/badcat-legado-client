@@ -235,3 +235,11 @@ The IPC request now carries a random identifier scoped to the owning app process
 - Clones prevent mutating @html extraction (which removes script/style nodes from its working selection) from contaminating later rules on the same source document.
 - Added regression tests for mutating @html clone isolation, collection-root selection and independent cached XPath document clones.
 - This removes avoidable CSS parse overhead; it does not prove every reported source timeout is fixed. Regex deadline budgets and JSONPath parsing are unchanged. No tests/build/CI/device validation was run.
+
+
+## 2026-12-02 JSONPath response parse reuse — code staged, validation pending
+
+- `SourceDocument` now lazily creates one pinned Jayway JsonPath `DocumentContext` per HTTP response. Scalar and collection JSONPath rules read from that same context, including multiple search-result fields and nested combination branches, rather than reparsing the response body for every field.
+- Reads are synchronized against the shared context; the evaluator does not mutate it. Existing JSONPath not-found handling and typed parse failures remain unchanged.
+- This removes repeated JSON parsing work from JSON-heavy search/TOC responses. It does not implement missing upstream AnalyzeRule filters, interpolation, or JavaScript semantics, and it does not prove every source timeout is fixed.
+- No tests, Gradle build, CI, emulator or device validation was run, per the current instruction. Compilation/runtime status remains unverified.
