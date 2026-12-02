@@ -858,4 +858,38 @@ class CssSearchResultsParserTest {
         assertEquals("https://reader.example/book/original", books.single().bookUrl)
     }
 
+
+    @Test
+    fun captureExpansionDoesNotRewriteDollarTokensInsertedByGetVariables() = runBlocking {
+        val source = source(
+            """{"bookList":"@regex:<book>(.*?)\\|(.*?)</book>","name":"@put:{\"stored\":\"literal $1\"}@get:{stored}","bookUrl":"$2"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/search",
+            body = """<book>Alpha|/alpha</book>""",
+        )
+        val values = mutableMapOf<String, String>()
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = error("No script should be needed")
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
+                values[key] = value
+                return EngineResult.Success(Unit)
+            }
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(values[key])
+        }
+
+        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            CssSearchResultsParser().parseWithScripts(source, response, runtime),
+        ).value
+
+        assertEquals("literal $1", books.single().name)
+        assertEquals("https://reader.example/alpha", books.single().bookUrl)
+    }
+
 }
