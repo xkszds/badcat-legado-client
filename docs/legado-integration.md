@@ -201,3 +201,7 @@ Remaining gaps: browser-cookie synchronization back into the source CookieJar, G
 - Session cookies are retained only in the app process's source-keyed in-memory jar and are not serialized into persistent preferences; a process restart drops session-only entries as expected.
 - Each completed/failed navigation now stops and destroys its WebView instance while retaining process CookieManager/WebStorage state. Callback handlers verify the current WebView identity so late callbacks from a previous queued request cannot complete or overwrite the next request.
 - This is still code-only. No Gradle build, contract test, CI, API 28 emulator or physical-device validation was run.
+
+## 2026-12-02 WebView owner-process session reset — code staged, validation pending
+
+The IPC request now carries a random identifier scoped to the owning app process. If the main app process restarts while the dedicated WebView process survives, the service detects the changed identifier, clears its old CookieManager session cookies, destroys the old WebView instance, and re-imports the current source CookieJar snapshot. It retains WebStorage in this specific process-restart path; changing book sources still clears WebStorage/cache/history as before. This prevents stale browser session cookies from surviving a main-process restart while preserving persistent source cookies.
