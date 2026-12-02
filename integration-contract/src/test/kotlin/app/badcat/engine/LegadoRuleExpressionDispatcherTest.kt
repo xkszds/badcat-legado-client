@@ -298,6 +298,23 @@ class LegadoRuleExpressionDispatcherTest {
 
 
     @Test
+    fun regexFallbackDoesNotMaskParserDeadlineFailures() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "a".repeat(100_000) + "!",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(
+            document,
+            """@regex:never-match || ([a]+)+$""",
+            regexTimeoutMilliseconds = 1,
+        )
+        assertEquals(
+            EngineErrorCode.RULE_TIMEOUT,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+
+    @Test
     fun collectionOperatorsRetainCaptureGroupsPerOriginatingRegexRow() {
         val document = SourceDocument(
             url = "https://reader.example/search",
