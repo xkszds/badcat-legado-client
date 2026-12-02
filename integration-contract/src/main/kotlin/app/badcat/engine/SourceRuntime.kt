@@ -24,7 +24,7 @@ data class SourceWebViewRequest(
     val preloadedResponse: SourceHttpResponse? = null,
 )
 
-/** Executes a source-scoped WebView navigation and returns the extracted document. */
+/** Executes a source-scoped WebView request and returns webJs output or default document HTML. */
 interface SourceWebViewClient {
     suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse>
 }
