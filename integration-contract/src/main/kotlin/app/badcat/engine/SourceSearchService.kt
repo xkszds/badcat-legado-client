@@ -8,7 +8,6 @@ class SourceSearchService(
     private val http: SourceHttpGateway,
     private val parser: CssSearchResultsParser = CssSearchResultsParser(),
     private val scriptRuntime: SourceScriptRuntime? = null,
-    private val outcomeObserver: ((BookSource, EngineResult<List<BookCandidate>>) -> Unit)? = null,
 ) {
     suspend fun search(
         source: BookSource,
@@ -42,7 +41,6 @@ class SourceSearchService(
         val parsed = scriptRuntime?.let {
             parser.parseWithScripts(source, response, it, key = keyword, page = page ?: 1)
         } ?: parser.parse(source, response)
-        runCatching { outcomeObserver?.invoke(source, parsed) }
         return parsed
     }
 }

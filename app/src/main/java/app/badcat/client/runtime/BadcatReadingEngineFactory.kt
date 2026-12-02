@@ -1,7 +1,6 @@
 package app.badcat.client.runtime
 
 import android.content.Context
-import android.util.Log
 import app.badcat.client.FileBookSourceCatalog
 import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.BadcatAdMarkCatalog
@@ -48,7 +47,6 @@ class BadcatReadingEngineFactory(
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
-    private val sourceCompatibility = SourceNetworkCompatibilityStore(context.applicationContext)
     private val activeSourceWebViewClient: SourceWebViewClient? = sourceWebViewClient
         ?: AndroidSourceWebViewClient(
             context.applicationContext,
@@ -62,32 +60,7 @@ class BadcatReadingEngineFactory(
             cookieJarProvider = { sourceId ->
                 SharedPreferencesSourceCookieJar(context.applicationContext, sourceId)
             },
-            dns = createSourceDns(context.applicationContext),
-            // Diagnostic-only: record DNS/TCP/TLS/HTTP lifecycle without request URLs,
-            // query strings, headers, cookies, bodies, or source credentials.
-            networkEventObserver = { request, event ->
-                sourceCompatibility.observeTransportEvent(request.sourceId, request.method, event)
-                if (event.phase == "callStart") {
-                    Log.i(
-                        NETWORK_LOG_TAG,
-                        "network=" + VpnNetworkDiagnostics.snapshot(context.applicationContext).toDiagnosticString(),
-                    )
-                }
-                val errorType = event.error?.substringBefore(':')
-                Log.d(
-                    NETWORK_LOG_TAG,
-                    "phase=${event.phase} host=${event.host.orEmpty()} " +
-                        "ips=${event.addresses.joinToString(",")} " +
-                        "socket=${event.socketAddress.orEmpty()} proxy=${event.proxyType.orEmpty()} " +
-                        "protocol=${event.protocol.orEmpty()} tls=${event.tlsVersion.orEmpty()} " +
-                        "elapsedMs=${event.elapsedMillis} errorType=${errorType.orEmpty()}",
-                )
-            },
-            transportProfileProvider = sourceCompatibility::profile,
         )
-        if (transport is OkHttpSourceRequestClient) {
-            SourceNetworkMonitor.register(context.applicationContext, transport)
-        }
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),
@@ -179,18 +152,7 @@ class BadcatReadingEngineFactory(
         return SourceReadingEngine(
             catalog = catalog,
             searchUrlResolver = BookSourceSearchUrlResolver(),
-            searchService = SourceSearchService(
-                gateway,
-                scriptRuntime = activeScriptRuntime,
-                outcomeObserver = { source, result ->
-                    when (result) {
-                        is EngineResult.Success ->
-                            sourceCompatibility.recordSearchOutcome(source.id, result.value.size, "success")
-                        is EngineResult.Failure ->
-                            sourceCompatibility.recordSearchOutcome(source.id, null, result.code.name.lowercase())
-                    }
-                },
-            ),
+            searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime),
             exploreService = SourceExploreService(gateway, scriptRuntime = activeScriptRuntime),
             detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime),
             tocService = SourceTocService(gateway, scriptRuntime = activeScriptRuntime),
@@ -210,10 +172,6 @@ class BadcatReadingEngineFactory(
 
     /** Exposes the same durable catalog for import/export and enabled-state UI. */
     fun sourceCatalog(): FileBookSourceCatalog = catalog
-
-    /** Per-source smart diagnosis mode and learned transport adjustments. */
-    fun sourceCompatibilityStore(): SourceNetworkCompatibilityStore = sourceCompatibility
-
     /** Exposes durable Legado replacement-rule storage. */
     fun replaceRuleCatalog(): FileReplaceRuleCatalog = replaceRuleCatalog
 
@@ -226,8 +184,4 @@ class BadcatReadingEngineFactory(
 
     fun webViewPurificationAdapter(): BadcatWebViewPurificationAdapter =
         BadcatWebViewPurificationAdapter(purificationCoordinator())
-
-    private companion object {
-        const val NETWORK_LOG_TAG = "BadcatSourceNet"
-    }
 }
