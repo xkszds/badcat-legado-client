@@ -74,3 +74,4 @@ The host adapter now preserves this shape in a capture-aware collection result, 
 
 Full SourceRule.makeUpRule() parity remains open for mixed rule parameters, @get, interpolation, JS/WebJS bindings and all AnalyzeRule stages. The increment has not been compiled or tested.
 A subsequent correction applies SourceRule's ordering for direct `$n` field rules: only the rule-expression portion is expanded from the capture list; the `##regex##replacement###` suffix remains intact and runs afterward. The regression test covers direct captured URL replacement. Validation has not been run.
+The script-enabled search adapter also mirrors the upstream tokenization boundary around variables: capture placeholders are expanded only after `@put` directives have been separated and before `@get` values are inserted. A `$1` sequence contained inside a stored variable value therefore remains literal rather than being re-expanded.
