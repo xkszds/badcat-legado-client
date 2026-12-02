@@ -123,9 +123,12 @@ class SourceWebViewService : Service() {
                     importCookies(job) { navigate(job) }
                 }
             }
+        } else if (job.request.preloadedHtml != null) {
+            // A preceding POST was executed by OkHttp and may have updated the
+            // source jar. Refresh that snapshot before rendering the response.
+            importCookies(job) { navigate(job) }
         } else {
-            // Keep WebView-created session cookies for this source between requests.
-            // Re-importing an older OkHttp snapshot could overwrite a newer page cookie.
+            // Preserve browser session state for sequential GET/WebView requests.
             navigate(job)
         }
     }
@@ -386,7 +389,13 @@ class SourceWebViewService : Service() {
         timeout?.let(main::removeCallbacks)
         timeout = null
         active = null
-        job.replyTo?.let { send(it, response) }
+        val completed = if (response.success && job.request.useCookieJar) {
+            val cookieUrl = response.finalUrl ?: job.request.preloadedBaseUrl ?: job.request.url
+            response.copy(
+                webViewCookieHeader = CookieManager.getInstance().getCookie(cookieUrl).orEmpty(),
+            )
+        } else response
+        job.replyTo?.let { send(it, completed) }
         runNext()
     }
 
@@ -484,6 +493,7 @@ class SourceWebViewService : Service() {
         val contentType: String? = null,
         val errorCode: String? = null,
         val errorMessage: String? = null,
+        val webViewCookieHeader: String? = null,
     )
 
     private companion object {
