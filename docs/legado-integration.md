@@ -186,3 +186,11 @@ Remaining gaps: browser-cookie synchronization back into the source CookieJar, G
 - New cookies, whose attributes Android does not expose, are created with host-only domain scope, the current URL path, Secure when the page is HTTPS, and session lifetime. Session cookies are held in process memory and excluded from persistent SharedPreferences serialization; source isolation is retained.
 - This is deliberately conservative and not a lossless SameSite/browser-cookie model. Ambiguous same-name cookies with multiple possible values are not rewritten. No parent-domain or root-path scope is inferred for new cookies.
 - A contract helper and regression tests cover attribute preservation, removal of missing applicable cookies, source/path scoping and session-cookie shape. Tests have not been run; build/CI/emulator/device validation remains pending.
+
+## 2026-12-02 WebView GET headers and saved-login scope — code staged, validation pending
+
+- GET navigation now passes the source's ordinary custom headers and obtains saved login headers from the same per-source login-session store used by the HTTP client.
+- Explicit credential-like headers are retained only for the exact initial origin. Saved automatic login headers are limited to the source base URL's registrable domain. Cross-origin main-frame navigations are re-issued with filtered headers; User-Agent remains a WebSettings property and is not duplicated as a request header.
+- Non-HTTP(S) navigation and HTTPS-to-HTTP main-frame downgrades are blocked. TLS certificate errors remain fail-closed.
+- The pinned upstream GET WebView branch navigates directly with WebView and does not dispatch through the HTTP transport's proxy/dnsIp/followRedirects controls (the upstream WebView request config explicitly removes the proxy pseudo-header). The host follows that upstream boundary; POST still uses the HTTP transport first, where proxy, dnsIp, login headers and redirect policy apply.
+- This improves request-header/login parity but does not make WebView a general HTTP transport. WebView redirect status/previous-response metadata and exact browser cookie attributes remain constrained by Android APIs. No build/tests/CI/emulator/device validation has been run.
