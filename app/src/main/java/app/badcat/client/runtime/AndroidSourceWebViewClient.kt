@@ -34,7 +34,6 @@ class AndroidSourceWebViewClient(
     private val cookieBridge: (String) -> SourceWebViewCookieBridge = { id ->
         SourceWebViewCookieBridge(context.applicationContext, id)
     },
-    private val hasSavedLoginHeaders: (String) -> Boolean = { false },
 ) : SourceWebViewClient {
     private val appContext = context.applicationContext
     private val gson = Gson()
@@ -50,42 +49,9 @@ class AndroidSourceWebViewClient(
             return fail(EngineErrorCode.UNSUPPORTED_RULE, "WebView supports GET and form POST only")
         }
         val preloaded = request.preloadedResponse
-        if (preloaded == null &&
-            (http.proxyConfig != null || http.dnsIp != null || http.followRedirects == false)
-        ) {
-            return fail(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "WebView cannot safely apply source-specific proxy, DNS override, or redirect-disable options",
-            )
-        }
-        if (preloaded == null &&
-            (http.automaticLoginHeaders.isNotEmpty() || hasSavedLoginHeaders(http.sourceId))
-        ) {
-            return fail(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Saved login headers are blocked for WebView navigation because redirects cannot guarantee exact-origin credential scoping",
-            )
-        }
         if (request.delayMillis !in 0L..30_000L || (http.body?.length ?: 0) > 2 * 1024 * 1024) {
             return fail(EngineErrorCode.INVALID_SOURCE, "WebView delay or request body exceeds its limit")
         }
-        val safeHeaders = setOf("accept", "accept-language", "cache-control", "pragma", "content-type")
-        val unsafeHeader = if (preloaded == null) http.headers.keys.firstOrNull { name ->
-            !name.equals("User-Agent", true) && name.lowercase() !in safeHeaders
-        } else null
-        if (unsafeHeader != null) {
-            return fail(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "This WebView adapter rejects custom headers that cannot be guaranteed origin-scoped across redirects",
-            )
-        }
-        if (preloaded == null && http.method == "POST" && http.headers.any { (name, value) ->
-                !name.equals("User-Agent", true) &&
-                    !(name.equals("Content-Type", true) &&
-                        value.substringBefore(';').trim().equals("application/x-www-form-urlencoded", true))
-            }
-        ) return fail(EngineErrorCode.UNSUPPORTED_RULE, "WebView POST cannot preserve these custom headers safely")
-
         val cookies = if (http.useCookieJar) runCatching {
             cookieBridge(http.sourceId).snapshotFor(preloaded?.finalUrl ?: http.url)
         }.getOrElse {
@@ -99,7 +65,10 @@ class AndroidSourceWebViewClient(
             url = http.url,
             method = http.method,
             headers = if (preloaded == null) http.headers.filterKeys { !it.equals("User-Agent", true) } else emptyMap(),
-            userAgent = http.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
+            automaticLoginHeaders = if (preloaded == null) http.automaticLoginHeaders else emptyMap(),
+            sourceBaseUrl = http.sourceBaseUrl,
+            userAgent = (http.automaticLoginHeaders + http.headers)
+                .entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
             body = if (preloaded == null) http.body else null,
             useCookieJar = http.useCookieJar,
             cookies = cookies,
@@ -246,6 +215,8 @@ class AndroidSourceWebViewClient(
         val url: String,
         val method: String,
         val headers: Map<String, String>,
+        val automaticLoginHeaders: Map<String, String> = emptyMap(),
+        val sourceBaseUrl: String? = null,
         val userAgent: String?,
         val body: String?,
         val useCookieJar: Boolean,
