@@ -605,6 +605,7 @@ class SourceWebViewService : Service() {
         val preloadedStatusCode: Int? = null,
         val preloadedHeaders: Map<String, List<String>>? = null,
         val preloadedContentType: String? = null,
+        val preloadedStatusMessage: String? = null,
     )
     private data class CookieSnapshot(
         val name: String = "",
