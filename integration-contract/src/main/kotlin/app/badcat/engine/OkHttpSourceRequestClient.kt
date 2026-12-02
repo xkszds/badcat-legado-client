@@ -15,11 +15,6 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
 import okhttp3.Interceptor
-import okhttp3.EventListener
-import okhttp3.Call
-import okhttp3.Connection
-import okhttp3.Handshake
-import okhttp3.Protocol
 import okhttp3.Credentials
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -34,7 +29,6 @@ import javax.net.ssl.SSLException
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -57,25 +51,16 @@ class OkHttpSourceRequestClient(
     private val attemptObserver: ((SourceHttpRequest, Int, Long, Int?, IOException?) -> Unit)? = null,
     /** Receives every intermediate redirect response before OkHttp follows it. */
     private val redirectObserver: ((SourceHttpRequest, String, Int, String?) -> Unit)? = null,
-    /** Per-call DNS/TCP/TLS/response lifecycle events; observer failures never affect requests. */
-    private val networkEventObserver: ((SourceHttpRequest, SourceNetworkEvent) -> Unit)? = null,
-    /** Injectable system DNS fallback; request-level dnsIp overrides remain host-scoped. */
-    private val dns: Dns = Dns.SYSTEM,
-    /** Source-scoped safe adjustments; fetched for each client selection. */
-    private val transportProfileProvider: ((String) -> SourceTransportProfile?)? = null,
 ) : SourceRequestClient {
 
     private data class ClientCacheKey(
         val sourceId: String,
         val useCookieJar: Boolean,
         val proxyConfig: ProxyConfig?,
-        val transportProfile: SourceTransportProfile?,
-        val networkGeneration: Long,
     )
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
     private val clients = ConcurrentHashMap<ClientCacheKey, OkHttpClient>()
-    private val networkGeneration = AtomicLong(0L)
 
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
@@ -89,13 +74,7 @@ class OkHttpSourceRequestClient(
         }
         return try {
             val baseClient = clientFor(request)
-            // The base client is cached by source. Attach a fresh listener per execute()
-            // so diagnostics always describe this request, never the first cached request.
-            val client = networkEventObserver?.let { observer ->
-                baseClient.newBuilder()
-                    .eventListenerFactory { call -> SourceNetworkEventListener(request, observer) }
-                    .build()
-            } ?: baseClient
+            val client = baseClient
             val initialRequestUrl = request.url.toHttpUrlOrNull()
                 ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Invalid request URL")
             val builder = Request.Builder().url(initialRequestUrl)
@@ -218,21 +197,6 @@ class OkHttpSourceRequestClient(
         }
     }
 
-    /**
-     * Rotate all cached clients after Android changes its default network (including
-     * VPN connect/disconnect). Active calls may finish on their existing sockets,
-     * but subsequent calls receive a fresh pool and cannot reuse a socket returned
-     * to an old pool after this callback has run.
-     */
-    fun evictIdleConnectionsForNetworkChange() {
-        networkGeneration.incrementAndGet()
-        val staleClients = clients.values.toList()
-        clients.clear()
-        staleClients.forEach { client ->
-            runCatching { client.connectionPool.evictAll() }
-        }
-    }
-
     internal fun clientFor(request: SourceHttpRequest): OkHttpClient {
         val proxyConfig = request.proxyConfig
         validateDnsIpProxyCompatibility(proxyConfig, request.dnsIp)
@@ -242,8 +206,6 @@ class OkHttpSourceRequestClient(
             sourceId = request.sourceId,
             useCookieJar = request.useCookieJar,
             proxyConfig = proxyConfig,
-            transportProfile = transportProfileProvider?.invoke(request.sourceId),
-            networkGeneration = networkGeneration.get(),
         )
         val baseClient = clients.computeIfAbsent(key) {
             val jar = if (request.useCookieJar) {
@@ -252,15 +214,9 @@ class OkHttpSourceRequestClient(
             } else NoSourceCookies
             val builder = OkHttpClient.Builder()
                 .cookieJar(jar)
-                .dns(dns)
-                .connectTimeout(
-                    key.transportProfile?.connectTimeoutSeconds ?: connectTimeoutSeconds,
-                    TimeUnit.SECONDS,
-                )
-                .readTimeout(
-                    key.transportProfile?.readTimeoutSeconds ?: readTimeoutSeconds,
-                    TimeUnit.SECONDS,
-                )
+                .dns(Dns.SYSTEM)
+                .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+                .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
                 .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
                 .callTimeout(60, TimeUnit.SECONDS)
                 // Match pinned Legado TLS compatibility without disabling certificate checks.
@@ -272,13 +228,6 @@ class OkHttpSourceRequestClient(
                     ),
                 )
                 .retryOnConnectionFailure(true)
-                .apply {
-                    if (key.transportProfile?.forceHttp1 == true) {
-                        // Per-source fallback for observed HTTP/2 protocol resets.
-                        // No in-flight request is replayed when the profile changes.
-                        protocols(listOf(Protocol.HTTP_1_1))
-                    }
-                }
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .addNetworkInterceptor(SafeRedirectInterceptor)
@@ -307,21 +256,16 @@ class OkHttpSourceRequestClient(
                     }
                     ProxyProtocol.SOCKS4 -> builder.proxy(Proxy.NO_PROXY)
                         .dns(socks5ProxyDns)
-                        .socketFactory(Socks4SocketFactory(config.host, config.port, dns))
+                        .socketFactory(Socks4SocketFactory(config.host, config.port, Dns.SYSTEM))
                     // Use the explicit tunnel for both auth modes so the proxy host is
                     // resolved through the current Android default Network. The target
                     // hostname stays unresolved and is sent to the SOCKS5 proxy for remote DNS.
                     ProxyProtocol.SOCKS5 -> builder.proxy(Proxy.NO_PROXY)
                         .dns(socks5ProxyDns)
-                        .socketFactory(Socks5SocketFactory(config.host, config.port, config.credentials, dns))
+                        .socketFactory(Socks5SocketFactory(config.host, config.port, config.credentials, Dns.SYSTEM))
                 }
             }
             builder.build()
-        }
-        if (key.networkGeneration != networkGeneration.get()) {
-            clients.remove(key, baseClient)
-            runCatching { baseClient.connectionPool.evictAll() }
-            return clientFor(request)
         }
         val dnsAddresses = request.dnsIp?.let(::parseDnsIpAddresses)
         val dnsTargetHost = dnsAddresses?.let {
@@ -586,132 +530,4 @@ internal fun isSafeRedirectTarget(from: HttpUrl, location: String): Boolean {
     if (target.username.isNotEmpty() || target.password.isNotEmpty()) return false
     if (from.scheme == "https" && target.scheme != "https") return false
     return true
-}
-
-
-/** A redacted, per-call view of the actual OkHttp route and connection lifecycle. */
-data class SourceNetworkEvent(
-    val phase: String,
-    val host: String? = null,
-    val addresses: List<String> = emptyList(),
-    val socketAddress: String? = null,
-    val proxyType: String? = null,
-    val protocol: String? = null,
-    val tlsVersion: String? = null,
-    val cipherSuite: String? = null,
-    val elapsedMillis: Long,
-    val error: String? = null,
-    val statusCode: Int? = null,
-)
-
-private class SourceNetworkEventListener(
-    private val request: SourceHttpRequest,
-    private val observer: (SourceHttpRequest, SourceNetworkEvent) -> Unit,
-) : EventListener() {
-    private val startedNanos = System.nanoTime()
-
-    private fun emit(
-        phase: String,
-        host: String? = null,
-        addresses: List<String> = emptyList(),
-        socketAddress: String? = null,
-        proxy: Proxy? = null,
-        protocol: Protocol? = null,
-        handshake: Handshake? = null,
-        error: IOException? = null,
-        statusCode: Int? = null,
-    ) {
-        runCatching {
-            observer(
-                request,
-                SourceNetworkEvent(
-                    phase = phase,
-                    host = host,
-                    addresses = addresses,
-                    socketAddress = socketAddress,
-                    proxyType = request.proxyConfig?.protocol?.name ?: proxy?.type()?.name,
-                    protocol = protocol?.toString(),
-                    tlsVersion = handshake?.tlsVersion?.javaName,
-                    cipherSuite = handshake?.cipherSuite?.javaName,
-                    elapsedMillis = (System.nanoTime() - startedNanos) / 1_000_000,
-                    error = error?.let { "${it.javaClass.simpleName}: ${it.message}" },
-                    statusCode = statusCode,
-                ),
-            )
-        }
-    }
-
-    override fun callStart(call: Call) = emit("callStart", host = call.request().url.host)
-
-    override fun dnsStart(call: Call, domainName: String) =
-        emit("dnsStart", host = domainName)
-
-    override fun dnsEnd(call: Call, domainName: String, inetAddressList: List<InetAddress>) =
-        emit("dnsEnd", host = domainName, addresses = inetAddressList.map { it.hostAddress ?: it.hostName })
-
-    override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) =
-        emit(
-            "connectStart",
-            host = call.request().url.host,
-            socketAddress = inetSocketAddress.toString(),
-            proxy = proxy,
-        )
-
-    override fun secureConnectStart(call: Call) =
-        emit("tlsStart", host = call.request().url.host)
-
-    override fun secureConnectEnd(call: Call, handshake: Handshake?) =
-        emit("tlsEnd", host = call.request().url.host, handshake = handshake)
-
-    override fun connectEnd(
-        call: Call,
-        inetSocketAddress: InetSocketAddress,
-        proxy: Proxy,
-        protocol: Protocol?,
-    ) = emit(
-        "connectEnd",
-        host = call.request().url.host,
-        socketAddress = inetSocketAddress.toString(),
-        proxy = proxy,
-        protocol = protocol,
-    )
-
-    override fun connectFailed(
-        call: Call,
-        inetSocketAddress: InetSocketAddress,
-        proxy: Proxy,
-        protocol: Protocol?,
-        ioe: IOException,
-    ) = emit(
-        "connectFailed",
-        host = call.request().url.host,
-        socketAddress = inetSocketAddress.toString(),
-        proxy = proxy,
-        protocol = protocol,
-        error = ioe,
-    )
-
-    override fun responseHeadersStart(call: Call) =
-        emit("responseHeadersStart", host = call.request().url.host)
-
-    override fun responseHeadersEnd(call: Call, response: Response) =
-        emit(
-            "responseHeadersEnd",
-            host = response.request.url.host,
-            protocol = response.protocol,
-            statusCode = response.code,
-        )
-
-    override fun connectionAcquired(call: Call, connection: Connection) =
-        emit(
-            "connectionAcquired",
-            host = call.request().url.host,
-            socketAddress = connection.socket().remoteSocketAddress?.toString(),
-            protocol = connection.protocol(),
-        )
-
-    override fun callEnd(call: Call) = emit("callEnd", host = call.request().url.host)
-
-    override fun callFailed(call: Call, ioe: IOException) =
-        emit("callFailed", host = call.request().url.host, error = ioe)
 }
