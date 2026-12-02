@@ -443,6 +443,7 @@
 - [x] Carry per-row capture metadata through collection || fallback, %% interleaving and regex && stage chaining; non-regex CSS/XPath/JSONPath rows retain a null capture context.
 - [x] Route synchronous and script-enabled search/explore collection parsing through the capture-aware dispatcher.
 - [x] Expand per-row $1 / $2 field references and keep captured book/cover URLs behind the existing safe URL resolver.
-- [x] Add regression cases for multiple regex matches, collection operators and interleaved search result captures.
+- [x] Evaluate non-capture field rules using their own CSS/XPath/JSONPath/regex mode instead of incorrectly forcing every field into regex mode just because the collection root was regex.
+- [x] Add regression cases for multiple regex matches, collection operators, interleaved search rows and ordinary selector fields on regex-selected cards.
 - [ ] Complete full SourceRule.makeUpRule() parity for mixed rule parameters, @get, interpolation, JS/WebJS and all AnalyzeRule stages.
 - [ ] Run the focused regex/search contract tests, then the full contract/Rhino suite and current-head CI when validation is resumed. No validation was run for this code-only increment.
