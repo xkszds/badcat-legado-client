@@ -10,7 +10,7 @@ import android.webkit.JavascriptInterface
  * remain separate until they can be routed through the source AnalyzeUrl
  * transport and the WebView IPC cancellation/response protocol.
  */
-class SourceWebViewJavaBridge(
+internal class SourceWebViewJavaBridge(
     sourceId: String,
     keyValueStore: SourceScriptKeyValueStore,
     userAgent: String,

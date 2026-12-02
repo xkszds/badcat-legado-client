@@ -1130,3 +1130,8 @@ Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8ce
 ## 2026-12-03 WebView synchronous AnalyzeRule selector slice
 
 A request-local adapter now supplies the supported synchronous document selector methods to rule-mode WebView JavaScript. It reuses the shared selector dispatcher and keeps mutable content/base/redirect URL state isolated per WebView job. Regression tests cover scalar/list extraction, explicit content, state updates and fail-closed unsupported cases. This is a bounded selector slice only; JS/WebJS, @put/@get, URL-fetch overloads, element object semantics and full upstream AnalyzeRule sequencing remain incomplete. Current-head CI validation is pending.
+
+
+## 2026-12-03 Android Debug #4614 Kotlin visibility compile failure
+
+Android Debug #4614 (run 46986800890, head 802f0bb9531110251c650ee2d758b921318679cb) passed integration contract tests and restored/verified the pinned Rhino artifact and extension sources. It then failed during `:app:compileDebugKotlin` before the bounded Rhino host tests could start: public `SourceWebViewJavaBridge` exposed the internal constructor parameter type `SourceWebViewAnalyzeRuleContext`. The workflow step label therefore says Rhino host tests failed, but the actual failure is Kotlin compilation, not a Rhino assertion. APK assembly, API 28 emulator install/launch and live-source checks were skipped. The bridge class is now internal because all current construction/use sites are within the app module; a fresh CI run must verify compilation and the downstream stages.
