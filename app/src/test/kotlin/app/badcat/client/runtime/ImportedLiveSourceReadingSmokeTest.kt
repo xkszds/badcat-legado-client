@@ -60,7 +60,7 @@ private fun logEmptySearchResponseShape(sourceId: String, response: SourceHttpRe
             .take(120)
         println(
             "LIVE_EMPTY_SEARCH_SHAPE source=万层中文 format=html contentType=$contentType " +
-                "bodyChars=\${body.length} title=$title " +
+                "bodyChars=${body.length} title=$title " +
                 "cRowCount=$cRowCount subjectLinkCount=$subjectLinkCount " +
                 "bodyTextPreview=$visibleText",
         )
@@ -80,11 +80,11 @@ private fun logEmptySearchResponseShape(sourceId: String, response: SourceHttpRe
         }
         println(
             "LIVE_EMPTY_SEARCH_SHAPE source=晋江书斋 format=$format " +
-                "contentType=$contentType bodyChars=\${body.length} " +
-                "rootKeys=\${root?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"} " +
-                "itemsType=\${items?.javaClass?.simpleName ?: "<missing>"} " +
-                "itemsCount=\${itemArray?.size() ?: -1} " +
-                "firstItemKeys=\${firstItem?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"}",
+                "contentType=$contentType bodyChars=${body.length} " +
+                "rootKeys=${root?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"} " +
+                "itemsType=${items?.javaClass?.simpleName ?: "<missing>"} " +
+                "itemsCount=${itemArray?.size() ?: -1} " +
+                "firstItemKeys=${firstItem?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"}",
         )
     }
 }
