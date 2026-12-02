@@ -201,15 +201,11 @@ class BadcatReadingEngineFactory(
                     "WebView crypto key is missing",
                 )
             val iv = arg(2)?.takeIf { it.isNotEmpty() }
-                ?: return EngineResult.Failure(
-                    app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
-                    "This bounded WebView crypto adapter currently requires an explicit CBC IV",
-                )
             val data = arg(3) ?: return EngineResult.Failure(
                 app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
                 "WebView crypto input is missing",
             )
-            if (key.length > 256 || iv.length > 256 || data.length > 4 * 1024 * 1024) {
+            if (key.length > 256 || (iv?.length ?: 0) > 256 || data.length > 4 * 1024 * 1024) {
                 return EngineResult.Failure(
                     app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
                     "WebView crypto input exceeds the size limit",
@@ -219,7 +215,7 @@ class BadcatReadingEngineFactory(
                 val crypto = RhinoLegadoSymmetricCrypto(
                     transformation,
                     key.toByteArray(Charsets.UTF_8),
-                    iv.toByteArray(Charsets.UTF_8),
+                    iv?.toByteArray(Charsets.UTF_8),
                 )
                 when (functionName) {
                     "decryptStrAwait" -> crypto.decryptStr(data)
