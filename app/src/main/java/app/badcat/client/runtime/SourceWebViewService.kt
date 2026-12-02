@@ -424,7 +424,11 @@ class SourceWebViewService : Service() {
         attempt: Int,
     ) {
         if (active !== job) return
-        view.evaluateJavascript(script) { encoded ->
+        val evaluationScript = SourceWebViewScriptInjection.wrap(
+            script = script,
+            ruleMode = job.request.preloadedHtml != null,
+        )
+        view.evaluateJavascript(evaluationScript) { encoded ->
             if (active !== job) return@evaluateJavascript
             val result = decodeJavascriptResult(encoded)
             if (result != null) {

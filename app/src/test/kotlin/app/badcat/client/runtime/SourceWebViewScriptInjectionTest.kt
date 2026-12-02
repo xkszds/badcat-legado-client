@@ -1,0 +1,37 @@
+package app.badcat.client.runtime
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SourceWebViewScriptInjectionTest {
+    @Test
+    fun ordinaryNavigationScriptIsNotWrapped() {
+        val script = "document.documentElement.outerHTML"
+        assertEquals(script, SourceWebViewScriptInjection.wrap(script, ruleMode = false))
+    }
+
+    @Test
+    fun ruleModeGetsLexicalAliasesAndEvaluatesTheOriginalScript() {
+        val script = "java.get('marker') + source.getKey() + cache.get('cached')"
+        val wrapped = SourceWebViewScriptInjection.wrap(script, ruleMode = true)
+
+        assertTrue(wrapped.contains("const cache = window.cache"))
+        assertTrue(wrapped.contains("const source = window.source"))
+        assertTrue(wrapped.contains("const java = window.java"))
+        assertTrue(wrapped.contains("return eval("))
+        assertTrue(wrapped.contains("java.get"))
+        assertFalse(wrapped.contains(script))
+    }
+
+    @Test
+    fun retriesCanReuseTheWrapperWithoutRedeclaringGlobalLexicalBindings() {
+        val first = SourceWebViewScriptInjection.wrap("1 + 1", ruleMode = true)
+        val second = SourceWebViewScriptInjection.wrap("2 + 2", ruleMode = true)
+
+        assertTrue(first.startsWith("(function ()"))
+        assertTrue(second.startsWith("(function ()"))
+        assertFalse(first.contains("window.__"))
+    }
+}
