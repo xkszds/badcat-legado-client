@@ -428,3 +428,10 @@
 - [x] Preserve special table/list/select fragment insertion contexts and pinned XML parsing in their cached roots.
 - [x] Add regression tests for @html mutation isolation, top-level collection selection and XPath clone isolation.
 - [ ] Run parser contract tests and profile representative real-source search responses before claiming timeout improvement; no validation was run for this code-only increment.
+
+
+## 2026-12-02 JSONPath repeated-response-parse reduction
+
+- [x] Added one lazy Jayway JsonPath parse context per `SourceDocument` and reused it for scalar and collection rule evaluation, including repeated search-card fields.
+- [x] Synchronize reads to the shared parsed context; preserve existing PathNotFound-to-empty and parse-error behavior.
+- [ ] Run the JSONPath contract suite and profile representative JSON-heavy sources before claiming an observed timeout reduction. No build/tests/CI/device validation was run; compilation/runtime remains unverified.
