@@ -97,12 +97,7 @@ object LegadoUrlResolver {
             }
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
-            if (charset != null) {
-                if (charset.equals("escape", true)) {
-                    throw UnsupportedOperationException(
-                        "Legado escape response decoding is not implemented by the current transport",
-                    )
-                }
+            if (charset != null && !charset.equals("escape", true)) {
                 java.nio.charset.Charset.forName(charset)
             }
 
