@@ -248,6 +248,7 @@ class SourceWebViewService : Service() {
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (webView !== view) return true
                     val scheme = request.url.scheme?.lowercase()
                     if (scheme !in setOf("http", "https")) {
                         view.stopLoading()
@@ -277,6 +278,10 @@ class SourceWebViewService : Service() {
                 }
 
                 override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                    if (webView !== view) {
+                        handler.cancel()
+                        return
+                    }
                     handler.cancel()
                     view.stopLoading()
                     active?.let {
@@ -285,6 +290,7 @@ class SourceWebViewService : Service() {
                 }
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (webView !== view) return
                     if (request.isForMainFrame) {
                         view.stopLoading()
                         active?.let {
@@ -297,8 +303,12 @@ class SourceWebViewService : Service() {
                     view: WebView,
                     detail: RenderProcessGoneDetail,
                 ): Boolean {
+                    if (webView !== view) {
+                        view.destroy()
+                        return true
+                    }
                     view.destroy()
-                    if (webView === view) webView = null
+                    webView = null
                     active?.let {
                         finish(it, Response(false, errorCode = "NETWORK", errorMessage = "WebView renderer process exited"))
                     }
@@ -310,6 +320,7 @@ class SourceWebViewService : Service() {
                     request: WebResourceRequest,
                     errorResponse: WebResourceResponse,
                 ) {
+                    if (webView !== view) return
                     if (request.isForMainFrame) {
                         active?.let { job ->
                             job.statusCode = errorResponse.statusCode
@@ -320,6 +331,7 @@ class SourceWebViewService : Service() {
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
+                    if (webView !== view) return
                     val job = active ?: return
                     if (job.pageFinished) return
                     job.pageFinished = true
@@ -467,6 +479,11 @@ class SourceWebViewService : Service() {
                 webViewCookieHeader = CookieManager.getInstance().getCookie(cookieUrl).orEmpty(),
             )
         } else response
+        webView?.apply {
+            stopLoading()
+            destroy()
+        }
+        webView = null
         job.replyTo?.let { send(it, completed) }
         runNext()
     }
