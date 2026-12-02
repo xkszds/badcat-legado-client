@@ -107,7 +107,21 @@ class AndroidSourceWebViewClient(
                     var service: Messenger? = null
                     lateinit var connection: ServiceConnection
                     val reply = Messenger(Handler(Looper.getMainLooper()) { message ->
-                        if (message.what == SourceWebViewIpc.RPC_REQUEST && continuation.isActive) {
+                        if (message.what == SourceWebViewIpc.RPC_COOKIE_SYNC && continuation.isActive) {
+                            val requestId = message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID)
+                            val cookieUrl = message.data.getString(SourceWebViewIpc.EXTRA_COOKIE_URL)
+                            val cookieHeader = message.data.getString(SourceWebViewIpc.EXTRA_COOKIE_HEADER)
+                            if (requestId == payload.requestId && http.useCookieJar &&
+                                !cookieUrl.isNullOrBlank() && !cookieHeader.isNullOrBlank()
+                            ) {
+                                ioScope.launch {
+                                    runCatching {
+                                        cookieBridge(http.sourceId).mergeWebViewCookies(cookieUrl, cookieHeader)
+                                    }
+                                }
+                            }
+                            true
+                        } else if (message.what == SourceWebViewIpc.RPC_REQUEST && continuation.isActive) {
                             val rpc = runCatching {
                                 gson.fromJson(
                                     message.data.getString(SourceWebViewIpc.EXTRA_RPC),
@@ -143,23 +157,7 @@ class AndroidSourceWebViewClient(
                                             payload.requestId, rpc.callbackId, false, outcome.message,
                                         )
                                     }
-                                    val cookieSyncFailure = if (
-                                        response.success && http.useCookieJar &&
-                                        !rpc.cookieUrl.isNullOrBlank() && !rpc.cookieHeader.isNullOrBlank()
-                                    ) {
-                                        runCatching {
-                                            cookieBridge(http.sourceId).mergeWebViewCookies(
-                                                rpc.cookieUrl,
-                                                rpc.cookieHeader,
-                                            )
-                                        }.exceptionOrNull()
-                                    } else null
-                                    val completedResponse = if (cookieSyncFailure == null) response else response.copy(
-                                        success = false,
-                                        value = "Unable to synchronize nested WebView cookies: ${cookieSyncFailure.localizedMessage}",
-                                        cookieUrl = null,
-                                        cookieHeader = null,
-                                    )
+                                    val completedResponse = response
                                     withContext(Dispatchers.Main.immediate) {
                                         runCatching {
                                             service?.send(Message.obtain(null, SourceWebViewIpc.RPC_RESULT).apply {
@@ -347,8 +345,6 @@ class AndroidSourceWebViewClient(
         val callbackId: String,
         val success: Boolean,
         val value: String,
-        val cookieUrl: String? = null,
-        val cookieHeader: String? = null,
     )
     private data class PriorResponsePayload(
         val statusCode: Int,
