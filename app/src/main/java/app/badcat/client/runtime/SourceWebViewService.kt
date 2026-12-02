@@ -95,6 +95,9 @@ class SourceWebViewService : Service() {
         if (active != null || queue.isEmpty() || destroyed) return
         val job = queue.removeFirst()
         active = job
+        job.request.preloadedStatusCode?.let { job.statusCode = it }
+        job.request.preloadedHeaders?.let { job.responseHeaders = it }
+        job.request.preloadedContentType?.let { job.contentType = it }
         val uri = runCatching { URI(job.request.url) }.getOrNull()
         if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") ||
             uri.host.isNullOrBlank() || uri.rawUserInfo != null
@@ -208,6 +211,14 @@ class SourceWebViewService : Service() {
         CookieManager.getInstance().setAcceptCookie(job.request.useCookieJar)
         view.settings.userAgentString = job.request.userAgent?.takeIf { it.isNotBlank() }
             ?: WebSettings.getDefaultUserAgent(this)
+        val preloadedHtml = job.request.preloadedHtml
+        if (preloadedHtml != null) {
+            val baseUrl = job.request.preloadedBaseUrl ?: job.request.url
+            // Match BackstageWebView: POST is performed by OkHttp first, then
+            // its response document is rendered with the final response URL.
+            view.loadDataWithBaseURL(baseUrl, preloadedHtml, "text/html", "UTF-8", baseUrl)
+            return
+        }
         when (job.request.method.uppercase()) {
             "GET" -> view.loadUrl(job.request.url, job.request.headers)
             "POST" -> view.postUrl(job.request.url, job.request.body.orEmpty().toByteArray(Charsets.UTF_8))
@@ -446,6 +457,11 @@ class SourceWebViewService : Service() {
         val cookies: List<CookieSnapshot> = emptyList(),
         val javaScript: String? = null,
         val delayMillis: Long = 0L,
+        val preloadedHtml: String? = null,
+        val preloadedBaseUrl: String? = null,
+        val preloadedStatusCode: Int? = null,
+        val preloadedHeaders: Map<String, List<String>>? = null,
+        val preloadedContentType: String? = null,
     )
     private data class CookieSnapshot(
         val name: String = "",
