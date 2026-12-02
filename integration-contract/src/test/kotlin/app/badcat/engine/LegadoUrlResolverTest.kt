@@ -162,7 +162,7 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsLegadoEscapeCharsetUntilItsDecoderExists() {
+    fun rejectsLegadoEscapeCharsetUntilPercentUUrlValidationExists() {
         val failure = assertIs<EngineResult.Failure>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
