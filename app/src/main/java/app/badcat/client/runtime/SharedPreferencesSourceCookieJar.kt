@@ -88,9 +88,10 @@ private fun Cookie.withValue(value: String): Cookie {
 /**
  * App-private durable cookie storage, isolated by Legado source URL.
  *
- * Cookies are stored in the application's private SharedPreferences (the app
- * disables Android backup). Domain, path, expiry, host-only, secure and
- * HttpOnly attributes are retained so restored cookies keep their scope.
+ * Persistent cookies are stored in the application's private SharedPreferences
+ * (the app disables Android backup); session cookies remain in a source-keyed
+ * process-memory map. Domain, path, expiry, host-only, secure and HttpOnly
+ * attributes are retained for cookies whose attributes are known.
  */
 class SharedPreferencesSourceCookieJar(
     context: Context,
@@ -243,7 +244,7 @@ class SharedPreferencesSourceCookieJar(
         }
     }
 
-    /** Clears this source's persisted cookies across all jar instances. */
+    /** Clears this source's persistent and process-session cookies across jar instances. */
     fun clear() {
         synchronized(lock) {
             cookies.clear()
