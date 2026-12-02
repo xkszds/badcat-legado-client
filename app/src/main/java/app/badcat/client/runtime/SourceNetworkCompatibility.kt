@@ -177,7 +177,11 @@ class SourceNetworkCompatibilityStore(context: Context) {
                 "tls_failed"
             event.phase == "callFailed" && error.contains("PROTOCOL_ERROR", ignoreCase = true) ->
                 "http2_protocol_error"
+            event.phase == "callFailed" && error.contains("SocketTimeoutException") &&
+                preferences.getString(key + "_diagnosis", null) == "tcp_connect_timeout" -> null
             event.phase == "callFailed" -> "request_failed"
+            event.phase == "callEnd" &&
+                preferences.getString(key + "_diagnosis", null)?.startsWith("http_status_") == true -> null
             event.phase == "callEnd" -> "request_complete"
             else -> null
         }
