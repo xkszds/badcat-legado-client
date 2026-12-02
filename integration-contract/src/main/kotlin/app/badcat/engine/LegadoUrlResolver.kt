@@ -97,7 +97,7 @@ object LegadoUrlResolver {
             }
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
-            if (charset != null && !charset.equals("escape", true)) {
+            if (charset != null && charset != "escape") {
                 java.nio.charset.Charset.forName(charset)
             }
 
