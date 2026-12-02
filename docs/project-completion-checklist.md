@@ -327,3 +327,12 @@
 - [ ] Full browser-cookie export back into the OkHttp CookieJar remains intentionally unsupported: Android CookieManager.getCookie() omits Domain/Path/expiry/Secure/HttpOnly/SameSite metadata, so reconstructing cookies would broaden scope or lose security attributes. WebView-created cookies remain in the dedicated WebView process for sequential requests from the same source, but are not durably synchronized to OkHttp or guaranteed across process death.
 - [ ] Saved source login headers, source-specific proxy/DNS overrides, redirect-disable requests, and custom non-allowlisted headers fail closed on the WebView path because Android WebView cannot guarantee exact-origin credential scoping across redirect hops. WebView currently supports GET and form POST; this is not full Legado transport parity.
 - [ ] Contract tests, Android compile/Debug APK, API 28 emulator and physical-device acceptance were not run for this increment. Do not mark runtime compatibility as verified.
+
+## 2026-12-02 reader-app-only scope reset
+
+- User direction: temporarily pause the previously requested book-source judgement, network diagnosis, automatic adaptation and related source-selection/compatibility feature work. Do not add these features to the reader-app workstream.
+- Preserve already committed source/runtime code as-is for now; this scope change is not authorization to delete existing code, imported sources or user data.
+- Active priority is the reading application itself: restore the Badcat reader/book-shelf UI and navigation, then complete book detail/catalog/reader flow presentation, reading progress, bookmarks, reading history, reader settings, CSS profiles and offline/local reading UX.
+- Reader-app work must not depend on adding new source judgement/diagnostic features. Existing source execution is only a provider boundary where the reader needs chapter content; do not expand source parsing, source scoring, network diagnosis or automatic source adaptation in this phase.
+- Continue on `fix/runtime-3.2f.40-login-origin-guard-20261130`; do not modify `main`. Keep the original APK and original app data read-only.
+- No build/CI/device validation is implied by this scope note. Validation remains subject to the user's later instruction.
