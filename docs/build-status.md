@@ -872,3 +872,9 @@ Last updated: 2026-11-15
 - Added Promise helper injection and contract assertions.
 - Supports HTML/base URL or URL navigation, optional JS extraction/retry, cache-first mode, sourceRegex resource matching and delay; child view concurrency is capped and children are cleaned up with the parent request.
 - No Gradle build, tests, CI, emulator or device validation was run. Treat as uncompiled/unverified.
+
+
+## 2026-12-02 nested WebView cookie return path — unverified
+
+- Nested child views now return URL-scoped cookie headers through a dedicated IPC message; the foreground merges them into the owning source CookieJar after checking the parent request ID.
+- Cookie sync is one-way/asynchronous without persistence acknowledgement. No Gradle build, tests, CI, emulator or device validation was run.
