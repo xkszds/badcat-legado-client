@@ -12,23 +12,50 @@ data class ResolvedLegadoRuleExpression(
 )
 
 object LegadoRuleExpressionDispatcher {
-    /** Collection-root rules support CSS/XPath/JSONPath and bounded regex branches. */
-    fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
+    /** One collection result, retaining regex group context when the leaf is a regex rule. */
+    data class CollectionElement(
+        val value: String,
+        val regexGroups: List<String>? = null,
+    )
+
+    /** Backwards-compatible string collection API for consumers that do not need capture context. */
+    fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> =
+        when (val result = evaluateElementsWithCaptures(document, expression)) {
+            is EngineResult.Failure -> result
+            is EngineResult.Success -> EngineResult.Success(result.value.map { it.value })
+        }
+
+    /**
+     * Capture-aware counterpart to AnalyzeByRegex.getElements(). Every collection
+     * operator carries the originating row metadata rather than flattening it away.
+     */
+    fun evaluateElementsWithCaptures(
+        document: SourceDocument,
+        expression: String,
+    ): EngineResult<List<CollectionElement>> {
         val parsed = LegadoRuleReplacement.parse(expression)
         val rule = parsed.expression.trim()
         val allowUnprefixedRegexFallback = rule.contains("@regex:", ignoreCase = true) || rule.startsWith(":")
-        val evaluated = evaluateCollectionBranches(document, rule, allowUnprefixedRegexFallback)
+        val evaluated = evaluateCollectionBranchesWithCaptures(document, rule, allowUnprefixedRegexFallback)
         return when (evaluated) {
             is EngineResult.Failure -> evaluated
-            is EngineResult.Success -> parsed.apply(evaluated.value)
+            is EngineResult.Success -> {
+                val replaced = parsed.apply(evaluated.value.map { it.value })
+                when (replaced) {
+                    is EngineResult.Failure -> replaced
+                    is EngineResult.Success -> EngineResult.Success(
+                        evaluated.value.zip(replaced.value) { element, value -> element.copy(value = value) },
+                    )
+                }
+            }
         }
     }
 
-    private fun evaluateCollectionBranches(
+    private fun evaluateCollectionBranchesWithCaptures(
         document: SourceDocument,
         expression: String,
         allowUnprefixedRegexFallback: Boolean,
-    ): EngineResult<List<String>> {
+    ): EngineResult<List<CollectionElement>> {
         val normalized = expression.trim()
         if (normalized.isEmpty()) {
             return EngineResult.Failure(
@@ -51,11 +78,8 @@ object LegadoRuleExpressionDispatcher {
 
         if (split.operator == null) {
             val leaf = normalized.trim()
-            // Legado default-mode collection rules use a leading '-' to reverse
-            // the selected element list (for example: -class.chapter). This is
-            // not a CSS selector token and must be applied before dispatch.
             if (leaf.startsWith("-") && !leaf.startsWith("@css:", ignoreCase = true)) {
-                return when (val result = evaluateCollectionBranches(
+                return when (val result = evaluateCollectionBranchesWithCaptures(
                     document,
                     leaf.drop(1).trim(),
                     allowUnprefixedRegexFallback,
@@ -64,38 +88,46 @@ object LegadoRuleExpressionDispatcher {
                     is EngineResult.Success -> EngineResult.Success(result.value.reversed())
                 }
             }
-            if (leaf.startsWith("@regex:", ignoreCase = true)) {
-                return LegadoRegexElementEvaluator.evaluate(document.body, leaf.substringAfter(':'))
-            }
-            if (leaf.startsWith(":")) {
-                return LegadoRegexElementEvaluator.evaluate(document.body, leaf.substring(1))
+            if (leaf.startsWith("@regex:", ignoreCase = true) || leaf.startsWith(":")) {
+                val regex = if (leaf.startsWith("@regex:", ignoreCase = true)) {
+                    leaf.substringAfter(':')
+                } else {
+                    leaf.substring(1)
+                }
+                return when (val result = LegadoRegexElementEvaluator.evaluateGroups(document.body, regex)) {
+                    is EngineResult.Failure -> result
+                    is EngineResult.Success -> EngineResult.Success(
+                        result.value.map { groups -> CollectionElement(groups.firstOrNull().orEmpty(), groups) },
+                    )
+                }
             }
             val selectorResult = when (val resolved = resolve(leaf)) {
                 is EngineResult.Failure -> resolved
                 is EngineResult.Success -> when (resolved.value.type) {
-                    // Always pass the normalized expression. In particular, a
-                    // single leading '@' is Legado's CSS mode marker, not part
-                    // of the selector text.
                     SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
                     SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                     SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                 }
             }
-            // In a mixed rule whose root explicitly opts into regex, later branches
-            // may be legacy unprefixed regex fragments. Prefer a valid selector;
-            // only retry as regex when selector parsing itself fails.
             return if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
-                val regexResult = LegadoRegexElementEvaluator.evaluate(document.body, leaf)
-                if (regexResult is EngineResult.Success) regexResult else selectorResult
+                when (val regexResult = LegadoRegexElementEvaluator.evaluateGroups(document.body, leaf)) {
+                    is EngineResult.Failure -> selectorResult
+                    is EngineResult.Success -> EngineResult.Success(
+                        regexResult.value.map { groups -> CollectionElement(groups.firstOrNull().orEmpty(), groups) },
+                    )
+                }
             } else {
-                selectorResult
+                when (selectorResult) {
+                    is EngineResult.Failure -> selectorResult
+                    is EngineResult.Success -> EngineResult.Success(selectorResult.value.map(::CollectionElement))
+                }
             }
         }
 
         if (split.operator == "||") {
             var firstFailure: EngineResult.Failure? = null
             for (branch in split.rules) {
-                when (val result = evaluateCollectionBranches(document, branch, allowUnprefixedRegexFallback)) {
+                when (val result = evaluateCollectionBranchesWithCaptures(document, branch, allowUnprefixedRegexFallback)) {
                     is EngineResult.Failure -> if (firstFailure == null) firstFailure = result
                     is EngineResult.Success -> if (result.value.isNotEmpty()) return result
                 }
@@ -103,9 +135,9 @@ object LegadoRuleExpressionDispatcher {
             return firstFailure ?: EngineResult.Success(emptyList())
         }
 
-        val branches = ArrayList<List<String>>()
+        val branches = ArrayList<List<CollectionElement>>()
         for (branch in split.rules) {
-            when (val result = evaluateCollectionBranches(document, branch, allowUnprefixedRegexFallback)) {
+            when (val result = evaluateCollectionBranchesWithCaptures(document, branch, allowUnprefixedRegexFallback)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> if (result.value.isNotEmpty()) branches += result.value
             }
