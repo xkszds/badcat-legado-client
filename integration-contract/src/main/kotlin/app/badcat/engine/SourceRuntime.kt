@@ -56,6 +56,13 @@ data class SourceHttpPriorResponse(
     val statusMessage: String,
 )
 
+/**
+ * BackstageWebView synthesizes a 302/Found prior response when a main-frame
+ * navigation redirects, then returns the rendered final page as 200/OK.
+ */
+fun legadoWebViewPriorResponse(initialUrl: String, redirected: Boolean): SourceHttpPriorResponse? =
+    if (redirected) SourceHttpPriorResponse(302, initialUrl, "Found") else null
+
 data class SourceHttpResponse(
     val statusCode: Int,
     val finalUrl: String,
