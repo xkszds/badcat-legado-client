@@ -20,6 +20,8 @@ data class SourceWebViewRequest(
     val httpRequest: SourceHttpRequest,
     val javaScript: String? = null,
     val delayMillis: Long = 0L,
+    /** Legado POST flow: fetch through the source HTTP client, then render its HTML at finalUrl. */
+    val preloadedResponse: SourceHttpResponse? = null,
 )
 
 /** Executes a source-scoped WebView navigation and returns the extracted document. */
