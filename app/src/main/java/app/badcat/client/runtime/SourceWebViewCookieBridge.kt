@@ -44,6 +44,11 @@ class SourceWebViewCookieBridge(
         return jar.loadForRequest(httpUrl).map { it.toWebViewSnapshot() }
     }
 
+    /** Merge browser cookie state back into this source's durable cookie jar. */
+    fun mergeWebViewCookies(url: String, cookieHeader: String) {
+        jar.mergeWebViewCookies(url, cookieHeader)
+    }
+
     private fun Cookie.toWebViewSnapshot() = SourceWebViewCookieSnapshot(
         name = name,
         value = value,
