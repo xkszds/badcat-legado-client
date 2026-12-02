@@ -59,3 +59,12 @@ Consequently, enabling the sandbox directly inside the current static resolver w
 ## Verification
 
 This document records a bounded compatibility gate, not a claim of full upstream parity. The current branch has a successful GitHub Actions debug build and test run; the generated debug APK is available as the `badcat-legado-debug` workflow artifact. Device validation and the unsupported upstream script/host behaviors listed above remain outstanding.
+
+## 2026-12-02 current URL-option and WebView boundary correction
+
+- The optional embedded-template helper can be used only when a host explicitly injects an evaluator. The Android default search construction path has not yet wired that evaluator; do not read the older introductory paragraph as proof that all active searches execute templates.
+- The pinned AnalyzeUrl charset option is method-dependent: non-POST methods encode URL query fields; POST encodes form fields unless JSON/XML or an explicit Content-Type selects a raw body. The charset controls parameter encoding, not response-body decoding.
+- The escape mode is now accepted for POST form bodies and emits the pinned %uXXXX-style code-unit representation. Non-POST query URLs requiring %uXXXX remain fail-closed because the current HTTP URL model cannot safely preserve that nonstandard representation.
+- POST URL queries are not re-encoded by AnalyzeUrl; the method-specific request-preparation path now preserves them.
+- WebView GET and POST execution has been implemented in the Android host against the pinned BackstageWebView handoff, including webJs result/default outerHTML retry behavior and conservative CookieStore synchronization. This does not complete the broader AnalyzeRule/AnalyzeUrl JS host surface.
+- No Gradle build, contract tests, CI, emulator or physical-device validation was run for this increment.
