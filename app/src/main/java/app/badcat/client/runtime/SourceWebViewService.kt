@@ -22,6 +22,7 @@ import com.google.gson.Gson
 import java.net.URI
 import java.io.File
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import app.badcat.engine.legadoWebViewPriorResponse
 import java.util.UUID
 import java.time.Instant
 import java.time.ZoneOffset
@@ -355,6 +356,7 @@ class SourceWebViewService : Service() {
                     if (request.isForMainFrame) {
                         active?.let { job ->
                             job.statusCode = errorResponse.statusCode
+                            job.statusMessage = ""
                             job.responseHeaders = errorResponse.responseHeaders?.mapValues { listOf(it.value) }.orEmpty()
                             job.contentType = errorResponse.mimeType
                         }
@@ -408,12 +410,10 @@ class SourceWebViewService : Service() {
                             body = result,
                             contentType = job.contentType,
                             statusMessage = job.statusMessage,
-                            priorResponse = if (job.request.preloadedHtml == null && job.redirected) {
-                                PriorResponse(
-                                    statusCode = 302,
-                                    url = job.request.url,
-                                    statusMessage = "Found",
-                                )
+                            priorResponse = if (job.request.preloadedHtml == null) {
+                                legadoWebViewPriorResponse(job.request.url, job.redirected)?.let {
+                                    PriorResponse(it.statusCode, it.url, it.statusMessage)
+                                }
                             } else null,
                         ),
                     )
