@@ -933,3 +933,11 @@ Environment setup succeeded. The contract test task failed, so Rhino tests, APK 
 - Root cause: the earlier fix isolated the scalar `ValueMode.HTML` path, but default-mode chained CSS rules (`evaluateChained`) still removed `script, style` directly from selected elements. That mutates the per-document working DOM and makes later rule evaluation lose script content.
 - Follow-up commit `f47eea93c97103d74be39e4a390d7d8d90e41208` changes chained `ValueMode.HTML` to clone each selected element before removing script/style nodes. This is a production-code fix, not a test expectation change.
 - #4567 did not reach Rhino tests, APK assembly, API 28 emulator launch, or live-source checks because the contract-test task failed first. Await the CI for the follow-up commit; do not mark the build green until all workflow gates report success.
+
+
+## 2026-12-02 CI #4570 test-fixture correction
+
+- Current-head run #4570 (run ID 46915589723, commit `cf838c599557a3d9e9475a2d8524c070da72a4bc`) failed the same named CSS isolation test: 492 tests completed, 1 failed.
+- The production chained HTML path was already cloning the selected element before removing script/style. Inspection of the fixture exposed the actual remaining issue: the follow-up assertion queried `script@text`. Jsoup stores inline script contents as DataNodes, and `Element.text()` returns an empty string for script elements even when the script is present. Thus the assertion did not distinguish DOM mutation from Jsoup's script-text semantics.
+- Corrected the regression assertion to query `script@html`, which reads the script element's inner markup/data and still detects whether the earlier `#content@html` extraction removed the original script from the cached document. Added an explanatory comment; did not weaken the assertion or alter production behavior.
+- Follow-up test-fixture commit: `07a2c83216dbac66eb98df85f2629b805bfa1228`. Await its current-head CI. #4570 did not run Rhino tests, APK assembly, API 28 emulator install/launch, or live-source checks.
