@@ -41,6 +41,51 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun webViewUrlOptionsAreDispatchedOnlyToTheInjectedWebViewClient() = kotlinx.coroutines.runBlocking {
+        val httpClient = RecordingClient()
+        val webViewClient = object : SourceWebViewClient {
+            var captured: SourceWebViewRequest? = null
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                captured = request
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.httpRequest.url, body = "<html>rendered</html>"),
+                )
+            }
+        }
+        val result = SourceHttpGateway(
+            client = httpClient,
+            webViewClient = webViewClient,
+        ).execute(
+            source(),
+            """/search,{"method":"POST","body":"q=cat","webView":true,"webJs":"document.documentElement.outerHTML","webViewDelayTime":1200}""",
+        )
+
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+        val request = requireNotNull(webViewClient.captured)
+        assertEquals("<html>rendered</html>", response.body)
+        assertEquals("POST", request.httpRequest.method)
+        assertEquals("q=cat", request.httpRequest.body)
+        assertEquals("document.documentElement.outerHTML", request.javaScript)
+        assertEquals(1200L, request.delayMillis)
+        assertTrue(httpClient.captured == null)
+    }
+
+    @Test
+    fun webViewUrlOptionsFailClosedWhenNoAdapterIsInstalled() = kotlinx.coroutines.runBlocking {
+        val httpClient = RecordingClient()
+        val result = SourceHttpGateway(httpClient).execute(
+            source(),
+            """/search,{"webView":true}""",
+        )
+
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+        assertTrue(httpClient.captured == null)
+    }
+
+    @Test
     fun disabledSourceDoesNotReachTransport() {
         val client = RecordingClient()
         val result = kotlinx.coroutines.runBlocking {
