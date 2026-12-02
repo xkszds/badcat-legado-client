@@ -77,7 +77,7 @@ object CssRuleEvaluator {
         return runCatching {
             var firstFailure: EngineResult.Failure? = null
             val values = RuleCombinationEvaluator.evaluateNested(rule) { part ->
-                val root = Jsoup.parse(document.body, document.url)
+                val root = document.htmlRootClone()
                 if (explicitCss) {
                     val parsed = parseExpression(part) ?: run {
                         if (firstFailure == null) firstFailure = EngineResult.Failure(
@@ -161,7 +161,7 @@ object CssRuleEvaluator {
             )
 
         return runCatching {
-            val doc = parseRuleRoot(document.body, document.url)
+            val doc = document.htmlRootClone()
             // Legado's default-mode ElementsSingle index suffix is part of the
             // selector head (for example ".w_txt li.4@textNodes"), not a CSS
             // class named "4". Apply it before extracting text/attributes.
@@ -209,39 +209,6 @@ object CssRuleEvaluator {
     }
 
     /**
-     * Reparse isolated HTML fragments with their required HTML insertion context.
-     * In particular, parsing a serialized <tr> directly as a document body makes
-     * HTML5's "in body" parser discard its <td>/<th> elements. Legado evaluates
-     * fields against the original row Element, so preserve table/list/select
-     * contexts before applying per-item rules such as td.2@text.
-     */
-    private fun parseRuleRoot(body: String, baseUrl: String): Element {
-        val rootTag = Regex("^\\s*<([A-Za-z][A-Za-z0-9:-]*)\\b")
-            .find(body)?.groupValues?.get(1)?.lowercase()
-        val wrapped = when (rootTag) {
-            "tr" -> "<table><tbody>$body</tbody></table>"
-            "td", "th" -> "<table><tbody><tr>$body</tr></tbody></table>"
-            "tbody", "thead", "tfoot", "caption", "colgroup", "col" ->
-                "<table>$body</table>"
-            "option", "optgroup" -> "<select>$body</select>"
-            "li" -> "<ul>$body</ul>"
-            "dt", "dd" -> "<dl>$body</dl>"
-            else -> return Jsoup.parse(body, baseUrl)
-        }
-        val document = Jsoup.parse(wrapped, baseUrl)
-        return when (rootTag) {
-            "tr" -> document.selectFirst("table > tbody > tr")
-            "td", "th" -> document.selectFirst("table > tbody > tr > $rootTag")
-            "tbody", "thead", "tfoot", "caption", "colgroup", "col" ->
-                document.selectFirst("table > $rootTag")
-            "option", "optgroup" -> document.selectFirst("select > $rootTag")
-            "li" -> document.selectFirst("ul > li")
-            "dt", "dd" -> document.selectFirst("dl > $rootTag")
-            else -> null
-        } ?: Jsoup.parse(body, baseUrl)
-    }
-
-    /**
      * Default-mode Legado rules may chain selector steps with '@', for example
      * div.book@a.0@href. Each intermediate step selects descendants and applies
      * the same bounded ElementsSingle index suffix used by collection rules.
@@ -252,7 +219,7 @@ object CssRuleEvaluator {
         parts: List<String>,
         original: String,
     ): EngineResult<List<String>> = runCatching {
-        val root = parseRuleRoot(document.body, document.url)
+        val root = document.htmlRootClone()
         var elements: List<Element> = listOf(root)
         for (step in parts.dropLast(1)) {
             val indexRule = LegadoElementIndex.parse(step)
