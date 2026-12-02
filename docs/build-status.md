@@ -849,3 +849,11 @@ Last updated: 2026-11-15
 - Fixed a wiring gap: run, connectAwait and getStringAwait now have injected Promise wrappers that reach their existing foreground RPC handlers.
 - Extended the script-injection contract test for all currently wired helper names.
 - No tests, Gradle build, CI, emulator or device validation was run.
+
+
+## 2026-12-02 WebView symmetric crypto await — code only, unverified
+
+- Added RPC dispatch and Promise injection for decryptStrAwait, encryptBase64Await and encryptHexAwait.
+- Added bounded AES/DES CBC string crypto methods with explicit IV and Base64/hex compatibility; added AES-CBC Base64/hex round-trip test coverage.
+- Arbitrary Hutool transformations, missing-IV operation and createSignHexAwait are not implemented.
+- No tests, Gradle build, CI, emulator or device validation was run.
