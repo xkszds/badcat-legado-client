@@ -31,7 +31,7 @@ data class SourceWebViewCookieSnapshot(
  */
 class SourceWebViewCookieBridge(
     context: android.content.Context,
-    private val sourceId: String,
+    sourceId: String,
 ) {
     private val jar = SharedPreferencesSourceCookieJar(
         context.applicationContext,
@@ -41,7 +41,7 @@ class SourceWebViewCookieBridge(
     fun snapshotFor(url: String): List<SourceWebViewCookieSnapshot> {
         val httpUrl = url.toHttpUrlOrNull()
             ?: throw IllegalArgumentException("Cookie snapshot URL must be valid HTTP(S)")
-        return jar.loadForRequest(httpUrl).map(Cookie::toWebViewSnapshot)
+        return jar.loadForRequest(httpUrl).map { it.toWebViewSnapshot() }
     }
 
     private fun Cookie.toWebViewSnapshot() = SourceWebViewCookieSnapshot(
