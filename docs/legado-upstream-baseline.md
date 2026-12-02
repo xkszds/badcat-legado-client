@@ -115,3 +115,8 @@ At pinned WebJsExtensions, decryptStrAwait/encryptBase64Await/encryptHexAwait pa
 ## 2026-12-02 WebView symmetric crypto follow-up
 
 The pinned `JsEncodeUtils.createSymmetricCrypto` accepts an optional IV, converts string key/IV with UTF-8 `encodeToByteArray()`, and only calls `setIv` when a non-empty IV is supplied. The host's bounded adapter now covers AES, DES and DESede/3DES in CBC and ECB modes with PKCS5 padding (AES PKCS7 alias), requiring a correctly sized IV for CBC and permitting no IV for ECB. This is still not full Hutool parity: arbitrary transformations and `createSignHexAwait` remain unsupported. Regression tests were added but not run; code is uncompiled/unverified.
+
+
+## 2026-12-02 regex fallback timeout propagation
+
+The host collection dispatcher previously replaced a fallback regex `RULE_TIMEOUT` with the initial selector failure. It now preserves the timeout so parser diagnostics reflect the actual failed stage. A deterministic short-deadline regression test was added. This host-side correctness fix does not change the pinned upstream revision and does not imply complete AnalyzeRule parity. Not compiled or tested.
