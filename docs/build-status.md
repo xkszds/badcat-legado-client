@@ -987,3 +987,19 @@ A review of the primary WebViewClient found that every cross-origin main-frame c
 - Supported signature algorithms are explicitly allow-listed (standard RSA, ECDSA, DSA digest variants and Ed25519/Ed448). Unsupported algorithms, malformed keys and oversized inputs fail as typed RPC errors. Output is lowercase hexadecimal.
 - Added tests using a generated RSA key pair and independent JCA verification, PEM wrapping, malformed key and unsupported-algorithm cases. Also extended the injected-wrapper contract test.
 - This is not full Hutool KeyUtil/Sign parity: alternate key containers, provider-specific algorithms and key formats are not implemented. No compilation, unit test, Android CI or API 28 WebView integration result is claimed yet.
+
+
+## 2026-12-03 CI #4582 signature helper validation
+
+- Android Debug workflow [#4582](https://github.com/xkszds/badcat-legado-client/actions/runs/46952301337), commit `caf0413214ef2c3aa00df72016c39a1d17eb9250`, passed contract unit tests (including app unit tests), pinned Rhino artifact restore/integrity, bounded Rhino host tests, Debug APK assembly and APK artifact upload.
+- At the latest inspection, the API 28 emulator install/launch and best-effort live-source probe steps were still running. Do not mark emulator or live-source acceptance complete until the workflow finishes and their reports are inspected.
+- The `createSignHexAwait` implementation and RSA/PEM regression tests are therefore covered by the passed unit-test step for this commit, but the helper still has the documented bounded JCA-vs-Hutool compatibility limits.
+
+## 2026-12-03 WebView file/download/import helper implementation
+
+- Added opt-in raw response bytes to the source transport. The default is off; only a WebView download request sets `preserveBodyBytes=true`, so ordinary source responses do not retain a second copy of their body in memory.
+- Added the URL option `type` to the resolved URL model with a short alphanumeric extension allow-list.
+- Added `downloadFileAwait`, `readTxtFileAwait` and `importScriptAwait` RPC handlers and Promise wrapper names. Binary downloads use the established source request client, then write atomically to an app-private source-hashed cache. Returned paths are opaque and scoped to the same source; traversal and cross-source reads are rejected.
+- Remote imported scripts are fetched through the source client and cached per source. Local imports/read operations accept only paths emitted by this adapter. Explicit charset and UTF BOM detection are supported with UTF-8 fallback.
+- URL `js`/`bodyJs` transforms and WebView-rendered downloads are rejected explicitly rather than silently bypassed; exact upstream EncodingDetect and legacy external-cache path interoperability are not claimed.
+- This code increment is committed after #4582 and needs its own fresh current-head CI; no build/test result is claimed yet.

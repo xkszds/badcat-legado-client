@@ -93,10 +93,8 @@ object LegadoUrlResolver {
             val dnsIp = (options?.string("dnsIp") ?: options?.string("resolveIp"))
                 ?.takeIf { it.isNotBlank() }
             dnsIp?.let(::parseDnsIpAddresses)
-            if (options?.has("type") == true) {
-                throw UnsupportedOperationException(
-                    "URL option type is not implemented by the current HTTP transport",
-                )
+            val type = options?.string("type")?.trim()?.takeIf { it.isNotEmpty() }?.also {
+                require(it.matches(Regex("[A-Za-z0-9]{1,10}"))) { "URL option type must be a short file extension" }
             }
             // Legado's useWebView() treats any non-empty value except false as enabled.
             val webView = options?.get("webView")?.let(::webViewValue) ?: false
@@ -127,6 +125,7 @@ object LegadoUrlResolver {
                     webView = webView,
                     webJs = webJs,
                     webViewDelayMillis = webViewDelayMillis,
+                    type = type,
                 ),
             )
         }.getOrElse { error ->
@@ -325,4 +324,5 @@ data class LegadoResolvedUrl(
     val webView: Boolean = false,
     val webJs: String? = null,
     val webViewDelayMillis: Long = 0L,
+    val type: String? = null,
 )

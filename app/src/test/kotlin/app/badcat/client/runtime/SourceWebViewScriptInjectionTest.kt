@@ -44,6 +44,9 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("window.encryptBase64Await"))
         assertTrue(wrapped.contains("window.encryptHexAwait"))
         assertTrue(wrapped.contains("window.createSignHexAwait"))
+        assertTrue(wrapped.contains("window.downloadFileAwait"))
+        assertTrue(wrapped.contains("window.readTxtFileAwait"))
+        assertTrue(wrapped.contains("window.importScriptAwait"))
         assertTrue(wrapped.contains("window.__badcatBridgeResult"))
     }
 

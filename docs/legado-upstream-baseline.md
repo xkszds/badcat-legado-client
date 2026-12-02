@@ -154,3 +154,8 @@ The primary WebViewClient now tracks cross-origin main-frame targets per request
 The pinned `WebJsExtensions` request dispatcher calls `createSign(algorithm)`, sets the public and private keys, then returns `signHex(data)`. The host now exposes the matching `createSignHexAwait` Promise wrapper and foreground RPC handler with the same argument order. The bounded JCA adapter supports a fixed allow-list of standard RSA, ECDSA, DSA digest algorithms and Ed25519/Ed448, using PKCS#8 private keys and X.509 public keys supplied as Base64 DER or PEM text. Output is lowercase hexadecimal; malformed keys, unsupported algorithms and oversized inputs fail closed.
 
 Generated-key tests independently verify the produced RSA signature and cover PEM, malformed-key and unsupported-algorithm behavior. This does not reproduce all Hutool KeyUtil key containers/provider algorithms. Compilation and CI validation remain pending.
+
+
+## 2026-12-03 WebView async file helpers
+
+The rule-mode Promise wrapper now includes the pinned `downloadFileAwait`, `readTxtFileAwait` and `importScriptAwait` names. Downloads preserve raw response bytes through an opt-in request flag and save into a source-isolated app-private cache; read/import accept only the opaque relative paths returned by this adapter. Remote script imports use the source-scoped HTTP client and per-source persistent text cache. The URL option `type` is retained as a validated file extension. URL `js`/`bodyJs` transforms and WebView-rendered downloads fail closed until the corresponding AnalyzeUrl execution context is available. This is a bounded compatibility slice, not arbitrary filesystem parity or exact upstream EncodingDetect parity. The new code requires a fresh current-head CI run.

@@ -127,16 +127,15 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsTransportOptionsThatAreParsedButNotImplemented() {
-        val unsupportedOptions = listOf(
-            """search, {"type":"image"}""",
+    fun parsesDownloadFileTypeOptionAndRejectsUnsafeExtensions() {
+        val parsed = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """asset, {"type":"woff2"}"""),
+        ).value
+        assertEquals("woff2", parsed.type)
+        val invalid = assertIs<EngineResult.Failure>(
+            LegadoUrlResolver.resolve("https://example.com/", """asset, {"type":"../apk"}"""),
         )
-        unsupportedOptions.forEach { rule ->
-            val failure = assertIs<EngineResult.Failure>(
-                LegadoUrlResolver.resolve("https://example.com/", rule),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-        }
+        assertEquals(EngineErrorCode.INVALID_SOURCE, invalid.code)
     }
 
 

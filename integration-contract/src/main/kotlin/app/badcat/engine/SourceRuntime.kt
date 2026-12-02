@@ -57,6 +57,8 @@ data class SourceHttpRequest(
     val sourceBaseUrl: String? = null,
     /** Saved login headers are injected per network hop only when PSL eTLD+1 matches sourceBaseUrl. */
     val automaticLoginHeaders: Map<String, String> = emptyMap(),
+    /** Keep raw bytes only for callers such as WebView downloadFileAwait. */
+    val preserveBodyBytes: Boolean = false,
 )
 
 data class SourceHttpPriorResponse(
@@ -84,6 +86,8 @@ data class SourceHttpResponse(
     val priorResponse: SourceHttpPriorResponse? = null,
     /** Original OkHttp protocol token, retained for WebJsExtensions.connectAwait Response.toString(). */
     val protocol: String = "HTTP_1_1",
+    /** Raw response bytes retained only when explicitly requested. */
+    val bodyBytes: ByteArray? = null,
 )
 
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */

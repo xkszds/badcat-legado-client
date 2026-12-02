@@ -45,6 +45,8 @@ class BadcatReadingEngineFactory(
 ) {
     private val catalog = FileBookSourceCatalog(context.applicationContext)
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
+    private val sourceScriptFileCacheStore = FileSourceScriptCacheStore(context.applicationContext)
+    private val webViewDownloadStore = SourceWebViewDownloadStore(context.applicationContext)
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
     fun create(): ReadingEngine {
@@ -57,7 +59,7 @@ class BadcatReadingEngineFactory(
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
-            sourceFileCacheStore = FileSourceScriptCacheStore(context.applicationContext),
+            sourceFileCacheStore = sourceScriptFileCacheStore,
             sourceLoginSessionStore = loginSessionStore,
             sourceCookieReader = { sourceId, url ->
                 SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).getCookie(url)
@@ -189,6 +191,73 @@ class BadcatReadingEngineFactory(
         scriptRuntime: SourceScriptRuntime,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName == "readTxtFileAwait") {
+            val path = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView file path is missing")
+            val charsetName = arg(1)?.takeIf { it.isNotBlank() }
+            return runCatching { webViewDownloadStore.read(source.id, path, charsetName) }
+                .fold(onSuccess = { EngineResult.Success(it) }, onFailure = { EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, it.message ?: "Invalid WebView file path", it) })
+        }
+        if (functionName == "downloadFileAwait") {
+            val rawUrl = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView download URL is missing")
+            val resolved = when (val result = app.badcat.engine.LegadoUrlResolver.resolve(source.baseUrl, rawUrl)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            if (resolved.webView || resolved.js != null || resolved.bodyJs != null) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE, "downloadFileAwait does not support WebView or scripted URL/body transforms")
+            val request = when (val result = app.badcat.engine.SourceRequestFactory.create(source, resolved)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.copy(
+                    timeoutMillis = resolved.timeoutMillis ?: 30_000L,
+                    retryCount = minOf(resolved.retryCount, 2),
+                    preserveBodyBytes = true,
+                )
+            }
+            return when (val fetched = client.execute(request)) {
+                is EngineResult.Failure -> fetched
+                is EngineResult.Success -> {
+                    val response = fetched.value
+                    if (response.statusCode !in 200..299) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "WebView download returned HTTP ${response.statusCode}")
+                    val bytes = response.bodyBytes ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE, "The configured source transport did not preserve binary response bytes")
+                    val extension = resolved.type ?: runCatching { java.net.URI(resolved.url).path.substringAfterLast('.', "").take(10) }.getOrDefault("").ifBlank { "bin" }
+                    runCatching { webViewDownloadStore.write(source.id, rawUrl, extension, bytes) }
+                        .fold(onSuccess = { EngineResult.Success(it) }, onFailure = { EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, it.message ?: "Unable to save downloaded file", it) })
+                }
+            }
+        }
+        if (functionName == "importScriptAwait") {
+            val path = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView script path is missing")
+            if (path.startsWith("http", ignoreCase = true)) {
+                if (path.length > 8 * 1024) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView script URL exceeds the size limit")
+                val cacheKey = "__webview_import__:" + path
+                val cached = sourceScriptFileCacheStore.get(source.id, cacheKey)
+                if (cached != null) return EngineResult.Success(cached)
+                val resolved = when (val result = app.badcat.engine.LegadoUrlResolver.resolve(source.baseUrl, path)) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                if (resolved.webView || resolved.js != null || resolved.bodyJs != null) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE, "importScriptAwait does not support WebView or scripted URL/body transforms")
+                val request = when (val result = app.badcat.engine.SourceRequestFactory.create(source, resolved)) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value.copy(timeoutMillis = resolved.timeoutMillis ?: 15_000L)
+                }
+                return when (val fetched = client.execute(request)) {
+                    is EngineResult.Failure -> fetched
+                    is EngineResult.Success -> {
+                        val response = fetched.value
+                        if (response.statusCode !in 200..299) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "WebView script import returned HTTP ${response.statusCode}")
+                        val script = response.body
+                        if (script.isBlank() || script.length > MAX_IMPORTED_SCRIPT_CHARS) EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "Imported WebView script is empty or exceeds the size limit")
+                        else runCatching { sourceScriptFileCacheStore.put(source.id, cacheKey, script); script }
+                            .fold(onSuccess = { EngineResult.Success(it) }, onFailure = { EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, it.message ?: "Unable to cache imported script", it) })
+                    }
+                }
+            }
+            return runCatching { webViewDownloadStore.read(source.id, path) }
+                .fold(onSuccess = { script -> if (script.isBlank() || script.length > MAX_IMPORTED_SCRIPT_CHARS) EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "Imported local WebView script is empty or exceeds the size limit") else EngineResult.Success(script) }, onFailure = { EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, it.message ?: "Invalid imported script path", it) })
+        }
         if (functionName == "createSignHexAwait") {
             val algorithm = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(
@@ -368,6 +437,8 @@ class BadcatReadingEngineFactory(
             }
         }
     }
+
+    private companion object { const val MAX_IMPORTED_SCRIPT_CHARS = 2 * 1024 * 1024 }
 
     /** Exposes the same durable catalog for import/export and enabled-state UI. */
     fun sourceCatalog(): FileBookSourceCatalog = catalog

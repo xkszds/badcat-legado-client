@@ -5,6 +5,7 @@ import okhttp3.ConnectionSpec
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -104,10 +105,12 @@ class OkHttpSourceRequestClientTest {
                         sourceId = "response-charset-fixture",
                         url = "http://127.0.0.1:${server.localPort}/",
                         parameterCharset = "UTF-16",
+                        preserveBodyBytes = true,
                     ),
                 ),
             ).value
             assertEquals("café", response.body)
+            assertContentEquals(body, response.bodyBytes)
         } finally {
             server.close()
             serverThread.join(1_000)

@@ -582,4 +582,14 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - [x] Add the missing `createSignHexAwait` Promise wrapper and foreground RPC handler, following the pinned `WebJsExtensions` argument order: signature algorithm, public key, private key, UTF-8 data.
 - [x] Implement bounded JCA signing for standard RSA, ECDSA, DSA and EdDSA signature algorithms with PKCS#8 private keys and X.509 public keys; accept PEM-wrapped or Base64 DER key text and enforce input limits.
 - [x] Add generated-key signing/verification tests, PEM-key coverage, unsupported-algorithm rejection and JavaScript wrapper exposure assertions.
-- [ ] Validate compile/unit tests and current-head Android CI. This is not full Hutool Sign/KeyUtil compatibility; nonstandard key encodings and algorithms remain unsupported.
+- [x] CI #4582 for commit `caf0413214ef2c3aa00df72016c39a1d17eb9250` passed contract tests (including app unit tests), bounded Rhino tests, Debug APK assembly and upload. API 28 emulator/live-source steps were still running at last inspection. This is not full Hutool Sign/KeyUtil compatibility; nonstandard key encodings and algorithms remain unsupported.
+
+
+## 2026-12-03 WebView file/script Promise helpers
+
+- [x] Expose `downloadFileAwait`, `readTxtFileAwait` and `importScriptAwait` through the rule-mode Promise wrapper and foreground RPC dispatcher.
+- [x] Add an opt-in raw-byte response channel so binary bytes are retained only for download calls, not for every ordinary source response.
+- [x] Add bounded, source-isolated app-private download storage with opaque relative paths, canonical-path checks, per-file/per-source limits and UTF BOM/explicit-charset text reads.
+- [x] Support the pinned URL option `type` as a validated file extension; reject unsafe extension strings.
+- [x] Support remote script import through the source-scoped HTTP client with source-isolated persistent script caching; local imports are limited to files created in this client's source-private download store.
+- [ ] Validate this increment with current-head app/unit tests, contract tests, APK build and API 28 emulator. Scripted URL/body transforms and WebView-rendered downloads fail closed until their upstream runtime context is available.

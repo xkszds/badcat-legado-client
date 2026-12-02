@@ -135,7 +135,7 @@ class OkHttpSourceRequestClient(
                 try {
                     val response = awaitResponse(client.newCall(builder.build()))
                     attemptStatus = response.code
-                    val parsed = response.use { readResponse(it) }
+                    val parsed = response.use { readResponse(it, request.preserveBodyBytes) }
                     reportAttempt(request, attempt + 1, attemptStarted, attemptStatus, null)
                     if (attempt < request.retryCount &&
                         shouldRetryHttpResponse(method, parsed.statusCode)
@@ -306,7 +306,7 @@ class OkHttpSourceRequestClient(
             })
         }
 
-    private fun readResponse(response: Response): SourceHttpResponse {
+    private fun readResponse(response: Response, preserveBodyBytes: Boolean): SourceHttpResponse {
         val responseBody = response.body
         val bytes = responseBody?.byteStream()?.use { input ->
             val output = ByteArrayOutputStream()
@@ -338,6 +338,7 @@ class OkHttpSourceRequestClient(
             contentType = responseBody?.contentType()?.toString(),
             statusMessage = response.message,
             protocol = response.protocol.name,
+            bodyBytes = bytes.takeIf { preserveBodyBytes },
         )
     }
 
