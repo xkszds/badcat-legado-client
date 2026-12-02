@@ -140,6 +140,7 @@ class SourceNetworkCompatibilityStore(context: Context) {
     }
 
     fun profile(sourceId: String): SourceTransportProfile? {
+        if (mode() != SourceCompatibilityMode.SMART) return null
         val prefix = sourceKey(sourceId)
         val forceHttp1 = preferences.getBoolean(prefix + "_http1", false)
         val connect = preferences.getInt(prefix + "_connect", 20).toLong()
