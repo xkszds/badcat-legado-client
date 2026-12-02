@@ -11,6 +11,22 @@ interface SourceRequestClient {
     suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse>
 }
 
+/**
+ * Source-scoped transport adjustments learned from previous safe diagnostics.
+ * Values are bounded by the Android host; HTTP/1.1 fallback affects future calls
+ * only and never causes the current request to be replayed.
+ */
+data class SourceTransportProfile(
+    val forceHttp1: Boolean = false,
+    val connectTimeoutSeconds: Long? = null,
+    val readTimeoutSeconds: Long? = null,
+) {
+    init {
+        require(connectTimeoutSeconds == null || connectTimeoutSeconds in 20L..30L)
+        require(readTimeoutSeconds == null || readTimeoutSeconds in 45L..60L)
+    }
+}
+
 data class SourceHttpRequest(
     val sourceId: String,
     val url: String,
