@@ -833,3 +833,12 @@ Last updated: 2026-11-15
 - SourceHttpResponse now preserves the actual OkHttp protocol token and status reason phrase.
 - Added two request-factory regression cases.
 - No tests, Gradle build, CI, emulator or device validation was run. Code remains uncompiled/unverified.
+
+
+## 2026-12-02 WebView run/getStringAwait — code only, unverified
+
+- The in-process HTML handoff response is now forwarded to the foreground RPC executor without crossing the isolated WebView IPC boundary.
+- run evaluates in the existing source-scoped Rhino runtime with baseUrl and result bound to the active handoff document.
+- getStringAwait evaluates the active/explicit document using the shared selector dispatcher.
+- Added a Rhino handoff-binding regression test.
+- No tests, Gradle build, CI, emulator or device validation was run. The code is uncompiled/unverified.
