@@ -40,7 +40,7 @@ internal fun mergeWebViewCookieHeader(
         else part.substring(0, separator).trim() to part.substring(separator + 1).trim()
     }.filter { (name, value) ->
         name.isNotBlank() && name.length <= 256 &&
-            value.length <= 4_096 && value.none { it == '\\r' || it == '\\n' || it == ';' }
+            value.length <= 4_096 && value.none { it == '\r' || it == '\n' || it == ';' }
     }
     val byName = pairs.groupBy({ it.first }, { it.second })
     val applicableByName = existing.filter { it.matches(url) }.groupBy { it.name }
