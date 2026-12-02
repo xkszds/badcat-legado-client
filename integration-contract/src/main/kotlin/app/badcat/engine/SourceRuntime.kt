@@ -148,10 +148,11 @@ data class SourceDocument(
         ) {
             normalized = "<table>$normalized</table>"
         }
-        return if (normalized.trimStart().startsWith("<?xml", ignoreCase = true)) {
-            Jsoup.parse(normalized, baseUrl, Parser.xmlParser())
-        } else {
-            Jsoup.parse(normalized, baseUrl)
+        return when {
+            normalized.trimStart().startsWith("<?xml", ignoreCase = true) ->
+                Jsoup.parse(normalized, baseUrl, Parser.xmlParser())
+            normalized == html -> parsedHtmlDocument
+            else -> Jsoup.parse(normalized, baseUrl)
         }
     }
 
@@ -166,7 +167,7 @@ data class SourceDocument(
             "option", "optgroup" -> "<select>$html</select>"
             "li" -> "<ul>$html</ul>"
             "dt", "dd" -> "<dl>$html</dl>"
-            else -> return Jsoup.parse(html, baseUrl)
+            else -> return parsedHtmlDocument
         }
         val document = Jsoup.parse(wrapped, baseUrl)
         return when (rootTag) {
@@ -178,7 +179,7 @@ data class SourceDocument(
             "li" -> document.selectFirst("ul > li")
             "dt", "dd" -> document.selectFirst("dl > $rootTag")
             else -> null
-        } ?: Jsoup.parse(html, baseUrl)
+        } ?: parsedHtmlDocument
     }
 }
 
