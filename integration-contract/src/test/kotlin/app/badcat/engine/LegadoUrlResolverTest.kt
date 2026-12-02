@@ -183,6 +183,19 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun doesNotEncodeUrlQueryForPostMethod() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search?already=%2f, {"method":"POST","charset":"GBK","body":"q=中文"}""",
+            ),
+        ).value
+        assertEquals("https://example.com/search?already=%2f", resolved.url)
+        assertEquals("q=中文", resolved.body)
+        assertEquals("GBK", resolved.charset)
+    }
+
+    @Test
     fun rejectsRetryCountAboveTransportLimitAtResolutionTime() {
         val failure = assertIs<EngineResult.Failure>(
             LegadoUrlResolver.resolve(
