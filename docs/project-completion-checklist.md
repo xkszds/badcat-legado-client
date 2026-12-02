@@ -563,3 +563,9 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - [ ] Fix CSS `@html` mutation isolation: sanitize a clone of each selected element so later rules still see the original script/style nodes.
 - [ ] Correct the capture-expansion fixture to read the nested `name@text` field, not the whole `book@text` fragment that includes the URL separator.
 - [ ] Re-run current-head contract, Rhino, APK assembly, Android API 28 emulator and source smoke validation. #4566 ran 492 contract tests with 2 failures; no full build validation is claimed.
+
+
+## 2026-12-02 CI #4567 follow-up
+
+- [ ] Re-run and verify the chained CSS HTML extraction isolation fix from commit `f47eea93c97103d74be39e4a390d7d8d90e41208`; #4567 exposed a remaining DOM mutation in `evaluateChained` after the scalar extraction path had been isolated.
+- [ ] Confirm all 492+ contract tests, bounded Rhino tests, Debug APK assembly, and Android API 28 emulator install/launch on the follow-up current HEAD. #4567 failed before these later workflow stages, so none may be treated as verified by that run.
