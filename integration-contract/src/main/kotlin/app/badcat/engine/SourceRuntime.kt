@@ -39,7 +39,7 @@ data class SourceHttpRequest(
     val timeoutMillis: Long? = null,
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
-    val responseCharset: String? = null,
+    val parameterCharset: String? = null,
     /** Legado dnsIp/resolveIp override, scoped to this request's initial host only. */
     val dnsIp: String? = null,
     /** Parsed Legado proxy configuration; credentials are redacted in diagnostic strings. */
