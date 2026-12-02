@@ -601,6 +601,7 @@ data class SourceNetworkEvent(
     val cipherSuite: String? = null,
     val elapsedMillis: Long,
     val error: String? = null,
+    val statusCode: Int? = null,
 )
 
 private class SourceNetworkEventListener(
@@ -618,6 +619,7 @@ private class SourceNetworkEventListener(
         protocol: Protocol? = null,
         handshake: Handshake? = null,
         error: IOException? = null,
+        statusCode: Int? = null,
     ) {
         runCatching {
             observer(
@@ -633,6 +635,7 @@ private class SourceNetworkEventListener(
                     cipherSuite = handshake?.cipherSuite?.javaName,
                     elapsedMillis = (System.nanoTime() - startedNanos) / 1_000_000,
                     error = error?.let { "${it.javaClass.simpleName}: ${it.message}" },
+                    statusCode = statusCode,
                 ),
             )
         }
@@ -692,7 +695,12 @@ private class SourceNetworkEventListener(
         emit("responseHeadersStart", host = call.request().url.host)
 
     override fun responseHeadersEnd(call: Call, response: Response) =
-        emit("responseHeadersEnd", host = response.request.url.host, protocol = response.protocol)
+        emit(
+            "responseHeadersEnd",
+            host = response.request.url.host,
+            protocol = response.protocol,
+            statusCode = response.code,
+        )
 
     override fun connectionAcquired(call: Call, connection: Connection) =
         emit(
