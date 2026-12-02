@@ -100,6 +100,7 @@ class SourceWebViewService : Service() {
         job.request.preloadedStatusCode?.let { job.statusCode = it }
         job.request.preloadedHeaders?.let { job.responseHeaders = it }
         job.request.preloadedContentType?.let { job.contentType = it }
+        job.request.preloadedStatusMessage?.let { job.statusMessage = it }
         val uri = runCatching { URI(job.request.url) }.getOrNull()
         if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") ||
             uri.host.isNullOrBlank() || uri.rawUserInfo != null
@@ -401,12 +402,12 @@ class SourceWebViewService : Service() {
                         job,
                         Response(
                             success = true,
-                            statusCode = if (job.request.preloadedHtml != null) job.statusCode else 200,
+                            statusCode = job.statusCode,
                             finalUrl = view.url ?: pageUrl,
                             headers = job.responseHeaders,
                             body = result,
                             contentType = job.contentType,
-                            statusMessage = if (job.request.preloadedHtml != null) job.statusMessage else "OK",
+                            statusMessage = job.statusMessage,
                             priorResponse = if (job.request.preloadedHtml == null && job.redirected) {
                                 PriorResponse(
                                     statusCode = 302,
