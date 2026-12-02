@@ -193,23 +193,23 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsEscapeCharsetUntilDecoderIsImplemented() {
+    fun supportsLegadoEscapeCharsetForFormParameters() {
         val result = SourceRequestFactory.create(
             source(),
             LegadoResolvedUrl(
                 url = "https://reader.example/",
+                method = "POST",
+                body = "q=雪 猫",
                 charset = "escape",
             ),
         )
-
-        assertEquals(
-            EngineErrorCode.INVALID_SOURCE,
-            assertIs<EngineResult.Failure>(result).code,
-        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals("q=%u96ea%20%u732b", request.body)
+        assertEquals("escape", request.parameterCharset)
     }
 
     @Test
-    fun rejectsUnsupportedResponseCharsetBeforeTransport() {
+    fun rejectsUnsupportedParameterCharsetBeforeTransport() {
         val result = SourceRequestFactory.create(
             source(),
             LegadoResolvedUrl(
@@ -319,7 +319,7 @@ class SourceRequestFactoryTest {
         assertEquals(8_000L, request.timeoutMillis)
         assertEquals(false, request.followRedirects)
         assertEquals(2, request.retryCount)
-        assertEquals("UTF-8", request.responseCharset)
+        assertEquals("UTF-8", request.parameterCharset)
     }
     @Test
     fun rejectsHeaderInjectionInsideImportedSourceHeaderJson() {
