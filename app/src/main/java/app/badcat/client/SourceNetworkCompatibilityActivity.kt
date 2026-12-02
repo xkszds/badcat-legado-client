@@ -12,6 +12,9 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import app.badcat.client.runtime.SourceCompatibilityMode
 import app.badcat.client.runtime.SourceNetworkCompatibilityStore
+import app.badcat.engine.EngineResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /** User controls for one-search source network diagnosis and safe adaptation. */
 class SourceNetworkCompatibilityActivity : Activity() {
@@ -98,6 +101,38 @@ class SourceNetworkCompatibilityActivity : Activity() {
             ids[checkedId]?.let(store::setMode)
         }
         content.addView(modes)
+
+        val sourceStatus = TextView(this).apply {
+            text = "正在读取各书源的最近诊断记录…"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(dp(2), dp(16), dp(2), dp(4))
+        }
+        content.addView(TextView(this).apply {
+            text = "各书源最近诊断"
+            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink)
+            setPadding(0, dp(22), 0, dp(4))
+        })
+        content.addView(sourceStatus)
+        Thread {
+            val loaded = runCatching {
+                runBlocking(Dispatchers.IO) { FileBookSourceCatalog(applicationContext).all() }
+            }.getOrNull()
+            val summary = when (loaded) {
+                is EngineResult.Success -> loaded.value
+                    .filter { it.enabled }
+                    .take(100)
+                    .joinToString("\\n") { source ->
+                        val network = store.lastDiagnosis(source.id) ?: "尚无网络记录"
+                        val search = store.lastSearchOutcome(source.id) ?: "尚无搜索记录"
+                        val adjustment = store.lastAdjustment(source.id)?.let { " · 适配：$it" }.orEmpty()
+                        source.name + "：网络 " + network + " · 搜索 " + search + adjustment
+                    }.ifBlank { "尚无已启用书源。导入并搜索后会在这里显示诊断结果。" }
+                is EngineResult.Failure -> "暂时无法读取书源列表。"
+                else -> "暂时无法读取书源列表。"
+            }
+            runOnUiThread { sourceStatus.text = summary }
+        }.start()
 
         content.addView(TextView(this).apply {
             text = "智能适配范围"
