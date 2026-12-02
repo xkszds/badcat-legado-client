@@ -1015,6 +1015,7 @@ class SourceWebViewService : Service() {
     )
 
     private companion object {
+        const val MAX_COOKIE_SYNC_ACK_MILLIS = 5_000L
         const val DEFAULT_NAVIGATION_MILLIS = 60_000L
         const val DEFAULT_SCRIPT_DELAY_MILLIS = 100L
         const val MAX_JS_RESULT_RETRIES = 31
