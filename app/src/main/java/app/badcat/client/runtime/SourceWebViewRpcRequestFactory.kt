@@ -70,12 +70,19 @@ internal object SourceWebViewRpcRequestFactory {
         val body: String?
         val headerIndex: Int
         val timeoutIndex: Int
+        val defaultTimeout: Long
         when (functionName) {
+            "connectAwait" -> {
+                method = "GET"; body = null; headerIndex = 1; timeoutIndex = 2
+                defaultTimeout = 9_000L
+            }
             "getAwait" -> {
                 method = "GET"; body = null; headerIndex = 1; timeoutIndex = 2
+                defaultTimeout = 30_000L
             }
             "headAwait" -> {
                 method = "HEAD"; body = null; headerIndex = 1; timeoutIndex = 2
+                defaultTimeout = 30_000L
             }
             "postAwait" -> {
                 method = "POST"
@@ -83,6 +90,7 @@ internal object SourceWebViewRpcRequestFactory {
                     EngineErrorCode.INVALID_SOURCE, "WebView RPC POST body is missing",
                 )
                 headerIndex = 2; timeoutIndex = 3
+                defaultTimeout = 30_000L
             }
             else -> return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -116,7 +124,7 @@ internal object SourceWebViewRpcRequestFactory {
                 it,
             )
         }
-        val timeoutMillis = when (val parsed = timeout(timeoutIndex, 30_000L)) {
+        val timeoutMillis = when (val parsed = timeout(timeoutIndex, defaultTimeout)) {
             is EngineResult.Failure -> return parsed
             is EngineResult.Success -> parsed.value
         }
@@ -133,7 +141,7 @@ internal object SourceWebViewRpcRequestFactory {
         return EngineResult.Success(
             request.copy(
                 timeoutMillis = timeoutMillis,
-                followRedirects = false,
+                followRedirects = if (functionName == "connectAwait") null else false,
                 retryCount = 0,
                 automaticLoginHeaders = template.automaticLoginHeaders,
             ),
