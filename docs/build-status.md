@@ -854,6 +854,6 @@ Last updated: 2026-11-15
 ## 2026-12-02 WebView symmetric crypto await — code only, unverified
 
 - Added RPC dispatch and Promise injection for decryptStrAwait, encryptBase64Await and encryptHexAwait.
-- Added bounded AES/DES CBC string crypto methods with explicit IV and Base64/hex compatibility; added AES-CBC Base64/hex round-trip test coverage.
-- Arbitrary Hutool transformations, missing-IV operation and createSignHexAwait are not implemented.
+- Expanded the bounded symmetric crypto adapter to AES, DES and DESede/3DES CBC and ECB modes; CBC requires IV, ECB allows the upstream optional-IV form. Added AES-ECB and DESede-CBC round-trip coverage alongside AES-CBC.
+- Arbitrary Hutool transformations and createSignHexAwait remain unsupported.
 - No tests, Gradle build, CI, emulator or device validation was run.
