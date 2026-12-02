@@ -441,3 +441,8 @@ Android Debug run #4607 (`46970202553`, head `6a053e04671c54e87d254d9edb8dd22c5c
 The Android WebView AnalyzeRule host now precomputes the active chapter's display title from the durable replacement-rule catalog before run evaluates. The adapter removes CR/LF only, applies title-scoped rules in DAO order with book-name/origin filtering, preserves the current title if a rule yields blank, and disables a timed-out rule before continuing with later rules. Rhino exposes this result as chapter.getDisplayTitle().
 
 This is the default no-argument helper path only. The host still lacks the pinned app's Chinese-converter preference, explicit getDisplayTitle override arguments, and actual upstream Room ReplaceRule/ReplaceBook instances. Contract/app tests and a fresh API 28 CI run are required; no validation is claimed yet.
+
+
+## 2026-12-03 WebView Cookie utility regression fixture (#4612)
+
+Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8cec97f24`) passed integration contract tests, pinned Rhino artifact restore/integrity and extension-source restore, and compiled the Android app and unit tests. It then failed one app unit test: `SourceWebViewJavaBridgeContractTest.utilityDelegateSupportsUriEncodingAndSourceScopedStorage`. The fixture asserted CookieManager output but had omitted the injected `cookieReader`, so the bridge correctly returned its default empty cookie string. This is a test-fixture wiring error, not evidence of a CookieManager runtime failure. The fixture now supplies the same deterministic cookie string as the other bridge test. APK assembly, API 28 emulator install/launch and live-source probes were skipped. A fresh current-head CI is required.

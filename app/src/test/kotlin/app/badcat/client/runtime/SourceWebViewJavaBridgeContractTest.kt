@@ -48,6 +48,7 @@ class SourceWebViewJavaBridgeContractTest {
             sourceId = "web-source-A",
             keyValueStore = InMemorySourceScriptKeyValueStore,
             userAgent = "test-agent",
+            cookieReader = { "sid=abc123; theme=dark" },
         )
 
         assertEquals("a%20b", bridge.encodeURIComponent("a b"))

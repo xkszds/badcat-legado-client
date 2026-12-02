@@ -714,3 +714,8 @@ A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.ge
 ## 2026-12-03 #4610 test fixture correction — pending CI
 
 #4610 exposed two incorrect display-title fixtures, not a production compile error: the CR/LF test supplied literal backslash sequences, and the timeout regex could not match because its start anchor conflicted with the `Chapter ` prefix. Both fixtures are corrected; wait for fresh CI before accepting the title adapter.
+
+
+## 2026-12-03 WebView Cookie utility regression fixture (#4612)
+
+Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8cec97f24`) passed integration contract tests, pinned Rhino artifact restore/integrity and extension-source restore, and compiled the Android app and unit tests. It then failed one app unit test: `SourceWebViewJavaBridgeContractTest.utilityDelegateSupportsUriEncodingAndSourceScopedStorage`. The fixture asserted CookieManager output but had omitted the injected `cookieReader`, so the bridge correctly returned its default empty cookie string. This is a test-fixture wiring error, not evidence of a CookieManager runtime failure. The fixture now supplies the same deterministic cookie string as the other bridge test. APK assembly, API 28 emulator install/launch and live-source probes were skipped. A fresh current-head CI is required.
