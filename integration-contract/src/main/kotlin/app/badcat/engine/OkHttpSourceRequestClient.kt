@@ -380,14 +380,17 @@ private fun decodeSourceResponseBody(bytes: ByteArray, contentTypeHeader: String
     return String(bytes, StandardCharsets.UTF_8)
 }
 
+private fun hasBytePrefix(bytes: ByteArray, prefix: ByteArray): Boolean =
+    bytes.size >= prefix.size && prefix.indices.all { bytes[it] == prefix[it] }
+
 private fun detectBomCharset(bytes: ByteArray): Pair<java.nio.charset.Charset, Int>? {
     val utf8Bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
     val utf16LeBom = byteArrayOf(0xFF.toByte(), 0xFE.toByte())
     val utf16BeBom = byteArrayOf(0xFE.toByte(), 0xFF.toByte())
     return when {
-        bytes.startsWith(utf8Bom) -> StandardCharsets.UTF_8 to utf8Bom.size
-        bytes.startsWith(utf16LeBom) -> StandardCharsets.UTF_16LE to utf16LeBom.size
-        bytes.startsWith(utf16BeBom) -> StandardCharsets.UTF_16BE to utf16BeBom.size
+        hasBytePrefix(bytes, utf8Bom) -> StandardCharsets.UTF_8 to utf8Bom.size
+        hasBytePrefix(bytes, utf16LeBom) -> StandardCharsets.UTF_16LE to utf16LeBom.size
+        hasBytePrefix(bytes, utf16BeBom) -> StandardCharsets.UTF_16BE to utf16BeBom.size
         else -> null
     }
 }
@@ -417,11 +420,11 @@ private fun isValidUtf8(bytes: ByteArray): Boolean = runCatching {
 }.isSuccess
 
 private val HTTP_CHARSET_PATTERN =
-    Regex("""(?i)(?:^|;)\\s*charset\\s*=\\s*["']?([^;"'\\s]+)""")
-private val HTML_META_PATTERN = Regex("""(?is)<meta\\b[^>]*>""")
+    Regex("""(?i)(?:^|;)\s*charset\s*=\s*["']?([^;"'\s]+)""")
+private val HTML_META_PATTERN = Regex("""(?is)<meta\b[^>]*>""")
 private val META_CHARSET_PATTERN =
-    Regex("""(?is)\\bcharset\\s*=\\s*["']?\\s*([A-Za-z0-9._:-]+)""")
-private val HTML_PREFIX_PATTERN = Regex("""(?is)^\\s*(?:<!doctype\\s+html|<html\\b|<head\\b|<meta\\b)""")
+    Regex("""(?is)\bcharset\s*=\s*["']?\s*([A-Za-z0-9._:-]+)""")
+private val HTML_PREFIX_PATTERN = Regex("""(?is)^\s*(?:<!doctype\s+html|<html\b|<head\b|<meta\b)""")
 
 /** Retry transient connection, read and DNS failures for idempotent reads, but never TLS validation failures. */
 internal fun shouldRetryIOException(method: String, error: IOException): Boolean {

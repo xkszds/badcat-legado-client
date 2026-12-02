@@ -134,9 +134,14 @@ class OkHttpSourceRequestClientTest {
                         val line = reader.readLine() ?: break
                         if (line.isEmpty()) break
                     }
-                    val headers = "HTTP/1.1 200 OK\\r\\n" +
-                        "Content-Type: text/html\\r\\n" +
-                        "Content-Length: ${body.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                    val headers = listOf(
+                        "HTTP/1.1 200 OK",
+                        "Content-Type: text/html",
+                        "Content-Length: ${body.size}",
+                        "Connection: close",
+                        "",
+                        "",
+                    ).joinToString("\r\n")
                     socket.getOutputStream().write(headers.toByteArray(Charsets.US_ASCII) + body)
                     socket.getOutputStream().flush()
                 }
