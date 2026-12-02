@@ -112,6 +112,23 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun postCharsetEncodesOnlyFormBodyAndLeavesUrlQueryUntouched() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                LegadoResolvedUrl(
+                    url = "https://reader.example/search?already=%2f",
+                    method = "POST",
+                    body = "q=中文",
+                    charset = "GBK",
+                ),
+            ),
+        ).value
+        assertEquals("https://reader.example/search?already=%2f", request.url)
+        assertEquals("q=%D6%D0%CE%C4", request.body)
+    }
+
+    @Test
     fun rejectsMethodsNotSupportedByTheTransportBeforeCreatingRequest() {
         val result = SourceRequestFactory.create(
             source = source(),
