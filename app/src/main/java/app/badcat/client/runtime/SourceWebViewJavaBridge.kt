@@ -51,6 +51,6 @@ class SourceWebViewJavaBridge(
     @JavascriptInterface fun getWebViewUA(): String = delegate.getWebViewUA()
     @JavascriptInterface fun t2s(value: String): String = delegate.t2s(value)
     @JavascriptInterface fun s2t(value: String): String = delegate.s2t(value)
-    @JavascriptInterface fun get(key: String): String = delegate.getStoredString(key)
+    @JavascriptInterface fun get(urlOrKey: String): String = delegate.get(urlOrKey).toString()
     @JavascriptInterface fun put(key: String, value: String): String = delegate.putString(key, value)
 }
