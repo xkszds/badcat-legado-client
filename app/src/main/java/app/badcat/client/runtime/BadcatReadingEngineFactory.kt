@@ -48,12 +48,7 @@ class BadcatReadingEngineFactory(
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
     private val activeSourceWebViewClient: SourceWebViewClient? = sourceWebViewClient
-        ?: AndroidSourceWebViewClient(
-            context.applicationContext,
-            hasSavedLoginHeaders = { sourceId ->
-                !loginSessionStore.getLoginHeader(sourceId).isNullOrBlank()
-            },
-        )
+        ?: AndroidSourceWebViewClient(context.applicationContext)
 
     fun create(): ReadingEngine {
         val transport = requestClient ?: OkHttpSourceRequestClient(
