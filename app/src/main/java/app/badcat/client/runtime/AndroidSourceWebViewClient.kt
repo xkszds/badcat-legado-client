@@ -39,7 +39,7 @@ class AndroidSourceWebViewClient(
         SourceWebViewCookieBridge(context.applicationContext, id)
     },
     private val automaticLoginHeadersProvider: (String) -> Map<String, String> = { emptyMap() },
-    private val rpcRequestExecutor: (suspend (BookSource, SourceHttpRequest, String, List<String?>) -> EngineResult<String>)? = null,
+    private val rpcRequestExecutor: (suspend (BookSource, SourceHttpRequest, SourceHttpResponse?, String, List<String?>) -> EngineResult<String>)? = null,
 ) : SourceWebViewClient {
     private val appContext = context.applicationContext
     private val gson = Gson()
@@ -126,7 +126,7 @@ class AndroidSourceWebViewClient(
                                         )
                                     } else {
                                         runCatching {
-                                            rpcRequestExecutor.invoke(source, http, rpc.functionName, rpc.params)
+                                            rpcRequestExecutor.invoke(source, http, preloaded, rpc.functionName, rpc.params)
                                         }.getOrElse {
                                             EngineResult.Failure(
                                                 EngineErrorCode.NETWORK,
