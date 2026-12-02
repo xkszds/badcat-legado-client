@@ -760,6 +760,6 @@ Last updated: 2026-11-15
 ## 2026-12-02 Legado URL-option charset semantics — code only
 
 - Renamed SourceHttpRequest.responseCharset to parameterCharset. AnalyzeUrl's charset option is used for query/form encoding only; it no longer controls HTTP response text decoding.
-- Kept Legado escape mode fail-closed: its nonstandard percent-u output cannot yet be represented safely by the current absolute-URL validator.
+- Enabled Legado escape encoding for POST form bodies, where percent-u output remains in the request body. Non-POST query URLs containing percent-u output remain fail-closed because the current HTTP URL model cannot safely preserve that nonstandard form.
 - OkHttp response text now follows the HTTP Content-Type charset, falling back to UTF-8, independently of the request parameter charset.
-- Added regression tests for the escape-mode rejection and an ISO-8859-1 response with UTF-16 request parameterCharset. No build/tests/CI/emulator/device validation was run.
+- Added regression tests for POST form escape encoding, non-POST query rejection, POST query non-encoding, and an ISO-8859-1 response with UTF-16 request parameterCharset. No build/tests/CI/emulator/device validation was run.
