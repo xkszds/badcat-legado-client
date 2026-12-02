@@ -21,6 +21,18 @@ class SourceHttpGatewayTest {
     )
 
     @Test
+    fun webViewRedirectProducesPinnedLegadoPriorResponseMetadata() {
+        assertEquals(
+            SourceHttpPriorResponse(302, "https://reader.example/start", "Found"),
+            legadoWebViewPriorResponse("https://reader.example/start", redirected = true),
+        )
+        assertEquals(
+            null,
+            legadoWebViewPriorResponse("https://reader.example/start", redirected = false),
+        )
+    }
+
+    @Test
     fun resolvesPageAndOptionsThenExecutesTransportRequest() {
         val client = RecordingClient()
         val result = kotlinx.coroutines.runBlocking {
