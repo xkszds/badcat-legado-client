@@ -372,6 +372,9 @@ internal object SourceWebViewIpc {
     const val CANCEL = 3
     const val RPC_REQUEST = 4
     const val RPC_RESULT = 5
+    const val RPC_COOKIE_SYNC = 6
+    const val EXTRA_COOKIE_URL = "cookieUrl"
+    const val EXTRA_COOKIE_HEADER = "cookieHeader"
     const val EXTRA_PAYLOAD_FILE = "payloadFile"
     const val EXTRA_RESULT = "result"
     const val EXTRA_REQUEST_ID = "requestId"
