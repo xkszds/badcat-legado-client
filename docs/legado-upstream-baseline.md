@@ -130,3 +130,10 @@ Pinned upstream `WebJsExtensions` calls `JsExtensions.webView` and `webViewGetSo
 ## 2026-12-02 nested WebView cookie return
 
 Nested child WebViews now send the CookieManager header for the matched resource URL or final page URL to the foreground source owner through a dedicated request-scoped IPC message. The foreground merges it into that source's CookieJar. This prevents child-origin cookies from being omitted merely because the outer parent WebView finishes at a different URL. It is an asynchronous one-way handoff without acknowledgement; CookieManager's missing Domain/Path/expiry/SameSite metadata remains an approximation. Uncompiled/unverified.
+
+
+## 2026-12-02 nested WebView cookie acknowledgement
+
+The previous one-way cookie handoff has been upgraded to a request/callback-correlated acknowledgement. The foreground merges the URL-scoped CookieManager header into the owning source CookieJar on an IO dispatcher and replies to the dedicated WebView service. The service waits up to five seconds before resolving the nested helper Promise; merge failures, send failures and timeout fail the RPC. Parent cancellation/completion removes pending acknowledgement state.
+
+This ensures the host merge call completes before the JS helper resolves, but does not recover Domain/Path/expiry/SameSite attributes that Android CookieManager does not expose. No compile/test/CI/device validation has been run; this is code-only and unverified.
