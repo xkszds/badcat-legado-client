@@ -240,11 +240,13 @@ class SourceNetworkCompatibilityActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val connectValue = connect.text.toString().toIntOrNull()
                 val readValue = read.text.toString().toIntOrNull()
-                if (connectValue !in 20..30 || readValue !in 45..60) {
+                if (connectValue == null || connectValue !in 20..30 ||
+                    readValue == null || readValue !in 45..60
+                ) {
                     Toast.makeText(this, "连接超时需为 20–30 秒，读取超时需为 45–60 秒", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
-                store.setManualProfile(sourceId, http1.isChecked, connectValue!!, readValue!!)
+                store.setManualProfile(sourceId, http1.isChecked, connectValue, readValue)
                 Toast.makeText(this, "已保存该书源的手动网络参数", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 recreate()
