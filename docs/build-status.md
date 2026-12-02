@@ -666,3 +666,17 @@ Last updated: 2026-11-15
   - 晋江书斋 returned HTTP 200 JSON object (51 characters), content type `text/plain;charset=utf-8`, with root keys `code,data,message`; the expected root `items` field is absent. The nested `data` type/keys and response code were not yet captured, so do not change its rule or parser based on the root keys alone.
 - Follow-up test-only instrumentation commit `e555c414b7a58f35ed6911ba33f10074f2ceb4c7` adds privacy-safe logging of the JJWXC response code, data type and data-object keys; it does not print the response body, message, tokens, cookies, headers or request query. A new Android CI is required to validate this added diagnostic.
 - No production parser/source rule change was made. Continue by inspecting the nested JJWXC response shape and separately testing whether 万层中文 returns rows for a known existing title. Network timeouts remain pre-response transport failures; they must not be called parser defects. Physical vivo VPN acceptance remains open.
+
+
+## 2026-12-02 — one-search source diagnosis and safe auto-adaptation
+
+- User explicitly asked to proceed with a new feature without waiting for the previous live-source verification. Work continued on `fix/runtime-3.2f.40-login-origin-guard-20261130`; no changes were made to `main`, the original APK or original app data.
+- Added a user setting page, `书源网络自动适配`, with three modes: `智能自动适配` (default), `只诊断不修改`, and `手动配置` (keeps the existing imported source network settings and does not apply learned transport profiles).
+- Search parsing now reports a coarse outcome per source (results / empty / engine error category). Android transport events record coarse DNS/TCP/TLS/HTTP lifecycle diagnosis. The persisted data is source-scoped and excludes search terms, URLs, request/response bodies, headers, cookies, tokens and credentials.
+- In Smart mode, only two bounded adaptations are currently automatic:
+  - A TCP connect timeout observed at `connectFailed` increases that source's connect timeout from 20s to 30s for subsequent requests.
+  - An HTTP/2 `PROTOCOL_ERROR` stores an HTTP/1.1-only profile for that source's subsequent requests. It does not replay the failed request; this remains safe for POST/PUT because the fallback applies only to a future user action.
+- The profile is included in the OkHttp client cache key, so a changed profile obtains a client with the new protocol/timeout policy. Switching to Diagnose-only or Manual disables application of saved adaptive profiles without deleting them.
+- Deliberately diagnosis-only cases: DNS failures, TLS/certificate failures, HTTP server errors, empty parse results, VPN provider routing or server-side blocks. The client does not weaken TLS, bypass Android VPN routing, invent public proxies, rewrite source rules, or blindly replay POST/PUT.
+- Added a contract test for source-isolated HTTP/1.1 and bounded timeout profile selection. This feature batch was committed incrementally through `22c9313c0f5290cdc858332162f6d1061b535cfb`. Per the user's instruction, no new CI or device verification was requested for this batch; compilation/runtime status is therefore **not yet verified**.
+- Next feature increment: expose a clearer per-source diagnosis history and add safe, source-scoped manual override controls; then continue expanding adapters only where the observed failure stage supports a deterministic remedy.
