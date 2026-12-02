@@ -264,6 +264,13 @@ The CR/LF regression now supplies actual carriage-return/newline characters. The
 
 At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `AnalyzeRule.getString/getStringList` calls `putRule`, then `SourceRule.makeUpRule`, then dispatches by mode and applies the per-rule regex replacement. `makeUpRule` resolves `@get:{key}`, nested `{{rule}}` expressions, and list capture references before splitting the `##regex##replacement` suffix; `isUrl` scalar and list results intentionally differ (empty scalar falls back to baseUrl, nonempty results resolve against redirectUrl, and lists deduplicate). The new WebView adapter implements the synchronous string/list subset of this ordering with bounded recursion and regex evaluation.
 
-The same upstream source distinguishes getElement/getElements from string extraction: regex element rules return capture groups, while CSS/XPath/JSON/JS paths can return structured parser values. The current host adapter preserves CSS element wrappers and regex capture arrays, but it does not claim XPath/JSONPath object parity, NativeObject/LinkedTreeMap behavior, or JS/WebJS execution. These gaps remain release blockers for full Legado compatibility.\n\n## 2026-12-03 HTTP response charset behavior
+The same upstream source distinguishes getElement/getElements from string extraction: regex element rules return capture groups, while CSS/XPath/JSON/JS paths can return structured parser values. The current host adapter preserves CSS element wrappers and regex capture arrays, but it does not claim XPath/JSONPath object parity, NativeObject/LinkedTreeMap behavior, or JS/WebJS execution. These gaps remain release blockers for full Legado compatibility.
+
+## 2026-12-03 HTTP response charset behavior
 
 Pinned upstream `EncodingDetect.getHtmlEncode(bytes)` first scans HTML meta tags for `charset` or `http-equiv=content-type` declarations, then falls back to its ICU4J CharsetDetector. The host OkHttp client now honors an explicit HTTP Content-Type charset, checks HTML meta declarations when the header omits one, validates UTF-8, and uses GB18030 for undeclared non-UTF-8 HTML. This fixes the confirmed mojibake class from the #4617 万层中文 response. The GB18030 fallback is deliberately documented as a bounded approximation; full upstream statistical charset detection remains open.
+
+
+## 2026-12-03 Charset decoder CI evidence
+
+Implementation commit `e7ecd2db3e0ad6f6b9de2875e040066cb4ea4fb9` passed the local GBK/meta-charset fixture and Android API 28 install/launch in CI #4619. The live 万层中文 response now displays readable Chinese, but the server search page reports zero results for the test keyword. This verifies the observed decoding defect is addressed for that response shape; it does not establish full statistical charset-detection parity with upstream ICU4J.
