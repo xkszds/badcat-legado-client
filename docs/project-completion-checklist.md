@@ -691,3 +691,9 @@ A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.ge
 - #4601 passed integration-contract tests, pinned Rhino artifact verification and Kotlin compilation, but failed one of 221 app tests at the AnalyzeRule helper-method assertion (4 skipped). The report showed incorrect expected-value formatting: array fields are joined with |, while getKindList() internally joins categories with commas; primaryStr() preserves the raw chapter URL/options suffix as upstream does. This was a test expectation defect, not evidence of a runtime production failure.
 - Corrected the assertion in 41e3e42315e95cb5551ee9bd31525f4c2df3ac31. The expected primary string now retains the original whitespace; the separate getAbsoluteURL() expected value remains normalized to a single comma.
 - Fresh current-head CI is required. #4601 did not reach APK assembly, API 28 emulator launch, or live source probes.
+
+## 2026-12-03 compatibility CI correction after #4605
+
+- Re-opened #4601 and #4605 XML reports instead of relying on the earlier summary. Both failures are in the single AnalyzeRule test assertion: script output fields are joined with vertical bars, not commas. The first correction also needed to preserve raw URL whitespace in primaryStr(); getAbsoluteURL() alone normalizes the options delimiter.
+- #4605 passed contract tests, pinned Rhino artifact checks and Kotlin compilation; one app unit test failed due to the remaining comma separators in the expected filename fields. The assertion is now fully corrected in commit 10eae835e1f9fbe7f02936f9e4e6d3a92c0f10b9. This is test-only; no runtime behavior changed.
+- Do not mark the compatibility task complete. Await a fresh CI run, then continue the pinned-upstream compatibility audit. #4605 did not reach APK assembly, API 28 emulator validation, or live imported-source reading.
