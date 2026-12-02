@@ -359,3 +359,12 @@
 - [ ] Synchronize WebView-created cookies back into the source-scoped CookieJar without broadening cookie scope.
 - [ ] Complete GET navigation header/login handling with redirect-origin credential protection; finish response metadata/charset parity and cover supported request options.
 - [ ] Build, contract tests, API 28 emulator and physical vivo acceptance remain intentionally unrun for this batch. Do not mark compilation or runtime compatibility verified.
+
+## 2026-12-02 WebView CookieStore synchronization
+
+- [x] Return WebView CookieManager state for the final page URL over the existing bounded IPC response.
+- [x] Merge browser cookie values back into the correct source CookieJar while preserving known attributes for existing cookies.
+- [x] Scope newly observed cookies conservatively to host-only/current URL path; keep them session-only in process memory and out of durable SharedPreferences.
+- [x] Add regression coverage for attribute-preserving updates, URL-scoped deletion and conservative new-cookie scope.
+- [ ] Exact SameSite/Path/Domain attributes for newly created browser cookies remain unavailable from Android CookieManager; ambiguous duplicate-name cookies are intentionally not guessed.
+- [ ] Run contract tests/build/CI/API 28 emulator and physical vivo acceptance only when validation is resumed.
