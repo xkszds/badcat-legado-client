@@ -194,3 +194,10 @@ Remaining gaps: browser-cookie synchronization back into the source CookieJar, G
 - Non-HTTP(S) navigation and HTTPS-to-HTTP main-frame downgrades are blocked. TLS certificate errors remain fail-closed.
 - The pinned upstream GET WebView branch navigates directly with WebView and does not dispatch through the HTTP transport's proxy/dnsIp/followRedirects controls (the upstream WebView request config explicitly removes the proxy pseudo-header). The host follows that upstream boundary; POST still uses the HTTP transport first, where proxy, dnsIp, login headers and redirect policy apply.
 - This improves request-header/login parity but does not make WebView a general HTTP transport. WebView redirect status/previous-response metadata and exact browser cookie attributes remain constrained by Android APIs. No build/tests/CI/emulator/device validation has been run.
+
+## 2026-12-02 WebView session/callback isolation — code staged, validation pending
+
+- The dedicated WebView process now flushes CookieManager before returning its cookie header, and the app process merges that state into the matching source CookieJar.
+- Session cookies are retained only in the app process's source-keyed in-memory jar and are not serialized into persistent preferences; a process restart drops session-only entries as expected.
+- Each completed/failed navigation now stops and destroys its WebView instance while retaining process CookieManager/WebStorage state. Callback handlers verify the current WebView identity so late callbacks from a previous queued request cannot complete or overwrite the next request.
+- This is still code-only. No Gradle build, contract test, CI, API 28 emulator or physical-device validation was run.
