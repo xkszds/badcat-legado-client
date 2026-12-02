@@ -857,3 +857,10 @@ Last updated: 2026-11-15
 - Expanded the bounded symmetric crypto adapter to AES, DES and DESede/3DES CBC and ECB modes; CBC requires IV, ECB allows the upstream optional-IV form. Added AES-ECB and DESede-CBC round-trip coverage alongside AES-CBC.
 - Arbitrary Hutool transformations and createSignHexAwait remain unsupported.
 - No tests, Gradle build, CI, emulator or device validation was run.
+
+
+## 2026-12-02 parser timeout diagnostic fix — code only
+
+- Preserved `RULE_TIMEOUT` when the collection parser falls back from a failed selector to an unprefixed regex and that regex exceeds its deadline; previously the selector error masked the timeout.
+- Added an injectable regex deadline to the collection dispatcher and a 1 ms regression test for the fallback path.
+- No tests, Gradle build, CI, emulator or device validation was run.
