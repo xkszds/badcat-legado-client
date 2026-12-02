@@ -965,3 +965,11 @@ Environment setup succeeded. The contract test task failed, so Rhino tests, APK 
 - The test still passed the removed `networkEventObserver` constructor argument to `OkHttpSourceRequestClient` and attempted to read the deleted diagnostic event fields (`phase`, `host`, `addresses`, `socketAddress`, `proxyType`, `protocol`, `tlsVersion`, `cipherSuite`, `elapsedMillis`, `error`). This was stale test instrumentation, not a production transport failure.
 - Removed the obsolete network-event logging block. Kept request-attempt and redirect tracing used by the live-source smoke test. No VPN/network detection, network diagnostics, resolver injection, or automatic network adaptation was restored.
 - This is a test-source compile fix only. A fresh current-head Android workflow must still verify Kotlin test compilation, bounded Rhino tests, Debug APK assembly/upload, and API 28 emulator install/launch before any build-success claim.
+
+
+## 2026-12-02 CI #4579 WebView script-injection test expectation failure
+
+- Android Debug workflow [#4579](https://github.com/xkszds/badcat-legado-client/actions/runs/46919958495), commit `03c0792b62494120006684cff90de31507997ecd`, compiled the app/test sources and passed the contract suite, then failed `:app:testDebugUnitTest`: 215 tests completed, 2 failed, 4 skipped.
+- Both failures were stale assertions in `SourceWebViewScriptInjectionTest`, not runtime failures. The wrapper serializes original JavaScript with Gson before passing it to `eval`; Gson HTML-safe serialization escapes apostrophes, so checking for the raw script substring is incorrect. The test now checks for `Gson().toJson(script)`, the exact encoded source consumed by the wrapper.
+- The retry test asserted that the callback-registry initializer must be absent, but production intentionally stores callbacks in the shared `window.__badcatBridgeCallbacks` registry so callbacks can survive/reuse the wrapper. Corrected the assertion to require that shared registry, while retaining checks that each wrapper is an IIFE and exposes the result callback.
+- These are test expectation corrections aligned to the current wrapper contract; no production JavaScript bridge behavior was changed. Fresh CI must still pass app tests, Rhino tests, APK assembly/upload and API 28 emulator launch before acceptance.

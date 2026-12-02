@@ -2,8 +2,8 @@ package app.badcat.client.runtime
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.google.gson.Gson
 
 class SourceWebViewScriptInjectionTest {
     @Test
@@ -22,7 +22,7 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("const java = window.java"))
         assertTrue(wrapped.contains("return eval("))
         assertTrue(wrapped.contains("java.get"))
-        assertTrue(wrapped.contains(script))
+        assertTrue(wrapped.contains(Gson().toJson(script)))
     }
 
     @Test
@@ -53,7 +53,7 @@ class SourceWebViewScriptInjectionTest {
 
         assertTrue(first.startsWith("(function ()"))
         assertTrue(second.startsWith("(function ()"))
-        assertFalse(first.contains("window.__badcatBridgeCallbacks ||"))
+        assertTrue(first.contains("window.__badcatBridgeCallbacks ||"))
         assertTrue(first.contains("window.__badcatBridgeResult"))
         assertTrue(second.contains("window.__badcatBridgeResult"))
     }
