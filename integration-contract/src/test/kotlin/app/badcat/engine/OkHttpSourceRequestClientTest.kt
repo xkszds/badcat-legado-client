@@ -118,6 +118,56 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun htmlResponseUsesMetaCharsetWhenHttpHeaderOmitsIt() = runBlocking {
+        val server = ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())
+        server.soTimeout = 5_000
+        val html = """<html><head><meta http-equiv="Content-Type" content="text/html; charset=gbk"></head><body>中文书名</body></html>"""
+        val body = html.toByteArray(java.nio.charset.Charset.forName("GBK"))
+        val serverThread = Thread {
+            try {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5_000
+                    val reader = java.io.BufferedReader(
+                        java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                    )
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                    }
+                    val headers = "HTTP/1.1 200 OK\\r\\n" +
+                        "Content-Type: text/html\\r\\n" +
+                        "Content-Length: ${body.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                    socket.getOutputStream().write(headers.toByteArray(Charsets.US_ASCII) + body)
+                    socket.getOutputStream().flush()
+                }
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient(
+                    connectTimeoutSeconds = 3,
+                    readTimeoutSeconds = 3,
+                    writeTimeoutSeconds = 3,
+                ).execute(
+                    SourceHttpRequest(
+                        sourceId = "html-meta-charset-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/search",
+                        preserveBodyBytes = true,
+                    ),
+                ),
+            ).value
+            assertEquals(html, response.body)
+            assertContentEquals(body, response.bodyBytes)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun retriesTransientConnectionFailuresOnlyForIdempotentReads() {
         val timeout = java.net.SocketTimeoutException("connect timed out")
         val reset = java.net.SocketException("connection reset")

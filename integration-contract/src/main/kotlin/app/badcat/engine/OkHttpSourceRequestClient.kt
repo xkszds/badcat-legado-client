@@ -324,9 +324,10 @@ class OkHttpSourceRequestClient(
             output.toByteArray()
         } ?: ByteArray(0)
         // AnalyzeUrl's URL-option charset encodes query/form parameters only.
-        // HTTP response text follows the response Content-Type charset, as in OkHttp.string().
-        val charset = responseBody?.contentType()?.charset(StandardCharsets.UTF_8)
-            ?: StandardCharsets.UTF_8
+        // Honor an explicit HTTP charset first; when HTML omits it, match Legado's
+        // EncodingDetect behavior by checking the document's meta charset before fallback.
+        val contentTypeHeader = response.header("Content-Type")
+            ?: responseBody?.contentType()?.toString()
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)
         }
@@ -334,7 +335,7 @@ class OkHttpSourceRequestClient(
             statusCode = response.code,
             finalUrl = response.request.url.toString(),
             headers = headerMap,
-            body = String(bytes, charset),
+            body = decodeSourceResponseBody(bytes, contentTypeHeader),
             contentType = responseBody?.contentType()?.toString(),
             statusMessage = response.message,
             protocol = response.protocol.name,
@@ -347,6 +348,80 @@ class OkHttpSourceRequestClient(
         private val BODY_FORBIDDEN_METHODS = setOf("GET", "HEAD")
     }
 }
+
+/**
+ * Decodes textual source responses using the response charset, then HTML's
+ * own meta declaration. Legado performs the same meta lookup before its
+ * statistical CharsetDetector fallback. GB18030 is used only when an HTML
+ * body is not valid UTF-8 and supplies no explicit encoding declaration.
+ */
+private fun decodeSourceResponseBody(bytes: ByteArray, contentTypeHeader: String?): String {
+    if (bytes.isEmpty()) return ""
+    detectBomCharset(bytes)?.let { (charset, offset) ->
+        return String(bytes, offset, bytes.size - offset, charset)
+    }
+    val declared = contentTypeHeader
+        ?.let(HTTP_CHARSET_PATTERN::find)
+        ?.groupValues
+        ?.getOrNull(1)
+        ?.let { name -> runCatching { java.nio.charset.Charset.forName(name) }.getOrNull() }
+    if (declared != null) return String(bytes, declared)
+
+    val html = isHtmlResponse(bytes, contentTypeHeader)
+    if (html) {
+        detectHtmlMetaCharset(bytes)?.let { return String(bytes, it) }
+    }
+    if (isValidUtf8(bytes)) return String(bytes, StandardCharsets.UTF_8)
+    if (html) {
+        // GB18030 is a superset of GBK/GB2312 and is present on Android/JVM.
+        val legacyChinese = runCatching { java.nio.charset.Charset.forName("GB18030") }.getOrNull()
+        if (legacyChinese != null) return String(bytes, legacyChinese)
+    }
+    return String(bytes, StandardCharsets.UTF_8)
+}
+
+private fun detectBomCharset(bytes: ByteArray): Pair<java.nio.charset.Charset, Int>? {
+    val utf8Bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
+    val utf16LeBom = byteArrayOf(0xFF.toByte(), 0xFE.toByte())
+    val utf16BeBom = byteArrayOf(0xFE.toByte(), 0xFF.toByte())
+    return when {
+        bytes.startsWith(utf8Bom) -> StandardCharsets.UTF_8 to utf8Bom.size
+        bytes.startsWith(utf16LeBom) -> StandardCharsets.UTF_16LE to utf16LeBom.size
+        bytes.startsWith(utf16BeBom) -> StandardCharsets.UTF_16BE to utf16BeBom.size
+        else -> null
+    }
+}
+
+private fun isHtmlResponse(bytes: ByteArray, contentTypeHeader: String?): Boolean {
+    if (contentTypeHeader.orEmpty().contains("html", ignoreCase = true)) return true
+    val prefix = String(bytes, 0, minOf(bytes.size, 512), StandardCharsets.ISO_8859_1)
+    return HTML_PREFIX_PATTERN.containsMatchIn(prefix)
+}
+
+private fun detectHtmlMetaCharset(bytes: ByteArray): java.nio.charset.Charset? {
+    val header = String(bytes, 0, minOf(bytes.size, 8 * 1024), StandardCharsets.ISO_8859_1)
+    for (meta in HTML_META_PATTERN.findAll(header)) {
+        val charsetName = META_CHARSET_PATTERN.find(meta.value)?.groupValues?.getOrNull(1)
+            ?: continue
+        val charset = runCatching { java.nio.charset.Charset.forName(charsetName) }.getOrNull()
+        if (charset != null) return charset
+    }
+    return null
+}
+
+private fun isValidUtf8(bytes: ByteArray): Boolean = runCatching {
+    StandardCharsets.UTF_8.newDecoder()
+        .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+        .decode(java.nio.ByteBuffer.wrap(bytes))
+}.isSuccess
+
+private val HTTP_CHARSET_PATTERN =
+    Regex("""(?i)(?:^|;)\\s*charset\\s*=\\s*["']?([^;"'\\s]+)""")
+private val HTML_META_PATTERN = Regex("""(?is)<meta\\b[^>]*>""")
+private val META_CHARSET_PATTERN =
+    Regex("""(?is)\\bcharset\\s*=\\s*["']?\\s*([A-Za-z0-9._:-]+)""")
+private val HTML_PREFIX_PATTERN = Regex("""(?is)^\\s*(?:<!doctype\\s+html|<html\\b|<head\\b|<meta\\b)""")
 
 /** Retry transient connection, read and DNS failures for idempotent reads, but never TLS validation failures. */
 internal fun shouldRetryIOException(method: String, error: IOException): Boolean {
