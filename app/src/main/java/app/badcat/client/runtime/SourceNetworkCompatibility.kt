@@ -6,6 +6,9 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import app.badcat.engine.OkHttpSourceRequestClient
 import app.badcat.engine.NetworkAwareSourceDns
+import app.badcat.engine.SourceNetworkEvent
+import app.badcat.engine.SourceTransportProfile
+import android.util.Base64
 import java.util.Collections
 import java.util.WeakHashMap
 
@@ -104,4 +107,100 @@ internal object VpnNetworkDiagnostics {
         validated = null,
         metered = null,
     )
+}
+
+
+/** User-selectable behavior for source-scoped network diagnosis and adaptation. */
+enum class SourceCompatibilityMode(val storedValue: String) {
+    SMART("smart"),
+    DIAGNOSE_ONLY("diagnose_only"),
+    MANUAL("manual");
+
+    companion object {
+        fun fromStored(value: String?): SourceCompatibilityMode =
+            entries.firstOrNull { it.storedValue == value } ?: SMART
+    }
+}
+
+/**
+ * Persists only bounded transport preferences and coarse diagnostic outcomes.
+ * It never stores URLs, search terms, headers, cookies, response bodies or tokens.
+ */
+class SourceNetworkCompatibilityStore(context: Context) {
+    private val preferences = context.applicationContext.getSharedPreferences(
+        "badcat_source_compatibility",
+        Context.MODE_PRIVATE,
+    )
+
+    fun mode(): SourceCompatibilityMode =
+        SourceCompatibilityMode.fromStored(preferences.getString(KEY_MODE, SourceCompatibilityMode.SMART.storedValue))
+
+    fun setMode(mode: SourceCompatibilityMode) {
+        preferences.edit().putString(KEY_MODE, mode.storedValue).apply()
+    }
+
+    fun profile(sourceId: String): SourceTransportProfile? {
+        val prefix = sourceKey(sourceId)
+        val forceHttp1 = preferences.getBoolean(prefix + "_http1", false)
+        val connect = preferences.getInt(prefix + "_connect", 20).toLong()
+        val read = preferences.getInt(prefix + "_read", 45).toLong()
+        if (!forceHttp1 && connect <= 20L && read <= 45L) return null
+        return SourceTransportProfile(
+            forceHttp1 = forceHttp1,
+            connectTimeoutSeconds = connect.takeIf { it > 20L },
+            readTimeoutSeconds = read.takeIf { it > 45L },
+        )
+    }
+
+    /** Apply only evidence-backed, bounded changes for subsequent requests. */
+    fun observeTransportEvent(sourceId: String, method: String, event: SourceNetworkEvent) {
+        if (mode() != SourceCompatibilityMode.SMART || sourceId.isBlank()) return
+        val key = sourceKey(sourceId)
+        val error = event.error.orEmpty()
+        val edit = preferences.edit()
+        when {
+            event.phase == "connectFailed" &&
+                error.contains("SocketTimeoutException") -> {
+                val current = preferences.getInt(key + "_connect", 20)
+                if (current < 30) edit.putInt(key + "_connect", 30)
+                    .putString(key + "_last", "connect_timeout_extended")
+            }
+            event.phase == "callFailed" &&
+                error.contains("PROTOCOL_ERROR", ignoreCase = true) -> {
+                // This changes only future client instances. The failed call is never replayed,
+                // especially for POST/PUT requests which may already have reached the server.
+                edit.putBoolean(key + "_http1", true)
+                    .putString(key + "_last", "http1_fallback_next_request")
+            }
+        }
+        edit.apply()
+    }
+
+    /** Store a coarse search-stage result, never the query or returned book metadata. */
+    fun recordSearchOutcome(sourceId: String, resultCount: Int?, category: String) {
+        if (sourceId.isBlank()) return
+        preferences.edit()
+            .putString(sourceKey(sourceId) + "_search", when {
+                resultCount != null && resultCount > 0 -> "results"
+                resultCount == 0 -> "empty"
+                else -> category.take(40)
+            })
+            .apply()
+    }
+
+    fun lastAdjustment(sourceId: String): String? =
+        preferences.getString(sourceKey(sourceId) + "_last", null)
+
+    fun lastSearchOutcome(sourceId: String): String? =
+        preferences.getString(sourceKey(sourceId) + "_search", null)
+
+    private fun sourceKey(sourceId: String): String =
+        "source_" + Base64.encodeToString(
+            sourceId.toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
+        )
+
+    private companion object {
+        const val KEY_MODE = "mode"
+    }
 }
