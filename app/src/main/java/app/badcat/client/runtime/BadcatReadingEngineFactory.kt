@@ -212,7 +212,7 @@ class BadcatReadingEngineFactory(
                                 else -> ""
                             }
                         }
-                        "Response{protocol=HTTP_1_1, code=${response.value.statusCode}, message=${message}, url=${response.value.finalUrl}}"
+                        "Response{protocol=${response.value.protocol}, code=${response.value.statusCode}, message=${message}, url=${response.value.finalUrl}}"
                     }
                     else -> response.value.body
                 }
