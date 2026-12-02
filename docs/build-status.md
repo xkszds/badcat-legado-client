@@ -1146,7 +1146,9 @@ Android Debug #4615 (run 46987558314, head `5dced82f45f714a5835476482ad3fa8b3927
 
 The current batch extends the previous selector-only adapter with pinned-upstream SourceRule preparation: source-scoped `@put:{...}` and `@get:{key}`, recursive nested selector interpolation, `##regex##replacement` and replace-first semantics, and the `getString/getStringList(..., isUrl)` overloads. Regex replacement uses the existing deadline-bounded evaluator. The dedicated WebView process uses the source-scoped private key-value store with an AnalyzeRule-specific key prefix. Host-side getElement/getElements preserve CSS element wrappers and regex capture arrays; arbitrary objects are not exposed through the Android bridge.
 
-New regressions cover variable write/read order, nested selectors, replacement modes, URL fallback/resolution, CSS element wrappers and regex capture arrays. JS and WebJS execution, XPath/JSONPath element object parity, NativeObject/LinkedTreeMap behavior and full upstream model context remain unsupported. This batch has not yet been committed or CI-tested. Older #4616 is running against the prior selector-only head and is not validation of this batch.\n\n## 2026-12-03 Android Debug #4617 — AnalyzeRule SourceRule batch and live corpus result
+New regressions cover variable write/read order, nested selectors, replacement modes, URL fallback/resolution, CSS element wrappers and regex capture arrays. JS and WebJS execution, XPath/JSONPath element object parity, NativeObject/LinkedTreeMap behavior and full upstream model context remain unsupported. This batch has not yet been committed or CI-tested. Older #4616 is running against the prior selector-only head and is not validation of this batch.
+
+## 2026-12-03 Android Debug #4617 — AnalyzeRule SourceRule batch and live corpus result
 
 Run [#4617](https://github.com/xkszds/badcat-legado-client/actions/runs/46991017490) completed successfully for commit `9c9c61004f44342dfb8e1ff9514bac5ea75c53dd`. Contract tests, pinned Rhino artifact verification, Rhino extension restoration, bounded Rhino host tests, Debug APK assembly/upload, and API 28 emulator install/launcher smoke all passed.
 
@@ -1159,3 +1161,14 @@ Independent live checks passed: Feisuzhong/Bixiange GBK POST search → detail �
 ## 2026-12-03 Android Debug #4618 charset decoder compile failure
 
 Run [#4618](https://github.com/xkszds/badcat-legado-client/actions/runs/46994137819) for commit `5d4a05a5c47489f722d0ae1aab0327441ba994bc` stopped at `:integration-contract:compileKotlin`. The exact compiler errors were three unresolved `ByteArray.startsWith` references in the new BOM detector. No contract tests executed; Rhino checks, APK assembly, API 28 emulator and live-source probes were skipped. This is a Kotlin compile error in the new charset patch, not a source/network result. The correction replaces those calls with an explicit byte-prefix comparison and also normalizes the meta-charset regex and local HTTP fixture line endings before the next CI run.
+
+
+## 2026-12-03 Android Debug #4619 — charset decoder and API 28 validation
+
+Run [#4619](https://github.com/xkszds/badcat-legado-client/actions/runs/46994491682) for commit `e7ecd2db3e0ad6f6b9de2875e040066cb4ea4fb9` completed with workflow conclusion `success`. Contract unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests, Debug APK assembly/upload, and Android API 28 emulator install/launcher smoke all passed.
+
+The best-effort imported Kotlin live-source corpus completed only 4/16 full search → detail → TOC → chapter-content reads: 笔趣阁5、一起看看、笔趣阁14、万象书城1. Ten sources failed before selector parsing due HTTP 522/502/520/403, HTTP/2 PROTOCOL_ERROR, or TCP connect timeouts. Two HTTP 200 responses produced zero candidates:
+- 万层中文 now decodes to readable Chinese; the response title/body are no longer mojibake. The live search page itself explicitly reports 0 results for the probe keyword, so this run does not establish a charset-related parser failure.
+- 晋江书斋 returned JSON `code=1055` with no items; this remains an API rejection/source configuration investigation, not a confirmed selector defect.
+
+The live corpus step is configured as best-effort, so its failures do not change the workflow's overall success. This run validates build/API 28 launch and the charset fixture, not broad live-source compatibility or release readiness.
