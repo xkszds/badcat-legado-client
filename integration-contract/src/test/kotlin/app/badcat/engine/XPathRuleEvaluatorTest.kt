@@ -105,4 +105,17 @@ class XPathRuleEvaluatorTest {
         )
     }
 
+    @Test
+    fun cachedXPathDocumentReturnsIndependentClones() {
+        val page = SourceDocument(
+            url = "https://example.test/books.xml",
+            body = """<?xml version="1.0"?><books><book>A</book><book>B</book></books>""",
+        )
+        val first = page.xpathDocumentClone()
+        first.select("book").remove()
+
+        val second = page.xpathDocumentClone()
+        assertEquals(2, second.select("book").size)
+    }
+
 }
