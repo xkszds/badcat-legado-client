@@ -39,34 +39,43 @@ class CssSearchResultsParser {
         // normalizes attribute quotes and can change the meaning of an imported regex.
         val document = SourceDocument(response.finalUrl, response.body, response.contentType)
         val normalizedListRule = normalizeJsonRule(response.body, listRule)
-        val legacyRegexMode = normalizedListRule.trim().startsWith(":")
-        val items = when (val result = LegadoRuleExpressionDispatcher.evaluateElements(
-            document,
-            normalizedListRule,
-        )) {
-            is EngineResult.Failure -> return result
-            is EngineResult.Success -> result.value
-        }
+        val rootIsRegex = isSimpleRegexCollectionRule(normalizedListRule)
+        val legacyRegexMode = rootIsRegex
+        val regexItems = if (rootIsRegex) {
+            when (val result = LegadoRegexElementEvaluator.evaluateGroups(
+                response.body,
+                normalizedListRule.trim().let { if (it.startsWith("@regex:", true)) it.substringAfter(':') else it.substring(1) },
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+        } else null
+        val items = regexItems?.map { SearchCollectionItem(it.firstOrNull().orEmpty(), it) }
+            ?: when (val result = LegadoRuleExpressionDispatcher.evaluateElements(document, normalizedListRule)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.map { SearchCollectionItem(it) }
+            }
 
         val candidates = ArrayList<BookCandidate>()
         try {
-            for (itemHtml in items) {
+            for (item in items) {
+                val itemHtml = item.html
                 // Collection roots may return either HTML fragments or JSON values.
                 // Keep the selected fragment as a SourceDocument so each field is
                 // evaluated by the same CSS/XPath/JSONPath dispatcher as its root.
                 val itemDocument = SourceDocument(response.finalUrl, itemHtml, response.contentType)
-                val name = field(source, rules, "name", itemDocument, legacyRegexMode = legacyRegexMode) ?: continue
-                val bookUrl = field(source, rules, "bookUrl", itemDocument, legacyRegexMode = legacyRegexMode)
+                val name = field(source, rules, "name", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups) ?: continue
+                val bookUrl = field(source, rules, "bookUrl", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups)
                     ?.takeIf(String::isNotBlank) ?: continue
                 candidates += BookCandidate(
                     sourceId = source.id,
                     name = name,
-                    author = field(source, rules, "author", itemDocument, legacyRegexMode = legacyRegexMode),
+                    author = field(source, rules, "author", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
                     bookUrl = bookUrl,
-                    coverUrl = field(source, rules, "coverUrl", itemDocument, legacyRegexMode = legacyRegexMode),
-                    latestChapter = field(source, rules, "lastChapter", itemDocument, legacyRegexMode = legacyRegexMode),
-                    intro = field(source, rules, "intro", itemDocument, legacyRegexMode = legacyRegexMode),
-                    status = field(source, rules, "bookStatus", itemDocument, legacyRegexMode = legacyRegexMode),
+                    coverUrl = field(source, rules, "coverUrl", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
+                    latestChapter = field(source, rules, "lastChapter", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
+                    intro = field(source, rules, "intro", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
+                    status = field(source, rules, "bookStatus", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
                 )
             }
         } catch (failure: SearchParseFailure) {
@@ -81,13 +90,13 @@ class CssSearchResultsParser {
             )
         }
         if (candidates.isEmpty() && items.isNotEmpty()) {
-            val sampleDocument = SourceDocument(response.finalUrl, items.first(), response.contentType)
-            val nameProbe = rules["name"]?.let { evaluateScalarRule(sampleDocument, normalizeJsonRule(items.first(), it)) }
+            val sampleDocument = SourceDocument(response.finalUrl, items.first().html, response.contentType)
+            val nameProbe = rules["name"]?.let { evaluateScalarRule(sampleDocument, normalizeJsonRule(items.first().html, it)) }
             val urlProbe = rules["bookUrl"]?.let { evaluateScalarRule(sampleDocument, normalizeJsonRule(items.first(), it)) }
             return unsupported(
                 source,
                 "bookList matched ${items.size} records but no name/bookUrl was extracted; " +
-                    "nameProbe=$nameProbe; urlProbe=$urlProbe; first record: ${items.first().take(180)}",
+                    "nameProbe=$nameProbe; urlProbe=$urlProbe; first record: ${items.first().html.take(180)}",
             )
         }
         return EngineResult.Success(candidates.distinctBy { it.bookUrl })
@@ -385,6 +394,7 @@ class CssSearchResultsParser {
         itemDocument: SourceDocument,
         expressionOverride: String? = null,
         legacyRegexMode: Boolean = false,
+        regexGroups: List<String> = emptyList(),
     ): String? {
         val expression = expressionOverride?.takeIf(String::isNotBlank)
             ?: rules[key]?.takeIf(String::isNotBlank)
@@ -392,14 +402,23 @@ class CssSearchResultsParser {
         if (expression.contains("@js:", ignoreCase = true) || expression.contains("{{")) {
             throw UnsupportedSearchRule(source.id, key)
         }
+        val captureExpanded = expandRegexCaptureReferences(expression, regexGroups)
+        if (captureExpanded != null && captureExpanded.second) {
+            val value = captureExpanded.first.trim().takeIf(String::isNotEmpty) ?: return null
+            return if (key == "bookUrl" || key == "coverUrl") {
+                try { WebUrlResolver.resolve(itemDocument.url, value) }
+                catch (_: Exception) { throw UnsupportedSearchRule(source.id, "$key capture must resolve to an HTTP(S) URL") }
+            } else value
+        }
+        val captureRule = captureExpanded?.first ?: expression
         val extractionRule = when (key) {
-            "bookUrl" -> LegadoRuleReplacement.transformExpression(expression) {
+            "bookUrl" -> LegadoRuleReplacement.transformExpression(captureRule) {
                 it.replace(Regex("@href$", RegexOption.IGNORE_CASE), "@attr(href)")
             }
-            "coverUrl" -> LegadoRuleReplacement.transformExpression(expression) {
+            "coverUrl" -> LegadoRuleReplacement.transformExpression(captureRule) {
                 it.replace(Regex("@src$", RegexOption.IGNORE_CASE), "@attr(src)")
             }
-            else -> expression
+            else -> captureRule
         }
         val extracted = if (legacyRegexMode) {
             val parsed = LegadoRuleReplacement.parse(extractionRule)
@@ -436,6 +455,26 @@ class CssSearchResultsParser {
      * @html to every top-level branch so && / || / %% never mix serialized
      * elements with text values before each card is parsed independently.
      */
+    private data class SearchCollectionItem(val html: String, val regexGroups: List<String> = emptyList())
+
+    private fun isSimpleRegexCollectionRule(expression: String): Boolean {
+        val root = LegadoRuleReplacement.parse(expression).expression.trim()
+        return (root.startsWith(":") || root.startsWith("@regex:", true)) &&
+            runCatching { RuleExpressionTokenizer.splitByFirstTopLevelOperator(root, allowLeadingColonRegex = true).operator == null }.getOrDefault(false)
+    }
+
+    /** Expand AnalyzeRule's $1/$2 references against the matching collection record. */
+    private fun expandRegexCaptureReferences(expression: String, groups: List<String>): Pair<String, Boolean>? {
+        if (groups.isEmpty()) return null
+        val token = Regex("\\$(\\d+)")
+        if (!token.containsMatchIn(expression)) return null
+        val expanded = token.replace(expression) { match ->
+            groups.getOrNull(match.groupValues[1].toIntOrNull() ?: -1).orEmpty()
+        }
+        val onlyCapture = Regex("^\\$(\\d+)$").matches(expression.trim())
+        return expanded to onlyCapture
+    }
+
     private fun evaluateCollectionRule(document: SourceDocument, rule: String): EngineResult<List<String>> {
         val trimmed = rule.trim()
         val jsonPath = when {
