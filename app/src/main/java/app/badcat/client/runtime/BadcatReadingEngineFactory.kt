@@ -366,6 +366,8 @@ class BadcatReadingEngineFactory(
                 document = sourceDocument,
                 runtime = scriptRuntime,
                 localVariables = ruleContext.localVariables,
+                bookUrl = ruleContext.bookUrl,
+                chapterUrl = ruleContext.chapterUrl,
             )) {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value

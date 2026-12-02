@@ -29,6 +29,7 @@ class SourceBookDetailService(
                     fallbackBookName?.let { put("name", it) }
                 },
                 fromBookInfo = true,
+                bookUrl = bookUrl,
             ),
         )) {
             is EngineResult.Failure -> return result

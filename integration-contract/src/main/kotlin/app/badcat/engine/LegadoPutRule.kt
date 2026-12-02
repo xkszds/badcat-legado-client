@@ -61,6 +61,8 @@ object LegadoPutRule {
         runtime: SourceScriptRuntime,
         regexGroups: List<String>? = null,
         localVariables: MutableMap<String, String>? = null,
+        bookUrl: String? = null,
+        chapterUrl: String? = null,
     ): EngineResult<String> {
         val parsed = when (val result = parse(expression)) {
             is EngineResult.Failure -> return result
@@ -105,10 +107,10 @@ object LegadoPutRule {
                     } ?: continue
                 }
             }
-            if (localVariables != null) {
-                localVariables[assignment.key] = value
-            } else {
-                when (val stored = runtime.putString(source, assignment.key, value)) {
+            localVariables?.set(assignment.key, value)
+            val scopedKey = scopedVariableKey(bookUrl, chapterUrl, assignment.key)
+            if (scopedKey != null || localVariables == null) {
+                when (val stored = runtime.putString(source, scopedKey ?: assignment.key, value)) {
                     is EngineResult.Failure -> return stored
                     is EngineResult.Success -> Unit
                 }
@@ -137,13 +139,48 @@ object LegadoPutRule {
             if (key.isBlank() || key.length > MAX_VARIABLE_KEY_CHARS) {
                 return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Invalid Legado @get variable name")
             }
-            val value = localVariables?.get(key) ?: when (val loaded = runtime.getString(source, key)) {
+            val localValue = localVariables?.get(key)
+            val loaded = if (localValue != null) EngineResult.Success(localValue)
+                else readScopedVariable(runtime, source, key, bookUrl, chapterUrl)
+            val value = when (loaded) {
                 is EngineResult.Failure -> return loaded
-                is EngineResult.Success -> loaded.value.orEmpty()
+                is EngineResult.Success -> loaded.value
             }
             expanded = expanded.replaceRange(match.range, value)
         }
         return EngineResult.Success(expanded)
+    }
+
+    private suspend fun readScopedVariable(
+        runtime: SourceScriptRuntime,
+        source: BookSource,
+        key: String,
+        bookUrl: String?,
+        chapterUrl: String?,
+    ): EngineResult<String> {
+        val scopedKeys = buildList {
+            if (!chapterUrl.isNullOrBlank()) add(scopedVariableKey(bookUrl, chapterUrl, key))
+            if (!bookUrl.isNullOrBlank()) add(scopedVariableKey(bookUrl, null, key))
+            add(key)
+        }.filterNotNull().distinct()
+        for (scopedKey in scopedKeys) {
+            when (val loaded = runtime.getString(source, scopedKey)) {
+                is EngineResult.Failure -> return loaded
+                is EngineResult.Success -> loaded.value?.takeIf(String::isNotEmpty)?.let {
+                    return EngineResult.Success(it)
+                }
+            }
+        }
+        return EngineResult.Success("")
+    }
+
+    private fun scopedVariableKey(bookUrl: String?, chapterUrl: String?, key: String): String? {
+        if (bookUrl.isNullOrBlank()) return null
+        val encoder = java.util.Base64.getUrlEncoder().withoutPadding()
+        fun encode(value: String) = encoder.encodeToString(value.toByteArray(Charsets.UTF_8))
+        val scope = if (chapterUrl.isNullOrBlank()) "book" else "chapter"
+        val identity = if (chapterUrl.isNullOrBlank()) bookUrl else bookUrl + "\u0000" + chapterUrl
+        return "__legado_" + scope + "_variable__:" + encode(identity) + ":" + encode(key)
     }
 
     private fun normalizeJsonRule(body: String, rule: String): String {

@@ -76,8 +76,14 @@ class SourceChapterContentService(
                         "title" to title,
                         "index" to chapter.index.toString(),
                         "bookUrl" to bookUrl,
+                        "baseUrl" to source.baseUrl,
+                        "isVolume" to "false",
+                        "isVip" to "false",
+                        "isPay" to "false",
                     ),
                     title = title,
+                    bookUrl = bookUrl,
+                    chapterUrl = chapter.url,
                 ),
             )) {
                 is EngineResult.Failure -> return cached?.let { EngineResult.Success(it.content) } ?: result

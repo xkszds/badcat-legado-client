@@ -46,6 +46,10 @@ data class SourceAnalyzeRuleContext(
     val title: String? = null,
     val nextChapterUrl: String? = null,
     val fromBookInfo: Boolean = false,
+    /** Stable identity for AnalyzeRule's book-scoped variable store. */
+    val bookUrl: String? = book["bookUrl"]?.takeIf(String::isNotBlank),
+    /** Stable identity for AnalyzeRule's chapter-scoped variable store. */
+    val chapterUrl: String? = chapter["url"]?.takeIf(String::isNotBlank),
     val localVariables: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap(),
 )
 

@@ -99,4 +99,49 @@ class LegadoPutRuleTest {
         )
         assertEquals(EngineResult.Success("<html/>:2"), second)
     }
+    @Test
+    fun bookAndChapterVariablesPersistInTheirAnalyzeRuleScopes() = runBlocking {
+        val source = BookSource(id = "scope", name = "Scope", baseUrl = "https://scope.example/")
+        val values = mutableMapOf<String, String>()
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                EngineResult.Success(script.substringAfter("return:"))
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(values[key])
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
+                values[key] = value
+                return EngineResult.Success(Unit)
+            }
+        }
+        val bookUrl = "https://scope.example/book/1"
+        val chapterUrl = "https://scope.example/chapter/1"
+        val document = SourceDocument(chapterUrl, "<html/>")
+
+        assertIs<EngineResult.Success<String>>(
+            LegadoPutRule.resolve(
+                source, "@put:{marker:@js:return:chapter-value}", document, runtime,
+                bookUrl = bookUrl, chapterUrl = chapterUrl,
+            ),
+        )
+        assertIs<EngineResult.Success<String>>(
+            LegadoPutRule.resolve(
+                source, "@put:{marker:@js:return:book-value}", document, runtime,
+                bookUrl = bookUrl,
+            ),
+        )
+        assertEquals(
+            "chapter-value",
+            assertIs<EngineResult.Success<String>>(
+                LegadoPutRule.resolve(source, "@get:{marker}", document, runtime, bookUrl = bookUrl, chapterUrl = chapterUrl),
+            ).value,
+        )
+        assertEquals(
+            "book-value",
+            assertIs<EngineResult.Success<String>>(
+                LegadoPutRule.resolve(source, "@get:{marker}", document, runtime, bookUrl = bookUrl),
+            ).value,
+        )
+        assertEquals(2, values.size)
+    }
+
 }

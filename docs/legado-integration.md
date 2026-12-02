@@ -352,3 +352,13 @@ The Android host now exposes the pinned `downloadFileAwait`, `readTxtFileAwait` 
 - [x] `run` receives key/page/title/src/fromBookInfo scalar bindings and object-shaped `book`, `chapter`, `chapters` and `infoMap` values built from metadata currently available (empty objects/arrays when the host has no corresponding data).
 - [ ] Full upstream AnalyzeRule parity remains open: concrete BaseBook/BookChapter instances and their methods, durable book/chapter variable scopes, `java.get/put` AnalyzeRule delegation, local paraIndex/paraData bindings, complete SourceRule.makeUpRule() interpolation/capture/replace sequencing, JS/WebJS selectors and full inherited RssJsExtensions surface.
 - [ ] Add/complete regression tests and validate this increment with current-head contract/app tests, Rhino tests, Debug APK assembly and Android API 28 emulator. No validation result is claimed for this code-only increment.
+
+
+## 2026-12-03 AnalyzeRule variable scope and TOC context — implementation pending validation
+
+- [x] Persist `@put/@get` values in chapter scope first, then book scope, then source scope, following the pinned AnalyzeRule lookup order. Scope keys are URL-safe encoded and stored in the existing source-private durable key-value store.
+- [x] Carry accumulated TOC chapter rows into subsequent paginated WebView requests; provide only fields known to the current engine models.
+- [x] Pass stable book/chapter identities into the WebView RPC rule-expansion path; content requests expose current chapter URL and known chapter flags.
+- [ ] Full upstream `BaseBook` / `BookChapter` object parity and methods remain unimplemented. `nextChapterUrl` is intentionally not fabricated because the current content-service contract does not receive the next chapter in the book catalog.
+- [ ] `java.get/put` inside source JavaScript still uses the source-level bridge and is not delegated to active AnalyzeRule book/chapter objects. Full JS/WebJS selectors, paraIndex/paraData, and SourceRule.makeUpRule() sequencing remain open.
+- [ ] Current-head contract/app tests, Rhino tests, Debug APK assembly and API 28 emulator validation are required; no pass is claimed until reports complete.
