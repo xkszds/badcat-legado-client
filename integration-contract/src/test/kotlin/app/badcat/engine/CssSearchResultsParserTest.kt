@@ -773,4 +773,47 @@ class CssSearchResultsParserTest {
         assertEquals("https://reader.example/book/book-73", books.single().bookUrl)
     }
 
-}
+
+    @Test
+    fun expandsRegexCollectionCaptureGroupsForEachSearchRecord() {
+        val source = source(
+            """{"bookList":"@regex:<article>Title:\\s*(.*?)\\s*;\\s*URL:\\s*(/[^<]+)\\s*;\\s*Author:\\s*(.*?)</article>","name":"$1","bookUrl":"$2","author":"$3"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/search",
+            body = """<article>Title: First Novel; URL: /first; Author: Writer A</article><article>Title: Second Novel; URL: /second; Author: Writer B</article>""",
+        )
+        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            CssSearchResultsParser().parse(source, response),
+        ).value
+        assertEquals(listOf("First Novel", "Second Novel"), books.map { it.name })
+        assertEquals(listOf("https://reader.example/first", "https://reader.example/second"), books.map { it.bookUrl })
+        assertEquals(listOf("Writer A", "Writer B"), books.map { it.author })
+    }
+
+    @Test
+    fun scriptedSearchPathRetainsRegexCaptureGroups() = runBlocking {
+        val source = source(
+            """{"bookList":"@regex:<article>Title:\\s*(.*?)\\s*;\\s*URL:\\s*(/[^<]+)\\s*;\\s*Author:\\s*(.*?)</article>","name":"$1","bookUrl":"$2","author":"$3"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/search",
+            body = """<article>Title: Script Novel; URL: /script; Author: Writer S</article>""",
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = error("No script should be needed for capture references")
+        }
+        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            CssSearchResultsParser().parseWithScripts(source, response, runtime),
+        ).value
+        assertEquals("Script Novel", books.single().name)
+        assertEquals("https://reader.example/script", books.single().bookUrl)
+        assertEquals("Writer S", books.single().author)
+    }
+\n}\n
