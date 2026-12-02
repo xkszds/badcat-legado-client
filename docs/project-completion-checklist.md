@@ -646,3 +646,8 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - The production source adapter passes the chapter title/index and known next URL into `SourceChapterContentService`, which exposes the value as `SourceAnalyzeRuleContext.nextChapterUrl` for AnalyzeRule/WebView JS evaluation.
 - The reader supplies the successor URL for chapter turns and retries when the TOC is already available. Initial chapter rendering remains independent of the asynchronous TOC load and therefore does not wait or invent a successor URL.
 - A contract regression test checks that the actual request context receives the known next URL. Full TOC object fidelity and actual upstream `BookChapter` JVM model parity remain open. Current-head CI has not yet validated this change.
+
+
+## 2026-12-03 nextChapterUrl test fixture correction
+
+Android Debug CI #4590 compiled the production contract module but failed at `:integration-contract:compileTestKotlin`: the new test attempted to read `ruleContext` from `SourceHttpRequest`, while the pinned architecture carries AnalyzeRule context on `SourceWebViewRequest`. The fixture now explicitly exercises the WebView URL-option path and captures the context from that adapter boundary. This was a test-fixture compile error; no APK assembly or emulator step ran. The corrected test is pending a fresh CI run.

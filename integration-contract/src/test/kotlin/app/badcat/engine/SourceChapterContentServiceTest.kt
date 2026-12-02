@@ -93,21 +93,29 @@ class SourceChapterContentServiceTest {
         )
         var observedNextChapterUrl: String? = null
         val client = object : SourceRequestClient {
-            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Failure(EngineErrorCode.UNKNOWN, "The WebView fixture should handle this request")
+        }
+        val webView = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
                 observedNextChapterUrl = request.ruleContext.nextChapterUrl
                 return EngineResult.Success(
                     SourceHttpResponse(
                         200,
-                        request.url,
+                        request.httpRequest.url,
                         body = """<div id="content"><p>Current chapter.</p></div>""",
                     ),
                 )
             }
         }
-        val result = SourceChapterContentService(SourceHttpGateway(client)).load(
+        val result = SourceChapterContentService(SourceHttpGateway(client, webViewClient = webView)).load(
             source = source,
             bookUrl = "https://reader.example/book/1",
-            chapter = BookChapter(4, "Chapter 5", "https://reader.example/chapter/5"),
+            chapter = BookChapter(
+                4,
+                "Chapter 5",
+                """https://reader.example/chapter/5,{"webView":true}""",
+            ),
             bookName = "Novel",
             nextChapterUrl = "https://reader.example/chapter/6",
         )
