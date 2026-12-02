@@ -125,3 +125,8 @@ The host collection dispatcher previously replaced a fallback regex `RULE_TIMEOU
 ## 2026-12-02 nested WebView-await adapter
 
 Pinned upstream `WebJsExtensions` calls `JsExtensions.webView` and `webViewGetSource`, which instantiate a separate `BackstageWebView`. The host now dispatches both helpers to a separate child WebView within its dedicated service process, not through the foreground request queue, to avoid a nested-await deadlock. It supports the upstream argument positions for HTML, URL, JS, cacheFirst, sourceRegex and delayTime; sourceRegex matching uses full URL matching against WebView resource callbacks. Bounded result retries follow the pinned `EvalJsRunnable` cadence. This is not exact `BackstageWebView` parity: WebViewPool, exact StrResponse metadata, nested-origin cookie persistence and full AnalyzeRule context remain incomplete. Not compiled or tested.
+
+
+## 2026-12-02 nested WebView cookie return
+
+Nested child WebViews now send the CookieManager header for the matched resource URL or final page URL to the foreground source owner through a dedicated request-scoped IPC message. The foreground merges it into that source's CookieJar. This prevents child-origin cookies from being omitted merely because the outer parent WebView finishes at a different URL. It is an asynchronous one-way handoff without acknowledgement; CookieManager's missing Domain/Path/expiry/SameSite metadata remains an approximation. Uncompiled/unverified.
