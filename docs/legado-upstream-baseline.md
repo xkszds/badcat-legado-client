@@ -83,3 +83,10 @@ The pinned BackstageWebView adds rule-mode interfaces to the HTML handoff branch
 ## 2026-12-02 WebView `java` utility bridge increment
 
 A limited `java` object is now registered for the HTML handoff and delegates only to the reviewed `RhinoSafeSourceJavaExtensions` allow-list. This is not the upstream WebJsExtensions implementation: async `request` and callback injection, network methods, current AnalyzeRule selectors, WebView helpers and download/import APIs are still missing. No validation was run.
+
+
+## 2026-12-02 WebView asynchronous network helper parity
+
+The host now supports a partial subset of the pinned WebJsExtensions.request callback flow. ajaxAwait routes through LegadoUrlResolver plus SourceRequestFactory, so supported AnalyzeUrl URL options are honored. getAwait, headAwait and postAwait use the same source-scoped HTTP transport and intentionally do not auto-follow redirects, matching the pinned Jsoup helper behavior. The BookSource stays in the foreground process and is not sent over WebView IPC.
+
+This remains incomplete compared with upstream: run and its live AnalyzeRule context, connectAwait's StrResponse object, WebView await helpers, crypto await helpers, file/download/import APIs and inherited synchronous RssJsExtensions methods are not implemented. The new regression tests and code have not been executed or compiled.
