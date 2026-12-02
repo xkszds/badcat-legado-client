@@ -537,3 +537,11 @@ This section supersedes earlier entries that described run as entirely absent. I
 - [x] Nested child WebView now captures the applicable CookieManager cookie header at the matched resource URL or final page URL and sends a source-scoped cookie-sync IPC message to the foreground owner.
 - [x] The foreground `AndroidSourceWebViewClient` merges that cookie header into the owning source CookieJar; cookies are not written into another source's jar.
 - [ ] Cookie synchronization is currently one-way/asynchronous and does not acknowledge persistence before the child Promise resolves. Exact browser-cookie attributes remain lossy where Android CookieManager omits them. This increment is uncompiled and untested.
+
+
+## 2026-12-02 nested WebView cookie persistence acknowledgement — code only
+
+- Replaced the nested WebView cookie return's fire-and-forget handoff with a request- and callback-scoped acknowledgement. The foreground merges the URL-scoped cookie header into the owning source CookieJar on the IO dispatcher, then acknowledges success/failure to the dedicated WebView service.
+- The service waits up to 5 seconds for the acknowledgement before resolving the JavaScript Promise; send failure, merge failure and acknowledgement timeout become an RPC failure. Parent cancellation/finish clears pending acknowledgement timeouts.
+- This closes the asynchronous ordering gap for the nested-cookie merge operation, but does not make Android CookieManager read-back lossless: newly observed cookie Domain/Path/expiry/SameSite attributes remain approximate. It also does not provide device-level proof of durability.
+- Source edits only. No Gradle compilation, tests, CI, emulator or device validation was run; code remains uncompiled/unverified.
