@@ -623,3 +623,10 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - [x] Expand TOC chapter JS objects with the known upstream fields `baseUrl`, `bookUrl`, `isVolume`, `isVip`, and `isPay`; preserve source origin metadata on book context.
 - [ ] These are compatibility adapters, not actual upstream `BaseBook` / `BookChapter` JVM instances. Remaining methods, `BatchContentContext` production of `paraIndex/paraData`, `nextChapterUrl` propagation, full inherited `RssJsExtensions`, and complete `SourceRule.makeUpRule()` sequencing remain open.
 - [ ] New Rhino regression coverage exercises variable scopes, metadata access and batch bindings. Current-head contract/app tests, bounded Rhino tests, Debug APK assembly and Android API 28 emulator validation are still required; no pass is claimed until CI completes.
+
+
+## 2026-12-03 CI #4587 JUnit fixture correction
+
+- [x] Root cause confirmed from Android Debug CI #4587: LoopbackHttpFixture was accidentally treated as a JUnit test class because the new AnalyzeRule regression method had been appended inside the fixture class and annotated with @Test.
+- [x] Move analyzeRuleRunBindsBookChapterVariablesAndBatchFields into RhinoSourceScriptRuntimeTest; keep the HTTP fixture as a plain private helper with no test methods.
+- [ ] Re-run the current HEAD app unit tests, contract tests, bounded Rhino tests, Debug APK assembly and API 28 emulator. #4587 compiled app/test Kotlin and ran 221 tests, with 1 JUnit initialization failure; it did not reach APK assembly or emulator validation.

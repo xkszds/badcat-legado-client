@@ -189,3 +189,8 @@ The rule-mode Promise wrapper now includes the pinned `downloadFileAwait`, `read
 - [x] Expand TOC chapter JS objects with the known upstream fields `baseUrl`, `bookUrl`, `isVolume`, `isVip`, and `isPay`; preserve source origin metadata on book context.
 - [ ] These are compatibility adapters, not actual upstream `BaseBook` / `BookChapter` JVM instances. Remaining methods, `BatchContentContext` production of `paraIndex/paraData`, `nextChapterUrl` propagation, full inherited `RssJsExtensions`, and complete `SourceRule.makeUpRule()` sequencing remain open.
 - [ ] New Rhino regression coverage exercises variable scopes, metadata access and batch bindings. Current-head contract/app tests, bounded Rhino tests, Debug APK assembly and Android API 28 emulator validation are still required; no pass is claimed until CI completes.
+
+
+## 2026-12-03 AnalyzeRule regression test placement correction
+
+The AnalyzeRule book/chapter variable test was mistakenly placed inside the private loopback HTTP fixture class, which caused JUnit initialization failure in CI #4587 after Kotlin compilation. It has been moved to RhinoSourceScriptRuntimeTest. This is a test-structure correction only; no runtime compatibility result is claimed until a fresh CI run passes.

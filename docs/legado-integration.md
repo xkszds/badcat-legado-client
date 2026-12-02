@@ -373,3 +373,8 @@ The Android host now exposes the pinned `downloadFileAwait`, `readTxtFileAwait` 
 - [x] Expand TOC chapter JS objects with the known upstream fields `baseUrl`, `bookUrl`, `isVolume`, `isVip`, and `isPay`; preserve source origin metadata on book context.
 - [ ] These are compatibility adapters, not actual upstream `BaseBook` / `BookChapter` JVM instances. Remaining methods, `BatchContentContext` production of `paraIndex/paraData`, `nextChapterUrl` propagation, full inherited `RssJsExtensions`, and complete `SourceRule.makeUpRule()` sequencing remain open.
 - [ ] New Rhino regression coverage exercises variable scopes, metadata access and batch bindings. Current-head contract/app tests, bounded Rhino tests, Debug APK assembly and Android API 28 emulator validation are still required; no pass is claimed until CI completes.
+
+
+## 2026-12-03 AnalyzeRule test fixture correction
+
+The new book/chapter variable and batch-context regression method was accidentally appended to the private LoopbackHttpFixture helper instead of RhinoSourceScriptRuntimeTest. Android Debug CI #4587 compiled successfully but JUnit failed test discovery with LoopbackHttpFixture > initializationError (221 tests, 1 failed). The method has been moved into its owning runtime test class. Re-run current-head tests and build before marking the regression validated.

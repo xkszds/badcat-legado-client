@@ -1033,3 +1033,8 @@ A review of the primary WebViewClient found that every cross-origin main-frame c
 - [x] Expand TOC chapter JS objects with the known upstream fields `baseUrl`, `bookUrl`, `isVolume`, `isVip`, and `isPay`; preserve source origin metadata on book context.
 - [ ] These are compatibility adapters, not actual upstream `BaseBook` / `BookChapter` JVM instances. Remaining methods, `BatchContentContext` production of `paraIndex/paraData`, `nextChapterUrl` propagation, full inherited `RssJsExtensions`, and complete `SourceRule.makeUpRule()` sequencing remain open.
 - [ ] New Rhino regression coverage exercises variable scopes, metadata access and batch bindings. Current-head contract/app tests, bounded Rhino tests, Debug APK assembly and Android API 28 emulator validation are still required; no pass is claimed until CI completes.
+
+
+## 2026-12-03 CI #4587 AnalyzeRule test placement failure and correction
+
+Android Debug CI #4587 for f66dbeeb34126d0d24303fcd8cfe8a852748b87e reached :app:testDebugUnitTest: Kotlin main and unit-test compilation succeeded, then 221 tests ran with one failure. The only reported failure was LoopbackHttpFixture > initializationError, caused by a new @Test method accidentally being placed inside the private HTTP fixture class. The AnalyzeRule regression itself was therefore not correctly registered in its intended runtime test class. The test has been moved into RhinoSourceScriptRuntimeTest; the fixture remains a non-test helper. A fresh current-head run is required before treating the AnalyzeRule coverage as passed. No APK assembly or API 28 emulator result is available from #4587.
