@@ -98,11 +98,24 @@ class SourceHttpGateway(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This URL requires the Legado WebView runtime, but no WebView adapter is installed",
             )
+            // Pinned Legado AnalyzeUrl sends POST through its HTTP client first,
+            // then hands the returned HTML and final URL to BackstageWebView.
+            val preloadedResponse = if (request.method.equals("POST", ignoreCase = true)) {
+                when (val fetched = client.execute(request)) {
+                    is EngineResult.Failure -> return fetched
+                    is EngineResult.Success -> fetched.value
+                }.also { fetched ->
+                    if (request.followRedirects == false && fetched.statusCode in 300..399) {
+                        return EngineResult.Success(fetched)
+                    }
+                }
+            } else null
             when (val result = adapter.execute(
                 SourceWebViewRequest(
                     httpRequest = request,
                     javaScript = resolved.webJs,
                     delayMillis = resolved.webViewDelayMillis,
+                    preloadedResponse = preloadedResponse,
                 ),
             )) {
                 is EngineResult.Failure -> return result
