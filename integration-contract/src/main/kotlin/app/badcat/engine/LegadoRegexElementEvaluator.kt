@@ -23,7 +23,16 @@ object LegadoRegexElementEvaluator {
         input: String,
         expression: String,
         timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS,
-    ): EngineResult<List<String>> {
+    ): EngineResult<List<String>> = when (val result = evaluateGroups(input, expression, timeoutMilliseconds)) {
+        is EngineResult.Failure -> result
+        is EngineResult.Success -> EngineResult.Success(result.value.mapNotNull { it.firstOrNull() })
+    }
+
+    fun evaluateGroups(
+        input: String,
+        expression: String,
+        timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS,
+    ): EngineResult<List<List<String>>> {
         val rule = expression.trim()
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex collection rule is blank")
@@ -51,7 +60,7 @@ object LegadoRegexElementEvaluator {
                 val pattern = Pattern.compile(sourcePattern)
                 val bounded = DeadlineCharSequence(current, started, deadline)
                 val matcher = pattern.matcher(bounded)
-                val matches = ArrayList<String>()
+                val matches = ArrayList<List<String>>()
                 val nextInput = StringBuilder()
                 var count = 0
                 while (matcher.find()) {
@@ -68,7 +77,7 @@ object LegadoRegexElementEvaluator {
                             "Regex collection output exceeds the configured limit",
                         )
                     }
-                    if (stageIndex == stages.lastIndex) matches += match else nextInput.append(match)
+                    if (stageIndex == stages.lastIndex) matches += (0..matcher.groupCount()).map { matcher.group(it).orEmpty() } else nextInput.append(match)
                 }
                 if (stageIndex != stages.lastIndex) current = nextInput.toString()
                 else return EngineResult.Success(matches)
