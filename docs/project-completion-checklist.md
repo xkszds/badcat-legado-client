@@ -498,3 +498,11 @@ This section supersedes earlier entries that described run as entirely absent. I
 - [ ] This does not yet recreate the live upstream AnalyzeRule object: key, page, book, chapter, infoMap, mutable rule variables, @put/@get sequencing, JS-mode selector evaluation and full AnalyzeRule.getString semantics still require a proper per-request rule execution context. Unsupported selector modes fail through the dispatcher rather than being treated as CSS.
 - [ ] webViewAwait, webViewGetSourceAwait, crypto await methods, file/download/import APIs and inherited RssJsExtensions APIs remain open.
 - [ ] No tests, Gradle build, CI, emulator or device validation was run. Compilation and runtime remain unverified.
+
+
+## 2026-12-02 WebView Promise helper injection correction
+
+- [x] The rule-mode JavaScript wrapper now exposes Promise functions for run, ajaxAwait, connectAwait, getStringAwait, getAwait, headAwait and postAwait. Previously connectAwait had a foreground dispatcher but was not reachable through the injected JS helper; run/getStringAwait had the same missing wrapper exposure.
+- [x] Extended SourceWebViewScriptInjectionTest to assert the newly exposed run/connectAwait/getStringAwait helpers alongside the existing HTTP methods.
+- [ ] webViewAwait, webViewGetSourceAwait, crypto await, download/read/import await and the complete AnalyzeRule context remain unimplemented or incomplete.
+- [ ] Code only: no tests, Gradle build, CI, emulator or device validation was run.
