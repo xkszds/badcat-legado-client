@@ -736,10 +736,19 @@ Android Debug #4612 (run 46982596978, commit `186db8442c538519a2bb5ae4e4e43ee8ce
 - AnalyzeRule variables use source-scoped private key-value storage in the dedicated WebView process; the adapter keeps a request-local local-variable layer and enforces key/value, recursion, content and URL limits.
 - Added the upstream `isUrl` overloads for getString/getStringList, preserving baseUrl fallback for an empty scalar and redirectUrl-based resolution/deduplication for URL results.
 - Added host-side getElement/getElements adapters for CSS element wrappers and bounded regex capture arrays. Arbitrary model objects are not exposed across the WebView Java bridge.
-- JavaScript `<js>/@js:`, WebJS, XPath/JSONPath element-object models, and complete NativeObject/LinkedTreeMap behavior remain explicit gaps. This is a compatibility increment, not full AnalyzeRule parity. Await the fresh current-head CI before treating this batch as validated.\n\n## 2026-12-03 Legado HTML response charset compatibility — implementation pending CI
+- JavaScript `<js>/@js:`, WebJS, XPath/JSONPath element-object models, and complete NativeObject/LinkedTreeMap behavior remain explicit gaps. This is a compatibility increment, not full AnalyzeRule parity. Await the fresh current-head CI before treating this batch as validated.
+
+## 2026-12-03 Legado HTML response charset compatibility — implementation pending CI
 
 The production OkHttp response decoder now honors an explicit HTTP Content-Type charset, then checks HTML meta charset declarations (including http-equiv content-type) before decoding. When an HTML response has no declaration and is not valid UTF-8, it falls back to GB18030, which covers common GBK/GB2312 pages. A local HTTP fixture verifies a GBK response with no HTTP charset header is decoded without mojibake. This is a bounded EncodingDetect-compatible slice, not the full upstream ICU4J statistical detector. CI validation is pending.
 
 ## 2026-12-03 Charset decoder CI correction
 
 Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteArray.startsWith` is not a Kotlin byte-array API). The implementation now uses an explicit bounded prefix comparison. The local HTTP test fixture's header framing and meta-charset regex escaping were corrected before revalidation. No runtime or live-source pass is claimed until the next CI completes.
+
+
+## 2026-12-03 CI #4619 compatibility boundary
+
+- [x] #4619 passed contract tests, pinned Rhino verification/host tests, Debug APK assembly/upload, and Android API 28 emulator install/launch.
+- [ ] Live imported-source corpus: 4/16 complete reading flows passed; 10 failed before selector parsing at HTTP/transport; 2 returned HTTP 200 with zero candidates. 万层中文 now decodes as readable Chinese but the server returned zero results for the test keyword; 晋江书斋 returned JSON code 1055.
+- [ ] Full Legado compatibility remains incomplete. Best-effort corpus failures must remain visible and must not be represented as workflow failures or compatibility passes.
