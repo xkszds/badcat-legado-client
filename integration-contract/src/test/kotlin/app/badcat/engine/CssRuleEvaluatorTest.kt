@@ -37,8 +37,11 @@ class CssRuleEvaluatorTest {
         kotlin.test.assertTrue(html.single().contains("<p>Chapter</p>"))
         kotlin.test.assertFalse(html.single().contains("<script"))
 
+        // Jsoup stores script contents as DataNodes, so @text is empty even
+        // when the script remains in the source DOM. @html reads that raw data
+        // and still detects whether the earlier HTML extraction mutated cache.
         val script = assertIs<EngineResult.Success<List<String>>>(
-            CssRuleEvaluator.evaluate(page, "script@text"),
+            CssRuleEvaluator.evaluate(page, "script@html"),
         ).value
         assertEquals(listOf("window.keep=1"), script)
     }
