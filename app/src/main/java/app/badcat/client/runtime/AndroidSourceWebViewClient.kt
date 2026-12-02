@@ -107,16 +107,32 @@ class AndroidSourceWebViewClient(
                     var service: Messenger? = null
                     lateinit var connection: ServiceConnection
                     val reply = Messenger(Handler(Looper.getMainLooper()) { message ->
-                        if (message.what == SourceWebViewIpc.RPC_COOKIE_SYNC && continuation.isActive) {
+                        if (message.what == SourceWebViewIpc.RPC_COOKIE_SYNC) {
                             val requestId = message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID)
+                            val callbackId = message.data.getString(SourceWebViewIpc.EXTRA_CALLBACK_ID)
                             val cookieUrl = message.data.getString(SourceWebViewIpc.EXTRA_COOKIE_URL)
                             val cookieHeader = message.data.getString(SourceWebViewIpc.EXTRA_COOKIE_HEADER)
-                            if (requestId == payload.requestId && http.useCookieJar &&
-                                !cookieUrl.isNullOrBlank() && !cookieHeader.isNullOrBlank()
-                            ) {
+                            if (requestId == payload.requestId && !callbackId.isNullOrBlank()) {
                                 ioScope.launch {
-                                    runCatching {
-                                        cookieBridge(http.sourceId).mergeWebViewCookies(cookieUrl, cookieHeader)
+                                    val failure = if (http.useCookieJar && !cookieUrl.isNullOrBlank() &&
+                                        !cookieHeader.isNullOrBlank()
+                                    ) {
+                                        runCatching {
+                                            cookieBridge(http.sourceId).mergeWebViewCookies(cookieUrl, cookieHeader)
+                                        }.exceptionOrNull()
+                                    } else IllegalArgumentException("Invalid nested WebView cookie sync payload")
+                                    withContext(Dispatchers.Main.immediate) {
+                                        runCatching {
+                                            service?.send(Message.obtain(null, SourceWebViewIpc.RPC_COOKIE_SYNC_ACK).apply {
+                                                data = Bundle().apply {
+                                                    putString(SourceWebViewIpc.EXTRA_REQUEST_ID, payload.requestId)
+                                                    putString(SourceWebViewIpc.EXTRA_CALLBACK_ID, callbackId)
+                                                    putBoolean(SourceWebViewIpc.EXTRA_SUCCESS, failure == null)
+                                                    putString(SourceWebViewIpc.EXTRA_ERROR,
+                                                        failure?.localizedMessage ?: "Unable to persist nested WebView cookies")
+                                                }
+                                            })
+                                        }
                                     }
                                 }
                             }
@@ -373,6 +389,10 @@ internal object SourceWebViewIpc {
     const val RPC_REQUEST = 4
     const val RPC_RESULT = 5
     const val RPC_COOKIE_SYNC = 6
+    const val RPC_COOKIE_SYNC_ACK = 7
+    const val EXTRA_CALLBACK_ID = "callbackId"
+    const val EXTRA_SUCCESS = "success"
+    const val EXTRA_ERROR = "error"
     const val EXTRA_COOKIE_URL = "cookieUrl"
     const val EXTRA_COOKIE_HEADER = "cookieHeader"
     const val EXTRA_PAYLOAD_FILE = "payloadFile"
