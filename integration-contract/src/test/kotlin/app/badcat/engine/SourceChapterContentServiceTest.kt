@@ -125,6 +125,55 @@ class SourceChapterContentServiceTest {
     }
 
     @Test
+    fun separatesCachedContentByNextChapterAnalyzeRuleContext() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"div#content"}""",
+        )
+        val lookups = mutableListOf<String>()
+        val cache = object : ChapterContentCache {
+            override suspend fun get(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+            ): CachedChapterContent? {
+                lookups += chapterUrl
+                return null
+            }
+
+            override suspend fun put(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+                value: CachedChapterContent,
+            ) = Unit
+        }
+        val service = SourceChapterContentService(
+            http = SourceHttpGateway(FixtureClient()),
+            cache = cache,
+        )
+        val chapter = BookChapter(4, "Chapter 5", "https://reader.example/chapter/5")
+
+        assertIs<EngineResult.Success<ChapterContent>>(
+            service.load(source, "https://reader.example/book/1", chapter, "Novel", "https://reader.example/chapter/6"),
+        )
+        assertIs<EngineResult.Success<ChapterContent>>(
+            service.load(source, "https://reader.example/book/1", chapter, "Novel", "https://reader.example/chapter/7"),
+        )
+
+        assertEquals(2, lookups.distinct().size)
+        assertEquals(
+            listOf(
+                "https://reader.example/chapter/5\nnextChapterUrl:https://reader.example/chapter/6",
+                "https://reader.example/chapter/5\nnextChapterUrl:https://reader.example/chapter/7",
+            ),
+            lookups,
+        )
+    }
+
+    @Test
     fun propagatesCoroutineCancellationFromReplacementInsteadOfMappingToParseFailure() = runBlocking {
         val source = BookSource(
             id = "fixture",

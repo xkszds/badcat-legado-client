@@ -38,8 +38,15 @@ class SourceChapterContentService(
         if (cacheTtlMillis < 0) {
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "cacheTtlMillis must not be negative")
         }
+        // AnalyzeRule scripts may depend on nextChapterUrl. Keep those parsed
+        // results isolated from the same chapter loaded without (or with another) successor.
+        val cacheChapterIdentity = if (nextChapterUrl.isNullOrBlank()) {
+            chapter.url
+        } else {
+            "${chapter.url}\nnextChapterUrl:$nextChapterUrl"
+        }
         val cached = try {
-            cache?.get(source.id, bookUrl, chapter.url)
+            cache?.get(source.id, bookUrl, cacheChapterIdentity)
         } catch (cancelled: java.util.concurrent.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -180,7 +187,7 @@ class SourceChapterContentService(
             cache?.put(
                 source.id,
                 bookUrl,
-                chapter.url,
+                cacheChapterIdentity,
                 CachedChapterContent(finalContent, System.currentTimeMillis()),
             )
         } catch (cancelled: java.util.concurrent.CancellationException) {

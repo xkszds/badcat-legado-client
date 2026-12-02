@@ -651,3 +651,8 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 ## 2026-12-03 nextChapterUrl test fixture correction
 
 Android Debug CI #4590 compiled the production contract module but failed at `:integration-contract:compileTestKotlin`: the new test attempted to read `ruleContext` from `SourceHttpRequest`, while the pinned architecture carries AnalyzeRule context on `SourceWebViewRequest`. The fixture now explicitly exercises the WebView URL-option path and captures the context from that adapter boundary. This was a test-fixture compile error; no APK assembly or emulator step ran. The corrected test is pending a fresh CI run.
+
+
+## 2026-12-03 nextChapterUrl-aware chapter cache identity
+
+Chapter content parsing can depend on AnalyzeRule's `nextChapterUrl`. The parsed-content cache identity now includes that context when present, preventing a prior chapter parse with no successor (or a different successor) from masking the current rule context. A regression test verifies distinct cache lookups for two successor URLs. This change is pending the current-head CI run.
