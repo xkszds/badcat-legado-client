@@ -212,7 +212,14 @@ class CssSearchResultsParser {
             }
             val captureExpanded = expandRegexCaptureReferences(trimmed, item.regexGroups)
             if (captureExpanded != null && captureExpanded.second) {
-                val value = captureExpanded.first.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
+                val parsedCapture = LegadoRuleReplacement.parse(captureExpanded.first)
+                val rawValue = parsedCapture.expression.trim().takeIf(String::isNotEmpty)
+                    ?: return EngineResult.Success(null)
+                val value = when (val replaced = parsedCapture.apply(listOf(rawValue))) {
+                    is EngineResult.Failure -> return replaced
+                    is EngineResult.Success -> replaced.value.firstOrNull()?.trim()?.takeIf(String::isNotEmpty)
+                        ?: return EngineResult.Success(null)
+                }
                 return if (fieldName == "bookUrl" || fieldName == "coverUrl") {
                     runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
                         .getOrElse { unsupported(source, "$fieldName capture must resolve to a credential-free HTTP(S) URL") }
@@ -399,7 +406,12 @@ class CssSearchResultsParser {
         }
         val captureExpanded = expandRegexCaptureReferences(expression, regexGroups)
         if (captureExpanded != null && captureExpanded.second) {
-            val value = captureExpanded.first.trim().takeIf(String::isNotEmpty) ?: return null
+            val parsedCapture = LegadoRuleReplacement.parse(captureExpanded.first)
+            val rawValue = parsedCapture.expression.trim().takeIf(String::isNotEmpty) ?: return null
+            val value = when (val replaced = parsedCapture.apply(listOf(rawValue))) {
+                is EngineResult.Failure -> throw SearchParseFailure(replaced)
+                is EngineResult.Success -> replaced.value.firstOrNull()?.trim()?.takeIf(String::isNotEmpty) ?: return null
+            }
             return if (key == "bookUrl" || key == "coverUrl") {
                 try { WebUrlResolver.resolve(itemDocument.url, value) }
                 catch (_: Exception) { throw UnsupportedSearchRule(source.id, "$key capture must resolve to an HTTP(S) URL") }
@@ -442,13 +454,17 @@ class CssSearchResultsParser {
     /** Expand AnalyzeRule's $1/$2 references against the matching collection record. */
     private fun expandRegexCaptureReferences(expression: String, groups: List<String>?): Pair<String, Boolean>? {
         if (groups.isNullOrEmpty()) return null
+        // Upstream SourceRule splits the ## replacement suffix before scanning
+        // $n placeholders. Only the rule expression is capture-expanded; the
+        // regex and replacement suffix must remain byte-for-byte unchanged.
+        val parsed = LegadoRuleReplacement.parse(expression)
         val token = Regex("\\$(\\d+)")
-        if (!token.containsMatchIn(expression)) return null
-        val expanded = token.replace(expression) { match ->
+        if (!token.containsMatchIn(parsed.expression)) return null
+        val expandedExpression = token.replace(parsed.expression) { match ->
             groups.getOrNull(match.groupValues[1].toIntOrNull() ?: -1).orEmpty()
         }
-        val onlyCapture = Regex("^\\$(\\d+)$").matches(expression.trim())
-        return expanded to onlyCapture
+        val onlyCapture = Regex("^\\$(\\d+)$").matches(parsed.expression.trim())
+        return parsed.withExpression(expandedExpression).toRuleString() to onlyCapture
     }
 
     private fun evaluateCollectionRule(document: SourceDocument, rule: String): EngineResult<List<String>> {
