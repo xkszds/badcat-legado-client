@@ -22,6 +22,67 @@ internal fun applicableSourceCookieHeader(url: HttpUrl, candidates: Collection<C
         .joinToString("; ") { "${it.name}=${it.value}" }
 
 /**
+ * Merge CookieManager.getCookie(url) back into the source jar. Existing cookies
+ * retain their original domain/path/expiry/security attributes. Cookies whose
+ * attributes are unavailable from Android are created as host-only, secure-on-
+ * HTTPS, session cookies scoped to the current URL path rather than widened to
+ * a parent domain or root path.
+ */
+internal fun mergeWebViewCookieHeader(
+    url: HttpUrl,
+    existing: Collection<Cookie>,
+    cookieHeader: String,
+): List<Cookie> {
+    require(cookieHeader.length <= 8 * 1024) { "WebView cookie header exceeds the size limit" }
+    val pairs = cookieHeader.split(';').mapNotNull { part ->
+        val separator = part.indexOf('=')
+        if (separator <= 0) null
+        else part.substring(0, separator).trim() to part.substring(separator + 1).trim()
+    }.filter { (name, value) ->
+        name.isNotBlank() && name.length <= 256 &&
+            value.length <= 4_096 && value.none { it == '\\r' || it == '\\n' || it == ';' }
+    }
+    val byName = pairs.groupBy({ it.first }, { it.second })
+    val result = LinkedHashMap<String, Cookie>()
+    existing.filterNot { it.matches(url) }.forEach { result[sourceCookieStorageKey(it)] = it }
+    val seenNames = mutableSetOf<String>()
+    existing.filter { it.matches(url) }.forEach { cookie ->
+        val values = byName[cookie.name] ?: return@forEach
+        seenNames += cookie.name
+        val updatedValue = values.firstOrNull { it == cookie.value } ?: values.singleOrNull()
+        if (updatedValue == null) {
+            result[sourceCookieStorageKey(cookie)] = cookie
+        } else {
+            val updated = if (updatedValue == cookie.value) cookie else cookie.withValue(updatedValue)
+            result[sourceCookieStorageKey(updated)] = updated
+        }
+    }
+    pairs.forEach { (name, value) ->
+        if (name in seenNames) return@forEach
+        seenNames += name
+        val builder = Cookie.Builder()
+            .name(name)
+            .value(value)
+            .hostOnlyDomain(url.host)
+            .path(url.encodedPath.ifBlank { "/" })
+        if (url.isHttps) builder.secure()
+        runCatching { builder.build() }.getOrNull()?.let {
+            result[sourceCookieStorageKey(it)] = it
+        }
+    }
+    return result.values.toList()
+}
+
+private fun Cookie.withValue(value: String): Cookie {
+    val builder = Cookie.Builder().name(name).value(value).path(path)
+    if (persistent) builder.expiresAt(expiresAt)
+    if (hostOnly) builder.hostOnlyDomain(domain) else builder.domain(domain)
+    if (secure) builder.secure()
+    if (httpOnly) builder.httpOnly()
+    return builder.build()
+}
+
+/**
  * App-private durable cookie storage, isolated by Legado source URL.
  *
  * Cookies are stored in the application's private SharedPreferences (the app
@@ -127,6 +188,21 @@ class SharedPreferencesSourceCookieJar(
                 if (cookie.expiresAt > now) cookies[key] = cookie
             }
             removeExpiredLocked(now)
+            trimToCookieLimitLocked()
+            persistLocked()
+        }
+    }
+
+    /** Merge the browser-visible cookie header without widening known cookie scopes. */
+    fun mergeWebViewCookies(url: String, cookieHeader: String) {
+        val httpUrl = url.toHttpUrlOrNull()
+            ?: throw IllegalArgumentException("WebView cookie URL must be valid HTTP(S)")
+        synchronized(lock) {
+            reloadLocked()
+            val merged = mergeWebViewCookieHeader(httpUrl, cookies.values, cookieHeader)
+            cookies.clear()
+            merged.forEach { cookies[cookieKey(it)] = it }
+            removeExpiredLocked(System.currentTimeMillis())
             trimToCookieLimitLocked()
             persistLocked()
         }
