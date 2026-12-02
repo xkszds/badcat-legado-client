@@ -340,7 +340,6 @@ class CssSearchResultsParser {
                     SourceDocument(response.finalUrl, itemHtml, response.contentType, key, page),
                     expressionOverride = normalizeJsonRule(itemHtml, resolvedTrimmed),
                     regexGroups = item.regexGroups,
-                    legacyRegexMode = item.regexGroups != null,
                 ))
             } catch (failure: SearchParseFailure) {
                 failure.failure
@@ -390,7 +389,7 @@ class CssSearchResultsParser {
         key: String,
         itemDocument: SourceDocument,
         expressionOverride: String? = null,
-        regexGroups: List<String> = emptyList(),
+        regexGroups: List<String>? = null,
     ): String? {
         val expression = expressionOverride?.takeIf(String::isNotBlank)
             ?: rules[key]?.takeIf(String::isNotBlank)
