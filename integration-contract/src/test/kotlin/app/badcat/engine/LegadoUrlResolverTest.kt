@@ -162,14 +162,24 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsLegadoEscapeCharsetUntilPercentUUrlValidationExists() {
-        val failure = assertIs<EngineResult.Failure>(
+    fun supportsEscapeCharsetForPostFormButRejectsNonPostPercentUQuery() {
+        val post = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
-                """search, {"charset":"escape"}""",
+                """search, {"method":"POST","charset":"escape","body":"q=雪 猫"}""",
+            ),
+        ).value
+        assertEquals("POST", post.method)
+        assertEquals("escape", post.charset)
+        assertEquals("q=雪 猫", post.body)
+
+        val get = assertIs<EngineResult.Failure>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search?q=雪, {"charset":"escape"}""",
             ),
         )
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, get.code)
     }
 
     @Test
