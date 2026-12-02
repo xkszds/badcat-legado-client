@@ -88,14 +88,15 @@ object LegadoUrlResolver {
                     "URL option type is not implemented by the current HTTP transport",
                 )
             }
-            val webView = options?.get("webView")?.let(::booleanValue) ?: false
+            // Legado's useWebView() treats any non-empty value except false as enabled.
+            val webView = options?.get("webView")?.let(::webViewValue) ?: false
+            val webJs = options?.string("webJs")
+            val webViewDelayMillis = options?.get("webViewDelayTime")?.let(::nonNegativeLong) ?: 0L
+            require(webViewDelayMillis <= MAX_WEBVIEW_DELAY_MILLIS) {
+                "URL option webViewDelayTime exceeds the supported 30-second limit"
+            }
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
-            if (options?.has("webJs") == true || webView) {
-                throw UnsupportedOperationException(
-                    "URL options webJs and webView require the Legado WebView runtime",
-                )
-            }
             if (charset != null) {
                 if (charset.equals("escape", true)) {
                     throw UnsupportedOperationException(
@@ -118,6 +119,9 @@ object LegadoUrlResolver {
                     dnsIp = dnsIp,
                     js = js,
                     bodyJs = bodyJs,
+                    webView = webView,
+                    webJs = webJs,
+                    webViewDelayMillis = webViewDelayMillis,
                 ),
             )
         }.getOrElse { error ->
@@ -253,6 +257,22 @@ object LegadoUrlResolver {
         return number
     }
 
+    private fun nonNegativeLong(value: JsonElement): Long {
+        val number = scalarString(value).toLongOrNull()
+            ?: throw IllegalArgumentException("URL option webViewDelayTime must be an integer")
+        require(number >= 0) { "URL option webViewDelayTime must not be negative" }
+        return number
+    }
+
+    private fun webViewValue(value: JsonElement): Boolean = when {
+        value.isJsonNull -> false
+        value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> value.asBoolean
+        value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+            value.asString.isNotBlank() && !value.asString.equals("false", ignoreCase = true)
+        value.isJsonPrimitive && value.asJsonPrimitive.isNumber -> value.asInt != 0
+        else -> true
+    }
+
     private fun booleanValue(value: JsonElement): Boolean = when {
         value.isJsonNull -> false
         value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> value.asBoolean
@@ -282,6 +302,7 @@ object LegadoUrlResolver {
 
     private val PAGE_TOKEN = Regex("<([^<>]*)>")
     private val OPTION_SEPARATOR = Regex("\\s*,\\s*(?=\\{)")
+    private const val MAX_WEBVIEW_DELAY_MILLIS = 30_000L
 }
 
 data class LegadoResolvedUrl(
@@ -296,4 +317,7 @@ data class LegadoResolvedUrl(
     val dnsIp: String? = null,
     val js: String? = null,
     val bodyJs: String? = null,
+    val webView: Boolean = false,
+    val webJs: String? = null,
+    val webViewDelayMillis: Long = 0L,
 )
