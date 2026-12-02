@@ -506,3 +506,12 @@ This section supersedes earlier entries that described run as entirely absent. I
 - [x] Extended SourceWebViewScriptInjectionTest to assert the newly exposed run/connectAwait/getStringAwait helpers alongside the existing HTTP methods.
 - [ ] webViewAwait, webViewGetSourceAwait, crypto await, download/read/import await and the complete AnalyzeRule context remain unimplemented or incomplete.
 - [ ] Code only: no tests, Gradle build, CI, emulator or device validation was run.
+
+
+## 2026-12-02 WebView symmetric crypto await increment
+
+- [x] Added foreground RPC handling and injected Promise helpers for decryptStrAwait, encryptBase64Await and encryptHexAwait.
+- [x] Reused the reviewed bounded symmetric crypto implementation and added AES-CBC Base64/hex round-trip regression coverage.
+- [ ] This is intentionally a bounded subset: AES/DES CBC with PKCS5/PKCS7 padding and explicit UTF-8 key/IV are supported; arbitrary Hutool transformations, omitted-IV modes and createSignHexAwait are not implemented.
+- [ ] webViewAwait, webViewGetSourceAwait, download/read/import await and the full AnalyzeRule context remain open.
+- [ ] Code only: no tests, build, CI, emulator or device validation was run.
