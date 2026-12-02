@@ -180,7 +180,7 @@
 ## Latest implementation update (2026-11-15)
 
 - Corrected error classification for unsupported static URL-option HTTP methods: a syntactically valid but unimplemented method (for example DELETE) now returns `UNSUPPORTED_RULE`, while malformed option data continues to return `INVALID_SOURCE`. Updated the regression expectation accordingly.
-- Earlier charset-validation note is superseded by the 2026-12-02 parameter-charset correction: Legado URL-option `charset` is used only for query/form parameter encoding (including the supported `escape` mode), while response text is decoded from the HTTP Content-Type charset. It is not a response-decoding override.
+- Earlier charset-validation note is superseded by the 2026-12-02 parameter-charset correction: Legado URL-option `charset` is used only for query/form parameter encoding (while keeping the nonstandard `escape` mode fail-closed at the URL boundary), while response text is decoded from the HTTP Content-Type charset. It is not a response-decoding override.
 - Tests are authored but not executed. No compile, CI run, device test or installable APK is confirmed.
 
 ## Source audit correction (2026-11-15)
@@ -760,6 +760,6 @@ Last updated: 2026-11-15
 ## 2026-12-02 Legado URL-option charset semantics — code only
 
 - Renamed SourceHttpRequest.responseCharset to parameterCharset. AnalyzeUrl's charset option is used for query/form encoding only; it no longer controls HTTP response text decoding.
-- Restored Legado's supported escape mode for query/form parameters using the existing percent-u escape implementation.
+- Kept Legado escape mode fail-closed: its nonstandard percent-u output cannot yet be represented safely by the current absolute-URL validator.
 - OkHttp response text now follows the HTTP Content-Type charset, falling back to UTF-8, independently of the request parameter charset.
-- Added regression tests for escape form encoding and an ISO-8859-1 response with UTF-16 request parameterCharset. No build/tests/CI/emulator/device validation was run.
+- Added regression tests for the escape-mode rejection and an ISO-8859-1 response with UTF-16 request parameterCharset. No build/tests/CI/emulator/device validation was run.
