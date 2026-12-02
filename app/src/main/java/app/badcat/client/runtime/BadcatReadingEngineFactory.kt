@@ -140,8 +140,16 @@ class BadcatReadingEngineFactory(
             automaticLoginHeadersProvider = { sourceId ->
                 RhinoSourceLoginExtensions(sourceId, loginSessionStore).getLoginHeaderMap()
             },
-            rpcRequestExecutor = { source, template, functionName, params ->
-                executeWebViewRpc(source, template, functionName, params, durableRequestClient)
+            rpcRequestExecutor = { source, template, handoff, functionName, params ->
+                executeWebViewRpc(
+                    source,
+                    template,
+                    handoff,
+                    functionName,
+                    params,
+                    durableRequestClient,
+                    activeScriptRuntime,
+                )
             },
         )
         val gateway = BadcatSourceHttpGatewayFactory(
@@ -174,11 +182,38 @@ class BadcatReadingEngineFactory(
     private suspend fun executeWebViewRpc(
         source: app.badcat.engine.BookSource,
         template: app.badcat.engine.SourceHttpRequest,
+        handoff: app.badcat.engine.SourceHttpResponse?,
         functionName: String,
         params: List<String?>,
         client: SourceRequestClient,
+        scriptRuntime: SourceScriptRuntime,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName == "run") {
+            val script = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView run script is missing",
+                )
+            val document = handoff ?: return EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
+                "WebView run requires the active HTML response context",
+            )
+            if (script.length > 128 * 1024 || document.body.length > 8 * 1024 * 1024) {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView run script or document exceeds the size limit",
+                )
+            }
+            return scriptRuntime.evaluate(
+                source = source,
+                script = script,
+                bindings = mapOf(
+                    "baseUrl" to document.finalUrl,
+                    "result" to document.body,
+                ),
+            )
+        }
         val url = arg(0)?.takeIf { it.isNotBlank() }
             ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView RPC URL is missing")
         val request = when (val created = SourceWebViewRpcRequestFactory.create(
