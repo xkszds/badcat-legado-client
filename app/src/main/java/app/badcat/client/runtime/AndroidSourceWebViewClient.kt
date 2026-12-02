@@ -142,8 +142,19 @@ class AndroidSourceWebViewClient(
                                         }.getOrNull()
                                     }
                                 }
+                                val cookieSyncFailure = if (response?.success == true && http.useCookieJar) {
+                                    val cookieUrl = response.finalUrl ?: preloaded?.finalUrl ?: http.url
+                                    runCatching {
+                                        cookieBridge(http.sourceId).mergeWebViewCookies(
+                                            cookieUrl,
+                                            response.webViewCookieHeader.orEmpty(),
+                                        )
+                                    }.exceptionOrNull()
+                                } else null
                                 val result = if (response == null) {
                                     fail(EngineErrorCode.UNKNOWN, "Invalid WebView service response")
+                                } else if (cookieSyncFailure != null) {
+                                    fail(EngineErrorCode.UNKNOWN, "Unable to synchronize WebView cookies", cookieSyncFailure)
                                 } else if (!response.success) {
                                     fail(
                                         response.errorCode?.let { runCatching { EngineErrorCode.valueOf(it) }.getOrNull() }
@@ -257,6 +268,7 @@ class AndroidSourceWebViewClient(
         val contentType: String? = null,
         val errorCode: String? = null,
         val errorMessage: String? = null,
+        val webViewCookieHeader: String? = null,
     )
 }
 
