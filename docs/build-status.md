@@ -588,3 +588,11 @@ Last updated: 2026-11-15
 
 - After the compile corrections, Android Actions run [#4215](https://github.com/xkszds/badcat-legado-client/actions/runs/46727349279) successfully compiled production and test Kotlin and executed 482 contract tests; one existing retry-policy test failed because it still expected `ProtocolException` to be retried.
 - The implementation intentionally excludes `ProtocolException` to avoid replaying malformed/deterministic protocol responses. Updated that stale assertion to require no retry. No SOCKS5 handshake or proxy-routing test failed in this run; the next CI must confirm the complete suite.
+
+
+## 2026-12-02 unauthenticated SOCKS5 DNS routing correction — CI pending
+
+- Follow-up inspection found that the unauthenticated SOCKS5 branch still selected Java's built-in SOCKS proxy, while the authenticated branch used the explicit socket tunnel. That contradicted the earlier network-compatibility note: proxy-host DNS for the unauthenticated path was not guaranteed to use Android's active default Network resolver.
+- Unified both SOCKS5 authentication modes on the explicit socket tunnel. The proxy hostname is now resolved through the injected network-aware DNS resolver; the destination hostname remains unresolved locally and is carried in the SOCKS5 CONNECT request for proxy-side DNS.
+- Strengthened the no-auth SOCKS5 integration fixture to use `proxy.invalid`, inject a resolver mapping it to the local fixture, and assert that the injected resolver was actually invoked while the target remains `reader.invalid` in the SOCKS5 handshake.
+- This is a focused transport correction. It does not bypass VPN routing, change per-app VPN policy, or claim physical-device VPN acceptance. Contract/Android CI is pending.

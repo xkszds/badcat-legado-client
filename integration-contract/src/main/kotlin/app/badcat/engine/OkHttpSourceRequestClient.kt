@@ -291,13 +291,12 @@ class OkHttpSourceRequestClient(
                     ProxyProtocol.SOCKS4 -> builder.proxy(Proxy.NO_PROXY)
                         .dns(socks5ProxyDns)
                         .socketFactory(Socks4SocketFactory(config.host, config.port, dns))
-                    ProxyProtocol.SOCKS5 -> if (config.credentials == null) {
-                        builder.proxy(Proxy(Proxy.Type.SOCKS, address))
-                    } else {
-                        builder.proxy(Proxy.NO_PROXY)
-                            .dns(socks5ProxyDns)
-                            .socketFactory(Socks5SocketFactory(config.host, config.port, config.credentials, dns))
-                    }
+                    // Use the explicit tunnel for both auth modes so the proxy host is
+                    // resolved through the current Android default Network. The target
+                    // hostname stays unresolved and is sent to the SOCKS5 proxy for remote DNS.
+                    ProxyProtocol.SOCKS5 -> builder.proxy(Proxy.NO_PROXY)
+                        .dns(socks5ProxyDns)
+                        .socketFactory(Socks5SocketFactory(config.host, config.port, config.credentials, dns))
                 }
             }
             builder.build()

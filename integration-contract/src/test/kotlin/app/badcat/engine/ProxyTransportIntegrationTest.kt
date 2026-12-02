@@ -508,16 +508,22 @@ class ProxyTransportIntegrationTest {
         }.apply { isDaemon = true; start() }
 
         try {
+            val proxyDnsUsed = AtomicBoolean(false)
             val transport = OkHttpSourceRequestClient(
                 connectTimeoutSeconds = 3,
                 readTimeoutSeconds = 3,
                 writeTimeoutSeconds = 3,
+                dns = NetworkAwareSourceDns { hostname ->
+                    assertEquals("proxy.invalid", hostname)
+                    proxyDnsUsed.set(true)
+                    listOf(InetAddress.getByName("127.0.0.1"))
+                },
             )
             val result = transport.execute(
                 SourceHttpRequest(
                     sourceId = "unauthenticated-socks5-fixture",
                     url = "http://reader.invalid/chapter?id=5",
-                    proxyConfig = parseProxyConfig("socks5://127.0.0.1:" + server.localPort),
+                    proxyConfig = parseProxyConfig("socks5://proxy.invalid:" + server.localPort),
                 ),
             )
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
@@ -526,6 +532,7 @@ class ProxyTransportIntegrationTest {
             serverThread.join(5_000)
             assertTrue(!serverThread.isAlive, "SOCKS5 no-auth fixture did not finish")
             serverFailure.get()?.let { throw AssertionError("SOCKS5 no-auth fixture failed", it) }
+            assertTrue(proxyDnsUsed.get(), "SOCKS5 proxy host bypassed the injected current-network DNS")
             assertTrue(handshake.get().contains("host=reader.invalid"), handshake.get().toString())
             assertTrue(handshake.get().contains("port=80"), handshake.get().toString())
             assertEquals("GET /chapter?id=5 HTTP/1.1", requestLine.get())
