@@ -275,7 +275,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun legadoDnsIpOverrideResolvesInitialRequestAndRedirectsToLiteralHost() = runBlocking {
+    fun legadoDnsIpOverrideResolvesInitialRequestAndRedirectsToLiteralHost(): Unit = runBlocking {
         val loopback = java.net.InetAddress.getByName("127.0.0.1")
         val server = ServerSocket(0, 2, loopback)
         server.soTimeout = 5_000

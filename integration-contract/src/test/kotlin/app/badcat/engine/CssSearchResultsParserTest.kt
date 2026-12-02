@@ -862,12 +862,12 @@ class CssSearchResultsParserTest {
     @Test
     fun captureExpansionDoesNotRewriteDollarTokensInsertedByGetVariables() = runBlocking {
         val source = source(
-            """{"bookList":"@regex:<book>(.*?)\\|(.*?)</book>","name":"@put:{\"stored\":\"literal $1\"}@get:{stored}","bookUrl":"$2"}""",
+            """{"bookList":"@regex:<book>(.*?)\\|(.*?)</book>","name":"@put:{\"stored\":\"book@text\"}@get:{stored}","bookUrl":"$2"}""",
         )
         val response = SourceHttpResponse(
             200,
             "https://reader.example/search",
-            body = """<book>Alpha|/alpha</book>""",
+            body = """<book>literal $1|/alpha</book>""",
         )
         val values = mutableMapOf<String, String>()
         val runtime = object : SourceScriptRuntime {

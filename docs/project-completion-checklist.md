@@ -550,3 +550,9 @@ This section supersedes earlier entries that described run as entirely absent. I
 ## 2026-12-02 CI compileTestKotlin cleanup
 
 The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in Android SDK setup or app production compilation. Stale tests still supplied the deleted client-constructor `dns` hook and referenced deleted `NetworkAwareSourceDns`. The proxy fixtures now use loopback proxy endpoints and retain their SOCKS target-host assertions. The Legado request-level `dnsIp` regression remains covered without injecting a custom client DNS resolver. No VPN detection/bypass or client-wide DNS injection was restored. The cleanup has been committed but awaits a fresh CI result.
+
+
+## 2026-12-02 CI #4565 follow-up
+
+- [ ] Resolve the six failures from Android Debug Build #4565 (464 tests ran; 6 failed). Root causes span regex scalar fallback for regex-root search results, a misleading @put test fixture, an incorrect expected value for sequential regex && semantics, Jsoup serialization whitespace, a JUnit4 test method return type, and an outdated expectation for Legado's HTTP-first WebView POST flow.
+- [ ] Re-run the complete current-head CI, including bounded Rhino tests, Debug APK assembly and Android API 28 emulator install/launch. No APK or compatibility acceptance is claimed from #4565.

@@ -900,3 +900,18 @@ Last updated: 2026-11-15
 ## 2026-12-02 post-cleanup CI trigger
 
 The stale test-only client DNS injection has been removed from `OkHttpSourceRequestClientTest` and `ProxyTransportIntegrationTest`; the tests retain request-level Legado `dnsIp` coverage and proxy/SOCKS protocol assertions while using the system resolver model. A fresh Android Debug workflow is required on this updated tree; earlier runs #4560–#4563 were superseded/cancelled during sequential commits and do not validate the final tree. Current source commit containing the test cleanup is `97dd971f7f4a0570ff6b22846b12d2bcc9f9455c`; documentation-only commits follow it. No successful validation is claimed until the new run completes.
+
+
+## 2026-12-02 CI #4565 regression triage
+
+Current branch HEAD `8c5c4447f44ef51fbe992c2fb56d634f327be640` failed Android Debug Build #4565 (run `46913216197`). The runner, JDK 21, Android SDK provisioning and Gradle setup succeeded. `:integration-contract:test` completed 464 tests with 6 failures; all later Rhino, APK assembly, API 28 emulator and live-source steps were skipped.
+
+Failure classification and corrections prepared:
+- CSS `@html` assertion assumed a compact Jsoup serialization; Jsoup returned equivalent multiline HTML. Relax the assertion to verify script removal and preserved content rather than formatting whitespace.
+- Legacy all-in-one regex search fields used unprefixed HTML regexes after a regex collection root. The scalar parser now retries the bounded regex evaluator only when the originating collection row has regex capture metadata and selector evaluation fails; it prefers capture group 1.
+- The `@put` regression fixture incorrectly used a quoted phrase as though quotes made a literal assignment, while the implementation follows Legado's rule-evaluation semantics. The fixture now obtains the literal dollar-token text from the matched element via `book@text`, then verifies that subsequent `@get` insertion is not capture-expanded.
+- Regex `&&` is a sequential upstream regex pipeline, not a row-wise union. The test expectation now reflects concatenated intermediate matches; `%%` remains the row-interleaving operator and its capture assertions remain.
+- `OkHttpSourceRequestClientTest` had a JUnit4 method whose inferred return type was nullable Unit; declare Unit explicitly.
+- The WebView POST fixture expected no HTTP call, but pinned Legado performs POST over HTTP first and then loads the response in WebView. The test now asserts the required POST preflight.
+
+These changes are a targeted regression patch, not a validation result. Re-run the latest current-head workflow; do not claim success until contract tests, Rhino tests, APK assembly and API 28 smoke complete.

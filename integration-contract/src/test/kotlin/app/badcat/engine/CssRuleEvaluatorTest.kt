@@ -32,7 +32,10 @@ class CssRuleEvaluatorTest {
         val html = assertIs<EngineResult.Success<List<String>>>(
             CssRuleEvaluator.evaluate(page, "#content@html"),
         ).value
-        assertEquals(listOf("""<div id="content"><p>Chapter</p></div>"""), html)
+        assertEquals(1, html.size)
+        kotlin.test.assertTrue(html.single().contains("""<div id="content">"""))
+        kotlin.test.assertTrue(html.single().contains("<p>Chapter</p>"))
+        kotlin.test.assertFalse(html.single().contains("<script"))
 
         val script = assertIs<EngineResult.Success<List<String>>>(
             CssRuleEvaluator.evaluate(page, "script@text"),

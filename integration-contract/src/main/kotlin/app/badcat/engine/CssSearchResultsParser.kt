@@ -434,7 +434,18 @@ class CssSearchResultsParser {
             else -> captureRule
         }
         val extracted = when (val result = evaluateScalarRule(itemDocument, extractionRule)) {
-            is EngineResult.Failure -> throw SearchParseFailure(result)
+            is EngineResult.Failure -> {
+                // In Legado's all-in-one regex mode, bookList returns regex
+                // matches and unprefixed scalar fields may also be regexes
+                // (for example <h3>(.*?)</h3>). Keep selector evaluation first;
+                // only fall back to bounded regex when this row originated
+                // from a regex collection and the selector grammar rejects it.
+                if (regexGroups == null) throw SearchParseFailure(result)
+                when (val regex = LegadoRegexElementEvaluator.evaluateScalar(itemDocument.body, extractionRule)) {
+                    is EngineResult.Failure -> throw SearchParseFailure(result)
+                    is EngineResult.Success -> regex.value.getOrNull(1) ?: regex.value.firstOrNull()
+                }?.trim()?.takeIf(String::isNotEmpty)
+            }
             is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(extractionRule, result.value)
                 ?.trim()?.takeIf(String::isNotEmpty)
         }

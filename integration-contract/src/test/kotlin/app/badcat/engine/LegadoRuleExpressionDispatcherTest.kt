@@ -327,8 +327,11 @@ class LegadoRuleExpressionDispatcherTest {
                 """@regex:Title:\s*(\w+) && Title:\s*(\w+)""",
             ),
         ).value
+        // Legado regex && is a sequential pipeline: stage-one full matches
+        // are concatenated before stage two runs, so the final capture is
+        // from the first match in that concatenated input.
         assertEquals(
-            listOf(listOf("Title: Alpha", "Alpha"), listOf("Title: Beta", "Beta")),
+            listOf(listOf("Title: AlphaTitle", "AlphaTitle")),
             chained.map { it.regexGroups },
         )
 

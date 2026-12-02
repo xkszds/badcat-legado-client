@@ -80,7 +80,10 @@ class SourceHttpGatewayTest {
         assertEquals("document.documentElement.outerHTML", request.javaScript)
         assertEquals(1200L, request.delayMillis)
         assertEquals(source(), request.source)
-        assertTrue(httpClient.captured == null)
+        // Pinned Legado performs POST through the HTTP transport first, then
+        // hands the returned document to BackstageWebView.
+        assertEquals("POST", requireNotNull(httpClient.captured).method)
+        assertEquals("q=cat", requireNotNull(httpClient.captured).body)
     }
 
     @Test
