@@ -122,7 +122,7 @@ class SourceNetworkCompatibilityActivity : Activity() {
                 is EngineResult.Success -> loaded.value
                     .filter { it.enabled }
                     .take(100)
-                    .joinToString("\\n") { source ->
+                    .joinToString("\n") { source ->
                         val network = store.lastDiagnosis(source.id) ?: "尚无网络记录"
                         val search = store.lastSearchOutcome(source.id) ?: "尚无搜索记录"
                         val adjustment = store.lastAdjustment(source.id)?.let { " · 适配：$it" }.orEmpty()
