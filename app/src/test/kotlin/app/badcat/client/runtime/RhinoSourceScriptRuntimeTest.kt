@@ -1870,6 +1870,23 @@ text + re.test('aa}}')"""
         assertEquals("Legado WebView", crypto.decryptStr(hex))
     }
 
+    @Test
+    fun webViewSymmetricCryptoAwaitSupportsOptionalIvForEcbAndTripleDesCbc() {
+        val aesEcb = RhinoLegadoSymmetricCrypto(
+            "AES/ECB/PKCS5Padding",
+            "0123456789abcdef".toByteArray(Charsets.UTF_8),
+            null,
+        )
+        assertEquals("Legado ECB", aesEcb.decryptStr(aesEcb.encryptBase64("Legado ECB")))
+
+        val tripleDes = RhinoLegadoSymmetricCrypto(
+            "DESede/CBC/PKCS5Padding",
+            "0123456789abcdefghijklmn".toByteArray(Charsets.UTF_8),
+            "12345678".toByteArray(Charsets.UTF_8),
+        )
+        assertEquals("Legado 3DES", tripleDes.decryptStr(tripleDes.encryptHex("Legado 3DES")))
+    }
+
 }
 
 
