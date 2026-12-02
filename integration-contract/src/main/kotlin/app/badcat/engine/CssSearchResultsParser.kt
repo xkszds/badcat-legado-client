@@ -192,10 +192,31 @@ class CssSearchResultsParser {
             val itemHtml = item.html
             val expression = rules[fieldName]?.takeIf(String::isNotBlank) ?: return EngineResult.Success(null)
             val directGet = LegadoPutRule.isDirectGet(expression)
+            val directCapture = item.regexGroups != null && isDirectCaptureRule(expression)
             val itemDocument = SourceDocument(response.finalUrl, itemHtml, response.contentType, key, page)
-            val withoutPut = when (val put = LegadoPutRule.resolve(source, expression, itemDocument, scriptRuntime)) {
+            val withoutPut = when (val put = LegadoPutRule.resolve(
+                source = source,
+                expression = expression,
+                document = itemDocument,
+                runtime = scriptRuntime,
+                regexGroups = item.regexGroups,
+            )) {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> put.value
+            }
+            if (directCapture) {
+                val parsedCapture = LegadoRuleReplacement.parse(withoutPut)
+                val rawValue = parsedCapture.expression.trim().takeIf(String::isNotEmpty)
+                    ?: return EngineResult.Success(null)
+                val value = when (val replaced = parsedCapture.apply(listOf(rawValue))) {
+                    is EngineResult.Failure -> return replaced
+                    is EngineResult.Success -> replaced.value.firstOrNull()?.trim()?.takeIf(String::isNotEmpty)
+                        ?: return EngineResult.Success(null)
+                }
+                return if (fieldName == "bookUrl" || fieldName == "coverUrl") {
+                    runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
+                        .getOrElse { unsupported(source, "$fieldName capture must resolve to a credential-free HTTP(S) URL") }
+                } else EngineResult.Success(value)
             }
             val trimmed = when (val expanded = LegadoEmbeddedRuleTemplate.resolve(
                 source = source,
@@ -210,22 +231,7 @@ class CssSearchResultsParser {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
             }
-            val captureExpanded = expandRegexCaptureReferences(trimmed, item.regexGroups)
-            if (captureExpanded != null && captureExpanded.second) {
-                val parsedCapture = LegadoRuleReplacement.parse(captureExpanded.first)
-                val rawValue = parsedCapture.expression.trim().takeIf(String::isNotEmpty)
-                    ?: return EngineResult.Success(null)
-                val value = when (val replaced = parsedCapture.apply(listOf(rawValue))) {
-                    is EngineResult.Failure -> return replaced
-                    is EngineResult.Success -> replaced.value.firstOrNull()?.trim()?.takeIf(String::isNotEmpty)
-                        ?: return EngineResult.Success(null)
-                }
-                return if (fieldName == "bookUrl" || fieldName == "coverUrl") {
-                    runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
-                        .getOrElse { unsupported(source, "$fieldName capture must resolve to a credential-free HTTP(S) URL") }
-                } else EngineResult.Success(value)
-            }
-            val resolvedTrimmed = captureExpanded?.first ?: trimmed
+            val resolvedTrimmed = trimmed
             if (directGet) {
                 val value = resolvedTrimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
                 if (fieldName == "bookUrl" || fieldName == "coverUrl") {
@@ -450,6 +456,15 @@ class CssSearchResultsParser {
      * elements with text values before each card is parsed independently.
      */
     private data class SearchCollectionItem(val html: String, val regexGroups: List<String>? = null)
+
+    private fun isDirectCaptureRule(expression: String): Boolean {
+        val withoutPut = when (val parsed = LegadoPutRule.parse(expression)) {
+            is EngineResult.Failure -> return false
+            is EngineResult.Success -> parsed.value.expression
+        }
+        val rule = LegadoRuleReplacement.parse(withoutPut).expression.trim()
+        return Regex("^\\$\\d+$").matches(rule)
+    }
 
     /** Expand AnalyzeRule's $1/$2 references against the matching collection record. */
     private fun expandRegexCaptureReferences(expression: String, groups: List<String>?): Pair<String, Boolean>? {
