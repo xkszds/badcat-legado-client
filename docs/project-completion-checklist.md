@@ -422,9 +422,9 @@
 - [x] Add regression coverage for POST form `escape` encoding, non-POST `%u` query rejection, POST query non-encoding, and independence of response Content-Type decoding from request parameterCharset.
 - [ ] Build, contract tests and CI remain intentionally unrun; compilation/runtime status is unverified.
 
-## 2026-12-02 CSS parser repeated-DOM-parse reduction
+## 2026-12-02 CSS/XPath parser repeated-DOM-parse reduction
 
-- [x] Cache parsed HTML once per SourceDocument and provide isolated DOM clones for CSS evaluation.
-- [x] Preserve special table/list/select fragment insertion contexts in the cached root.
-- [x] Add a regression test proving @html extraction mutation does not poison later rules.
+- [x] Cache parsed HTML/XML once per SourceDocument and provide isolated DOM clones for CSS and XPath evaluation.
+- [x] Preserve special table/list/select fragment insertion contexts and pinned XML parsing in their cached roots.
+- [x] Add regression tests for @html mutation isolation, top-level collection selection and XPath clone isolation.
 - [ ] Run parser contract tests and profile representative real-source search responses before claiming timeout improvement; no validation was run for this code-only increment.
