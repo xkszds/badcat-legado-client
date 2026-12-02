@@ -886,3 +886,12 @@ Last updated: 2026-11-15
 - The service resolves the waiting nested-WebView Promise only after a positive acknowledgement; failed merge, IPC send failure or a 5-second acknowledgement timeout returns an RPC error. Parent completion/cancellation clears pending acknowledgements and timeout callbacks.
 - This only confirms completion of the host-side merge call; CookieManager's incomplete cookie attributes remain an approximation. It does not claim full cookie-spec parity or device durability.
 - No Gradle build, tests, CI, emulator or device validation was run.
+
+
+## 2026-12-02 CI #4559 failure and test-only DNS cleanup
+
+- Android Debug Build [#4559](https://github.com/xkszds/badcat-legado-client/actions/runs/46912345054), commit `b3a0bd6572c6b1231109ba62271c67055ae49f84`, failed at `:integration-contract:compileTestKotlin`.
+- Exact errors: `OkHttpSourceRequestClientTest.kt:315` passed a removed constructor parameter `dns`; `ProxyTransportIntegrationTest.kt` at lines 68, 183, 256, 353 and 516 passed the removed `dns` parameter and referenced deleted `NetworkAwareSourceDns`. The production source transport has already been changed to use `Dns.SYSTEM` for normal proxy-host resolution. This was stale test scaffolding from the removed client-owned network/DNS adapter, not a reason to restore VPN/network detection or injected resolver hooks.
+- Updated proxy integration fixtures to use a loopback literal for the local proxy endpoint and retained the SOCKS remote-target hostname assertions. Updated the `dnsIp` regression fixture to exercise the still-supported Legado request-level `dnsIp` option without injecting a client-wide DNS resolver; redirect target now uses a loopback literal.
+- These changes only align tests with the current system-DNS architecture. `SourceHttpRequest.dnsIp` / Legado `resolveIp` support remains in production and was not removed.
+- No build/test/CI validation of the cleanup commit has completed yet. Wait for the newest current-head workflow; do not count cancelled superseded runs as failures.
