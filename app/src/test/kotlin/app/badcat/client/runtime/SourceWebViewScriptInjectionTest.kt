@@ -31,7 +31,10 @@ class SourceWebViewScriptInjectionTest {
 
         assertTrue(wrapped.contains("new Promise"))
         assertTrue(wrapped.contains("java.request(name"))
+        assertTrue(wrapped.contains("window.run"))
         assertTrue(wrapped.contains("window.ajaxAwait"))
+        assertTrue(wrapped.contains("window.connectAwait"))
+        assertTrue(wrapped.contains("window.getStringAwait"))
         assertTrue(wrapped.contains("window.getAwait"))
         assertTrue(wrapped.contains("window.headAwait"))
         assertTrue(wrapped.contains("window.postAwait"))
