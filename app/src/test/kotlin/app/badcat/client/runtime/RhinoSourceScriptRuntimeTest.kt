@@ -1904,7 +1904,7 @@ text + re.test('aa}}')"""
             book = mapOf(
                 "bookUrl" to bookUrl,
                 "name" to "Novel",
-                "kind" to " fantasy,\\n mystery , ,",
+                "kind" to " fantasy,\n mystery , ,",
                 "wordCount" to "12万字",
             ),
             chapter = mapOf(
