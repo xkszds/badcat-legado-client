@@ -123,8 +123,13 @@ class SharedPreferencesSourceCookieJar(
                 if (!cookie.isWithinStorageLimits()) return@forEach
                 val key = cookieKey(cookie)
                 this.cookies.remove(key)
-                if (cookie.expiresAt <= now) this.cookies.remove(key)
-                else this.cookies[key] = cookie
+                sessionCookies[storageKey]?.remove(key)
+                if (cookie.expiresAt > now) {
+                    this.cookies[key] = cookie
+                    if (!cookie.persistent) {
+                        sessionCookies.computeIfAbsent(storageKey) { LinkedHashMap() }[key] = cookie
+                    }
+                }
             }
             removeExpiredLocked(now)
             trimToCookieLimitLocked()
@@ -185,7 +190,13 @@ class SharedPreferencesSourceCookieJar(
             parsed.forEach { cookie ->
                 val key = cookieKey(cookie)
                 cookies.remove(key)
-                if (cookie.expiresAt > now) cookies[key] = cookie
+                sessionCookies[storageKey]?.remove(key)
+                if (cookie.expiresAt > now) {
+                    cookies[key] = cookie
+                    if (!cookie.persistent) {
+                        sessionCookies.computeIfAbsent(storageKey) { LinkedHashMap() }[key] = cookie
+                    }
+                }
             }
             removeExpiredLocked(now)
             trimToCookieLimitLocked()
@@ -201,7 +212,14 @@ class SharedPreferencesSourceCookieJar(
             reloadLocked()
             val merged = mergeWebViewCookieHeader(httpUrl, cookies.values, cookieHeader)
             cookies.clear()
-            merged.forEach { cookies[cookieKey(it)] = it }
+            sessionCookies[storageKey]?.clear()
+            merged.forEach { cookie ->
+                val key = cookieKey(cookie)
+                cookies[key] = cookie
+                if (!cookie.persistent) {
+                    sessionCookies.computeIfAbsent(storageKey) { LinkedHashMap() }[key] = cookie
+                }
+            }
             removeExpiredLocked(System.currentTimeMillis())
             trimToCookieLimitLocked()
             persistLocked()
@@ -213,7 +231,9 @@ class SharedPreferencesSourceCookieJar(
         val httpUrl = url.toHttpUrlOrNull() ?: return
         synchronized(lock) {
             reloadLocked()
-            cookies.entries.removeAll { (_, cookie) -> cookie.matches(httpUrl) }
+            val removed = cookies.filterValues { it.matches(httpUrl) }.keys.toSet()
+            removed.forEach(cookies::remove)
+            sessionCookies[storageKey]?.let { sessions -> removed.forEach(sessions::remove) }
             persistLocked()
         }
     }
@@ -222,6 +242,7 @@ class SharedPreferencesSourceCookieJar(
     fun clear() {
         synchronized(lock) {
             cookies.clear()
+            sessionCookies.remove(storageKey)
             preferences.edit().remove(storageKey).apply()
         }
     }
@@ -233,17 +254,24 @@ class SharedPreferencesSourceCookieJar(
                 cookies[cookieKey(cookie)] = cookie
             }
         }
+        sessionCookies[storageKey]?.let { sessions ->
+            sessions.entries.removeAll { it.value.expiresAt <= System.currentTimeMillis() }
+            cookies.putAll(sessions)
+        }
     }
 
     private fun removeExpiredLocked(now: Long) {
-        cookies.entries.removeAll { it.value.expiresAt <= now }
+        val expired = cookies.filterValues { it.expiresAt <= now }.keys.toSet()
+        expired.forEach(cookies::remove)
+        sessionCookies[storageKey]?.let { sessions -> expired.forEach(sessions::remove) }
     }
 
     private fun persistLocked() {
         trimToCookieLimitLocked()
         var encoded = encodeCookies()
-        while (encoded.length > MAX_STORAGE_CHARS && cookies.isNotEmpty()) {
-            cookies.remove(cookies.keys.first())
+        while (encoded.length > MAX_STORAGE_CHARS) {
+            val oldestPersistent = cookies.entries.firstOrNull { it.value.persistent }?.key ?: break
+            cookies.remove(oldestPersistent)
             encoded = encodeCookies()
         }
         preferences.edit().putString(storageKey, encoded.takeIf(String::isNotEmpty) ?: "[]").apply()
@@ -251,13 +279,14 @@ class SharedPreferencesSourceCookieJar(
 
     private fun encodeCookies(): String {
         val array = JSONArray()
-        cookies.values.forEach { cookie ->
+        cookies.values.filter { it.persistent }.forEach { cookie ->
             array.put(JSONObject().apply {
                 put("name", cookie.name)
                 put("value", cookie.value)
                 put("domain", cookie.domain)
                 put("path", cookie.path)
                 put("expiresAt", cookie.expiresAt)
+                put("persistent", true)
                 put("hostOnly", cookie.hostOnly)
                 put("secure", cookie.secure)
                 put("httpOnly", cookie.httpOnly)
@@ -267,7 +296,11 @@ class SharedPreferencesSourceCookieJar(
     }
 
     private fun trimToCookieLimitLocked() {
-        while (cookies.size > MAX_COOKIE_COUNT) cookies.remove(cookies.keys.first())
+        while (cookies.size > MAX_COOKIE_COUNT) {
+            val oldest = cookies.keys.first()
+            cookies.remove(oldest)
+            sessionCookies[storageKey]?.remove(oldest)
+        }
     }
 
     private fun decode(raw: String?): List<Cookie> {
@@ -283,7 +316,14 @@ class SharedPreferencesSourceCookieJar(
                     val domain = item.optString("domain")
                     val path = item.optString("path", "/")
                     val expiresAt = item.optLong("expiresAt", 0L)
-                    if (name.isBlank() || domain.isBlank() || expiresAt <= System.currentTimeMillis()) continue
+                    val persistent = if (item.has("persistent")) {
+                        item.optBoolean("persistent", false)
+                    } else {
+                        expiresAt != Long.MAX_VALUE
+                    }
+                    if (!persistent || name.isBlank() || domain.isBlank() ||
+                        expiresAt <= System.currentTimeMillis()
+                    ) continue
                     val builder = Cookie.Builder()
                         .name(name)
                         .value(value)
@@ -317,5 +357,6 @@ class SharedPreferencesSourceCookieJar(
         private const val MAX_STORAGE_CHARS = 256 * 1024
         private const val MAX_COOKIE_HEADER_CHARS = 8 * 1024
         private val locks = ConcurrentHashMap<String, Any>()
+        private val sessionCookies = ConcurrentHashMap<String, LinkedHashMap<String, Cookie>>()
     }
 }
