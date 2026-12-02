@@ -287,7 +287,9 @@
 - main, original APK and original app data remain untouched.
 
 
-## 2026-12-02 Android VPN/default-network compatibility increment
+## [历史/已撤销] 2026-12-02 Android VPN/default-network compatibility increment
+
+> This was an intermediate implementation and is not part of the current target. Removed by commits b1d1a4be696da9dd1ebfb15678476a49b75ea784 and b1f5aee9688fa56ebb2ed6650af1fd1244944a63; see the correction section below.
 
 - [x] Re-read all five mandatory project documents before modifying the isolated branch.
 - [x] Added Android `ACCESS_NETWORK_STATE` permission and per-call diagnostic snapshot for active VPN/default-network state, Internet capability, validation and metered status. Logs remain redacted: no URL, query, headers, cookies, body or credentials.
@@ -297,7 +299,9 @@
 - [x] Expose per-source HTTP/SOCKS4/SOCKS5 proxy configuration in the source editor and persist it through Legado `header.proxy`; canonical parser validation is shared with the transport.
 
 
-### Network compatibility acceptance (2026-12-02)
+### [历史/已撤销] Network compatibility acceptance (2026-12-02)
+
+> The custom VPN/default-network diagnosis and adaptation described here were removed. Do not resume or reintroduce them.
 
 - [x] Android default-network/VPN snapshot and redacted request-phase diagnostics.
 - [x] Resolve DNS against the current Android default Network; do not fall back outside an active VPN/default network after its resolver fails.
@@ -309,7 +313,9 @@
 - [ ] Verify VPN connect/disconnect and real proxy interoperability on the target vivo device. This cannot be marked complete by a GitHub runner without the user's actual VPN tunnel.
 
 
-## 2026-12-02 per-source manual network controls
+## [历史/已撤销] 2026-12-02 per-source manual network controls
+
+> These custom transport profiles were removed with the network-adaptation cleanup and are not current requirements.
 
 - [x] Added explicit manual transport profiles per source: HTTP/1.1-only toggle, connect timeout 20–30s, read timeout 45–60s.
 - [x] Manual profiles are applied only in Manual mode; Smart and Diagnose-only retain their distinct behavior.
@@ -317,7 +323,9 @@
 - [ ] CI/build and runtime acceptance intentionally not run for this batch per user instruction; do not mark verified.
 
 
-## 2026-12-02 source WebView execution increment — implementation staged, validation open
+## [历史阶段记录/已被后续实现更新] 2026-12-02 source WebView execution increment
+
+> This initial implementation note is superseded by the CookieStore, GET-header, lifecycle and process-restart sections below. Its initial limitations are not the current implementation status.
 
 - [x] Added an Android SourceWebViewClient IPC adapter and a dedicated :source_webview service process. The service serializes WebView work on its main thread and keeps its process-scoped CookieManager separate from the app's OkHttp process.
 - [x] Added source-scoped CookieJar snapshot import preserving domain, path, expiry, host-only, Secure and HttpOnly attributes where the pinned OkHttp cookie model exposes them. On source switch, clear WebView cookies, DOM storage, cache and history before importing the next source's snapshot.
@@ -350,7 +358,7 @@
 - WebView runtime work remains active and is not paused. Continue porting the pinned Legado `AnalyzeUrl` / `BackstageWebView` / cookie lifecycle; do not treat the existing simplified adapter as full compatibility.
 - Code-only change; no Gradle build, tests, CI, emulator or device validation was run. Compilation/runtime status is unverified.
 
-## 2026-12-02 WebView POST and JavaScript-result parity
+## 2026-12-02 WebView POST and JavaScript-result parity (initial stage; later sections supersede remaining gaps)
 
 - [x] Compare the pinned AnalyzeUrl POST branch and BackstageWebView response handoff.
 - [x] Route WebView-enabled POST through the source HTTP client once, then pass the response body/final URL into WebView using loadDataWithBaseURL; do not replay POST through WebView.
@@ -392,3 +400,13 @@
 - [x] When the dedicated WebView process survives an app-process restart, clear old browser cookies and re-import the current source jar so process-only cookies do not leak across app sessions.
 - [x] Preserve persistent source cookies and retain WebStorage in the app-process restart case; source switches continue to clear WebStorage/cache/history.
 - [ ] Runtime/lifecycle validation remains unrun.
+
+## 2026-12-02 WebView redirect response metadata
+
+- [x] Detect main-frame redirects using Android WebResourceRequest.isRedirect.
+- [x] Reproduce the pinned BackstageWebView synthetic response shape: final rendered page is 200/OK and a redirected navigation carries a 302/Found prior-response record for the original URL.
+- [x] Preserve POST HTTP response status, reason phrase, headers and content type through the IPC handoff instead of replacing them with defaults.
+- [x] Preserve available HTTP-error response status and headers; do not invent a reason phrase Android does not expose.
+- [ ] Android WebView does not expose successful main-frame response headers or the actual successful HTTP status/reason phrase through WebViewClient callbacks. The GET path therefore follows upstream's synthetic 200/OK contract; exact network response metadata cannot be reconstructed without replacing the WebView request with a different transport.
+- [x] Charset behavior matches the AnalyzeUrl call site: GET documents are decoded by WebView; POST's preloaded HTML uses UTF-8, which is BackstageWebView's default getEncoding() because AnalyzeUrl does not pass a non-default encode argument.
+- [ ] Build/tests/CI/API 28 emulator/physical-device validation remains intentionally unrun.
