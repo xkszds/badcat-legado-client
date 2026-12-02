@@ -387,6 +387,7 @@ class SourceWebViewService : Service() {
                 return
             }
         }
+        val reissuedCrossOrigin = HashSet<String>()
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!isNestedActive(task)) return true
@@ -402,7 +403,7 @@ class SourceWebViewService : Service() {
                     finishNestedWebView(task, false, "Blocked HTTPS-to-HTTP nested WebView downgrade")
                     return true
                 }
-                if (url != null && !sameWebOrigin(url, target)) {
+                if (url != null && !sameWebOrigin(url, target) && reissuedCrossOrigin.add(target)) {
                     view.loadUrl(target, headersForNavigation(parent.request, target))
                     return true
                 }
