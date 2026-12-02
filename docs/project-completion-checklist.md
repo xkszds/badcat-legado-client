@@ -421,3 +421,10 @@
 - [x] Decode HTTP response bodies from the server's Content-Type charset, falling back to UTF-8.
 - [x] Add regression coverage for POST form `escape` encoding, non-POST `%u` query rejection, POST query non-encoding, and independence of response Content-Type decoding from request parameterCharset.
 - [ ] Build, contract tests and CI remain intentionally unrun; compilation/runtime status is unverified.
+
+## 2026-12-02 CSS parser repeated-DOM-parse reduction
+
+- [x] Cache parsed HTML once per SourceDocument and provide isolated DOM clones for CSS evaluation.
+- [x] Preserve special table/list/select fragment insertion contexts in the cached root.
+- [x] Add a regression test proving @html extraction mutation does not poison later rules.
+- [ ] Run parser contract tests and profile representative real-source search responses before claiming timeout improvement; no validation was run for this code-only increment.
