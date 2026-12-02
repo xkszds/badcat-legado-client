@@ -1855,6 +1855,21 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun webViewSymmetricCryptoAwaitAdapterSupportsBoundedAesCbcBase64AndHexRoundTrips() {
+        val crypto = RhinoLegadoSymmetricCrypto(
+            "AES/CBC/PKCS5Padding",
+            "0123456789abcdef".toByteArray(Charsets.UTF_8),
+            "abcdef9876543210".toByteArray(Charsets.UTF_8),
+        )
+        val base64 = crypto.encryptBase64("Legado WebView")
+        val hex = crypto.encryptHex("Legado WebView")
+
+        assertEquals("Legado WebView", crypto.decryptStr(base64))
+        assertEquals("Legado WebView", crypto.decryptStr(hex))
+    }
+
 }
 
 
