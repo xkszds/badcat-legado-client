@@ -76,7 +76,7 @@ object CssRuleEvaluator {
         return runCatching {
             var firstFailure: EngineResult.Failure? = null
             val values = RuleCombinationEvaluator.evaluateNested(rule) { part ->
-                val root = document.htmlRootClone()
+                val root = document.htmlDocumentClone()
                 if (explicitCss) {
                     val parsed = parseExpression(part) ?: run {
                         if (firstFailure == null) firstFailure = EngineResult.Failure(
