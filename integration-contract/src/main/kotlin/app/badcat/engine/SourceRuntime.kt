@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 /**
@@ -118,8 +119,18 @@ data class SourceDocument(
     private val parsedHtmlRoot: Element by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         parseHtmlRoot(body, url)
     }
+    private val parsedHtmlDocument: Document by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        Jsoup.parse(body, url)
+    }
 
     internal fun htmlRootClone(): Element = parsedHtmlRoot.clone()
+
+    // Collection selectors historically run against a Jsoup Document, including
+    // a top-level <li>/<tr> that must remain selectable as a document descendant.
+    internal fun htmlDocumentClone(): Document {
+        val root = parsedHtmlRoot
+        return if (root is Document) root.clone() as Document else parsedHtmlDocument.clone()
+    }
 
     private fun parseHtmlRoot(html: String, baseUrl: String): Element {
         val rootTag = Regex("^\\s*<([A-Za-z][A-Za-z0-9:-]*)\\b")
