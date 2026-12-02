@@ -155,3 +155,14 @@ Important compatibility and security limits are explicit rather than silently ig
 - The service follows Android's default network and per-app VPN routing. It does not bind to an underlying network or bypass VPN policy.
 
 This is a concrete WebView execution slice, not full upstream Legado runtime parity or original Badcat purification. The implementation has not yet been compiled, tested, run in an API 28 emulator, or verified on the vivo device. All acceptance gates remain open until those checks are explicitly resumed.
+
+
+## 2026-12-02 correction — network diagnostics superseded; WebView parity remains active
+
+The earlier sections describing Android VPN/default-network snapshots, network-event diagnosis, active-network DNS, client-generation rotation and per-source Smart/Manual transport profiles are historical and superseded. The custom implementation has been removed. Normal transport uses OkHttp `Dns.SYSTEM` and Android's default routing. Legado's own request-level `dnsIp`/resolveIp and `header.proxy` remain supported in the HTTP request pipeline, including the existing proxy authentication and redirect safeguards.
+
+Do not reintroduce custom VPN detection, routing judgement, bypass, diagnostics or automatic transport tuning. This does **not** mean pausing Legado book sources or WebView work.
+
+The current WebView adapter remains incomplete: it must be aligned with the pinned upstream lifecycle, especially POST response handoff to WebView, execution/retry semantics for `webJs`, CookieStore synchronization, redirect behavior and safe handling of login/custom headers. Do not claim full parity until each behavior is implemented and covered. Preserve TLS certificate validation; do not copy upstream behavior that would accept certificate errors.
+
+Cleanup commits: `b1d1a4be696da9dd1ebfb15678476a49b75ea784` and `b1f5aee9688fa56ebb2ed6650af1fd1244944a63`. No build/test/CI/device validation was run; code remains unverified.

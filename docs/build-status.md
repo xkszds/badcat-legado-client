@@ -699,3 +699,13 @@ Last updated: 2026-11-15
 - Fail-closed constraints: HTTP(S) only; SSL errors cancel; no file/content access, mixed content or JavaScript bridge; only GET and form POST; only redirect-safe ordinary headers; reject saved login headers, custom proxy/DNS, and redirect-disable settings. These unsupported cases return an explicit UNSUPPORTED_RULE rather than silently falling back to OkHttp.
 - VPN routing is left to Android's default network/per-app VPN policy; no network binding or VPN bypass was added.
 - Code commits on this branch include the IPC client, service, manifest registration, default factory wiring, cookie/session safety guards and bounded file IPC. No Gradle build, tests, CI, emulator or device run was performed, per the user's current instruction. Compilation and runtime status remain unverified.
+
+
+## 2026-12-02 — removal of project-invented VPN/network adaptation
+
+- Cleanup commit `b1d1a4be696da9dd1ebfb15678476a49b75ea784` removed the settings entry, diagnostic Activity/store, VPN/default-network snapshot, active-network monitor and custom active-network DNS adapter, plus their dedicated tests and factory wiring.
+- Follow-up `b1f5aee9688fa56ebb2ed6650af1fd1244944a63` removed the now-unused OkHttp network-event observer/listener, network-generation pool rotation and source transport-profile hooks, plus corresponding tests.
+- Normal HTTP DNS is `Dns.SYSTEM`; Android controls default network and per-app VPN routing. Legado-native request `dnsIp`/resolveIp and `header.proxy` remain in place. No custom VPN bypass or network diagnosis remains in the intended design.
+- The prior VPN/default-network compatibility and per-source manual adaptation entries above are superseded historical records, not current requirements.
+- WebView source runtime compatibility work continues; it is not paused. Existing adapter limitations remain open and must be fixed against the pinned upstream revision.
+- **Validation:** no Gradle build, unit tests, CI, emulator or device run was performed. The commits are code-only and compilation/runtime status is unverified.

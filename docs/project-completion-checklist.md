@@ -338,3 +338,14 @@
 - Existing custom VPN/network-diagnosis features already present in the branch are not part of the target feature set; audit their call sites and dependencies before removing them so ordinary Legado networking remains functional. Do not delete shared transport code that Legado itself requires.
 - Continue on `fix/runtime-3.2f.40-login-origin-guard-20261130`; do not modify `main`. Keep the original APK and original app data read-only.
 - No build/CI/device validation is implied by this scope note. Validation remains subject to the user's later instruction.
+
+
+## 2026-12-02 correction — custom network adaptation removed
+
+- The earlier 2026-12-02 Android VPN/default-network compatibility and per-source manual network-control increments are historical records only; they are superseded and are **not** part of the target product behavior.
+- Removed in commit `b1d1a4be696da9dd1ebfb15678476a49b75ea784`: the user-facing source network adaptation screen, VPN/network-state diagnostics and monitor, custom Android active-network DNS adapter, their factory wiring, and their dedicated tests.
+- Removed in follow-up commit `b1f5aee9688fa56ebb2ed6650af1fd1244944a63`: dormant OkHttp network event listener, network-generation/pool-rotation hook, per-source transport-profile hook and their tests.
+- Ordinary HTTP DNS now uses `Dns.SYSTEM`; Android's normal default-network and per-app VPN routing remain under Android and the user's control. Legado request-level `dnsIp`/resolveIp and `header.proxy` parsing, proxy authentication and redirect handling are retained; do not remove or replace these native source options.
+- Do not reintroduce custom VPN-state judgement, VPN detection UI, VPN bypass, per-source VPN routing, network diagnosis, or automatic/manual transport adaptation.
+- WebView runtime work remains active and is not paused. Continue porting the pinned Legado `AnalyzeUrl` / `BackstageWebView` / cookie lifecycle; do not treat the existing simplified adapter as full compatibility.
+- Code-only change; no Gradle build, tests, CI, emulator or device validation was run. Compilation/runtime status is unverified.
