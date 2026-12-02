@@ -53,3 +53,15 @@ Verified bounded implementation in this repository:
 - Uploaded 235-source live probe remains 1/4 complete and is implemented with Python `urllib`/BeautifulSoup rather than this Android/Kotlin engine. It is not source-corpus acceptance.
 
 Therefore, the architecture decision above remains in force: adding only `:modules:book` and `:modules:rhino` does not provide online source execution. The present adapters are an incremental bridge, not a substitute for extracting or adopting the complete pinned upstream app-layer engine. Full compatibility, real-source E2E, original Badcat UI/purification parity, physical-device acceptance, GPL corresponding-source delivery and signed Release remain open.
+
+## 2026-12-02 WebView adapter parity progress
+
+The Android host now follows several concrete behaviors from the pinned AnalyzeUrl/BackstageWebView path:
+
+- POST requests execute once through the configured source HTTP client and then render the returned body at the final response URL with loadDataWithBaseURL. A disabled-follow-redirects 3xx response is returned without WebView handoff.
+- GET requests navigate through WebView with source headers and source-scoped saved login headers. Explicit credential-like headers are restricted to the exact original origin; automatic login headers are restricted to the source base URL's registrable domain. Cross-origin main-frame navigation is re-issued with filtered headers.
+- webJs output is returned as the response body; when webJs is absent the upstream outerHTML expression is used. Null/undefined results use the bounded BackstageWebView retry cadence. An empty string is a valid result, matching upstream's encoded-result check.
+- Browser cookie read-back is merged into the source CookieJar. Known cookie attributes are preserved; newly observed cookies are host-only/current-path/session-only because Android CookieManager does not expose their original attributes. Session cookies remain process-memory only and are cleared when the owning app process restarts.
+- WebView instances are isolated between queued requests; stale callbacks are ignored. TLS errors and HTTPS-to-HTTP downgrades fail closed rather than copying the upstream permissive SSL-error handler.
+
+Remaining gaps include exact SameSite/domain/path/expiry metadata for newly created browser cookies, full redirect status/prior-response metadata, exact response charset/content metadata, and the broader app-layer AnalyzeRule/AnalyzeUrl/JS host surface. The pinned upstream commit is unchanged. All new code remains uncompiled and untested by explicit user instruction; this is not a full compatibility or runtime acceptance claim.
