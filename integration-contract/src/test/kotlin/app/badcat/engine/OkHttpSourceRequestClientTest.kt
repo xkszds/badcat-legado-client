@@ -17,6 +17,34 @@ import kotlin.concurrent.thread
 class OkHttpSourceRequestClientTest {
 
     @Test
+    fun appliesSourceScopedHttp1FallbackAndBoundedTimeoutProfile() {
+        val transport = OkHttpSourceRequestClient(
+            transportProfileProvider = { sourceId ->
+                if (sourceId == "adapted-source") {
+                    SourceTransportProfile(
+                        forceHttp1 = true,
+                        connectTimeoutSeconds = 30,
+                        readTimeoutSeconds = 60,
+                    )
+                } else null
+            },
+        )
+        val adapted = transport.clientFor(
+            SourceHttpRequest(sourceId = "adapted-source", url = "https://reader.example/"),
+        )
+        val untouched = transport.clientFor(
+            SourceHttpRequest(sourceId = "untouched-source", url = "https://reader.example/"),
+        )
+
+        assertEquals(listOf(Protocol.HTTP_1_1), adapted.protocols)
+        assertEquals(30_000, adapted.connectTimeoutMillis)
+        assertEquals(60_000, adapted.readTimeoutMillis)
+        assertTrue(untouched.protocols.contains(Protocol.HTTP_2))
+        assertEquals(20_000, untouched.connectTimeoutMillis)
+        assertEquals(45_000, untouched.readTimeoutMillis)
+    }
+
+    @Test
     fun networkChangeEvictsIdlePooledConnectionsForFutureRequests() = runBlocking {
         val server = ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())
         server.soTimeout = 5_000
