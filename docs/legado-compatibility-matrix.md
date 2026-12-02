@@ -1,6 +1,6 @@
 # Legado compatibility matrix
 
-Updated: 2026-11-16
+Updated: 2026-12-02
 
 This matrix describes the independent Badcat client implementation, not the full
 upstream Legado application. "Partial" means the behavior is intentionally bounded
