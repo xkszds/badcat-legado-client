@@ -52,18 +52,18 @@ class CssSearchResultsParser {
                 // Keep the selected fragment as a SourceDocument so each field is
                 // evaluated by the same CSS/XPath/JSONPath dispatcher as its root.
                 val itemDocument = SourceDocument(response.finalUrl, itemHtml, response.contentType)
-                val name = field(source, rules, "name", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups) ?: continue
-                val bookUrl = field(source, rules, "bookUrl", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups)
+                val name = field(source, rules, "name", itemDocument, regexGroups = item.regexGroups) ?: continue
+                val bookUrl = field(source, rules, "bookUrl", itemDocument, regexGroups = item.regexGroups)
                     ?.takeIf(String::isNotBlank) ?: continue
                 candidates += BookCandidate(
                     sourceId = source.id,
                     name = name,
-                    author = field(source, rules, "author", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
+                    author = field(source, rules, "author", itemDocument, regexGroups = item.regexGroups),
                     bookUrl = bookUrl,
-                    coverUrl = field(source, rules, "coverUrl", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
-                    latestChapter = field(source, rules, "lastChapter", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
-                    intro = field(source, rules, "intro", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
-                    status = field(source, rules, "bookStatus", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
+                    coverUrl = field(source, rules, "coverUrl", itemDocument, regexGroups = item.regexGroups),
+                    latestChapter = field(source, rules, "lastChapter", itemDocument, regexGroups = item.regexGroups),
+                    intro = field(source, rules, "intro", itemDocument, regexGroups = item.regexGroups),
+                    status = field(source, rules, "bookStatus", itemDocument, regexGroups = item.regexGroups),
                 )
             }
         } catch (failure: SearchParseFailure) {
@@ -269,7 +269,6 @@ class CssSearchResultsParser {
                         fieldName,
                         itemDocument,
                         expressionOverride = normalizeJsonRule(itemHtml, selectorExpression),
-                        legacyRegexMode = item.regexGroups != null,
                         regexGroups = item.regexGroups,
                     )
                 } catch (failure: SearchParseFailure) {
@@ -391,7 +390,6 @@ class CssSearchResultsParser {
         key: String,
         itemDocument: SourceDocument,
         expressionOverride: String? = null,
-        legacyRegexMode: Boolean = false,
         regexGroups: List<String> = emptyList(),
     ): String? {
         val expression = expressionOverride?.takeIf(String::isNotBlank)
@@ -418,23 +416,10 @@ class CssSearchResultsParser {
             }
             else -> captureRule
         }
-        val extracted = if (legacyRegexMode) {
-            val parsed = LegadoRuleReplacement.parse(extractionRule)
-            val raw = when (val result = LegadoRegexElementEvaluator.evaluateScalar(itemDocument.body, parsed.expression)) {
-                is EngineResult.Failure -> throw SearchParseFailure(result)
-                is EngineResult.Success -> (result.value.getOrNull(1) ?: result.value.firstOrNull())
-                    ?.trim()?.takeIf(String::isNotEmpty)
-            }
-            if (raw == null) null else when (val replaced = parsed.apply(listOf(raw))) {
-                is EngineResult.Failure -> throw SearchParseFailure(replaced)
-                is EngineResult.Success -> replaced.value.firstOrNull()?.trim()?.takeIf(String::isNotEmpty)
-            }
-        } else {
-            when (val result = evaluateScalarRule(itemDocument, extractionRule)) {
-                is EngineResult.Failure -> throw SearchParseFailure(result)
-                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(extractionRule, result.value)
-                    ?.trim()?.takeIf(String::isNotEmpty)
-            }
+        val extracted = when (val result = evaluateScalarRule(itemDocument, extractionRule)) {
+            is EngineResult.Failure -> throw SearchParseFailure(result)
+            is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(extractionRule, result.value)
+                ?.trim()?.takeIf(String::isNotEmpty)
         }
         return extracted?.let { value ->
             if (key == "bookUrl" || key == "coverUrl") {
