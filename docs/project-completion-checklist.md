@@ -412,3 +412,12 @@
 - [ ] Android WebView does not expose successful main-frame response headers or the actual successful HTTP status/reason phrase through WebViewClient callbacks. The GET path therefore follows upstream's synthetic 200/OK contract; exact network response metadata cannot be reconstructed without replacing the WebView request with a different transport.
 - [x] Charset behavior matches the AnalyzeUrl call site: GET documents are decoded by WebView; POST's preloaded HTML uses UTF-8, which is BackstageWebView's default getEncoding() because AnalyzeUrl does not pass a non-default encode argument.
 - [ ] Build/tests/CI/API 28 emulator/physical-device validation remains intentionally unrun.
+
+## 2026-12-02 Legado URL-option charset semantics
+
+- [x] Rename the request option field to parameterCharset so it cannot be mistaken for response decoding.
+- [x] Use charset only for URL query/form parameter encoding.
+- [x] Support Legado's escape parameter encoding mode.
+- [x] Decode HTTP response bodies from the server's Content-Type charset, falling back to UTF-8.
+- [x] Add regression coverage for escape form encoding and independence of response Content-Type decoding from request parameterCharset.
+- [ ] Build, contract tests and CI remain intentionally unrun; compilation/runtime status is unverified.
