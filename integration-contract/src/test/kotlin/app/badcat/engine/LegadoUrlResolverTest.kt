@@ -256,25 +256,17 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun preservesSupportedScriptOptionsAndRejectsWebViewOptions() {
+    fun preservesScriptAndWebViewUrlOptionsForGatewayDispatch() {
         val supported = LegadoUrlResolver.resolve(
             "https://example.com/",
-            """search, {"js":"return key","bodyJs":"return result"}""",
+            """search, {"js":"return key","bodyJs":"return result","webView":true,"webJs":"return document.title","webViewDelayTime":250}""",
         )
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(supported).value
         assertEquals("return key", resolved.js)
         assertEquals("return result", resolved.bodyJs)
-
-        val unsupported = listOf(
-            """search, {"webView":true}""",
-            """search, {"webJs":"return result"}""",
-        )
-        unsupported.forEach { rule ->
-            val failure = assertIs<EngineResult.Failure>(
-                LegadoUrlResolver.resolve("https://example.com/", rule),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-        }
+        assertEquals(true, resolved.webView)
+        assertEquals("return document.title", resolved.webJs)
+        assertEquals(250L, resolved.webViewDelayMillis)
     }
     @Test
     fun parsesUrlAndBodyJavaScriptOptionsForTheGatewayRuntime() {
