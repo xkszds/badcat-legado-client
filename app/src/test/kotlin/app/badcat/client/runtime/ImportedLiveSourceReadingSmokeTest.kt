@@ -60,6 +60,12 @@ class ImportedLiveSourceReadingSmokeTest {
             val result = delegate.execute(request)
             val elapsed = (System.nanoTime() - started) / 1_000_000
             val response = (result as? EngineResult.Success)?.value
+            if (response != null &&
+                (request.sourceId.contains("oneceng.com", ignoreCase = true) ||
+                    request.sourceId.contains("jjwxc", ignoreCase = true))
+            ) {
+                logEmptySearchResponseShape(request.sourceId, response)
+            }
             val status = response?.statusCode
             val finalUrl = response?.finalUrl
             val redirectLocation = response?.headers?.entries
@@ -168,6 +174,48 @@ class ImportedLiveSourceReadingSmokeTest {
             "笔趣阁fun search endpoint returned HTTP ${response.statusCode}; finalUrl=${response.finalUrl}; body=$preview",
             response.statusCode in 200..299,
         )
+    }
+
+    /**
+     * Emits structural diagnostics only for the two HTTP-200/zero-result probes.
+     * Never prints response bodies, cookies, headers, tokens or request query data.
+     */
+    private fun logEmptySearchResponseShape(sourceId: String, response: SourceHttpResponse) {
+        val body = response.body
+        val contentType = response.contentType ?: "<missing>"
+        if (sourceId.contains("oneceng.com", ignoreCase = true)) {
+            val document = org.jsoup.Jsoup.parse(body, response.finalUrl)
+            val textPreview = document.text().take(120).replace(Regex("\\s+"), " ")
+            println(
+                "LIVE_EMPTY_SEARCH_SHAPE source=万层中文 format=html contentType=$contentType " +
+                    "bodyChars=${body.length} title=${document.title().take(80)} " +
+                    "cRowCount=${document.select("div.c_row").size} " +
+                    "subjectLinkCount=${document.select(".c_subject a").size} " +
+                    "bodyTextPreview=$textPreview",
+            )
+            return
+        }
+        if (sourceId.contains("jjwxc", ignoreCase = true)) {
+            val parsed = runCatching { com.google.gson.JsonParser.parseString(body) }.getOrNull()
+            val root = parsed?.takeIf { it.isJsonObject }?.asJsonObject
+            val items = root?.get("items")
+            val itemArray = items?.takeIf { it.isJsonArray }?.asJsonArray
+            val firstItem = itemArray?.firstOrNull()?.takeIf { it.isJsonObject }?.asJsonObject
+            val format = when {
+                parsed == null -> "non-json"
+                root != null -> "json-object"
+                parsed.isJsonArray -> "json-array"
+                else -> "json-scalar"
+            }
+            println(
+                "LIVE_EMPTY_SEARCH_SHAPE source=晋江书斋 format=$format " +
+                    "contentType=$contentType bodyChars=${body.length} " +
+                    "rootKeys=${root?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"} " +
+                    "itemsType=${items?.javaClass?.simpleName ?: "<missing>"} " +
+                    "itemsCount=${itemArray?.size() ?: -1} " +
+                    "firstItemKeys=${firstItem?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"}",
+            )
+        }
     }
 
     private fun tracedClient(traces: MutableList<HttpTrace>): SourceRequestClient =
