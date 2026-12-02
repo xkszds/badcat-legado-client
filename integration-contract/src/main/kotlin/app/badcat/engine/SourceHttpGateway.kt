@@ -9,6 +9,7 @@ class SourceHttpGateway(
     private val client: SourceRequestClient,
     private val embeddedScriptEvaluator: LegadoEmbeddedScriptEvaluator? = null,
     private val embeddedScriptEvaluatorProvider: ((BookSource) -> LegadoEmbeddedScriptEvaluator?)? = null,
+    private val webViewClient: SourceWebViewClient? = null,
 ) {
     suspend fun execute(
         source: BookSource,
@@ -91,9 +92,26 @@ class SourceHttpGateway(
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
         }
-        val response = when (val result = client.execute(request)) {
-            is EngineResult.Failure -> return result
-            is EngineResult.Success -> result.value
+        val response = if (resolved.webView) {
+            val adapter = webViewClient ?: return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "This URL requires the Legado WebView runtime, but no WebView adapter is installed",
+            )
+            when (val result = adapter.execute(
+                SourceWebViewRequest(
+                    httpRequest = request,
+                    javaScript = resolved.webJs,
+                    delayMillis = resolved.webViewDelayMillis,
+                ),
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+        } else {
+            when (val result = client.execute(request)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
         }
         resolved.bodyJs?.let { script ->
             val scriptEvaluator = evaluator ?: return EngineResult.Failure(
