@@ -285,3 +285,15 @@ The HTML handoff now also registers a `java` interface backed by the existing re
 - Added a gateway contract assertion that the exact source context is propagated with the WebView request.
 - Supported asynchronous methods remain limited to `ajaxAwait`, `getAwait`, `headAwait` and `postAwait`; `connectAwait`, `run`, WebView helpers, crypto, file/download/import and AnalyzeRule-bound selector methods remain unsupported.
 - Code only. No build, tests, CI, emulator or device validation was run.
+
+
+## 2026-12-02 WebView RPC request-option parity — code staged, validation pending
+
+This update supersedes earlier statements in this document that the async RPC dispatcher itself was still absent. The current supported methods are ajaxAwait, getAwait, headAwait and postAwait.
+
+- ajaxAwait is now resolved with the pinned AnalyzeUrl URL-option parser and SourceRequestFactory, rather than treating its URL as a plain GET. This preserves supported method/body/header/timeout/followRedirects/retry/charset/proxy/dnsIp options.
+- getAwait, headAwait and postAwait are source-scoped requests. They deliberately disable automatic redirects, matching the pinned Jsoup helper behavior so scripts can inspect redirect responses.
+- All four methods execute in the foreground process through the durable per-source request client. The original BookSource context never crosses WebView IPC.
+- Regression tests were added for option parsing, request method/body, merged source/rule headers, timeout precedence and redirect policy.
+- Still unsupported: run and current AnalyzeRule selector state, connectAwait response-object semantics, nested WebView await methods, crypto await methods, file/download/import operations and the full inherited RssJsExtensions surface.
+- Code only. No test/build/CI/emulator/device validation was run.
