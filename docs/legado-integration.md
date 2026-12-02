@@ -178,3 +178,11 @@ Compared against pinned upstream `AnalyzeUrl.executeStrRequest` and `BackstageWe
 - TLS certificate errors continue to fail closed rather than copying the pinned upstream's permissive SSL-error handler.
 
 Remaining gaps: browser-cookie synchronization back into the source CookieJar, GET navigation header/login behavior and its redirect-origin boundary, full WebView request options and redirect metadata, and exact content charset/response metadata parity. These commits are code-only; no build, tests, CI, emulator or device validation was run.
+
+## 2026-12-02 WebView CookieStore synchronization — code staged, validation pending
+
+- On successful WebView completion, the service reads CookieManager's cookie header for the final page URL and returns it through the bounded IPC response.
+- The Android host merges that header into the matching source's CookieJar. Existing cookies keep their known Domain/host-only, Path, expiry, Secure and HttpOnly attributes when values change; cookies no longer visible for that URL are removed from that URL's applicable scope.
+- New cookies, whose attributes Android does not expose, are created with host-only domain scope, the current URL path, Secure when the page is HTTPS, and session lifetime. Session cookies are held in process memory and excluded from persistent SharedPreferences serialization; source isolation is retained.
+- This is deliberately conservative and not a lossless SameSite/browser-cookie model. Ambiguous same-name cookies with multiple possible values are not rewritten. No parent-domain or root-path scope is inferred for new cookies.
+- A contract helper and regression tests cover attribute preservation, removal of missing applicable cookies, source/path scoping and session-cookie shape. Tests have not been run; build/CI/emulator/device validation remains pending.
