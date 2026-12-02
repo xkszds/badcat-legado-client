@@ -435,3 +435,12 @@
 - [x] Added one lazy Jayway JsonPath parse context per `SourceDocument` and reused it for scalar and collection rule evaluation, including repeated search-card fields.
 - [x] Synchronize reads to the shared parsed context; preserve existing PathNotFound-to-empty and parse-error behavior.
 - [ ] Run the JSONPath contract suite and profile representative JSON-heavy sources before claiming an observed timeout reduction. No build/tests/CI/device validation was run; compilation/runtime remains unverified.
+
+## 2026-12-02 regex collection capture propagation
+
+- [x] Add a capture-preserving collection regex result: each row retains group 0 and all capture groups.
+- [x] Carry capture context into synchronous and script-enabled search/explore result field parsing.
+- [x] Expand per-row $1 / $2 references and keep captured URL values behind the existing safe URL resolver.
+- [x] Add regression tests for multiple rows with distinct captures and both search parser entry points.
+- [ ] Extend capture-aware values through mixed && / || / %% collection branches and other AnalyzeRule content types.
+- [ ] Run the focused regex/search contract tests, then the full contract/Rhino suite and current-head CI when validation is resumed. No validation was run for this code-only increment.
