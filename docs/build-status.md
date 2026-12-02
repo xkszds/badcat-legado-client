@@ -668,7 +668,9 @@ Last updated: 2026-11-15
 - No production parser/source rule change was made. Continue by inspecting the nested JJWXC response shape and separately testing whether 万层中文 returns rows for a known existing title. Network timeouts remain pre-response transport failures; they must not be called parser defects. Physical vivo VPN acceptance remains open.
 
 
-## 2026-12-02 — one-search source diagnosis and safe auto-adaptation
+## [历史/已撤销] 2026-12-02 — one-search source diagnosis and safe auto-adaptation
+
+> This project-invented diagnosis/auto-adaptation feature was removed; retained as historical context only.
 
 - User explicitly asked to proceed with a new feature without waiting for the previous live-source verification. Work continued on `fix/runtime-3.2f.40-login-origin-guard-20261130`; no changes were made to `main`, the original APK or original app data.
 - Added a user setting page, `书源网络自动适配`, with three modes: `智能自动适配` (default), `只诊断不修改`, and `手动配置` (keeps the existing imported source network settings and does not apply learned transport profiles).
@@ -682,7 +684,9 @@ Last updated: 2026-11-15
 - Next feature increment: expose a clearer per-source diagnosis history and add safe, source-scoped manual override controls; then continue expanding adapters only where the observed failure stage supports a deterministic remedy.
 
 
-## 2026-12-02 per-source manual network controls — code staged, validation intentionally skipped
+## [历史/已撤销] 2026-12-02 per-source manual network controls
+
+> These custom transport profiles were removed and are not current behavior.
 
 - Extended the existing source compatibility store with a separate manual transport profile for each source. Manual mode now applies only the explicitly saved profile; Smart mode continues to apply learned profiles; Diagnose-only applies neither.
 - The per-source settings screen now lists enabled sources and lets the user configure HTTP/1.1-only, connect timeout (20–30 seconds), and read timeout (45–60 seconds). Saving affects subsequent requests for that source only.
@@ -690,7 +694,7 @@ Last updated: 2026-11-15
 - Changes are committed on `fix/runtime-3.2f.40-login-origin-guard-20261130`; no CI, build, emulator, or device verification was run, in accordance with the user's instruction. Compilation/runtime status remains unverified.
 
 
-## 2026-12-02 source WebView execution — code committed, validation intentionally pending
+## 2026-12-02 source WebView execution — initial implementation (later updates below)
 
 - Added AndroidSourceWebViewClient as the production implementation of the SourceWebViewClient contract. BadcatReadingEngineFactory installs it by default while still allowing an explicitly supplied adapter.
 - Registered SourceWebViewService in a separate :source_webview process. Messenger IPC carries request metadata through app-private cache files; response HTML is also staged to a cache file so large pages do not exceed Binder's transaction limit.
@@ -744,3 +748,11 @@ Last updated: 2026-11-15
 - Each app-process lifetime has a random WebView client-session identifier carried over IPC.
 - If the dedicated WebView process outlives and detects a restarted main app process, it clears its old browser cookies, destroys the previous WebView, then imports the current source jar snapshot. Persistent source cookies are reloaded; process-only session cookies are not resurrected. WebStorage is retained for this app-process restart case, while source switches still clear it.
 - No build/tests/CI/emulator/device validation was run.
+
+## 2026-12-02 WebView redirect response metadata — code only
+
+- WebResourceRequest.isRedirect is tracked for main-frame navigation. A redirected final document now carries the pinned BackstageWebView synthetic prior response (302/Found at the original URL) and a final 200/OK response shape.
+- POST HTTP-first status code, reason phrase, response headers and content type are preserved through the WebView IPC request/response payload.
+- Android's main-frame HTTP error callback contributes the status and available headers, but not a reason phrase. Successful GET main-frame response headers/status are not exposed by WebViewClient; the GET path follows upstream's synthetic 200/OK contract instead of fabricating metadata.
+- GET charset is handled by browser HTML decoding. AnalyzeUrl invokes BackstageWebView without a custom encode argument for POST, so the UTF-8 loadDataWithBaseURL default matches upstream.
+- Added a contract test for synthetic redirect metadata. No tests/build/CI/emulator/device validation was run; current code remains uncompiled/unverified.
