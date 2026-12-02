@@ -144,7 +144,7 @@ object LegadoRuleExpressionDispatcher {
 
         val branches = ArrayList<List<CollectionElement>>()
         for (branch in split.rules) {
-            when (val result = evaluateCollectionBranchesWithCaptures(document, branch, allowUnprefixedRegexFallback)) {
+            when (val result = evaluateCollectionBranchesWithCaptures(document, branch, allowUnprefixedRegexFallback, regexTimeoutMilliseconds)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> if (result.value.isNotEmpty()) branches += result.value
             }
