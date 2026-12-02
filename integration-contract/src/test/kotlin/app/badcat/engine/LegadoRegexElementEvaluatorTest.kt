@@ -291,7 +291,7 @@ class LegadoRegexElementEvaluatorTest {
     @Test
     fun collectionRegexPreservesCaptureGroupsForEveryMatch() {
         val result = LegadoRegexElementEvaluator.evaluateGroups(
-            "Title: First; Writer: A\\nTitle: Second; Writer: B",
+            "Title: First; Writer: A\nTitle: Second; Writer: B",
             """Title:\\s*(.*?);\\s*Writer:\\s*(\\w+)""",
         )
         assertEquals(
