@@ -95,4 +95,23 @@ class SourceWebViewRpcRequestFactoryTest {
         assertEquals(8000L, request.timeoutMillis)
         assertFalse(request.followRedirects ?: true)
     }
+    @Test
+    fun ajaxAwaitRejectsNestedWebViewAndScriptOptionsWithoutAnalyzeRuleContext() {
+        val nestedWebView = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "ajaxAwait",
+            listOf("""https://reader.example/page, {'webView':true}"""),
+        )
+        val scriptedUrl = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "ajaxAwait",
+            listOf("""https://reader.example/page, {'js':'return result'}"""),
+        )
+
+        assertTrue(nestedWebView is EngineResult.Failure)
+        assertTrue(scriptedUrl is EngineResult.Failure)
+    }
+
 }
