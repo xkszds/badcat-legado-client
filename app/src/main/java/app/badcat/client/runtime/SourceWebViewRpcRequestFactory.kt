@@ -42,6 +42,12 @@ internal object SourceWebViewRpcRequestFactory {
                 is EngineResult.Failure -> return parsed
                 is EngineResult.Success -> parsed.value
             }
+            if (resolved.webView || resolved.js != null || resolved.bodyJs != null) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "ajaxAwait URL scripts and nested WebView options require the active AnalyzeRule context",
+                )
+            }
             val request = when (val created = SourceRequestFactory.create(source, resolved)) {
                 is EngineResult.Failure -> return created
                 is EngineResult.Success -> created.value
