@@ -756,3 +756,10 @@ Last updated: 2026-11-15
 - Android's main-frame HTTP error callback contributes the status and available headers, but not a reason phrase. Successful GET main-frame response headers/status are not exposed by WebViewClient; the GET path follows upstream's synthetic 200/OK contract instead of fabricating metadata.
 - GET charset is handled by browser HTML decoding. AnalyzeUrl invokes BackstageWebView without a custom encode argument for POST, so the UTF-8 loadDataWithBaseURL default matches upstream.
 - Added a contract test for synthetic redirect metadata. No tests/build/CI/emulator/device validation was run; current code remains uncompiled/unverified.
+
+## 2026-12-02 Legado URL-option charset semantics — code only
+
+- Renamed SourceHttpRequest.responseCharset to parameterCharset. AnalyzeUrl's charset option is used for query/form encoding only; it no longer controls HTTP response text decoding.
+- Restored Legado's supported escape mode for query/form parameters using the existing percent-u escape implementation.
+- OkHttp response text now follows the HTTP Content-Type charset, falling back to UTF-8, independently of the request parameter charset.
+- Added regression tests for escape form encoding and an ISO-8859-1 response with UTF-16 request parameterCharset. No build/tests/CI/emulator/device validation was run.
