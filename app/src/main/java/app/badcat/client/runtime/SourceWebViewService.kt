@@ -643,11 +643,15 @@ class SourceWebViewService : Service() {
                     if (sameWebOrigin(job.request.url, target)) return false
 
                     // WebView may carry additionalHttpHeaders across redirects.
-                    // Re-issue cross-origin main-frame navigations with only
-                    // ordinary headers and source-domain-scoped login headers.
-                    job.pageFinished = false
-                    view.loadUrl(target, headersForNavigation(job.request, target))
-                    return true
+                    // Re-issue each cross-origin target once with filtered headers.
+                    // Allow the app-issued navigation through on its next callback;
+                    // otherwise the same URL can be reloaded indefinitely.
+                    if (job.crossOriginNavigationGuard.shouldReissue(target)) {
+                        job.pageFinished = false
+                        view.loadUrl(target, headersForNavigation(job.request, target))
+                        return true
+                    }
+                    return false
                 }
 
                 override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
@@ -959,6 +963,7 @@ class SourceWebViewService : Service() {
         var contentType: String? = null,
         var statusMessage: String = "OK",
         var redirected: Boolean = false,
+        val crossOriginNavigationGuard: CrossOriginNavigationReissueGuard = CrossOriginNavigationReissueGuard(),
     )
     private data class Request(
         val requestId: String = "",

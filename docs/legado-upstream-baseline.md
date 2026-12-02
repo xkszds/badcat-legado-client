@@ -142,3 +142,8 @@ This ensures the host merge call completes before the JS helper resolves, but do
 ## 2026-12-02 nested WebView resource-loading parity check
 
 The pinned `BackstageWebView.createWebView()` explicitly sets `settings.blockNetworkImage = true` before choosing `SnifferWebClient` for `sourceRegex`. The host nested WebView also blocks network images. This is therefore intentional upstream parity, not a local regression to “fix” by enabling images. `SnifferWebClient.onLoadResource()` still matches resource URLs observed by WebView; image resources are not guaranteed to load under the pinned behavior. No code change was made for this item.
+
+
+## 2026-12-03 WebView cross-origin navigation loop guard
+
+The primary WebViewClient now tracks cross-origin main-frame targets per request. It re-issues each target once with the existing filtered header set, then allows the re-issued target to continue on a subsequent callback. This closes a potential repeated-load loop while preserving exact-origin explicit credentials, source-registrable-domain automatic login headers, and HTTPS-to-HTTP fail-closed behavior. The guard has deterministic JVM tests; it is not a substitute for API 28 WebView redirect/login integration testing.
