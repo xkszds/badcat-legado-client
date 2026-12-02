@@ -139,3 +139,19 @@ The Android source transport now covers the following code-level network compati
 - Deterministic local transport fixtures cover HTTP proxy forwarding, HTTP 407 Basic challenge behavior, non-Basic challenge rejection, authenticated SOCKS5 handshake/failure, unauthenticated SOCKS5 handshake/current-network proxy DNS, SOCKS4a remote hostname forwarding, proxy credential cache isolation, DNS changes and client-pool rotation.
 
 These are source/contract-level compatibility checks. They do not prove that every third-party VPN client, proxy provider, network policy, or imported source is compatible. Real-device VPN on/off and proxy-provider acceptance remain separate gates; CI/API 28 emulator tests without an active VPN tunnel cannot close them.
+
+
+## Android WebView request adapter (2026-12-02 — unverified implementation)
+
+The Android host now supplies a concrete SourceWebViewClient through AndroidSourceWebViewClient, backed by SourceWebViewService in the dedicated :source_webview process. The engine factory injects it by default. Requests are serialized through Messenger IPC; request and HTML payloads use app-private cache files rather than large Binder bundles.
+
+The service imports the current source-scoped OkHttp CookieJar snapshot, navigates with WebView, runs the supplied webJs, waits webViewDelayTime, and returns the final document HTML. Source changes clear WebView cookies, WebStorage, cache, history and form data. The service retains browser-created cookies within its own process for subsequent requests by that same source.
+
+Important compatibility and security limits are explicit rather than silently ignored:
+
+- Browser-created cookies are not copied back into OkHttp storage. CookieManager.getCookie() does not expose enough attributes to reconstruct Domain, Path, expiry, Secure, HttpOnly and SameSite safely.
+- Saved login headers, custom proxy/DNS overrides, redirect-disable mode and custom non-allowlisted headers are rejected for WebView requests because redirect credential scoping cannot be guaranteed by loadUrl/postUrl.
+- Only GET and form POST are currently supported by the WebView adapter. TLS errors fail closed; only HTTP(S) navigation is allowed; file/content access, mixed content and JavaScript bridge exposure are disabled.
+- The service follows Android's default network and per-app VPN routing. It does not bind to an underlying network or bypass VPN policy.
+
+This is a concrete WebView execution slice, not full upstream Legado runtime parity or original Badcat purification. The implementation has not yet been compiled, tested, run in an API 28 emulator, or verified on the vivo device. All acceptance gates remain open until those checks are explicitly resumed.

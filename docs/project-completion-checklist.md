@@ -315,3 +315,15 @@
 - [x] Manual profiles are applied only in Manual mode; Smart and Diagnose-only retain their distinct behavior.
 - [x] Added per-source reset of learned/manual transport overrides without deleting diagnosis history.
 - [ ] CI/build and runtime acceptance intentionally not run for this batch per user instruction; do not mark verified.
+
+
+## 2026-12-02 source WebView execution increment — implementation staged, validation open
+
+- [x] Added an Android SourceWebViewClient IPC adapter and a dedicated :source_webview service process. The service serializes WebView work on its main thread and keeps its process-scoped CookieManager separate from the app's OkHttp process.
+- [x] Added source-scoped CookieJar snapshot import preserving domain, path, expiry, host-only, Secure and HttpOnly attributes where the pinned OkHttp cookie model exposes them. On source switch, clear WebView cookies, DOM storage, cache and history before importing the next source's snapshot.
+- [x] Added WebView navigation, direct webJs execution after page load, webViewDelayTime, final HTML extraction, request timeout, cancellation, a bounded queue, and app-private file IPC for request/HTML payloads to avoid Binder transaction-size limits.
+- [x] Navigation accepts HTTP(S) only; TLS validation errors fail closed; file/content/javascript/data top-level navigation is blocked; file access and mixed content are disabled; no JavaScript interface is exposed.
+- [x] The reading-engine factory now installs this adapter by default.
+- [ ] Full browser-cookie export back into the OkHttp CookieJar remains intentionally unsupported: Android CookieManager.getCookie() omits Domain/Path/expiry/Secure/HttpOnly/SameSite metadata, so reconstructing cookies would broaden scope or lose security attributes. WebView-created cookies remain in the dedicated WebView process for sequential requests from the same source, but are not durably synchronized to OkHttp or guaranteed across process death.
+- [ ] Saved source login headers, source-specific proxy/DNS overrides, redirect-disable requests, and custom non-allowlisted headers fail closed on the WebView path because Android WebView cannot guarantee exact-origin credential scoping across redirect hops. WebView currently supports GET and form POST; this is not full Legado transport parity.
+- [ ] Contract tests, Android compile/Debug APK, API 28 emulator and physical-device acceptance were not run for this increment. Do not mark runtime compatibility as verified.

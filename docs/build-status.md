@@ -688,3 +688,14 @@ Last updated: 2026-11-15
 - The per-source settings screen now lists enabled sources and lets the user configure HTTP/1.1-only, connect timeout (20–30 seconds), and read timeout (45–60 seconds). Saving affects subsequent requests for that source only.
 - Added a per-source reset action that clears learned and manual transport overrides while retaining diagnostic/search history. No proxy, DNS override, TLS relaxation, VPN bypass, or request replay is introduced.
 - Changes are committed on `fix/runtime-3.2f.40-login-origin-guard-20261130`; no CI, build, emulator, or device verification was run, in accordance with the user's instruction. Compilation/runtime status remains unverified.
+
+
+## 2026-12-02 source WebView execution — code committed, validation intentionally pending
+
+- Added AndroidSourceWebViewClient as the production implementation of the SourceWebViewClient contract. BadcatReadingEngineFactory installs it by default while still allowing an explicitly supplied adapter.
+- Registered SourceWebViewService in a separate :source_webview process. Messenger IPC carries request metadata through app-private cache files; response HTML is also staged to a cache file so large pages do not exceed Binder's transaction limit.
+- The service serializes jobs, bounds its queue, supports cancellation and source-specific timeouts, imports the source's current OkHttp CookieJar snapshot, executes the page's webJs, waits the configured delay and extracts the final document HTML.
+- On source switch it clears process CookieManager state, WebStorage, WebView cache/history and form data. Cookies created by the page remain available inside that service process for subsequent requests by the same source. They are not exported to the OkHttp CookieJar because CookieManager.getCookie() does not expose the attributes required for safe reconstruction.
+- Fail-closed constraints: HTTP(S) only; SSL errors cancel; no file/content access, mixed content or JavaScript bridge; only GET and form POST; only redirect-safe ordinary headers; reject saved login headers, custom proxy/DNS, and redirect-disable settings. These unsupported cases return an explicit UNSUPPORTED_RULE rather than silently falling back to OkHttp.
+- VPN routing is left to Android's default network/per-app VPN policy; no network binding or VPN bypass was added.
+- Code commits on this branch include the IPC client, service, manifest registration, default factory wiring, cookie/session safety guards and bounded file IPC. No Gradle build, tests, CI, emulator or device run was performed, per the user's current instruction. Compilation and runtime status remain unverified.

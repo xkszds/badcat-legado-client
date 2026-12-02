@@ -1,0 +1,454 @@
+package app.badcat.client.runtime
+
+import android.app.Service
+import android.net.http.SslError
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import android.webkit.CookieManager
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebSettings
+import com.google.gson.Gson
+import java.net.URI
+import java.io.File
+import java.util.UUID
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.ArrayDeque
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/** Dedicated-process WebView executor; CookieManager and WebView work is serialized on main. */
+class SourceWebViewService : Service() {
+    private val main = Handler(Looper.getMainLooper())
+    private val gson = Gson()
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val queue = ArrayDeque<Job>()
+    private var active: Job? = null
+    private var webView: WebView? = null
+    private var activeSource: String? = null
+    private var timeout: Runnable? = null
+    private var destroyed = false
+
+    private val messenger by lazy {
+        Messenger(Handler(Looper.getMainLooper()) { message ->
+            when (message.what) {
+                SourceWebViewIpc.REQUEST -> enqueue(message)
+                SourceWebViewIpc.CANCEL -> cancel(message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID).orEmpty())
+            }
+            true
+        })
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Android 9+ requires a unique WebView data directory for each app process.
+        WebView.setDataDirectorySuffix("source_webview")
+    }
+
+    override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int =
+        START_NOT_STICKY
+
+    override fun onBind(intent: android.content.Intent?): IBinder = messenger.binder
+
+    private fun enqueue(message: Message) {
+        val path = message.data.getString(SourceWebViewIpc.EXTRA_PAYLOAD_FILE)
+        val requestFile = path?.let { File(it) }
+        val raw = runCatching {
+            val file = requestFile ?: error("Missing request file")
+            require(file.name.startsWith("source-webview-request-") && file.name.endsWith(".json"))
+            require(file.canonicalFile.parentFile == cacheDir.canonicalFile)
+            file.readText(Charsets.UTF_8).also { file.delete() }
+        }.getOrNull()
+        val request = runCatching { gson.fromJson(raw, Request::class.java) }.getOrNull()
+        if (request == null || request.requestId.isBlank() || request.sourceId.isBlank()) {
+            message.replyTo?.let {
+                send(it, Response(false, errorCode = "INVALID_SOURCE", errorMessage = "Malformed WebView request"))
+            }
+            return
+        }
+        if (queue.size >= MAX_QUEUED_REQUESTS) {
+            message.replyTo?.let {
+                send(it, Response(false, errorCode = "NETWORK", errorMessage = "WebView request queue is full"))
+            }
+            return
+        }
+        queue.addLast(Job(request, message.replyTo))
+        runNext()
+    }
+
+    private fun runNext() {
+        if (active != null || queue.isEmpty() || destroyed) return
+        val job = queue.removeFirst()
+        active = job
+        val uri = runCatching { URI(job.request.url) }.getOrNull()
+        if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") ||
+            uri.host.isNullOrBlank() || uri.rawUserInfo != null
+        ) {
+            finish(job, Response(false, errorCode = "INVALID_SOURCE", errorMessage = "Unsafe WebView URL"))
+            return
+        }
+        timeout = Runnable {
+            if (active === job) {
+                webView?.stopLoading()
+                finish(job, Response(false, errorCode = "RULE_TIMEOUT", errorMessage = "WebView navigation timed out"))
+            }
+        }.also {
+            val timeoutMillis = (job.request.timeoutMillis ?: DEFAULT_NAVIGATION_MILLIS).coerceIn(1L, MAX_NAVIGATION_MILLIS)
+            main.postDelayed(it, timeoutMillis + job.request.delayMillis.coerceIn(0L, MAX_DELAY_MILLIS))
+        }
+
+        val desiredSource = if (job.request.useCookieJar) job.request.sourceId else job.request.sourceId + ":cookie-disabled"
+        if (activeSource != desiredSource) {
+            resetBrowserState {
+                if (active === job) {
+                    activeSource = desiredSource
+                    importCookies(job) { navigate(job) }
+                }
+            }
+        } else {
+            // Keep WebView-created session cookies for this source between requests.
+            // Re-importing an older OkHttp snapshot could overwrite a newer page cookie.
+            navigate(job)
+        }
+    }
+
+    private fun resetBrowserState(done: () -> Unit) {
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            removeAllCookies {
+                WebStorage.getInstance().deleteAllData()
+                webView?.apply {
+                    stopLoading()
+                    clearHistory()
+                    clearCache(true)
+                    clearFormData()
+                }
+                done()
+            }
+        }
+    }
+
+    private fun importCookies(job: Job, done: () -> Unit) {
+        if (!job.request.useCookieJar || job.request.cookies.isEmpty()) {
+            CookieManager.getInstance().flush()
+            done()
+            return
+        }
+        val manager = CookieManager.getInstance()
+        var index = 0
+        fun next() {
+            if (active !== job) return
+            if (index >= job.request.cookies.size) {
+                manager.flush()
+                done()
+                return
+            }
+            val cookie = job.request.cookies[index++]
+            val serialized = serializeCookie(cookie)
+            if (serialized == null) {
+                next()
+            } else {
+                manager.setCookie(job.request.url, serialized) { accepted ->
+                    if (!accepted && active === job) {
+                        finish(
+                            job,
+                            Response(
+                                false,
+                                errorCode = "INVALID_SOURCE",
+                                errorMessage = "WebView rejected a source-scoped cookie snapshot",
+                            ),
+                        )
+                    } else {
+                        next()
+                    }
+                }
+            }
+        }
+        next()
+    }
+
+    private fun serializeCookie(cookie: CookieSnapshot): String? {
+        val invalidNameChars = "()<>@,;:\\\"/[]?={} \t\r\n"
+        if (cookie.name.isBlank() || cookie.name.any { it <= ' ' || invalidNameChars.contains(it) } ||
+            cookie.value.any { it == '\r' || it == '\n' || it == ';' } ||
+            cookie.domain.isBlank()
+        ) return null
+        val result = StringBuilder().append(cookie.name).append('=').append(cookie.value)
+        if (!cookie.hostOnly) result.append("; Domain=").append(cookie.domain)
+        result.append("; Path=").append(cookie.path.ifBlank { "/" })
+        if (cookie.persistent && cookie.expiresAtEpochMillis > 0L) {
+            val expiry = DateTimeFormatter.RFC_1123_DATE_TIME.format(
+                Instant.ofEpochMilli(cookie.expiresAtEpochMillis).atZone(ZoneOffset.UTC),
+            )
+            result.append("; Expires=").append(expiry)
+        }
+        if (cookie.secure) result.append("; Secure")
+        if (cookie.httpOnly) result.append("; HttpOnly")
+        return result.toString()
+    }
+
+    private fun navigate(job: Job) {
+        if (active !== job) return
+        val view = ensureWebView()
+        CookieManager.getInstance().setAcceptCookie(job.request.useCookieJar)
+        view.settings.userAgentString = job.request.userAgent?.takeIf { it.isNotBlank() }
+            ?: WebSettings.getDefaultUserAgent(this)
+        when (job.request.method.uppercase()) {
+            "GET" -> view.loadUrl(job.request.url, job.request.headers)
+            "POST" -> view.postUrl(job.request.url, job.request.body.orEmpty().toByteArray(Charsets.UTF_8))
+            else -> finish(job, Response(false, errorCode = "UNSUPPORTED_RULE", errorMessage = "Unsupported WebView method"))
+        }
+    }
+
+    private fun ensureWebView(): WebView {
+        webView?.let { return it }
+        return WebView(this).apply {
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                allowFileAccess = false
+                allowContentAccess = false
+                allowFileAccessFromFileURLs = false
+                allowUniversalAccessFromFileURLs = false
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(false)
+            }
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val scheme = request.url.scheme?.lowercase()
+                    if (scheme in setOf("http", "https")) return false
+                    view.stopLoading()
+                    active?.let {
+                        finish(it, Response(false, errorCode = "INVALID_SOURCE", errorMessage = "Blocked non-HTTP(S) WebView navigation"))
+                    }
+                    return true
+                }
+
+                override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                    handler.cancel()
+                    view.stopLoading()
+                    active?.let {
+                        finish(it, Response(false, errorCode = "NETWORK", errorMessage = "TLS certificate validation failed"))
+                    }
+                }
+
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (request.isForMainFrame) {
+                        view.stopLoading()
+                        active?.let {
+                            finish(it, Response(false, errorCode = "NETWORK", errorMessage = "WebView main-frame navigation failed"))
+                        }
+                    }
+                }
+
+                override fun onRenderProcessGone(
+                    view: WebView,
+                    detail: RenderProcessGoneDetail,
+                ): Boolean {
+                    view.destroy()
+                    if (webView === view) webView = null
+                    active?.let {
+                        finish(it, Response(false, errorCode = "NETWORK", errorMessage = "WebView renderer process exited"))
+                    }
+                    return true
+                }
+
+                override fun onReceivedHttpError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    errorResponse: WebResourceResponse,
+                ) {
+                    if (request.isForMainFrame) {
+                        active?.let { job ->
+                            job.statusCode = errorResponse.statusCode
+                            job.responseHeaders = errorResponse.responseHeaders?.mapValues { listOf(it.value) }.orEmpty()
+                            job.contentType = errorResponse.mimeType
+                        }
+                    }
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    val job = active ?: return
+                    if (job.pageFinished) return
+                    job.pageFinished = true
+                    val extract = {
+                        if (active === job) {
+                            view.evaluateJavascript(
+                                "(function(){return document.documentElement ? document.documentElement.outerHTML : '';})()",
+                            ) { encoded ->
+                                if (active === job) {
+                                    val html = runCatching {
+                                        com.google.gson.JsonParser.parseString(encoded).asString
+                                    }.getOrDefault("")
+                                    if (html.length > MAX_HTML_CHARS) {
+                                        finish(job, Response(false, errorCode = "NETWORK", errorMessage = "HTML document exceeds size limit"))
+                                    } else {
+                                        finish(
+                                            job,
+                                            Response(
+                                                success = true,
+                                                statusCode = job.statusCode,
+                                                finalUrl = view.url ?: url,
+                                                headers = job.responseHeaders,
+                                                body = html,
+                                                contentType = job.contentType,
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val script = job.request.javaScript?.takeIf { it.isNotBlank() }
+                    if (script == null) {
+                        main.postDelayed(extract, job.request.delayMillis.coerceIn(0L, MAX_DELAY_MILLIS))
+                    } else {
+                        view.evaluateJavascript(script) {
+                            main.postDelayed(extract, job.request.delayMillis.coerceIn(0L, MAX_DELAY_MILLIS))
+                        }
+                    }
+                }
+            }
+            webView = this
+        }
+    }
+
+    private fun cancel(requestId: String) {
+        val queued = queue.firstOrNull { it.request.requestId == requestId }
+        if (queued != null) {
+            queue.remove(queued)
+            queued.replyTo?.let { send(it, Response(false, errorCode = "CANCELLED", errorMessage = "Request cancelled")) }
+            return
+        }
+        val job = active
+        if (job?.request?.requestId == requestId) {
+            webView?.stopLoading()
+            finish(job, Response(false, errorCode = "CANCELLED", errorMessage = "Request cancelled"))
+        }
+    }
+
+    private fun finish(job: Job, response: Response) {
+        if (active !== job) return
+        timeout?.let(main::removeCallbacks)
+        timeout = null
+        active = null
+        job.replyTo?.let { send(it, response) }
+        runNext()
+    }
+
+    private fun send(target: Messenger, response: Response) {
+        if (response.success && response.body != null) {
+            ioScope.launch {
+                var resultFile: File? = null
+                val outgoing = runCatching {
+                    val file = File.createTempFile("source-webview-result-", ".html", cacheDir)
+                    resultFile = file
+                    file.writeText(response.body, Charsets.UTF_8)
+                    response.copy(body = null, bodyFileName = file.name)
+                }.getOrElse {
+                    Response(false, errorCode = "UNKNOWN", errorMessage = "Unable to stage WebView HTML result")
+                }
+                val sent = runCatching {
+                    target.send(Message.obtain(null, SourceWebViewIpc.RESULT).apply {
+                        data = Bundle().apply { putString(SourceWebViewIpc.EXTRA_RESULT, gson.toJson(outgoing)) }
+                    })
+                }.isSuccess
+                if (!sent) resultFile?.delete()
+            }
+        } else {
+            runCatching {
+                target.send(Message.obtain(null, SourceWebViewIpc.RESULT).apply {
+                    data = Bundle().apply { putString(SourceWebViewIpc.EXTRA_RESULT, gson.toJson(response)) }
+                })
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        destroyed = true
+        timeout?.let(main::removeCallbacks)
+        webView?.apply {
+            stopLoading()
+            destroy()
+        }
+        webView = null
+        queue.forEach { job ->
+            job.replyTo?.let { send(it, Response(false, errorCode = "CANCELLED", errorMessage = "Service stopped")) }
+        }
+        queue.clear()
+        active?.replyTo?.let { send(it, Response(false, errorCode = "CANCELLED", errorMessage = "Service stopped")) }
+        active = null
+        ioScope.cancel()
+        super.onDestroy()
+    }
+
+    private data class Job(
+        val request: Request,
+        val replyTo: Messenger?,
+        var pageFinished: Boolean = false,
+        var statusCode: Int = 200,
+        var responseHeaders: Map<String, List<String>> = emptyMap(),
+        var contentType: String? = null,
+    )
+    private data class Request(
+        val requestId: String = "",
+        val sourceId: String = "",
+        val url: String = "",
+        val method: String = "GET",
+        val headers: Map<String, String> = emptyMap(),
+        val userAgent: String? = null,
+        val body: String? = null,
+        val useCookieJar: Boolean = true,
+        val timeoutMillis: Long? = null,
+        val cookies: List<CookieSnapshot> = emptyList(),
+        val javaScript: String? = null,
+        val delayMillis: Long = 0L,
+    )
+    private data class CookieSnapshot(
+        val name: String = "",
+        val value: String = "",
+        val domain: String = "",
+        val path: String = "/",
+        val expiresAtEpochMillis: Long = 0L,
+        val persistent: Boolean = false,
+        val hostOnly: Boolean = true,
+        val secure: Boolean = false,
+        val httpOnly: Boolean = false,
+    )
+    private data class Response(
+        val success: Boolean,
+        val statusCode: Int = 0,
+        val finalUrl: String? = null,
+        val headers: Map<String, List<String>>? = null,
+        val body: String? = null,
+        val bodyFileName: String? = null,
+        val contentType: String? = null,
+        val errorCode: String? = null,
+        val errorMessage: String? = null,
+    )
+
+    private companion object {
+        const val DEFAULT_NAVIGATION_MILLIS = 60_000L
+        const val MAX_NAVIGATION_MILLIS = 120_000L
+        const val MAX_DELAY_MILLIS = 30_000L
+        const val MAX_HTML_CHARS = 8 * 1024 * 1024
+        const val MAX_QUEUED_REQUESTS = 16
+    }
+}

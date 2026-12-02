@@ -8,6 +8,10 @@
         android:label="坏坏猫"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <service
+            android:name=".runtime.SourceWebViewService"
+            android:exported="false"
+            android:process=":source_webview" />
         <activity android:name=".MyActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".SourceNetworkCompatibilityActivity" android:exported="false" />
@@ -50,9 +54,7 @@
         <activity android:name=".SourceSearchActivity" android:exported="false" />
         <activity android:name=".SourceBookActivity" android:exported="false" />
         <activity android:name=".SourceChapterActivity" android:exported="false" />
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
