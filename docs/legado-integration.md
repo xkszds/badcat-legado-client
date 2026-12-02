@@ -243,3 +243,11 @@ The IPC request now carries a random identifier scoped to the owning app process
 - Reads are synchronized against the shared context; the evaluator does not mutate it. Existing JSONPath not-found handling and typed parse failures remain unchanged.
 - This removes repeated JSON parsing work from JSON-heavy search/TOC responses. It does not implement missing upstream AnalyzeRule filters, interpolation, or JavaScript semantics, and it does not prove every source timeout is fixed.
 - No tests, Gradle build, CI, emulator or device validation was run, per the current instruction. Compilation/runtime status remains unverified.
+
+## 2026-12-02 regex collection capture propagation — code staged, validation pending
+
+The pinned AnalyzeByRegex.getElements() returns one List<String> per matched record: index 0 is the full match and subsequent indexes are capture groups. The previous adapter flattened each record to only the full-match string, so search fields using $1, $2, etc. had no matching row context.
+
+The adapter now exposes a capture-preserving collection result while retaining the old string-list API for non-search consumers. Search/explore parsers carry the capture list with each result row in both synchronous and script-enabled paths, and expand direct/mixed $n references before field extraction. Captured book/cover URLs still pass through the existing HTTP(S)-only URL resolver. Regression tests cover multiple records with distinct groups and both parser entry points.
+
+This is an incremental adapter for simple top-level regex collection rules, not full SourceRule.makeUpRule() parity: mixed collection branches and other AnalyzeRule modes still need richer per-item context. No tests/build/CI/device validation was run.
