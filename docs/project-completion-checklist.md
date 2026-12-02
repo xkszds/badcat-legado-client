@@ -569,3 +569,9 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 
 - [ ] Re-run and verify the chained CSS HTML extraction isolation fix from commit `f47eea93c97103d74be39e4a390d7d8d90e41208`; #4567 exposed a remaining DOM mutation in `evaluateChained` after the scalar extraction path had been isolated.
 - [ ] Confirm all 492+ contract tests, bounded Rhino tests, Debug APK assembly, and Android API 28 emulator install/launch on the follow-up current HEAD. #4567 failed before these later workflow stages, so none may be treated as verified by that run.
+
+
+## 2026-12-02 CI #4570 test-fixture correction
+
+- [ ] Verify follow-up commit `07a2c83216dbac66eb98df85f2629b805bfa1228`: CSS DOM-cache isolation regression now checks `script@html`, not `script@text`, because Jsoup represents script contents as DataNodes and `Element.text()` is empty for them. This preserves a meaningful check that the cached script survives HTML sanitization.
+- [ ] Confirm full contract suite, bounded Rhino tests, Debug APK assembly, API 28 emulator install/launch, and live-source tests on the new current HEAD.
