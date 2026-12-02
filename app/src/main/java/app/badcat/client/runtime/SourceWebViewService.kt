@@ -475,6 +475,7 @@ class SourceWebViewService : Service() {
         active = null
         val completed = if (response.success && job.request.useCookieJar) {
             val cookieUrl = response.finalUrl ?: job.request.preloadedBaseUrl ?: job.request.url
+            CookieManager.getInstance().apply { flush() }
             response.copy(
                 webViewCookieHeader = CookieManager.getInstance().getCookie(cookieUrl).orEmpty(),
             )
