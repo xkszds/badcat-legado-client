@@ -384,7 +384,9 @@
 - [x] Keep explicit credential headers on the exact initial origin; re-issue cross-origin main-frame navigation with filtered headers.
 - [x] Block non-HTTP(S) navigation and HTTPS-to-HTTP main-frame downgrade; preserve TLS certificate validation.
 - [x] Confirm pinned upstream GET WebView does not use the HTTP client's proxy/dnsIp/followRedirects path; keep POST options on the HTTP-first handoff.
-- [ ] WebView redirect status/prior-response metadata and exact response charset remain incomplete.
+- [x] Synthetic WebView redirect metadata matches pinned BackstageWebView: final 200/OK with a 302/Found prior response at the initial URL.
+- [x] POST HTTP-first status/reason phrase/headers/content type survive the WebView IPC handoff; AnalyzeUrl uses BackstageWebView's default UTF-8 encoding.
+- [ ] Android WebViewClient does not expose successful GET main-frame response headers or actual successful HTTP status/reason phrase; retain the upstream synthetic response shape and document this platform limit.
 - [ ] Build/test/CI/API 28 emulator/physical-device validation remains intentionally unrun.
 
 ## 2026-12-02 WebView lifecycle/session hardening
