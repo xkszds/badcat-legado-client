@@ -32,11 +32,12 @@ object LegadoRuleExpressionDispatcher {
     fun evaluateElementsWithCaptures(
         document: SourceDocument,
         expression: String,
+        regexTimeoutMilliseconds: Long = LegadoRegexElementEvaluator.DEFAULT_TIMEOUT_MILLISECONDS,
     ): EngineResult<List<CollectionElement>> {
         val parsed = LegadoRuleReplacement.parse(expression)
         val rule = parsed.expression.trim()
         val allowUnprefixedRegexFallback = rule.contains("@regex:", ignoreCase = true) || rule.startsWith(":")
-        val evaluated = evaluateCollectionBranchesWithCaptures(document, rule, allowUnprefixedRegexFallback)
+        val evaluated = evaluateCollectionBranchesWithCaptures(document, rule, allowUnprefixedRegexFallback, regexTimeoutMilliseconds)
         return when (evaluated) {
             is EngineResult.Failure -> evaluated
             is EngineResult.Success -> {
@@ -55,6 +56,7 @@ object LegadoRuleExpressionDispatcher {
         document: SourceDocument,
         expression: String,
         allowUnprefixedRegexFallback: Boolean,
+        regexTimeoutMilliseconds: Long,
     ): EngineResult<List<CollectionElement>> {
         val normalized = expression.trim()
         if (normalized.isEmpty()) {
@@ -83,6 +85,7 @@ object LegadoRuleExpressionDispatcher {
                     document,
                     leaf.drop(1).trim(),
                     allowUnprefixedRegexFallback,
+                    regexTimeoutMilliseconds,
                 )) {
                     is EngineResult.Failure -> result
                     is EngineResult.Success -> EngineResult.Success(result.value.reversed())
@@ -94,7 +97,7 @@ object LegadoRuleExpressionDispatcher {
                 } else {
                     leaf.substring(1)
                 }
-                return when (val result = LegadoRegexElementEvaluator.evaluateGroups(document.body, regex)) {
+                return when (val result = LegadoRegexElementEvaluator.evaluateGroups(document.body, regex, regexTimeoutMilliseconds)) {
                     is EngineResult.Failure -> result
                     is EngineResult.Success -> EngineResult.Success(
                         result.value.map { groups -> CollectionElement(groups.firstOrNull().orEmpty(), groups) },
@@ -110,7 +113,7 @@ object LegadoRuleExpressionDispatcher {
                 }
             }
             return if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
-                when (val regexResult = LegadoRegexElementEvaluator.evaluateGroups(document.body, leaf)) {
+                when (val regexResult = LegadoRegexElementEvaluator.evaluateGroups(document.body, leaf, regexTimeoutMilliseconds)) {
                     // A timeout is an execution failure, not evidence that the
                     // selector branch was merely invalid. Preserve it so source
                     // diagnostics identify the parser's actual failure.
@@ -131,7 +134,7 @@ object LegadoRuleExpressionDispatcher {
         if (split.operator == "||") {
             var firstFailure: EngineResult.Failure? = null
             for (branch in split.rules) {
-                when (val result = evaluateCollectionBranchesWithCaptures(document, branch, allowUnprefixedRegexFallback)) {
+                when (val result = evaluateCollectionBranchesWithCaptures(document, branch, allowUnprefixedRegexFallback, regexTimeoutMilliseconds)) {
                     is EngineResult.Failure -> if (firstFailure == null) firstFailure = result
                     is EngineResult.Success -> if (result.value.isNotEmpty()) return result
                 }
