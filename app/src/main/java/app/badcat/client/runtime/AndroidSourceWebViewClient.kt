@@ -73,8 +73,8 @@ class AndroidSourceWebViewClient(
             headers = if (preloaded == null) http.headers.filterKeys { !it.equals("User-Agent", true) } else emptyMap(),
             automaticLoginHeaders = automaticLoginHeaders,
             sourceBaseUrl = http.sourceBaseUrl,
-            userAgent = (automaticLoginHeaders + http.headers)
-                .entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
+            userAgent = automaticLoginHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                ?: http.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
             body = if (preloaded == null) http.body else null,
             useCookieJar = http.useCookieJar,
             cookies = cookies,
