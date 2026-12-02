@@ -817,3 +817,11 @@ Last updated: 2026-11-15
 - Added a gateway contract assertion that the exact source context is propagated with the WebView request.
 - Supported asynchronous methods remain limited to `ajaxAwait`, `getAwait`, `headAwait` and `postAwait`; `connectAwait`, `run`, WebView helpers, crypto, file/download/import and AnalyzeRule-bound selector methods remain unsupported.
 - Code only. No build, tests, CI, emulator or device validation was run.
+
+
+## 2026-12-02 WebView RPC request-option parity — code only
+
+- ajaxAwait now uses the same pinned Legado URL-option resolver and request factory as AnalyzeUrl, rather than a plain GET-only URL path.
+- getAwait, headAwait and postAwait now match the pinned helper's no-auto-redirect behavior while retaining the shared source-scoped HTTP client, cookies and credential policy.
+- Added SourceWebViewRpcRequestFactory and regression tests covering AnalyzeUrl option method/body/headers/timeout/redirect/retry behavior, explicit timeout precedence, and get/post redirect behavior.
+- No tests, Gradle build, CI, emulator or device validation was run. Code is uncompiled/unverified.
