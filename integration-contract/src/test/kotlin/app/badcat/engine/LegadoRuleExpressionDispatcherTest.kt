@@ -296,4 +296,47 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun collectionOperatorsRetainCaptureGroupsPerOriginatingRegexRow() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "Title: Alpha\\nWriter: A\\nTitle: Beta\\nWriter: B<div class=book>HTML row</div>",
+        )
+
+        val concatenated = assertIs<EngineResult.Success<List<LegadoRuleExpressionDispatcher.CollectionElement>>>(
+            LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(
+                document,
+                """@regex:Title:\\s*(\\w+) && @css:div.book""",
+            ),
+        ).value
+        assertEquals(listOf("Title: Alpha", "<div class=\"book\">HTML row</div>"), concatenated.map { it.value })
+        assertEquals(listOf("Title: Alpha", "Alpha"), concatenated.first().regexGroups)
+        assertEquals(null, concatenated.last().regexGroups)
+
+        val interleaved = assertIs<EngineResult.Success<List<LegadoRuleExpressionDispatcher.CollectionElement>>>(
+            LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(
+                document,
+                """@regex:Title:\\s*(\\w+) %% @regex:Writer:\\s*(\\w+)""",
+            ),
+        ).value
+        assertEquals(
+            listOf(
+                listOf("Title: Alpha", "Alpha"),
+                listOf("Writer: A", "A"),
+                listOf("Title: Beta", "Beta"),
+                listOf("Writer: B", "B"),
+            ),
+            interleaved.map { it.regexGroups },
+        )
+
+        val fallback = assertIs<EngineResult.Success<List<LegadoRuleExpressionDispatcher.CollectionElement>>>(
+            LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(
+                document,
+                """@regex:NoMatch:(\\w+) || @regex:Title:\\s*(\\w+)""",
+            ),
+        ).value
+        assertEquals(listOf(listOf("Title: Alpha", "Alpha"), listOf("Title: Beta", "Beta")), fallback.map { it.regexGroups })
+    }
+
 }
