@@ -3,6 +3,7 @@ package app.badcat.engine
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import org.jsoup.parser.Parser
 
 /**
  * Transport boundary for the Legado-compatible source runtime.
@@ -122,6 +123,9 @@ data class SourceDocument(
     private val parsedHtmlDocument: Document by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         Jsoup.parse(body, url)
     }
+    private val parsedXPathDocument: Document by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        parseXPathDocument(body, url)
+    }
 
     internal fun htmlRootClone(): Element = parsedHtmlRoot.clone()
 
@@ -130,6 +134,25 @@ data class SourceDocument(
     internal fun htmlDocumentClone(): Document {
         val root = parsedHtmlRoot
         return if (root is Document) root.clone() as Document else parsedHtmlDocument.clone()
+    }
+
+    internal fun xpathDocumentClone(): Document = parsedXPathDocument.clone()
+
+    private fun parseXPathDocument(html: String, baseUrl: String): Document {
+        var normalized = html
+        if (normalized.endsWith("</td>", ignoreCase = true)) {
+            normalized = "<tr>$normalized</tr>"
+        }
+        if (normalized.endsWith("</tr>", ignoreCase = true) ||
+            normalized.endsWith("</tbody>", ignoreCase = true)
+        ) {
+            normalized = "<table>$normalized</table>"
+        }
+        return if (normalized.trimStart().startsWith("<?xml", ignoreCase = true)) {
+            Jsoup.parse(normalized, baseUrl, Parser.xmlParser())
+        } else {
+            Jsoup.parse(normalized, baseUrl)
+        }
     }
 
     private fun parseHtmlRoot(html: String, baseUrl: String): Element {
