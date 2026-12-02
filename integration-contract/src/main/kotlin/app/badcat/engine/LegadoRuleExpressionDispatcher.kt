@@ -111,7 +111,11 @@ object LegadoRuleExpressionDispatcher {
             }
             return if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
                 when (val regexResult = LegadoRegexElementEvaluator.evaluateGroups(document.body, leaf)) {
-                    is EngineResult.Failure -> selectorResult
+                    // A timeout is an execution failure, not evidence that the
+                    // selector branch was merely invalid. Preserve it so source
+                    // diagnostics identify the parser's actual failure.
+                    is EngineResult.Failure ->
+                        if (regexResult.code == EngineErrorCode.RULE_TIMEOUT) regexResult else selectorResult
                     is EngineResult.Success -> EngineResult.Success(
                         regexResult.value.map { groups -> CollectionElement(groups.firstOrNull().orEmpty(), groups) },
                     )
