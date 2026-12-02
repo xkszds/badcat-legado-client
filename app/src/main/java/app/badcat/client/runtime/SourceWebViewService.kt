@@ -166,10 +166,11 @@ class SourceWebViewService : Service() {
             }
             val cookie = job.request.cookies[index++]
             val serialized = serializeCookie(cookie)
+            val cookieUrl = job.request.preloadedBaseUrl ?: job.request.url
             if (serialized == null) {
                 next()
             } else {
-                manager.setCookie(job.request.url, serialized) { accepted ->
+                manager.setCookie(cookieUrl, serialized) { accepted ->
                     if (!accepted && active === job) {
                         finish(
                             job,
