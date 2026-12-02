@@ -246,3 +246,11 @@ Android Debug run #4597 for `fef412eafa8ffb0c95ea8f297063464ff37478fe` failed at
 ## 2026-12-03 AnalyzeUrl option delimiter normalization
 
 A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.getAbsoluteURL()` strips whitespace matched around the comma delimiter and re-emits exactly one comma before the JSON options. The adapter now follows that delimiter normalization while preserving the JSON payload verbatim. The Rhino fixture now supplies whitespace on both sides of the delimiter. Current-head CI is pending.
+
+## 2026-12-03 BookChapter.getDisplayTitle() default JS bridge — code pending CI
+
+Pinned upstream BookChapter.getDisplayTitle() first removes only [\\r\\n], then applies configured Chinese conversion, then applies supplied title rules in list order. Literal replacements use the literal pattern; regex replacements receive the actual chapter and optional ReplaceBook context. A blank result is ignored. A regex timeout disables the offending rule and processing continues; cancellation returns the current partial title; other failures are logged and processing continues.
+
+The client now precomputes the active WebView chapter's default display title using the persisted title-scope rule catalog, the existing bounded regex/@js: executor, and book/chapter snapshots. The Rhino chapter adapter exposes the no-argument getDisplayTitle() method. Timeout persistence and continuation are handled per rule. Regression tests cover line-break removal, DAO scope/order, timeout disable-and-continue, JS context and JS binding.
+
+Remaining differences: no app-level chineseConverterType preference is wired; explicit method arguments (replaceRules, useReplace, chineseConvert, replaceBook) and concrete upstream model objects are not implemented; only the active chapter in the WebView request is precomputed. This is an incremental adapter, not full model parity. Await current-head CI.

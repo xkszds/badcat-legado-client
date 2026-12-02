@@ -435,3 +435,9 @@ A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.ge
 ## 2026-12-03 Android Debug #4607 API 28 install timeout
 
 Android Debug run #4607 (`46970202553`, head `6a053e04671c54e87d254d9edb8dd22c5c7eac34`) passed contract tests, pinned Rhino artifact and extension-source restoration/integrity checks, bounded Rhino host tests, Kotlin compilation, Debug APK assembly and APK artifact upload. The API 28 emulator booted successfully (`sys.boot_completed=1`, reported boot duration about 104 seconds). The subsequent `adb install -r app/build/outputs/apk/debug/app-debug.apk` command then remained unresolved until its 120-second timeout; no `INSTALL_FAILED_*` or package-manager install error was captured. The job stopped before force-stop, launcher invocation, process check, version check, or live-source probes. This is an emulator install-stage timeout, not evidence of an app launch crash, and API 28 install/launch acceptance remains unverified. Workflow lint #424 passed. Runs #4603/#4604/#4606 cancelled after replacement commits are not failures.
+
+## 2026-12-03 BookChapter display-title JS adapter
+
+The Android WebView AnalyzeRule host now precomputes the active chapter's display title from the durable replacement-rule catalog before run evaluates. The adapter removes CR/LF only, applies title-scoped rules in DAO order with book-name/origin filtering, preserves the current title if a rule yields blank, and disables a timed-out rule before continuing with later rules. Rhino exposes this result as chapter.getDisplayTitle().
+
+This is the default no-argument helper path only. The host still lacks the pinned app's Chinese-converter preference, explicit getDisplayTitle override arguments, and actual upstream Room ReplaceRule/ReplaceBook instances. Contract/app tests and a fresh API 28 CI run are required; no validation is claimed yet.

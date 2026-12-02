@@ -460,7 +460,7 @@ class RhinoSourceScriptRuntime(
                     };
                     target.getDisplayTitle = function() {
                         var value = target.displayTitle == null ? target.title : target.displayTitle;
-                        return String(value || '').replace(/[\\r\\n]/g, '');
+                        return String(value || '').replace(new RegExp(String.fromCharCode(13) + '|' + String.fromCharCode(10), 'g'), '');
                     };
                     return target;
                 }

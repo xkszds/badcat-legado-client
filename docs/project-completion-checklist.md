@@ -702,3 +702,11 @@ A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.ge
 ## 2026-12-03 API 28 emulator install gate
 
 - [ ] Fix and rerun the API 28 emulator install/launch stage. #4607 passed all contract/Rhino/Kotlin/Debug APK build and artifact steps; the emulator booted, but `adb install -r` exceeded its 120-second timeout. No install failure code or app crash was captured. Do not claim API 28 acceptance until package installation, launcher start, process presence and version check pass on a fresh current-head run.
+
+## 2026-12-03 BookChapter.getDisplayTitle() adapter — implementation pending CI
+
+- The pinned upstream default title path is now represented in the production WebView AnalyzeRule context: remove CR/LF only, select enabled title-scope rules by book name/origin, apply DAO order, preserve the previous nonblank title when a replacement becomes blank, and process each rule independently.
+- Title regex and @js: replacements use the bounded existing executor with immutable book/chapter snapshots. A timed-out title rule is disabled through the durable catalog and later title rules continue.
+- The active WebView chapter snapshot now receives a precomputed displayTitle; the Rhino chapter object exposes getDisplayTitle() to source scripts. Chapter loading and WebView RPC share one catalog-backed replacement service.
+- Regression coverage was added for line-break handling, title scope/order, timeout disable-and-continue, @js: context and the Rhino JS method binding.
+- Not yet full upstream parity: the host has no AppConfig.chineseConverterType equivalent wired into this adapter; explicit getDisplayTitle(replaceRules, useReplace, chineseConvert, replaceBook) arguments and complete upstream ReplaceBook/ReplaceRule JVM objects are not implemented. Only the default no-argument JS method over the active chapter snapshot is supported. Wait for current-head CI before treating this increment as validated.

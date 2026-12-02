@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class CatalogLegadoBookTextReplacementTest {
     private fun context(bookName: String, origin: String) = LegadoReplacementContext(

@@ -1916,6 +1916,7 @@ text + re.test('aa}}')"""
                 "isVip" to "false",
                 "isPay" to "true",
                 "baseUrl" to "https://analyze-rule-context.example/toc",
+                "displayTitle" to "Pretty Chapter One",
             ),
             chapters = listOf(
                 mapOf("url" to chapterOne, "title" to "Chapter One", "bookUrl" to bookUrl),
@@ -1953,7 +1954,8 @@ text + re.test('aa}}')"""
                     chapter.getAbsoluteURL(),
                     chapter.getFileName(),
                     chapter.getFileName('txt'),
-                    chapter.getFontName()
+                    chapter.getFontName(),
+                    chapter.getDisplayTitle()
                 ].join('|')
             """.trimIndent(),
             context = firstContext,
@@ -1966,7 +1968,7 @@ text + re.test('aa}}')"""
         val absoluteChapterWithOptions = "$chapterOne,{\"webView\":true}"
         assertEquals(
             "chapter|book|book|custom-book-value|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery|number|4|true|true|true|" +
-                "$bookUrl$chapterOne  ,  {\"webView\":true}|$absoluteChapterWithOptions|00004-$chapterHash16.nb|00004-$chapterHash16.txt|00004-$chapterHash16.ttf",
+                "$bookUrl$chapterOne  ,  {\"webView\":true}|$absoluteChapterWithOptions|00004-$chapterHash16.nb|00004-$chapterHash16.txt|00004-$chapterHash16.ttf|Pretty Chapter One",
             (first as EngineResult.Success).value,
         )
 
