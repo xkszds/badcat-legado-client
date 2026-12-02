@@ -289,6 +289,7 @@ class SourceWebViewService : Service() {
                     if (!request.isForMainFrame) return false
                     val job = active ?: return true
                     val target = request.url.toString()
+                    job.redirected = job.redirected || request.isRedirect
                     val initial = job.request.url.toHttpUrlOrNull()
                     val destination = target.toHttpUrlOrNull()
                     if (initial?.isHttps == true && destination?.isHttps == false) {
@@ -400,11 +401,19 @@ class SourceWebViewService : Service() {
                         job,
                         Response(
                             success = true,
-                            statusCode = job.statusCode,
+                            statusCode = if (job.request.preloadedHtml != null) job.statusCode else 200,
                             finalUrl = view.url ?: pageUrl,
                             headers = job.responseHeaders,
                             body = result,
                             contentType = job.contentType,
+                            statusMessage = if (job.request.preloadedHtml != null) job.statusMessage else "OK",
+                            priorResponse = if (job.request.preloadedHtml == null && job.redirected) {
+                                PriorResponse(
+                                    statusCode = 302,
+                                    url = job.request.url,
+                                    statusMessage = "Found",
+                                )
+                            } else null,
                         ),
                     )
                 }
@@ -571,6 +580,8 @@ class SourceWebViewService : Service() {
         var statusCode: Int = 200,
         var responseHeaders: Map<String, List<String>> = emptyMap(),
         var contentType: String? = null,
+        var statusMessage: String = "OK",
+        var redirected: Boolean = false,
     )
     private data class Request(
         val requestId: String = "",
@@ -605,6 +616,11 @@ class SourceWebViewService : Service() {
         val secure: Boolean = false,
         val httpOnly: Boolean = false,
     )
+    private data class PriorResponse(
+        val statusCode: Int,
+        val url: String,
+        val statusMessage: String,
+    )
     private data class Response(
         val success: Boolean,
         val statusCode: Int = 0,
@@ -613,6 +629,8 @@ class SourceWebViewService : Service() {
         val body: String? = null,
         val bodyFileName: String? = null,
         val contentType: String? = null,
+        val statusMessage: String = "",
+        val priorResponse: PriorResponse? = null,
         val errorCode: String? = null,
         val errorMessage: String? = null,
         val webViewCookieHeader: String? = null,
