@@ -461,3 +461,16 @@
 - [x] Added a narrow `java` JavaScript interface for deterministic source helpers already implemented by `RhinoSafeSourceJavaExtensions`: URI encoding/decoding, Base64, digest/HMAC, hex, time formatting, UUID, HTML formatting, Chinese conversion, User-Agent and source-scoped string storage.
 - [ ] Still missing upstream `java.request`/`JSBridgeResult`, `run`, async HTTP (`ajaxAwait`/`getAwait`/`postAwait`), selector helpers bound to current AnalyzeRule, WebView helpers, crypto object compatibility and file import/download routing. This is not full WebView `java` parity.
 - No tests/build/CI/device validation was run.
+
+
+## 2026-12-02 WebView asynchronous RPC request-option parity
+
+This section supersedes the earlier WebView notes above that said the asynchronous callback/RPC layer was not implemented.
+
+- [x] The HTML handoff now has request-correlated Promise callbacks for ajaxAwait, getAwait, headAwait and postAwait, routed over IPC to the foreground source runtime.
+- [x] ajaxAwait now follows the pinned AnalyzeUrl URL-option path through LegadoUrlResolver and SourceRequestFactory, including method, body, headers, timeout, redirect policy, retry, charset, proxy and dnsIp options supported by those layers.
+- [x] getAwait, headAwait and postAwait use the source-scoped request client and preserve the pinned Jsoup helper's no-automatic-redirect behavior so redirect responses remain observable to the source script.
+- [x] The original BookSource remains in-process only; it is not serialized into the dedicated WebView process. Automatic login headers continue through the existing source-origin policy.
+- [x] Added request-factory regression tests for URL-option POST, source and rule headers, timeout override, redirect handling and explicit POST parameters.
+- [ ] Still incomplete: run/AnalyzeRule-bound selectors, connectAwait response-object semantics, nested WebView await helpers, crypto await helpers, download/import/file APIs and complete WebJsExtensions/RssJsExtensions surface.
+- [ ] No tests, Gradle build, CI, API 28 emulator or physical-device validation was run. Compilation and runtime remain unverified.
