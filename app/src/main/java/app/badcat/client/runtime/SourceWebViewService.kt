@@ -364,7 +364,7 @@ class SourceWebViewService : Service() {
             if (active !== job) return@evaluateJavascript
             val result = decodeJavascriptResult(encoded)
             if (!result.isNullOrEmpty()) {
-                if (result.length > MAX_HTML_CHARS) {
+                if (result.toByteArray(Charsets.UTF_8).size.toLong() > MAX_HTML_BYTES) {
                     finish(job, Response(false, errorCode = "NETWORK", errorMessage = "WebView result exceeds size limit"))
                 } else {
                     finish(
@@ -597,7 +597,7 @@ class SourceWebViewService : Service() {
             "(function(){return document.documentElement ? document.documentElement.outerHTML : '';})()"
         const val MAX_NAVIGATION_MILLIS = 120_000L
         const val MAX_DELAY_MILLIS = 30_000L
-        const val MAX_HTML_CHARS = 8 * 1024 * 1024
+        const val MAX_HTML_BYTES = 8L * 1024L * 1024L
         const val MAX_QUEUED_REQUESTS = 16
     }
 }
