@@ -23,11 +23,12 @@ data class SourceWebViewCookieSnapshot(
 )
 
 /**
- * Exposes only cookies applicable to a URL from one source's durable CookieJar.
- *
- * The bridge intentionally has no import method: CookieManager.getCookie() only
- * returns name/value pairs and cannot safely reconstruct Domain, Path, expiry,
- * Secure, HttpOnly or SameSite attributes for newly-created cookies.
+ * Exposes only cookies applicable to a URL from one source's durable CookieJar
+ * and merges WebView read-back without widening the scope of known cookies.
+ * Android CookieManager.getCookie() omits Domain, Path, expiry and SameSite;
+ * newly observed cookies therefore receive a conservative host-only URL-path
+ * scope and session lifetime. This is a safe approximation, not a lossless
+ * browser-cookie serialization.
  */
 class SourceWebViewCookieBridge(
     context: android.content.Context,
