@@ -292,7 +292,7 @@ class LegadoRegexElementEvaluatorTest {
     fun collectionRegexPreservesCaptureGroupsForEveryMatch() {
         val result = LegadoRegexElementEvaluator.evaluateGroups(
             "Title: First; Writer: A\nTitle: Second; Writer: B",
-            """Title:\\s*(.*?);\\s*Writer:\\s*(\\w+)""",
+            """Title:\s*(.*?);\s*Writer:\s*(\w+)""",
         )
         assertEquals(
             listOf(
@@ -302,4 +302,5 @@ class LegadoRegexElementEvaluatorTest {
             assertIs<EngineResult.Success<List<List<String>>>>(result).value,
         )
     }
-\n}\n
+\
+}
