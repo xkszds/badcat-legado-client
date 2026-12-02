@@ -806,7 +806,16 @@ class SourceChapterActivity : Activity() {
                     }
                     val contentTask = async(Dispatchers.IO) {
                         safeEngineCall {
-                            engine.chapterContent(sourceId, bookUrl, requestedChapterUrl, bookName)
+                            engine.chapterContent(
+                                sourceId = sourceId,
+                                bookUrl = bookUrl,
+                                chapter = BookChapter(
+                                    index = 0,
+                                    title = fallbackTitle.ifBlank { bookName },
+                                    url = requestedChapterUrl,
+                                ),
+                                bookName = bookName,
+                            )
                         }
                     }
                     // Do not make the reader wait for a slow table of contents.
@@ -1290,7 +1299,17 @@ class SourceChapterActivity : Activity() {
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
         worker.execute {
-            val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter.url, bookName) } }
+            val result = runBlocking {
+                safeEngineCall {
+                    engine.chapterContent(
+                        sourceId = sourceId,
+                        bookUrl = bookUrl,
+                        chapter = chapter,
+                        nextChapterUrl = chapters.getOrNull(target + 1)?.url,
+                        bookName = bookName,
+                    )
+                }
+            }
             mainHandler.post {
                 // A fast second chapter selection must win over a slower earlier response.
                 if (!chapterRequestGate.isCurrent(requestToken) || isFinishing || isDestroyed) return@post
@@ -1401,7 +1420,16 @@ class SourceChapterActivity : Activity() {
         nextButton.isEnabled = false
         worker.execute {
             val result = runBlocking {
-                safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter.url, bookName) }
+                safeEngineCall {
+                    engine.chapterContent(
+                        sourceId = sourceId,
+                        bookUrl = bookUrl,
+                        chapter = chapter,
+                        nextChapterUrl = chapters.getOrNull(targetIndex + 1)?.url
+                            ?.takeIf { targetIndex >= 0 },
+                        bookName = bookName,
+                    )
+                }
             }
             mainHandler.post {
                 if (!chapterRequestGate.isCurrent(requestToken) || isFinishing || isDestroyed) return@post

@@ -80,6 +80,19 @@ interface ReadingEngine {
         chapterUrl: String,
         bookName: String? = null,
     ): EngineResult<ChapterContent>
+
+    /**
+     * Loads content with the actual TOC row and its known successor. Legacy
+     * engines keep working through the URL-based default implementation.
+     */
+    suspend fun chapterContent(
+        sourceId: String,
+        bookUrl: String,
+        chapter: BookChapter,
+        nextChapterUrl: String? = null,
+        bookName: String? = null,
+    ): EngineResult<ChapterContent> =
+        chapterContent(sourceId, bookUrl, chapter.url, bookName)
 }
 
 data class BookSource(

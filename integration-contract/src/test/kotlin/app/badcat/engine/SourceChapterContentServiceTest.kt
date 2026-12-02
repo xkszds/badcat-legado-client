@@ -84,6 +84,39 @@ class SourceChapterContentServiceTest {
     }
 
     @Test
+    fun forwardsKnownNextChapterUrlIntoAnalyzeRuleRequestContext() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"div#content"}""",
+        )
+        var observedNextChapterUrl: String? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                observedNextChapterUrl = request.ruleContext.nextChapterUrl
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        200,
+                        request.url,
+                        body = """<div id="content"><p>Current chapter.</p></div>""",
+                    ),
+                )
+            }
+        }
+        val result = SourceChapterContentService(SourceHttpGateway(client)).load(
+            source = source,
+            bookUrl = "https://reader.example/book/1",
+            chapter = BookChapter(4, "Chapter 5", "https://reader.example/chapter/5"),
+            bookName = "Novel",
+            nextChapterUrl = "https://reader.example/chapter/6",
+        )
+
+        assertIs<EngineResult.Success<ChapterContent>>(result)
+        assertEquals("https://reader.example/chapter/6", observedNextChapterUrl)
+    }
+
+    @Test
     fun propagatesCoroutineCancellationFromReplacementInsteadOfMappingToParseFailure() = runBlocking {
         val source = BookSource(
             id = "fixture",

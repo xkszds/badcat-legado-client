@@ -638,3 +638,11 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - [x] Route AnalyzeRule-aware java.get(non-URL key) and java.put(key,value) through optional reader/writer callbacks on the existing RhinoSafeSourceJavaExtensions instance. HTTP URL get overloads and the remaining native Java bridge methods remain unchanged.
 - [x] Remove the Java-object prototype override; the AnalyzeRule script wrapper now receives the existing native java bridge directly. Bind and clean up nextChapterUrl when present in the supplied context.
 - [ ] Fresh CI is required; #4588 compiled successfully but failed the new AnalyzeRule regression at runtime before the correction. No APK/emulator result was produced.
+
+
+## 2026-12-03 AnalyzeRule nextChapterUrl propagation — implementation pending CI
+
+- The reading-engine contract now has an additive overload accepting the actual TOC `BookChapter` plus an optional next chapter URL; legacy engine implementations remain source-compatible through the URL-based default method.
+- The production source adapter passes the chapter title/index and known next URL into `SourceChapterContentService`, which exposes the value as `SourceAnalyzeRuleContext.nextChapterUrl` for AnalyzeRule/WebView JS evaluation.
+- The reader supplies the successor URL for chapter turns and retries when the TOC is already available. Initial chapter rendering remains independent of the asynchronous TOC load and therefore does not wait or invent a successor URL.
+- A contract regression test checks that the actual request context receives the known next URL. Full TOC object fidelity and actual upstream `BookChapter` JVM model parity remain open. Current-head CI has not yet validated this change.

@@ -123,16 +123,31 @@ class SourceReadingEngine(
         bookUrl: String,
         chapterUrl: String,
         bookName: String?,
+    ): EngineResult<ChapterContent> = chapterContent(
+        sourceId = sourceId,
+        bookUrl = bookUrl,
+        chapter = BookChapter(index = 0, title = "", url = chapterUrl),
+        nextChapterUrl = null,
+        bookName = bookName,
+    )
+
+    override suspend fun chapterContent(
+        sourceId: String,
+        bookUrl: String,
+        chapter: BookChapter,
+        nextChapterUrl: String?,
+        bookName: String?,
     ): EngineResult<ChapterContent> {
         val source = when (val result = findSource(sourceId)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
         return contentService.load(
-            source,
-            bookUrl,
-            BookChapter(index = 0, title = "", url = chapterUrl),
+            source = source,
+            bookUrl = bookUrl,
+            chapter = chapter,
             bookName = bookName.orEmpty(),
+            nextChapterUrl = nextChapterUrl,
         )
     }
 

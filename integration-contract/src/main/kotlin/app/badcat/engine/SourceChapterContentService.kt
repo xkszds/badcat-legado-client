@@ -19,6 +19,7 @@ class SourceChapterContentService(
         bookUrl: String,
         chapter: BookChapter,
         bookName: String = "",
+        nextChapterUrl: String? = null,
     ): EngineResult<ChapterContent> {
         MainJsSourceGuard.failure(source, "chapter content", scriptRuntimeAvailable = scriptRuntime != null)?.let { return it }
         if (!source.mainJs.isNullOrBlank() || !source.jsLib.isNullOrBlank()) {
@@ -89,6 +90,7 @@ class SourceChapterContentService(
                     title = title,
                     bookUrl = bookUrl,
                     chapterUrl = chapter.url,
+                    nextChapterUrl = nextChapterUrl?.takeIf(String::isNotBlank),
                 ),
             )) {
                 is EngineResult.Failure -> return cached?.let { EngineResult.Success(it.content) } ?: result
