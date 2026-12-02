@@ -193,7 +193,7 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsEscapeParameterCharsetUntilUrlValidationSupportsPercentU() {
+    fun supportsEscapeParameterCharsetForPostFormBody() {
         val result = SourceRequestFactory.create(
             source(),
             LegadoResolvedUrl(
@@ -203,10 +203,10 @@ class SourceRequestFactoryTest {
                 charset = "escape",
             ),
         )
-        assertEquals(
-            EngineErrorCode.INVALID_SOURCE,
-            assertIs<EngineResult.Failure>(result).code,
-        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals("q=%u96ea%20%u732b", request.body)
+        assertEquals("escape", request.parameterCharset)
+        assertEquals("https://reader.example/", request.url)
     }
 
     @Test
