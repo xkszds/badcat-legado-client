@@ -941,3 +941,11 @@ Environment setup succeeded. The contract test task failed, so Rhino tests, APK 
 - The production chained HTML path was already cloning the selected element before removing script/style. Inspection of the fixture exposed the actual remaining issue: the follow-up assertion queried `script@text`. Jsoup stores inline script contents as DataNodes, and `Element.text()` returns an empty string for script elements even when the script is present. Thus the assertion did not distinguish DOM mutation from Jsoup's script-text semantics.
 - Corrected the regression assertion to query `script@html`, which reads the script element's inner markup/data and still detects whether the earlier `#content@html` extraction removed the original script from the cached document. Added an explanatory comment; did not weaken the assertion or alter production behavior.
 - Follow-up test-fixture commit: `07a2c83216dbac66eb98df85f2629b805bfa1228`. Await its current-head CI. #4570 did not run Rhino tests, APK assembly, API 28 emulator install/launch, or live-source checks.
+
+
+## 2026-12-02 CI #4574 Kotlin compile failure
+
+- Android Debug workflow [#4574](https://github.com/xkszds/badcat-legado-client/actions/runs/46916947859), commit `67ec36297bb70b1ae286467c1bd0ee5c965d202b`, passed the contract unit-test step, then failed compiling app Kotlin before bounded Rhino tests.
+- Exact compiler error: `SharedPreferencesSourceCookieJar.kt:43` had unsupported escape sequences in character literals `'\\\\r'` and `'\\\\n'`. The intended checks are carriage return and line feed characters, represented by Kotlin character literals `'\\r'` and `'\\n'` (one escape backslash each).
+- Fixed the literals in production cookie-header validation. No cookie matching, scope, persistence, or network behavior was otherwise changed.
+- The replacement commit is pending a fresh full CI run. Rhino, Debug APK assembly, API 28 emulator, and live-source checks were skipped in #4574 and remain unverified.
