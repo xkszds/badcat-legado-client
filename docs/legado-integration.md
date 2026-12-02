@@ -118,7 +118,9 @@ Jump-to-bookmark now captures the active document generation and chapter URL. Bo
 - This focused fix does not close full Legado compatibility, original UI/purification parity or physical-device acceptance.
 
 
-## Android VPN and default-network compatibility
+## [历史/已撤销] Android VPN and default-network compatibility
+
+> This section describes an intermediate implementation that was removed. It is not current behavior or a requirement.
 
 - The Android host uses OkHttp's normal Android socket routing and `Dns.SYSTEM`; it does not bind source traffic to a stale `Network` or attempt to bypass a user VPN. The VPN app's per-app routing and node policy remain authoritative.
 - The host declares `ACCESS_NETWORK_STATE` and records a privacy-limited network snapshot at the start of a source call: whether the active default network is a VPN, whether it advertises Internet/validation, and whether it is metered. Per-request lifecycle logs retain DNS/TCP/TLS/HTTP phase and failure type but never include source URLs, query strings, headers, cookies, bodies or credentials.
@@ -127,7 +129,9 @@ Jump-to-bookmark now captures the active document generation and chapter URL. Bo
 - Validation must cover a VPN on/off transition on an Android device or emulator with a VPN test profile, and compare the same source request before/after transition. A green emulator build without an actual VPN tunnel is not VPN acceptance.
 
 
-## 2026-12-02 network compatibility completion batch — source implementation
+## [历史/已撤销] 2026-12-02 network compatibility completion batch
+
+> All project-invented VPN/default-network diagnosis, custom DNS, client rotation and adaptation described below were removed. Legado-native dnsIp and header.proxy remain supported.
 
 The Android source transport now covers the following code-level network compatibility paths:
 
@@ -141,7 +145,9 @@ The Android source transport now covers the following code-level network compati
 These are source/contract-level compatibility checks. They do not prove that every third-party VPN client, proxy provider, network policy, or imported source is compatible. Real-device VPN on/off and proxy-provider acceptance remain separate gates; CI/API 28 emulator tests without an active VPN tunnel cannot close them.
 
 
-## Android WebView request adapter (2026-12-02 — unverified implementation)
+## [历史阶段记录/后续已更新] Android WebView request adapter (2026-12-02)
+
+> The initial limitations below were subsequently addressed in part by the later CookieStore, GET-header and lifecycle increments. Consult the latest dated sections at the end for current status.
 
 The Android host now supplies a concrete SourceWebViewClient through AndroidSourceWebViewClient, backed by SourceWebViewService in the dedicated :source_webview process. The engine factory injects it by default. Requests are serialized through Messenger IPC; request and HTML payloads use app-private cache files rather than large Binder bundles.
 
@@ -205,3 +211,12 @@ Remaining gaps: browser-cookie synchronization back into the source CookieJar, G
 ## 2026-12-02 WebView owner-process session reset — code staged, validation pending
 
 The IPC request now carries a random identifier scoped to the owning app process. If the main app process restarts while the dedicated WebView process survives, the service detects the changed identifier, clears its old CookieManager session cookies, destroys the old WebView instance, and re-imports the current source CookieJar snapshot. It retains WebStorage in this specific process-restart path; changing book sources still clears WebStorage/cache/history as before. This prevents stale browser session cookies from surviving a main-process restart while preserving persistent source cookies.
+
+## 2026-12-02 WebView redirect response metadata — code staged, validation pending
+
+- Main-frame redirect detection now records the pinned BackstageWebView response shape: final rendered page as 200/OK, plus a synthetic 302/Found prior response referencing the original navigation URL.
+- POST's HTTP-first response retains its original status code, reason phrase, headers and content type across IPC and the subsequent WebView render.
+- Main-frame HTTP error callbacks retain the status and available headers; the adapter leaves the reason phrase empty because Android does not provide it.
+- Android WebView does not expose successful main-frame HTTP response headers or exact status/reason phrase through WebViewClient. GET therefore follows upstream's synthetic response contract rather than inventing network metadata.
+- GET document charset is handled by WebView's own HTML decoding. AnalyzeUrl calls BackstageWebView without a non-default encode argument for POST, so loadDataWithBaseURL uses its upstream UTF-8 default. No custom response charset is inferred.
+- Added a pure contract test for the pinned synthetic 302/Found prior-response mapping. No build/tests/CI/emulator/device validation was run.
