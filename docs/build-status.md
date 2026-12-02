@@ -1090,3 +1090,8 @@ Android Debug run #4597 for `fef412eafa8ffb0c95ea8f297063464ff37478fe` failed at
 ## 2026-12-03 AnalyzeUrl option delimiter normalization
 
 A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.getAbsoluteURL()` strips whitespace matched around the comma delimiter and re-emits exactly one comma before the JSON options. The adapter now follows that delimiter normalization while preserving the JSON payload verbatim. The Rhino fixture now supplies whitespace on both sides of the delimiter. Current-head CI is pending.
+
+
+## 2026-12-03 AnalyzeRule chapter-variable scope regression (#4600)
+
+Android Debug run #4600 for `57af3fcb274ccee44cee5e1e7b18c203307d6b97` passed contract tests and pinned Rhino artifact verification, then failed in the bounded Rhino app tests. The failing assertion showed that the chapter adapter passed `chapter.url` including the AnalyzeUrl comma+JSON options suffix into the chapter-variable scope lookup, while the actual chapter identity is the URL before that suffix. This caused `putChapterVariable` to reject a valid chapter as an unknown scope. The correction at `904d7af9bbe3a9b4167d463f018c87f0fc439c27` normalizes the URL by removing only the comma-delimited JSON options suffix before checking chapter identity and constructing the durable variable key; the options remain intact on the JS chapter object for `getAbsoluteURL()`. A fresh current-head CI run is required; no APK assembly or API 28 emulator validation was reached in #4600.
