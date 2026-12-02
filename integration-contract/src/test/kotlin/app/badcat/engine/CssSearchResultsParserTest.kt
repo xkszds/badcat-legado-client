@@ -777,7 +777,7 @@ class CssSearchResultsParserTest {
     @Test
     fun expandsRegexCollectionCaptureGroupsForEachSearchRecord() {
         val source = source(
-            """{"bookList":"@regex:<article>Title:\s*(.*?)\s*;\s*URL:\s*(/[^<]+)\s*;\s*Author:\s*(.*?)</article>","name":"$1","bookUrl":"$2","author":"$3"}""",
+            """{"bookList":"@regex:<article>Title:\\s*(.*?)\\s*;\\s*URL:\\s*(/[^<]+)\\s*;\\s*Author:\\s*(.*?)</article>","name":"$1","bookUrl":"$2","author":"$3"}""",
         )
         val response = SourceHttpResponse(
             200,
@@ -795,7 +795,7 @@ class CssSearchResultsParserTest {
     @Test
     fun scriptedSearchPathRetainsRegexCaptureGroups() = runBlocking {
         val source = source(
-            """{"bookList":"@regex:<article>Title:\s*(.*?)\s*;\s*URL:\s*(/[^<]+)\s*;\s*Author:\s*(.*?)</article>","name":"$1","bookUrl":"$2","author":"$3"}""",
+            """{"bookList":"@regex:<article>Title:\\s*(.*?)\\s*;\\s*URL:\\s*(/[^<]+)\\s*;\\s*Author:\\s*(.*?)</article>","name":"$1","bookUrl":"$2","author":"$3"}""",
         )
         val response = SourceHttpResponse(
             200,
