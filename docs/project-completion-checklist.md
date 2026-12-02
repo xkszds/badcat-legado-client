@@ -515,3 +515,10 @@ This section supersedes earlier entries that described run as entirely absent. I
 - [ ] This remains a bounded subset: AES/DES/DESede CBC and ECB with PKCS5 padding (AES PKCS7 alias); CBC requires IV and ECB permits omitted IV. Arbitrary Hutool transformations and createSignHexAwait are not implemented.
 - [ ] webViewAwait, webViewGetSourceAwait, download/read/import await and the full AnalyzeRule context remain open.
 - [ ] Code only: no tests, build, CI, emulator or device validation was run.
+
+
+## 2026-12-02 regex timeout propagation fix
+
+- [x] Fixed collection selector-to-regex fallback so a regex deadline failure is returned as `RULE_TIMEOUT` instead of being replaced by the earlier selector parse error.
+- [x] Made the regex timeout budget injectable through the collection dispatcher and added a deterministic 1 ms regression case for the fallback path.
+- [ ] Regression test is added but not run; no build, CI or device validation was performed.
