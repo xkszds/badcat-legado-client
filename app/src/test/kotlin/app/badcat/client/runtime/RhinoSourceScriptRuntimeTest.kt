@@ -64,6 +64,32 @@ class RhinoSourceScriptRuntimeTest {
 
 
     @Test
+    fun evaluatesWebViewRunWithOnlyTheActiveHandoffDocumentBindings() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://webview-run.example/source.json",
+            name = "WebView run fixture",
+            baseUrl = "https://webview-run.example/",
+            mainJs = "function summarizePage(html) { return baseUrl + '|' + html.length; }",
+        )
+        val result = runtime.evaluate(
+            source,
+            "summarizePage(result)",
+            mapOf(
+                "baseUrl" to "https://webview-run.example/final",
+                "result" to "<html><body>handoff</body></html>",
+            ),
+        )
+
+        assertTrue("WebView run context failed: $result", result is EngineResult.Success)
+        assertEquals(
+            "https://webview-run.example/final|34",
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun evaluatesImportedLegadoJsBlockSuffixInSearchFields() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val source = BookSource(
