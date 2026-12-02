@@ -302,5 +302,5 @@ class LegadoRegexElementEvaluatorTest {
             assertIs<EngineResult.Success<List<List<String>>>>(result).value,
         )
     }
-\
+
 }
