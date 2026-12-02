@@ -224,3 +224,10 @@ Chapter content parsing can depend on AnalyzeRule's `nextChapterUrl`. The parsed
 - The request adapter serializes known `BookChapter.index` as a JavaScript number and `isVolume/isVip/isPay` as booleans, avoiding truthy string values such as `"false"`. Unknown metadata is preserved unchanged.
 - `BaseBook.getKindList()` trims comma/newline-separated categories and removes blank entries while retaining nonblank `wordCount` first, matching the pinned upstream implementation.
 - Rhino regression coverage checks primitive types and kind-list normalization. This remains a JS object adapter, not an upstream Room `BaseBook`/`BookChapter` instance; persistence and model side effects are not claimed. Await current-head CI.
+
+
+## 2026-12-03 BookChapter helper-method compatibility increment — code pending CI
+
+Compared against pinned Legado `BookChapter.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9a`. The JS chapter adapter now exposes `primaryStr()`, `getAbsoluteURL()`, `getFileName(suffix = "nb")`, and `getFontName()`. Absolute URL resolution preserves the comma + JSON AnalyzeUrl option suffix and the volume-heading special case, using the app's credential-free HTTP(S) URL resolver. Filename generation matches upstream's MD5-16 slice (hex digest chars 8..23) and five-digit index format.
+
+This is method-level JS adapter parity only. `getDisplayTitle()`, `putImgUrl()`, persisted variable-map behavior, Room entity lifecycle and other model side effects are not emulated. The test currently checks these helper outputs and is awaiting current-head CI.

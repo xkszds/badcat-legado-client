@@ -1915,6 +1915,7 @@ text + re.test('aa}}')"""
                 "isVolume" to "false",
                 "isVip" to "false",
                 "isPay" to "true",
+                "baseUrl" to "https://analyze-rule-context.example/toc",
             ),
             chapters = listOf(
                 mapOf("url" to chapterOne, "title" to "Chapter One", "bookUrl" to bookUrl),
@@ -1945,14 +1946,18 @@ text + re.test('aa}}')"""
                     chapter.index,
                     chapter.isVolume === false,
                     chapter.isVip === false,
-                    chapter.isPay === true
+                    chapter.isPay === true,
+                    chapter.primaryStr(),
+                    chapter.getAbsoluteURL(),
+                    chapter.getFileName(),
+                    chapter.getFontName()
                 ].join('|')
             """.trimIndent(),
             context = firstContext,
         )
         assertTrue("AnalyzeRule context evaluation failed: $first", first is EngineResult.Success)
         assertEquals(
-            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true",
+            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true,https://analyze-rule-context.example/book/1https://analyze-rule-context.example/chapter/1,https://analyze-rule-context.example/chapter/1,00004-<MD5>.nb,00004-<MD5>.ttf",
             (first as EngineResult.Success).value,
         )
 

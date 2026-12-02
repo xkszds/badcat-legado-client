@@ -40,6 +40,40 @@ internal class RhinoAnalyzeRuleVariableBridge(
             ?: store.get(sourceId, key).orEmpty()
     }
 
+    /** BookChapter.primaryStr(): bookUrl + chapter url (not URL resolution). */
+    fun chapterPrimaryString(chapterUrl: String): String =
+        context.bookUrl.orEmpty() + chapterUrl
+
+    /**
+     * Mirrors the pinned BookChapter.getAbsoluteURL() URL/options split.
+     * Resolution is delegated to the shared credential-free HTTP(S) resolver.
+     */
+    fun chapterAbsoluteUrl(
+        chapterUrl: String,
+        title: String,
+        baseUrl: String,
+        isVolume: Boolean,
+    ): String {
+        if (isVolume && chapterUrl.startsWith(title)) return baseUrl
+        val separator = Regex("\\s*,\\s*(?=\\{)").find(chapterUrl)
+        val urlBeforeOptions = separator?.let { chapterUrl.substring(0, it.range.first) } ?: chapterUrl
+        val absolute = app.badcat.engine.WebUrlResolver.resolve(baseUrl, urlBeforeOptions)
+        return if (separator == null) absolute else absolute + chapterUrl.substring(separator.range.first)
+    }
+
+    /** Mirrors upstream MD5Utils.md5Encode16(title), then BookChapter filename formatting. */
+    fun chapterFileName(index: Int, title: String, suffix: String = "nb"): String {
+        require(suffix.matches(Regex("[A-Za-z0-9]{1,10}"))) { "Invalid chapter filename suffix" }
+        val digest = java.security.MessageDigest.getInstance("MD5")
+            .digest(title.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .substring(8, 24)
+        return "%05d-%s.%s".format(java.util.Locale.US, index, digest, suffix)
+    }
+
+    fun chapterFontName(index: Int, title: String): String =
+        chapterFileName(index, title, "ttf")
+
     fun putBookVariable(key: String, value: String): String {
         validate(key, value)
         val bookUrl = requireNotNull(context.bookUrl?.takeIf(String::isNotBlank)) {

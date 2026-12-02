@@ -415,6 +415,30 @@ class RhinoSourceScriptRuntime(
                     target.getVariable = function(key) {
                         return host.getChapterVariable(String(target.url || ''), String(key));
                     };
+                    target.primaryStr = function() {
+                        return host.chapterPrimaryString(String(target.url || ''));
+                    };
+                    target.getAbsoluteURL = function() {
+                        return host.chapterAbsoluteUrl(
+                            String(target.url || ''),
+                            String(target.title || ''),
+                            String(target.baseUrl || ''),
+                            target.isVolume === true
+                        );
+                    };
+                    target.getFileName = function(suffix) {
+                        return host.chapterFileName(
+                            Number(target.index || 0),
+                            String(target.title || ''),
+                            suffix == null ? 'nb' : String(suffix)
+                        );
+                    };
+                    target.getFontName = function() {
+                        return host.chapterFontName(
+                            Number(target.index || 0),
+                            String(target.title || '')
+                        );
+                    };
                     return target;
                 }
                 book = bindBookVariables(book);
