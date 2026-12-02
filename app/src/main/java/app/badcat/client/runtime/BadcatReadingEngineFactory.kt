@@ -46,6 +46,7 @@ class BadcatReadingEngineFactory(
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
+    private val sourceCompatibility = SourceNetworkCompatibilityStore(context.applicationContext)
 
     fun create(): ReadingEngine {
         val transport = requestClient ?: OkHttpSourceRequestClient(
@@ -55,7 +56,8 @@ class BadcatReadingEngineFactory(
             dns = createSourceDns(context.applicationContext),
             // Diagnostic-only: record DNS/TCP/TLS/HTTP lifecycle without request URLs,
             // query strings, headers, cookies, bodies, or source credentials.
-            networkEventObserver = { _, event ->
+            networkEventObserver = { request, event ->
+                sourceCompatibility.observeTransportEvent(request.sourceId, request.method, event)
                 if (event.phase == "callStart") {
                     Log.i(
                         NETWORK_LOG_TAG,
@@ -72,6 +74,7 @@ class BadcatReadingEngineFactory(
                         "elapsedMs=${event.elapsedMillis} errorType=${errorType.orEmpty()}",
                 )
             },
+            transportProfileProvider = sourceCompatibility::profile,
         )
         if (transport is OkHttpSourceRequestClient) {
             SourceNetworkMonitor.register(context.applicationContext, transport)
@@ -166,7 +169,18 @@ class BadcatReadingEngineFactory(
         return SourceReadingEngine(
             catalog = catalog,
             searchUrlResolver = BookSourceSearchUrlResolver(),
-            searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime),
+            searchService = SourceSearchService(
+                gateway,
+                scriptRuntime = activeScriptRuntime,
+                outcomeObserver = { source, result ->
+                    when (result) {
+                        is EngineResult.Success ->
+                            sourceCompatibility.recordSearchOutcome(source.id, result.value.size, "success")
+                        is EngineResult.Failure ->
+                            sourceCompatibility.recordSearchOutcome(source.id, null, result.code.name.lowercase())
+                    }
+                },
+            ),
             exploreService = SourceExploreService(gateway, scriptRuntime = activeScriptRuntime),
             detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime),
             tocService = SourceTocService(gateway, scriptRuntime = activeScriptRuntime),
@@ -186,6 +200,9 @@ class BadcatReadingEngineFactory(
 
     /** Exposes the same durable catalog for import/export and enabled-state UI. */
     fun sourceCatalog(): FileBookSourceCatalog = catalog
+
+    /** Per-source smart diagnosis mode and learned transport adjustments. */
+    fun sourceCompatibilityStore(): SourceNetworkCompatibilityStore = sourceCompatibility
 
     /** Exposes durable Legado replacement-rule storage. */
     fun replaceRuleCatalog(): FileReplaceRuleCatalog = replaceRuleCatalog
