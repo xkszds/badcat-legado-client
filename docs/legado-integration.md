@@ -297,3 +297,10 @@ This update supersedes earlier statements in this document that the async RPC di
 - Regression tests were added for option parsing, request method/body, merged source/rule headers, timeout precedence and redirect policy.
 - Still unsupported: run and current AnalyzeRule selector state, connectAwait response-object semantics, nested WebView await methods, crypto await methods, file/download/import operations and the full inherited RssJsExtensions surface.
 - Code only. No test/build/CI/emulator/device validation was run.
+
+
+## 2026-12-02 WebView connectAwait response parity — code only
+
+connectAwait is now dispatched through the existing asynchronous RPC channel. Its parameters follow the pinned WebJsExtensions order (URL, optional header JSON, optional call timeout), with the upstream 9000 ms default. It uses the same source-aware HTTP client and preserves AnalyzeUrl's normal redirect-following behavior. SourceHttpResponse retains the actual OkHttp protocol token and reason phrase so the returned Response.toString() string carries the original response metadata.
+
+This does not expose a live OkHttp Response object to JavaScript; upstream itself returns its toString() representation for connectAwait. Other missing WebJsExtensions features remain open. No build/test/CI/device validation was run.
