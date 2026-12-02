@@ -69,6 +69,8 @@ private fun logEmptySearchResponseShape(sourceId: String, response: SourceHttpRe
     if (sourceId.contains("jjwxc", ignoreCase = true)) {
         val parsed = runCatching { com.google.gson.JsonParser.parseString(body) }.getOrNull()
         val root = parsed?.takeIf { it.isJsonObject }?.asJsonObject
+        val data = root?.get("data")
+        val dataObject = data?.takeIf { it.isJsonObject }?.asJsonObject
         val items = root?.get("items")
         val itemArray = items?.takeIf { it.isJsonArray }?.asJsonArray
         val firstItem = itemArray?.firstOrNull()?.takeIf { it.isJsonObject }?.asJsonObject
@@ -78,10 +80,22 @@ private fun logEmptySearchResponseShape(sourceId: String, response: SourceHttpRe
             parsed.isJsonArray -> "json-array"
             else -> "json-scalar"
         }
+        val code = root?.get("code")
+            ?.takeIf { it.isJsonPrimitive }
+            ?.asString
+            ?.take(40) ?: "<missing>"
+        val dataType = when {
+            data == null || data.isJsonNull -> "<missing-or-null>"
+            data.isJsonObject -> "object"
+            data.isJsonArray -> "array"
+            data.isJsonPrimitive -> "primitive"
+            else -> "unknown"
+        }
         println(
             "LIVE_EMPTY_SEARCH_SHAPE source=晋江书斋 format=$format " +
-                "contentType=$contentType bodyChars=${body.length} " +
+                "contentType=$contentType bodyChars=${body.length} code=$code dataType=$dataType " +
                 "rootKeys=${root?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"} " +
+                "dataKeys=${dataObject?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"} " +
                 "itemsType=${items?.javaClass?.simpleName ?: "<missing>"} " +
                 "itemsCount=${itemArray?.size() ?: -1} " +
                 "firstItemKeys=${firstItem?.entrySet()?.map { it.key }?.sorted()?.joinToString(",") ?: "<none>"}",
