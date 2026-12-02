@@ -260,7 +260,7 @@ class CssSearchResultsParser {
             val useJsBlock = jsBlockStart > 0 &&
                 (atJsSuffixIndex < 0 || jsBlockStart < atJsSuffixIndex)
             val jsBlockEnd = if (useJsBlock) {
-                trimmed.indexOf("</js>", jsBlockStart + "<js>".length, ignoreCase = true)
+                resolvedTrimmed.indexOf("</js>", jsBlockStart + "<js>".length, ignoreCase = true)
             } else -1
             val scriptSuffix = atJsSuffixIndex > 0 || useJsBlock
             if (scriptSuffix) {
