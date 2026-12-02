@@ -259,6 +259,13 @@ class SourceWebViewService : Service() {
                     if (!request.isForMainFrame) return false
                     val job = active ?: return true
                     val target = request.url.toString()
+                    val initial = job.request.url.toHttpUrlOrNull()
+                    val destination = target.toHttpUrlOrNull()
+                    if (initial?.isHttps == true && destination?.isHttps == false) {
+                        view.stopLoading()
+                        finish(job, Response(false, errorCode = "NETWORK", errorMessage = "Blocked HTTPS-to-HTTP WebView downgrade"))
+                        return true
+                    }
                     if (sameWebOrigin(job.request.url, target)) return false
 
                     // WebView may carry additionalHttpHeaders across redirects.
@@ -392,11 +399,17 @@ class SourceWebViewService : Service() {
             initialUrl.host.equals(targetUrl.host, true) &&
             initialUrl.port == targetUrl.port
         val result = LinkedHashMap<String, String>()
+        fun putHeader(name: String, value: String) {
+            val previous = result.keys.firstOrNull { it.equals(name, true) }
+            if (previous != null) result.remove(previous)
+            result[name] = value
+        }
         request.headers.forEach { (name, value) ->
             if (!name.equals("User-Agent", true) &&
+                !name.equals("CookieJar", true) &&
                 (!isCredentialHeader(name) || sameOrigin)
             ) {
-                result[name] = value
+                putHeader(name, value)
             }
         }
         val sourceDomain = request.sourceBaseUrl?.toHttpUrlOrNull()
@@ -404,7 +417,7 @@ class SourceWebViewService : Service() {
         val targetDomain = runCatching { targetUrl.topPrivateDomain() }.getOrNull()
         if (sourceDomain != null && sourceDomain.equals(targetDomain, true)) {
             request.automaticLoginHeaders.forEach { (name, value) ->
-                if (!name.equals("User-Agent", true)) result[name] = value
+                if (!name.equals("User-Agent", true)) putHeader(name, value)
             }
         }
         return result
