@@ -53,6 +53,8 @@ class RhinoSafeSourceJavaExtensions(
     private val baseUrlWriter: (String?) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
+    private val analyzeRuleVariableReader: ((String) -> String)? = null,
+    private val analyzeRuleVariableWriter: ((String, String) -> String)? = null,
 ) {
 
     /** Evaluate a Legado selector against the current AnalyzeRule content. */
@@ -178,7 +180,7 @@ class RhinoSafeSourceJavaExtensions(
         if (isHttpTarget(urlOrKey)) {
             RhinoSourceHttpResponse(httpRequest("GET", urlOrKey, null, emptyMap()))
         } else {
-            getStoredString(urlOrKey)
+            analyzeRuleVariableReader?.invoke(urlOrKey) ?: getStoredString(urlOrKey)
         }
 
     private fun isHttpTarget(value: String): Boolean {
@@ -272,7 +274,8 @@ class RhinoSafeSourceJavaExtensions(
         else -> throw IllegalArgumentException("HTTP headers must be an object or JSON string")
     }
 
-    fun put(key: String, value: String): String = putString(key, value)
+    fun put(key: String, value: String): String =
+        analyzeRuleVariableWriter?.invoke(key, value) ?: putString(key, value)
 
     /** Legado timestamp formatter used by imported source rules. */
     fun timeFormat(timestamp: Number): String =

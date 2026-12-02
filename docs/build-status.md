@@ -1038,3 +1038,8 @@ A review of the primary WebViewClient found that every cross-origin main-frame c
 ## 2026-12-03 CI #4587 AnalyzeRule test placement failure and correction
 
 Android Debug CI #4587 for f66dbeeb34126d0d24303fcd8cfe8a852748b87e reached :app:testDebugUnitTest: Kotlin main and unit-test compilation succeeded, then 221 tests ran with one failure. The only reported failure was LoopbackHttpFixture > initializationError, caused by a new @Test method accidentally being placed inside the private HTTP fixture class. The AnalyzeRule regression itself was therefore not correctly registered in its intended runtime test class. The test has been moved into RhinoSourceScriptRuntimeTest; the fixture remains a non-test helper. A fresh current-head run is required before treating the AnalyzeRule coverage as passed. No APK assembly or API 28 emulator result is available from #4587.
+
+
+## 2026-12-03 AnalyzeRule Java bridge runtime correction
+
+CI #4588 moved the regression into the correct test class and reached it, but the test found a genuine Rhino interoperability problem: Java method properties are not writable on an object inheriting from a Java bridge via Object.create. The implementation now routes AnalyzeRule variable reads/writes through optional callbacks on the existing RhinoSafeSourceJavaExtensions object, leaving the native Java bridge intact and preserving HTTP URL overloads. The script wrapper no longer shadows Java methods. nextChapterUrl is also exposed/cleaned up when the request context provides it. This is a code correction pending a fresh current-head test/build.

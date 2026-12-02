@@ -194,3 +194,8 @@ The rule-mode Promise wrapper now includes the pinned `downloadFileAwait`, `read
 ## 2026-12-03 AnalyzeRule regression test placement correction
 
 The AnalyzeRule book/chapter variable test was mistakenly placed inside the private loopback HTTP fixture class, which caused JUnit initialization failure in CI #4587 after Kotlin compilation. It has been moved to RhinoSourceScriptRuntimeTest. This is a test-structure correction only; no runtime compatibility result is claimed until a fresh CI run passes.
+
+
+## 2026-12-03 AnalyzeRule Java bridge runtime correction
+
+CI #4588 moved the regression into the correct test class and reached it, but the test found a genuine Rhino interoperability problem: Java method properties are not writable on an object inheriting from a Java bridge via Object.create. The implementation now routes AnalyzeRule variable reads/writes through optional callbacks on the existing RhinoSafeSourceJavaExtensions object, leaving the native Java bridge intact and preserving HTTP URL overloads. The script wrapper no longer shadows Java methods. nextChapterUrl is also exposed/cleaned up when the request context provides it. This is a code correction pending a fresh current-head test/build.

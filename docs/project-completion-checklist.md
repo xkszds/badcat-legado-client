@@ -630,3 +630,11 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 - [x] Root cause confirmed from Android Debug CI #4587: LoopbackHttpFixture was accidentally treated as a JUnit test class because the new AnalyzeRule regression method had been appended inside the fixture class and annotated with @Test.
 - [x] Move analyzeRuleRunBindsBookChapterVariablesAndBatchFields into RhinoSourceScriptRuntimeTest; keep the HTTP fixture as a plain private helper with no test methods.
 - [ ] Re-run the current HEAD app unit tests, contract tests, bounded Rhino tests, Debug APK assembly and API 28 emulator. #4587 compiled app/test Kotlin and ran 221 tests, with 1 JUnit initialization failure; it did not reach APK assembly or emulator validation.
+
+
+## 2026-12-03 CI #4588 Rhino Java bridge correction
+
+- [x] CI #4588 confirmed the AnalyzeRule regression test now registers correctly, but exposed a runtime integration defect: Rhino refuses assignment to the inherited Java method property when wrapping the Java bridge with Object.create(nativeJava).
+- [x] Route AnalyzeRule-aware java.get(non-URL key) and java.put(key,value) through optional reader/writer callbacks on the existing RhinoSafeSourceJavaExtensions instance. HTTP URL get overloads and the remaining native Java bridge methods remain unchanged.
+- [x] Remove the Java-object prototype override; the AnalyzeRule script wrapper now receives the existing native java bridge directly. Bind and clean up nextChapterUrl when present in the supplied context.
+- [ ] Fresh CI is required; #4588 compiled successfully but failed the new AnalyzeRule regression at runtime before the correction. No APK/emulator result was produced.

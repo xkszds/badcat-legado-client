@@ -141,6 +141,13 @@ class RhinoSourceScriptRuntime(
                 // untrusted rules still cannot reach java.lang or Android APIs.
                 var currentRuleContent = bindings["result"].orEmpty()
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
+                val analyzeRuleVariables = analyzeRuleContext?.let {
+                    RhinoAnalyzeRuleVariableBridge(
+                        sourceId = source.id,
+                        store = sourceKeyValueStore,
+                        context = it,
+                    )
+                }
                 val javaBridge = RhinoSafeSourceJavaExtensions(
                     sourceId = source.id,
                     store = sourceKeyValueStore,
@@ -270,17 +277,16 @@ class RhinoSourceScriptRuntime(
                     baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
                     fileStore = sourceFileCacheStore,
                     webViewUserAgent = webViewUserAgent,
+                    analyzeRuleVariableReader = analyzeRuleVariables?.let { bridge -> { key -> bridge.get(key) } },
+                    analyzeRuleVariableWriter = analyzeRuleVariables?.let { bridge -> { key, value -> bridge.put(key, value) } },
                 )
                 javaExtensions[source.id] = javaBridge
                 scope["java"] = javaBridge
                 if (analyzeRuleContext != null) {
-                    scope["__badcatAnalyzeRule"] = RhinoAnalyzeRuleVariableBridge(
-                        sourceId = source.id,
-                        store = sourceKeyValueStore,
-                        context = analyzeRuleContext,
-                    )
+                    scope["__badcatAnalyzeRule"] = analyzeRuleVariables!!
                     analyzeRuleContext.paraIndex?.let { scope["paraIndex"] = it }
                     analyzeRuleContext.paraData?.let { scope["paraData"] = it }
+                    analyzeRuleContext.nextChapterUrl?.let { scope["nextChapterUrl"] = it }
                 }
                 scope["cookie"] = RhinoSourceCookieExtensions(
                     cookieReader = { url -> sourceCookieReader(source.id, url) },
@@ -322,6 +328,7 @@ class RhinoSourceScriptRuntime(
                         scope.delete("__badcatAnalyzeRule")
                         scope.delete("paraIndex")
                         scope.delete("paraData")
+                        scope.delete("nextChapterUrl")
                     }
                 }
                 when (result) {
@@ -371,7 +378,7 @@ class RhinoSourceScriptRuntime(
         val infoMap = gson.toJson(context.infoMap)
         val scriptJson = gson.toJson(script)
         return """
-            (function(book, chapter, chapters, infoMap, host, nativeJava) {
+            (function(book, chapter, chapters, infoMap, host, java) {
                 function bindBookVariables(target) {
                     if (!target) return target;
                     target.putVariable = function(key, value) {
@@ -407,16 +414,7 @@ class RhinoSourceScriptRuntime(
                 book = bindBookVariables(book);
                 chapter = bindChapterVariables(chapter);
                 for (var i = 0; i < chapters.length; i++) bindChapterVariables(chapters[i]);
-                var scopedJava = Object.create(nativeJava);
-                scopedJava.put = function(key, value) {
-                    return host.put(String(key), String(value));
-                };
-                scopedJava.get = function(key) {
-                    return host.get(String(key));
-                };
-                return (function(java, book, chapter, chapters, infoMap) {
-                    return eval(${scriptJson});
-                })(scopedJava, book, chapter, chapters, infoMap);
+                return eval(${scriptJson});
             })(
                 ${book},
                 ${chapter},
