@@ -95,3 +95,8 @@ This remains incomplete compared with upstream: run and its live AnalyzeRule con
 ## 2026-12-02 WebView connectAwait mapping
 
 At the pinned WebJsExtensions revision, connectAwait calls JsExtensions.connect(url, header, timeout) and returns StrResponse.toString(), which delegates to the underlying OkHttp Response.toString(). The host now routes this call through the source-scoped request client, uses the 9000 ms default call timeout, preserves AnalyzeUrl's normal redirect behavior, and retains the original OkHttp protocol token and reason phrase for the response string. The response model extension is additive and defaults to HTTP_1_1 for non-OkHttp producers. This remains code-only and unvalidated.
+
+
+## 2026-12-02 WebView run/getStringAwait bounded parity
+
+The pinned WebJsExtensions run calls the active AnalyzeRule evalJS and getStringAwait calls its getString(rule, optionalContent). The host now forwards the current HTML handoff response in-process and implements a bounded subset: run evaluates with source jsLib/mainJs plus baseUrl and result bindings in the existing isolated Rhino source runtime; getStringAwait uses the common selector dispatcher on the handoff or explicit content. This is not the same as a live AnalyzeRule instance. Rule context such as key/page/book/chapter/infoMap, mutable @put/@get state and JS-mode selector evaluation are still missing. No validation was run.
