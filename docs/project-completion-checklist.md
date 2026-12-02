@@ -328,11 +328,13 @@
 - [ ] Saved source login headers, source-specific proxy/DNS overrides, redirect-disable requests, and custom non-allowlisted headers fail closed on the WebView path because Android WebView cannot guarantee exact-origin credential scoping across redirect hops. WebView currently supports GET and form POST; this is not full Legado transport parity.
 - [ ] Contract tests, Android compile/Debug APK, API 28 emulator and physical-device acceptance were not run for this increment. Do not mark runtime compatibility as verified.
 
-## 2026-12-02 reader-app-only scope reset
+## 2026-12-02 clarified source/VPN/WebView scope
 
-- User direction: temporarily pause the previously requested book-source judgement, network diagnosis, automatic adaptation and related source-selection/compatibility feature work. Do not add these features to the reader-app workstream.
-- Preserve already committed source/runtime code as-is for now; this scope change is not authorization to delete existing code, imported sources or user data.
-- Active priority is the reading application itself: restore the Badcat reader/book-shelf UI and navigation, then complete book detail/catalog/reader flow presentation, reading progress, bookmarks, reading history, reader settings, CSS profiles and offline/local reading UX.
-- Reader-app work must not depend on adding new source judgement/diagnostic features. Existing source execution is only a provider boundary where the reader needs chapter content; do not expand source parsing, source scoring, network diagnosis or automatic source adaptation in this phase.
+- Correction to the earlier reader-app-only scope note: the user did **not** ask to pause Legado source runtime work. The intended pause applies only to project-invented VPN judgement/diagnostic/automatic-adaptation logic.
+- Do not add custom VPN-state judgement, VPN detection UI, VPN bypass, per-source VPN routing decisions, network diagnosis or automatic transport adaptation as a substitute for Legado behavior. Normal Android default-network and per-app VPN routing must remain under Android/user control.
+- Continue completing the pinned Legado WebView book-source runtime. The target is upstream behavior and contracts, not a simplified custom adapter presented as full compatibility.
+- WebView parity work includes the upstream request lifecycle and integration with AnalyzeUrl/BookContent: GET/POST and supported request bodies, headers and login headers, redirects and redirect policy, cookies and persistence/synchronization, webJs execution, webViewDelayTime, response status/headers/final URL/HTML extraction, cancellation/timeouts, source/session isolation, and documented upstream security behavior.
+- Inspect the exact pinned upstream implementation before each compatibility port. Do not weaken TLS validation, leak credentials across origins, or claim unsupported behavior is implemented. Where Android WebView cannot expose an upstream capability faithfully, document the exact gap and implement the closest safe upstream-compatible contract rather than silently dropping it.
+- Existing custom VPN/network-diagnosis features already present in the branch are not part of the target feature set; audit their call sites and dependencies before removing them so ordinary Legado networking remains functional. Do not delete shared transport code that Legado itself requires.
 - Continue on `fix/runtime-3.2f.40-login-origin-guard-20261130`; do not modify `main`. Keep the original APK and original app data read-only.
 - No build/CI/device validation is implied by this scope note. Validation remains subject to the user's later instruction.
