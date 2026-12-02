@@ -658,20 +658,26 @@ class RhinoLegadoUrl(value: String) {
     fun getQuery(): String? = parsed.query
 }
 
-/** Allow-listed AES-CBC helper matching the common Legado crypto extension. */
+/** Bounded JCE subset for Legado's Hutool-backed symmetric crypto helpers. */
 class RhinoLegadoSymmetricCrypto(
     transformation: String,
     key: ByteArray,
-    iv: ByteArray,
+    iv: ByteArray?,
 ) {
     private val algorithm = transformation.substringBefore('/').uppercase()
+    private val modeName = transformation.split('/').getOrNull(1)?.uppercase()
+        ?: throw UnsupportedOperationException("Symmetric crypto mode is missing")
     private val transformation = when (transformation.uppercase()) {
         "AES/CBC/PKCS5PADDING", "AES/CBC/PKCS7PADDING" -> "AES/CBC/PKCS5Padding"
+        "AES/ECB/PKCS5PADDING", "AES/ECB/PKCS7PADDING" -> "AES/ECB/PKCS5Padding"
         "DES/CBC/PKCS5PADDING" -> "DES/CBC/PKCS5Padding"
-        else -> throw UnsupportedOperationException("Only AES/DES CBC with PKCS5/PKCS7 padding is supported")
+        "DES/ECB/PKCS5PADDING" -> "DES/ECB/PKCS5Padding"
+        "DESEDE/CBC/PKCS5PADDING", "TRIPLEDES/CBC/PKCS5PADDING" -> "DESede/CBC/PKCS5Padding"
+        "DESEDE/ECB/PKCS5PADDING", "TRIPLEDES/ECB/PKCS5PADDING" -> "DESede/ECB/PKCS5Padding"
+        else -> throw UnsupportedOperationException("Unsupported bounded symmetric crypto transformation")
     }
     private val keyBytes = key.copyOf()
-    private val ivBytes = iv.copyOf()
+    private val ivBytes = iv?.copyOf()
 
     fun decryptStr(data: ByteArray): String = String(crypt(data, Cipher.DECRYPT_MODE), Charsets.UTF_8)
 
@@ -698,18 +704,25 @@ class RhinoLegadoSymmetricCrypto(
     private fun crypt(data: ByteArray, mode: Int): ByteArray {
         require(data.size <= 2 * 1024 * 1024) { "Symmetric crypto input exceeds the size limit" }
         when (algorithm) {
-            "AES" -> {
-                require(keyBytes.size == 16 || keyBytes.size == 24 || keyBytes.size == 32) { "Invalid AES key length" }
-                require(ivBytes.size == 16) { "Invalid AES-CBC IV length" }
-            }
-            "DES" -> {
-                require(keyBytes.size == 8) { "Invalid DES key length" }
-                require(ivBytes.size == 8) { "Invalid DES-CBC IV length" }
-            }
+            "AES" -> require(keyBytes.size == 16 || keyBytes.size == 24 || keyBytes.size == 32) { "Invalid AES key length" }
+            "DES" -> require(keyBytes.size == 8) { "Invalid DES key length" }
+            "DESEDE", "TRIPLEDES" -> require(keyBytes.size == 16 || keyBytes.size == 24) { "Invalid DESede key length" }
+            else -> throw UnsupportedOperationException("Unsupported symmetric crypto algorithm")
         }
-        require(mode == Cipher.ENCRYPT_MODE || mode == Cipher.DECRYPT_MODE) { "Unsupported symmetric crypto mode" }
+        val cipherAlgorithm = if (algorithm == "TRIPLEDES") "DESede" else algorithm
+        val blockSize = when (cipherAlgorithm) {
+            "AES" -> 16
+            else -> 8
+        }
         val cipher = Cipher.getInstance(transformation)
-        cipher.init(mode, SecretKeySpec(keyBytes, algorithm), IvParameterSpec(ivBytes))
+        val iv = ivBytes
+        if (modeName == "CBC") {
+            require(iv != null && iv.size == blockSize) { "A valid CBC IV is required" }
+            cipher.init(mode, SecretKeySpec(keyBytes, cipherAlgorithm), IvParameterSpec(iv))
+        } else {
+            require(iv == null || iv.isEmpty()) { "ECB mode does not accept an IV" }
+            cipher.init(mode, SecretKeySpec(keyBytes, cipherAlgorithm))
+        }
         return cipher.doFinal(data).also {
             require(it.size <= 2 * 1024 * 1024) { "Symmetric crypto output exceeds the size limit" }
         }
