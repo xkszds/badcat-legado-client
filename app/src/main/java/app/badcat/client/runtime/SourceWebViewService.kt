@@ -306,6 +306,11 @@ class SourceWebViewService : Service() {
                 sourceId = sourceId,
                 keyValueStore = keyValueStore,
                 userAgent = WebSettings.getDefaultUserAgent(this),
+                cookieReader = { tag ->
+                    val url = tag.toHttpUrlOrNull()
+                    if (url == null || url.username.isNotEmpty() || url.password.isNotEmpty()) ""
+                    else CookieManager.getInstance().getCookie(url.toString()).orEmpty()
+                },
                 rpcRequest = { functionName, params, callbackId ->
                     if (functionName == "webViewAwait" || functionName == "webViewGetSourceAwait") {
                         startNestedWebView(job, functionName, params, callbackId)

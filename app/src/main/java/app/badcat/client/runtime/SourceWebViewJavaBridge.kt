@@ -14,12 +14,14 @@ class SourceWebViewJavaBridge(
     sourceId: String,
     keyValueStore: SourceScriptKeyValueStore,
     userAgent: String,
+    cookieReader: (String) -> String = { "" },
     private val rpcRequest: (String, List<String?>, String) -> Unit = { _, _, _ -> },
 ) {
     private val delegate = RhinoSafeSourceJavaExtensions(
         sourceId = sourceId,
         store = keyValueStore,
         webViewUserAgent = userAgent,
+        cookieReader = cookieReader,
     )
 
     @JavascriptInterface fun urlEncode(value: String): String = delegate.urlEncode(value)
@@ -50,6 +52,11 @@ class SourceWebViewJavaBridge(
     @JavascriptInterface fun htmlFormat(value: String, redirectUrl: String): String =
         delegate.htmlFormat(value, redirectUrl)
     @JavascriptInterface fun getWebViewUA(): String = delegate.getWebViewUA()
+    @JavascriptInterface fun getCookie(tag: String): String = delegate.getCookie(tag)
+    @JavascriptInterface fun getCookie(tag: String, key: String?): String = delegate.getCookie(tag, key)
+    @JavascriptInterface fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String =
+        delegate.aesBase64DecodeToString(value, key, transformation, iv)
+    @JavascriptInterface fun log(value: String): String = delegate.log(value)
     @JavascriptInterface fun t2s(value: String): String = delegate.t2s(value)
     @JavascriptInterface fun s2t(value: String): String = delegate.s2t(value)
     @JavascriptInterface fun get(urlOrKey: String): String = delegate.get(urlOrKey).toString()

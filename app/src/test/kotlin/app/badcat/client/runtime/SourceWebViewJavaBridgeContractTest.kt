@@ -12,6 +12,7 @@ class SourceWebViewJavaBridgeContractTest {
             sourceId = "web-source-A",
             keyValueStore = InMemorySourceScriptKeyValueStore,
             userAgent = "test-agent",
+            cookieReader = { "sid=abc123; theme=dark" },
             rpcRequest = { name, params, callbackId ->
                 forwarded = Triple(name, params, callbackId)
             },
@@ -54,5 +55,9 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("value-A", bridge.put("marker", "value-A"))
         assertEquals("value-A", bridge.get("marker"))
         assertEquals("test-agent", bridge.getWebViewUA())
+        assertEquals("sid=abc123; theme=dark", bridge.getCookie("https://example.test/reader"))
+        assertEquals("dark", bridge.getCookie("https://example.test/reader", "theme"))
+        assertEquals("", bridge.getCookie("https://example.test/reader", "missing"))
+        assertEquals("trace", bridge.log("trace"))
     }
 }
