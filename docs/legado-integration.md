@@ -169,11 +169,11 @@ The earlier sections describing Android VPN/default-network snapshots, network-e
 
 Do not reintroduce custom VPN detection, routing judgement, bypass, diagnostics or automatic transport tuning. This does **not** mean pausing Legado book sources or WebView work.
 
-The current WebView adapter remains incomplete: it must be aligned with the pinned upstream lifecycle, especially POST response handoff to WebView, execution/retry semantics for `webJs`, CookieStore synchronization, redirect behavior and safe handling of login/custom headers. Do not claim full parity until each behavior is implemented and covered. Preserve TLS certificate validation; do not copy upstream behavior that would accept certificate errors.
+At this point in the implementation history, POST response handoff, webJs retry behavior, CookieStore synchronization and login/custom-header handling were still open. The later dated sections below record the subsequent code changes and remaining platform limitations. Do not treat this historical paragraph as the current status. Preserve TLS certificate validation; do not copy upstream behavior that would accept certificate errors.
 
 Cleanup commits: `b1d1a4be696da9dd1ebfb15678476a49b75ea784` and `b1f5aee9688fa56ebb2ed6650af1fd1244944a63`. No build/test/CI/device validation was run; code remains unverified.
 
-## 2026-12-02 WebView POST handoff and script-result parity — code staged, validation pending
+## 2026-12-02 WebView POST handoff and script-result parity — initial stage (later sections supersede remaining gaps)
 
 Compared against pinned upstream `AnalyzeUrl.executeStrRequest` and `BackstageWebView`:
 
@@ -183,7 +183,7 @@ Compared against pinned upstream `AnalyzeUrl.executeStrRequest` and `BackstageWe
 - WebView execution now returns the actual `webJs` evaluation result. When no script is supplied it defaults to the document outerHTML expression. null/undefined script results are retried with the pinned BackstageWebView delay pattern, bounded by the request timeout.
 - TLS certificate errors continue to fail closed rather than copying the pinned upstream's permissive SSL-error handler.
 
-Remaining gaps: browser-cookie synchronization back into the source CookieJar, GET navigation header/login behavior and its redirect-origin boundary, full WebView request options and redirect metadata, and exact content charset/response metadata parity. These commits are code-only; no build, tests, CI, emulator or device validation was run.
+At this stage, CookieStore synchronization, GET header/login handling and response metadata remained open; the later dated sections below supersede those interim gaps. This stage was code-only and was not built or tested.
 
 ## 2026-12-02 WebView CookieStore synchronization — code staged, validation pending
 
