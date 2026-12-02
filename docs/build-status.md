@@ -777,3 +777,12 @@ Last updated: 2026-11-15
 - Added a lazy response-scoped Jayway JsonPath document context to `SourceDocument`; scalar and collection evaluators now reuse it across fields and combination branches. Shared reads are synchronized and no evaluator mutation is performed.
 - This targets repeated JSON parsing in search/TOC result extraction. It does not change regex deadlines or complete AnalyzeRule semantics, and is not evidence that all source timeouts are fixed.
 - No tests, build, CI, emulator or device run was performed. Code remains uncompiled/unverified.
+
+## 2026-12-02 regex collection capture propagation — code only
+
+- Added a collection-regex evaluator that preserves the complete match and every capture group for each result row, matching the pinned AnalyzeByRegex.getElements data shape.
+- Kept the existing string-list evaluator API as a compatibility wrapper for other collection consumers.
+- Search and explore parsing now carry per-row capture arrays through both synchronous and script-enabled production paths. Search field rules can expand Legado-style $1/$2 references against the matching row; direct URL captures still pass through the existing credential-free HTTP(S) URL resolver.
+- Added regression cases for multiple matches with distinct captures and both search parsing entry points.
+- This increment only handles simple top-level regex collection roots; mixed regex/CSS/XPath/JSONPath collection composition still needs capture-aware branch metadata.
+- No tests, Gradle build, CI, emulator or device validation was run. Compilation/runtime status remains unverified.
