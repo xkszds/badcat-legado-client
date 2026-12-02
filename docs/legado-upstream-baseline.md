@@ -90,3 +90,8 @@ A limited `java` object is now registered for the HTML handoff and delegates onl
 The host now supports a partial subset of the pinned WebJsExtensions.request callback flow. ajaxAwait routes through LegadoUrlResolver plus SourceRequestFactory, so supported AnalyzeUrl URL options are honored. getAwait, headAwait and postAwait use the same source-scoped HTTP transport and intentionally do not auto-follow redirects, matching the pinned Jsoup helper behavior. The BookSource stays in the foreground process and is not sent over WebView IPC.
 
 This remains incomplete compared with upstream: run and its live AnalyzeRule context, connectAwait's StrResponse object, WebView await helpers, crypto await helpers, file/download/import APIs and inherited synchronous RssJsExtensions methods are not implemented. The new regression tests and code have not been executed or compiled.
+
+
+## 2026-12-02 WebView connectAwait mapping
+
+At the pinned WebJsExtensions revision, connectAwait calls JsExtensions.connect(url, header, timeout) and returns StrResponse.toString(), which delegates to the underlying OkHttp Response.toString(). The host now routes this call through the source-scoped request client, uses the 9000 ms default call timeout, preserves AnalyzeUrl's normal redirect behavior, and retains the original OkHttp protocol token and reason phrase for the response string. The response model extension is additive and defaults to HTTP_1_1 for non-OkHttp producers. This remains code-only and unvalidated.
