@@ -32,6 +32,14 @@ class NetworkAwareSourceDnsTest {
     }
 
     @Test
+    fun doesNotFallBackToUnboundDnsWhenAndroidHasNoDefaultNetwork() {
+        val dns = NetworkAwareSourceDns {
+            throw UnknownHostException("No active Android default network")
+        }
+        assertFailsWith<UnknownHostException> { dns.lookup("reader.invalid") }
+    }
+
+    @Test
     fun doesNotBypassAnActiveNetworkDnsFailure() {
         val dns = NetworkAwareSourceDns { emptyList() }
         assertFailsWith<UnknownHostException> { dns.lookup("reader.invalid") }
