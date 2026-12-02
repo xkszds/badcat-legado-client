@@ -225,7 +225,7 @@ class SourceWebViewService : Service() {
             return
         }
         when (job.request.method.uppercase()) {
-            "GET" -> view.loadUrl(job.request.url, job.request.headers)
+            "GET" -> view.loadUrl(job.request.url, headersForNavigation(job.request, job.request.url))
             "POST" -> view.postUrl(job.request.url, job.request.body.orEmpty().toByteArray(Charsets.UTF_8))
             else -> finish(job, Response(false, errorCode = "UNSUPPORTED_RULE", errorMessage = "Unsupported WebView method"))
         }
@@ -264,6 +264,7 @@ class SourceWebViewService : Service() {
                     // WebView may carry additionalHttpHeaders across redirects.
                     // Re-issue cross-origin main-frame navigations with only
                     // ordinary headers and source-domain-scoped login headers.
+                    job.pageFinished = false
                     view.loadUrl(target, headersForNavigation(job.request, target))
                     return true
                 }
