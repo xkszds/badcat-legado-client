@@ -784,6 +784,7 @@ Last updated: 2026-11-15
 - Kept the prior string-list API as a compatibility wrapper for existing consumers.
 - The dispatcher now retains row metadata through || fallback, %% interleaving and regex && stage chaining. CSS/XPath/JSONPath rows remain non-regex values with no fabricated groups.
 - Synchronous and script-enabled search/explore parsing now use the capture-aware dispatcher and expand row-specific $1 / $2 field references. Captured book/cover URLs continue through the credential-free HTTP(S) resolver.
-- Added regression cases for chained/multiple regex matches, fallback/interleaving metadata and capture expansion in both search parser entry points.
+- Ordinary search field rules now use their own selector/regex mode rather than inheriting regex mode from the collection root.
+- Added regression cases for chained/multiple regex matches, fallback/interleaving metadata, capture expansion and selector fields on regex-selected cards.
 - This does not complete all SourceRule.makeUpRule() behavior: mixed parameter expansion, @get, interpolation, full JS/WebJS context and all AnalyzeRule stages remain open.
 - No tests, Gradle build, CI, emulator or device validation was run. Compilation/runtime status remains unverified.
