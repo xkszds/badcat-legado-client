@@ -1931,11 +1931,13 @@ text + re.test('aa}}')"""
             """
                 java.put('chapterValue', 'chapter');
                 book.putVariable('bookValue', 'book');
+                book.putCustomVariable('custom-book-value');
                 chapter.putVariable('directChapterValue', 'direct');
                 [
                     java.get('chapterValue'),
                     java.get('bookValue'),
                     book.getVariable('bookValue'),
+                    book.getCustomVariable(),
                     chapter.getVariable('directChapterValue'),
                     java.get('bookName'),
                     java.get('title'),
@@ -1963,7 +1965,7 @@ text + re.test('aa}}')"""
             .substring(8, 24)
         val absoluteChapterWithOptions = "$chapterOne,{\"webView\":true}"
         assertEquals(
-            "chapter|book|book|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true," +
+            "chapter|book|book|custom-book-value|direct|Novel|Chapter One|4|paragraph|12万字,fantasy,mystery,number,4,true,true,true," +
                 "$bookUrl$absoluteChapterWithOptions,$absoluteChapterWithOptions,00004-$chapterHash16.nb,00004-$chapterHash16.txt,00004-$chapterHash16.ttf",
             (first as EngineResult.Success).value,
         )

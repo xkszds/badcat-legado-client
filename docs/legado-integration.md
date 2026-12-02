@@ -415,3 +415,8 @@ Chapter content parsing can depend on AnalyzeRule's `nextChapterUrl`. The parsed
 Compared against pinned Legado `BookChapter.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9a`. The JS chapter adapter now exposes `primaryStr()`, `getAbsoluteURL()`, `getFileName(suffix = "nb")`, and `getFontName()`. Absolute URL resolution preserves the comma + JSON AnalyzeUrl option suffix and the volume-heading special case, using the app's credential-free HTTP(S) URL resolver. Filename generation matches upstream's MD5-16 slice (hex digest chars 8..23) and five-digit index format.
 
 This is method-level JS adapter parity only. `getDisplayTitle()`, `putImgUrl()`, persisted variable-map behavior, Room entity lifecycle and other model side effects are not emulated. The test currently checks these helper outputs and is awaiting current-head CI.
+
+
+## 2026-12-03 BaseBook custom-variable regression coverage — code pending CI
+
+The existing AnalyzeRule adapter already implements the pinned `BaseBook.putCustomVariable/getCustomVariable` methods through the book-scoped durable variable store. Added a direct Rhino regression assertion that writes and reads the custom value from the `book` object. This closes a test-coverage gap only; it does not add Room entity persistence or imply full BaseBook model parity. Await current-head CI.
