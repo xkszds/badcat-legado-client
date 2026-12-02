@@ -41,6 +41,7 @@ class SourceWebViewService : Service() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val queue = ArrayDeque<Job>()
     private val nestedWebViews = LinkedHashMap<String, NestedWebViewTask>()
+    private val pendingCookieSyncAcks = LinkedHashMap<String, PendingCookieSyncAck>()
     private var active: Job? = null
     private var webView: WebView? = null
     private var activeSource: String? = null
@@ -58,6 +59,15 @@ class SourceWebViewService : Service() {
                         gson.fromJson(message.data.getString(SourceWebViewIpc.EXTRA_RPC), RpcResult::class.java)
                     }.getOrNull()
                     if (result != null) deliverRpcResult(result)
+                }
+                SourceWebViewIpc.RPC_COOKIE_SYNC_ACK -> {
+                    val requestId = message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID).orEmpty()
+                    val callbackId = message.data.getString(SourceWebViewIpc.EXTRA_CALLBACK_ID).orEmpty()
+                    val pending = pendingCookieSyncAcks[callbackId]
+                    if (pending != null && pending.requestId == requestId) {
+                        completeCookieSyncAck(callbackId, message.data.getBoolean(SourceWebViewIpc.EXTRA_SUCCESS),
+                            message.data.getString(SourceWebViewIpc.EXTRA_ERROR).orEmpty())
+                    }
                 }
             }
             true
@@ -493,27 +503,58 @@ class SourceWebViewService : Service() {
             destroy()
         }
         val parent = active
-        if (parent?.request?.requestId == task.parentRequestId) {
-            val cookieUrl = task.cookieUrl
-            val cookieHeader = if (success && parent.request.useCookieJar && !cookieUrl.isNullOrBlank()) {
-                CookieManager.getInstance().getCookie(cookieUrl).orEmpty().takeIf { it.isNotBlank() }
-            } else null
-            if (success && parent.request.useCookieJar && !cookieUrl.isNullOrBlank() && !cookieHeader.isNullOrBlank()) {
-                runCatching {
-                    parent.replyTo?.send(Message.obtain(null, SourceWebViewIpc.RPC_COOKIE_SYNC).apply {
-                        data = Bundle().apply {
-                            putString(SourceWebViewIpc.EXTRA_REQUEST_ID, task.parentRequestId)
-                            putString(SourceWebViewIpc.EXTRA_COOKIE_URL, cookieUrl)
-                            putString(SourceWebViewIpc.EXTRA_COOKIE_HEADER, cookieHeader)
-                        }
-                    })
-                }
-            }
+        if (parent?.request?.requestId != task.parentRequestId) return
+        val cookieUrl = task.cookieUrl
+        val cookieHeader = if (success && parent.request.useCookieJar && !cookieUrl.isNullOrBlank()) {
+            CookieManager.getInstance().getCookie(cookieUrl).orEmpty().takeIf { it.isNotBlank() }
+        } else null
+        if (cookieHeader.isNullOrBlank()) {
             deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, success, value))
+            return
         }
+        val target = parent.replyTo
+        if (target == null) {
+            deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, false, "Cookie sync channel is unavailable"))
+            return
+        }
+        val timeout = Runnable {
+            completeCookieSyncAck(task.callbackId, false, "Timed out waiting for source CookieJar persistence")
+        }
+        pendingCookieSyncAcks[task.callbackId] = PendingCookieSyncAck(
+            requestId = task.parentRequestId,
+            rpcSuccess = success,
+            rpcValue = value,
+            timeout = timeout,
+        )
+        main.postDelayed(timeout, MAX_COOKIE_SYNC_ACK_MILLIS)
+        val sent = runCatching {
+            target.send(Message.obtain(null, SourceWebViewIpc.RPC_COOKIE_SYNC).apply {
+                data = Bundle().apply {
+                    putString(SourceWebViewIpc.EXTRA_REQUEST_ID, task.parentRequestId)
+                    putString(SourceWebViewIpc.EXTRA_CALLBACK_ID, task.callbackId)
+                    putString(SourceWebViewIpc.EXTRA_COOKIE_URL, cookieUrl)
+                    putString(SourceWebViewIpc.EXTRA_COOKIE_HEADER, cookieHeader)
+                }
+            })
+        }.isSuccess
+        if (!sent) completeCookieSyncAck(task.callbackId, false, "Unable to deliver nested WebView cookies to source owner")
+    }
+
+    private fun completeCookieSyncAck(callbackId: String, persisted: Boolean, error: String) {
+        val pending = pendingCookieSyncAcks.remove(callbackId) ?: return
+        pending.timeout?.let(main::removeCallbacks)
+        val result = if (persisted) {
+            RpcResult(pending.requestId, callbackId, pending.rpcSuccess, pending.rpcValue)
+        } else {
+            RpcResult(pending.requestId, callbackId, false, error.ifBlank { "Unable to persist nested WebView cookies" })
+        }
+        deliverRpcResult(result)
     }
 
     private fun clearNestedWebViews(parentRequestId: String) {
+        pendingCookieSyncAcks.entries.filter { it.value.requestId == parentRequestId }.map { it.key }.forEach { callbackId ->
+            pendingCookieSyncAcks.remove(callbackId)?.timeout?.let(main::removeCallbacks)
+        }
         val tasks = nestedWebViews.values.filter { it.parentRequestId == parentRequestId }
         tasks.forEach { task ->
             nestedWebViews.remove(task.callbackId)
@@ -892,6 +933,13 @@ class SourceWebViewService : Service() {
         val callbackId: String,
         val success: Boolean,
         val value: String,
+    )
+
+    private data class PendingCookieSyncAck(
+        val requestId: String,
+        val rpcSuccess: Boolean,
+        val rpcValue: String,
+        val timeout: Runnable?,
     )
 
     private data class NestedWebViewTask(
