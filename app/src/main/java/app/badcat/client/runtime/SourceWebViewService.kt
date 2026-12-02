@@ -498,9 +498,18 @@ class SourceWebViewService : Service() {
             val cookieHeader = if (success && parent.request.useCookieJar && !cookieUrl.isNullOrBlank()) {
                 CookieManager.getInstance().getCookie(cookieUrl).orEmpty().takeIf { it.isNotBlank() }
             } else null
-            deliverRpcResult(
-                RpcResult(task.parentRequestId, task.callbackId, success, value, cookieUrl, cookieHeader),
-            )
+            if (success && parent.request.useCookieJar && !cookieUrl.isNullOrBlank() && !cookieHeader.isNullOrBlank()) {
+                runCatching {
+                    parent.replyTo?.send(Message.obtain(null, SourceWebViewIpc.RPC_COOKIE_SYNC).apply {
+                        data = Bundle().apply {
+                            putString(SourceWebViewIpc.EXTRA_REQUEST_ID, task.parentRequestId)
+                            putString(SourceWebViewIpc.EXTRA_COOKIE_URL, cookieUrl)
+                            putString(SourceWebViewIpc.EXTRA_COOKIE_HEADER, cookieHeader)
+                        }
+                    })
+                }
+            }
+            deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, success, value))
         }
     }
 
@@ -883,8 +892,6 @@ class SourceWebViewService : Service() {
         val callbackId: String,
         val success: Boolean,
         val value: String,
-        val cookieUrl: String? = null,
-        val cookieHeader: String? = null,
     )
 
     private data class NestedWebViewTask(
