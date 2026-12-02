@@ -35,7 +35,7 @@ The pinned `AnalyzeUrl.initUrl()` runs these phases in order:
 
 For embedded expressions, `evalJS(it)` receives a bindings scope containing at least `key`, `page`, `baseUrl`, `result`, and a number of host objects. The replacement converts null to an empty string, keeps strings as-is, formats integral doubles without a decimal suffix, and otherwise uses `toString()`.
 
-The URL query/form encoding is a later phase, not part of the JavaScript replacement. Query and form parameters have different paths. The upstream implementation also preserves already encoded values under its own validation rules and supports the special `escape` charset mode.
+The URL query/form encoding is a later phase, not part of the JavaScript replacement. Query and form parameters have different paths. The upstream implementation also preserves already encoded values under its own validation rules and has a low-level implementation of the special `escape` charset mode; end-to-end URL use remains fail-closed until percent-u URL validation is supported.
 
 ## Why the current adapter stays gated
 
