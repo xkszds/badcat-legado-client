@@ -732,3 +732,9 @@ Last updated: 2026-11-15
 - HTTPS-to-HTTP top-level downgrade and non-HTTP(S) navigation are blocked; TLS errors remain rejected.
 - The pinned upstream GET WebView path itself bypasses the HTTP transport and therefore does not apply the HTTP client's proxy, dnsIp or followRedirects options; the adapter now follows that upstream boundary. POST options remain handled by the HTTP-first handoff.
 - No build, tests, CI, emulator or device validation was run. The new header and cookie paths remain code-only/unverified.
+
+## 2026-12-02 WebView lifecycle isolation — code only
+
+- CookieManager is flushed before cookie read-back; the source jar keeps newly observed browser cookies as in-memory session entries and preserves existing persistent cookie attributes.
+- A WebView instance is stopped/destroyed at request completion. All navigation callbacks check that they belong to the currently owned WebView instance, preventing stale callbacks from a completed request from being attributed to the next queued request.
+- This remains uncompiled and untested by user instruction. No build, tests, CI, emulator or device run.
