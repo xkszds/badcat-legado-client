@@ -448,3 +448,4 @@
 - [ ] Complete full SourceRule.makeUpRule() parity for mixed rule parameters, @get, interpolation, JS/WebJS and all AnalyzeRule stages.
 - [ ] Run the focused regex/search contract tests, then the full contract/Rhino suite and current-head CI when validation is resumed. No validation was run for this code-only increment.
 - [x] Match upstream SourceRule ordering for direct `$n` fields: expand captures only in the rule expression, preserve the `##regex##replacement###` suffix, and apply that suffix after extracting the capture. Added a search regression for direct captured URL plus first-only replacement.
+- [x] In the script-enabled search path, expand `$n` after extracting `@put` assignments but before inserting `@get` values, matching the upstream tokenization boundary; variable values containing literal `$1` are not rewritten as row captures.
