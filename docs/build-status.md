@@ -788,3 +788,4 @@ Last updated: 2026-11-15
 - Added regression cases for chained/multiple regex matches, fallback/interleaving metadata, capture expansion and selector fields on regex-selected cards.
 - This does not complete all SourceRule.makeUpRule() behavior: mixed parameter expansion, @get, interpolation, full JS/WebJS context and all AnalyzeRule stages remain open.
 - No tests, Gradle build, CI, emulator or device validation was run. Compilation/runtime status remains unverified.
+- Follow-up: direct `$n` fields now preserve and apply their `##regex##replacement###` suffix after capture expansion, matching upstream SourceRule ordering; the suffix itself is not capture-expanded. Added a regression test for first-only URL replacement.
