@@ -816,5 +816,5 @@ class CssSearchResultsParserTest {
         assertEquals("https://reader.example/script", books.single().bookUrl)
         assertEquals("Writer S", books.single().author)
     }
-\
+
 }
