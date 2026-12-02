@@ -8,6 +8,7 @@ import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceScriptRuntime
+import app.badcat.engine.SourceWebViewClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
@@ -17,11 +18,13 @@ import kotlinx.coroutines.runBlocking
  * shared service graph from evaluating every source with the first source's context.
  * The default Rhino host routes java.ajax through the same bounded source HTTP
  * transport as ordinary rules; it does not open an unrestricted network bridge.
- * Full bodyJs, WebView and upstream Java host APIs remain unsupported.
+ * WebView execution is opt-in through an injected source-scoped adapter; without
+ * one, URL options requiring WebView fail closed instead of falling back to HTTP.
  */
 class BadcatSourceHttpGatewayFactory(
     private val client: SourceRequestClient = OkHttpSourceRequestClient(),
     scriptRuntime: SourceScriptRuntime? = null,
+    private val webViewClient: SourceWebViewClient? = null,
 ) {
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
         sourceAjax = { source, baseUrl, raw ->
@@ -47,6 +50,7 @@ class BadcatSourceHttpGatewayFactory(
             embeddedScriptEvaluatorProvider = { source ->
                 RhinoEmbeddedUrlScriptEvaluator(source = source, runtime = scriptRuntime)
             },
+            webViewClient = webViewClient,
         )
 
     /** Convenience for an intentionally single-source service graph. */
@@ -57,5 +61,6 @@ class BadcatSourceHttpGatewayFactory(
                 source = source,
                 runtime = scriptRuntime,
             ),
+            webViewClient = webViewClient,
         )
 }
