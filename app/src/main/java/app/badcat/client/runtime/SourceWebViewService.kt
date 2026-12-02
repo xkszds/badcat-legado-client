@@ -52,6 +52,12 @@ class SourceWebViewService : Service() {
             when (message.what) {
                 SourceWebViewIpc.REQUEST -> enqueue(message)
                 SourceWebViewIpc.CANCEL -> cancel(message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID).orEmpty())
+                SourceWebViewIpc.RPC_RESULT -> {
+                    val result = runCatching {
+                        gson.fromJson(message.data.getString(SourceWebViewIpc.EXTRA_RPC), RpcResult::class.java)
+                    }.getOrNull()
+                    if (result != null) deliverRpcResult(result)
+                }
             }
             true
         })
@@ -249,7 +255,7 @@ class SourceWebViewService : Service() {
             // Pinned BackstageWebView installs rule bridges only for an HTML
             // response handoff (the AnalyzeUrl WebView path), not ordinary
             // direct URL navigation. The WebView is destroyed after this job.
-            installRuleBridges(view, job.request.sourceId)
+            installRuleBridges(view, job)
         }
         view.settings.userAgentString = job.request.userAgent?.takeIf { it.isNotBlank() }
             ?: WebSettings.getDefaultUserAgent(this)
@@ -268,7 +274,8 @@ class SourceWebViewService : Service() {
         }
     }
 
-    private fun installRuleBridges(view: WebView, sourceId: String) {
+    private fun installRuleBridges(view: WebView, job: Job) {
+        val sourceId = job.request.sourceId
         // All three stores are app-private and source-scoped. The WebView
         // service runs in its own process, so use the same persistent adapters
         // as the foreground Rhino runtime rather than process-local fallbacks.
@@ -288,8 +295,48 @@ class SourceWebViewService : Service() {
                 sourceId = sourceId,
                 keyValueStore = keyValueStore,
                 userAgent = WebSettings.getDefaultUserAgent(this),
+                rpcRequest = { functionName, params, callbackId ->
+                    sendRpcRequest(job, functionName, params, callbackId)
+                },
             ),
             "java",
+        )
+    }
+
+    private fun sendRpcRequest(
+        job: Job,
+        functionName: String,
+        params: List<String?>,
+        callbackId: String,
+    ) {
+        val target = job.replyTo ?: return
+        val request = RpcRequest(job.request.requestId, callbackId, functionName, params)
+        runCatching {
+            target.send(Message.obtain(null, SourceWebViewIpc.RPC_REQUEST).apply {
+                data = Bundle().apply {
+                    putString(SourceWebViewIpc.EXTRA_RPC, gson.toJson(request))
+                }
+            })
+        }.onFailure {
+            main.post {
+                deliverRpcResult(
+                    RpcResult(job.request.requestId, callbackId, false, "WebView RPC channel is unavailable"),
+                )
+            }
+        }
+    }
+
+    private fun deliverRpcResult(result: RpcResult) {
+        val job = active ?: return
+        if (job.request.requestId != result.requestId) return
+        val view = webView ?: return
+        val value = if (result.value.length > MAX_RPC_RESULT_CHARS) {
+            "WebView RPC result exceeds the size limit"
+        } else result.value
+        val success = result.success && value == result.value
+        view.evaluateJavascript(
+            "window.__badcatBridgeResult(${gson.toJson(result.callbackId)}, ${success}, ${gson.toJson(value)})",
+            null,
         )
     }
 
@@ -609,6 +656,19 @@ class SourceWebViewService : Service() {
         super.onDestroy()
     }
 
+    private data class RpcRequest(
+        val requestId: String,
+        val callbackId: String,
+        val functionName: String,
+        val params: List<String?>,
+    )
+    private data class RpcResult(
+        val requestId: String,
+        val callbackId: String,
+        val success: Boolean,
+        val value: String,
+    )
+
     private data class Job(
         val request: Request,
         val replyTo: Messenger?,
@@ -683,6 +743,7 @@ class SourceWebViewService : Service() {
         const val MAX_NAVIGATION_MILLIS = 120_000L
         const val MAX_DELAY_MILLIS = 30_000L
         const val MAX_HTML_BYTES = 8L * 1024L * 1024L
+        const val MAX_RPC_RESULT_CHARS = 2 * 1024 * 1024
         const val MAX_QUEUED_REQUESTS = 16
     }
 }

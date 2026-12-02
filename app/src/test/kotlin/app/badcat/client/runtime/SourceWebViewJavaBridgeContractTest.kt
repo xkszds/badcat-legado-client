@@ -2,8 +2,45 @@ package app.badcat.client.runtime
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class SourceWebViewJavaBridgeContractTest {
+    @Test
+    fun asyncRequestForwardsFunctionParametersAndCallbackId() {
+        var forwarded: Triple<String, List<String?>, String>? = null
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            rpcRequest = { name, params, callbackId ->
+                forwarded = Triple(name, params, callbackId)
+            },
+        )
+
+        bridge.request("getAwait", """["https://example.test/book","{}","5000"]""", "callback-17")
+
+        assertEquals(
+            Triple("getAwait", listOf("https://example.test/book", "{}", "5000"), "callback-17"),
+            forwarded,
+        )
+    }
+
+    @Test
+    fun asyncRequestRejectsMalformedOrOversizedParameters() {
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+        )
+
+        assertFailsWith<IllegalArgumentException> {
+            bridge.request("getAwait", "not-json", "callback-1")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            bridge.request("getAwait", "[]", "x".repeat(161))
+        }
+    }
+
     @Test
     fun utilityDelegateSupportsUriEncodingAndSourceScopedStorage() {
         val bridge = SourceWebViewJavaBridge(

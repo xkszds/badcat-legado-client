@@ -800,3 +800,12 @@ Last updated: 2026-11-15
 
 - Registered a restricted JavaScript `java` interface backed by the existing Rhino safe helper for deterministic utility functions and source-scoped key/value storage.
 - The upstream async dispatcher (`request`/`JSBridgeResult`), `run`, HTTP await methods, selector context, WebView helpers and download/import paths remain open. No tests/build/CI/emulator/device validation was run.
+
+
+## 2026-12-02 WebView JavaScript asynchronous RPC — code only
+
+- Added request-correlated Promise callbacks for `ajaxAwait`, `getAwait`, `headAwait` and `postAwait`. JavaScript-interface calls are forwarded over Messenger to the foreground process; the result is delivered to the owning WebView on its UI thread.
+- The original `BookSource` context stays in-process on `SourceWebViewRequest`; it is not serialized into the isolated WebView service. Supported HTTP-await methods use `SourceRequestFactory` and the same durable per-source HTTP client as normal source requests, preserving source headers, cookies and saved-login handling.
+- `run`, `connectAwait`, WebView-await helpers, crypto await helpers, download/import APIs and the full AnalyzeRule selector context remain unsupported. Unknown RPC names fail explicitly. This is an incremental bridge, not full `WebJsExtensions` parity.
+- Added contract coverage for RPC parameter forwarding and malformed/oversized request rejection, plus Promise helper injection coverage.
+- No build, tests, CI, emulator or device validation was run, per current instruction.

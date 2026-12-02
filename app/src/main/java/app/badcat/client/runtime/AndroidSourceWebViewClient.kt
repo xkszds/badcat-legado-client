@@ -12,11 +12,14 @@ import android.os.Messenger
 import android.os.RemoteException
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
+import app.badcat.engine.BookSource
+import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceWebViewClient
 import app.badcat.engine.SourceWebViewRequest
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -26,6 +29,7 @@ import kotlinx.coroutines.withTimeout
 import java.net.URI
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 
 /** IPC client for the serialized WebView service in its own Android process. */
@@ -35,10 +39,12 @@ class AndroidSourceWebViewClient(
         SourceWebViewCookieBridge(context.applicationContext, id)
     },
     private val automaticLoginHeadersProvider: (String) -> Map<String, String> = { emptyMap() },
+    private val rpcRequestExecutor: (suspend (BookSource, SourceHttpRequest, String, List<String?>) -> EngineResult<String>)? = null,
 ) : SourceWebViewClient {
     private val appContext = context.applicationContext
     private val gson = Gson()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val pendingRpcJobs = ConcurrentHashMap<String, kotlinx.coroutines.Job>()
 
     override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
         val http = request.httpRequest
@@ -101,7 +107,61 @@ class AndroidSourceWebViewClient(
                     var service: Messenger? = null
                     lateinit var connection: ServiceConnection
                     val reply = Messenger(Handler(Looper.getMainLooper()) { message ->
-                        if (message.what == SourceWebViewIpc.RESULT && continuation.isActive) {
+                        if (message.what == SourceWebViewIpc.RPC_REQUEST && continuation.isActive) {
+                            val rpc = runCatching {
+                                gson.fromJson(
+                                    message.data.getString(SourceWebViewIpc.EXTRA_RPC),
+                                    RpcRequestPayload::class.java,
+                                )
+                            }.getOrNull()
+                            if (rpc != null && rpc.requestId == payload.requestId) {
+                                val rpcKey = "${payload.requestId}:${rpc.callbackId}"
+                                val rpcJob = ioScope.launch(start = CoroutineStart.LAZY) {
+                                    try {
+                                    val source = request.source
+                                    val outcome = if (source == null || rpcRequestExecutor == null) {
+                                        EngineResult.Failure(
+                                            EngineErrorCode.UNSUPPORTED_RULE,
+                                            "WebView JavaScript RPC requires an in-process source runtime",
+                                        )
+                                    } else {
+                                        runCatching {
+                                            rpcRequestExecutor.invoke(source, http, rpc.functionName, rpc.params)
+                                        }.getOrElse {
+                                            EngineResult.Failure(
+                                                EngineErrorCode.NETWORK,
+                                                it.localizedMessage ?: "WebView JavaScript RPC failed",
+                                                it,
+                                            )
+                                        }
+                                    }
+                                    val response = when (outcome) {
+                                        is EngineResult.Success -> RpcResultPayload(
+                                            payload.requestId, rpc.callbackId, true, outcome.value,
+                                        )
+                                        is EngineResult.Failure -> RpcResultPayload(
+                                            payload.requestId, rpc.callbackId, false, outcome.message,
+                                        )
+                                    }
+                                    withContext(Dispatchers.Main.immediate) {
+                                        runCatching {
+                                            service?.send(Message.obtain(null, SourceWebViewIpc.RPC_RESULT).apply {
+                                                data = Bundle().apply {
+                                                    putString(SourceWebViewIpc.EXTRA_RPC, gson.toJson(response))
+                                                }
+                                            })
+                                        }
+                                    }
+                                    } finally {
+                                        pendingRpcJobs.remove(rpcKey)
+                                    }
+                                }
+                                pendingRpcJobs[rpcKey] = rpcJob
+                                rpcJob.start()
+                            }
+                            true
+                        } else if (message.what == SourceWebViewIpc.RESULT && continuation.isActive) {
+                            cancelPendingRpc(payload.requestId)
                             val raw = message.data.getString(SourceWebViewIpc.EXTRA_RESULT)
                             ioScope.launch {
                                 val response = runCatching { gson.fromJson(raw, ResponsePayload::class.java) }.getOrNull()
@@ -188,6 +248,7 @@ class AndroidSourceWebViewClient(
                         }
                     }
                     continuation.invokeOnCancellation {
+                        cancelPendingRpc(payload.requestId)
                         requestFile.delete()
                         runCatching {
                             service?.send(Message.obtain(null, SourceWebViewIpc.CANCEL).apply {
@@ -215,6 +276,15 @@ class AndroidSourceWebViewClient(
             fail(EngineErrorCode.RULE_TIMEOUT, "WebView request timed out")
         } finally {
             requestFile.delete()
+        }
+    }
+
+    private fun cancelPendingRpc(requestId: String) {
+        val prefix = "$requestId:"
+        pendingRpcJobs.entries.toList().forEach { entry ->
+            if (entry.key.startsWith(prefix) && pendingRpcJobs.remove(entry.key, entry.value)) {
+                entry.value.cancel()
+            }
         }
     }
 
@@ -249,6 +319,18 @@ class AndroidSourceWebViewClient(
         val preloadedContentType: String? = null,
         val preloadedStatusMessage: String? = null,
     )
+    private data class RpcRequestPayload(
+        val requestId: String,
+        val callbackId: String,
+        val functionName: String,
+        val params: List<String?> = emptyList(),
+    )
+    private data class RpcResultPayload(
+        val requestId: String,
+        val callbackId: String,
+        val success: Boolean,
+        val value: String,
+    )
     private data class PriorResponsePayload(
         val statusCode: Int,
         val url: String,
@@ -273,7 +355,10 @@ internal object SourceWebViewIpc {
     const val REQUEST = 1
     const val RESULT = 2
     const val CANCEL = 3
+    const val RPC_REQUEST = 4
+    const val RPC_RESULT = 5
     const val EXTRA_PAYLOAD_FILE = "payloadFile"
     const val EXTRA_RESULT = "result"
     const val EXTRA_REQUEST_ID = "requestId"
+    const val EXTRA_RPC = "rpc"
 }

@@ -113,6 +113,7 @@ class SourceHttpGateway(
             when (val result = adapter.execute(
                 SourceWebViewRequest(
                     httpRequest = request,
+                    source = source,
                     javaScript = resolved.webJs,
                     delayMillis = resolved.webViewDelayMillis,
                     preloadedResponse = preloadedResponse,

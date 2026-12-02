@@ -21,6 +21,32 @@ internal object SourceWebViewScriptInjection {
                 const cache = window.cache;
                 const source = window.source;
                 const java = window.java;
+                const callbacks = window.__badcatBridgeCallbacks || (window.__badcatBridgeCallbacks = Object.create(null));
+                let sequence = window.__badcatBridgeSequence || 0;
+                const call = (name, args) => new Promise((resolve, reject) => {
+                    const id = "req_" + name + "_" + Date.now() + "_" + (++sequence);
+                    window.__badcatBridgeSequence = sequence;
+                    callbacks[id] = { resolve: resolve, reject: reject };
+                    try {
+                        java.request(name, JSON.stringify(args.map(value =>
+                            value == null ? null : String(value)
+                        )), id);
+                    } catch (error) {
+                        delete callbacks[id];
+                        reject(error);
+                    }
+                });
+                window.__badcatBridgeResult = (id, success, value) => {
+                    const callback = callbacks[id];
+                    if (!callback) return;
+                    delete callbacks[id];
+                    if (success) callback.resolve(value);
+                    else callback.reject(new Error(String(value)));
+                };
+                window.ajaxAwait = (...args) => call("ajaxAwait", args);
+                window.getAwait = (...args) => call("getAwait", args);
+                window.headAwait = (...args) => call("headAwait", args);
+                window.postAwait = (...args) => call("postAwait", args);
                 return eval($encodedScript);
             })()
         """.trimIndent()

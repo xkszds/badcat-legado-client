@@ -47,14 +47,6 @@ class BadcatReadingEngineFactory(
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
-    private val activeSourceWebViewClient: SourceWebViewClient? = sourceWebViewClient
-        ?: AndroidSourceWebViewClient(
-            context.applicationContext,
-            automaticLoginHeadersProvider = { sourceId ->
-                RhinoSourceLoginExtensions(sourceId, loginSessionStore).getLoginHeaderMap()
-            },
-        )
-
     fun create(): ReadingEngine {
         val transport = requestClient ?: OkHttpSourceRequestClient(
             cookieJarProvider = { sourceId ->
@@ -143,10 +135,19 @@ class BadcatReadingEngineFactory(
                 }
             },
         )
+        val activeWebViewClient = sourceWebViewClient ?: AndroidSourceWebViewClient(
+            context.applicationContext,
+            automaticLoginHeadersProvider = { sourceId ->
+                RhinoSourceLoginExtensions(sourceId, loginSessionStore).getLoginHeaderMap()
+            },
+            rpcRequestExecutor = { source, template, functionName, params ->
+                executeWebViewRpc(source, template, functionName, params, durableRequestClient)
+            },
+        )
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
-            webViewClient = activeSourceWebViewClient,
+            webViewClient = activeWebViewClient,
         ).create()
 
         return SourceReadingEngine(
@@ -168,6 +169,99 @@ class BadcatReadingEngineFactory(
                 scriptRuntime = activeScriptRuntime,
             ),
         )
+    }
+
+    private suspend fun executeWebViewRpc(
+        source: app.badcat.engine.BookSource,
+        template: app.badcat.engine.SourceHttpRequest,
+        functionName: String,
+        params: List<String?>,
+        client: SourceRequestClient,
+    ): EngineResult<String> {
+        fun arg(index: Int): String? = params.getOrNull(index)
+        val url = arg(0)?.takeIf { it.isNotBlank() }
+            ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView RPC URL is missing")
+        val method: String
+        val body: String?
+        val headerIndex: Int?
+        val timeoutIndex: Int?
+        when (functionName) {
+            "ajaxAwait" -> {
+                method = "GET"; body = null; headerIndex = null; timeoutIndex = 1
+            }
+            "getAwait" -> {
+                method = "GET"; body = null; headerIndex = 1; timeoutIndex = 2
+            }
+            "headAwait" -> {
+                method = "HEAD"; body = null; headerIndex = 1; timeoutIndex = 2
+            }
+            "postAwait" -> {
+                method = "POST"
+                body = arg(1) ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView RPC POST body is missing",
+                )
+                headerIndex = 2; timeoutIndex = 3
+            }
+            else -> return EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
+                "WebView JavaScript RPC '$functionName' is not implemented in this host",
+            )
+        }
+        val headers = if (headerIndex == null || arg(headerIndex).isNullOrBlank()) {
+            emptyMap()
+        } else {
+            runCatching {
+                val json = com.google.gson.JsonParser.parseString(arg(headerIndex))
+                require(json.isJsonObject)
+                buildMap {
+                    json.asJsonObject.entrySet().forEach { (name, value) ->
+                        require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
+                        put(name, value.asString)
+                    }
+                }
+            }.getOrElse {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView RPC headers must be a JSON object of strings",
+                    it,
+                )
+            }
+        }
+        val timeout = arg(timeoutIndex ?: -1)?.toLongOrNull()?.coerceIn(1L, 120_000L) ?: 15_000L
+        val resolvedUrl = runCatching { WebUrlResolver.resolve(source.baseUrl, url) }.getOrElse {
+            return EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                "WebView RPC URL is invalid",
+                it,
+            )
+        }
+        val request = when (val created = SourceRequestFactory.create(
+            source = source,
+            url = resolvedUrl,
+            method = method,
+            headers = headers,
+            body = body,
+        )) {
+            is EngineResult.Failure -> return created
+            is EngineResult.Success -> created.value.copy(
+                timeoutMillis = timeout,
+                followRedirects = true,
+                retryCount = if (method == "GET" || method == "HEAD") 1 else 0,
+                automaticLoginHeaders = template.automaticLoginHeaders,
+            )
+        }
+        return when (val response = client.execute(request)) {
+            is EngineResult.Failure -> response
+            is EngineResult.Success -> {
+                val value = if (functionName == "headAwait") {
+                    com.google.gson.Gson().toJson(response.value.headers)
+                } else response.value.body
+                if (value.length > 2 * 1024 * 1024) EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.NETWORK,
+                    "WebView RPC response exceeds the size limit",
+                ) else EngineResult.Success(value)
+            }
+        }
     }
 
     /** Exposes the same durable catalog for import/export and enabled-state UI. */

@@ -14,6 +14,7 @@ class SourceWebViewJavaBridge(
     sourceId: String,
     keyValueStore: SourceScriptKeyValueStore,
     userAgent: String,
+    private val rpcRequest: (String, List<String?>, String) -> Unit = { _, _, _ -> },
 ) {
     private val delegate = RhinoSafeSourceJavaExtensions(
         sourceId = sourceId,
@@ -53,4 +54,23 @@ class SourceWebViewJavaBridge(
     @JavascriptInterface fun s2t(value: String): String = delegate.s2t(value)
     @JavascriptInterface fun get(urlOrKey: String): String = delegate.get(urlOrKey).toString()
     @JavascriptInterface fun put(key: String, value: String): String = delegate.putString(key, value)
+
+    /** Async calls are forwarded to the foreground source runtime; no network is opened here. */
+    @JavascriptInterface fun request(functionName: String, paramsJson: String, callbackId: String) {
+        require(functionName.length in 1..64) { "Invalid WebView RPC function name" }
+        require(callbackId.length in 1..160) { "Invalid WebView RPC callback id" }
+        require(paramsJson.length <= MAX_RPC_PARAMS_CHARS) { "WebView RPC parameters exceed the size limit" }
+        val json = com.google.gson.JsonParser.parseString(paramsJson)
+        require(json.isJsonArray) { "WebView RPC parameters must be a JSON array" }
+        val params = json.asJsonArray.map { value ->
+            if (value.isJsonNull) null else value.asString
+        }
+        require(params.size <= MAX_RPC_ARGUMENTS) { "Too many WebView RPC arguments" }
+        rpcRequest(functionName, params, callbackId)
+    }
+
+    private companion object {
+        const val MAX_RPC_PARAMS_CHARS = 64 * 1024
+        const val MAX_RPC_ARGUMENTS = 8
+    }
 }

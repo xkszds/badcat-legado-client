@@ -26,12 +26,27 @@ class SourceWebViewScriptInjectionTest {
     }
 
     @Test
+    fun ruleModeExposesPromiseBasedHttpAwaitMethodsAndCorrelatedCallbacks() {
+        val wrapped = SourceWebViewScriptInjection.wrap("getAwait('/book')", ruleMode = true)
+
+        assertTrue(wrapped.contains("new Promise"))
+        assertTrue(wrapped.contains("java.request(name"))
+        assertTrue(wrapped.contains("window.ajaxAwait"))
+        assertTrue(wrapped.contains("window.getAwait"))
+        assertTrue(wrapped.contains("window.headAwait"))
+        assertTrue(wrapped.contains("window.postAwait"))
+        assertTrue(wrapped.contains("window.__badcatBridgeResult"))
+    }
+
+    @Test
     fun retriesCanReuseTheWrapperWithoutRedeclaringGlobalLexicalBindings() {
         val first = SourceWebViewScriptInjection.wrap("1 + 1", ruleMode = true)
         val second = SourceWebViewScriptInjection.wrap("2 + 2", ruleMode = true)
 
         assertTrue(first.startsWith("(function ()"))
         assertTrue(second.startsWith("(function ()"))
-        assertFalse(first.contains("window.__"))
+        assertFalse(first.contains("window.__badcatBridgeCallbacks ||"))
+        assertTrue(first.contains("window.__badcatBridgeResult"))
+        assertTrue(second.contains("window.__badcatBridgeResult"))
     }
 }
