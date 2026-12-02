@@ -12,6 +12,22 @@ interface SourceRequestClient {
 }
 
 /**
+ * A Legado URL-option request that must be rendered by an Android WebView rather
+ * than fetched as plain HTTP. The Android adapter owns WebView thread/lifecycle
+ * management and must bridge cookies using the sourceId-scoped cookie store.
+ */
+data class SourceWebViewRequest(
+    val httpRequest: SourceHttpRequest,
+    val javaScript: String? = null,
+    val delayMillis: Long = 0L,
+)
+
+/** Executes a source-scoped WebView navigation and returns the extracted document. */
+interface SourceWebViewClient {
+    suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse>
+}
+
+/**
  * Source-scoped transport adjustments learned from previous safe diagnostics.
  * Values are bounded by the Android host; HTTP/1.1 fallback affects future calls
  * only and never causes the current request to be replayed.
