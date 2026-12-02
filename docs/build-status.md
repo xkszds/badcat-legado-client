@@ -717,3 +717,10 @@ Last updated: 2026-11-15
 - WebView now returns the webJs result rather than discarding it and always extracting outerHTML. The pinned default outerHTML script and bounded empty-result retry delays are implemented.
 - No browser-cookie export/synchronization is implemented yet. GET navigation credential/header scoping and complete response metadata remain open.
 - Validation was intentionally skipped: no Gradle build, unit tests, GitHub Actions, emulator or physical-device run. Compilation and runtime status remain unverified. This is not full Legado WebView compatibility.
+
+## 2026-12-02 WebView CookieStore synchronization — code only
+
+- The WebView service now returns CookieManager's cookie header for the final page URL on successful completion. AndroidSourceWebViewClient merges it into the source-scoped CookieJar.
+- Existing cookies retain their known attributes when values update. Cookies absent from the browser-visible header are removed only when applicable to that final URL. New cookies use host-only/current-path scope and are Secure when observed over HTTPS; no wider domain or root-path scope is inferred.
+- Session cookies are now held in a process-memory map and excluded from SharedPreferences persistence. This also corrects the jar's prior behavior of serializing session cookies as if persistent. Same-name ambiguous cookie cases are preserved rather than guessed.
+- Added pure contract tests for updating while preserving attributes, scoped removal and conservative new-cookie scope. No tests or build were run; compilation/runtime status remains unverified.
