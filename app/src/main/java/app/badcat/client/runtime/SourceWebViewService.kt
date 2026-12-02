@@ -288,46 +288,72 @@ class SourceWebViewService : Service() {
                     val job = active ?: return
                     if (job.pageFinished) return
                     job.pageFinished = true
-                    val extract = {
-                        if (active === job) {
-                            view.evaluateJavascript(
-                                "(function(){return document.documentElement ? document.documentElement.outerHTML : '';})()",
-                            ) { encoded ->
-                                if (active === job) {
-                                    val html = runCatching {
-                                        com.google.gson.JsonParser.parseString(encoded).asString
-                                    }.getOrDefault("")
-                                    if (html.length > MAX_HTML_CHARS) {
-                                        finish(job, Response(false, errorCode = "NETWORK", errorMessage = "HTML document exceeds size limit"))
-                                    } else {
-                                        finish(
-                                            job,
-                                            Response(
-                                                success = true,
-                                                statusCode = job.statusCode,
-                                                finalUrl = view.url ?: url,
-                                                headers = job.responseHeaders,
-                                                body = html,
-                                                contentType = job.contentType,
-                                            ),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
                     val script = job.request.javaScript?.takeIf { it.isNotBlank() }
-                    if (script == null) {
-                        main.postDelayed(extract, job.request.delayMillis.coerceIn(0L, MAX_DELAY_MILLIS))
-                    } else {
-                        view.evaluateJavascript(script) {
-                            main.postDelayed(extract, job.request.delayMillis.coerceIn(0L, MAX_DELAY_MILLIS))
-                        }
-                    }
+                        ?: DEFAULT_DOCUMENT_HTML_SCRIPT
+                    main.postDelayed(
+                        { evaluatePageResult(job, view, url, script, attempt = 0) },
+                        DEFAULT_SCRIPT_DELAY_MILLIS + job.request.delayMillis.coerceIn(0L, MAX_DELAY_MILLIS),
+                    )
                 }
             }
             webView = this
         }
+    }
+
+    /**
+     * Legado's BackstageWebView returns the webJs evaluation result, not an
+     * unconditional DOM snapshot. Empty/null results are retried because many
+     * source scripts populate their result asynchronously after page load.
+     */
+    private fun evaluatePageResult(
+        job: Job,
+        view: WebView,
+        pageUrl: String,
+        script: String,
+        attempt: Int,
+    ) {
+        if (active !== job) return
+        view.evaluateJavascript(script) { encoded ->
+            if (active !== job) return@evaluateJavascript
+            val result = decodeJavascriptResult(encoded)
+            if (!result.isNullOrEmpty()) {
+                if (result.length > MAX_HTML_CHARS) {
+                    finish(job, Response(false, errorCode = "NETWORK", errorMessage = "WebView result exceeds size limit"))
+                } else {
+                    finish(
+                        job,
+                        Response(
+                            success = true,
+                            statusCode = job.statusCode,
+                            finalUrl = view.url ?: pageUrl,
+                            headers = job.responseHeaders,
+                            body = result,
+                            contentType = job.contentType,
+                        ),
+                    )
+                }
+            } else if (attempt >= MAX_JS_RESULT_RETRIES) {
+                finish(job, Response(false, errorCode = "RULE_TIMEOUT", errorMessage = "WebView JavaScript returned no result"))
+            } else {
+                val delay = JS_RETRY_DELAYS_MS[attempt.coerceAtMost(JS_RETRY_DELAYS_MS.lastIndex)]
+                main.postDelayed(
+                    { evaluatePageResult(job, view, pageUrl, script, attempt + 1) },
+                    delay,
+                )
+            }
+        }
+    }
+
+    private fun decodeJavascriptResult(encoded: String?): String? {
+        if (encoded.isNullOrBlank() || encoded == "null") return null
+        return runCatching {
+            val value = com.google.gson.JsonParser.parseString(encoded)
+            when {
+                value.isJsonNull -> null
+                value.isJsonPrimitive && value.asJsonPrimitive.isString -> value.asString
+                else -> value.toString()
+            }
+        }.getOrNull()
     }
 
     private fun cancel(requestId: String) {
@@ -446,6 +472,11 @@ class SourceWebViewService : Service() {
 
     private companion object {
         const val DEFAULT_NAVIGATION_MILLIS = 60_000L
+        const val DEFAULT_SCRIPT_DELAY_MILLIS = 100L
+        const val MAX_JS_RESULT_RETRIES = 31
+        val JS_RETRY_DELAYS_MS = listOf(200L, 400L, 600L, 800L, 1_000L)
+        const val DEFAULT_DOCUMENT_HTML_SCRIPT =
+            "(function(){return document.documentElement ? document.documentElement.outerHTML : '';})()"
         const val MAX_NAVIGATION_MILLIS = 120_000L
         const val MAX_DELAY_MILLIS = 30_000L
         const val MAX_HTML_CHARS = 8 * 1024 * 1024
