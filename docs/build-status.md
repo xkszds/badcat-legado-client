@@ -654,3 +654,15 @@ Last updated: 2026-11-15
 - Correction commit: `c258f462db02efb4eda008acfb8c48548f2b38b0` (CI skipped while staging). A consolidated CI is required before trusting the diagnostic output or proceeding to parser/rule fixes.
 
 - Follow-up source review caught an escaping issue in the first correction commit: Kotlin interpolation markers had been escaped as literal text in the generated diagnostic strings. Corrected them in `c74c9ee2618a471876076c749dc3f91b4f10ba50` before the consolidated validation. The diagnostic helper is now top-level and uses no JSoup dependency; the next CI must verify compilation and actual emitted fields.
+
+
+## 2026-12-02 CI #4226 — response diagnostics compile and APK build verified
+
+- Tested branch HEAD: `282caac43b1868a3f62c7db0a0e63dcbd784429e`. Android Actions [#4226](https://github.com/xkszds/badcat-legado-client/actions/runs/46859932280) completed successfully.
+- Contract tests (482), pinned Rhino artifact/source restore and integrity, bounded Rhino host tests, Debug APK assembly/upload, and Android API 28 x86_64 emulator install/launcher smoke all passed. Debug artifact ID `15593318172`, ZIP size 5,475,930 bytes. This is a Debug artifact, not a signed Release.
+- The best-effort live Kotlin source tests did not pass: 4 tests / 4 failures, including the curated 16-source corpus with 12/16 full-flow failures. These steps are continue-on-error, so the overall workflow success must not be interpreted as live-source compatibility.
+- New response-shape evidence:
+  - 万层中文 returned HTTP 200 HTML (8,116 decoded characters), title `搜索关键词“斗罗大陆”-万层中文网`, and visible text explicitly says there are zero results; `div.c_row` and `.c_subject a` counts are both zero. This run does not demonstrate a CSS selector/parser defect; the server returned no result rows for the probe keyword.
+  - 晋江书斋 returned HTTP 200 JSON object (51 characters), content type `text/plain;charset=utf-8`, with root keys `code,data,message`; the expected root `items` field is absent. The nested `data` type/keys and response code were not yet captured, so do not change its rule or parser based on the root keys alone.
+- Follow-up test-only instrumentation commit `e555c414b7a58f35ed6911ba33f10074f2ceb4c7` adds privacy-safe logging of the JJWXC response code, data type and data-object keys; it does not print the response body, message, tokens, cookies, headers or request query. A new Android CI is required to validate this added diagnostic.
+- No production parser/source rule change was made. Continue by inspecting the nested JJWXC response shape and separately testing whether 万层中文 returns rows for a known existing title. Network timeouts remain pre-response transport failures; they must not be called parser defects. Physical vivo VPN acceptance remains open.
