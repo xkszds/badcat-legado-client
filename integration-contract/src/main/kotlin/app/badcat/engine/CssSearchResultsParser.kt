@@ -53,17 +53,17 @@ class CssSearchResultsParser {
                 // evaluated by the same CSS/XPath/JSONPath dispatcher as its root.
                 val itemDocument = SourceDocument(response.finalUrl, itemHtml, response.contentType)
                 val name = field(source, rules, "name", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups) ?: continue
-                val bookUrl = field(source, rules, "bookUrl", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups)
+                val bookUrl = field(source, rules, "bookUrl", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups)
                     ?.takeIf(String::isNotBlank) ?: continue
                 candidates += BookCandidate(
                     sourceId = source.id,
                     name = name,
-                    author = field(source, rules, "author", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
+                    author = field(source, rules, "author", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
                     bookUrl = bookUrl,
-                    coverUrl = field(source, rules, "coverUrl", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
-                    latestChapter = field(source, rules, "lastChapter", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
-                    intro = field(source, rules, "intro", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
-                    status = field(source, rules, "bookStatus", itemDocument, legacyRegexMode = legacyRegexMode, regexGroups = item.regexGroups),
+                    coverUrl = field(source, rules, "coverUrl", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
+                    latestChapter = field(source, rules, "lastChapter", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
+                    intro = field(source, rules, "intro", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
+                    status = field(source, rules, "bookStatus", itemDocument, legacyRegexMode = item.regexGroups != null, regexGroups = item.regexGroups),
                 )
             }
         } catch (failure: SearchParseFailure) {
@@ -341,7 +341,7 @@ class CssSearchResultsParser {
                     SourceDocument(response.finalUrl, itemHtml, response.contentType, key, page),
                     expressionOverride = normalizeJsonRule(itemHtml, resolvedTrimmed),
                     regexGroups = item.regexGroups,
-                    legacyRegexMode = legacyRegexMode,
+                    legacyRegexMode = item.regexGroups != null,
                 ))
             } catch (failure: SearchParseFailure) {
                 failure.failure
