@@ -66,6 +66,56 @@ class SharedPreferencesSourceCookieJarTest {
     }
 
     @Test
+    fun webViewCookieMergePreservesKnownCookieAttributesAndUpdatesValue() {
+        val original = Cookie.Builder()
+            .name("session")
+            .value("old")
+            .domain("reader.example")
+            .path("/book")
+            .expiresAt(System.currentTimeMillis() + 60_000)
+            .secure()
+            .httpOnly()
+            .build()
+
+        val merged = mergeWebViewCookieHeader(
+            "https://reader.example/book/chapter".toHttpUrl(),
+            listOf(original),
+            "session=new",
+        ).single()
+
+        assertEquals("new", merged.value)
+        assertEquals(original.domain, merged.domain)
+        assertEquals(original.path, merged.path)
+        assertEquals(original.hostOnly, merged.hostOnly)
+        assertEquals(original.secure, merged.secure)
+        assertEquals(original.httpOnly, merged.httpOnly)
+        assertEquals(original.expiresAt, merged.expiresAt)
+    }
+
+    @Test
+    fun webViewCookieMergeRemovesAbsentApplicableCookiesAndNarrowsNewCookies() {
+        val root = cookie("root", "old")
+        val removed = cookie("removed", "gone", path = "/book")
+        val unrelated = cookie("other", "kept", path = "/elsewhere")
+
+        val merged = mergeWebViewCookieHeader(
+            "https://reader.example/book/chapter".toHttpUrl(),
+            listOf(root, removed, unrelated),
+            "root=updated; fresh=value",
+        )
+
+        assertEquals("updated", merged.single { it.name == "root" }.value)
+        assertEquals(false, merged.any { it.name == "removed" })
+        assertEquals("kept", merged.single { it.name == "other" }.value)
+        val fresh = merged.single { it.name == "fresh" }
+        assertEquals("reader.example", fresh.domain)
+        assertEquals("/book/chapter", fresh.path)
+        assertEquals(true, fresh.hostOnly)
+        assertEquals(true, fresh.secure)
+        assertEquals(false, fresh.persistent)
+    }
+
+    @Test
     fun hostOnlyAndDomainCookiesWithSameNameHaveDifferentStorageKeys() {
         val hostOnly = cookie("session", "host", hostOnly = true)
         val domain = cookie("session", "domain", hostOnly = false)
