@@ -21,6 +21,7 @@ import android.webkit.WebSettings
 import com.google.gson.Gson
 import java.net.URI
 import java.io.File
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
 import java.time.Instant
 import java.time.ZoneOffset
@@ -248,11 +249,22 @@ class SourceWebViewService : Service() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val scheme = request.url.scheme?.lowercase()
-                    if (scheme in setOf("http", "https")) return false
-                    view.stopLoading()
-                    active?.let {
-                        finish(it, Response(false, errorCode = "INVALID_SOURCE", errorMessage = "Blocked non-HTTP(S) WebView navigation"))
+                    if (scheme !in setOf("http", "https")) {
+                        view.stopLoading()
+                        active?.let {
+                            finish(it, Response(false, errorCode = "INVALID_SOURCE", errorMessage = "Blocked non-HTTP(S) WebView navigation"))
+                        }
+                        return true
                     }
+                    if (!request.isForMainFrame) return false
+                    val job = active ?: return true
+                    val target = request.url.toString()
+                    if (sameWebOrigin(job.request.url, target)) return false
+
+                    // WebView may carry additionalHttpHeaders across redirects.
+                    // Re-issue cross-origin main-frame navigations with only
+                    // ordinary headers and source-domain-scoped login headers.
+                    view.loadUrl(target, headersForNavigation(job.request, target))
                     return true
                 }
 
@@ -371,6 +383,51 @@ class SourceWebViewService : Service() {
         }.getOrNull()
     }
 
+    private fun headersForNavigation(request: Request, target: String): Map<String, String> {
+        val targetUrl = target.toHttpUrlOrNull() ?: return emptyMap()
+        val initialUrl = request.url.toHttpUrlOrNull()
+        val sameOrigin = initialUrl != null &&
+            initialUrl.scheme.equals(targetUrl.scheme, true) &&
+            initialUrl.host.equals(targetUrl.host, true) &&
+            initialUrl.port == targetUrl.port
+        val result = LinkedHashMap<String, String>()
+        request.headers.forEach { (name, value) ->
+            if (!name.equals("User-Agent", true) &&
+                (!isCredentialHeader(name) || sameOrigin)
+            ) {
+                result[name] = value
+            }
+        }
+        val sourceDomain = request.sourceBaseUrl?.toHttpUrlOrNull()
+            ?.let { runCatching { it.topPrivateDomain() }.getOrNull() }
+        val targetDomain = runCatching { targetUrl.topPrivateDomain() }.getOrNull()
+        if (sourceDomain != null && sourceDomain.equals(targetDomain, true)) {
+            request.automaticLoginHeaders.forEach { (name, value) ->
+                if (!name.equals("User-Agent", true)) result[name] = value
+            }
+        }
+        return result
+    }
+
+    private fun sameWebOrigin(left: String, right: String): Boolean {
+        val a = left.toHttpUrlOrNull() ?: return false
+        val b = right.toHttpUrlOrNull() ?: return false
+        return a.scheme.equals(b.scheme, true) &&
+            a.host.equals(b.host, true) &&
+            a.port == b.port
+    }
+
+    private fun isCredentialHeader(name: String): Boolean {
+        val normalized = name.lowercase().replace('_', '-')
+        return normalized in setOf(
+            "authorization", "proxy-authorization", "cookie", "cookie2",
+            "api-key", "x-api-key", "x-auth-token", "x-access-token",
+            "x-refresh-token", "x-session", "x-csrf-token", "x-xsrf-token",
+        ) || normalized.contains("auth") || normalized.contains("token") ||
+            normalized.contains("session") || normalized.contains("secret") ||
+            normalized.contains("credential") || normalized.endsWith("-key")
+    }
+
     private fun cancel(requestId: String) {
         val queued = queue.firstOrNull { it.request.requestId == requestId }
         if (queued != null) {
@@ -460,6 +517,8 @@ class SourceWebViewService : Service() {
         val url: String = "",
         val method: String = "GET",
         val headers: Map<String, String> = emptyMap(),
+        val automaticLoginHeaders: Map<String, String> = emptyMap(),
+        val sourceBaseUrl: String? = null,
         val userAgent: String? = null,
         val body: String? = null,
         val useCookieJar: Boolean = true,
