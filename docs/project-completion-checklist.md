@@ -417,7 +417,7 @@
 
 - [x] Rename the request option field to parameterCharset so it cannot be mistaken for response decoding.
 - [x] Use charset only for URL query/form parameter encoding.
-- [x] Support Legado's escape parameter encoding mode.
+- [ ] Legado escape parameter encoding remains fail-closed until its nonstandard %u output can be represented safely by the URL validator.
 - [x] Decode HTTP response bodies from the server's Content-Type charset, falling back to UTF-8.
-- [x] Add regression coverage for escape form encoding and independence of response Content-Type decoding from request parameterCharset.
+- [x] Add regression coverage for the explicit escape-mode rejection and independence of response Content-Type decoding from request parameterCharset.
 - [ ] Build, contract tests and CI remain intentionally unrun; compilation/runtime status is unverified.
