@@ -449,3 +449,9 @@
 - [ ] Run the focused regex/search contract tests, then the full contract/Rhino suite and current-head CI when validation is resumed. No validation was run for this code-only increment.
 - [x] Match upstream SourceRule ordering for direct `$n` fields: expand captures only in the rule expression, preserve the `##regex##replacement###` suffix, and apply that suffix after extracting the capture. Added a search regression for direct captured URL plus first-only replacement.
 - [x] In the script-enabled search path, expand `$n` after extracting `@put` assignments but before inserting `@get` values, matching the upstream tokenization boundary; variable values containing literal `$1` are not rewritten as row captures.
+
+## 2026-12-02 WebView rule-mode source/cache bridge
+
+- [x] For the pinned BackstageWebView HTML-response handoff, install source-scoped `source` and `cache` JavaScript interfaces before `loadDataWithBaseURL`; use the same app-private key/value, login-session and file-cache stores as the foreground runtime.
+- [ ] The `java` bridge and its async request callback protocol are not implemented yet. The source/cache slice is not full WebView rule-host compatibility.
+- Validation intentionally skipped: no unit tests, Gradle build, CI, emulator or device run.

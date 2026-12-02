@@ -790,3 +790,8 @@ Last updated: 2026-11-15
 - No tests, Gradle build, CI, emulator or device validation was run. Compilation/runtime status remains unverified.
 - Follow-up: direct `$n` fields now preserve and apply their `##regex##replacement###` suffix after capture expansion, matching upstream SourceRule ordering; the suffix itself is not capture-expanded. Added a regression test for first-only URL replacement.
 - Script-enabled search capture expansion now occurs after `@put` extraction and before `@get` substitution, so `$1` text introduced by a stored value is preserved literally. Added a regression case for this ordering.
+
+## 2026-12-02 WebView rule-mode source/cache bridge
+
+- Added source/cache JavaScript interfaces for the POST HTML handoff, backed by shared source-scoped app-private stores; added source-isolation and login-session contract tests.
+- `java` bridge and asynchronous callback/RPC remain open. No tests/build/CI/emulator/device validation was run, per current instruction.

@@ -245,6 +245,12 @@ class SourceWebViewService : Service() {
         if (active !== job) return
         val view = ensureWebView()
         CookieManager.getInstance().setAcceptCookie(job.request.useCookieJar)
+        if (job.request.preloadedHtml != null) {
+            // Pinned BackstageWebView installs rule bridges only for an HTML
+            // response handoff (the AnalyzeUrl WebView path), not ordinary
+            // direct URL navigation. The WebView is destroyed after this job.
+            installRuleBridges(view, job.request.sourceId)
+        }
         view.settings.userAgentString = job.request.userAgent?.takeIf { it.isNotBlank() }
             ?: WebSettings.getDefaultUserAgent(this)
         val preloadedHtml = job.request.preloadedHtml
@@ -260,6 +266,23 @@ class SourceWebViewService : Service() {
             "POST" -> view.postUrl(job.request.url, job.request.body.orEmpty().toByteArray(Charsets.UTF_8))
             else -> finish(job, Response(false, errorCode = "UNSUPPORTED_RULE", errorMessage = "Unsupported WebView method"))
         }
+    }
+
+    private fun installRuleBridges(view: WebView, sourceId: String) {
+        // All three stores are app-private and source-scoped. The WebView
+        // service runs in its own process, so use the same persistent adapters
+        // as the foreground Rhino runtime rather than process-local fallbacks.
+        val keyValueStore = SharedPreferencesSourceScriptKeyValueStore(this)
+        val loginStore = SharedPreferencesSourceLoginSessionStore(this)
+        val fileStore = FileSourceScriptCacheStore(this)
+        val bridge = SourceWebViewRuleBridges(
+            sourceId = sourceId,
+            keyValueStore = keyValueStore,
+            loginStore = loginStore,
+            fileStore = fileStore,
+        )
+        view.addJavascriptInterface(bridge.cache, "cache")
+        view.addJavascriptInterface(bridge.source, "source")
     }
 
     private fun ensureWebView(): WebView {
