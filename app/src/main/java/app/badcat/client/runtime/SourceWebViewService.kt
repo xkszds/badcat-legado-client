@@ -358,7 +358,7 @@ class SourceWebViewService : Service() {
             }
         }
         val view = WebView(this)
-        val task = NestedWebViewTask(parent.request.requestId, callbackId, view)
+        val task = NestedWebViewTask(parent.request.requestId, callbackId, view, cookieUrl = url)
         nestedWebViews[callbackId] = task
         view.settings.apply {
             javaScriptEnabled = true
@@ -412,12 +412,14 @@ class SourceWebViewService : Service() {
 
             override fun onLoadResource(view: WebView, resUrl: String) {
                 if (isNestedActive(task) && regex?.matches(resUrl) == true) {
+                    task.cookieUrl = resUrl
                     finishNestedWebView(task, true, resUrl)
                 }
             }
 
             override fun onPageFinished(view: WebView, pageUrl: String) {
                 if (!isNestedActive(task)) return
+                task.cookieUrl = pageUrl
                 if (regex != null) {
                     if (!script.isNullOrEmpty()) {
                         main.postDelayed({ if (isNestedActive(task)) view.loadUrl("javascript:$script") }, 100L + delayMillis)
@@ -492,7 +494,13 @@ class SourceWebViewService : Service() {
         }
         val parent = active
         if (parent?.request?.requestId == task.parentRequestId) {
-            deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, success, value))
+            val cookieUrl = task.cookieUrl
+            val cookieHeader = if (success && parent.request.useCookieJar && !cookieUrl.isNullOrBlank()) {
+                CookieManager.getInstance().getCookie(cookieUrl).orEmpty().takeIf { it.isNotBlank() }
+            } else null
+            deliverRpcResult(
+                RpcResult(task.parentRequestId, task.callbackId, success, value, cookieUrl, cookieHeader),
+            )
         }
     }
 
@@ -875,6 +883,8 @@ class SourceWebViewService : Service() {
         val callbackId: String,
         val success: Boolean,
         val value: String,
+        val cookieUrl: String? = null,
+        val cookieHeader: String? = null,
     )
 
     private data class NestedWebViewTask(
@@ -882,6 +892,7 @@ class SourceWebViewService : Service() {
         val callbackId: String,
         val view: WebView,
         var timeout: Runnable? = null,
+        var cookieUrl: String? = null,
     )
 
     private data class Job(
