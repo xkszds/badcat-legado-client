@@ -163,6 +163,9 @@ class SourceNetworkCompatibilityStore(context: Context) {
             event.phase == "dnsEnd" -> "dns_resolved"
             event.phase == "connectEnd" -> "tcp_connected"
             event.phase == "secureConnectEnd" -> "tls_established"
+            event.phase == "responseHeadersEnd" &&
+                event.statusCode != null && event.statusCode !in 200..299 ->
+                "http_status_${event.statusCode}"
             event.phase == "responseHeadersEnd" -> "http_response_received"
             event.phase == "connectFailed" && error.contains("SocketTimeoutException") ->
                 "tcp_connect_timeout"
