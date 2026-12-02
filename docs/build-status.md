@@ -924,3 +924,12 @@ Android Debug Build #4566 (run `46914318368`, commit `b170972f28b6744aa4819e018f
 - `CssSearchResultsParserTest.captureExpansionDoesNotRewriteDollarTokensInsertedByGetVariables`: the fixture's `book@text` returned the entire regex match including the URL separator. The fixture now uses a nested `name` element and `name@text` so the stored value is exactly `literal $1`; this tests capture expansion isolation without confusing it with full-fragment text extraction.
 
 Environment setup succeeded. The contract test task failed, so Rhino tests, APK assembly, API 28 emulator and live-source tests were skipped. These corrections require a fresh current-head run; no APK or compatibility acceptance is claimed.
+
+
+## 2026-12-02 CI #4567 failure and follow-up
+
+- Current-head run #4567 (run ID 46914881557, commit `4c1aedd17ac7ca86eaa426d8906a98635557c921`) failed in `:integration-contract:test`: 492 tests completed, 1 failed.
+- Failure: `CssRuleEvaluatorTest.cachesParsedHtmlButIsolatesMutatingHtmlExtractionRules`; expected `script@text` to return `window.keep=1`, but received an empty list.
+- Root cause: the earlier fix isolated the scalar `ValueMode.HTML` path, but default-mode chained CSS rules (`evaluateChained`) still removed `script, style` directly from selected elements. That mutates the per-document working DOM and makes later rule evaluation lose script content.
+- Follow-up commit `f47eea93c97103d74be39e4a390d7d8d90e41208` changes chained `ValueMode.HTML` to clone each selected element before removing script/style nodes. This is a production-code fix, not a test expectation change.
+- #4567 did not reach Rhino tests, APK assembly, API 28 emulator launch, or live-source checks because the contract-test task failed first. Await the CI for the follow-up commit; do not mark the build green until all workflow gates report success.
