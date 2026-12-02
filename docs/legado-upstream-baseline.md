@@ -254,3 +254,7 @@ Pinned upstream BookChapter.getDisplayTitle() first removes only [\\r\\n], then 
 The client now precomputes the active WebView chapter's default display title using the persisted title-scope rule catalog, the existing bounded regex/@js: executor, and book/chapter snapshots. The Rhino chapter adapter exposes the no-argument getDisplayTitle() method. Timeout persistence and continuation are handled per rule. Regression tests cover line-break removal, DAO scope/order, timeout disable-and-continue, JS context and JS binding.
 
 Remaining differences: no app-level chineseConverterType preference is wired; explicit method arguments (replaceRules, useReplace, chineseConvert, replaceBook) and concrete upstream model objects are not implemented; only the active chapter in the WebView request is precomputed. This is an incremental adapter, not full model parity. Await current-head CI.
+
+## 2026-12-03 #4610 display-title test fixture correction
+
+The CR/LF regression now supplies actual carriage-return/newline characters. The timeout regression now anchors the pathological expression after the literal `Chapter ` prefix so it exercises the same title value passed to the title-rule executor. #4610 did not reach APK or emulator validation; this correction remains pending CI.

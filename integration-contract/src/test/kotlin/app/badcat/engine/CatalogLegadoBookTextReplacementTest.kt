@@ -133,7 +133,7 @@ class CatalogLegadoBookTextReplacementTest {
 
         assertEquals(
             "Volume 1",
-            replacement.displayTitle("Chapter\\r\\n 1", context("Current Book", "https://source.example/")),
+            replacement.displayTitle("Chapter\r\n 1", context("Current Book", "https://source.example/")),
         )
     }
 
@@ -141,7 +141,7 @@ class CatalogLegadoBookTextReplacementTest {
     fun displayTitleDisablesTimedOutRuleAndContinuesWithRemainingRules() = runBlocking {
         val imported = LegadoReplaceRuleCodec.decode(
             """[
-                {"id":177,"pattern":"^(a+)+$","replacement":"x","isRegex":true,"timeoutMillisecond":1,"scopeTitle":true,"order":0},
+                {"id":177,"pattern":"^Chapter (a+)+$","replacement":"x","isRegex":true,"timeoutMillisecond":1,"scopeTitle":true,"order":0},
                 {"id":178,"pattern":"Chapter","replacement":"Part","isRegex":false,"scopeTitle":true,"order":1}
             ]"""
         )

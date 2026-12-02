@@ -710,3 +710,7 @@ A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.ge
 - The active WebView chapter snapshot now receives a precomputed displayTitle; the Rhino chapter object exposes getDisplayTitle() to source scripts. Chapter loading and WebView RPC share one catalog-backed replacement service.
 - Regression coverage was added for line-break handling, title scope/order, timeout disable-and-continue, @js: context and the Rhino JS method binding.
 - Not yet full upstream parity: the host has no AppConfig.chineseConverterType equivalent wired into this adapter; explicit getDisplayTitle(replaceRules, useReplace, chineseConvert, replaceBook) arguments and complete upstream ReplaceBook/ReplaceRule JVM objects are not implemented. Only the default no-argument JS method over the active chapter snapshot is supported. Wait for current-head CI before treating this increment as validated.
+
+## 2026-12-03 #4610 test fixture correction — pending CI
+
+#4610 exposed two incorrect display-title fixtures, not a production compile error: the CR/LF test supplied literal backslash sequences, and the timeout regex could not match because its start anchor conflicted with the `Chapter ` prefix. Both fixtures are corrected; wait for fresh CI before accepting the title adapter.
