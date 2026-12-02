@@ -61,12 +61,15 @@ class OkHttpSourceRequestClient(
     private val networkEventObserver: ((SourceHttpRequest, SourceNetworkEvent) -> Unit)? = null,
     /** Injectable system DNS fallback; request-level dnsIp overrides remain host-scoped. */
     private val dns: Dns = Dns.SYSTEM,
+    /** Source-scoped safe adjustments; fetched for each client selection. */
+    private val transportProfileProvider: ((String) -> SourceTransportProfile?)? = null,
 ) : SourceRequestClient {
 
     private data class ClientCacheKey(
         val sourceId: String,
         val useCookieJar: Boolean,
         val proxyConfig: ProxyConfig?,
+        val transportProfile: SourceTransportProfile?,
         val networkGeneration: Long,
     )
 
@@ -239,6 +242,7 @@ class OkHttpSourceRequestClient(
             sourceId = request.sourceId,
             useCookieJar = request.useCookieJar,
             proxyConfig = proxyConfig,
+            transportProfile = transportProfileProvider?.invoke(request.sourceId),
             networkGeneration = networkGeneration.get(),
         )
         val baseClient = clients.computeIfAbsent(key) {
@@ -249,8 +253,14 @@ class OkHttpSourceRequestClient(
             val builder = OkHttpClient.Builder()
                 .cookieJar(jar)
                 .dns(dns)
-                .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
-                .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+                .connectTimeout(
+                    key.transportProfile?.connectTimeoutSeconds ?: connectTimeoutSeconds,
+                    TimeUnit.SECONDS,
+                )
+                .readTimeout(
+                    key.transportProfile?.readTimeoutSeconds ?: readTimeoutSeconds,
+                    TimeUnit.SECONDS,
+                )
                 .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
                 .callTimeout(60, TimeUnit.SECONDS)
                 // Match pinned Legado TLS compatibility without disabling certificate checks.
@@ -262,6 +272,13 @@ class OkHttpSourceRequestClient(
                     ),
                 )
                 .retryOnConnectionFailure(true)
+                .apply {
+                    if (key.transportProfile?.forceHttp1 == true) {
+                        // Per-source fallback for observed HTTP/2 protocol resets.
+                        // No in-flight request is replayed when the profile changes.
+                        protocols(listOf(Protocol.HTTP_1_1))
+                    }
+                }
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .addNetworkInterceptor(SafeRedirectInterceptor)
