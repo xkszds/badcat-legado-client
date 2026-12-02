@@ -770,3 +770,10 @@ Last updated: 2026-11-15
 - CSS collection, scalar and chained selector paths plus XPath scalar/collection paths now reuse cached parse trees instead of repeatedly parsing the same search-card fragment for each field.
 - Each rule receives a clone, so @html script/style removal cannot mutate the cached tree or affect subsequent fields.
 - Added regression tests for CSS DOM clone isolation, top-level collection selection and XPath clone isolation. This is a parser-work reduction, not a claim that all source timeouts are fixed. Regex and JSONPath behavior is unchanged. No tests/build/CI/emulator/device validation was run.
+
+
+## 2026-12-02 JSONPath response parse reuse — code only
+
+- Added a lazy response-scoped Jayway JsonPath document context to `SourceDocument`; scalar and collection evaluators now reuse it across fields and combination branches. Shared reads are synchronized and no evaluator mutation is performed.
+- This targets repeated JSON parsing in search/TOC result extraction. It does not change regex deadlines or complete AnalyzeRule semantics, and is not evidence that all source timeouts are fixed.
+- No tests, build, CI, emulator or device run was performed. Code remains uncompiled/unverified.
