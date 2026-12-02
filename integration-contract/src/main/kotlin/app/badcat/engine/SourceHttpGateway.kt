@@ -1,9 +1,10 @@
 package app.badcat.engine
 
 /**
- * Executes bounded AnalyzeUrl script stages around the shared HTTP transport.
+ * Executes bounded AnalyzeUrl script stages around the shared transports.
  * URL option js transforms the resolved URL before dispatch; bodyJs transforms
- * the response body after dispatch. WebView-only options remain fail-closed.
+ * the response body after dispatch. WebView options are routed only to an
+ * explicitly injected SourceWebViewClient and otherwise fail closed.
  */
 class SourceHttpGateway(
     private val client: SourceRequestClient,
