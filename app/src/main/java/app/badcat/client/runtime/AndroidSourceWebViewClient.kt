@@ -53,11 +53,9 @@ class AndroidSourceWebViewClient(
         if (request.delayMillis !in 0L..30_000L || (http.body?.length ?: 0) > 2 * 1024 * 1024) {
             return fail(EngineErrorCode.INVALID_SOURCE, "WebView delay or request body exceeds its limit")
         }
-        val automaticLoginHeaders = if (preloaded == null) {
-            http.automaticLoginHeaders.ifEmpty {
-                runCatching { automaticLoginHeadersProvider(http.sourceId) }.getOrDefault(emptyMap())
-            }
-        } else emptyMap()
+        val automaticLoginHeaders = http.automaticLoginHeaders.ifEmpty {
+            runCatching { automaticLoginHeadersProvider(http.sourceId) }.getOrDefault(emptyMap())
+        }
         val cookies = if (http.useCookieJar) runCatching {
             cookieBridge(http.sourceId).snapshotFor(preloaded?.finalUrl ?: http.url)
         }.getOrElse {
@@ -70,7 +68,7 @@ class AndroidSourceWebViewClient(
             sourceId = http.sourceId,
             url = http.url,
             method = http.method,
-            headers = if (preloaded == null) http.headers.filterKeys { !it.equals("User-Agent", true) } else emptyMap(),
+            headers = http.headers.filterKeys { !it.equals("User-Agent", true) },
             automaticLoginHeaders = automaticLoginHeaders,
             sourceBaseUrl = http.sourceBaseUrl,
             userAgent = automaticLoginHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
