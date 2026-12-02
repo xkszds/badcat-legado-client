@@ -1,0 +1,98 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceHttpRequest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SourceWebViewRpcRequestFactoryTest {
+    private val source = BookSource(
+        id = "https://reader.example/source.json",
+        name = "Fixture",
+        baseUrl = "https://reader.example/",
+        header = """{"X-Source":"source-value"}""",
+    )
+    private val template = SourceHttpRequest(
+        sourceId = source.id,
+        url = "https://reader.example/current",
+        sourceBaseUrl = source.baseUrl,
+        automaticLoginHeaders = mapOf("X-Login" to "session"),
+    )
+
+    @Test
+    fun ajaxAwaitUsesAnalyzeUrlOptionsAndSourceTransportContext() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "ajaxAwait",
+            listOf(
+                """https://reader.example/search, {'method':'POST','body':'q=cat','headers':{'X-Rule':'rule-value'},'timeout':4500,'followRedirects':false,'retry':0}""",
+            ),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals("POST", request.method)
+        assertEquals("q=cat", request.body)
+        assertEquals(4500L, request.timeoutMillis)
+        assertFalse(request.followRedirects ?: true)
+        assertEquals(0, request.retryCount)
+        assertEquals("source-value", request.headers["X-Source"])
+        assertEquals("rule-value", request.headers["X-Rule"])
+        assertEquals("session", request.automaticLoginHeaders["X-Login"])
+    }
+
+    @Test
+    fun explicitAjaxAwaitTimeoutOverridesUrlOptionTimeout() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "ajaxAwait",
+            listOf(
+                """https://reader.example/search, {'timeout':4500}""",
+                "9000",
+            ),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        assertEquals(9000L, (result as EngineResult.Success).value.timeoutMillis)
+    }
+
+    @Test
+    fun getAwaitRetainsRedirectResponseInsteadOfFollowingIt() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "getAwait",
+            listOf("https://reader.example/redirect", """{"X-Test":"yes"}""", "7000"),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals("GET", request.method)
+        assertEquals(7000L, request.timeoutMillis)
+        assertFalse(request.followRedirects ?: true)
+        assertEquals(0, request.retryCount)
+        assertEquals("yes", request.headers["X-Test"])
+    }
+
+    @Test
+    fun postAwaitUsesExplicitBodyHeadersAndNoRedirectFollowing() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "postAwait",
+            listOf("https://reader.example/post", "q=cat", """{"Content-Type":"application/x-www-form-urlencoded"}""", "8000"),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals("POST", request.method)
+        assertEquals("q=cat", request.body)
+        assertEquals(8000L, request.timeoutMillis)
+        assertFalse(request.followRedirects ?: true)
+    }
+}
