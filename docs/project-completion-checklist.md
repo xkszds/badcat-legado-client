@@ -512,6 +512,6 @@ This section supersedes earlier entries that described run as entirely absent. I
 
 - [x] Added foreground RPC handling and injected Promise helpers for decryptStrAwait, encryptBase64Await and encryptHexAwait.
 - [x] Reused the reviewed bounded symmetric crypto implementation and added AES-CBC Base64/hex round-trip regression coverage.
-- [ ] This is intentionally a bounded subset: AES CBC with PKCS5/PKCS7 padding and DES CBC with PKCS5 padding and explicit UTF-8 key/IV are supported; arbitrary Hutool transformations, omitted-IV modes and createSignHexAwait are not implemented.
+- [ ] This remains a bounded subset: AES/DES/DESede CBC and ECB with PKCS5 padding (AES PKCS7 alias); CBC requires IV and ECB permits omitted IV. Arbitrary Hutool transformations and createSignHexAwait are not implemented.
 - [ ] webViewAwait, webViewGetSourceAwait, download/read/import await and the full AnalyzeRule context remain open.
 - [ ] Code only: no tests, build, CI, emulator or device validation was run.
