@@ -311,3 +311,8 @@ This does not expose a live OkHttp Response object to JavaScript; upstream itsel
 The RPC client now carries the exact in-process HTML handoff response into the foreground callback executor. run uses the existing per-source Rhino runtime and binds the handoff final URL as baseUrl and HTML as result; it reuses source jsLib/mainJs and the existing restricted source bridges. getStringAwait uses the same handoff document (or the explicit content argument) with the shared Legado selector dispatcher.
 
 This is deliberately a bounded increment. It does not synthesize the live upstream AnalyzeRule object or claim its key/page/book/chapter/infoMap, mutable variables, @put/@get, JS-mode selector or full rule-chain behavior. Unsupported selector modes remain explicit failures. A Rhino binding regression case was added. No test/build/CI/device validation was run.
+
+
+## 2026-12-02 WebView Promise helper exposure correction
+
+A wiring gap was found during the pinned WebJsExtensions audit: the foreground RPC dispatcher already handled connectAwait, run and getStringAwait, but the injected rule-mode wrapper did not expose corresponding Promise functions. The wrapper now exposes window.run, window.connectAwait and window.getStringAwait, in addition to ajaxAwait/getAwait/headAwait/postAwait. The injection contract test asserts these names. This fixes helper reachability only; it does not make the live AnalyzeRule context or the remaining WebView/crypto/file APIs complete. No validation was run.
