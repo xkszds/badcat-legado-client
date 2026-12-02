@@ -189,6 +189,40 @@ class BadcatReadingEngineFactory(
         scriptRuntime: SourceScriptRuntime,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName == "getStringAwait") {
+            val rule = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView getStringAwait rule is missing",
+                )
+            val document = handoff ?: return EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
+                "WebView getStringAwait requires the active HTML response context",
+            )
+            val body = arg(1) ?: document.body
+            if (rule.length > 32 * 1024 || body.length > 8 * 1024 * 1024) {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView getStringAwait rule or document exceeds the size limit",
+                )
+            }
+            val sourceDocument = app.badcat.engine.SourceDocument(
+                url = document.finalUrl,
+                body = body,
+                contentType = document.contentType,
+            )
+            return when (val parsed = app.badcat.engine.LegadoRuleExpressionDispatcher.evaluate(
+                sourceDocument,
+                rule,
+            )) {
+                is EngineResult.Failure -> parsed
+                is EngineResult.Success -> EngineResult.Success(
+                    app.badcat.engine.LegadoRuleExpressionDispatcher
+                        .firstScalarValue(rule, parsed.value)
+                        .orEmpty(),
+                )
+            }
+        }
         if (functionName == "run") {
             val script = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(
