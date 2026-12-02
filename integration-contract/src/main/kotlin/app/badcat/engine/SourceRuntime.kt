@@ -82,6 +82,8 @@ data class SourceHttpResponse(
     val statusMessage: String = "",
     /** Synthetic WebView redirect metadata when Android exposes no full HTTP response. */
     val priorResponse: SourceHttpPriorResponse? = null,
+    /** Original OkHttp protocol token, retained for WebJsExtensions.connectAwait Response.toString(). */
+    val protocol: String = "HTTP_1_1",
 )
 
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */
