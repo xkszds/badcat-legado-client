@@ -645,3 +645,10 @@ Last updated: 2026-11-15
 - Diagnostics intentionally do not print response bodies, cookies, headers, query strings, tokens or credentials. No parser behavior or source rules have been changed yet; changing either before seeing the response shape would be guesswork.
 - Test instrumentation commit: `7592d641476b8bc6069ddc0f2a41b94704d1d281` (CI skipped while staging). The next consolidated Android Actions run should validate compilation and emit the diagnostics; inspect its report before implementing the targeted parser/rule correction.
 - Acceptance remains: reproduce the response shape in deterministic fixtures, add regression tests for the confirmed mismatch, then verify each affected source through production search → detail → TOC → chapter content. A 200 response alone is not a source compatibility pass.
+
+## 2026-12-02 CI #4224 — response diagnostic test compile correction
+
+- Run [#4224](https://github.com/xkszds/badcat-legado-client/actions/runs/46858223908), tested HEAD `6016a726e61d0925d38cfa0eefc31549225e9c59`, failed in the bounded Rhino replacement host test step while compiling Android unit tests. The production Kotlin app sources compiled and the contract test step passed; APK assembly, emulator smoke and live-source diagnostics were skipped.
+- Exact compile errors in `ImportedLiveSourceReadingSmokeTest.kt`: the nested `TracingRequestClient` could not invoke an outer-class instance method because it is not an inner class; the test source also referenced JSoup without JSoup being on the test compile classpath.
+- Corrected the diagnostic helper to a top-level private function and replaced the optional HTML JSoup dependency with bounded, privacy-safe structural regex diagnostics. The JSON shape probe remains Gson-based. This changes test instrumentation only; no production parser, source rule, VPN routing or proxy behavior was changed.
+- Correction commit: `c258f462db02efb4eda008acfb8c48548f2b38b0` (CI skipped while staging). A consolidated CI is required before trusting the diagnostic output or proceeding to parser/rule fixes.
