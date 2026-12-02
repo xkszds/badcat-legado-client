@@ -349,7 +349,7 @@ class SourceWebViewService : Service() {
 
     /**
      * Legado's BackstageWebView returns the webJs evaluation result, not an
-     * unconditional DOM snapshot. Empty/null results are retried because many
+     * unconditional DOM snapshot. Null/undefined results are retried because many
      * source scripts populate their result asynchronously after page load.
      */
     private fun evaluatePageResult(
@@ -363,7 +363,7 @@ class SourceWebViewService : Service() {
         view.evaluateJavascript(script) { encoded ->
             if (active !== job) return@evaluateJavascript
             val result = decodeJavascriptResult(encoded)
-            if (!result.isNullOrEmpty()) {
+            if (result != null) {
                 if (result.toByteArray(Charsets.UTF_8).size.toLong() > MAX_HTML_BYTES) {
                     finish(job, Response(false, errorCode = "NETWORK", errorMessage = "WebView result exceeds size limit"))
                 } else {
