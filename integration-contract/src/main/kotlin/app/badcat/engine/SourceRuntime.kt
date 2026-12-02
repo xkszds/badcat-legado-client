@@ -4,6 +4,8 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
+import com.jayway.jsonpath.DocumentContext
+import com.jayway.jsonpath.JsonPath
 
 /**
  * Transport boundary for the Legado-compatible source runtime.
@@ -126,6 +128,11 @@ data class SourceDocument(
     private val parsedXPathDocument: Document by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         parseXPathDocument(body, url)
     }
+    // JSON search/TOC fields commonly query the same response many times.
+    // Parse it once per SourceDocument and reuse this read-only context.
+    private val parsedJsonPathDocument: DocumentContext by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        JsonPath.parse(body)
+    }
 
     internal fun htmlRootClone(): Element = parsedHtmlRoot.clone()
 
@@ -137,6 +144,10 @@ data class SourceDocument(
     }
 
     internal fun xpathDocumentClone(): Document = parsedXPathDocument.clone()
+
+    /** Read from the response-scoped JSONPath context without reparsing the body. */
+    internal fun readJsonPath(expression: String): Any? =
+        synchronized(parsedJsonPathDocument) { parsedJsonPathDocument.read<Any?>(expression) }
 
     private fun parseXPathDocument(html: String, baseUrl: String): Document {
         var normalized = html
