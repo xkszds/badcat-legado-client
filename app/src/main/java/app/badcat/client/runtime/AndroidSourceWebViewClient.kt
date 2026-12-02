@@ -65,6 +65,7 @@ class AndroidSourceWebViewClient(
         val timeoutMillis = (http.timeoutMillis ?: 60_000L).coerceIn(1L, 120_000L)
         val payload = RequestPayload(
             requestId = UUID.randomUUID().toString(),
+            clientSessionId = CLIENT_SESSION_ID,
             sourceId = http.sourceId,
             url = http.url,
             method = http.method,
@@ -211,10 +212,14 @@ class AndroidSourceWebViewClient(
     private fun fail(code: EngineErrorCode, message: String, cause: Throwable? = null) =
         EngineResult.Failure(code, message, cause)
 
-    private companion object { const val MAX_HTML_BYTES = 8L * 1024L * 1024L }
+    private companion object {
+        const val MAX_HTML_BYTES = 8L * 1024L * 1024L
+        val CLIENT_SESSION_ID: String = UUID.randomUUID().toString()
+    }
 
     private data class RequestPayload(
         val requestId: String,
+        val clientSessionId: String,
         val sourceId: String,
         val url: String,
         val method: String,
