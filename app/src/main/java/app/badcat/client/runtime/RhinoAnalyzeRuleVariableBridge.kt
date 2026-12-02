@@ -95,9 +95,10 @@ internal class RhinoAnalyzeRuleVariableBridge(
 
     fun putChapterVariable(chapterUrl: String, key: String, value: String): String {
         validate(key, value)
-        require(isKnownChapter(chapterUrl)) { "Chapter variable scope is unavailable" }
+        val scopedChapterUrl = normalizeChapterUrl(chapterUrl)
+        require(isKnownChapter(scopedChapterUrl)) { "Chapter variable scope is unavailable" }
         val storageKey = requireNotNull(
-            LegadoPutRule.variableStorageKey(context.bookUrl, chapterUrl, key),
+            LegadoPutRule.variableStorageKey(context.bookUrl, scopedChapterUrl, key),
         )
         store.put(sourceId, storageKey, value)
         return value
@@ -105,9 +106,16 @@ internal class RhinoAnalyzeRuleVariableBridge(
 
     fun getChapterVariable(chapterUrl: String, key: String): String {
         validateKey(key)
-        if (!isKnownChapter(chapterUrl)) return ""
-        val storageKey = LegadoPutRule.variableStorageKey(context.bookUrl, chapterUrl, key) ?: return ""
+        val scopedChapterUrl = normalizeChapterUrl(chapterUrl)
+        if (!isKnownChapter(scopedChapterUrl)) return ""
+        val storageKey = LegadoPutRule.variableStorageKey(context.bookUrl, scopedChapterUrl, key) ?: return ""
         return store.get(sourceId, storageKey).orEmpty()
+    }
+
+    /** AnalyzeUrl suffixes belong to request options, not chapter identity. */
+    private fun normalizeChapterUrl(url: String): String {
+        val separator = Regex("\\s*,\\s*(?=\\{)").find(url) ?: return url
+        return url.substring(0, separator.range.first)
     }
 
     private fun isKnownChapter(url: String): Boolean =
