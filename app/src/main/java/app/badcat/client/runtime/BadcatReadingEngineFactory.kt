@@ -193,9 +193,29 @@ class BadcatReadingEngineFactory(
         return when (val response = client.execute(request)) {
             is EngineResult.Failure -> response
             is EngineResult.Success -> {
-                val value = if (functionName == "headAwait") {
-                    com.google.gson.Gson().toJson(response.value.headers)
-                } else response.value.body
+                val value = when (functionName) {
+                    "headAwait" -> com.google.gson.Gson().toJson(response.value.headers)
+                    "connectAwait" -> {
+                        val message = response.value.statusMessage.ifBlank {
+                            when (response.value.statusCode) {
+                                200 -> "OK"
+                                301 -> "Moved Permanently"
+                                302 -> "Found"
+                                304 -> "Not Modified"
+                                400 -> "Bad Request"
+                                401 -> "Unauthorized"
+                                403 -> "Forbidden"
+                                404 -> "Not Found"
+                                500 -> "Internal Server Error"
+                                502 -> "Bad Gateway"
+                                503 -> "Service Unavailable"
+                                else -> ""
+                            }
+                        }
+                        "Response{protocol=HTTP_1_1, code=${response.value.statusCode}, message=${message}, url=${response.value.finalUrl}}"
+                    }
+                    else -> response.value.body
+                }
                 if (value.length > 2 * 1024 * 1024) EngineResult.Failure(
                     app.badcat.engine.EngineErrorCode.NETWORK,
                     "WebView RPC response exceeds the size limit",
