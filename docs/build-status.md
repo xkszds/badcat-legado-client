@@ -680,3 +680,11 @@ Last updated: 2026-11-15
 - Deliberately diagnosis-only cases: DNS failures, TLS/certificate failures, HTTP server errors, empty parse results, VPN provider routing or server-side blocks. The client does not weaken TLS, bypass Android VPN routing, invent public proxies, rewrite source rules, or blindly replay POST/PUT.
 - Added a contract test for source-isolated HTTP/1.1 and bounded timeout profile selection. Follow-up corrections ensure TLS success maps to OkHttp's actual `tlsEnd` event and terminal call events do not overwrite recorded TCP/HTTP failures. Latest feature code commit: `bb010251b73c0fd32a25b701dce5fa09fd6f7f64`. Per the user's instruction, no new CI or device verification was requested for this batch; compilation/runtime status is therefore **not yet verified**.
 - Next feature increment: expose a clearer per-source diagnosis history and add safe, source-scoped manual override controls; then continue expanding adapters only where the observed failure stage supports a deterministic remedy.
+
+
+## 2026-12-02 per-source manual network controls — code staged, validation intentionally skipped
+
+- Extended the existing source compatibility store with a separate manual transport profile for each source. Manual mode now applies only the explicitly saved profile; Smart mode continues to apply learned profiles; Diagnose-only applies neither.
+- The per-source settings screen now lists enabled sources and lets the user configure HTTP/1.1-only, connect timeout (20–30 seconds), and read timeout (45–60 seconds). Saving affects subsequent requests for that source only.
+- Added a per-source reset action that clears learned and manual transport overrides while retaining diagnostic/search history. No proxy, DNS override, TLS relaxation, VPN bypass, or request replay is introduced.
+- Changes are committed on `fix/runtime-3.2f.40-login-origin-guard-20261130`; no CI, build, emulator, or device verification was run, in accordance with the user's instruction. Compilation/runtime status remains unverified.
