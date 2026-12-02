@@ -316,3 +316,8 @@ This is deliberately a bounded increment. It does not synthesize the live upstre
 ## 2026-12-02 WebView Promise helper exposure correction
 
 A wiring gap was found during the pinned WebJsExtensions audit: the foreground RPC dispatcher already handled connectAwait, run and getStringAwait, but the injected rule-mode wrapper did not expose corresponding Promise functions. The wrapper now exposes window.run, window.connectAwait and window.getStringAwait, in addition to ajaxAwait/getAwait/headAwait/postAwait. The injection contract test asserts these names. This fixes helper reachability only; it does not make the live AnalyzeRule context or the remaining WebView/crypto/file APIs complete. No validation was run.
+
+
+## 2026-12-02 WebView symmetric crypto await subset
+
+The pinned WebJsExtensions async dispatcher passes transformation, key, optional IV and data to decryptStrAwait, encryptBase64Await and encryptHexAwait. The host now dispatches these three methods in the foreground RPC executor and exposes their Promise helpers in rule-mode JavaScript. The implementation reuses the bounded RhinoLegadoSymmetricCrypto primitive, including hex-or-Base64 input decoding for decryption and Base64/hex output for encryption. Current supported transformations are AES/DES CBC with PKCS5/PKCS7 padding and an explicit UTF-8 key and IV. Calls without an IV fail explicitly; arbitrary Hutool algorithms and createSignHexAwait remain unsupported. A round-trip regression case covers AES-CBC Base64 and hex. No build, tests, CI or device validation was run.
