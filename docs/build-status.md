@@ -864,3 +864,11 @@ Last updated: 2026-11-15
 - Preserved `RULE_TIMEOUT` when the collection parser falls back from a failed selector to an unprefixed regex and that regex exceeds its deadline; previously the selector error masked the timeout.
 - Added an injectable regex deadline to the collection dispatcher and a 1 ms regression test for the fallback path.
 - No tests, Gradle build, CI, emulator or device validation was run.
+
+
+## 2026-12-02 nested WebView-await — unverified code increment
+
+- Added service-local child WebView execution for `webViewAwait` and `webViewGetSourceAwait`; the nested navigation does not re-enter the foreground serial queue, avoiding parent-await-child deadlock.
+- Added Promise helper injection and contract assertions.
+- Supports HTML/base URL or URL navigation, optional JS extraction/retry, cache-first mode, sourceRegex resource matching and delay; child view concurrency is capped and children are cleaned up with the parent request.
+- No Gradle build, tests, CI, emulator or device validation was run. Treat as uncompiled/unverified.
