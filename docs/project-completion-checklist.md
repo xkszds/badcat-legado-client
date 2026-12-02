@@ -354,7 +354,7 @@
 
 - [x] Compare the pinned AnalyzeUrl POST branch and BackstageWebView response handoff.
 - [x] Route WebView-enabled POST through the source HTTP client once, then pass the response body/final URL into WebView using loadDataWithBaseURL; do not replay POST through WebView.
-- [x] Return the actual webJs evaluation result, use the upstream default outerHTML expression when absent, and retry empty/null results with bounded upstream-style delays.
+- [x] Return the actual webJs evaluation result, use the upstream default outerHTML expression when absent, and retry null/undefined results with bounded upstream-style delays.
 - [x] Keep redirect-disable 3xx responses outside the WebView handoff; retain Android TLS certificate validation.
 - [ ] Synchronize WebView-created cookies back into the source-scoped CookieJar without broadening cookie scope.
 - [ ] Complete GET navigation header/login handling with redirect-origin credential protection; finish response metadata/charset parity and cover supported request options.
