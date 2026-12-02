@@ -42,6 +42,7 @@ class SourceWebViewService : Service() {
     private var active: Job? = null
     private var webView: WebView? = null
     private var activeSource: String? = null
+    private var activeClientSessionId: String? = null
     private var timeout: Runnable? = null
     private var destroyed = false
 
@@ -117,6 +118,34 @@ class SourceWebViewService : Service() {
         }
 
         val desiredSource = if (job.request.useCookieJar) job.request.sourceId else job.request.sourceId + ":cookie-disabled"
+        if (activeClientSessionId != job.request.clientSessionId) {
+            if (activeClientSessionId == null) {
+                resetBrowserState {
+                    if (active === job) {
+                        activeClientSessionId = job.request.clientSessionId
+                        activeSource = desiredSource
+                        importCookies(job) { navigate(job) }
+                    }
+                }
+            } else {
+                CookieManager.getInstance().apply {
+                    setAcceptCookie(true)
+                    removeAllCookies {
+                        if (active === job) {
+                            webView?.apply {
+                                stopLoading()
+                                destroy()
+                            }
+                            webView = null
+                            activeClientSessionId = job.request.clientSessionId
+                            activeSource = desiredSource
+                            importCookies(job) { navigate(job) }
+                        }
+                    }
+                }
+            }
+            return
+        }
         if (activeSource != desiredSource) {
             resetBrowserState {
                 if (active === job) {
@@ -545,6 +574,7 @@ class SourceWebViewService : Service() {
     )
     private data class Request(
         val requestId: String = "",
+        val clientSessionId: String = "",
         val sourceId: String = "",
         val url: String = "",
         val method: String = "GET",
