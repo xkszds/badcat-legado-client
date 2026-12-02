@@ -1,5 +1,8 @@
 package app.badcat.engine
 
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+
 /**
  * Transport boundary for the Legado-compatible source runtime.
  *
@@ -108,7 +111,42 @@ data class SourceDocument(
     val key: String = "",
     /** Current pagination page, one-based. */
     val page: Int = 1,
-)
+) {
+    // Search result cards often evaluate several independent fields against the
+    // same HTML fragment. Parse it once, then hand each rule an isolated clone:
+    // value-mode HTML extraction is allowed to mutate its working DOM.
+    private val parsedHtmlRoot: Element by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        parseHtmlRoot(body, url)
+    }
+
+    internal fun htmlRootClone(): Element = parsedHtmlRoot.clone()
+
+    private fun parseHtmlRoot(html: String, baseUrl: String): Element {
+        val rootTag = Regex("^\\s*<([A-Za-z][A-Za-z0-9:-]*)\\b")
+            .find(html)?.groupValues?.get(1)?.lowercase()
+        val wrapped = when (rootTag) {
+            "tr" -> "<table><tbody>$html</tbody></table>"
+            "td", "th" -> "<table><tbody><tr>$html</tr></tbody></table>"
+            "tbody", "thead", "tfoot", "caption", "colgroup", "col" ->
+                "<table>$html</table>"
+            "option", "optgroup" -> "<select>$html</select>"
+            "li" -> "<ul>$html</ul>"
+            "dt", "dd" -> "<dl>$html</dl>"
+            else -> return Jsoup.parse(html, baseUrl)
+        }
+        val document = Jsoup.parse(wrapped, baseUrl)
+        return when (rootTag) {
+            "tr" -> document.selectFirst("table > tbody > tr")
+            "td", "th" -> document.selectFirst("table > tbody > tr > $rootTag")
+            "tbody", "thead", "tfoot", "caption", "colgroup", "col" ->
+                document.selectFirst("table > $rootTag")
+            "option", "optgroup" -> document.selectFirst("select > $rootTag")
+            "li" -> document.selectFirst("ul > li")
+            "dt", "dd" -> document.selectFirst("dl > $rootTag")
+            else -> null
+        } ?: Jsoup.parse(html, baseUrl)
+    }
+}
 
 /** JavaScript execution is separate from document selectors and HTTP transport. */
 interface SourceScriptRuntime {
