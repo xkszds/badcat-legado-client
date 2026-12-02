@@ -575,3 +575,11 @@ The latest CI #4559 failed in `:integration-contract:compileTestKotlin`, not in 
 
 - [ ] Verify follow-up commit `07a2c83216dbac66eb98df85f2629b805bfa1228`: CSS DOM-cache isolation regression now checks `script@html`, not `script@text`, because Jsoup represents script contents as DataNodes and `Element.text()` is empty for them. This preserves a meaningful check that the cached script survives HTML sanitization.
 - [ ] Confirm full contract suite, bounded Rhino tests, Debug APK assembly, API 28 emulator install/launch, and live-source tests on the new current HEAD.
+
+
+## 2026-12-03 WebView signature Promise helper
+
+- [x] Add the missing `createSignHexAwait` Promise wrapper and foreground RPC handler, following the pinned `WebJsExtensions` argument order: signature algorithm, public key, private key, UTF-8 data.
+- [x] Implement bounded JCA signing for standard RSA, ECDSA, DSA and EdDSA signature algorithms with PKCS#8 private keys and X.509 public keys; accept PEM-wrapped or Base64 DER key text and enforce input limits.
+- [x] Add generated-key signing/verification tests, PEM-key coverage, unsupported-algorithm rejection and JavaScript wrapper exposure assertions.
+- [ ] Validate compile/unit tests and current-head Android CI. This is not full Hutool Sign/KeyUtil compatibility; nonstandard key encodings and algorithms remain unsupported.

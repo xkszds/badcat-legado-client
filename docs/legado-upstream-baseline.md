@@ -147,3 +147,10 @@ The pinned `BackstageWebView.createWebView()` explicitly sets `settings.blockNet
 ## 2026-12-03 WebView cross-origin navigation loop guard
 
 The primary WebViewClient now tracks cross-origin main-frame targets per request. It re-issues each target once with the existing filtered header set, then allows the re-issued target to continue on a subsequent callback. This closes a potential repeated-load loop while preserving exact-origin explicit credentials, source-registrable-domain automatic login headers, and HTTPS-to-HTTP fail-closed behavior. The guard has deterministic JVM tests; it is not a substitute for API 28 WebView redirect/login integration testing.
+
+
+## 2026-12-03 WebView signing helper parity
+
+The pinned `WebJsExtensions` request dispatcher calls `createSign(algorithm)`, sets the public and private keys, then returns `signHex(data)`. The host now exposes the matching `createSignHexAwait` Promise wrapper and foreground RPC handler with the same argument order. The bounded JCA adapter supports a fixed allow-list of standard RSA, ECDSA, DSA digest algorithms and Ed25519/Ed448, using PKCS#8 private keys and X.509 public keys supplied as Base64 DER or PEM text. Output is lowercase hexadecimal; malformed keys, unsupported algorithms and oversized inputs fail closed.
+
+Generated-key tests independently verify the produced RSA signature and cover PEM, malformed-key and unsupported-algorithm behavior. This does not reproduce all Hutool KeyUtil key containers/provider algorithms. Compilation and CI validation remain pending.

@@ -189,6 +189,38 @@ class BadcatReadingEngineFactory(
         scriptRuntime: SourceScriptRuntime,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName == "createSignHexAwait") {
+            val algorithm = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView signature algorithm is missing",
+                )
+            val publicKey = arg(1)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView signature public key is missing",
+                )
+            val privateKey = arg(2)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "WebView signature private key is missing",
+                )
+            val data = arg(3) ?: return EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                "WebView signature data is missing",
+            )
+            return runCatching { LegadoSignHex.signHex(algorithm, publicKey, privateKey, data) }
+                .fold(
+                    onSuccess = { EngineResult.Success(it) },
+                    onFailure = {
+                        EngineResult.Failure(
+                            app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
+                            it.localizedMessage ?: "Unsupported WebView signature operation",
+                            it,
+                        )
+                    },
+                )
+        }
         if (functionName in setOf("decryptStrAwait", "encryptBase64Await", "encryptHexAwait")) {
             val transformation = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(

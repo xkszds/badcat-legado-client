@@ -55,6 +55,7 @@ internal object SourceWebViewScriptInjection {
                 window.decryptStrAwait = (...args) => call("decryptStrAwait", args);
                 window.encryptBase64Await = (...args) => call("encryptBase64Await", args);
                 window.encryptHexAwait = (...args) => call("encryptHexAwait", args);
+                window.createSignHexAwait = (...args) => call("createSignHexAwait", args);
                 return eval($encodedScript);
             })()
         """.trimIndent()

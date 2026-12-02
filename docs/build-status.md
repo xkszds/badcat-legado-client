@@ -978,3 +978,12 @@ Environment setup succeeded. The contract test task failed, so Rhino tests, APK 
 ## 2026-12-03 WebView cross-origin navigation reissue guard
 
 A review of the primary WebViewClient found that every cross-origin main-frame callback re-issued the same URL with filtered headers. If WebView reports the app-issued navigation through `shouldOverrideUrlLoading`, that path could repeatedly reload the same target and prevent login redirects from completing. Each request now re-issues a given cross-origin target only once; a subsequent callback for that same target is allowed to proceed. Distinct cross-origin redirect targets can each receive one sanitized re-issue. A deterministic unit test covers both cases. This preserves the existing credential filtering and HTTPS downgrade rejection. Android WebView integration behavior still requires the current-head API 28 emulator CI and live login-source validation.
+
+
+## 2026-12-03 WebView createSignHexAwait implementation
+
+- The pinned `WebJsExtensions.request` dispatches `createSignHexAwait` through `createSign(algorithm).setPublicKey(publicKey).setPrivateKey(privateKey).signHex(data)`.
+- Added the missing Promise wrapper exposure and foreground RPC handler using that exact four-argument order. The bounded implementation uses JCA Signature and accepts standard PKCS#8 private / X.509 public DER keys represented as Base64 or PEM text.
+- Supported signature algorithms are explicitly allow-listed (standard RSA, ECDSA, DSA digest variants and Ed25519/Ed448). Unsupported algorithms, malformed keys and oversized inputs fail as typed RPC errors. Output is lowercase hexadecimal.
+- Added tests using a generated RSA key pair and independent JCA verification, PEM wrapping, malformed key and unsupported-algorithm cases. Also extended the injected-wrapper contract test.
+- This is not full Hutool KeyUtil/Sign parity: alternate key containers, provider-specific algorithms and key formats are not implemented. No compilation, unit test, Android CI or API 28 WebView integration result is claimed yet.
