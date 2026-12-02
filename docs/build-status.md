@@ -957,3 +957,11 @@ Environment setup succeeded. The contract test task failed, so Rhino tests, APK 
 - Root cause: app unit tests import `kotlin.test.Test` and assertion helpers, but `app/build.gradle.kts` declared only JUnit 4 and omitted the Kotlin Test JUnit adapter. Compiler reported unresolved `kotlin.test`, `Test`, `assertEquals`, `assertNull`, `assertTrue`, and related symbols across the WebView bridge/injection tests.
 - Fix: add `testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.20")`, matching the project's Kotlin plugin version; retain the existing JUnit 4 dependency.
 - Validation: the dependency fix has been committed; a new current-head Android workflow is required. Do not mark Android build, unit tests, APK assembly, or device compatibility as passed until that workflow completes.
+
+
+## 2026-12-02 CI #4578 stale network diagnostic fixture
+
+- Android Debug workflow [#4578](https://github.com/xkszds/badcat-legado-client/actions/runs/46918917897), current branch HEAD `9798caefe399d101ffebea71b0067b0b05919376`, passed all contract tests and restored/verified the pinned Rhino artifacts, then failed compiling `ImportedLiveSourceReadingSmokeTest.kt` in `:app:compileDebugUnitTestKotlin`.
+- The test still passed the removed `networkEventObserver` constructor argument to `OkHttpSourceRequestClient` and attempted to read the deleted diagnostic event fields (`phase`, `host`, `addresses`, `socketAddress`, `proxyType`, `protocol`, `tlsVersion`, `cipherSuite`, `elapsedMillis`, `error`). This was stale test instrumentation, not a production transport failure.
+- Removed the obsolete network-event logging block. Kept request-attempt and redirect tracing used by the live-source smoke test. No VPN/network detection, network diagnostics, resolver injection, or automatic network adaptation was restored.
+- This is a test-source compile fix only. A fresh current-head Android workflow must still verify Kotlin test compilation, bounded Rhino tests, Debug APK assembly/upload, and API 28 emulator install/launch before any build-success claim.
