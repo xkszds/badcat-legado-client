@@ -59,6 +59,7 @@ object LegadoPutRule {
         expression: String,
         document: SourceDocument,
         runtime: SourceScriptRuntime,
+        regexGroups: List<String>? = null,
     ): EngineResult<String> {
         val parsed = when (val result = parse(expression)) {
             is EngineResult.Failure -> return result
@@ -108,7 +109,20 @@ object LegadoPutRule {
                 is EngineResult.Success -> Unit
             }
         }
-        var expanded = parsed.expression
+        // SourceRule.makeUpRule() expands capture placeholders from the
+        // current regex row, but only after @put directives have been split
+        // out. Expand the rule expression before @get values are inserted so
+        // literal "$1" text stored in a variable is not reinterpreted.
+        val captureParsed = LegadoRuleReplacement.parse(parsed.expression)
+        var expanded = if (regexGroups.isNullOrEmpty()) {
+            parsed.expression
+        } else {
+            val captureToken = Regex("\\$(\\d+)")
+            val captureExpanded = captureToken.replace(captureParsed.expression) { match ->
+                regexGroups.getOrNull(match.groupValues[1].toIntOrNull() ?: -1).orEmpty()
+            }
+            captureParsed.withExpression(captureExpanded).toRuleString()
+        }
         val getMatches = GET_PATTERN.findAll(expanded).toList()
         if (getMatches.size > MAX_VARIABLE_OPERATIONS) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many Legado @get operations in one rule")
