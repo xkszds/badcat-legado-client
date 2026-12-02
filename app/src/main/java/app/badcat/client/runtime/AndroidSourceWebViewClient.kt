@@ -247,6 +247,12 @@ class AndroidSourceWebViewClient(
         val preloadedStatusCode: Int? = null,
         val preloadedHeaders: Map<String, List<String>>? = null,
         val preloadedContentType: String? = null,
+        val preloadedStatusMessage: String? = null,
+    )
+    private data class PriorResponsePayload(
+        val statusCode: Int,
+        val url: String,
+        val statusMessage: String,
     )
     private data class ResponsePayload(
         val success: Boolean,
@@ -255,6 +261,8 @@ class AndroidSourceWebViewClient(
         val headers: Map<String, List<String>>? = null,
         val bodyFileName: String? = null,
         val contentType: String? = null,
+        val statusMessage: String = "",
+        val priorResponse: PriorResponsePayload? = null,
         val errorCode: String? = null,
         val errorMessage: String? = null,
         val webViewCookieHeader: String? = null,
