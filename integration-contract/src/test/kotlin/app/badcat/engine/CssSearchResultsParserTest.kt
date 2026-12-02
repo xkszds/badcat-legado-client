@@ -838,4 +838,24 @@ class CssSearchResultsParserTest {
         )
     }
 
+
+    @Test
+    fun appliesRegexReplacementSuffixAfterExpandingDirectCaptureReference() {
+        val source = source(
+            """{"bookList":"@regex:<article>(.*?)\\|(.*?)</article>","name":"$1","bookUrl":"$2##^/##/book/###"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/search",
+            body = """<article>Replacement order|/original</article>""",
+        )
+
+        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            CssSearchResultsParser().parse(source, response),
+        ).value
+
+        assertEquals("Replacement order", books.single().name)
+        assertEquals("https://reader.example/book/original", books.single().bookUrl)
+    }
+
 }
