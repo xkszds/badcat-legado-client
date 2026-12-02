@@ -166,3 +166,15 @@ Do not reintroduce custom VPN detection, routing judgement, bypass, diagnostics 
 The current WebView adapter remains incomplete: it must be aligned with the pinned upstream lifecycle, especially POST response handoff to WebView, execution/retry semantics for `webJs`, CookieStore synchronization, redirect behavior and safe handling of login/custom headers. Do not claim full parity until each behavior is implemented and covered. Preserve TLS certificate validation; do not copy upstream behavior that would accept certificate errors.
 
 Cleanup commits: `b1d1a4be696da9dd1ebfb15678476a49b75ea784` and `b1f5aee9688fa56ebb2ed6650af1fd1244944a63`. No build/test/CI/device validation was run; code remains unverified.
+
+## 2026-12-02 WebView POST handoff and script-result parity — code staged, validation pending
+
+Compared against pinned upstream `AnalyzeUrl.executeStrRequest` and `BackstageWebView`:
+
+- For WebView-enabled POST, the gateway now executes the POST through the configured source HTTP client first. This preserves the Legado HTTP request path for body encoding, source headers, saved-login origin guards, proxy, request-level dnsIp, timeout and redirect policy.
+- When `followRedirects=false` and that HTTP request returns a 3xx response, the gateway returns the redirect response without rendering it in WebView, matching the upstream redirect decision.
+- Otherwise the HTTP response body is handed to Android WebView with `loadDataWithBaseURL(finalUrl, html, ...)`; the POST is not replayed through `WebView.postUrl`. Cookies are snapshotted for the final response URL after the HTTP request.
+- WebView execution now returns the actual `webJs` evaluation result. When no script is supplied it defaults to the document outerHTML expression. Empty/null script results are retried with the pinned BackstageWebView delay pattern, bounded by the request timeout.
+- TLS certificate errors continue to fail closed rather than copying the pinned upstream's permissive SSL-error handler.
+
+Remaining gaps: browser-cookie synchronization back into the source CookieJar, GET navigation header/login behavior and its redirect-origin boundary, full WebView request options and redirect metadata, and exact content charset/response metadata parity. These commits are code-only; no build, tests, CI, emulator or device validation was run.
