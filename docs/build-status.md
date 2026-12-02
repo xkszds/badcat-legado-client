@@ -825,3 +825,11 @@ Last updated: 2026-11-15
 - getAwait, headAwait and postAwait now match the pinned helper's no-auto-redirect behavior while retaining the shared source-scoped HTTP client, cookies and credential policy.
 - Added SourceWebViewRpcRequestFactory and regression tests covering AnalyzeUrl option method/body/headers/timeout/redirect/retry behavior, explicit timeout precedence, and get/post redirect behavior.
 - No tests, Gradle build, CI, emulator or device validation was run. Code is uncompiled/unverified.
+
+
+## 2026-12-02 WebView connectAwait increment — unverified
+
+- Added connectAwait URL/header/timeout argument handling, 9000 ms default, source-scoped transport, normal redirect-following default and Response.toString()-compatible response metadata.
+- SourceHttpResponse now preserves the actual OkHttp protocol token and status reason phrase.
+- Added two request-factory regression cases.
+- No tests, Gradle build, CI, emulator or device validation was run. Code remains uncompiled/unverified.
