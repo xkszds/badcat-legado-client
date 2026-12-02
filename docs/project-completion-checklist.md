@@ -474,3 +474,14 @@ This section supersedes the earlier WebView notes above that said the asynchrono
 - [x] Added request-factory regression tests for URL-option POST, source and rule headers, timeout override, redirect handling and explicit POST parameters.
 - [ ] Still incomplete: run/AnalyzeRule-bound selectors, connectAwait response-object semantics, nested WebView await helpers, crypto await helpers, download/import/file APIs and complete WebJsExtensions/RssJsExtensions surface.
 - [ ] No tests, Gradle build, CI, API 28 emulator or physical-device validation was run. Compilation and runtime remain unverified.
+
+
+## 2026-12-02 WebView connectAwait response parity — code only
+
+- [x] Added connectAwait to the existing request-correlated RPC path using the pinned WebJsExtensions argument order: URL, optional JSON headers, optional call timeout.
+- [x] Uses the source-scoped HTTP request client, source headers/cookies and saved-login origin policy. Default call timeout is 9000 ms; explicit timeout is bounded.
+- [x] Preserves normal AnalyzeUrl redirect-following defaults for connectAwait, unlike getAwait/headAwait/postAwait which deliberately disable redirects.
+- [x] Preserves the HTTP protocol token and reason phrase in SourceHttpResponse and formats the OkHttp Response.toString() shape returned by upstream connectAwait.
+- [x] Added request contract cases for default/explicit timeout, headers, redirect default and source login context.
+- [ ] Still incomplete: run/current AnalyzeRule state, connect response raw headers/body access semantics beyond Response.toString(), webViewAwait/webViewGetSourceAwait, crypto await methods, file/download/import and inherited RssJsExtensions APIs.
+- [ ] No tests, Gradle build, CI, emulator or device validation was run. Compilation/runtime remain unverified.
