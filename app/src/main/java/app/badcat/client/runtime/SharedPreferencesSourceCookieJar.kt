@@ -43,13 +43,16 @@ internal fun mergeWebViewCookieHeader(
             value.length <= 4_096 && value.none { it == '\\r' || it == '\\n' || it == ';' }
     }
     val byName = pairs.groupBy({ it.first }, { it.second })
+    val applicableByName = existing.filter { it.matches(url) }.groupBy { it.name }
     val result = LinkedHashMap<String, Cookie>()
     existing.filterNot { it.matches(url) }.forEach { result[sourceCookieStorageKey(it)] = it }
     val seenNames = mutableSetOf<String>()
     existing.filter { it.matches(url) }.forEach { cookie ->
         val values = byName[cookie.name] ?: return@forEach
         seenNames += cookie.name
-        val updatedValue = values.firstOrNull { it == cookie.value } ?: values.singleOrNull()
+        val uniqueExistingCookie = applicableByName[cookie.name]?.size == 1
+        val updatedValue = values.firstOrNull { it == cookie.value }
+            ?: values.singleOrNull()?.takeIf { uniqueExistingCookie }
         if (updatedValue == null) {
             result[sourceCookieStorageKey(cookie)] = cookie
         } else {
