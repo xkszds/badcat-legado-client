@@ -240,9 +240,12 @@ object CssRuleEvaluator {
                 .filter(String::isNotBlank)
                 .distinct()
             ValueMode.HTML -> {
-                elements.forEach { it.select("script, style").remove() }
-                listOf(elements.joinToString(separator = "") { it.outerHtml() })
-                    .filter(String::isNotEmpty)
+                // Each chained extraction must sanitize a detached fragment.
+                // Mutating the selected nodes here can leak into the cached DOM
+                // when callers reuse the same SourceDocument for later rules.
+                listOf(elements.joinToString(separator = "") { element ->
+                    element.clone().apply { select("script, style").remove() }.outerHtml()
+                }).filter(String::isNotEmpty)
             }
             ValueMode.ALL -> listOf(elements.joinToString(separator = "") { it.outerHtml() })
                 .filter(String::isNotEmpty)
