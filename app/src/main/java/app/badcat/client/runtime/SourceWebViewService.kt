@@ -309,7 +309,6 @@ class SourceWebViewService : Service() {
                 analyzeRuleContext = SourceWebViewAnalyzeRuleContext(
                     content = job.request.preloadedHtml.orEmpty(),
                     baseUrl = job.request.preloadedBaseUrl ?: job.request.url,
-                    redirectUrl = job.request.preloadedBaseUrl ?: job.request.url,
                 ),
                 cookieReader = { tag ->
                     val url = tag.toHttpUrlOrNull()

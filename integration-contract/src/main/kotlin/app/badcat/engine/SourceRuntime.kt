@@ -171,7 +171,14 @@ data class SourceDocument(
     // a top-level <li>/<tr> that must remain selectable as a document descendant.
     internal fun htmlDocumentClone(): Document {
         val root = parsedHtmlRoot
-        return if (root is Document) root.clone() as Document else parsedHtmlDocument.clone()
+        return if (root is Document) {
+            root.clone() as Document
+        } else {
+            // Preserve every sibling in context-sensitive fragments (for example
+            // "<li>A</li><li>B</li>"). Parsing the raw fragment as a document can
+            // discard orphan table/list nodes; parse the normalized wrapper instead.
+            Jsoup.parse(root.outerHtml(), root.baseUri())
+        }
     }
 
     internal fun xpathDocumentClone(): Document = parsedXPathDocument.clone()
@@ -213,13 +220,13 @@ data class SourceDocument(
         }
         val document = Jsoup.parse(wrapped, baseUrl)
         return when (rootTag) {
-            "tr" -> document.selectFirst("table > tbody > tr")
-            "td", "th" -> document.selectFirst("table > tbody > tr > $rootTag")
-            "tbody", "thead", "tfoot", "caption", "colgroup", "col" ->
-                document.selectFirst("table > $rootTag")
-            "option", "optgroup" -> document.selectFirst("select > $rootTag")
-            "li" -> document.selectFirst("ul > li")
-            "dt", "dd" -> document.selectFirst("dl > $rootTag")
+            // Keep the context wrapper, not just the first matching child. A source
+            // response may consist of multiple sibling rows/cells/options/list items.
+            "tr", "td", "th", "tbody", "thead", "tfoot", "caption", "colgroup", "col" ->
+                document.selectFirst("table")
+            "option", "optgroup" -> document.selectFirst("select")
+            "li" -> document.selectFirst("ul")
+            "dt", "dd" -> document.selectFirst("dl")
             else -> null
         } ?: parsedHtmlDocument
     }

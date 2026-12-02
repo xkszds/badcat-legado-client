@@ -85,6 +85,25 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun analyzeRuleBaseUrlTracksDocumentBaseUntilExplicitRedirectOverride() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<a href="next">Next</a>""",
+            baseUrl = "https://reader.example.test/book/",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+        assertEquals("https://reader.example.test/book/next", bridge.getString("a@href"))
+        bridge.setBaseUrl("https://reader.example.test/section/")
+        assertEquals("https://reader.example.test/section/next", bridge.getString("a@href"))
+        bridge.setRedirectUrl("https://cdn.example.test/chapter/")
+        assertEquals("https://cdn.example.test/chapter/next", bridge.getString("a@href"))
+    }
+
+    @Test
     fun analyzeRuleSynchronousSelectorsFailClosedWhenContextOrRuleIsUnsupported() {
         val noContext = SourceWebViewJavaBridge(
             sourceId = "web-source-A",
