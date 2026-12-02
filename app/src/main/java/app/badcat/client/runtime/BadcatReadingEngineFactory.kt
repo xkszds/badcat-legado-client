@@ -137,6 +137,11 @@ class BadcatReadingEngineFactory(
                 }
             },
         )
+        val chapterReplacement = CatalogLegadoBookTextReplacement(
+            catalog = replaceRuleCatalog,
+            fallback = bookTextReplacement,
+            jsEvaluator = RhinoLegadoJsReplacementEvaluator(),
+        )
         val activeWebViewClient = sourceWebViewClient ?: AndroidSourceWebViewClient(
             context.applicationContext,
             automaticLoginHeadersProvider = { sourceId ->
@@ -152,6 +157,7 @@ class BadcatReadingEngineFactory(
                     params,
                     durableRequestClient,
                     activeScriptRuntime,
+                    chapterReplacement,
                 )
             },
         )
@@ -171,11 +177,7 @@ class BadcatReadingEngineFactory(
             contentService = SourceChapterContentService(
                 http = gateway,
                 textReplacement = bookTextReplacement,
-                scopedTextReplacement = CatalogLegadoBookTextReplacement(
-                    catalog = replaceRuleCatalog,
-                    fallback = bookTextReplacement,
-                    jsEvaluator = RhinoLegadoJsReplacementEvaluator(),
-                ),
+                scopedTextReplacement = chapterReplacement,
                 cache = FileChapterContentCache(context.applicationContext),
                 scriptRuntime = activeScriptRuntime,
             ),
@@ -191,6 +193,7 @@ class BadcatReadingEngineFactory(
         params: List<String?>,
         client: SourceRequestClient,
         scriptRuntime: SourceScriptRuntime,
+        chapterReplacement: CatalogLegadoBookTextReplacement,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
         if (functionName == "readTxtFileAwait") {
@@ -412,11 +415,16 @@ class BadcatReadingEngineFactory(
                 ruleContext.nextChapterUrl?.let { put("nextChapterUrl", it) }
                 put("fromBookInfo", ruleContext.fromBookInfo.toString())
             }
+            val activeRuleContext = withChapterDisplayTitle(
+                source = source,
+                context = ruleContext,
+                replacement = chapterReplacement,
+            )
             return scriptRuntime.evaluateAnalyzeRule(
                 source = source,
                 script = script,
                 bindings = bindings,
-                context = ruleContext,
+                context = activeRuleContext,
             )
         }
         val url = arg(0)?.takeIf { it.isNotBlank() }
@@ -462,6 +470,35 @@ class BadcatReadingEngineFactory(
                 ) else EngineResult.Success(value)
             }
         }
+    }
+
+    private suspend fun withChapterDisplayTitle(
+        source: app.badcat.engine.BookSource,
+        context: app.badcat.engine.SourceAnalyzeRuleContext,
+        replacement: CatalogLegadoBookTextReplacement,
+    ): app.badcat.engine.SourceAnalyzeRuleContext {
+        val chapter = context.chapter
+        val title = chapter["title"]?.takeIf { it.isNotEmpty() } ?: return context
+        val bookUrl = context.bookUrl ?: context.book["bookUrl"].orEmpty()
+        val replacementContext = app.badcat.engine.LegadoReplacementContext(
+            book = app.badcat.engine.LegadoReplacementBookContext(
+                bookUrl = bookUrl,
+                origin = context.book["origin"]?.takeIf { it.isNotBlank() }
+                    ?: source.baseUrl.ifBlank { source.id },
+                originName = context.book["originName"]?.takeIf { it.isNotBlank() }
+                    ?: source.name,
+                name = context.book["name"].orEmpty(),
+            ),
+            chapter = app.badcat.engine.LegadoReplacementChapterContext(
+                url = chapter["url"] ?: context.chapterUrl.orEmpty(),
+                title = title,
+                bookUrl = chapter["bookUrl"] ?: bookUrl,
+                index = chapter["index"]?.toIntOrNull() ?: 0,
+                baseUrl = chapter["baseUrl"]?.takeIf { it.isNotBlank() } ?: source.baseUrl,
+            ),
+        )
+        val displayTitle = replacement.displayTitle(title, replacementContext)
+        return context.copy(chapter = chapter + ("displayTitle" to displayTitle))
     }
 
     private companion object { const val MAX_IMPORTED_SCRIPT_CHARS = 2 * 1024 * 1024 }

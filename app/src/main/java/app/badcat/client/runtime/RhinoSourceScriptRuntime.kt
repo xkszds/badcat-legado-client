@@ -458,6 +458,10 @@ class RhinoSourceScriptRuntime(
                             String(target.title || '')
                         );
                     };
+                    target.getDisplayTitle = function() {
+                        var value = target.displayTitle == null ? target.title : target.displayTitle;
+                        return String(value || '').replace(/[\\r\\n]/g, '');
+                    };
                     return target;
                 }
                 book = bindBookVariables(book);

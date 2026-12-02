@@ -25,14 +25,7 @@ class CatalogLegadoBookTextReplacement(
         chapterText: String,
         context: LegadoReplacementContext,
     ): ReplacedChapterContent {
-        val records = when (val result = catalog.all()) {
-            is EngineResult.Success -> result.value
-            is EngineResult.Failure -> throw IllegalStateException(
-                "Unable to load Legado replacement rules: ${result.message}",
-                result.cause,
-            )
-        }
-        val executableRules = records.map { it.executableLiteral() }
+        val executableRules = loadExecutableRules()
         val replacedTitle = applyRules(
             executableRules,
             chapterTitle,
@@ -46,6 +39,72 @@ class CatalogLegadoBookTextReplacement(
             LegadoReplaceRuleTarget.CONTENT,
         )
         return ReplacedChapterContent(replacedTitle, fallback.replace(replacedText))
+    }
+
+    /**
+     * Mirrors the default BookChapter.getDisplayTitle() rule path.
+     * Each title rule is isolated so a timeout disables that rule and the
+     * accumulated title can continue through later rules.
+     */
+    suspend fun displayTitle(
+        chapterTitle: String,
+        context: LegadoReplacementContext,
+    ): String {
+        var displayTitle = chapterTitle.replace(Regex("[\\r\\n]"), "")
+        val rules = loadExecutableRules()
+        val selected = LegadoReplaceRuleSelector.forTitle(
+            rules.map { it.scopeRule },
+            context.book.name,
+            context.book.origin,
+        )
+        for (scope in selected) {
+            val rule = rules.firstOrNull { it.scopeRule.id == scope.id } ?: continue
+            if (rule.pattern.isEmpty()) continue
+            try {
+                val replaced = LegadoLiteralReplacement(
+                    rules = listOf(rule),
+                    bookName = context.book.name,
+                    bookOrigin = context.book.origin,
+                    target = LegadoReplaceRuleTarget.TITLE,
+                    replacementContext = context,
+                    jsEvaluator = jsEvaluator,
+                ).replace(displayTitle)
+                if (replaced.isNotBlank()) displayTitle = replaced
+            } catch (timeout: LegadoRegexTimeoutException) {
+                disableTimedOutRule(timeout)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Upstream keeps the current title and continues with later rules.
+            }
+        }
+        return displayTitle
+    }
+
+    private suspend fun loadExecutableRules(): List<LegadoReplaceRule> {
+        val records = when (val result = catalog.all()) {
+            is EngineResult.Success -> result.value
+            is EngineResult.Failure -> throw IllegalStateException(
+                "Unable to load Legado replacement rules: ${result.message}",
+                result.cause,
+            )
+        }
+        return records.map { it.executableLiteral() }
+    }
+
+    private suspend fun disableTimedOutRule(timeout: LegadoRegexTimeoutException) {
+        val disabled = runCatching { catalog.setEnabled(timeout.ruleId, false) }.getOrElse {
+            timeout.addSuppressed(it)
+            return
+        }
+        if (disabled is EngineResult.Failure) {
+            timeout.addSuppressed(
+                IllegalStateException(
+                    "Unable to disable timed-out rule '${timeout.ruleId}': ${disabled.message}",
+                    disabled.cause,
+                )
+            )
+        }
     }
 
     private suspend fun applyRules(
