@@ -522,3 +522,11 @@ This section supersedes earlier entries that described run as entirely absent. I
 - [x] Fixed collection selector-to-regex fallback so a regex deadline failure is returned as `RULE_TIMEOUT` instead of being replaced by the earlier selector parse error.
 - [x] Made the regex timeout budget injectable through the collection dispatcher and added a deterministic 1 ms regression case for the fallback path.
 - [ ] Regression test is added but not run; no build, CI or device validation was performed.
+
+
+## 2026-12-02 nested WebView-await execution increment
+
+- [x] Added Promise injection for `webViewAwait` and `webViewGetSourceAwait`.
+- [x] Implemented a separate child WebView execution lane inside the dedicated WebView service, rather than re-enqueueing through the foreground serial request queue. This avoids parent/child queue deadlock.
+- [x] `webViewAwait` supports HTML-or-URL navigation, optional result JavaScript, cache-first mode and bounded result retries. `webViewGetSourceAwait` additionally supports the upstream resource-URL regex match and delay argument.
+- [ ] Full upstream parity remains open: pooled WebView/cache lifecycle, source cookie persistence for every nested origin, exact redirect/status behavior and full source AnalyzeRule context are not yet reproduced. No compile/test/CI/device validation was run.
