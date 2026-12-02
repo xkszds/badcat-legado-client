@@ -152,29 +152,62 @@ class SourceNetworkCompatibilityStore(context: Context) {
         )
     }
 
-    /** Apply only evidence-backed, bounded changes for subsequent requests. */
+    /** Persist coarse phase diagnosis and apply only evidence-backed bounded changes. */
     fun observeTransportEvent(sourceId: String, method: String, event: SourceNetworkEvent) {
-        if (mode() != SourceCompatibilityMode.SMART || sourceId.isBlank()) return
+        if (sourceId.isBlank()) return
         val key = sourceKey(sourceId)
         val error = event.error.orEmpty()
-        val edit = preferences.edit()
-        when {
-            event.phase == "connectFailed" &&
-                error.contains("SocketTimeoutException") -> {
-                val current = preferences.getInt(key + "_connect", 20)
-                if (current < 30) edit.putInt(key + "_connect", 30)
-                    .putString(key + "_last", "connect_timeout_extended")
-            }
+        val errorType = error.substringBefore(':').take(48)
+        val diagnosis = when {
+            event.phase == "dnsEnd" -> "dns_resolved"
+            event.phase == "connectEnd" -> "tcp_connected"
+            event.phase == "secureConnectEnd" -> "tls_established"
+            event.phase == "responseHeadersEnd" -> "http_response_received"
+            event.phase == "connectFailed" && error.contains("SocketTimeoutException") ->
+                "tcp_connect_timeout"
+            event.phase == "connectFailed" -> "tcp_connect_failed"
+            event.phase == "callFailed" && error.contains("UnknownHostException") ->
+                "dns_failed"
             event.phase == "callFailed" &&
-                error.contains("PROTOCOL_ERROR", ignoreCase = true) -> {
-                // This changes only future client instances. The failed call is never replayed,
-                // especially for POST/PUT requests which may already have reached the server.
-                edit.putBoolean(key + "_http1", true)
-                    .putString(key + "_last", "http1_fallback_next_request")
+                (error.contains("SSLException") || error.contains("SSLHandshakeException")) ->
+                "tls_failed"
+            event.phase == "callFailed" && error.contains("PROTOCOL_ERROR", ignoreCase = true) ->
+                "http2_protocol_error"
+            event.phase == "callFailed" -> "request_failed"
+            event.phase == "callEnd" -> "request_complete"
+            else -> null
+        }
+        val edit = preferences.edit()
+        diagnosis?.let {
+            edit.putString(key + "_diagnosis", it)
+                .putString(key + "_error_type", errorType)
+        }
+
+        if (mode() == SourceCompatibilityMode.SMART) {
+            when {
+                event.phase == "connectFailed" &&
+                    error.contains("SocketTimeoutException") -> {
+                    val current = preferences.getInt(key + "_connect", 20)
+                    if (current < 30) edit.putInt(key + "_connect", 30)
+                        .putString(key + "_last", "connect_timeout_extended")
+                }
+                event.phase == "callFailed" &&
+                    error.contains("PROTOCOL_ERROR", ignoreCase = true) -> {
+                    // Applies to the next request only; never replay this call.
+                    // A POST may already have reached the server before its reset was observed.
+                    edit.putBoolean(key + "_http1", true)
+                        .putString(
+                            key + "_last",
+                            "http1_fallback_next_" + method.uppercase().take(8),
+                        )
+                }
             }
         }
         edit.apply()
     }
+
+    fun lastDiagnosis(sourceId: String): String? =
+        preferences.getString(sourceKey(sourceId) + "_diagnosis", null)
 
     /** Store a coarse search-stage result, never the query or returned book metadata. */
     fun recordSearchOutcome(sourceId: String, resultCount: Int?, category: String) {
