@@ -368,3 +368,13 @@
 - [x] Add regression coverage for attribute-preserving updates, URL-scoped deletion and conservative new-cookie scope.
 - [ ] Exact SameSite/Path/Domain attributes for newly created browser cookies remain unavailable from Android CookieManager; ambiguous duplicate-name cookies are intentionally not guessed.
 - [ ] Run contract tests/build/CI/API 28 emulator and physical vivo acceptance only when validation is resumed.
+
+## 2026-12-02 WebView GET header/login compatibility
+
+- [x] Pass source-defined custom headers into GET WebView navigation.
+- [x] Retrieve saved per-source login headers and scope them to the source registrable domain.
+- [x] Keep explicit credential headers on the exact initial origin; re-issue cross-origin main-frame navigation with filtered headers.
+- [x] Block non-HTTP(S) navigation and HTTPS-to-HTTP main-frame downgrade; preserve TLS certificate validation.
+- [x] Confirm pinned upstream GET WebView does not use the HTTP client's proxy/dnsIp/followRedirects path; keep POST options on the HTTP-first handoff.
+- [ ] WebView redirect status/prior-response metadata and exact response charset remain incomplete.
+- [ ] Build/test/CI/API 28 emulator/physical-device validation remains intentionally unrun.
