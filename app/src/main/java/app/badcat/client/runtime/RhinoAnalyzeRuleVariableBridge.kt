@@ -58,7 +58,10 @@ internal class RhinoAnalyzeRuleVariableBridge(
         val separator = Regex("\\s*,\\s*(?=\\{)").find(chapterUrl)
         val urlBeforeOptions = separator?.let { chapterUrl.substring(0, it.range.first) } ?: chapterUrl
         val absolute = app.badcat.engine.WebUrlResolver.resolve(baseUrl, urlBeforeOptions)
-        return if (separator == null) absolute else absolute + chapterUrl.substring(separator.range.first)
+        // Upstream AnalyzeUrl removes whitespace around the delimiter and
+        // re-emits one comma before the untouched JSON options payload.
+        val optionsSuffix = separator?.let { "," + chapterUrl.substring(it.range.last + 1) }.orEmpty()
+        return absolute + optionsSuffix
     }
 
     /** Mirrors upstream MD5Utils.md5Encode16(title), then BookChapter filename formatting. */
