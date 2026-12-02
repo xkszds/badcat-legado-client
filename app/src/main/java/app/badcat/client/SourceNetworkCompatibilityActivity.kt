@@ -1,12 +1,16 @@
 package app.badcat.client
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.Toast
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -78,7 +82,7 @@ class SourceNetworkCompatibilityActivity : Activity() {
         val choices = listOf(
             SourceCompatibilityMode.SMART to "智能自动适配",
             SourceCompatibilityMode.DIAGNOSE_ONLY to "只诊断不修改",
-            SourceCompatibilityMode.MANUAL to "手动配置（保留书源现有网络设置）",
+            SourceCompatibilityMode.MANUAL to "手动配置（按书源设置网络参数）",
         )
         val ids = mutableMapOf<Int, SourceCompatibilityMode>()
         choices.forEach { (mode, label) ->
@@ -102,38 +106,78 @@ class SourceNetworkCompatibilityActivity : Activity() {
         }
         content.addView(modes)
 
-        val sourceStatus = TextView(this).apply {
-            text = "正在读取各书源的最近诊断记录…"
-            textSize = 13f
-            setTextColor(muted)
-            setPadding(dp(2), dp(16), dp(2), dp(4))
+        val sourceList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, 0)
         }
         content.addView(TextView(this).apply {
-            text = "各书源最近诊断"
+            text = "各书源诊断与独立配置"
             textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink)
             setPadding(0, dp(22), 0, dp(4))
         })
-        content.addView(sourceStatus)
+        content.addView(sourceList)
+        sourceList.addView(TextView(this).apply {
+            text = "正在读取启用书源…"
+            textSize = 13f; setTextColor(muted)
+        })
         Thread {
             val loaded = runCatching {
                 runBlocking(Dispatchers.IO) { FileBookSourceCatalog(applicationContext).all() }
             }.getOrNull()
-            val summary = when (loaded) {
-                is EngineResult.Success -> loaded.value
-                    .filter { it.enabled }
-                    .take(100)
-                    .joinToString("\n") { source ->
-                        val network = store.lastDiagnosis(source.id) ?: "尚无网络记录"
-                        val search = store.lastSearchOutcome(source.id) ?: "尚无搜索记录"
-                        val adjustment = store.lastAdjustment(source.id)?.let { " · 适配：$it" }.orEmpty()
-                        source.name + "：网络 " + network + " · 搜索 " + search + adjustment
-                    }.ifBlank { "尚无已启用书源。导入并搜索后会在这里显示诊断结果。" }
-                is EngineResult.Failure -> "暂时无法读取书源列表。"
-                else -> "暂时无法读取书源列表。"
+            runOnUiThread {
+                sourceList.removeAllViews()
+                when (loaded) {
+                    is EngineResult.Success -> {
+                        val sources = loaded.value.filter { it.enabled }.take(100)
+                        if (sources.isEmpty()) {
+                            sourceList.addView(TextView(this).apply {
+                                text = "尚无已启用书源。导入并搜索后会显示诊断记录。"
+                                textSize = 13f; setTextColor(muted)
+                            })
+                        }
+                        sources.forEach { source ->
+                            val network = store.lastDiagnosis(source.id) ?: "尚无网络记录"
+                            val search = store.lastSearchOutcome(source.id) ?: "尚无搜索记录"
+                            val adjustment = store.lastAdjustment(source.id)?.let { "\n最近调整：$it" }.orEmpty()
+                            val manual = store.manualProfile(source.id)?.let { "已设置" } ?: "未设置"
+                            val item = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(dp(12), dp(10), dp(12), dp(10))
+                                setBackgroundColor(card)
+                            }
+                            item.addView(TextView(this).apply {
+                                text = source.name + "\n网络：$network · 搜索：$search" +
+                                    adjustment + "\n手动参数：$manual"
+                                textSize = 13f; setTextColor(ink)
+                            })
+                            item.addView(TextView(this).apply {
+                                text = "配置此书源网络参数"
+                                textSize = 13f; setTextColor(0xff3978c6.toInt())
+                                setPadding(0, dp(8), 0, 0)
+                                setOnClickListener { showManualProfileDialog(source.id, source.name) }
+                            })
+                            sourceList.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
+                                bottomMargin = dp(8)
+                            })
+                        }
+                    }
+                    is EngineResult.Failure, null -> sourceList.addView(TextView(this).apply {
+                        text = "暂时无法读取书源列表。"
+                        textSize = 13f; setTextColor(muted)
+                    })
+                }
             }
-            runOnUiThread { sourceStatus.text = summary }
         }.start()
 
+        content.addView(TextView(this).apply {
+            text = "手动配置说明"
+            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink)
+            setPadding(0, dp(22), 0, dp(8))
+        })
+        content.addView(TextView(this).apply {
+            text = "切换到“手动配置”后，每个书源可独立指定 HTTP/1.1、连接超时（20–30 秒）和读取超时（45–60 秒）。单个书源可重置配置；重置不会删除诊断记录。"
+            textSize = 13f; setTextColor(muted)
+        })
         content.addView(TextView(this).apply {
             text = "智能适配范围"
             textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink)
@@ -159,6 +203,60 @@ class SourceNetworkCompatibilityActivity : Activity() {
             LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         BadcatTheme.applyTree(this, root)
+    }
+
+    private fun showManualProfileDialog(sourceId: String, sourceName: String) {
+        val existing = store.manualProfile(sourceId)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val http1 = CheckBox(this).apply {
+            text = "此书源强制使用 HTTP/1.1"
+            isChecked = existing?.forceHttp1 ?: false
+        }
+        fun numberField(label: String, value: Long, min: Int, max: Int): EditText {
+            panel.addView(TextView(this).apply {
+                text = "$label（$min–$max 秒）"
+                textSize = 13f; setTextColor(ink); setPadding(0, dp(8), 0, dp(4))
+            })
+            return EditText(this).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setText(value.toString())
+                selectAll()
+            }.also { panel.addView(it) }
+        }
+        panel.addView(http1)
+        val connect = numberField("连接超时", existing?.connectTimeoutSeconds ?: 20L, 20, 30)
+        val read = numberField("读取超时", existing?.readTimeoutSeconds ?: 45L, 45, 60)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(sourceName)
+            .setView(panel)
+            .setPositiveButton("保存", null)
+            .setNegativeButton("取消", null)
+            .setNeutralButton("重置此书源", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val connectValue = connect.text.toString().toIntOrNull()
+                val readValue = read.text.toString().toIntOrNull()
+                if (connectValue !in 20..30 || readValue !in 45..60) {
+                    Toast.makeText(this, "连接超时需为 20–30 秒，读取超时需为 45–60 秒", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                store.setManualProfile(sourceId, http1.isChecked, connectValue!!, readValue!!)
+                Toast.makeText(this, "已保存该书源的手动网络参数", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                recreate()
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                store.resetSourceProfile(sourceId)
+                Toast.makeText(this, "已重置该书源网络适配参数", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                recreate()
+            }
+        }
+        dialog.show()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
