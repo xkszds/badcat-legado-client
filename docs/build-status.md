@@ -780,9 +780,10 @@ Last updated: 2026-11-15
 
 ## 2026-12-02 regex collection capture propagation — code only
 
-- Added a collection-regex evaluator that preserves the complete match and every capture group for each result row, matching the pinned AnalyzeByRegex.getElements data shape.
-- Kept the existing string-list evaluator API as a compatibility wrapper for other collection consumers.
-- Search and explore parsing now carry per-row capture arrays through both synchronous and script-enabled production paths. Search field rules can expand Legado-style $1/$2 references against the matching row; direct URL captures still pass through the existing credential-free HTTP(S) URL resolver.
-- Added regression cases for multiple matches with distinct captures and both search parsing entry points.
-- This increment only handles simple top-level regex collection roots; mixed regex/CSS/XPath/JSONPath collection composition still needs capture-aware branch metadata.
+- Added a capture-aware collection result that preserves group 0 and every capture group for each matched row, matching the pinned AnalyzeByRegex.getElements() result shape.
+- Kept the prior string-list API as a compatibility wrapper for existing consumers.
+- The dispatcher now retains row metadata through || fallback, %% interleaving and regex && stage chaining. CSS/XPath/JSONPath rows remain non-regex values with no fabricated groups.
+- Synchronous and script-enabled search/explore parsing now use the capture-aware dispatcher and expand row-specific $1 / $2 field references. Captured book/cover URLs continue through the credential-free HTTP(S) resolver.
+- Added regression cases for chained/multiple regex matches, fallback/interleaving metadata and capture expansion in both search parser entry points.
+- This does not complete all SourceRule.makeUpRule() behavior: mixed parameter expansion, @get, interpolation, full JS/WebJS context and all AnalyzeRule stages remain open.
 - No tests, Gradle build, CI, emulator or device validation was run. Compilation/runtime status remains unverified.
