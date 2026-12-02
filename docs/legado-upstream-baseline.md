@@ -68,4 +68,8 @@ Remaining gaps include exact SameSite/domain/path/expiry metadata for newly crea
 
 ## 2026-12-02 AnalyzeByRegex collection capture behavior
 
-At the pinned revision, AnalyzeByRegex.getElements() returns List<List<String>>; each record contains group 0 followed by every capture group. SourceRule.makeUpRule() uses $n references against that record list. The host adapter now preserves this structure for simple top-level regex collection rules and passes each row's captures to synchronous and script-enabled search fields. Mixed collection branches and complete SourceRule/AnalyzeRule behavior remain open. This code-only increment has not been compiled or tested.
+At the pinned revision, AnalyzeByRegex.getElements() returns List<List<String>>; each record contains group 0 followed by every capture group. AnalyzeRule.getElements() preserves those per-record lists, and SourceRule.makeUpRule() uses them to expand $n references before rule evaluation.
+
+The host adapter now preserves this shape in a capture-aware collection result, with the old string-list API retained as a compatibility wrapper. Capture metadata survives collection || fallback, %% interleaving and regex && stage chaining. Both synchronous and script-enabled search/explore parsers consume the capture-aware results and resolve row-specific $n field references. CSS/XPath/JSONPath rows carry no synthetic regex metadata.
+
+Full SourceRule.makeUpRule() parity remains open for mixed rule parameters, @get, interpolation, JS/WebJS bindings and all AnalyzeRule stages. The increment has not been compiled or tested.
