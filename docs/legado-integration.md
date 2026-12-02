@@ -304,3 +304,10 @@ This update supersedes earlier statements in this document that the async RPC di
 connectAwait is now dispatched through the existing asynchronous RPC channel. Its parameters follow the pinned WebJsExtensions order (URL, optional header JSON, optional call timeout), with the upstream 9000 ms default. It uses the same source-aware HTTP client and preserves AnalyzeUrl's normal redirect-following behavior. SourceHttpResponse retains the actual OkHttp protocol token and reason phrase so the returned Response.toString() string carries the original response metadata.
 
 This does not expose a live OkHttp Response object to JavaScript; upstream itself returns its toString() representation for connectAwait. Other missing WebJsExtensions features remain open. No build/test/CI/device validation was run.
+
+
+## 2026-12-02 WebView run/getStringAwait document-context increment
+
+The RPC client now carries the exact in-process HTML handoff response into the foreground callback executor. run uses the existing per-source Rhino runtime and binds the handoff final URL as baseUrl and HTML as result; it reuses source jsLib/mainJs and the existing restricted source bridges. getStringAwait uses the same handoff document (or the explicit content argument) with the shared Legado selector dispatcher.
+
+This is deliberately a bounded increment. It does not synthesize the live upstream AnalyzeRule object or claim its key/page/book/chapter/infoMap, mutable variables, @put/@get, JS-mode selector or full rule-chain behavior. Unsupported selector modes remain explicit failures. A Rhino binding regression case was added. No test/build/CI/device validation was run.
