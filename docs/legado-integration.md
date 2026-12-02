@@ -430,3 +430,8 @@ Android Debug run #4597 for `fef412eafa8ffb0c95ea8f297063464ff37478fe` failed at
 ## 2026-12-03 AnalyzeUrl option delimiter normalization
 
 A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.getAbsoluteURL()` strips whitespace matched around the comma delimiter and re-emits exactly one comma before the JSON options. The adapter now follows that delimiter normalization while preserving the JSON payload verbatim. The Rhino fixture now supplies whitespace on both sides of the delimiter. Current-head CI is pending.
+
+
+## 2026-12-03 Android Debug #4607 API 28 install timeout
+
+Android Debug run #4607 (`46970202553`, head `6a053e04671c54e87d254d9edb8dd22c5c7eac34`) passed contract tests, pinned Rhino artifact and extension-source restoration/integrity checks, bounded Rhino host tests, Kotlin compilation, Debug APK assembly and APK artifact upload. The API 28 emulator booted successfully (`sys.boot_completed=1`, reported boot duration about 104 seconds). The subsequent `adb install -r app/build/outputs/apk/debug/app-debug.apk` command then remained unresolved until its 120-second timeout; no `INSTALL_FAILED_*` or package-manager install error was captured. The job stopped before force-stop, launcher invocation, process check, version check, or live-source probes. This is an emulator install-stage timeout, not evidence of an app launch crash, and API 28 install/launch acceptance remains unverified. Workflow lint #424 passed. Runs #4603/#4604/#4606 cancelled after replacement commits are not failures.

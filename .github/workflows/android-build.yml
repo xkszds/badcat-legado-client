@@ -149,7 +149,7 @@ jobs:
             set -euo pipefail
             timeout 30s adb wait-for-device
             timeout 45s adb shell getprop sys.boot_completed | grep -q 1 || { adb devices -l; adb logcat -d -t 1200; echo "::error::API 28 emulator did not finish booting"; exit 1; }
-            timeout 120s adb install -r app/build/outputs/apk/debug/app-debug.apk || { adb devices -l; adb logcat -d -t 1600; echo "::error::API 28 APK install timed out or failed"; exit 1; }
+            timeout 240s adb install --no-streaming -r app/build/outputs/apk/debug/app-debug.apk || { adb devices -l; adb logcat -d -t 2400; echo "::error::API 28 APK install timed out or failed (non-streaming install, 240s budget)"; exit 1; }
             timeout 30s adb shell am force-stop app.badcat.client
             timeout 30s adb shell monkey -p app.badcat.client -c android.intent.category.LAUNCHER 1
             sleep 3

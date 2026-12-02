@@ -697,3 +697,8 @@ A pinned-upstream comparison found a small URL-options mismatch: `BookChapter.ge
 - Re-opened #4601 and #4605 XML reports instead of relying on the earlier summary. Both failures are in the single AnalyzeRule test assertion: script output fields are joined with vertical bars, not commas. The first correction also needed to preserve raw URL whitespace in primaryStr(); getAbsoluteURL() alone normalizes the options delimiter.
 - #4605 passed contract tests, pinned Rhino artifact checks and Kotlin compilation; one app unit test failed due to the remaining comma separators in the expected filename fields. The assertion is now fully corrected in commit 10eae835e1f9fbe7f02936f9e4e6d3a92c0f10b9. This is test-only; no runtime behavior changed.
 - Do not mark the compatibility task complete. Await a fresh CI run, then continue the pinned-upstream compatibility audit. #4605 did not reach APK assembly, API 28 emulator validation, or live imported-source reading.
+
+
+## 2026-12-03 API 28 emulator install gate
+
+- [ ] Fix and rerun the API 28 emulator install/launch stage. #4607 passed all contract/Rhino/Kotlin/Debug APK build and artifact steps; the emulator booted, but `adb install -r` exceeded its 120-second timeout. No install failure code or app crash was captured. Do not claim API 28 acceptance until package installation, launcher start, process presence and version check pass on a fresh current-head run.
