@@ -50,6 +50,8 @@ internal object SourceWebViewScriptInjection {
                 window.getAwait = (...args) => call("getAwait", args);
                 window.headAwait = (...args) => call("headAwait", args);
                 window.postAwait = (...args) => call("postAwait", args);
+                window.webViewAwait = (...args) => call("webViewAwait", args);
+                window.webViewGetSourceAwait = (...args) => call("webViewGetSourceAwait", args);
                 window.decryptStrAwait = (...args) => call("decryptStrAwait", args);
                 window.encryptBase64Await = (...args) => call("encryptBase64Await", args);
                 window.encryptHexAwait = (...args) => call("encryptHexAwait", args);
