@@ -92,7 +92,7 @@ class CssSearchResultsParser {
         if (candidates.isEmpty() && items.isNotEmpty()) {
             val sampleDocument = SourceDocument(response.finalUrl, items.first().html, response.contentType)
             val nameProbe = rules["name"]?.let { evaluateScalarRule(sampleDocument, normalizeJsonRule(items.first().html, it)) }
-            val urlProbe = rules["bookUrl"]?.let { evaluateScalarRule(sampleDocument, normalizeJsonRule(items.first(), it)) }
+            val urlProbe = rules["bookUrl"]?.let { evaluateScalarRule(sampleDocument, normalizeJsonRule(items.first().html, it)) }
             return unsupported(
                 source,
                 "bookList matched ${items.size} records but no name/bookUrl was extracted; " +
@@ -146,7 +146,8 @@ class CssSearchResultsParser {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
             }
-        val legacyRegexMode = rootExpression.startsWith(":")
+        val rootIsRegex = isSimpleRegexCollectionRule(rootExpression)
+        val legacyRegexMode = rootIsRegex
         val items = if (rootExpression.startsWith("@js:", true) ||
             rootExpression.startsWith("javascript:", true)
         ) {
@@ -177,14 +178,14 @@ class CssSearchResultsParser {
                     val array = com.google.gson.JsonParser.parseString(trimmed).asJsonArray
                     array.map { element ->
                         require(element.isJsonObject || element.isJsonArray)
-                        element.toString()
+                        SearchCollectionItem(element.toString())
                     }
                 }.getOrElse {
                     return unsupported(source, "JavaScript bookList must return a valid JSON array or HTML fragments")
                 }
             } else {
                 val fragment = org.jsoup.Jsoup.parseBodyFragment(rendered)
-                fragment.body().children().map { it.outerHtml() }
+                fragment.body().children().map { SearchCollectionItem(it.outerHtml()) }
             }
         } else {
             if (rootExpression.contains("{{")) {
@@ -194,15 +195,25 @@ class CssSearchResultsParser {
                 return unsupported(source, "bookList must return element HTML")
             }
             val jsonRootRule = normalizeJsonRule(response.body, rootExpression)
-            val rootDocument = SourceDocument(response.finalUrl, response.body, response.contentType, key, page)
-            val rootResult = evaluateCollectionRule(rootDocument, jsonRootRule)
-            when (val result = rootResult) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
+            if (rootIsRegex) {
+                when (val result = LegadoRegexElementEvaluator.evaluateGroups(
+                    response.body,
+                    jsonRootRule.trim().let { if (it.startsWith("@regex:", true)) it.substringAfter(':') else it.substring(1) },
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value.map { SearchCollectionItem(it.firstOrNull().orEmpty(), it) }
+                }
+            } else {
+                val rootDocument = SourceDocument(response.finalUrl, response.body, response.contentType, key, page)
+                when (val result = evaluateCollectionRule(rootDocument, jsonRootRule)) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value.map { SearchCollectionItem(it) }
+                }
             }
         }
 
-        suspend fun fieldValue(fieldName: String, itemHtml: String): EngineResult<String?> {
+        suspend fun fieldValue(fieldName: String, item: SearchCollectionItem): EngineResult<String?> {
+            val itemHtml = item.html
             val expression = rules[fieldName]?.takeIf(String::isNotBlank) ?: return EngineResult.Success(null)
             val directGet = LegadoPutRule.isDirectGet(expression)
             val itemDocument = SourceDocument(response.finalUrl, itemHtml, response.contentType, key, page)
@@ -223,20 +234,29 @@ class CssSearchResultsParser {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
             }
+            val captureExpanded = expandRegexCaptureReferences(trimmed, item.regexGroups)
+            if (captureExpanded != null && captureExpanded.second) {
+                val value = captureExpanded.first.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
+                return if (fieldName == "bookUrl" || fieldName == "coverUrl") {
+                    runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
+                        .getOrElse { unsupported(source, "$fieldName capture must resolve to a credential-free HTTP(S) URL") }
+                } else EngineResult.Success(value)
+            }
+            val resolvedTrimmed = captureExpanded?.first ?: trimmed
             if (directGet) {
-                val value = trimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
+                val value = resolvedTrimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
                 if (fieldName == "bookUrl" || fieldName == "coverUrl") {
                     return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
                         .getOrElse { unsupported(source, "$fieldName stored value must resolve to a credential-free HTTP(S) URL") }
                 }
                 return EngineResult.Success(value)
             }
-            if ((fieldName == "bookUrl" || fieldName == "coverUrl") && isLiteralUrlRule(trimmed)) {
-                return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, trimmed)) }
+            if ((fieldName == "bookUrl" || fieldName == "coverUrl") && isLiteralUrlRule(resolvedTrimmed)) {
+                return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, resolvedTrimmed)) }
                     .getOrElse { unsupported(source, "$fieldName literal must resolve to a credential-free HTTP(S) URL") }
             }
-            val atJsSuffixIndex = trimmed.indexOf("@js:", ignoreCase = true)
-            val jsBlockStart = trimmed.indexOf("<js>", ignoreCase = true)
+            val atJsSuffixIndex = resolvedTrimmed.indexOf("@js:", ignoreCase = true)
+            val jsBlockStart = resolvedTrimmed.indexOf("<js>", ignoreCase = true)
             val useJsBlock = jsBlockStart > 0 &&
                 (atJsSuffixIndex < 0 || jsBlockStart < atJsSuffixIndex)
             val jsBlockEnd = if (useJsBlock) {
@@ -247,14 +267,14 @@ class CssSearchResultsParser {
                 val selectorExpression: String
                 val script: String
                 if (useJsBlock) {
-                    if (jsBlockEnd < 0 || trimmed.substring(jsBlockEnd + "</js>".length).isNotBlank()) {
+                    if (jsBlockEnd < 0 || resolvedTrimmed.substring(jsBlockEnd + "</js>".length).isNotBlank()) {
                         return unsupported(source, "JavaScript block for '$fieldName' must end with </js>")
                     }
-                    selectorExpression = trimmed.substring(0, jsBlockStart).trim()
-                    script = trimmed.substring(jsBlockStart + "<js>".length, jsBlockEnd).trim()
+                    selectorExpression = resolvedTrimmed.substring(0, jsBlockStart).trim()
+                    script = resolvedTrimmed.substring(jsBlockStart + "<js>".length, jsBlockEnd).trim()
                 } else {
-                    selectorExpression = trimmed.substring(0, atJsSuffixIndex).trim()
-                    script = trimmed.substring(atJsSuffixIndex + "@js:".length).trim()
+                    selectorExpression = resolvedTrimmed.substring(0, atJsSuffixIndex).trim()
+                    script = resolvedTrimmed.substring(atJsSuffixIndex + "@js:".length).trim()
                 }
                 if (selectorExpression.isBlank() || script.isBlank()) {
                     return unsupported(source, "JavaScript suffix for '$fieldName' requires a selector and script")
@@ -274,6 +294,7 @@ class CssSearchResultsParser {
                         itemDocument,
                         expressionOverride = normalizeJsonRule(itemHtml, selectorExpression),
                         legacyRegexMode = legacyRegexMode,
+                        regexGroups = item.regexGroups,
                     )
                 } catch (failure: SearchParseFailure) {
                     return failure.failure
@@ -307,8 +328,8 @@ class CssSearchResultsParser {
                 }
                 return EngineResult.Success(evaluated)
             }
-            if (trimmed.startsWith("@js:", true) || trimmed.startsWith("javascript:", true)) {
-                val script = trimmed.substringAfter(':').trim()
+            if (resolvedTrimmed.startsWith("@js:", true) || resolvedTrimmed.startsWith("javascript:", true)) {
+                val script = resolvedTrimmed.substringAfter(':').trim()
                 if (script.isBlank()) return unsupported(source, "empty JavaScript rule for '$fieldName'")
                 val evaluated = when (val result = scriptRuntime.evaluate(
                     source = source,
@@ -342,7 +363,8 @@ class CssSearchResultsParser {
                     rules,
                     fieldName,
                     SourceDocument(response.finalUrl, itemHtml, response.contentType, key, page),
-                    expressionOverride = normalizeJsonRule(itemHtml, trimmed),
+                    expressionOverride = normalizeJsonRule(itemHtml, resolvedTrimmed),
+                    regexGroups = item.regexGroups,
                     legacyRegexMode = legacyRegexMode,
                 ))
             } catch (failure: SearchParseFailure) {
