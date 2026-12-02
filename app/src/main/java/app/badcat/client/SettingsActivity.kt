@@ -69,6 +69,10 @@ class SettingsActivity : Activity() {
         addSetting(group, "书源管理", "导入、启用和管理 Legado 书源") {
             startActivity(Intent(this, SourceCatalogActivity::class.java))
         }
+        addDivider(group)
+        addSetting(group, "书源网络自动适配", "搜索时自动诊断并按书源保存安全的网络适配") {
+            startActivity(Intent(this, SourceNetworkCompatibilityActivity::class.java))
+        }
         content.addView(group)
         content.addView(TextView(this).apply {
             text = "坏坏猫增强客户端 · 0.1.0-integration"
