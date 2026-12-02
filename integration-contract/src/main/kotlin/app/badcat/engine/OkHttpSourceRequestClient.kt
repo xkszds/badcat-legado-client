@@ -26,7 +26,6 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
-import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -136,7 +135,7 @@ class OkHttpSourceRequestClient(
                 try {
                     val response = awaitResponse(client.newCall(builder.build()))
                     attemptStatus = response.code
-                    val parsed = response.use { readResponse(it, request.responseCharset) }
+                    val parsed = response.use { readResponse(it) }
                     reportAttempt(request, attempt + 1, attemptStarted, attemptStatus, null)
                     if (attempt < request.retryCount &&
                         shouldRetryHttpResponse(method, parsed.statusCode)
@@ -307,7 +306,7 @@ class OkHttpSourceRequestClient(
             })
         }
 
-    private fun readResponse(response: Response, responseCharset: String?): SourceHttpResponse {
+    private fun readResponse(response: Response): SourceHttpResponse {
         val responseBody = response.body
         val bytes = responseBody?.byteStream()?.use { input ->
             val output = ByteArrayOutputStream()
@@ -324,10 +323,9 @@ class OkHttpSourceRequestClient(
             }
             output.toByteArray()
         } ?: ByteArray(0)
-        val charset: Charset = responseCharset
-            ?.takeUnless { it.equals("escape", ignoreCase = true) }
-            ?.let { Charset.forName(it) }
-            ?: responseBody?.contentType()?.charset(StandardCharsets.UTF_8)
+        // AnalyzeUrl's URL-option charset encodes query/form parameters only.
+        // HTTP response text follows the response Content-Type charset, as in OkHttp.string().
+        val charset = responseBody?.contentType()?.charset(StandardCharsets.UTF_8)
             ?: StandardCharsets.UTF_8
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)
