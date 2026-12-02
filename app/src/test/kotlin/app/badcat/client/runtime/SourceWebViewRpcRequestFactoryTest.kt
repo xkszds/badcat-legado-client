@@ -114,4 +114,36 @@ class SourceWebViewRpcRequestFactoryTest {
         assertTrue(scriptedUrl is EngineResult.Failure)
     }
 
+    @Test
+    fun connectAwaitUsesOptionalHeadersAndPinnedNineSecondDefault() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "connectAwait",
+            listOf("https://reader.example/api", """{"X-Connect":"yes"}"""),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals("GET", request.method)
+        assertEquals(9_000L, request.timeoutMillis)
+        assertEquals(null, request.followRedirects)
+        assertEquals(0, request.retryCount)
+        assertEquals("yes", request.headers["X-Connect"])
+        assertEquals("session", request.automaticLoginHeaders["X-Login"])
+    }
+
+    @Test
+    fun connectAwaitAcceptsExplicitCallTimeout() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "connectAwait",
+            listOf("https://reader.example/api", "{}", "15000"),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        assertEquals(15_000L, (result as EngineResult.Success).value.timeoutMillis)
+    }
+
 }
