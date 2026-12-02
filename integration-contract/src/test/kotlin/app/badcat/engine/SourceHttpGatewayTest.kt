@@ -79,6 +79,7 @@ class SourceHttpGatewayTest {
         assertEquals("q=cat", request.httpRequest.body)
         assertEquals("document.documentElement.outerHTML", request.javaScript)
         assertEquals(1200L, request.delayMillis)
+        assertEquals(source(), request.source)
         assertTrue(httpClient.captured == null)
     }
 

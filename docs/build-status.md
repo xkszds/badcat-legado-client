@@ -809,3 +809,11 @@ Last updated: 2026-11-15
 - `run`, `connectAwait`, WebView-await helpers, crypto await helpers, download/import APIs and the full AnalyzeRule selector context remain unsupported. Unknown RPC names fail explicitly. This is an incremental bridge, not full `WebJsExtensions` parity.
 - Added contract coverage for RPC parameter forwarding and malformed/oversized request rejection, plus Promise helper injection coverage.
 - No build, tests, CI, emulator or device validation was run, per current instruction.
+
+
+## 2026-12-02 WebView RPC source-context contract correction
+
+- The WebView request model now explicitly carries the original `BookSource` as an in-process-only field. The gateway populates it, and the Android IPC client uses it to dispatch supported asynchronous HTTP-await calls through the existing source-aware request factory. The source model is not serialized into the isolated WebView process.
+- Added a gateway contract assertion that the exact source context is propagated with the WebView request.
+- Supported asynchronous methods remain limited to `ajaxAwait`, `getAwait`, `headAwait` and `postAwait`; `connectAwait`, `run`, WebView helpers, crypto, file/download/import and AnalyzeRule-bound selector methods remain unsupported.
+- Code only. No build, tests, CI, emulator or device validation was run.

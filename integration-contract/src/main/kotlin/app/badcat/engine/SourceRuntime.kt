@@ -29,6 +29,8 @@ data class SourceWebViewRequest(
     val delayMillis: Long = 0L,
     /** Legado POST flow: fetch through the source HTTP client, then render its HTML at finalUrl. */
     val preloadedResponse: SourceHttpResponse? = null,
+    /** Original source context for in-process WebView JavaScript RPC; never sent over WebView IPC. */
+    val source: BookSource? = null,
 )
 
 /** Executes a source-scoped WebView request and returns webJs output or default document HTML. */
