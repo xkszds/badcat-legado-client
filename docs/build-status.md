@@ -895,3 +895,8 @@ Last updated: 2026-11-15
 - Updated proxy integration fixtures to use a loopback literal for the local proxy endpoint and retained the SOCKS remote-target hostname assertions. Updated the `dnsIp` regression fixture to exercise the still-supported Legado request-level `dnsIp` option without injecting a client-wide DNS resolver; redirect target now uses a loopback literal.
 - These changes only align tests with the current system-DNS architecture. `SourceHttpRequest.dnsIp` / Legado `resolveIp` support remains in production and was not removed.
 - No build/test/CI validation of the cleanup commit has completed yet. Wait for the newest current-head workflow; do not count cancelled superseded runs as failures.
+
+
+## 2026-12-02 post-cleanup CI trigger
+
+The stale test-only client DNS injection has been removed from `OkHttpSourceRequestClientTest` and `ProxyTransportIntegrationTest`; the tests retain request-level Legado `dnsIp` coverage and proxy/SOCKS protocol assertions while using the system resolver model. A fresh Android Debug workflow is required on this updated tree; earlier runs #4560–#4563 were superseded/cancelled during sequential commits and do not validate the final tree. Current source commit containing the test cleanup is `97dd971f7f4a0570ff6b22846b12d2bcc9f9455c`; documentation-only commits follow it. No successful validation is claimed until the new run completes.
