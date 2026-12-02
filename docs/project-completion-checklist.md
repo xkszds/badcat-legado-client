@@ -378,3 +378,10 @@
 - [x] Confirm pinned upstream GET WebView does not use the HTTP client's proxy/dnsIp/followRedirects path; keep POST options on the HTTP-first handoff.
 - [ ] WebView redirect status/prior-response metadata and exact response charset remain incomplete.
 - [ ] Build/test/CI/API 28 emulator/physical-device validation remains intentionally unrun.
+
+## 2026-12-02 WebView lifecycle/session hardening
+
+- [x] Flush CookieManager before exporting the final URL's browser-visible cookie state.
+- [x] Keep WebView-created session cookies in source-keyed process memory only; do not serialize them as durable cookies.
+- [x] Stop/destroy each completed WebView instance and reject stale callbacks from any previous instance before processing the next queued request.
+- [ ] Lifecycle/cookie tests and Android API 28 emulator/device behavior remain unverified; do not claim runtime acceptance.
