@@ -43,7 +43,10 @@ internal object SourceWebViewScriptInjection {
                     if (success) callback.resolve(value);
                     else callback.reject(new Error(String(value)));
                 };
+                window.run = (...args) => call("run", args);
                 window.ajaxAwait = (...args) => call("ajaxAwait", args);
+                window.connectAwait = (...args) => call("connectAwait", args);
+                window.getStringAwait = (...args) => call("getStringAwait", args);
                 window.getAwait = (...args) => call("getAwait", args);
                 window.headAwait = (...args) => call("headAwait", args);
                 window.postAwait = (...args) => call("postAwait", args);
