@@ -1,13 +1,13 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoPutRule
 import app.badcat.engine.LegadoRegexElementEvaluator
 import app.badcat.engine.LegadoRuleExpressionDispatcher
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.WebUrlResolver
-import com.google.gson.JsonParser
 
 /**
  * Request-local AnalyzeRule adapter for a rule-mode WebView.
@@ -144,6 +144,11 @@ internal class SourceWebViewAnalyzeRuleContext(
     )
 
     private fun evaluateSourceRule(rule: String, content: String, depth: Int): List<String> {
+        if (LegadoPutRule.isDirectGet(rule)) {
+            val key = DIRECT_GET.matchEntire(rule.trim())?.groupValues?.get(1)?.trim()
+                ?: throw IllegalArgumentException("AnalyzeRule direct @get token is malformed")
+            return listOf(getVariable(key))
+        }
         val prepared = prepareRule(rule, content, depth)
         val values = if (prepared.expression.isBlank()) {
             content.split("\n")
@@ -160,13 +165,18 @@ internal class SourceWebViewAnalyzeRuleContext(
      */
     private fun prepareRule(rule: String, content: String, depth: Int): PreparedRule {
         require(depth <= MAX_RULE_RECURSION) { "AnalyzeRule nested rule depth exceeded" }
-        var expression = rule
-        val putRules = extractPutRules(expression)
-        expression = putRules.first
-        putRules.second.forEach { (key, valueRule) ->
-            val value = evaluateSourceRule(valueRule, content, depth + 1).joinToString("\n")
-            validateVariable(key, value)
-            variableWriter(key, value)
+        val parsed = when (val result = LegadoPutRule.parse(rule)) {
+            is EngineResult.Failure -> fail(result)
+            is EngineResult.Success -> result.value
+        }
+        var expression = parsed.expression
+        parsed.assignments.forEach { assignment ->
+            // AnalyzeRule.putRule() evaluates every assignment with getString()
+            // against the active document; quoted values are selectors too.
+            // Keep the ordered list (not a Map) so repeated keys are last-write-wins.
+            val value = evaluateSourceRule(assignment.rule, content, depth + 1).joinToString("\n")
+            validateVariable(assignment.key, value)
+            variableWriter(assignment.key, value)
         }
 
         expression = GET_RULE.replace(expression) { match ->
@@ -198,57 +208,6 @@ internal class SourceWebViewAnalyzeRuleContext(
             replacement = pieces.getOrNull(2).orEmpty(),
             replaceFirst = pieces.size > 3,
         )
-    }
-
-    private fun extractPutRules(input: String): Pair<String, Map<String, String>> {
-        val output = StringBuilder()
-        val values = LinkedHashMap<String, String>()
-        var index = 0
-        while (index < input.length) {
-            val marker = input.indexOf("@put:", index, ignoreCase = true)
-            if (marker < 0) {
-                output.append(input.substring(index))
-                break
-            }
-            output.append(input.substring(index, marker))
-            var open = marker + 5
-            while (open < input.length && input[open].isWhitespace()) open++
-            require(open < input.length && input[open] == '{') {
-                "AnalyzeRule @put requires a JSON object"
-            }
-            val close = findJsonObjectEnd(input, open)
-            val json = JsonParser.parseString(input.substring(open, close + 1))
-            require(json.isJsonObject) { "AnalyzeRule @put value must be a JSON object" }
-            json.asJsonObject.entrySet().forEach { (key, value) ->
-                require(value.isJsonPrimitive || value.isJsonNull) {
-                    "AnalyzeRule @put values must be scalar"
-                }
-                values[key] = if (value.isJsonNull) "" else value.asString
-            }
-            index = close + 1
-        }
-        return output.toString() to values
-    }
-
-    private fun findJsonObjectEnd(value: String, start: Int): Int {
-        var depth = 0
-        var quoted = false
-        var escaped = false
-        for (index in start until value.length) {
-            val char = value[index]
-            if (quoted) {
-                if (escaped) escaped = false
-                else if (char == '\\') escaped = true
-                else if (char == '"') quoted = false
-                continue
-            }
-            when (char) {
-                '"' -> quoted = true
-                '{' -> depth++
-                '}' -> if (--depth == 0) return index
-            }
-        }
-        throw IllegalArgumentException("AnalyzeRule @put JSON object is not closed")
     }
 
     private fun isNestedRule(value: String): Boolean =
@@ -332,6 +291,7 @@ internal class SourceWebViewAnalyzeRuleContext(
         const val MAX_LOCAL_VARIABLES = 256
         const val MAX_RULE_RECURSION = 8
         val GET_RULE = Regex("@get:\\{([^{}]+)}", RegexOption.IGNORE_CASE)
+        val DIRECT_GET = Regex("@get:\\{([^{}]+)}", RegexOption.IGNORE_CASE)
         val INTERPOLATION = Regex("\\{\\{([\\s\\S]*?)}}")
         val JS_RULE = Regex("<js>[\\s\\S]*?</js>|@js:[\\s\\S]*", RegexOption.IGNORE_CASE)
         val WEB_JS_RULE = Regex("@webjs:[\\s\\S]+", RegexOption.IGNORE_CASE)

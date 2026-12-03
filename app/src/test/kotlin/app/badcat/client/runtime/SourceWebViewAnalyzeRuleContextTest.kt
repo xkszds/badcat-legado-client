@@ -1,0 +1,142 @@
+package app.badcat.client.runtime
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class SourceWebViewAnalyzeRuleContextTest {
+    private val baseUrl = "https://reader.example/book/1"
+
+    @Test
+    fun evaluatesPutSelectorAndReadsItBackThroughDirectGet() {
+        val values = linkedMapOf<String, String>()
+        val context = context(
+            html = """<div class="chapter">Chapter One</div>""",
+            values = values,
+        )
+
+        assertEquals(
+            "Chapter One",
+            context.getString("@put:{cid:div.chapter@text} div.chapter@text"),
+        )
+        assertEquals("Chapter One", context.getString("@get:{cid}"))
+        assertEquals("Chapter One", values["cid"])
+    }
+
+    @Test
+    fun acceptsUnquotedAndQuotedKeysAndQuotedSelectorRules() {
+        val values = linkedMapOf<String, String>()
+        val context = context(
+            html = """<h1>Novel Title</h1><div class="chapter">Chapter Two</div>""",
+            values = values,
+        )
+
+        assertEquals(
+            "Novel Title",
+            context.getString("@put:{cid:div.chapter@text, 'title-key': 'h1@text'} h1@text"),
+        )
+        assertEquals("Chapter Two", context.getString("@get:{cid}"))
+        assertEquals("Novel Title", context.getString("@get:{title-key}"))
+    }
+
+    @Test
+    fun parsesNestedSelectorPunctuationInsidePutAssignment() {
+        val values = linkedMapOf<String, String>()
+        val context = context(
+            html = """<meta property="book,name" content="Nested Metadata"><p>Body</p>""",
+            values = values,
+        )
+
+        assertEquals(
+            "Body",
+            context.getString("@put:{meta:meta[property='book,name']@content} p@text"),
+        )
+        assertEquals("Nested Metadata", context.getString("@get:{meta}"))
+    }
+
+    @Test
+    fun appliesAssignmentsInSourceOrderAndRepeatedKeysUseLastWrite() {
+        val values = linkedMapOf<String, String>()
+        val writes = mutableListOf<Pair<String, String>>()
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<h1>Title</h1><span>First</span><p>Last</p>""",
+            baseUrl = baseUrl,
+            variableReader = { values[it] },
+            variableWriter = { key, value ->
+                writes += key to value
+                values[key] = value
+            },
+        )
+
+        assertEquals(
+            "Last",
+            context.getString("@put:{first:h1@text, second:span@text, first:p@text} p@text"),
+        )
+        assertEquals(
+            listOf("first" to "Title", "second" to "First", "first" to "Last"),
+            writes,
+        )
+        assertEquals("Last", context.getString("@get:{first}"))
+        assertEquals("First", context.getString("@get:{second}"))
+    }
+
+    @Test
+    fun noMatchStoresAnEmptyValueAndMalformedPutFailsClosed() {
+        val values = linkedMapOf<String, String>()
+        val context = context("<p>Body</p>", values)
+
+        assertEquals("Body", context.getString("@put:{missing:.not-found@text} p@text"))
+        assertEquals("", values["missing"])
+        assertFailsWith<IllegalArgumentException> {
+            context.getString("@put:{missing} p@text")
+        }
+    }
+
+    @Test
+    fun scriptAssignmentsAreRejectedInsteadOfStoredAsSourceText() {
+        val values = linkedMapOf<String, String>()
+        val context = context("<p>Body</p>", values)
+
+        assertFailsWith<IllegalArgumentException> {
+            context.getString("@put:{script:@js:1 + 1} p@text")
+        }
+        assertTrue("script" !in values)
+    }
+
+    @Test
+    fun enforcesVariableKeyAndValueLimits() {
+        val values = linkedMapOf<String, String>()
+        val context = context(
+            html = "<p>" + "x".repeat(64 * 1024 + 1) + "</p>",
+            values = values,
+        )
+
+        assertFailsWith<IllegalArgumentException> {
+            context.getString("@put:{" + "k".repeat(129) + ":p@text} p@text")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            context.getString("@put:{large:p@text} p@text")
+        }
+        assertTrue(values.isEmpty())
+    }
+
+    @Test
+    fun enforcesInitialRequestLocalVariableCountLimit() {
+        assertFailsWith<IllegalArgumentException> {
+            SourceWebViewAnalyzeRuleContext(
+                content = "<p/>",
+                baseUrl = baseUrl,
+                initialLocalVariables = (0..256).associate { "k$it" to "v" },
+            )
+        }
+    }
+
+    private fun context(html: String, values: MutableMap<String, String>) =
+        SourceWebViewAnalyzeRuleContext(
+            content = html,
+            baseUrl = baseUrl,
+            variableReader = { values[it] },
+            variableWriter = { key, value -> values[key] = value },
+        )
+}
