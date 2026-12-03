@@ -69,7 +69,7 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
             preloadedResponse = preloaded,
             source = source,
             ruleContext = ruleContext,
-            initialResultJson = initialResult?.let { gson.toJson(normalizeInitialResult(it)) },
+            initialResultJson = gson.toJson(normalizeInitialResult(initialResult)),
         )
 
         val response = when (val result = webViewClient.execute(webRequest)) {
