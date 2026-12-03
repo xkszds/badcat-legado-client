@@ -272,6 +272,42 @@ class SourceWebViewAnalyzeRuleContextTest {
         assertEquals(listOf("A", "B"), nodes.map { (it as LegadoXPathNodeValue).asElement()?.text() })
     }
 
+
+    @Test
+    fun typedCssCollectionInitialResultIsRehydratedWithNativeHandlesAndSelectionContext() {
+        val html = "<ul><li>one</li><li>two</li></ul>"
+        val selected = LegadoSourceElement.fromSelection(
+            listOf("<li>one</li>", "<li>two</li>"),
+            baseUrl,
+            sourceHtml = html,
+        )
+        val wireJson = SourceWebViewElementCodec.encode(selected, baseUrl)
+        val context = SourceWebViewAnalyzeRuleContext(content = html, baseUrl = baseUrl)
+
+        val restored = com.google.gson.JsonParser.parseString(
+            context.hydrateInitialResult(wireJson),
+        ).asJsonObject
+        assertEquals("cssCollection", restored.get("__badcatType").asString)
+        val collectionHandle = restored.get("nodeToken").asString
+        assertEquals(2, context.callCssNode(collectionHandle, "size", emptyList()))
+
+        val first = context.callCssNode(collectionHandle, "get", listOf(0)) as LegadoSourceElement
+        assertEquals("one", first.text())
+        assertEquals("two", first.next()?.text())
+        assertEquals("ul", first.parent()?.tagName())
+    }
+
+    @Test
+    fun xpathInitialResultDescriptorFailsClosedWithoutLivePinnedNode() {
+        val context = SourceWebViewAnalyzeRuleContext(content = "<root/>", baseUrl = baseUrl)
+        val error = assertFailsWith<UnsupportedOperationException> {
+            context.hydrateInitialResult(
+                """{"__badcatType":"xpathNode","nodeToken":null,"isElement":true,"text":"<item/>"}""",
+            )
+        }
+        assertTrue(error.message.orEmpty().contains("original pinned JXNode"))
+    }
+
     private fun context(html: String, values: MutableMap<String, String>) =
         SourceWebViewAnalyzeRuleContext(
             content = html,
