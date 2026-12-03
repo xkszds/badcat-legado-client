@@ -306,4 +306,35 @@ class CssChapterContentParserTest {
         ).value
         assertEquals("Readable  chapter.", result.text)
     }
+
+    @Test
+    fun chapterContentWebJsFieldRunsInTheProductionStagePipeline() = runBlocking {
+        val source = BookSource(
+            id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article","webJs":"document.body.innerText"}""",
+        )
+        val response = SourceHttpResponse(
+            200, "https://reader.example/chapter/1", body = "<article>Original page</article>",
+            request = SourceHttpRequest(source.id, "https://reader.example/chapter/1"),
+        )
+        val stages = LegadoAnalyzeRuleStageExecutor { _, _, _, rule, initial ->
+            assertEquals("@webjs:document.body.innerText", rule)
+            assertEquals(response.body, initial)
+            EngineResult.Success("WebView chapter text")
+        }
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected Rhino call")
+        }
+
+        val parsed = CssChapterContentParser(stages).parseWithScripts(
+            source, response, BookChapter(0, "Fallback", response.finalUrl), runtime,
+        )
+        val content = assertIs<EngineResult.Success<ChapterContent>>(parsed).value
+        assertEquals("WebView chapter text", content.text)
+    }
+
 }
