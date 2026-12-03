@@ -89,5 +89,6 @@ class LegadoAnalyzeRulePipelineTest {
 
         assertIs<EngineResult.Failure>(result)
         assertEquals(1, calls)
+        Unit
     }
 }
