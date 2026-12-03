@@ -946,3 +946,8 @@ Core CI #47102388801 exposed malformed Kotlin raw-string HTML: escaped quotes we
 - Regression tests cover a matched capture, a non-list/literal reference, a missing capture index, and the WebView-to-native bridge.
 - Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14`: 529 contract tests passed; app unit reports show 271 tests, 4 skipped, 0 failures; pinned Rhino artifact/source checks and bounded Rhino host tests passed. Workflow lint #47103102725 passed.
 - Remaining: `{{JavaScript}}` interpolation still requires a pinned Rhino AnalyzeRule host callback; full capture handoff for every synchronous API and full ordered Rhino/WebJS pipeline are not complete. Do not mark WebView core complete.
+
+
+## 2026-12-03 WebView interpolation host correction
+
+A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
