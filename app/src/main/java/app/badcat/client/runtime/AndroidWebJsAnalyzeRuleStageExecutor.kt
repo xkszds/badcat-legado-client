@@ -9,6 +9,7 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceWebViewClient
 import app.badcat.engine.SourceWebViewRequest
+import app.badcat.engine.LegadoRuleElementValue
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
@@ -35,6 +36,7 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
         document: SourceDocument,
         ruleContext: SourceAnalyzeRuleContext,
         expression: String,
+        initialResult: Any? = null,
     ): EngineResult<Any?> {
         if (expression.isBlank() || expression.length > MAX_SCRIPT_CHARS) {
             return EngineResult.Failure(
@@ -67,6 +69,7 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
             preloadedResponse = preloaded,
             source = source,
             ruleContext = ruleContext,
+            initialResultJson = initialResult?.let { gson.toJson(normalizeInitialResult(it)) },
         )
 
         val response = when (val result = webViewClient.execute(webRequest)) {
@@ -97,6 +100,19 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
                 error,
             )
         }
+    }
+
+    /** Keep JSON primitives/collections typed; convert host-only parser wrappers to bounded text. */
+    private fun normalizeInitialResult(value: Any?): Any? = when (value) {
+        null, is String, is Number, is Boolean -> value
+        is LegadoRuleElementValue.JsonValue -> normalizeInitialResult(value.value)
+        is LegadoRuleElementValue.XPathNode -> value.legacyValue()
+        is LegadoRuleElementValue.CssElement -> value.html
+        is LegadoRuleElementValue.RegexCapture -> value.groups
+        is Map<*, *> -> value.entries.associate { (key, item) -> key.toString() to normalizeInitialResult(item) }
+        is Iterable<*> -> value.map(::normalizeInitialResult)
+        is Array<*> -> value.map(::normalizeInitialResult)
+        else -> value.toString()
     }
 
     private fun decodeResult(value: String): Any? {
