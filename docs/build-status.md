@@ -1322,3 +1322,13 @@ The next compatibility batch adds stage-local regex replacement metadata and ups
 - Added a contract-level ordered executor and focused tests for typed value handoff, regex capture interpolation, stage-local replacement and failure short-circuiting.
 - CI policy remains contract + Rhino only before core WebView completion; no large-source corpus, online source probes, emulator/device acceptance or APK assembly was reintroduced.
 - This commit does not yet wire the executor into Android Rhino/WebView or the four production parser paths. No full AnalyzeRule compatibility or APK readiness is claimed before CI and subsequent host integration.
+
+## 2026-12-03 WebView native element bridge — CI #47099969710
+
+- Commit: `ac28fabb15c07c1052a45f32fd4ccb684a43187c`
+- Core compatibility workflow: [#47099969710](https://github.com/xkszds/badcat-legado-client/actions/runs/47099969710) — success.
+- Workflow lint: [#47099969700](https://github.com/xkszds/badcat-legado-client/actions/runs/47099969700) — success.
+- Contract tests passed. Pinned Rhino artifact restoration, integrity verification and extension source restoration passed. Bounded Rhino host tests passed.
+- Uploaded app unit test reports: 269 tests, 4 skipped, 0 failures. The WebView context/bridge/injection tests include native CSS handles, original parent/ancestor context, XPath nested selection and stale-handle invalidation.
+- CI policy remains contract + bounded Rhino only. No APK assembly, emulator/device acceptance, live source probes or source corpus work was run. Do not infer those gates from this workflow.
+- WebView core remains in progress; the run validates this increment only.

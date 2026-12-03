@@ -597,3 +597,13 @@ CI #4648 exposed that the raw-string patterns for `$1`–`$99` had an extra esca
 A contract-level host-injected executor now consumes the ordered stages produced by `LegadoSourceRuleStageParser`. It carries `Any?` values between stages so a host can preserve JSON objects/arrays, XPath nodes, CSS elements and regex capture values. It applies capture interpolation before the next stage, applies stage-local replacement before handing the result onward, and stops on the first execution failure.
 
 The host interface intentionally does not merge Rhino and WebView execution: Android wiring must dispatch `JAVASCRIPT` to the pinned Rhino host and `WEB_JAVASCRIPT` to the isolated WebView service. This is a contract-layer execution increment only; production search/detail/TOC/content parser integration and complete `@put/@get` preprocessing remain open pending follow-up work and CI.
+
+## 2026-12-03 WebView native element bridge increment
+
+The rule-mode WebView's typed result codec now attaches bounded request-local handles to CSS element and collection wrappers. The JavaScript facade delegates element/collection operations to the existing Jsoup-backed `LegadoSourceElement` / `LegadoSourceElementList` implementations, including selector evaluation, accessors, parent/ancestor navigation, children, siblings, and collection indexing. This removes the browser `querySelectorAll()` approximation from the production CSS object methods.
+
+XPath node facades similarly retain request-local handles to the original JsoupXpath `JXNode`; nested `sel()` and `selOne()` calls execute against that node in the pinned parser. CSS parent/ancestor context is associated with the original response document. Replacing WebView rule content invalidates prior CSS and XPath handles.
+
+The getElements path follows the pinned upstream boundary: execute `@put` assignments, but do not run `makeUpRule()` interpolation or scalar replacement. getElement and getElements remain distinct.
+
+Core CI #47099969710 passed on `ac28fabb15c07c1052a45f32fd4ccb684a43187c`: contract tests, 269 app unit tests (4 skipped), and bounded Rhino host tests passed. The CI scope is contract + Rhino only. This does not establish full AnalyzeRule parity, APK/device acceptance, or live-source compatibility. Outstanding work includes `{{JavaScript}}` interpolation, complete capture-reference handoff, and the full ordered multi-host stage pipeline.

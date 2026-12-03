@@ -919,3 +919,12 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - Capture interpolation now runs against typed regex capture values at the next stage boundary; each stage's replacement is applied before the next stage receives its input. Stage failures stop the pipeline immediately.
 - The host boundary deliberately keeps Rhino JS and WebView JS separate. This increment does not yet wire the Android Rhino/WebView hosts or replace the per-parser production paths; do not claim end-to-end AnalyzeRule compatibility until those integrations and production-path regressions are complete.
 - Added contract tests for typed handoff, capture interpolation, replacement boundaries and failure short-circuiting. Await CI #4651 (or the run created by this commit).
+
+## 2026-12-03 WebView native element bridge increment — CI #47099969710
+
+- The rule-mode WebView now hydrates CSS element and collection wrappers with request-local native Jsoup handles. Element/collection text, HTML, attributes, selection, children, parent/ancestor, sibling navigation, index access and collection methods route through the existing Jsoup-backed wrapper rather than reparsing each fragment with browser DOM APIs.
+- XPath node `sel()` / `selOne()` calls route back to the original pinned JsoupXpath `JXNode` through bounded request-local handles; nested selection no longer evaluates against a reconstructed browser document.
+- CSS selection wrappers recover parent/ancestor metadata from the original response document. Calling `setContent()` invalidates all CSS and XPath handles tied to the prior document.
+- `getElements()` performs upstream `@put` assignments without applying `makeUpRule()` interpolation or scalar replacement. `getElement()` and `getElements()` retain distinct result shapes.
+- Core CI #47099969710 passed for commit `ac28fabb15c07c1052a45f32fd4ccb684a43187c`: contract tests passed; app unit reports show 269 tests, 4 skipped, 0 failures; bounded Rhino host tests passed; workflow lint passed. This CI intentionally does not build an APK, run an emulator, or probe live source websites.
+- Remaining WebView/AnalyzeRule gaps include full `{{JavaScript}}` interpolation, capture-reference propagation through all synchronous WebView calls, exact model/collection parity beyond the exposed method subset, and end-to-end ordered CSS/XPath/JSONPath → Rhino JS → WebJS execution. This is a tested increment, not WebView core completion.

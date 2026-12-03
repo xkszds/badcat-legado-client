@@ -364,3 +364,14 @@ Pinned `AnalyzeRule.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9` confirms di
 
 
 The app-side getElement adapter is being aligned with these return shapes and replacement timing, but its `SourceRule.makeUpRule()` preprocessing is not yet complete: `@put` map extraction/scope writes, `@get:key`, `{{JavaScript}}` and `$1`–`$99` capture interpolation remain tracked compatibility gaps. Do not claim full getElement parity until those behaviors have bounded implementations and regression coverage.
+
+## 2026-12-03 WebView native CSS/XPath object bridge
+
+Compared with pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, the WebView rule-mode object bridge now retains request-local native parser objects behind bounded opaque handles:
+
+- CSS elements and collections delegate supported accessors, `select/selectFirst`, `children`, `parent/parents`, `next/prev/siblings`, `size/get/toArray`, and string/HTML operations to the Jsoup-backed wrappers. This avoids browser-DOM selector semantics being substituted for the pinned Jsoup selector engine.
+- XPath node `sel()` and `selOne()` execute on the original pinned JsoupXpath `JXNode`, not on a browser XPath evaluation over serialized HTML.
+- Original CSS parent/ancestor information is recovered from the source response document. `setContent()` invalidates CSS/XPath handles from the previous document.
+- `getElements()` performs `putRule(sourceRule.putMap)` assignment writes without `SourceRule.makeUpRule()` interpolation or scalar replacement, matching the pinned method boundary.
+
+CI #47099969710 passed for commit `ac28fabb15c07c1052a45f32fd4ccb684a43187c` (contract tests, 269 app unit tests with 4 skipped, bounded Rhino host tests). The bridge is still a bounded adapter, not concrete upstream `Elements` / `JXNode` JVM objects exposed directly to JavaScript. Full `{{JavaScript}}` preprocessing, complete capture-reference handoff, and full ordered JS/WebJS stage execution remain open.
