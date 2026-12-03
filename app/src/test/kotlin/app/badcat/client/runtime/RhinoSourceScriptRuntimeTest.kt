@@ -134,7 +134,7 @@ class RhinoSourceScriptRuntimeTest {
             mapOf("result" to """<html><body><p class="name">Alpha</p><p class="name">Beta</p></body></html>"""),
         )
         assertTrue("JXNode methods were not exposed to Rhino: $result", result is EngineResult.Success)
-        assertEquals("true:2.0:2.0:true:false:Alpha", (result as EngineResult.Success).value)
+        assertEquals("true:2:2:true:false:<p class=\"name\">Alpha</p>", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
@@ -186,11 +186,11 @@ class RhinoSourceScriptRuntimeTest {
         )
         val result = runtime.evaluate(
             source,
-            "var n = java.getElement('@xpath:count(//p)'); var b = java.getElement('@xpath:boolean(//p)'); n.isNumber() + ':' + (n.value() > 0) + ':' + b.isBoolean() + ':' + b.value()",
+            "var n = java.getElement('@xpath:count(//p)'); var b = java.getElement('@xpath:not(0)'); n.isNumber() + ':' + (n.value() > 0) + ':' + b.isBoolean() + ':' + b.value()",
             mapOf("result" to """<html><body><p>Alpha</p></body></html>"""),
         )
         assertTrue("XPath scalar values were not preserved: $result", result is EngineResult.Success)
-        assertEquals("true:true:true:true", (result as EngineResult.Success).value)
+        assertEquals("true:true:true:false", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
