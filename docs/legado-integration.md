@@ -613,3 +613,8 @@ Core CI #47099969710 passed on `ac28fabb15c07c1052a45f32fd4ccb684a43187c`: contr
 The rule-mode WebView facade now passes `window.result` through a size-bounded JSON bridge to native `getElement()`. When the previous result is a JSON string list, capture references `$1`–`$99` are interpolated using the corresponding list index. A non-list previous result keeps the literal reference; a list with a missing index expands that reference to an empty string. This follows the pinned `SourceRule.makeUpRule()` capture-list boundary. `getElements()` intentionally does not receive this interpolation because upstream does not call `makeUpRule()` for that API.
 
 Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14`: 529 contract tests; 271 app unit tests (4 skipped); fixed Rhino artifact/source verification and bounded Rhino host tests. Workflow lint #47103102725 passed. Full `{{JavaScript}}` interpolation and complete ordered Rhino/WebJS execution remain outstanding.
+
+
+## 2026-12-03 WebView interpolation host correction
+
+A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
