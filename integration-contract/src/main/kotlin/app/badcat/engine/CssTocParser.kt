@@ -12,7 +12,9 @@ data class ParsedTocPage(
  * Pagination links are returned to the service; script formatting, VIP/pay,
  * volume semantics and full AnalyzeRule expressions are not interpreted.
  */
-class CssTocParser {
+class CssTocParser(
+    private val stageExecutor: LegadoAnalyzeRuleStageExecutor? = null,
+) {
     /** Executes bounded JavaScript chapter fields for each isolated TOC row. */
     suspend fun parseWithScripts(
         source: BookSource,
@@ -48,12 +50,33 @@ class CssTocParser {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
             }
-        if (!resolvedListRule.startsWith("@js:", true) && !resolvedListRule.startsWith("javascript:", true)) {
+        if (!resolvedListRule.startsWith("@js:", true) && !resolvedListRule.startsWith("javascript:", true) &&
+            !resolvedListRule.contains("@webjs:", ignoreCase = true)
+        ) {
             resolvedListRule = normalizeJsonRule(response.body, resolvedListRule)
         }
         val legacyRegexMode = resolvedListRule.startsWith(":")
         val root = SourceDocument(response.finalUrl, response.body, response.contentType, page = page)
-        val items = if (resolvedListRule.startsWith("@js:", true) ||
+        val items = if (resolvedListRule.contains("@webjs:", ignoreCase = true)) {
+            val stageResult = when (val result = evaluateLegadoAnalyzeRuleStages(
+                stageExecutor, source, response, root, resolvedListRule, response.body,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            when (stageResult) {
+                is List<*> -> stageResult.map { it as? String ?: com.google.gson.Gson().toJson(it) }
+                is Map<*, *> -> listOf(com.google.gson.Gson().toJson(stageResult))
+                is String -> {
+                    val trimmed = stageResult.trim()
+                    if (trimmed.startsWith("[")) runCatching {
+                        com.google.gson.JsonParser.parseString(trimmed).asJsonArray.map { it.toString() }
+                    }.getOrElse { return unsupported(source, "WebJS chapterList returned invalid JSON") }
+                    else org.jsoup.Jsoup.parseBodyFragment(stageResult).body().children().map { it.outerHtml() }
+                }
+                else -> return unsupported(source, "WebJS chapterList must return a collection, JSON object, HTML or JSON text")
+            }
+        } else if (resolvedListRule.startsWith("@js:", true) ||
             resolvedListRule.startsWith("javascript:", true)
         ) {
             val script = resolvedListRule.substringAfter(':').trim()
@@ -118,6 +141,24 @@ class CssTocParser {
                     is EngineResult.Failure -> return expanded
                     is EngineResult.Success -> expanded.value
                 }
+            if (trimmed.contains("@webjs:", ignoreCase = true)) {
+                val output = when (val result = evaluateLegadoAnalyzeRuleStages(
+                    stageExecutor, source, response, itemDocument, trimmed, itemHtml,
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                val value = when (output) {
+                    null -> null
+                    is String -> output.trim().takeIf(String::isNotEmpty)
+                    else -> com.google.gson.Gson().toJson(output).trim().takeIf(String::isNotEmpty)
+                }
+                if (key == "chapterUrl" && value != null) {
+                    return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
+                        .getOrElse { unsupported(source, "chapterUrl WebJS result must resolve to a credential-free HTTP(S) URL") }
+                }
+                return EngineResult.Success(value)
+            }
             if (directGet) return EngineResult.Success(trimmed.trim().takeIf(String::isNotEmpty))
             if (!trimmed.startsWith("@js:", true) && !trimmed.startsWith("javascript:", true)) {
                 trimmed = normalizeJsonRule(itemHtml, trimmed)
