@@ -144,4 +144,70 @@ class LegadoPutRuleTest {
         assertEquals(2, values.size)
     }
 
+
+    @Test
+    fun captureReferencesMatchPinnedAnalyzeRuleListSemantics() = runBlocking {
+        val source = BookSource(id = "capture", name = "Capture", baseUrl = "https://capture.example/")
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                EngineResult.Success(script)
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(null)
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> =
+                EngineResult.Success(Unit)
+        }
+        val document = SourceDocument("https://capture.example/item", "<p/>")
+
+        val listResult = LegadoPutRule.resolve(
+            source,
+            "$" + "1|$" + "2|$" + "0|$" + "3",
+            document,
+            runtime,
+            regexGroups = listOf("whole", "first", "second"),
+        )
+        assertEquals(EngineResult.Success("first|second|whole|"), listResult)
+
+        // If the prior result is not a list, upstream retains the literal token.
+        val nonListResult = LegadoPutRule.resolve(
+            source,
+            "$" + "1",
+            document,
+            runtime,
+            regexGroups = null,
+        )
+        assertEquals(EngineResult.Success("$" + "1"), nonListResult)
+
+        // Upstream only tokenizes one or two digits; a third digit remains literal.
+        val groups = (0..10).map { "g$it" }
+        val twoDigitResult = LegadoPutRule.resolve(
+            source,
+            "$" + "100",
+            document,
+            runtime,
+            regexGroups = groups,
+        )
+        assertEquals(EngineResult.Success("g100"), twoDigitResult)
+    }
+
+    @Test
+    fun captureExpansionDoesNotRewriteReplacementSuffix() = runBlocking {
+        val source = BookSource(id = "capture-suffix", name = "Capture suffix", baseUrl = "https://capture.example/")
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                EngineResult.Success(script)
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(null)
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> =
+                EngineResult.Success(Unit)
+        }
+        val result = LegadoPutRule.resolve(
+            source,
+            "prefix-" + "$" + "1##old##" + "$" + "1",
+            SourceDocument("https://capture.example/item", "<p/>"),
+            runtime,
+            regexGroups = listOf("whole", "captured"),
+        )
+        assertEquals(EngineResult.Success("prefix-captured##old##" + "$" + "1"), result)
+    }
+
 }
