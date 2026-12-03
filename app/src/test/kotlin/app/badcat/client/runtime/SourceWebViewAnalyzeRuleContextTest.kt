@@ -207,7 +207,8 @@ class SourceWebViewAnalyzeRuleContextTest {
         val nodes = context.getElements("@xpath://item")
         assertEquals(2, nodes.size)
         assertTrue(nodes.none { it is String })
-        assertTrue(nodes.none { it is app.badcat.engine.LegadoRuleElementValue.XPathNode })
+        assertTrue(nodes.all { it is LegadoXPathNodeValue })
+        assertEquals(listOf("A", "B"), nodes.map { (it as LegadoXPathNodeValue).asString() })
     }
 
     private fun context(html: String, values: MutableMap<String, String>) =

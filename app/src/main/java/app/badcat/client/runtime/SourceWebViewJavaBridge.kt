@@ -65,6 +65,12 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun getElements(rule: String): Array<Any?> =
         requireAnalyzeRuleContext().getElements(rule).toTypedArray()
 
+    @JavascriptInterface fun getElementJson(rule: String): String =
+        SourceWebViewElementCodec.encode(requireAnalyzeRuleContext().getElement(rule))
+
+    @JavascriptInterface fun getElementsJson(rule: String): String =
+        SourceWebViewElementCodec.encode(requireAnalyzeRuleContext().getElements(rule))
+
     /** Synchronous selector helpers use only this WebView request's isolated document context. */
     @JavascriptInterface fun getString(rule: String): String = requireAnalyzeRuleContext().getString(rule)
     @JavascriptInterface fun getString(rule: String, content: String): String =

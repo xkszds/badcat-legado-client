@@ -185,6 +185,11 @@ class SourceWebViewJavaBridgeContractTest {
         val values = bridge.getElements("li")
         assertEquals(2, values.size)
         assertEquals(listOf("A", "B"), values.map { (it as LegadoSourceElement).text() })
+        val singleWire = com.google.gson.JsonParser.parseString(bridge.getElementJson("li")).asJsonObject
+        assertEquals("cssCollection", singleWire.get("__badcatType").asString)
+        val listWire = com.google.gson.JsonParser.parseString(bridge.getElementsJson("li")).asJsonObject
+        assertEquals("cssCollection", listWire.get("__badcatType").asString)
+        assertEquals(2, listWire.getAsJsonArray("items").size())
     }
 
     @Test

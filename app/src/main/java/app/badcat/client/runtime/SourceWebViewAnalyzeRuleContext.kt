@@ -153,7 +153,7 @@ internal class SourceWebViewAnalyzeRuleContext(
         return selected.map { element ->
             when (val typed = element.typedValue) {
                 is LegadoRuleElementValue.JsonValue -> typed.value
-                is LegadoRuleElementValue.XPathNode -> typed.node
+                is LegadoRuleElementValue.XPathNode -> LegadoXPathNodeValue(typed)
                 is LegadoRuleElementValue.CssElement -> cssElements[cssIndex++]
                 is LegadoRuleElementValue.RegexCapture -> typed.groups
                 null -> element.value
