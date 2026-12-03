@@ -197,11 +197,7 @@ class LegadoSourceElementList(private val items: List<LegadoSourceElement>) :
     fun selectFirst(selector: String): LegadoSourceElement? = select(selector).first()
     fun parent(): LegadoSourceElement? = items.firstOrNull()?.parent()
     fun parents(): LegadoSourceElementList =
-        LegadoSourceElementList(
-            items.flatMap { element ->
-                listOfNotNull(element.parent()) + element.parents().map { it }
-            },
-        )
+        LegadoSourceElementList(items.flatMap { element -> element.parents().map { it } })
     fun children(): LegadoSourceElementList =
         LegadoSourceElementList(items.flatMap { parent -> parent.children().map { it } })
     fun outerHtml(): String = items.joinToString("") { it.toString() }

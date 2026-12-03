@@ -13,7 +13,8 @@ class LegadoSourceElementTest {
             "https://reader.example/book/1",
         )
 
-        val parents = document.select(".chapter").parents()
+        val selected = document.select(".chapter").toArray().toList()
+        val parents = LegadoSourceElementList(selected).parents()
 
         assertTrue(parents.any { it.tagName() == "section" })
         assertTrue(parents.any { it.tagName() == "main" })
