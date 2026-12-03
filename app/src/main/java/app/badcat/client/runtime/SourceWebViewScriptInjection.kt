@@ -184,7 +184,11 @@ internal object SourceWebViewScriptInjection {
                         if (!expression) throw new Error("AnalyzeRule JavaScript interpolation is blank");
                         if (expression.startsWith("@") || expression.startsWith("$") ||
                             expression.startsWith("//") || expression.startsWith("/")) return token;
-                        return String(eval(expression));
+                        const value = eval(expression);
+                        if (value != null && typeof value.then === "function") {
+                            throw new Error("AnalyzeRule JavaScript interpolation must be synchronous");
+                        }
+                        return String(value);
                     });
                     if (expanded.length > 65536) throw new Error("Expanded AnalyzeRule rule exceeds the size limit");
                     return expanded;
