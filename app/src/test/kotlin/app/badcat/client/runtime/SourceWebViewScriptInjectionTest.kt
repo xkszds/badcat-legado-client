@@ -20,7 +20,9 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("const cache = window.cache"))
         assertTrue(wrapped.contains("const source = window.source"))
         assertTrue(wrapped.contains("const java = window.java"))
-        assertTrue(wrapped.contains("return eval("))
+        assertTrue(wrapped.contains("const result = eval("))
+        assertTrue(wrapped.contains("Promise.resolve(result).then("))
+        assertTrue(wrapped.contains("__badcatAnalyzeRuleResult"))
         assertTrue(wrapped.contains("java.get"))
         assertTrue(wrapped.contains(Gson().toJson(script)))
     }
