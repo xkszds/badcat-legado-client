@@ -22,6 +22,7 @@ import com.google.gson.Gson
 import java.net.URI
 import java.io.File
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.legadoWebViewPriorResponse
 import java.util.UUID
 import java.time.Instant
@@ -299,6 +300,11 @@ class SourceWebViewService : Service() {
             loginStore = loginStore,
             fileStore = fileStore,
         )
+        val analyzeRuleVariableStore = SourceWebViewAnalyzeRuleVariableStore(
+            sourceId = sourceId,
+            keyValueStore = keyValueStore,
+            ruleContext = job.request.analyzeRuleContext,
+        )
         view.addJavascriptInterface(bridge.cache, "cache")
         view.addJavascriptInterface(bridge.source, "source")
         view.addJavascriptInterface(
@@ -309,10 +315,9 @@ class SourceWebViewService : Service() {
                 analyzeRuleContext = SourceWebViewAnalyzeRuleContext(
                     content = job.request.preloadedHtml.orEmpty(),
                     baseUrl = job.request.preloadedBaseUrl ?: job.request.url,
-                    variableReader = { key -> keyValueStore.get(sourceId, "analyzeRule:$key") },
-                    variableWriter = { key, value ->
-                        keyValueStore.put(sourceId, "analyzeRule:$key", value)
-                    },
+                    variableReader = analyzeRuleVariableStore::get,
+                    variableWriter = analyzeRuleVariableStore::put,
+                    initialLocalVariables = job.request.analyzeRuleContext?.localVariables.orEmpty(),
                 ),
                 cookieReader = { tag ->
                     val url = tag.toHttpUrlOrNull()
@@ -996,6 +1001,7 @@ class SourceWebViewService : Service() {
         val delayMillis: Long = 0L,
         val preloadedHtml: String? = null,
         val preloadedBaseUrl: String? = null,
+        val analyzeRuleContext: SourceAnalyzeRuleContext? = null,
         val preloadedStatusCode: Int? = null,
         val preloadedHeaders: Map<String, List<String>>? = null,
         val preloadedContentType: String? = null,

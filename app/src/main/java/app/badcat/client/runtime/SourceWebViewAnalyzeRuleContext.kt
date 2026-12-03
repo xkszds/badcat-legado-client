@@ -23,11 +23,20 @@ internal class SourceWebViewAnalyzeRuleContext(
     private val contentType: String? = "text/html",
     private val variableReader: (String) -> String? = { null },
     private val variableWriter: (String, String) -> Unit = { _, _ -> },
+    initialLocalVariables: Map<String, String> = emptyMap(),
 ) {
     private var currentContent = content
     private var currentBaseUrl = validateHttpUrl(baseUrl)
     private var currentRedirectUrl = redirectUrl?.let(::validateHttpUrl)
-    private val localVariables = LinkedHashMap<String, String>()
+    private val localVariables = LinkedHashMap<String, String>().apply {
+        require(initialLocalVariables.size <= MAX_LOCAL_VARIABLES) {
+            "AnalyzeRule local variable count exceeds the limit"
+        }
+        initialLocalVariables.forEach { (key, value) ->
+            validateVariable(key, value)
+            put(key, value)
+        }
+    }
 
     @Synchronized fun getString(rule: String): String = getString(rule, null, false)
     @Synchronized fun getString(rule: String, content: String): String = getString(rule, content, false)

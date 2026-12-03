@@ -56,6 +56,9 @@ class AndroidSourceWebViewClient(
         if (http.method !in setOf("GET", "POST")) {
             return fail(EngineErrorCode.UNSUPPORTED_RULE, "WebView supports GET and form POST only")
         }
+        if (!isAnalyzeRuleContextWithinLimits(request.ruleContext)) {
+            return fail(EngineErrorCode.INVALID_SOURCE, "WebView AnalyzeRule context exceeds its size or field limits")
+        }
         val preloaded = request.preloadedResponse
         if (request.delayMillis !in 0L..30_000L || (http.body?.length ?: 0) > 2 * 1024 * 1024) {
             return fail(EngineErrorCode.INVALID_SOURCE, "WebView delay or request body exceeds its limit")
@@ -79,6 +82,7 @@ class AndroidSourceWebViewClient(
             headers = http.headers.filterKeys { !it.equals("User-Agent", true) },
             automaticLoginHeaders = automaticLoginHeaders,
             sourceBaseUrl = http.sourceBaseUrl,
+            analyzeRuleContext = request.ruleContext,
             userAgent = automaticLoginHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
                 ?: http.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
             body = if (preloaded == null) http.body else null,
@@ -311,6 +315,38 @@ class AndroidSourceWebViewClient(
         }
     }
 
+    private fun isAnalyzeRuleContextWithinLimits(context: SourceAnalyzeRuleContext?): Boolean {
+        if (context == null) return true
+        if (context.page !in 1..1_000_000 || context.key.length > 2_048 ||
+            (context.nextChapterUrl?.length ?: 0) > 8 * 1024 ||
+            (context.title?.length ?: 0) > MAX_RULE_CONTEXT_VALUE_CHARS ||
+            (context.paraData?.length ?: 0) > MAX_RULE_CONTEXT_VALUE_CHARS ||
+            context.chapters.size > MAX_RULE_CONTEXT_CHAPTERS
+        ) return false
+        val maps = buildList {
+            add(context.book)
+            add(context.chapter)
+            add(context.infoMap)
+            addAll(context.chapters)
+            add(context.localVariables)
+        }
+        if (maps.any { it.size > MAX_RULE_CONTEXT_MAP_ENTRIES }) return false
+        var totalChars = context.key.length.toLong() +
+            (context.title?.length ?: 0) +
+            (context.nextChapterUrl?.length ?: 0) +
+            (context.paraData?.length ?: 0)
+        for (map in maps) {
+            for ((key, value) in map) {
+                if (key.length > MAX_RULE_CONTEXT_KEY_CHARS || value.length > MAX_RULE_CONTEXT_VALUE_CHARS) {
+                    return false
+                }
+                totalChars += key.length.toLong() + value.length
+                if (totalChars > MAX_RULE_CONTEXT_TOTAL_CHARS) return false
+            }
+        }
+        return totalChars <= MAX_RULE_CONTEXT_TOTAL_CHARS
+    }
+
     private fun cancelPendingRpc(requestId: String) {
         val prefix = "$requestId:"
         pendingRpcJobs.entries.toList().forEach { entry ->
@@ -325,6 +361,11 @@ class AndroidSourceWebViewClient(
 
     private companion object {
         const val MAX_HTML_BYTES = 8L * 1024L * 1024L
+        const val MAX_RULE_CONTEXT_CHAPTERS = 1_000
+        const val MAX_RULE_CONTEXT_MAP_ENTRIES = 128
+        const val MAX_RULE_CONTEXT_KEY_CHARS = 256
+        const val MAX_RULE_CONTEXT_VALUE_CHARS = 64 * 1024
+        const val MAX_RULE_CONTEXT_TOTAL_CHARS = 256 * 1024
         val CLIENT_SESSION_ID: String = UUID.randomUUID().toString()
     }
 
@@ -337,6 +378,7 @@ class AndroidSourceWebViewClient(
         val headers: Map<String, String>,
         val automaticLoginHeaders: Map<String, String> = emptyMap(),
         val sourceBaseUrl: String? = null,
+        val analyzeRuleContext: SourceAnalyzeRuleContext? = null,
         val userAgent: String?,
         val body: String?,
         val useCookieJar: Boolean,
