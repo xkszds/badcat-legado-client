@@ -467,3 +467,10 @@ The production HTTP client previously decoded response bodies using only the HTT
 ## 2026-12-03 CI #4619 live-source validation
 
 The charset decoder passed the current CI's contract tests and Android API 28 install/launch. The 16-source production-engine corpus completed 4 full reading flows. Ten failures were HTTP/transport outcomes before selector parsing. The two HTTP 200 zero-candidate cases were 万层中文 (the returned page is now readable Chinese but says the probe keyword has zero results) and 晋江书斋 (JSON code 1055 with no items). These outcomes do not establish a common selector-parser defect. Full source compatibility remains unproven.
+
+## 2026-12-03 AnalyzeRule capture-reference semantics
+
+Pinned upstream `AnalyzeRule.SourceRule.splitRegex()` tokenizes only `$\\d{1,2}`. During `makeUpRule(result)`, a capture token reads the corresponding index from a preceding `List<String?>`; if the preceding result is not a list, the original token is retained, while an out-of-range index on a list contributes an empty string. The replacement suffix is parsed after token expansion and must not be rewritten as capture input.
+
+The runtime adapter now follows those distinctions in `LegadoPutRule.resolve()`, with regression tests for zero-/one-/two-based capture indices, missing entries, non-list inputs, two-digit token boundaries and suffix preservation. This closes only the capture-expansion semantic gap; ordered JS/WebJS rule stages and typed XPath/JSONPath element objects remain incomplete. Current-head CI is required.
+

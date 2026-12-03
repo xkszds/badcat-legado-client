@@ -752,3 +752,11 @@ Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteAr
 - [x] #4619 passed contract tests, pinned Rhino verification/host tests, Debug APK assembly/upload, and Android API 28 emulator install/launch.
 - [ ] Live imported-source corpus: 4/16 complete reading flows passed; 10 failed before selector parsing at HTTP/transport; 2 returned HTTP 200 with zero candidates. 万层中文 now decodes as readable Chinese but the server returned zero results for the test keyword; 晋江书斋 returned JSON code 1055.
 - [ ] Full Legado compatibility remains incomplete. Best-effort corpus failures must remain visible and must not be represented as workflow failures or compatibility passes.
+
+## 2026-12-03 AnalyzeRule capture-reference correction — pending CI
+
+- Pinned upstream `AnalyzeRule.SourceRule.splitRegex()` uses the exact token pattern `$\\d{1,2}`. `makeUpRule(result)` expands those references only when the preceding stage result is a list; a non-list leaves the literal token unchanged, while a missing index in a list contributes no text.
+- `LegadoPutRule.resolve()` now preserves those distinctions, limits the token to one or two digits, and leaves the `##regex##replacement` suffix untouched during capture expansion.
+- Added regressions for capture indices 0/1/2, missing captures, non-list input, the two-digit boundary (`$100` = capture 10 + literal 0), and replacement-suffix preservation.
+- This is one compatibility correction, not full multi-stage AnalyzeRule parity. Validate with a fresh current-head CI before marking it complete.
+

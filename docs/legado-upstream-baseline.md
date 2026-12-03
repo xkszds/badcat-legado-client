@@ -274,3 +274,10 @@ Pinned upstream `EncodingDetect.getHtmlEncode(bytes)` first scans HTML meta tags
 ## 2026-12-03 Charset decoder CI evidence
 
 Implementation commit `e7ecd2db3e0ad6f6b9de2875e040066cb4ea4fb9` passed the local GBK/meta-charset fixture and Android API 28 install/launch in CI #4619. The live 万层中文 response now displays readable Chinese, but the server search page reports zero results for the test keyword. This verifies the observed decoding defect is addressed for that response shape; it does not establish full statistical charset-detection parity with upstream ICU4J.
+
+## 2026-12-03 SourceRule capture-reference parity correction
+
+At pinned upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `regexPattern` is `\\$\\d{1,2}`. `SourceRule.makeUpRule(result)` uses the matched one-/two-digit number as an index into a prior list result. A non-list prior value preserves the literal `$n`; a list with no such index inserts nothing. This is separate from the `##regex##replacement` suffix, which is parsed after rule interpolation.
+
+The app's `LegadoPutRule.resolve()` now follows these cases and includes regression fixtures. Full SourceRule sequencing and JS/WebJS execution are still not claimed.
+

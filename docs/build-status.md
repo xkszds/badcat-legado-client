@@ -1172,3 +1172,12 @@ The best-effort imported Kotlin live-source corpus completed only 4/16 full sear
 - 晋江书斋 returned JSON `code=1055` with no items; this remains an API rejection/source configuration investigation, not a confirmed selector defect.
 
 The live corpus step is configured as best-effort, so its failures do not change the workflow's overall success. This run validates build/API 28 launch and the charset fixture, not broad live-source compatibility or release readiness.
+
+## 2026-12-03 Android Debug #4623 — AnalyzeRule baseline and live corpus
+
+Run [#4623](https://github.com/xkszds/badcat-legado-client/actions/runs/46997419861) completed with workflow conclusion `success` for commit `4dedf1fe263f1f18d7026e314c5ff6ffda5dbc67`. Contract tests, pinned Rhino artifact/extension verification, Rhino host tests, Debug APK assembly/upload and Android API 28 emulator install/launcher smoke passed.
+
+The best-effort production Kotlin imported-source corpus still completed only 4/16 full search → detail → TOC → chapter-content flows. Twelve failed: most were HTTP/transport failures before selector parsing (including 522/502/520/403, HTTP/2 PROTOCOL_ERROR and TCP connect timeouts); one endpoint returned HTTP 404. The CI's four live JUnit tests consequently failed, but that step is configured `continue-on-error`, so it does not change the workflow conclusion. This is not evidence that those selector rules are defective and is not a 16-source compatibility pass. The complete report is retained as the run's `badcat-imported-kotlin-engine-live-reading-report` artifact.
+
+The next capture-reference correction is committed separately and awaits its own CI; #4623 does not validate that new code.
+
