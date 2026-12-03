@@ -126,7 +126,7 @@ internal class SourceWebViewAnalyzeRuleContext(
             is EngineResult.Failure -> fail(result)
             is EngineResult.Success -> result.value
         }
-        return selected.map(::toHostElementValue)
+        return mapTypedElementValues(selected)
     }
 
     private fun selectTypedElementValues(
@@ -137,18 +137,29 @@ internal class SourceWebViewAnalyzeRuleContext(
             is EngineResult.Failure -> fail(result)
             is EngineResult.Success -> result.value
         }
-        return selected.map(::toHostElementValue)
+        return mapTypedElementValues(selected)
     }
 
-    private fun toHostElementValue(element: LegadoRuleExpressionDispatcher.CollectionElement): Any? =
-        when (val typed = element.typedValue) {
-            is LegadoRuleElementValue.JsonValue -> typed.value
-            is LegadoRuleElementValue.XPathNode -> typed.node
-            is LegadoRuleElementValue.CssElement ->
-                LegadoSourceElement(typed.html, currentRedirectUrl ?: currentBaseUrl)
-            is LegadoRuleElementValue.RegexCapture -> typed.groups
-            null -> element.value
+    /** Preserve the shared sibling/parent context for CSS elements returned as a collection. */
+    private fun mapTypedElementValues(
+        selected: List<LegadoRuleExpressionDispatcher.CollectionElement>,
+    ): List<Any?> {
+        val baseUri = currentRedirectUrl ?: currentBaseUrl
+        val cssElements = LegadoSourceElement.fromSelection(
+            selected.mapNotNull { (it.typedValue as? LegadoRuleElementValue.CssElement)?.html },
+            baseUri,
+        )
+        var cssIndex = 0
+        return selected.map { element ->
+            when (val typed = element.typedValue) {
+                is LegadoRuleElementValue.JsonValue -> typed.value
+                is LegadoRuleElementValue.XPathNode -> typed.node
+                is LegadoRuleElementValue.CssElement -> cssElements[cssIndex++]
+                is LegadoRuleElementValue.RegexCapture -> typed.groups
+                null -> element.value
+            }
         }
+    }
 
     @Synchronized
     fun setContent(content: String): String {
