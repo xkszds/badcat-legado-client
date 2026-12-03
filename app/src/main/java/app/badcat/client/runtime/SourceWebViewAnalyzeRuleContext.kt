@@ -44,26 +44,48 @@ internal class SourceWebViewAnalyzeRuleContext(
         }
     }
 
-    @Synchronized fun getString(rule: String): String = getString(rule, null, false)
-    @Synchronized fun getString(rule: String, content: String): String = getString(rule, content, false)
+    @Synchronized fun getString(rule: String): String = getString(rule, null, false, null)
+    @Synchronized fun getString(rule: String, content: String): String = getString(rule, content, false, null)
+    @Synchronized fun getString(rule: String, previousResult: List<String?>?): String =
+        getString(rule, null, false, previousResult)
 
     @Synchronized
-    fun getString(rule: String, content: String?, isUrl: Boolean): String {
+    fun getString(rule: String, content: String?, isUrl: Boolean): String =
+        getString(rule, content, isUrl, null)
+
+    @Synchronized
+    fun getString(
+        rule: String,
+        content: String?,
+        isUrl: Boolean,
+        previousResult: List<String?>?,
+    ): String {
         if (rule.isEmpty()) return ""
-        val rawValue = evaluateSourceRule(rule, content ?: currentContent, 0).joinToString("\n")
+        val rawValue = evaluateSourceRule(rule, content ?: currentContent, 0, previousResult).joinToString("\n")
         // Pinned AnalyzeRule.getString() HTML4-unescapes its final scalar result.
         val value = unescapeHtml4(rawValue)
         if (!isUrl) return value
         return if (value.isBlank()) currentBaseUrl else resolveAgainstRedirect(value)
     }
 
-    @Synchronized fun getStringList(rule: String): Array<String> = getStringList(rule, null, false)
-    @Synchronized fun getStringList(rule: String, content: String): Array<String> = getStringList(rule, content, false)
+    @Synchronized fun getStringList(rule: String): Array<String> = getStringList(rule, null, false, null)
+    @Synchronized fun getStringList(rule: String, content: String): Array<String> = getStringList(rule, content, false, null)
+    @Synchronized fun getStringList(rule: String, previousResult: List<String?>?): Array<String> =
+        getStringList(rule, null, false, previousResult)
 
     @Synchronized
-    fun getStringList(rule: String, content: String?, isUrl: Boolean): Array<String> {
+    fun getStringList(rule: String, content: String?, isUrl: Boolean): Array<String> =
+        getStringList(rule, content, isUrl, null)
+
+    @Synchronized
+    fun getStringList(
+        rule: String,
+        content: String?,
+        isUrl: Boolean,
+        previousResult: List<String?>?,
+    ): Array<String> {
         if (rule.isEmpty()) return emptyArray()
-        val values = evaluateSourceRule(rule, content ?: currentContent, 0)
+        val values = evaluateSourceRule(rule, content ?: currentContent, 0, previousResult)
         if (!isUrl) return values.toTypedArray()
         val seen = LinkedHashSet<String>()
         values.forEach { if (it.isNotBlank()) seen += resolveAgainstRedirect(it) }
@@ -359,13 +381,18 @@ internal class SourceWebViewAnalyzeRuleContext(
         val replaceFirst: Boolean,
     )
 
-    private fun evaluateSourceRule(rule: String, content: String, depth: Int): List<String> {
+    private fun evaluateSourceRule(
+        rule: String,
+        content: String,
+        depth: Int,
+        previousResult: List<String?>? = null,
+    ): List<String> {
         if (LegadoPutRule.isDirectGet(rule)) {
             val key = DIRECT_GET.matchEntire(rule.trim())?.groupValues?.get(1)?.trim()
                 ?: throw IllegalArgumentException("AnalyzeRule direct @get token is malformed")
             return listOf(getVariable(key))
         }
-        val prepared = prepareRule(rule, content, depth)
+        val prepared = prepareRule(rule, content, depth, previousResult)
         val values = if (prepared.expression.isBlank()) {
             content.split("\n")
         } else {
@@ -407,7 +434,7 @@ internal class SourceWebViewAnalyzeRuleContext(
                     val nested = token.removePrefix("{{").removeSuffix("}}").trim()
                     require(nested.isNotEmpty()) { "AnalyzeRule interpolation is blank" }
                     if (isNestedRule(nested)) {
-                        unescapeHtml4(evaluateSourceRule(nested, content, depth + 1).joinToString("\n"))
+                        unescapeHtml4(evaluateSourceRule(nested, content, depth + 1, previousResult).joinToString("\n"))
                     } else {
                         throw UnsupportedOperationException(
                             "AnalyzeRule {{JavaScript}} interpolation requires the pinned Rhino AnalyzeRule host",
