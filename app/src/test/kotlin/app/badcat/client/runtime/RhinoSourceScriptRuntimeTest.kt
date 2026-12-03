@@ -91,6 +91,32 @@ class RhinoSourceScriptRuntimeTest {
 
 
     @Test
+    fun analyzeRuleBindingsKeepPreviousResultSeparateFromSourceAndBooleanContext() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://analyze-bindings.example/source.json",
+            name = "AnalyzeRule binding fixture",
+            baseUrl = "https://analyze-bindings.example/",
+        )
+        val page = "<html><body>source page</body></html>"
+        val context = app.badcat.engine.SourceAnalyzeRuleContext(fromBookInfo = true)
+        val result = runtime.evaluateAnalyzeRule(
+            source = source,
+            script = "result = ['previous']; result[0] + ':' + (fromBookInfo === true) + ':' + (src.indexOf('source page') >= 0)",
+            bindings = mapOf(
+                "baseUrl" to "https://analyze-bindings.example/final",
+                "result" to page,
+                "src" to page,
+                "fromBookInfo" to "true",
+            ),
+            context = context,
+        )
+        assertTrue("AnalyzeRule bindings were not preserved: $result", result is EngineResult.Success)
+        assertEquals("previous:true:true", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun getElementPreservesJsonObjectValuesForRhinoPropertyAccess() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val source = BookSource(id = "https://typed-json.example/", name = "Typed JSON element fixture", baseUrl = "https://typed-json.example/")
