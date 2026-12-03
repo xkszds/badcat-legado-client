@@ -28,6 +28,16 @@ class SourceWebViewScriptInjectionTest {
     }
 
     @Test
+    fun ruleModeSeedsPreviousAnalyzeRuleStageResult() {
+        val wrapped = SourceWebViewScriptInjection.wrap(
+            script = "result.name",
+            ruleMode = true,
+            initialResultJson = """{"name":"Novel"}""",
+        )
+        assertTrue(wrapped.contains("""window.result = JSON.parse("{\\"name\\":\\"Novel\\"}")"""))
+    }
+
+    @Test
     fun ruleModeExposesPromiseBasedHttpAwaitMethodsAndCorrelatedCallbacks() {
         val wrapped = SourceWebViewScriptInjection.wrap("getAwait('/book')", ruleMode = true)
 
