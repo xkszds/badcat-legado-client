@@ -595,4 +595,34 @@ class CssTocParserTest {
         assertEquals(listOf("https://reader.example/chapter/c-19"), page.chapters.map { it.url })
     }
 
+
+    @Test
+    fun tocParserUsesWebJsCollectionStageAndTypedJsonFields() = runBlocking {
+        val source = BookSource(
+            id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleTocJson = """{"chapterList":"@webjs:loadChapters()","chapterName":"$.title","chapterUrl":"$.url"}""",
+        )
+        val response = SourceHttpResponse(
+            200, "https://reader.example/catalog", contentType = "application/json",
+            body = """{"unused":true}""",
+            request = SourceHttpRequest(source.id, "https://reader.example/catalog"),
+        )
+        val stages = LegadoAnalyzeRuleStageExecutor { _, _, _, rule, _ ->
+            assertEquals("@webjs:loadChapters()", rule)
+            EngineResult.Success(listOf(mapOf("title" to "Web Chapter", "url" to "/chapter/1")))
+        }
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected Rhino call")
+        }
+
+        val parsed = CssTocParser(stages).parseWithScripts(source, response, "https://reader.example/book", runtime)
+        val chapter = assertIs<EngineResult.Success<ParsedTocPage>>(parsed).value.chapters.single()
+        assertEquals("Web Chapter", chapter.title)
+        assertEquals("https://reader.example/chapter/1", chapter.url)
+    }
+
 }
