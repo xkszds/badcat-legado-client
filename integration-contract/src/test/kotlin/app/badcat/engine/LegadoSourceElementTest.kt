@@ -12,7 +12,7 @@ class LegadoSourceElementTest {
             """<ul><li class="keep" data-id="a"><b>A</b></li><li class="drop" data-id="b">B</li></ul>""",
             "https://reader.example.test/",
         )
-        val items = document.select("li")
+        val items = LegadoSourceElementList(document.select("li").toArray().toList())
 
         assertTrue(items.first()!!.isSelector(".keep"))
         assertTrue(items.first()!!.has("b"))
