@@ -5,6 +5,7 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoAnalyzeRuleStageHost
 import app.badcat.engine.LegadoRuleElementValue
+import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoRuleExpressionDispatcher
 import app.badcat.engine.LegadoSourceRuleMode
 import app.badcat.engine.SourceAnalyzeRuleContext
