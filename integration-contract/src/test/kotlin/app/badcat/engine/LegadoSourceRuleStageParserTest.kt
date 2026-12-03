@@ -41,18 +41,26 @@ class LegadoSourceRuleStageParserTest {
     }
 
     @Test
-    fun resolvesExplicitAndImplicitSelectorModes() {
+    fun resolvesExplicitAndImplicitSelectorModesForIndividualStages() {
         assertEquals(
-            listOf(
-                LegadoSourceRuleStage(LegadoSourceRuleMode.XPATH, "//div"),
-                LegadoSourceRuleStage(LegadoSourceRuleMode.JSON, "$.books[*]"),
-                LegadoSourceRuleStage(LegadoSourceRuleMode.JSON, "$['items']"),
-                LegadoSourceRuleStage(LegadoSourceRuleMode.DEFAULT, "@CSS:div.item@text"),
-                LegadoSourceRuleStage(LegadoSourceRuleMode.DEFAULT, "div.card"),
-            ),
-            LegadoSourceRuleStageParser.split(
-                "@XPath://div@Json:$.books[*]$['items']@CSS:div.item@text@@div.card",
-            ),
+            listOf(LegadoSourceRuleStage(LegadoSourceRuleMode.XPATH, "//div")),
+            LegadoSourceRuleStageParser.split("@XPath://div"),
+        )
+        assertEquals(
+            listOf(LegadoSourceRuleStage(LegadoSourceRuleMode.JSON, "$.books[*]")),
+            LegadoSourceRuleStageParser.split("@Json:$.books[*]"),
+        )
+        assertEquals(
+            listOf(LegadoSourceRuleStage(LegadoSourceRuleMode.JSON, "$['items']")),
+            LegadoSourceRuleStageParser.split("$['items']"),
+        )
+        assertEquals(
+            listOf(LegadoSourceRuleStage(LegadoSourceRuleMode.DEFAULT, "@CSS:div.item@text")),
+            LegadoSourceRuleStageParser.split("@CSS:div.item@text"),
+        )
+        assertEquals(
+            listOf(LegadoSourceRuleStage(LegadoSourceRuleMode.DEFAULT, "div.card")),
+            LegadoSourceRuleStageParser.split("@@div.card"),
         )
     }
 
