@@ -624,3 +624,10 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 The Android production stage host now preserves bounded JSON object/array values, JSON typed values, numeric/Boolean/null primitives and regex capture groups when a preceding stage hands them to Rhino. Structured values are JSON-encoded at the host boundary and restored before evaluating the Rhino expression; ordinary string values remain strings. CSS/XPath native wrappers still fail closed rather than being flattened into lossy strings.
 
 Core CI #47142741010 passed with 279 app unit tests (4 skipped), contract tests and bounded Rhino host tests; workflow lint #47142740904 passed. This does not yet close the mixed stage pipeline: selector stages still need to consume prior typed JSON values, and native CSS/XPath wrappers need a supported handoff if scripts are expected to call their methods in a later Rhino stage. No Android WebView runtime round trip, APK build or device acceptance was run.
+
+
+## 2026-12-04 WebView CSS typed initial-result handoff
+
+- The foreground WebJS executor serializes native CSS element collections as bounded typed descriptors. The isolated service process reconstructs Jsoup-backed selection objects using its preloaded HTML, registers local native handles and passes handle-bearing wrappers to `window.result`.
+- CSS collection access therefore returns to the native bridge rather than relying on browser-DOM fallbacks. Unsupported XPath node handoff remains fail-closed until the original pinned JXNode can be retained across processes.
+- Tests cover the service-side rehydration and native selection access. The implementation and test commits are not yet fully CI-verified; no real Android WebView IPC/device acceptance is claimed.

@@ -966,3 +966,11 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - CSS/XPath native wrappers are still rejected if they cannot cross the Rhino boundary without losing native object semantics; this is deliberate fail-closed behavior, not full model parity.
 - Core CI #47142741010 passed: app unit reports show 279 tests, 4 skipped, 0 failures; contract suite and bounded Rhino host tests passed. Workflow lint #47142740904 passed.
 - Remaining production gaps: selector stages must consume prior typed JSON values rather than falling back to the original document; CSS/XPath object wrappers need a safe cross-stage representation; verify full ordered mixed selector → Rhino → WebJS execution on the actual parser paths.
+
+
+## 2026-12-04 WebView CSS typed initial-result handoff — pending CI
+
+- Foreground WebJS stage results now use bounded typed descriptors for native CSS element collections rather than flattening them into HTML. The WebView service reconstructs Jsoup-backed values against the preloaded document, registers request-local native handles, and injects those wrappers into `window.result`.
+- The service rejects XPath node descriptors because it cannot safely reconstruct the original pinned JXNode from display-only fields. XPath cross-process handoff remains open.
+- Added regressions for CSS collection rehydration, native collection/item calls, parent/next context and fail-closed XPath descriptors.
+- Commit `dc11317effb8` contains the implementation; `21a341856f6f` adds the tests. CI observed so far is still running on the implementation commit, so the test commit is not yet verified.

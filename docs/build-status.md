@@ -1388,3 +1388,12 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - Current branch HEAD `cc8500e74fe74b65c4a49710c47c6b131399bb25` Core CI [#47145399608](https://github.com/xkszds/badcat-legado-client/actions/runs/47145399608) failed after contract tests passed. App unit tests: 281 completed, 1 failed, 4 skipped.
 - Failure: `AndroidLegadoAnalyzeRuleStageHostTest.jsonPathStageConsumesPreviousStructuredJsonStageResult` threw `NoSuchElementException`; the new JSONPath chaining fixture selected an array root without an explicit row selector. The production host compiled; no claim is made that this fixture or the chaining behavior passed.
 - Updated the fixture to use explicit `$.data.items[*]` row selection, consistent with the collection-stage `getElements()` contract. A fresh Core CI is required to validate this correction.
+
+
+## 2026-12-04 WebView CSS typed initial-result handoff
+
+- Implementation commit: `dc11317effb82ed349324c0a3d702192f6aa55e3`; test commit: `21a341856f6ff5c81e842c3ad6e4d7f389768170`.
+- The executor now encodes CSS values with the typed WebView element codec; the service reconstructs CSS collections from bounded descriptors against the preloaded HTML and registers request-local Jsoup handles before injection. XPath node descriptors fail closed rather than being flattened.
+- Added tests for CSS collection hydration/native handles/parent-next context and unsupported XPath descriptor rejection.
+- Workflow lint [#47216800902](https://github.com/xkszds/badcat-legado-client/actions/runs/47216800902) passed for implementation commit `dc11317`. Core CI [#47216800670](https://github.com/xkszds/badcat-legado-client/actions/runs/47216800670) was still in progress at last check and targets `dc11317`, so it does not include test commit `21a3418`. A fresh CI against the latest branch HEAD is still required.
+- No APK assemble step or device acceptance has been performed by these Core CI runs.
