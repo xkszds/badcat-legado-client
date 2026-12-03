@@ -272,6 +272,7 @@ class SourceWebViewService : Service() {
             // response handoff (the AnalyzeUrl WebView path), not ordinary
             // direct URL navigation. The WebView is destroyed after this job.
             installRuleBridges(view, job)
+            if (active !== job) return
         }
         view.settings.userAgentString = job.request.userAgent?.takeIf { it.isNotBlank() }
             ?: WebSettings.getDefaultUserAgent(this)
@@ -309,6 +310,29 @@ class SourceWebViewService : Service() {
             keyValueStore = keyValueStore,
             ruleContext = job.request.analyzeRuleContext,
         )
+        val analyzeRuleContext = SourceWebViewAnalyzeRuleContext(
+            content = job.request.preloadedHtml.orEmpty(),
+            baseUrl = job.request.preloadedBaseUrl ?: job.request.url,
+            variableReader = analyzeRuleVariableStore::get,
+            variableWriter = analyzeRuleVariableStore::put,
+            initialLocalVariables = job.request.analyzeRuleContext?.localVariables.orEmpty(),
+            javascriptEvaluator = { script, previousResultJson ->
+                requestRpcSync(job, "analyzeRuleExpression", listOf(script, previousResultJson))
+            },
+        )
+        job.initialResultJson = try {
+            job.request.initialResultJson?.let(analyzeRuleContext::hydrateInitialResult)
+        } catch (error: Exception) {
+            finish(
+                job,
+                Response(
+                    false,
+                    errorCode = "UNSUPPORTED_RULE",
+                    errorMessage = error.message?.take(500) ?: "Unable to restore typed WebView initial result",
+                ),
+            )
+            return
+        }
         view.addJavascriptInterface(bridge.cache, "cache")
         view.addJavascriptInterface(bridge.source, "source")
         view.addJavascriptInterface(
@@ -316,16 +340,7 @@ class SourceWebViewService : Service() {
                 sourceId = sourceId,
                 keyValueStore = keyValueStore,
                 userAgent = WebSettings.getDefaultUserAgent(this),
-                analyzeRuleContext = SourceWebViewAnalyzeRuleContext(
-                    content = job.request.preloadedHtml.orEmpty(),
-                    baseUrl = job.request.preloadedBaseUrl ?: job.request.url,
-                    variableReader = analyzeRuleVariableStore::get,
-                    variableWriter = analyzeRuleVariableStore::put,
-                    initialLocalVariables = job.request.analyzeRuleContext?.localVariables.orEmpty(),
-                    javascriptEvaluator = { script, previousResultJson ->
-                        requestRpcSync(job, "analyzeRuleExpression", listOf(script, previousResultJson))
-                    },
-                ),
+                analyzeRuleContext = analyzeRuleContext,
                 cookieReader = { tag ->
                     val url = tag.toHttpUrlOrNull()
                     if (url == null || url.username.isNotEmpty() || url.password.isNotEmpty()) ""
@@ -827,7 +842,7 @@ class SourceWebViewService : Service() {
         val evaluationScript = SourceWebViewScriptInjection.wrap(
             script = script,
             ruleMode = job.request.preloadedHtml != null,
-            initialResultJson = job.request.initialResultJson,
+            initialResultJson = job.initialResultJson ?: job.request.initialResultJson,
         )
         view.evaluateJavascript(evaluationScript) { encoded ->
             if (active !== job) return@evaluateJavascript
@@ -1132,6 +1147,7 @@ class SourceWebViewService : Service() {
         var contentType: String? = null,
         var statusMessage: String = "OK",
         var redirected: Boolean = false,
+        var initialResultJson: String? = null,
         val crossOriginNavigationGuard: CrossOriginNavigationReissueGuard = CrossOriginNavigationReissueGuard(),
     )
     private data class Request(

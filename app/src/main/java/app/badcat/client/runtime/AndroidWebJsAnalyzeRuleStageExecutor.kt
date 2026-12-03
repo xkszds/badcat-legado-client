@@ -10,6 +10,8 @@ import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceWebViewClient
 import app.badcat.engine.SourceWebViewRequest
 import app.badcat.engine.LegadoRuleElementValue
+import app.badcat.engine.LegadoSourceElement
+import app.badcat.engine.LegadoSourceElementList
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
@@ -58,6 +60,15 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
             contentType = document.contentType ?: "text/html",
             statusMessage = "OK",
         )
+        val initialResultJson = try {
+            SourceWebViewElementCodec.encode(normalizeInitialResult(initialResult), document.url)
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "AnalyzeRule WebJS cannot preserve the previous typed result across the process boundary",
+                error,
+            )
+        }
         val webRequest = SourceWebViewRequest(
             httpRequest = request.copy(
                 url = document.url,
@@ -69,7 +80,7 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
             preloadedResponse = preloaded,
             source = source,
             ruleContext = ruleContext,
-            initialResultJson = gson.toJson(normalizeInitialResult(initialResult)),
+            initialResultJson = initialResultJson,
         )
 
         val response = when (val result = webViewClient.execute(webRequest)) {
@@ -102,17 +113,20 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
         }
     }
 
-    /** Keep JSON primitives/collections typed; convert host-only parser wrappers to bounded text. */
+    /** Preserve CSS wrappers for service-side rehydration; reject XPath nodes without a live JXNode. */
     private fun normalizeInitialResult(value: Any?): Any? = when (value) {
         null, is String, is Number, is Boolean -> value
         is LegadoRuleElementValue.JsonValue -> normalizeInitialResult(value.value)
-        is LegadoRuleElementValue.XPathNode -> value.legacyValue()
-        is LegadoRuleElementValue.CssElement -> value.html
+        is LegadoRuleElementValue.XPathNode, is LegadoXPathNodeValue ->
+            throw UnsupportedOperationException("XPath nodes cannot cross the WebView process boundary without their live JXNode")
+        is LegadoRuleElementValue.CssElement ->
+            throw UnsupportedOperationException("A CSS parser fragment without its native selection context cannot cross the WebView boundary")
+        is LegadoSourceElement, is LegadoSourceElementList -> value
         is LegadoRuleElementValue.RegexCapture -> value.groups
         is Map<*, *> -> value.entries.associate { (key, item) -> key.toString() to normalizeInitialResult(item) }
         is Iterable<*> -> value.map(::normalizeInitialResult)
         is Array<*> -> value.map(::normalizeInitialResult)
-        else -> value.toString()
+        else -> throw UnsupportedOperationException("Unsupported typed AnalyzeRule result: ${value.javaClass.name}")
     }
 
     private fun decodeResult(value: String): Any? {

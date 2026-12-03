@@ -10,6 +10,7 @@ import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.WebUrlResolver
 import org.apache.commons.text.StringEscapeUtils
+import java.util.Date
 
 /**
  * Request-local AnalyzeRule adapter for a rule-mode WebView.
@@ -193,6 +194,96 @@ internal class SourceWebViewAnalyzeRuleContext(
                 null -> element.value
             }
         }
+    }
+
+    /**
+     * Rebuild CSS selection objects inside the WebView service process. Only bounded
+     * descriptors cross IPC; request-local native handles are created here and then
+     * injected into window.result. XPath descriptors fail closed because a live
+     * pinned JXNode cannot be reconstructed from their display fields.
+     */
+    @Synchronized
+    fun hydrateInitialResult(json: String): String {
+        require(json.length <= MAX_INITIAL_RESULT_CHARS) {
+            "AnalyzeRule initial result exceeds the size limit"
+        }
+        val parsed = com.google.gson.JsonParser.parseString(json)
+        val restored = restoreInitialResultValue(parsed)
+        return SourceWebViewElementCodec.encode(
+            restored,
+            activeBaseUrl(),
+            this::registerXPathNode,
+            this::registerCssNode,
+        )
+    }
+
+    private fun restoreInitialResultValue(value: com.google.gson.JsonElement): Any? {
+        if (value.isJsonNull) return null
+        if (value.isJsonPrimitive) {
+            val primitive = value.asJsonPrimitive
+            return when {
+                primitive.isBoolean -> primitive.asBoolean
+                primitive.isNumber -> primitive.asNumber
+                else -> primitive.asString
+            }
+        }
+        if (value.isJsonArray) {
+            require(value.asJsonArray.size() <= MAX_CSS_NODE_HANDLES) {
+                "AnalyzeRule initial result collection exceeds the item limit"
+            }
+            return value.asJsonArray.map(::restoreInitialResultValue)
+        }
+        val objectValue = value.asJsonObject
+        when (objectValue.get("__badcatType")?.asString) {
+            "cssCollection" -> {
+                val items = objectValue.getAsJsonArray("items")
+                    ?: throw IllegalArgumentException("CSS collection descriptor has no items")
+                require(items.size() <= MAX_CSS_NODE_HANDLES) {
+                    "AnalyzeRule CSS collection exceeds the item limit"
+                }
+                val baseUrl = objectValue.get("baseUrl")?.asString?.takeIf { it.isNotBlank() }
+                    ?.let(::validateHttpUrl) ?: activeBaseUrl()
+                val html = items.map { item ->
+                    require(item.isJsonObject && item.asJsonObject.get("__badcatType")?.asString == "cssElement") {
+                        "Malformed CSS collection item descriptor"
+                    }
+                    item.asJsonObject.get("html")?.asString
+                        ?.also { require(it.length <= MAX_INITIAL_ELEMENT_CHARS) { "CSS element exceeds the size limit" } }
+                        ?: throw IllegalArgumentException("CSS collection item has no HTML")
+                }
+                return LegadoSourceElementList(
+                    LegadoSourceElement.fromSelection(html, baseUrl, sourceHtml = currentContent),
+                )
+            }
+            "cssElement" -> {
+                val html = objectValue.get("html")?.asString
+                    ?: throw IllegalArgumentException("CSS element descriptor has no HTML")
+                require(html.length <= MAX_INITIAL_ELEMENT_CHARS) { "CSS element exceeds the size limit" }
+                val baseUrl = objectValue.get("baseUrl")?.asString?.takeIf { it.isNotBlank() }
+                    ?.let(::validateHttpUrl) ?: activeBaseUrl()
+                val siblings = objectValue.getAsJsonArray("siblingsHtml")?.map { it.asString }.orEmpty()
+                require(siblings.size < MAX_CSS_NODE_HANDLES) { "CSS sibling context exceeds the item limit" }
+                val ordered = siblings.toMutableList()
+                val previous = objectValue.get("prevHtml")?.takeIf { !it.isJsonNull }?.asString
+                val next = objectValue.get("nextHtml")?.takeIf { !it.isJsonNull }?.asString
+                val insertAt = when {
+                    previous != null && ordered.indexOf(previous) >= 0 -> ordered.indexOf(previous) + 1
+                    next != null && ordered.indexOf(next) >= 0 -> ordered.indexOf(next)
+                    else -> 0
+                }
+                ordered.add(insertAt, html)
+                val elements = LegadoSourceElement.fromSelection(ordered, baseUrl, sourceHtml = currentContent)
+                return elements[insertAt]
+            }
+            "xpathNode" -> throw UnsupportedOperationException(
+                "XPath node handoff requires the original pinned JXNode and is not supported across processes",
+            )
+            "date" -> return Date(objectValue.get("epochMillis")?.asLong ?: 0L)
+        }
+        require(objectValue.size() <= MAX_INITIAL_OBJECT_ITEMS) {
+            "AnalyzeRule initial result object exceeds the property limit"
+        }
+        return objectValue.entrySet().associate { (key, item) -> key to restoreInitialResultValue(item) }
     }
 
     @Synchronized
@@ -552,6 +643,9 @@ internal class SourceWebViewAnalyzeRuleContext(
 
     private companion object {
         const val MAX_CONTENT_BYTES = 8 * 1024 * 1024
+        const val MAX_INITIAL_RESULT_CHARS = 8 * 1024 * 1024
+        const val MAX_INITIAL_ELEMENT_CHARS = 1_000_000
+        const val MAX_INITIAL_OBJECT_ITEMS = 1_000
         const val MAX_XPATH_NODE_HANDLES = 2_000
         const val MAX_CSS_NODE_HANDLES = 2_000
         const val MAX_XPATH_EXPRESSION_CHARS = 8 * 1024
