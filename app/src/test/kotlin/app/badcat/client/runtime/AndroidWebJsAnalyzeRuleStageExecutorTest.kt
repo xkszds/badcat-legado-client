@@ -98,26 +98,23 @@ class AndroidWebJsAnalyzeRuleStageExecutorTest {
     @Test
     fun webJsPropagatesWebViewFailuresAndRejectsOversizedScripts() = runBlocking {
         val source = BookSource("source-A", "Source A", "https://reader.example/")
+        val request = SourceHttpRequest(source.id, source.baseUrl)
+        val document = SourceDocument(source.baseUrl, "<p>content</p>", "text/html")
+        val context = SourceAnalyzeRuleContext()
         var invoked = false
         val client = SourceWebViewClient {
             invoked = true
             EngineResult.Failure(EngineErrorCode.RULE_TIMEOUT, "WebView timed out")
         }
         val executor = AndroidWebJsAnalyzeRuleStageExecutor(client)
-        val args = arrayOf(
-            source,
-            SourceHttpRequest(source.id, source.baseUrl),
-            SourceDocument(source.baseUrl, "<p>content</p>", "text/html"),
-            SourceAnalyzeRuleContext(),
-        )
 
-        val failure = executor.evaluate(args[0], args[1], args[2], args[3], "document.title")
+        val failure = executor.evaluate(source, request, document, context, "document.title")
         assertTrue(failure is EngineResult.Failure)
         assertEquals(EngineErrorCode.RULE_TIMEOUT, (failure as EngineResult.Failure).code)
         assertTrue(invoked)
 
         invoked = false
-        val oversized = executor.evaluate(args[0], args[1], args[2], args[3], "x".repeat(64 * 1024 + 1))
+        val oversized = executor.evaluate(source, request, document, context, "x".repeat(64 * 1024 + 1))
         assertTrue(oversized is EngineResult.Failure)
         assertEquals(EngineErrorCode.INVALID_SOURCE, (oversized as EngineResult.Failure).code)
         assertTrue(!invoked)
