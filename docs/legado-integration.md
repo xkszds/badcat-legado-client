@@ -607,3 +607,9 @@ XPath node facades similarly retain request-local handles to the original JsoupX
 The getElements path follows the pinned upstream boundary: execute `@put` assignments, but do not run `makeUpRule()` interpolation or scalar replacement. getElement and getElements remain distinct.
 
 Core CI #47099969710 passed on `ac28fabb15c07c1052a45f32fd4ccb684a43187c`: contract tests, 269 app unit tests (4 skipped), and bounded Rhino host tests passed. The CI scope is contract + Rhino only. This does not establish full AnalyzeRule parity, APK/device acceptance, or live-source compatibility. Outstanding work includes `{{JavaScript}}` interpolation, complete capture-reference handoff, and the full ordered multi-host stage pipeline.
+
+## 2026-12-03 WebView getElement capture-list handoff
+
+The rule-mode WebView facade now passes `window.result` through a size-bounded JSON bridge to native `getElement()`. When the previous result is a JSON string list, capture references `$1`–`$99` are interpolated using the corresponding list index. A non-list previous result keeps the literal reference; a list with a missing index expands that reference to an empty string. This follows the pinned `SourceRule.makeUpRule()` capture-list boundary. `getElements()` intentionally does not receive this interpolation because upstream does not call `makeUpRule()` for that API.
+
+Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14`: 529 contract tests; 271 app unit tests (4 skipped); fixed Rhino artifact/source verification and bounded Rhino host tests. Workflow lint #47103102725 passed. Full `{{JavaScript}}` interpolation and complete ordered Rhino/WebJS execution remain outstanding.

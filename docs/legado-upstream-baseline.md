@@ -375,3 +375,14 @@ Compared with pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, 
 - `getElements()` performs `putRule(sourceRule.putMap)` assignment writes without `SourceRule.makeUpRule()` interpolation or scalar replacement, matching the pinned method boundary.
 
 CI #47099969710 passed for commit `ac28fabb15c07c1052a45f32fd4ccb684a43187c` (contract tests, 269 app unit tests with 4 skipped, bounded Rhino host tests). The bridge is still a bounded adapter, not concrete upstream `Elements` / `JXNode` JVM objects exposed directly to JavaScript. Full `{{JavaScript}}` preprocessing, complete capture-reference handoff, and full ordered JS/WebJS stage execution remain open.
+
+## 2026-12-03 WebView SourceRule capture-reference handoff
+
+Pinned `SourceRule.makeUpRule()` capture-reference handling is now partially mirrored in the WebView `getElement()` path:
+
+- The JS facade forwards `window.result` through a bounded JSON argument to native `getElement()`.
+- When the previous result is a list of strings/nulls, `$n` resolves by list index. A non-list result preserves literal `$n`; an out-of-range list index contributes an empty string.
+- `getElements()` deliberately does not perform this preprocessing, matching pinned `AnalyzeRule.getElements()`.
+- `@put` writes and `@get` variable reads are already handled in the WebView context; nested rule interpolation is supported for selector rules. `{{JavaScript}}` still fails closed because the isolated WebView service has not yet been wired to the pinned Rhino AnalyzeRule expression host.
+
+Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14` (529 contract tests, 271 app tests with 4 skipped, bounded Rhino host tests); workflow lint #47103102725 passed. This is partial SourceRule preprocessing parity, not full `makeUpRule()` parity.

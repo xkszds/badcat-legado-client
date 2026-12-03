@@ -1346,3 +1346,14 @@ Corrected LegadoSourceElementList.parents() to include immediate parents as well
 - Workflow lint #47102388762 passed.
 - Since contract tests failed, pinned Rhino artifact verification, extension source restoration and bounded Rhino host tests were skipped. No APK build or device tests ran.
 - Failure isolated to the new test fixture; corrected it to use unescaped quotes in the Kotlin raw string and re-run Core CI. Do not record CSS implementation as validated until rerun passes.
+
+## 2026-12-03 WebView getElement capture handoff — Core CI #47103102662
+
+- Commit: `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14`
+- Core compatibility workflow: [#47103102662](https://github.com/xkszds/badcat-legado-client/actions/runs/47103102662) — success.
+- Workflow lint: [#47103102725](https://github.com/xkszds/badcat-legado-client/actions/runs/47103102725) — success.
+- Contract suite: 529 tests passed.
+- App unit report: 271 tests, 4 skipped, 0 failures.
+- Pinned Rhino artifact restore/integrity verification, extension source restore and bounded Rhino host tests passed.
+- This run validates the capture-list handoff and preceding native CSS/XPath bridge increments only. It did not build an APK or run emulator/device acceptance, live source probes or source-corpus checks.
+- Remaining WebView work includes `{{JavaScript}}` interpolation, complete capture semantics across all synchronous bridge methods and end-to-end ordered AnalyzeRule execution.

@@ -938,3 +938,11 @@ A WebView bridge review found that LegadoSourceElementList.parents() returned an
 ## 2026-12-03 CSS collection parents test fixture correction
 
 Core CI #47102388801 exposed malformed Kotlin raw-string HTML: escaped quotes were written literally into the class attribute, so `.chapter` matched no nodes and the immediate-parent regression assertion failed. This is a test-fixture defect, not evidence that the parent traversal implementation failed. The fixture now uses ordinary quotes inside the raw string. Re-run Core CI before accepting the parent traversal change.
+
+## 2026-12-03 WebView getElement capture handoff — CI #47103102662
+
+- The WebView JavaScript facade now passes `window.result` to native `getElement()` as bounded JSON. String capture lists are supplied to `SourceWebViewAnalyzeRuleContext` so `$1`–`$99` references expand against the previous capture list; a non-list result preserves the literal reference and a missing list index expands to an empty string.
+- `getElements()` remains unchanged: pinned upstream does not call `makeUpRule()` for this method.
+- Regression tests cover a matched capture, a non-list/literal reference, a missing capture index, and the WebView-to-native bridge.
+- Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14`: 529 contract tests passed; app unit reports show 271 tests, 4 skipped, 0 failures; pinned Rhino artifact/source checks and bounded Rhino host tests passed. Workflow lint #47103102725 passed.
+- Remaining: `{{JavaScript}}` interpolation still requires a pinned Rhino AnalyzeRule host callback; full capture handoff for every synchronous API and full ordered Rhino/WebJS pipeline are not complete. Do not mark WebView core complete.
