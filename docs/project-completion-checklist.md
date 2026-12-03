@@ -928,3 +928,8 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - `getElements()` performs upstream `@put` assignments without applying `makeUpRule()` interpolation or scalar replacement. `getElement()` and `getElements()` retain distinct result shapes.
 - Core CI #47099969710 passed for commit `ac28fabb15c07c1052a45f32fd4ccb684a43187c`: contract tests passed; app unit reports show 269 tests, 4 skipped, 0 failures; bounded Rhino host tests passed; workflow lint passed. This CI intentionally does not build an APK, run an emulator, or probe live source websites.
 - Remaining WebView/AnalyzeRule gaps include full `{{JavaScript}}` interpolation, capture-reference propagation through all synchronous WebView calls, exact model/collection parity beyond the exposed method subset, and end-to-end ordered CSS/XPath/JSONPath → Rhino JS → WebJS execution. This is a tested increment, not WebView core completion.
+
+
+## 2026-12-03 WebView CSS collection parent traversal correction
+
+A WebView bridge review found that LegadoSourceElementList.parents() returned ancestors of each selected element's parent, omitting the immediate parent itself. This diverged from Jsoup Elements.parents() and caused scripts traversing a collection returned by getElements() or select() to miss the nearest container. The adapter now includes each selected element's immediate parent before its higher ancestors. A regression fixture verifies both section and main ancestors are present. Core CI is required before this correction is treated as validated.

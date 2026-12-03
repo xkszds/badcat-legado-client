@@ -7,6 +7,19 @@ import kotlin.test.assertTrue
 
 class LegadoSourceElementTest {
     @Test
+    fun collectionParentsIncludeImmediateParentsForEverySelectedElement() {
+        val document = LegadoSourceElement(
+            """<main><section><div class=\"chapter\">A</div><div class=\"chapter\">B</div></section></main>""",
+            "https://reader.example/book/1",
+        )
+
+        val parents = document.select(".chapter").parents()
+
+        assertTrue(parents.any { it.tagName() == "section" })
+        assertTrue(parents.any { it.tagName() == "main" })
+    }
+
+    @Test
     fun supportsCommonLegadoJsoupTraversalAndValueHelpers() {
         val document = LegadoSourceElement(
             """
