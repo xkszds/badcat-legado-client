@@ -1224,3 +1224,8 @@ Run [#4632](https://github.com/xkszds/badcat-legado-client/actions/runs/47012037
 ## 2026-12-03 typed AnalyzeRule element pipeline — pending validation
 
 After #4633 completed successfully on `0f24779`, this increment added typed JSONPath/XPath/CSS/regex collection values, retained the legacy string adapter, and connected typed values to Rhino `java.getElement/getElements`. Focused JSON/XPath contract tests and Rhino object/node-kind tests were added. No test or APK result is claimed until the new current-head CI completes.
+
+
+## 2026-12-03 Android Debug #4634 — typed dispatcher compile failure
+
+Run [#4634](https://github.com/xkszds/badcat-legado-client/actions/runs/47015468598) for commit `270bcb34a9adb1f3e0c5cd65ac3f92359c7c1697` failed at `:integration-contract:compileKotlin`. The typed collection dispatcher was partially applied: regex conversion passed a third typed-value argument to `CollectionElement`, but the data class and selector dispatch still had the legacy two-field/string-only shape. No contract tests ran; APK assembly, Rhino tests and emulator/live-source checks were skipped. The correction must complete the typed field, typed CSS/XPath/JSON dispatch, typed regex fallback and compatibility string mapping before a fresh CI run.

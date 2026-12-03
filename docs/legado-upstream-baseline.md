@@ -313,3 +313,8 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 ## 2026-12-03 getElement/getElements typed-result handoff
 
 Pinned upstream AnalyzeRule distinguishes element selection from string extraction. The app now keeps JSONPath values and JsoupXpath node objects in an additive typed result model until the Rhino host boundary. CSS continues through the safe element wrapper and regex element selections retain capture groups. Legacy string consumers still receive their previous representation. The current XPath facade is intentionally narrow and does not claim all upstream JXNode methods; WebView getElement/getElements exposure remains unimplemented.
+
+
+## 2026-12-03 typed dispatcher correction
+
+The first typed-selection commit was incomplete: it added the Rhino adapters and typed evaluator entry points, but its committed dispatcher still used the old string result type while one regex branch passed a third typed argument. CI #4634 confirmed this compile failure before tests. The correction completes the typed result field and all CSS/XPath/JSON/regex dispatch branches. It also distinguishes an array-valued JSONPath result from a multi-match JSONPath expression and preserves explicit JSON null in the typed path.

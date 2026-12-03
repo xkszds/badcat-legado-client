@@ -816,3 +816,10 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - The shared collection dispatcher now carries typed selections alongside legacy string values: JSONPath retains parsed object/array/primitive values, XPath retains original JsoupXpath nodes, CSS retains safe element fragments, and regex retains capture groups.
 - Legacy `List<String>` consumers keep the previous string output. The Rhino bridge exposes JSON values as objects, XPath through a restricted node facade, and CSS through the existing safe `LegadoSourceElement` wrapper.
 - Focused contract and Rhino regressions have been added. This increment is not validated until its own CI passes. Full XPath node-method parity and WebView getElement/getElements exposure remain open.
+
+
+## 2026-12-03 CI #4634 failure and typed dispatcher correction
+
+- #4634 failed before tests at `:integration-contract:compileKotlin`: `CollectionElement` had not gained the typed selection field while the regex branch supplied three constructor arguments.
+- Correct the shared dispatcher end-to-end before accepting this increment: typed selector dispatch, regex capture typing, legacy string adaptation, and JSON array/null compatibility must all be covered by regression tests.
+- This run did not validate the Android app, Rhino bridge, APK, emulator or live sources.

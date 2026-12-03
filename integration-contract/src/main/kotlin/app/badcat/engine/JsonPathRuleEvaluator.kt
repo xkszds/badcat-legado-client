@@ -18,9 +18,18 @@ object JsonPathRuleEvaluator {
         return try {
             val selected = document.readJsonPath(raw)
             val values = when (selected) {
-                null -> emptyList()
-                is Iterable<*> -> selected.map { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
-                is Array<*> -> selected.map { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
+                // PathNotFoundException is handled below, so a returned null is a real JSON null.
+                null -> listOf(LegadoRuleElementValue.JsonValue(null))
+                is Iterable<*> -> if (selectsMultipleMatches(raw)) {
+                    selected.map { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
+                } else {
+                    listOf(LegadoRuleElementValue.JsonValue(normalizeJsonValue(selected)))
+                }
+                is Array<*> -> if (selectsMultipleMatches(raw)) {
+                    selected.map { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
+                } else {
+                    listOf(LegadoRuleElementValue.JsonValue(normalizeJsonValue(selected)))
+                }
                 else -> listOf(LegadoRuleElementValue.JsonValue(normalizeJsonValue(selected)))
             }
             EngineResult.Success(values)
@@ -105,6 +114,11 @@ object JsonPathRuleEvaluator {
         EngineResult.Failure(EngineErrorCode.PARSE, "JSONPath collection evaluation failed: " + (error.message ?: error::class.java.simpleName), error)
     }
     }
+
+    private fun selectsMultipleMatches(path: String): Boolean =
+        path.contains("..") || MULTI_MATCH_SELECTOR.containsMatchIn(path)
+
+    private val MULTI_MATCH_SELECTOR = Regex("""\[\s*(?:\*|\?\s*\(|\d+\s*,|['"][^'"]+['"]\s*,)""")
 
     private fun isSingleJsonPath(path: String): Boolean = runCatching {
         RuleExpressionTokenizer.splitByFirstTopLevelOperator(path).operator == null

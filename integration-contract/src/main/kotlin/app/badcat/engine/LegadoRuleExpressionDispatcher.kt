@@ -16,13 +16,16 @@ object LegadoRuleExpressionDispatcher {
     data class CollectionElement(
         val value: String,
         val regexGroups: List<String>? = null,
+        val typedValue: LegadoRuleElementValue? = null,
     )
 
     /** Backwards-compatible string collection API for consumers that do not need capture context. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> =
         when (val result = evaluateElementsWithCaptures(document, expression)) {
             is EngineResult.Failure -> result
-            is EngineResult.Success -> EngineResult.Success(result.value.map { it.value })
+            is EngineResult.Success -> EngineResult.Success(result.value.mapNotNull { element ->
+                if (element.typedValue is LegadoRuleElementValue.JsonValue && element.typedValue.value == null) null else element.value
+            })
         }
 
     /**
@@ -104,12 +107,15 @@ object LegadoRuleExpressionDispatcher {
                     )
                 }
             }
-            val selectorResult = when (val resolved = resolve(leaf)) {
+            val selectorResult: EngineResult<List<LegadoRuleElementValue>> = when (val resolved = resolve(leaf)) {
                 is EngineResult.Failure -> resolved
                 is EngineResult.Success -> when (resolved.value.type) {
-                    SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                    SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                    SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                    SelectorRuleType.CSS -> when (val selected = CssRuleEvaluator.evaluateElements(document, resolved.value.expression)) {
+                        is EngineResult.Failure -> selected
+                        is EngineResult.Success -> EngineResult.Success(selected.value.map { LegadoRuleElementValue.CssElement(it) })
+                    }
+                    SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateTypedElements(document, resolved.value.expression)
+                    SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateTypedElements(document, resolved.value.expression)
                 }
             }
             return if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
@@ -120,13 +126,18 @@ object LegadoRuleExpressionDispatcher {
                     is EngineResult.Failure ->
                         if (regexResult.code == EngineErrorCode.RULE_TIMEOUT) regexResult else selectorResult
                     is EngineResult.Success -> EngineResult.Success(
-                        regexResult.value.map { groups -> CollectionElement(groups.firstOrNull().orEmpty(), groups) },
+                        regexResult.value.map { groups ->
+                            val capture = LegadoRuleElementValue.RegexCapture(groups.firstOrNull().orEmpty(), groups)
+                            CollectionElement(capture.legacyValue(), groups, capture)
+                        },
                     )
                 }
             } else {
                 when (selectorResult) {
                     is EngineResult.Failure -> selectorResult
-                    is EngineResult.Success -> EngineResult.Success(selectorResult.value.map(::CollectionElement))
+                    is EngineResult.Success -> EngineResult.Success(
+                        selectorResult.value.map { value -> CollectionElement(value.legacyValue(), typedValue = value) },
+                    )
                 }
             }
         }

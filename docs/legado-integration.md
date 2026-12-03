@@ -514,3 +514,8 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 The collection dispatcher now has an additive typed result model. JSONPath preserves parsed JSON values instead of serializing them before the Rhino boundary; XPath retains the original JsoupXpath node object; CSS retains the safe element-fragment representation; regex retains capture groups. The legacy string collection API remains available.
 
 The Rhino adapter exposes JSON values without converting them to JSON text, wraps XPath selections in a restricted node facade, and continues to use `LegadoSourceElement` for CSS. This is incremental host compatibility, not full upstream node-method parity. WebView getElement/getElements exposure remains a separate gap. Await current-head CI.
+
+
+## 2026-12-03 typed dispatcher compile correction
+
+CI #4634 caught an incomplete dispatcher conversion: the new regex branch carried a typed value before `CollectionElement` and the selector-result branch had been converted. The repair completes the typed field and typed selector/fallback mapping, while preserving the legacy string adapter. JSON array-valued paths are retained as one array value unless the path explicitly selects multiple matches; explicit JSON null remains typed null while the legacy string API continues to omit null results. Fresh CI is required.

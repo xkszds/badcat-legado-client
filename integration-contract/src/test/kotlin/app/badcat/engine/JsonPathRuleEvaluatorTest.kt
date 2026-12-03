@@ -109,6 +109,40 @@ class JsonPathRuleEvaluatorTest {
         assertEquals(2, (assertIs<LegadoRuleElementValue.JsonValue>(count).value as Number).toInt())
     }
 
+
+    @Test
+    fun typedSelectionPreservesObjectsArraysPrimitivesAndNull() {
+        val objectValues = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(document, "$.books[*]"),
+        ).value
+        val firstObject = assertIs<LegadoRuleElementValue.JsonValue>(objectValues.first()).value
+        assertIs<Map<*, *>>(firstObject)
+        assertEquals("Alpha", (firstObject as Map<*, *>)["name"])
+
+        val count = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(document, "$.meta.count"),
+        ).value.single()
+        assertEquals(2, (assertIs<LegadoRuleElementValue.JsonValue>(count).value as Number).toInt())
+
+        val arrayValue = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(document, "$.books"),
+        ).value.single()
+        assertEquals(2, (assertIs<LegadoRuleElementValue.JsonValue>(arrayValue).value as List<*>).size)
+
+        val nullableDocument = SourceDocument(
+            url = "https://example.test/null.json",
+            body = """{"value":null}""",
+            contentType = "application/json",
+        )
+        val nullValue = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(nullableDocument, "$.value"),
+        ).value.single()
+        assertEquals(null, assertIs<LegadoRuleElementValue.JsonValue>(nullValue).value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(
+            LegadoRuleExpressionDispatcher.evaluateElements(nullableDocument, "$.value"),
+        ).value)
+    }
+
     @Test
     fun reportsMalformedJsonPath() {
         val result = JsonPathRuleEvaluator.evaluate(document, "$.books[")
