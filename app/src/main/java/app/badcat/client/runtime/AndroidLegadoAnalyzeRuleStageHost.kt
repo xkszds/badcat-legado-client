@@ -71,13 +71,32 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
                     }
                     is List<*> -> input.map { item ->
                         when (item) {
-                            is LegadoRuleElementValue.JsonValue -> item.value
-                            is LegadoRuleExpressionDispatcher.CollectionElement ->
-                                (item.typedValue as? LegadoRuleElementValue.JsonValue)?.value ?: item.value
-                            else -> item
+                            is LegadoRuleElementValue.JsonValue -> normalizeJsonInput(item.value)
+                            is LegadoRuleExpressionDispatcher.CollectionElement -> {
+                                val typed = item.typedValue
+                                if (typed != null && typed !is LegadoRuleElementValue.JsonValue) {
+                                    return EngineResult.Failure(
+                                        EngineErrorCode.UNSUPPORTED_RULE,
+                                        "A non-JSON typed collection value cannot be consumed by a JSONPath stage",
+                                    )
+                                }
+                                normalizeJsonInput((typed as? LegadoRuleElementValue.JsonValue)?.value ?: item.value)
+                            }
+                            else -> normalizeJsonInput(item)
                         }
                     }
-                    else -> input
+                    is LegadoRuleElementValue.JsonValue -> normalizeJsonInput(input.value)
+                    is LegadoRuleExpressionDispatcher.CollectionElement -> {
+                        val typed = input.typedValue
+                        if (typed != null && typed !is LegadoRuleElementValue.JsonValue) {
+                            return EngineResult.Failure(
+                                EngineErrorCode.UNSUPPORTED_RULE,
+                                "A non-JSON typed value cannot be consumed by a JSONPath stage",
+                            )
+                        }
+                        normalizeJsonInput((typed as? LegadoRuleElementValue.JsonValue)?.value ?: input.value)
+                    }
+                    else -> normalizeJsonInput(input)
                 }
                 runCatching { com.google.gson.Gson().toJson(jsonValue) }.getOrElse {
                     return EngineResult.Failure(
@@ -121,6 +140,20 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
             }
         }
         return EngineResult.Success(values)
+    }
+
+    /**
+     * Normalize values from JsonPath's provider (which may return provider-specific
+     * Map/List implementations) into plain JVM JSON containers before re-parsing
+     * them as the next ordered JSONPath stage's document.
+     */
+    private fun normalizeJsonInput(value: Any?): Any? = when (value) {
+        is Map<*, *> -> value.entries.associate { (key, item) ->
+            key?.toString().orEmpty() to normalizeJsonInput(item)
+        }
+        is Iterable<*> -> value.map(::normalizeJsonInput)
+        is Array<*> -> value.map(::normalizeJsonInput)
+        else -> value
     }
 
     private fun evaluateRegex(expression: String, input: Any?): EngineResult<Any?> {
