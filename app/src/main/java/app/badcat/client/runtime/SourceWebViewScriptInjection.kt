@@ -176,7 +176,7 @@ internal object SourceWebViewScriptInjection {
                     const input = String(rule);
                     if (input.length > 65536) throw new Error("AnalyzeRule rule exceeds the size limit");
                     let tokenCount = 0;
-                    const expanded = input.replace(/\\{\\{([\\s\\S]*?)\\}\\}/g, (token, body) => {
+                    const expanded = input.replace(/\{\{([\s\S]*?)\}\}/g, (token, body) => {
                         tokenCount += 1;
                         if (tokenCount > 128) throw new Error("Too many AnalyzeRule interpolation tokens");
                         const expression = String(body).trim();
