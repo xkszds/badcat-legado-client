@@ -386,3 +386,8 @@ Pinned `SourceRule.makeUpRule()` capture-reference handling is now partially mir
 - `@put` writes and `@get` variable reads are already handled in the WebView context; nested rule interpolation is supported for selector rules. `{{JavaScript}}` still fails closed because the isolated WebView service has not yet been wired to the pinned Rhino AnalyzeRule expression host.
 
 Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14` (529 contract tests, 271 app tests with 4 skipped, bounded Rhino host tests); workflow lint #47103102725 passed. This is partial SourceRule preprocessing parity, not full `makeUpRule()` parity.
+
+
+## 2026-12-03 WebView interpolation host correction
+
+A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
