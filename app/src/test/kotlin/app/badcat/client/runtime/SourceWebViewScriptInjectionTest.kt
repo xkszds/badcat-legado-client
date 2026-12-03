@@ -31,7 +31,7 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("nativeJava.cssNodeCallJson"))
         assertTrue(wrapped.contains("target.getElementWithPreviousResultJson"))
         assertTrue(wrapped.contains("expandJavaScriptInterpolation"))
-        assertTrue(wrapped.contains("input.replace(/\\\\{\\\\{([\\\\s\\\\S]*?)\\\\}\\\\}/g"))
+        assertTrue(wrapped.contains("input.replace(/\\{\\{([\\s\\S]*?)\\}\\}/g"))
         assertTrue(wrapped.contains("String(eval(expression))"))
         assertTrue(wrapped.contains("target.getString(expanded)"))
         assertTrue(wrapped.contains("target.getStringList(expanded)"))
