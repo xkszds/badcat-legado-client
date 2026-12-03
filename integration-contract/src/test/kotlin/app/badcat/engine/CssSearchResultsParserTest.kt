@@ -892,4 +892,36 @@ class CssSearchResultsParserTest {
         assertEquals("https://reader.example/alpha", books.single().bookUrl)
     }
 
+
+    @Test
+    fun productionParserDelegatesWebJsBookListAndFieldStages() = runBlocking {
+        val source = source("""{"bookList":"@webjs:collectBooks()","name":"$.name","bookUrl":"$.url"}""")
+        val response = SourceHttpResponse(
+            200, "https://reader.example/search",
+            contentType = "application/json",
+            body = """{"unused":true}""",
+            request = SourceHttpRequest(source.id, "https://reader.example/search"),
+            analyzeRuleContext = SourceAnalyzeRuleContext(key = "Novel", page = 2),
+        )
+        val seen = mutableListOf<String>()
+        val stages = LegadoAnalyzeRuleStageExecutor { _, _, _, rule, initial ->
+            seen += rule
+            assertEquals(response.body, initial)
+            EngineResult.Success(listOf(mapOf("name" to "Web Novel", "url" to "/book/web")))
+        }
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected Rhino call")
+        }
+
+        val parsed = CssSearchResultsParser(stages).parseWithScripts(source, response, runtime)
+        val book = assertIs<EngineResult.Success<List<BookCandidate>>>(parsed).value.single()
+        assertEquals("Web Novel", book.name)
+        assertEquals("https://reader.example/book/web", book.bookUrl)
+        assertEquals(listOf("@webjs:collectBooks()"), seen)
+    }
+
 }
