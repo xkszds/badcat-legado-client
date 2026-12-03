@@ -211,8 +211,12 @@ class SourceWebViewJavaBridgeContractTest {
         val selfMatch = com.google.gson.JsonParser.parseString(
             bridge.cssNodeCallJson(token, "select", """["li"]"""),
         ).asJsonObject
-        assertEquals("cssCollection", selfMatch.get("__badcatType").asString)
-        assertEquals(1, selfMatch.getAsJsonArray("items").size())
+        assertEquals("cssElement", selfMatch.get("__badcatType").asString)
+        val selectedToken = selfMatch.get("nodeToken").asString
+        val selectedSize = com.google.gson.JsonParser.parseString(
+            bridge.cssNodeCallJson(selectedToken, "size", "[]"),
+        )
+        assertEquals(1, selectedSize.asInt)
 
         val text = com.google.gson.JsonParser.parseString(
             bridge.cssNodeCallJson(token, "text", "[]"),
