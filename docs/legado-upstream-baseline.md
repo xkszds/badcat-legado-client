@@ -281,3 +281,10 @@ At pinned upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `regexPattern` is
 
 The app's `LegadoPutRule.resolve()` now follows these cases and includes regression fixtures. Full SourceRule sequencing and JS/WebJS execution are still not claimed.
 
+
+## 2026-12-03 WebView AnalyzeRule variable-scope handoff
+
+The pinned upstream `AnalyzeRule.get(key)` checks request-local bindings, then special `bookName`/`title`, then chapter, book, ruleData and source variables. `put(key,value)` writes to chapter, else book, else ruleData, else source. The app's dedicated WebView process now receives the bounded active `SourceAnalyzeRuleContext`, copies local variables into its request-local context, and persists supported chapter/book/source values using the same scoped key encoder as `LegadoPutRule`. RuleData persistence is not represented because the current request model does not carry a RuleData object.
+
+This closes the synchronous WebView adapter's previous source-only variable-scope gap for supplied book/chapter identities; it does not emulate Room entities or their methods. Await current-head CI.
+

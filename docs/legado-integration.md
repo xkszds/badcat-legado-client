@@ -474,3 +474,10 @@ Pinned upstream `AnalyzeRule.SourceRule.splitRegex()` tokenizes only `$\\d{1,2}`
 
 The runtime adapter now follows those distinctions in `LegadoPutRule.resolve()`, with regression tests for zero-/one-/two-based capture indices, missing entries, non-list inputs, two-digit token boundaries and suffix preservation. This closes only the capture-expansion semantic gap; ordered JS/WebJS rule stages and typed XPath/JSONPath element objects remain incomplete. Current-head CI is required.
 
+
+## 2026-12-03 WebView AnalyzeRule context and variable-scope handoff
+
+The isolated WebView process previously received only the source ID and document/request metadata, so synchronous `java.getString` and `@put/@get` could see only source-scoped variables. The WebView IPC payload now carries the active typed `SourceAnalyzeRuleContext` (bounded key/page/book/chapter/chapter-list/info/local-variable fields) into the service process. The context's request-local variables are copied into the synchronous adapter.
+
+A new variable-store adapter reads chapter → book → source and writes to the nearest available chapter/book scope before falling back to source scope, using the same URL-safe scope key scheme as `LegadoPutRule`. It also resolves the special `bookName` and `title` values from the active context. Regression tests cover scope precedence and request-local values. This is metadata/variable-scope parity only; concrete Room `BaseBook`/`BookChapter` instances, JS/WebJS selector stages and full upstream model side effects remain incomplete. Await current-head CI.
+

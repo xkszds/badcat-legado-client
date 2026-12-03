@@ -1181,3 +1181,10 @@ The best-effort production Kotlin imported-source corpus still completed only 4/
 
 The next capture-reference correction is committed separately and awaits its own CI; #4623 does not validate that new code.
 
+
+## 2026-12-03 WebView AnalyzeRule scoped-variable IPC — code pending CI
+
+The current batch extends the isolated WebView request payload with the active `SourceAnalyzeRuleContext`. The service now initializes synchronous AnalyzeRule state with the request's local variables and a scoped store that reads chapter → book → source, writes to the nearest chapter/book scope, and resolves `bookName`/`title` from the supplied metadata. The client rejects oversized context maps, chapter lists, URLs and aggregate string payloads before writing the IPC file.
+
+Regression tests cover chapter/book/source precedence, nearest-scope writes and request-local values. Current-head contract/app tests, Rhino tests, Debug APK assembly and API 28 emulator validation are pending.
+

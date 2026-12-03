@@ -760,3 +760,11 @@ Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteAr
 - Added regressions for capture indices 0/1/2, missing captures, non-list input, the two-digit boundary (`$100` = capture 10 + literal 0), and replacement-suffix preservation.
 - This is one compatibility correction, not full multi-stage AnalyzeRule parity. Validate with a fresh current-head CI before marking it complete.
 
+
+## 2026-12-03 WebView AnalyzeRule scoped-variable IPC — pending CI
+
+- The active `SourceAnalyzeRuleContext` is now carried through the bounded WebView request payload into the isolated WebView process; local bindings are copied into that request's synchronous AnalyzeRule context.
+- Added a scoped variable-store adapter with upstream read precedence chapter → book → source, and write precedence to the nearest available chapter/book scope before source fallback. `bookName` and `title` resolve from the active request metadata.
+- IPC context fields, maps, chapter rows, individual values and total serialized character volume are bounded before dispatch.
+- Added tests for chapter/book/source reads and writes, and request-local variable precedence. This does not add concrete upstream Room model instances or full JS/WebJS execution. Current-head CI is required.
+
