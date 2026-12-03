@@ -4,7 +4,9 @@ package app.badcat.engine
  * Bounded adapter for official Legado BookInfoRule field names.
  * Script/template expansion and source-specific initialization remain unsupported.
  */
-class CssBookInfoParser {
+class CssBookInfoParser(
+    private val stageExecutor: LegadoAnalyzeRuleStageExecutor? = null,
+) {
 
     /** Executes bounded JavaScript scalar fields for production detail loading. */
     suspend fun parseWithScripts(
@@ -38,7 +40,16 @@ class CssBookInfoParser {
                 is EngineResult.Success -> put.value
             }
             if (withoutPut.isNotBlank()) {
-                val initialized = if (withoutPut.startsWith("@js:", true) || withoutPut.startsWith("javascript:", true)) {
+                val initialized = if (withoutPut.contains("@webjs:", ignoreCase = true)) {
+                    when (val result = evaluateLegadoAnalyzeRuleStages(
+                        stageExecutor, source, response, document, withoutPut, currentResult,
+                    )) {
+                        is EngineResult.Failure -> return result
+                        is EngineResult.Success -> result.value?.let {
+                            if (it is String) it else com.google.gson.Gson().toJson(it)
+                        } ?: ""
+                    }
+                } else if (withoutPut.startsWith("@js:", true) || withoutPut.startsWith("javascript:", true)) {
                     when (val result = scriptRuntime.evaluate(
                         source,
                         withoutPut.substringAfter(':').trim(),
@@ -85,6 +96,25 @@ class CssBookInfoParser {
                     is EngineResult.Failure -> return expanded
                     is EngineResult.Success -> expanded.value
                 }
+            if (trimmed.contains("@webjs:", ignoreCase = true)) {
+                val output = when (val result = evaluateLegadoAnalyzeRuleStages(
+                    stageExecutor, source, response, document, trimmed, currentResult,
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                val value = when (output) {
+                    null -> null
+                    is String -> output.trim().takeIf(String::isNotEmpty)
+                    else -> com.google.gson.Gson().toJson(output).trim().takeIf(String::isNotEmpty)
+                }
+                if (name == "coverUrl" || name == "tocUrl") {
+                    val url = value ?: return EngineResult.Success(null)
+                    return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, url)) }
+                        .getOrElse { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info $name WebJS result must resolve to a credential-free HTTP(S) URL", it) }
+                }
+                return EngineResult.Success(value)
+            }
             if (directGet) {
                 val value = trimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
                 if (name == "coverUrl" || name == "tocUrl") {
