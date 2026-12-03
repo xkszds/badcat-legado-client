@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import app.badcat.engine.LegadoSourceElement
+import app.badcat.engine.LegadoSourceElementList
 
 class SourceWebViewAnalyzeRuleContextTest {
     private val baseUrl = "https://reader.example/book/1"
@@ -198,7 +199,7 @@ class SourceWebViewAnalyzeRuleContextTest {
 
         val missingCapture = context.getElement("@CSS:[data-key='$1']", listOf("whole"))
             as LegadoSourceElementList
-        assertEquals(0, missingCapture.size())
+        assertEquals(0, missingCapture.size)
     }
 
     @Test
