@@ -75,9 +75,9 @@ internal class SourceWebViewAnalyzeRuleContext(
      * deliberately returns mode-specific native objects (not getElements()[0]).
      */
     @Synchronized
-    fun getElement(rule: String): Any? {
+    fun getElement(rule: String, previousResult: List<String?>? = null): Any? {
         if (rule.isBlank()) return null
-        val prepared = prepareRule(rule, currentContent, 0)
+        val prepared = prepareRule(rule, currentContent, 0, previousResult)
         val expression = prepared.expression
         if (expression.startsWith(":") || expression.startsWith("@regex:", true)) {
             val regex = if (expression.startsWith("@regex:", true)) expression.substringAfter(':') else expression.substring(1)
@@ -379,23 +379,41 @@ internal class SourceWebViewAnalyzeRuleContext(
      * Mirrors pinned SourceRule.makeUpRule order: @put writes, @get and nested
      * {{rule}} substitutions, then parsing of the ##regex##replacement suffix.
      */
-    private fun prepareRule(rule: String, content: String, depth: Int): PreparedRule {
+    private fun prepareRule(
+        rule: String,
+        content: String,
+        depth: Int,
+        previousResult: List<String?>? = null,
+    ): PreparedRule {
         require(depth <= MAX_RULE_RECURSION) { "AnalyzeRule nested rule depth exceeded" }
         val parsed = executePutAssignments(rule, content, depth)
         var expression = parsed.expression
 
-        expression = GET_RULE.replace(expression) { match ->
-            getVariable(match.groupValues[1].trim())
-        }
-        expression = INTERPOLATION.replace(expression) { match ->
-            val nested = match.groupValues[1].trim()
-            require(nested.isNotEmpty()) { "AnalyzeRule interpolation is blank" }
-            if (isNestedRule(nested)) {
-                unescapeHtml4(evaluateSourceRule(nested, content, depth + 1).joinToString("\n"))
-            } else {
-                throw UnsupportedOperationException(
-                    "AnalyzeRule {{JavaScript}} interpolation requires the pinned Rhino AnalyzeRule host",
-                )
+        // SourceRule.makeUpRule() tokenizes capture references, @get and {{
+        // expressions together, then expands each token against the previous
+        // result. Non-list results keep a literal $n; missing list indexes vanish.
+        expression = MAKE_UP_TOKEN.replace(expression) { match ->
+            val token = match.value
+            when {
+                token.startsWith("$") -> {
+                    val index = token.drop(1).toInt()
+                    previousResult?.getOrNull(index).orEmpty().ifEmpty {
+                        if (previousResult == null) token else ""
+                    }
+                }
+                token.startsWith("@get:", ignoreCase = true) ->
+                    getVariable(token.substringAfter('{').substringBeforeLast('}').trim())
+                else -> {
+                    val nested = token.removePrefix("{{").removeSuffix("}}").trim()
+                    require(nested.isNotEmpty()) { "AnalyzeRule interpolation is blank" }
+                    if (isNestedRule(nested)) {
+                        unescapeHtml4(evaluateSourceRule(nested, content, depth + 1).joinToString("\n"))
+                    } else {
+                        throw UnsupportedOperationException(
+                            "AnalyzeRule {{JavaScript}} interpolation requires the pinned Rhino AnalyzeRule host",
+                        )
+                    }
+                }
             }
         }
 
@@ -501,9 +519,8 @@ internal class SourceWebViewAnalyzeRuleContext(
         const val MAX_VARIABLE_VALUE_CHARS = 64 * 1024
         const val MAX_LOCAL_VARIABLES = 256
         const val MAX_RULE_RECURSION = 8
-        val GET_RULE = Regex("@get:\\{([^{}]+)}", RegexOption.IGNORE_CASE)
         val DIRECT_GET = Regex("@get:\\{([^{}]+)}", RegexOption.IGNORE_CASE)
-        val INTERPOLATION = Regex("\\{\\{([\\s\\S]*?)}}")
+        val MAKE_UP_TOKEN = Regex("\\$\\d{1,2}|@get:\\{[^{}]+}|\\{\\{[\\s\\S]*?}}", RegexOption.IGNORE_CASE)
         val JS_RULE = Regex("<js>[\\s\\S]*?</js>|@js:[\\s\\S]*", RegexOption.IGNORE_CASE)
         val WEB_JS_RULE = Regex("@webjs:[\\s\\S]+", RegexOption.IGNORE_CASE)
     }

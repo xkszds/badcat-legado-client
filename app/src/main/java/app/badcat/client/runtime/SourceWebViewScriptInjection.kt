@@ -171,7 +171,13 @@ internal object SourceWebViewScriptInjection {
                 };
                 const java = new Proxy(nativeJava, {
                     get: function(target, key) {
-                        if (key === "getElement") return rule => hydrate(JSON.parse(target.getElementJson(String(rule))));
+                        if (key === "getElement") return rule => {
+                            const previous = typeof window.result === "undefined" ? null : window.result;
+                            const previousJson = JSON.stringify(previous) || "null";
+                            return hydrate(JSON.parse(target.getElementWithPreviousResultJson(
+                                String(rule), previousJson
+                            )));
+                        };
                         if (key === "getElements") return rule => hydrate(JSON.parse(target.getElementsJson(String(rule))));
                         const value = target[key];
                         return typeof value === "function" ? value.bind(target) : value;

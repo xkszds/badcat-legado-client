@@ -184,6 +184,24 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
+    fun getElementInterpolatesCaptureReferencesOnlyFromPreviousStringLists() {
+        val content = "<ul><li data-key='foo'>Foo</li><li data-key='$1'>Literal</li></ul>"
+        val context = SourceWebViewAnalyzeRuleContext(content, baseUrl)
+
+        val fromCaptures = context.getElement("@CSS:[data-key='$1']", listOf("whole", "foo"))
+            as LegadoSourceElementList
+        assertEquals("Foo", fromCaptures.text())
+
+        val literalWithoutList = context.getElement("@CSS:[data-key='$1']")
+            as LegadoSourceElementList
+        assertEquals("Literal", literalWithoutList.text())
+
+        val missingCapture = context.getElement("@CSS:[data-key='$1']", listOf("whole"))
+            as LegadoSourceElementList
+        assertEquals(0, missingCapture.size())
+    }
+
+    @Test
     fun getElementsExecutesPutAssignmentsButDoesNotApplyGetInterpolation() {
         val writes = linkedMapOf<String, String>()
         val context = SourceWebViewAnalyzeRuleContext(

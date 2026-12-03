@@ -65,6 +65,40 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun getElements(rule: String): Array<Any?> =
         requireAnalyzeRuleContext().getElements(rule).toTypedArray()
 
+    @JavascriptInterface
+    fun getElementWithPreviousResultJson(rule: String, previousResultJson: String): String {
+        val context = requireAnalyzeRuleContext()
+        val previousResult = parsePreviousCaptureResult(previousResultJson)
+        return SourceWebViewElementCodec.encode(
+            context.getElement(rule, previousResult),
+            context.activeBaseUrl(),
+            context::registerXPathNode,
+            context::registerCssNode,
+        )
+    }
+
+    private fun parsePreviousCaptureResult(json: String): List<String?>? {
+        require(json.length <= MAX_PREVIOUS_RESULT_CHARS) {
+            "AnalyzeRule previous result exceeds the size limit"
+        }
+        val value = runCatching { com.google.gson.JsonParser.parseString(json) }.getOrNull()
+            ?: throw IllegalArgumentException("AnalyzeRule previous result is not valid JSON")
+        if (!value.isJsonArray) return null
+        val array = value.asJsonArray
+        require(array.size() <= MAX_PREVIOUS_CAPTURE_VALUES) {
+            "AnalyzeRule previous capture list exceeds the item limit"
+        }
+        val result = ArrayList<String?>(array.size())
+        for (item in array) {
+            when {
+                item.isJsonNull -> result += null
+                item.isJsonPrimitive && item.asJsonPrimitive.isString -> result += item.asString
+                else -> return null
+            }
+        }
+        return result
+    }
+
     @JavascriptInterface fun getElementJson(rule: String): String =
         SourceWebViewElementCodec.encode(
             requireAnalyzeRuleContext().getElement(rule),
@@ -166,6 +200,8 @@ internal class SourceWebViewJavaBridge(
     private companion object {
         const val MAX_RPC_PARAMS_CHARS = 64 * 1024
         const val MAX_CSS_ARGUMENTS_CHARS = 8 * 1024
+        const val MAX_PREVIOUS_RESULT_CHARS = 64 * 1024
+        const val MAX_PREVIOUS_CAPTURE_VALUES = 100
         const val MAX_RPC_ARGUMENTS = 8
     }
 }
