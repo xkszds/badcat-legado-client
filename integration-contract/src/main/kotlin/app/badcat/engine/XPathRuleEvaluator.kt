@@ -9,6 +9,25 @@ import org.seimicrawler.xpath.JXDocument
  */
 object XPathRuleEvaluator {
 
+
+    /** Typed XPath selection retaining each original JsoupXpath node instance. */
+    fun evaluateTypedElements(document: SourceDocument, expression: String): EngineResult<List<LegadoRuleElementValue>> {
+        val raw = expression.trim()
+        val rule = if (raw.startsWith("@xpath:", ignoreCase = true)) raw.substringAfter(':').trim() else raw
+        if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
+        return try {
+            val context = JXDocument.create(document.xpathDocumentClone())
+            val nodes = context.selN(rule).orEmpty()
+            EngineResult.Success(nodes.map { node ->
+                val element = node.isElement
+                val legacy = if (element) node.asElement().outerHtml() else node.asString()
+                LegadoRuleElementValue.XPathNode(node, element, legacy)
+            })
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE, "XPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}", error)
+        }
+    }
+
     /** Select independent XPath nodes for bookList/chapterList collection rules. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val raw = expression.trim()

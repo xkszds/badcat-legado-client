@@ -507,3 +507,10 @@ Pinned `AnalyzeRule.getString()` applies Apache Commons Text `StringEscapeUtils.
 ## 2026-12-03 Rhino java.getString HTML4 scalar decoding
 
 The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.
+
+
+## Typed AnalyzeRule element selections (2026-12-03; pending CI)
+
+The collection dispatcher now has an additive typed result model. JSONPath preserves parsed JSON values instead of serializing them before the Rhino boundary; XPath retains the original JsoupXpath node object; CSS retains the safe element-fragment representation; regex retains capture groups. The legacy string collection API remains available.
+
+The Rhino adapter exposes JSON values without converting them to JSON text, wraps XPath selections in a restricted node facade, and continues to use `LegadoSourceElement` for CSS. This is incremental host compatibility, not full upstream node-method parity. WebView getElement/getElements exposure remains a separate gap. Await current-head CI.

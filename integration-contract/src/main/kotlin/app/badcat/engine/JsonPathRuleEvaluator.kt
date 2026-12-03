@@ -9,6 +9,28 @@ import com.google.gson.Gson
  */
 object JsonPathRuleEvaluator {
 
+
+    /** Typed single-leaf selector; combination operators are handled by the dispatcher. */
+    fun evaluateTypedElements(document: SourceDocument, expression: String): EngineResult<List<LegadoRuleElementValue>> {
+        val raw = expression.trim().removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
+        if (raw.isEmpty() || !raw.startsWith("$") || !isSingleJsonPath(raw)) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Expected one JSONPath element selector")
+        if (!hasBalancedJsonPathDelimiters(raw)) return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
+        return try {
+            val selected = document.readJsonPath(raw)
+            val values = when (selected) {
+                null -> emptyList()
+                is Iterable<*> -> selected.map { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
+                is Array<*> -> selected.map { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
+                else -> listOf(LegadoRuleElementValue.JsonValue(normalizeJsonValue(selected)))
+            }
+            EngineResult.Success(values)
+        } catch (_: com.jayway.jsonpath.PathNotFoundException) {
+            EngineResult.Success(emptyList())
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE, "JSONPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}", error)
+        }
+    }
+
     /** Select JSON values as independent JSON fragments for bookList/chapterList stages. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val raw = expression.trim()

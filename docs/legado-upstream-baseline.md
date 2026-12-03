@@ -308,3 +308,8 @@ The pinned upstream pattern @webjs:([\\w\\W]{5,}) is greedy and captures through
 ## 2026-12-03 Rhino java.getString HTML4 scalar decoding
 
 The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.
+
+
+## 2026-12-03 getElement/getElements typed-result handoff
+
+Pinned upstream AnalyzeRule distinguishes element selection from string extraction. The app now keeps JSONPath values and JsoupXpath node objects in an additive typed result model until the Rhino host boundary. CSS continues through the safe element wrapper and regex element selections retain capture groups. Legacy string consumers still receive their previous representation. The current XPath facade is intentionally narrow and does not claim all upstream JXNode methods; WebView getElement/getElements exposure remains unimplemented.

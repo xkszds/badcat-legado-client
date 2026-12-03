@@ -3,6 +3,7 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class XPathRuleEvaluatorTest {
 
@@ -80,6 +81,25 @@ class XPathRuleEvaluatorTest {
             listOf("<title>Alpha</title>", "<title>Beta</title>"),
             assertIs<EngineResult.Success<List<String>>>(elements).value,
         )
+    }
+
+
+    @Test
+    fun typedSelectionRetainsOriginalXPathTextAndElementNodes() {
+        val textNodes = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            XPathRuleEvaluator.evaluateTypedElements(document, "//p[@class='name']/text()"),
+        ).value
+        val textNode = assertIs<LegadoRuleElementValue.XPathNode>(textNodes.first())
+        assertEquals(false, textNode.isElement)
+        assertEquals("Alpha", textNode.legacyValue())
+        assertTrue(textNode.node !is String)
+
+        val elements = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            XPathRuleEvaluator.evaluateTypedElements(document, "//p[@class='name']"),
+        ).value
+        val element = assertIs<LegadoRuleElementValue.XPathNode>(elements.first())
+        assertEquals(true, element.isElement)
+        assertEquals("<p class=\\"name\\">Alpha</p>", element.legacyValue())
     }
 
     @Test

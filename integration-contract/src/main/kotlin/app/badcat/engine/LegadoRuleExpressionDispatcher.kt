@@ -100,7 +100,7 @@ object LegadoRuleExpressionDispatcher {
                 return when (val result = LegadoRegexElementEvaluator.evaluateGroups(document.body, regex, regexTimeoutMilliseconds)) {
                     is EngineResult.Failure -> result
                     is EngineResult.Success -> EngineResult.Success(
-                        result.value.map { groups -> CollectionElement(groups.firstOrNull().orEmpty(), groups) },
+                        result.value.map { groups -> val capture = LegadoRuleElementValue.RegexCapture(groups.firstOrNull().orEmpty(), groups); CollectionElement(capture.legacyValue(), groups, capture) },
                     )
                 }
             }

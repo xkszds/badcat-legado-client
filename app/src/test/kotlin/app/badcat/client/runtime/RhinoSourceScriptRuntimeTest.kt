@@ -89,6 +89,35 @@ class RhinoSourceScriptRuntimeTest {
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun getElementPreservesJsonObjectValuesForRhinoPropertyAccess() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(id = "https://typed-json.example/", name = "Typed JSON element fixture", baseUrl = "https://typed-json.example/")
+        val result = runtime.evaluate(
+            source,
+            "var item = java.getElement('$.books[0]'); item.name + ':' + item.author",
+            mapOf("result" to """{"books":[{"name":"Alpha","author":"A"}]}"""),
+        )
+        assertTrue("Typed JSON object was not exposed to Rhino: $result", result is EngineResult.Success)
+        assertEquals("Alpha:A", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun getElementPreservesXPathTextNodeInsteadOfWrappingItAsHtml() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(id = "https://typed-xpath.example/", name = "Typed XPath element fixture", baseUrl = "https://typed-xpath.example/")
+        val result = runtime.evaluate(
+            source,
+            "var node = java.getElement('@xpath://p/text()'); node.asString() + ':' + node.isElement",
+            mapOf("result" to """<html><body><p>Alpha</p></body></html>"""),
+        )
+        assertTrue("Typed XPath node was not exposed to Rhino: $result", result is EngineResult.Success)
+        assertEquals("Alpha:false", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun evaluatesImportedLegadoJsBlockSuffixInSearchFields() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()

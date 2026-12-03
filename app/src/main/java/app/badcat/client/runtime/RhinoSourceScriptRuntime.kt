@@ -35,6 +35,35 @@ import kotlin.coroutines.cancellation.CancellationException
  * source-scoped cookie operations). It never exposes Java package reflection,
  * Android Context, filesystem, arbitrary network, WebView or process APIs.
  */
+
+/** JavaScript-facing wrapper that keeps XPath node kind separate from its string form. */
+class LegadoXPathNodeValue internal constructor(
+    private val selection: app.badcat.engine.LegadoRuleElementValue.XPathNode,
+) {
+    val isElement: Boolean get() = selection.isElement
+    fun asString(): String = selection.legacyValue()
+    fun text(): String = selection.legacyValue()
+    fun html(): String = if (selection.isElement) selection.legacyValue() else ""
+    override fun toString(): String = selection.legacyValue()
+}
+
+private fun toRhinoRuleElement(
+    typed: app.badcat.engine.LegadoRuleElementValue?,
+    legacy: String,
+    baseUrl: String,
+): Any? = when (typed) {
+    is app.badcat.engine.LegadoRuleElementValue.JsonValue -> typed.value
+    is app.badcat.engine.LegadoRuleElementValue.XPathNode -> LegadoXPathNodeValue(typed)
+    is app.badcat.engine.LegadoRuleElementValue.CssElement -> LegadoSourceElement(typed.html, baseUrl)
+    is app.badcat.engine.LegadoRuleElementValue.RegexCapture -> typed.groups.toTypedArray()
+    null -> LegadoSourceElement(legacy, baseUrl)
+}
+
+private fun toRhinoRuleElements(
+    values: List<LegadoRuleExpressionDispatcher.CollectionElement>,
+    baseUrl: String,
+): List<Any?> = values.map { value -> toRhinoRuleElement(value.typedValue, value.value, baseUrl) }
+
 class RhinoSourceScriptRuntime(
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
@@ -228,51 +257,39 @@ class RhinoSourceScriptRuntime(
                     },
                     ruleElementReader = { rule ->
                         runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
                                 is EngineResult.Failure -> null
-                                is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                                is EngineResult.Success -> parsed.value.firstOrNull()?.let { toRhinoRuleElement(it.typedValue, it.value, document.url) }
                             }
                         }.getOrNull()
                     },
                     ruleElementReaderWithContent = { rule, content ->
                         runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
                                 is EngineResult.Failure -> null
-                                is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                                is EngineResult.Success -> parsed.value.firstOrNull()?.let { toRhinoRuleElement(it.typedValue, it.value, document.url) }
                             }
                         }.getOrNull()
                     },
                     ruleElementsReader = { rule ->
                         runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
+                                is EngineResult.Failure -> emptyList()
+                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
                             }
-                        }.getOrDefault(LegadoSourceElementList(emptyList()))
+                        }.getOrDefault(emptyList())
                     },
                     ruleElementsReaderWithContent = { rule, content ->
                         runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
+                                is EngineResult.Failure -> emptyList()
+                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
                             }
-                        }.getOrDefault(LegadoSourceElementList(emptyList()))
+                        }.getOrDefault(emptyList())
                     },
                     contentWriter = { content -> currentRuleContent = content },
                     baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },

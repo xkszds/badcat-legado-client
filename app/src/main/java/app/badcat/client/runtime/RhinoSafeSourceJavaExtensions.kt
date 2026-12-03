@@ -45,10 +45,10 @@ class RhinoSafeSourceJavaExtensions(
     private val ruleStringReaderWithContent: (String, String) -> String = { rule, _ -> ruleStringReader(rule) },
     private val ruleStringListReader: (String) -> List<String> = { emptyList() },
     private val ruleStringListReaderWithContent: (String, String) -> List<String> = { rule, _ -> ruleStringListReader(rule) },
-    private val ruleElementReader: (String) -> LegadoSourceElement? = { null },
-    private val ruleElementReaderWithContent: (String, String) -> LegadoSourceElement? = { rule, _ -> ruleElementReader(rule) },
-    private val ruleElementsReader: (String) -> LegadoSourceElementList = { LegadoSourceElementList(emptyList()) },
-    private val ruleElementsReaderWithContent: (String, String) -> LegadoSourceElementList = { rule, _ -> ruleElementsReader(rule) },
+    private val ruleElementReader: (String) -> Any? = { null },
+    private val ruleElementReaderWithContent: (String, String) -> Any? = { rule, _ -> ruleElementReader(rule) },
+    private val ruleElementsReader: (String) -> List<Any?> = { emptyList() },
+    private val ruleElementsReaderWithContent: (String, String) -> List<Any?> = { rule, _ -> ruleElementsReader(rule) },
     private val contentWriter: (String) -> Unit = {},
     private val baseUrlWriter: (String?) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
@@ -86,16 +86,16 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /** Legado's element selector helper, exposing only safe text/HTML/attribute methods. */
-    fun getElement(rule: String): LegadoSourceElement =
+    fun getElement(rule: String): Any? =
         ruleElementReader(rule) ?: LegadoSourceElement("")
 
-    fun getElement(rule: String, content: String): LegadoSourceElement =
+    fun getElement(rule: String, content: String): Any? =
         ruleElementReaderWithContent(rule, content) ?: LegadoSourceElement("")
 
     /** Legado's multi-element selector helper, supporting size/get/toArray and index access. */
-    fun getElements(rule: String): LegadoSourceElementList = ruleElementsReader(rule)
+    fun getElements(rule: String): List<Any?> = ruleElementsReader(rule)
 
-    fun getElements(rule: String, content: String): LegadoSourceElementList =
+    fun getElements(rule: String, content: String): List<Any?> =
         ruleElementsReaderWithContent(rule, content)
 
     /** Explicit stored-string accessor for host integrations. */

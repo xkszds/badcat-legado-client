@@ -809,3 +809,10 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - 若本批次所有必需检查通过，直接整理并提交下一批兼容修复；若有失败，先定位并修复失败项，再启动新的 CI 验证，失败未解决前不得叠加下一批功能。
 - CI 仍在运行时不得把它标记为通过；除非确认旧运行已结束或被替代，不得用新 push 中断仍有价值的验证。
 - 每次续做前仍须刷新当前分支 HEAD，并在该 HEAD 阅读本清单、许可证、Legado 集成、构建状态和上游基线五份文档。
+
+
+## 2026-12-03 typed AnalyzeRule element result pipeline — code pending CI
+
+- The shared collection dispatcher now carries typed selections alongside legacy string values: JSONPath retains parsed object/array/primitive values, XPath retains original JsoupXpath nodes, CSS retains safe element fragments, and regex retains capture groups.
+- Legacy `List<String>` consumers keep the previous string output. The Rhino bridge exposes JSON values as objects, XPath through a restricted node facade, and CSS through the existing safe `LegadoSourceElement` wrapper.
+- Focused contract and Rhino regressions have been added. This increment is not validated until its own CI passes. Full XPath node-method parity and WebView getElement/getElements exposure remain open.

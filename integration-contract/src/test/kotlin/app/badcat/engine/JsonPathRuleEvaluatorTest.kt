@@ -93,6 +93,22 @@ class JsonPathRuleEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun typedSelectionPreservesJsonObjectsAndPrimitiveValues() {
+        val objectValues = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(document, "$.books[*]"),
+        ).value
+        val firstObject = assertIs<LegadoRuleElementValue.JsonValue>(objectValues.first()).value
+        assertIs<Map<*, *>>(firstObject)
+        assertEquals("Alpha", (firstObject as Map<*, *>)["name"])
+
+        val count = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(document, "$.meta.count"),
+        ).value.single()
+        assertEquals(2, (assertIs<LegadoRuleElementValue.JsonValue>(count).value as Number).toInt())
+    }
+
     @Test
     fun reportsMalformedJsonPath() {
         val result = JsonPathRuleEvaluator.evaluate(document, "$.books[")

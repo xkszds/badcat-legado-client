@@ -1219,3 +1219,8 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 ## 2026-12-03 Android Debug #4632 — Rhino 测试源码转义失败
 
 Run [#4632](https://github.com/xkszds/badcat-legado-client/actions/runs/47012037370) for commit `9d90cfdbf840fb4ad22a9db6611197f5e1081c41` failed at `:app:compileDebugUnitTestKotlin`. Production Kotlin compilation completed, but `RhinoSourceScriptRuntimeTest.kt:652` used an incorrectly escaped JSON string inside a Kotlin ordinary string. The compiler parsed `title` and `Y` as Kotlin tokens and reported unresolved references/syntax errors. The bounded Rhino test step therefore did not run; Debug APK assembly, API 28 emulator install/launch and live-source checks were skipped. Separate build workflow #449 for the same head completed successfully, but does not replace the failed unit-test gate. The test fixture is corrected by using a Kotlin triple-quoted string for the embedded JSON; a fresh full CI must pass before this batch is accepted.
+
+
+## 2026-12-03 typed AnalyzeRule element pipeline — pending validation
+
+After #4633 completed successfully on `0f24779`, this increment added typed JSONPath/XPath/CSS/regex collection values, retained the legacy string adapter, and connected typed values to Rhino `java.getElement/getElements`. Focused JSON/XPath contract tests and Rhino object/node-kind tests were added. No test or APK result is claimed until the new current-head CI completes.
