@@ -168,6 +168,26 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun webViewBridgeExposesAnalyzeRuleElementMethods() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<ul><li>A</li><li>B</li></ul>",
+            baseUrl = "https://reader.example.test/book/",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+
+        val selected = bridge.getElement("li") as LegadoSourceElementList
+        assertEquals(2, selected.size)
+        val values = bridge.getElements("li")
+        assertEquals(2, values.size)
+        assertEquals(listOf("A", "B"), values.map { (it as LegadoSourceElement).text() })
+    }
+
+    @Test
     fun analyzeRuleSynchronousSelectorsFailClosedWhenContextOrRuleIsUnsupported() {
         val noContext = SourceWebViewJavaBridge(
             sourceId = "web-source-A",
