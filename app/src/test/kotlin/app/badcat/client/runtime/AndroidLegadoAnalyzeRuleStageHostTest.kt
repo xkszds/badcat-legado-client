@@ -46,7 +46,7 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
             }),
         )
 
-        val first = host.evaluate(LegadoSourceRuleMode.JSON, "$.data.items", null)
+        val first = host.evaluate(LegadoSourceRuleMode.JSON, "$.data.items[*]", null)
         assertIs<EngineResult.Success<*>>(first)
         val firstValues = (first as EngineResult.Success<*>).value as List<*>
         val previousObject = firstValues.single()
