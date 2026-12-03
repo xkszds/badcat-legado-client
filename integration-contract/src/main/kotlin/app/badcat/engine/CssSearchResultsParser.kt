@@ -9,7 +9,9 @@ package app.badcat.engine
  * AnalyzeRule semantics (JS, variable interpolation, filters, chained per-item
  * rule modes and direct-detail detection) remain unsupported.
  */
-class CssSearchResultsParser {
+class CssSearchResultsParser(
+    private val stageExecutor: LegadoAnalyzeRuleStageExecutor? = null,
+) {
 
     fun parse(
         source: BookSource,
@@ -134,7 +136,29 @@ class CssSearchResultsParser {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
             }
-        val items = if (rootExpression.startsWith("@js:", true) ||
+        val rootDocument = SourceDocument(response.finalUrl, response.body, response.contentType, key, page)
+        val items = if (rootExpression.contains("@webjs:", ignoreCase = true)) {
+            val stageResult = when (val result = evaluateLegadoAnalyzeRuleStages(
+                stageExecutor, source, response, rootDocument, rootExpression, response.body,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            when (stageResult) {
+                is List<*> -> stageResult.map { value ->
+                    SearchCollectionItem(value as? String ?: com.google.gson.Gson().toJson(value))
+                }
+                is Map<*, *> -> listOf(SearchCollectionItem(com.google.gson.Gson().toJson(stageResult)))
+                is String -> {
+                    val trimmed = stageResult.trim()
+                    if (trimmed.startsWith("[")) runCatching {
+                        com.google.gson.JsonParser.parseString(trimmed).asJsonArray.map { SearchCollectionItem(it.toString()) }
+                    }.getOrElse { return unsupported(source, "WebJS bookList returned invalid JSON") }
+                    else org.jsoup.Jsoup.parseBodyFragment(stageResult).body().children().map { SearchCollectionItem(it.outerHtml()) }
+                }
+                else -> return unsupported(source, "WebJS bookList must return a collection, JSON object, HTML or JSON text")
+            }
+        } else if (rootExpression.startsWith("@js:", true) ||
             rootExpression.startsWith("javascript:", true)
         ) {
             val script = rootExpression.substringAfter(':').trim()
@@ -181,7 +205,6 @@ class CssSearchResultsParser {
                 return unsupported(source, "bookList must return element HTML")
             }
             val jsonRootRule = normalizeJsonRule(response.body, rootExpression)
-            val rootDocument = SourceDocument(response.finalUrl, response.body, response.contentType, key, page)
             when (val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(rootDocument, jsonRootRule)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value.map { SearchCollectionItem(it.value, it.regexGroups) }
@@ -232,6 +255,24 @@ class CssSearchResultsParser {
                 is EngineResult.Success -> expanded.value
             }
             val resolvedTrimmed = trimmed
+            if (resolvedTrimmed.contains("@webjs:", ignoreCase = true)) {
+                val output = when (val result = evaluateLegadoAnalyzeRuleStages(
+                    stageExecutor, source, response, itemDocument, resolvedTrimmed, itemHtml,
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                val value = when (output) {
+                    null -> null
+                    is String -> output.trim().takeIf(String::isNotEmpty)
+                    else -> com.google.gson.Gson().toJson(output).trim().takeIf(String::isNotEmpty)
+                }
+                if ((fieldName == "bookUrl" || fieldName == "coverUrl") && value != null) {
+                    return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
+                        .getOrElse { unsupported(source, "$fieldName WebJS result must resolve to a credential-free HTTP(S) URL") }
+                }
+                return EngineResult.Success(value)
+            }
             if (directGet) {
                 val value = resolvedTrimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
                 if (fieldName == "bookUrl" || fieldName == "coverUrl") {
