@@ -106,3 +106,18 @@ class LegadoAnalyzeRulePipeline(
         const val MAX_RULE_CHARS = 64 * 1024
     }
 }
+
+/**
+ * Production adapter boundary used by search/detail/TOC/content parsers when a
+ * rule contains an explicit @webjs stage. The response carries the exact HTTP
+ * request and request-scoped AnalyzeRule context created by SourceHttpGateway.
+ */
+fun interface LegadoAnalyzeRuleStageExecutor {
+    suspend fun evaluate(
+        source: BookSource,
+        response: SourceHttpResponse,
+        document: SourceDocument,
+        rule: String,
+        initialValue: Any?,
+    ): EngineResult<Any?>
+}
