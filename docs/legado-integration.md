@@ -493,3 +493,8 @@ A dedicated LegadoSourceRuleStageParser now models these stage boundaries and mo
 
 CI #4627 failed four newly added stage-parser tests because the Kotlin raw regex strings contained doubled backslashes; the marker patterns therefore matched literal backslashes rather than arbitrary characters. The patterns now use scoped DOTALL mode, and independent JS/WebJS markers are merged by source offset to preserve the textual order. A mixed-order regression was added. This is a test correction only; the parser still does not execute either script runtime. Fresh CI is pending.
 
+
+## 2026-12-03 WebJS terminal-stage fixture
+
+CI #4628 passed the script-marker corrections except for one fixture that expected a <js> stage after @webjs:. The pinned upstream WebJS_PATTERN captures at least five characters greedily through the end of the expression, making WebJS terminal; text following it is part of its payload. The fixture was corrected to test inline JS followed by a final WebJS stage. This records upstream behavior rather than weakening the parser to split a WebJS payload.
+

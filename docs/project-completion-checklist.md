@@ -782,3 +782,10 @@ Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteAr
 - CI #4627 exposed a single shared parser defect: raw Kotlin regexes were over-escaped, preventing <js>, @js: and @webjs: marker recognition. Four new parser tests failed; compilation completed.
 - Corrected the patterns to use scoped DOTALL mode and added a mixed WebJS/inline-JS source-order regression. Await fresh current-head CI.
 
+
+## 2026-12-03 CI #4628 — WebJS greedy-tail fixture correction
+
+- The corrected script marker patterns passed their focused tests; one new mixed-order test failed because it placed an inline <js> marker after @webjs:.
+- Pinned upstream WebJS_PATTERN is greedy through the remainder of the expression, so @webjs: is a terminal stage and later text belongs to its payload. The fixture was invalid for upstream semantics, not a parser defect.
+- Replaced it with a valid sequence where inline JS precedes the terminal WebJS stage. Fresh CI pending.
+

@@ -1200,3 +1200,8 @@ The next change adds an ordered SourceRule stage parser and is not covered by #4
 
 Run [#4627](https://github.com/xkszds/badcat-legado-client/actions/runs/47004080339) failed in :integration-contract:test: the new parser's raw Kotlin regexes had an extra backslash layer, so <js>, @js: and @webjs: markers were not recognized. All four new parser tests failed for that shared cause; compilation itself succeeded. The correction replaces the escaped character classes with scoped DOTALL patterns and orders independent JS/WebJS markers by source position. A fresh CI is required; this failed run is recorded as a genuine test failure, not a pass.
 
+
+## 2026-12-03 CI #4628 — WebJS fixture mismatch
+
+Run [#4628](https://github.com/xkszds/badcat-legado-client/actions/runs/47004702308) failed one of 509 contract tests. The corrected <js>, @js: and @webjs: marker patterns were recognized; the sole failure expected a later <js> stage to split out of an earlier @webjs: payload. That expectation contradicts pinned upstream WebJS_PATTERN, whose greedy capture consumes the remainder. The test now covers inline JS followed by a terminal WebJS stage. The failure is recorded; new CI required.
+

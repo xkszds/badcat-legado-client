@@ -300,3 +300,8 @@ The app now has a dedicated ordered stage parser and focused contract tests for 
 
 CI #4627 demonstrated that doubled backslashes inside Kotlin raw regex literals prevented the script markers from matching. The implementation now uses scoped DOTALL regex flags and combines marker matches in source order, while retaining the pinned upstream marker syntax and mode inference. The correction has a mixed WebJS/JS ordering regression and awaits CI.
 
+
+## 2026-12-03 WebJS terminal semantics
+
+The pinned upstream pattern @webjs:([\\w\\W]{5,}) is greedy and captures through the end of the expression. Therefore WebJS is terminal in the combined expression; a later-looking marker is part of the WebJS payload, not a separate stage. The stage-parser regression now tests inline JS before the terminal WebJS segment.
+
