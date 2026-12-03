@@ -24,12 +24,10 @@ data class LegadoSourceRuleStage(
 
 object LegadoSourceRuleStageParser {
     private val jsPattern = Regex(
-        """<js>([\\s\\S]*?)</js>|@js:([\\s\\S]*)""",
-        RegexOption.IGNORE_CASE,
+        """(?is)<js>(.*?)</js>|@js:(.*)""",
     )
     private val webJsPattern = Regex(
-        """@webjs:([\\s\\S]{5,})""",
-        RegexOption.IGNORE_CASE,
+        """(?is)@webjs:(.{5,})""",
     )
 
     /**
