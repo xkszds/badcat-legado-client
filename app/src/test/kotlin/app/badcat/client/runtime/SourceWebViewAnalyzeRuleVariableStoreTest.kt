@@ -53,4 +53,32 @@ class SourceWebViewAnalyzeRuleVariableStoreTest {
         assertEquals("request-value", context.getVariable("local"))
         assertEquals("persistent-value", context.getVariable("persistent"))
     }
+
+    @Test
+    fun writesBookScopeThenFallsBackToSourceScope() {
+        val sourceId = "webview-analyze-book-scope-test"
+        InMemorySourceScriptKeyValueStore.clearSource(sourceId)
+        val bookUrl = "https://reader.example/book/2"
+        val bookContext = SourceAnalyzeRuleContext(bookUrl = bookUrl)
+        val bookVariables = SourceWebViewAnalyzeRuleVariableStore(
+            sourceId,
+            InMemorySourceScriptKeyValueStore,
+            bookContext,
+        )
+        bookVariables.put("marker", "book-value")
+        val bookKey = LegadoPutRule.variableStorageKey(bookUrl, null, "marker")!!
+        assertEquals("book-value", InMemorySourceScriptKeyValueStore.get(sourceId, bookKey))
+        assertEquals("book-value", bookVariables.get("marker"))
+
+        val sourceVariables = SourceWebViewAnalyzeRuleVariableStore(
+            sourceId,
+            InMemorySourceScriptKeyValueStore,
+            null,
+        )
+        sourceVariables.put("sourceOnly", "source-value")
+        assertEquals("source-value", InMemorySourceScriptKeyValueStore.get(sourceId, "analyzeRule:sourceOnly"))
+        assertEquals("source-value", sourceVariables.get("sourceOnly"))
+        InMemorySourceScriptKeyValueStore.clearSource(sourceId)
+    }
+
 }

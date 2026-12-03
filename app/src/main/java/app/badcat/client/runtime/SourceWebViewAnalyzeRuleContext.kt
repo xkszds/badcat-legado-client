@@ -329,6 +329,7 @@ internal class SourceWebViewAnalyzeRuleContext(
         const val MAX_URL_CHARS = 8 * 1024
         const val MAX_VARIABLE_KEY_CHARS = 128
         const val MAX_VARIABLE_VALUE_CHARS = 64 * 1024
+        const val MAX_LOCAL_VARIABLES = 256
         const val MAX_RULE_RECURSION = 8
         val GET_RULE = Regex("@get:\\{([^{}]+)}", RegexOption.IGNORE_CASE)
         val INTERPOLATION = Regex("\\{\\{([\\s\\S]*?)}}")

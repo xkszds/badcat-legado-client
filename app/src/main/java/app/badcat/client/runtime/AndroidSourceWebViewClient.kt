@@ -331,10 +331,15 @@ class AndroidSourceWebViewClient(
             add(context.localVariables)
         }
         if (maps.any { it.size > MAX_RULE_CONTEXT_MAP_ENTRIES }) return false
+        if ((context.bookUrl?.length ?: 0) > 8 * 1024 ||
+            (context.chapterUrl?.length ?: 0) > 8 * 1024
+        ) return false
         var totalChars = context.key.length.toLong() +
             (context.title?.length ?: 0) +
             (context.nextChapterUrl?.length ?: 0) +
-            (context.paraData?.length ?: 0)
+            (context.paraData?.length ?: 0) +
+            (context.bookUrl?.length ?: 0) +
+            (context.chapterUrl?.length ?: 0)
         for (map in maps) {
             for ((key, value) in map) {
                 if (key.length > MAX_RULE_CONTEXT_KEY_CHARS || value.length > MAX_RULE_CONTEXT_VALUE_CHARS) {
