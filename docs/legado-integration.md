@@ -618,3 +618,9 @@ Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14`: 529 c
 ## 2026-12-03 WebView interpolation host correction
 
 A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
+
+## 2026-12-03 typed value handoff into ordered Rhino stages
+
+The Android production stage host now preserves bounded JSON object/array values, JSON typed values, numeric/Boolean/null primitives and regex capture groups when a preceding stage hands them to Rhino. Structured values are JSON-encoded at the host boundary and restored before evaluating the Rhino expression; ordinary string values remain strings. CSS/XPath native wrappers still fail closed rather than being flattened into lossy strings.
+
+Core CI #47142741010 passed with 279 app unit tests (4 skipped), contract tests and bounded Rhino host tests; workflow lint #47142740904 passed. This does not yet close the mixed stage pipeline: selector stages still need to consume prior typed JSON values, and native CSS/XPath wrappers need a supported handoff if scripts are expected to call their methods in a later Rhino stage. No Android WebView runtime round trip, APK build or device acceptance was run.
