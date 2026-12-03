@@ -121,3 +121,21 @@ fun interface LegadoAnalyzeRuleStageExecutor {
         initialValue: Any?,
     ): EngineResult<Any?>
 }
+
+/** Executes a rule through the production stage host, failing closed when absent. */
+internal suspend fun evaluateLegadoAnalyzeRuleStages(
+    executor: LegadoAnalyzeRuleStageExecutor?,
+    source: BookSource,
+    response: SourceHttpResponse,
+    document: SourceDocument,
+    rule: String,
+    initialValue: Any?,
+): EngineResult<Any?> {
+    if (executor == null) {
+        return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "This AnalyzeRule contains @webjs but no Android WebView stage host is installed",
+        )
+    }
+    return executor.evaluate(source, response, document, rule, initialValue)
+}
