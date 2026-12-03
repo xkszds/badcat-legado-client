@@ -72,6 +72,28 @@ class AndroidWebJsAnalyzeRuleStageExecutorTest {
     }
 
     @Test
+    fun webJsSerializesPreviousStructuredStageResultForThePageScript() = runBlocking {
+        val source = BookSource("source-A", "Source A", "https://reader.example/")
+        var captured: SourceWebViewRequest? = null
+        val client = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                captured = request
+                return EngineResult.Success(SourceHttpResponse(200, request.preloadedResponse!!.finalUrl, body = "ok"))
+            }
+        }
+        val result = AndroidWebJsAnalyzeRuleStageExecutor(client).evaluate(
+            source,
+            SourceHttpRequest(source.id, source.baseUrl),
+            SourceDocument(source.baseUrl, "<p>page</p>", "text/html"),
+            SourceAnalyzeRuleContext(),
+            "JSON.stringify(result)",
+            mapOf("bookId" to 42, "enabled" to true),
+        )
+        assertTrue(result is EngineResult.Success)
+        assertEquals("""{"bookId":42,"enabled":true}""", captured?.initialResultJson)
+    }
+
+    @Test
     fun webJsPreservesPlainStringAndExplicitJsonNullResults() = runBlocking {
         val source = BookSource("source-A", "Source A", "https://reader.example/")
         suspend fun evaluate(body: String): Any? {
