@@ -759,6 +759,7 @@ class SourceWebViewService : Service() {
         val evaluationScript = SourceWebViewScriptInjection.wrap(
             script = script,
             ruleMode = job.request.preloadedHtml != null,
+            initialResultJson = job.request.initialResultJson,
         )
         view.evaluateJavascript(evaluationScript) { encoded ->
             if (active !== job) return@evaluateJavascript
@@ -1067,6 +1068,7 @@ class SourceWebViewService : Service() {
         val timeoutMillis: Long? = null,
         val cookies: List<CookieSnapshot> = emptyList(),
         val javaScript: String? = null,
+        val initialResultJson: String? = null,
         val delayMillis: Long = 0L,
         val preloadedHtml: String? = null,
         val preloadedBaseUrl: String? = null,
