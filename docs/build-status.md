@@ -1306,3 +1306,12 @@ The next compatibility batch adds stage-local regex replacement metadata and ups
 - Run [#4648](https://github.com/xkszds/badcat-legado-client/actions/runs/47027978793) for commit `115304effd32cd2b274e819e8a46f37b25d7c9b0` failed in the contract test task: 518 tests ran, 2 failed. The raw Kotlin regex strings for capture references contained an extra escaping layer, so `$1` was not matched and the stage remained DEFAULT instead of REGEX. The replacement-regex fixture also supplied two literal backslashes instead of one.
 - No Rhino host tests, Debug APK assembly, API 28 emulator checks or live-source checks ran in #4648 because the contract test task failed. Workflow lint #465 passed.
 - The next fix removes the extra escaping in both capture patterns and corrects the fixture input. Re-run the full CI before accepting this parser increment. The production ordered AnalyzeRule executor remains incomplete.
+
+
+## CI scope reset before core WebView completion (2026-12-03)
+
+- User-directed CI scope: **only contract tests and bounded Rhino host tests** run before the production WebView execution chain is complete.
+- Removed from the recurring workflow: Debug APK assembly/upload, Android API 28 emulator install/launch, live imported-source probes, public source-repository probes, and curated/large source-corpus preparation and reading. These are not current CI acceptance gates and must not be reintroduced before the user requests a new scope after core WebView completion.
+- Source-corpus validation is explicitly removed as well; no bulk/large-source validation is part of the current CI.
+- Last pre-scope-change run #4649 (`568ca5b7be9529d87da89fcce5a0ca3a918c6303`) completed successfully. It included contract tests, bounded Rhino tests, APK/emulator checks and best-effort online/corpus probes. Its historical success is recorded only; it does not change the new two-check CI policy.
+- New CI policy is deliberately narrow: `:integration-contract:test` and `:app:testDebugUnitTest` (bounded Rhino host tests). Passing these means only the contract and Rhino test suites passed; it does not establish WebView compatibility, full source compatibility, APK readiness or device acceptance.
