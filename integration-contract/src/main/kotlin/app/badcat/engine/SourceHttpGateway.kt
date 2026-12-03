@@ -94,6 +94,7 @@ class SourceHttpGateway(
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
         }
+        val effectiveRuleContext = ruleContext ?: SourceAnalyzeRuleContext(key = key, page = page ?: 1)
         val response = if (resolved.webView) {
             val adapter = webViewClient ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -107,7 +108,7 @@ class SourceHttpGateway(
                     is EngineResult.Success -> fetched.value
                 }.also { fetched ->
                     if (request.followRedirects == false && fetched.statusCode in 300..399) {
-                        return EngineResult.Success(fetched)
+                        return EngineResult.Success(fetched.copy(request = request, analyzeRuleContext = effectiveRuleContext))
                     }
                 }
             } else null
@@ -118,7 +119,7 @@ class SourceHttpGateway(
                     javaScript = resolved.webJs,
                     delayMillis = resolved.webViewDelayMillis,
                     preloadedResponse = preloadedResponse,
-                    ruleContext = ruleContext ?: SourceAnalyzeRuleContext(key = key, page = page ?: 1),
+                    ruleContext = effectiveRuleContext,
                 ),
             )) {
                 is EngineResult.Failure -> return result
@@ -144,8 +145,8 @@ class SourceHttpGateway(
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> evaluated.value?.toString().orEmpty()
             }
-            return EngineResult.Success(response.copy(body = transformed))
+            return EngineResult.Success(response.copy(body = transformed, request = request, analyzeRuleContext = effectiveRuleContext))
         }
-        return EngineResult.Success(response)
+        return EngineResult.Success(response.copy(request = request, analyzeRuleContext = effectiveRuleContext))
     }
 }
