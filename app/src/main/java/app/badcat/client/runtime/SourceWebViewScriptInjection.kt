@@ -20,7 +20,88 @@ internal object SourceWebViewScriptInjection {
             (function () {
                 const cache = window.cache;
                 const source = window.source;
-                const java = window.java;
+
+                const nativeJava = window.java;
+                const hydrate = value => {
+                    if (Array.isArray(value)) {
+                        value = value.map(hydrate);
+                        value.size = function() { return this.length; };
+                        value.get = function(index) { return this[index]; };
+                        value.toArray = function() { return this.slice(); };
+                        value.first = function() { return this.length ? this[0] : null; };
+                        value.last = function() { return this.length ? this[this.length - 1] : null; };
+                        return value;
+                    }
+                    if (!value || typeof value !== "object") return value;
+                    if (value.__badcatType === "date") return new Date(Number(value.epochMillis || 0));
+                    if (value.__badcatType === "cssElement") return makeElement(value.html || "");
+                    if (value.__badcatType === "cssCollection") return makeCollection(value.items || []);
+                    if (value.__badcatType === "xpathNode") return makeXPathNode(value);
+                    const copy = {};
+                    Object.keys(value).forEach(key => { copy[key] = hydrate(value[key]); });
+                    return copy;
+                };
+                const makeElement = html => {
+                    const template = document.createElement("template");
+                    template.innerHTML = String(html || "");
+                    const node = template.content.firstElementChild;
+                    return {
+                        text: () => node ? String(node.textContent || "").replace(/\s+/g, " ").trim() : "",
+                        html: () => node ? node.innerHTML : "",
+                        outerHtml: () => node ? node.outerHTML : String(html || ""),
+                        attr: name => node ? (node.getAttribute(String(name)) || "") : "",
+                        hasAttr: name => !!(node && node.hasAttribute(String(name))),
+                        val: () => node && "value" in node ? String(node.value || "") : "",
+                        tagName: () => node && node.tagName ? node.tagName.toLowerCase() : "",
+                        className: () => node && node.className ? String(node.className) : "",
+                        id: () => node && node.id ? String(node.id) : "",
+                        hasClass: name => !!(node && node.classList && node.classList.contains(String(name))),
+                        absUrl: name => { try { return node ? new URL(node.getAttribute(String(name)) || "", document.baseURI).href : ""; } catch (_) { return ""; } },
+                        select: selector => makeCollection(node ? Array.from(node.querySelectorAll(String(selector))).map(item => ({html:item.outerHTML})) : []),
+                        toString: () => node ? node.outerHTML : String(html || "")
+                    };
+                };
+                const makeCollection = items => {
+                    const list = items.map(item => makeElement(item.html || ""));
+                    list.size = function() { return this.length; };
+                    list.get = function(index) { return this[index]; };
+                    list.toArray = function() { return this.slice(); };
+                    list.first = function() { return this.length ? this[0] : null; };
+                    list.last = function() { return this.length ? this[this.length - 1] : null; };
+                    list.text = () => list.map(item => item.text()).filter(Boolean).join(" ");
+                    list.html = () => list.map(item => item.html()).join("");
+                    list.attr = name => list.length ? list[0].attr(name) : "";
+                    list.select = selector => makeCollection(list.flatMap(item => item.select(selector)));
+                    list.toString = () => list.map(item => item.toString()).join("");
+                    return list;
+                };
+                const makeXPathNode = value => ({
+                    isElement: () => value.isElement === true,
+                    isText: () => value.isText === true,
+                    isString: () => value.isString === true,
+                    isNumber: () => value.isNumber === true,
+                    asDouble: () => value.numberValue == null ? null : Number(value.numberValue),
+                    asLong: () => value.numberValue == null ? null : Math.trunc(Number(value.numberValue)),
+                    isBoolean: () => value.isBoolean === true,
+                    asBoolean: () => value.booleanValue == null ? null : !!value.booleanValue,
+                    isDate: () => value.isDate === true,
+                    asDate: () => value.dateMillis == null ? null : new Date(Number(value.dateMillis)),
+                    asString: () => String(value.text || ""),
+                    text: () => String(value.text || ""),
+                    html: () => String(value.html || ""),
+                    asElement: () => value.isElement ? makeElement(value.html || "") : null,
+                    value: () => value.isElement ? makeElement(value.html || "") : (value.isNumber ? Number(value.numberValue) : value.isBoolean ? !!value.booleanValue : value.isDate ? new Date(Number(value.dateMillis)) : String(value.text || "")),
+                    toString: () => String(value.text || "")
+                });
+                const java = new Proxy(nativeJava, {
+                    get: function(target, key) {
+                        if (key === "getElement") return rule => hydrate(JSON.parse(target.getElementJson(String(rule))));
+                        if (key === "getElements") return rule => hydrate(JSON.parse(target.getElementsJson(String(rule))));
+                        const value = target[key];
+                        return typeof value === "function" ? value.bind(target) : value;
+                    }
+                });
+
                 if (${initialResultJson != null}) window.result = JSON.parse(${gson.toJson(initialResultJson)});
                 const callbacks = window.__badcatBridgeCallbacks || (window.__badcatBridgeCallbacks = Object.create(null));
                 let sequence = window.__badcatBridgeSequence || 0;
