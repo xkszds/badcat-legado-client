@@ -33,10 +33,8 @@ object LegadoSourceRuleStageParser {
     )
 
     /**
-     * Mirrors the pinned upstream splitSourceRule ordering:
-     * 1. extract <js> / @js stages,
-     * 2. extract @webjs stages,
-     * 3. append the remaining selector/regex segment.
+     * Preserves the textual order of selector, Rhino JS and WebView JS stages.
+     * The marker syntax and mode inference follow the pinned upstream parser.
      *
      * [allInOne] enables the upstream leading-colon regex form.
      * [initialRegex] represents AnalyzeRule's existing isRegex state.
@@ -60,25 +58,44 @@ object LegadoSourceRuleStageParser {
             start = 1
         }
 
-        for (match in jsPattern.findAll(rule)) {
-            if (match.range.first > start) {
-                addStage(stages, rule.substring(start, match.range.first), currentMode)
+        data class Marker(
+            val start: Int,
+            val endExclusive: Int,
+            val mode: LegadoSourceRuleMode,
+            val payload: String,
+        )
+        val markers = buildList {
+            jsPattern.findAll(rule).forEach { match ->
+                add(
+                    Marker(
+                        start = match.range.first,
+                        endExclusive = match.range.last + 1,
+                        mode = LegadoSourceRuleMode.JAVASCRIPT,
+                        payload = match.groups[2]?.value ?: match.groups[1]?.value.orEmpty(),
+                    ),
+                )
             }
-            val script = match.groups[2]?.value ?: match.groups[1]?.value.orEmpty()
-            addStage(stages, script, LegadoSourceRuleMode.JAVASCRIPT)
-            start = match.range.last + 1
-        }
+            webJsPattern.findAll(rule).forEach { match ->
+                add(
+                    Marker(
+                        start = match.range.first,
+                        endExclusive = match.range.last + 1,
+                        mode = LegadoSourceRuleMode.WEB_JAVASCRIPT,
+                        payload = match.groups[1]?.value.orEmpty(),
+                    ),
+                )
+            }
+        }.sortedBy(Marker::start)
 
-        for (match in webJsPattern.findAll(rule)) {
-            if (match.range.first > start) {
-                addStage(stages, rule.substring(start, match.range.first), currentMode)
+        for (marker in markers) {
+            // @js: consumes the remainder of the expression. Any later marker
+            // inside that payload is script text, not a second stage.
+            if (marker.start < start) continue
+            if (marker.start > start) {
+                addStage(stages, rule.substring(start, marker.start), currentMode)
             }
-            addStage(
-                stages,
-                match.groups[1]?.value.orEmpty(),
-                LegadoSourceRuleMode.WEB_JAVASCRIPT,
-            )
-            start = match.range.last + 1
+            addStage(stages, marker.payload, marker.mode)
+            start = marker.endExclusive
         }
 
         if (rule.length > start) {
