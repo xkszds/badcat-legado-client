@@ -25,7 +25,17 @@ object XPathRuleEvaluator {
                 val text = node.isElement && node.asElement().tagName().equals("JX_TEXT", ignoreCase = true)
                 val element = node.isElement && !text
                 val legacy = if (element) node.asElement().outerHtml() else node.asString()
-                LegadoRuleElementValue.XPathNode(node, element, text, legacy)
+                LegadoRuleElementValue.XPathNode(
+                    node = node,
+                    isElement = element,
+                    isText = text,
+                    isString = node.isString,
+                    isNumber = node.isNumber,
+                    isBoolean = node.isBoolean,
+                    isDate = node.isDate,
+                    scalarValue = if (element || text) null else node.value(),
+                    legacy = legacy,
+                )
             })
         } catch (error: Exception) {
             EngineResult.Failure(EngineErrorCode.PARSE, "XPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}", error)

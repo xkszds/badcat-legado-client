@@ -1249,3 +1249,8 @@ Run [#4637](https://github.com/xkszds/badcat-legado-client/actions/runs/47016660
 ## 2026-12-03 Android Debug #4638 — Rhino list adapter compile failure
 
 Run [#4638](https://github.com/xkszds/badcat-legado-client/actions/runs/47017119346) passed all contract tests, then failed at `:app:compileDebugKotlin`. The new generic Rhino list adapter had three integration errors: its declarations were placed before imports, its internal class type leaked through the public `RhinoSafeSourceJavaExtensions` constructor/method signatures, and two `ruleElementsReader` fallback branches still returned ordinary `List<Any?>` instead of the wrapper type. The fix moves declarations after imports, makes the wrapper public, and aligns both fallback branches. The bounded Rhino tests, Debug APK, API 28 emulator and live-source checks did not run.
+
+
+## 2026-12-03 Android Debug #4639 — one XPath Rhino assertion failure
+
+Run [#4639](https://github.com/xkszds/badcat-legado-client/actions/runs/47017591593) passed the contract suite, compiled the Android app and executed 245 app unit tests; 244 passed and one failed. The only failure was the new XPath Rhino assertion reading `node.isElement` and `node.isText` as properties. Rhino exposes the Java boolean getters as callable methods, so the script must call `node.isElement()` and `node.isText()`. The report confirms JSON object property access, explicit JSON null, CSS sibling context and collection wrapper tests passed. APK assembly, API 28 emulator and live-source steps were skipped after the one unit-test failure.

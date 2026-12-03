@@ -854,3 +854,11 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - #4638 passed the contract suite and failed at `:app:compileDebugKotlin`.
 - The failures were list-adapter integration errors: Kotlin imports followed declarations, an internal wrapper type appeared in public API signatures, and two runtime fallback branches returned a plain list instead of the wrapper.
 - Correct the declaration order, wrapper visibility and callback fallback types before rerunning the Rhino tests. #4638 did not validate APK assembly, emulator launch or live sources.
+
+
+## 2026-12-03 CI #4639 — XPath Rhino method-call assertion
+
+- #4639 passed all contract tests, compiled the app, and ran 245 app unit tests: 244 passed, one failed.
+- The only failure was test syntax: Rhino exposes the Kotlin Boolean getters as Java methods, so XPath node flags must be called as `isElement()` and `isText()`, not read as JS properties.
+- JSON object access, JSON null, CSS sibling navigation and the Java-compatible collection wrapper tests passed.
+- The test is corrected; the next run must finish the remaining API 28 APK/emulator and live-source checks.

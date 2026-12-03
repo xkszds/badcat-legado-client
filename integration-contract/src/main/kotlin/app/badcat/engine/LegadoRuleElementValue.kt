@@ -13,6 +13,11 @@ sealed interface LegadoRuleElementValue {
         val node: Any,
         val isElement: Boolean,
         val isText: Boolean,
+        val isString: Boolean,
+        val isNumber: Boolean,
+        val isBoolean: Boolean,
+        val isDate: Boolean,
+        val scalarValue: Any?,
         private val legacy: String,
     ) : LegadoRuleElementValue {
         override fun legacyValue(): String = legacy

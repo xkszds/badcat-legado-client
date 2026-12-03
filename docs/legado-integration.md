@@ -541,3 +541,8 @@ CI #4637 passed the four imported JSON search regressions and the XPath JX_TEXT 
 ## 2026-12-03 Rhino list wrapper compile correction
 
 The Rhino collection facade now uses a Java-compatible list wrapper to retain `size()`, `get()`, `toArray()`, index access and the legacy `length` property, while CSS collections preserve sibling-selection context. CI #4638 passed contract tests but caught app-level integration mistakes in this wrapper (import ordering, public visibility and fallback return types). Those compile corrections are prepared; Rhino tests and APK validation remain pending.
+
+
+## 2026-12-03 XPath Rhino boolean accessor correction
+
+CI #4639 validated the JSON object/null adapter, CSS sibling selection context, and legacy collection wrapper. Its sole app-test failure was an XPath facade assertion using Java Boolean getter names as JavaScript properties. The Rhino wrapper exposes these as callable methods, so scripts/tests use `node.isElement()` and `node.isText()`. The next increment also exposes the remaining XPath scalar type flags and native scalar value.

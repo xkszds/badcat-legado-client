@@ -338,3 +338,8 @@ CI #4637 confirmed the prior imported JSON source and XPath pseudo-text regressi
 ## 2026-12-03 Rhino collection facade integration
 
 The app-side compatibility wrapper must preserve the collection methods used by imported Legado scripts: size/get/toArray, bracket indexing and length, while keeping CSS sibling context. CI #4638 passed contract tests but failed app compilation because the wrapper declaration order, visibility and runtime fallback return types were inconsistent. These are host integration defects, not parser failures.
+
+
+## 2026-12-03 XPath Rhino accessor and scalar typing
+
+The Rhino facade's Boolean accessors are Java methods, not JavaScript boolean properties. CI #4639 confirmed the rest of the app unit tests passed; the single failing assertion is corrected to call `isElement()` and `isText()`. The next increment extends the facade to preserve XPath string/number/boolean/date scalar categories and their underlying scalar value instead of relying only on the string representation.

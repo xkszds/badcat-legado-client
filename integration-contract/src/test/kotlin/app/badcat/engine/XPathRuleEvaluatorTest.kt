@@ -103,6 +103,24 @@ class XPathRuleEvaluatorTest {
         assertEquals("""<p class="name">Alpha</p>""", element.legacyValue())
     }
 
+
+    @Test
+    fun typedSelectionPreservesXPathNumberAndBooleanScalars() {
+        val number = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            XPathRuleEvaluator.evaluateTypedElements(document, "count(//p)"),
+        ).value.single()
+        val numberNode = assertIs<LegadoRuleElementValue.XPathNode>(number)
+        assertEquals(true, numberNode.isNumber)
+        assertTrue((numberNode.scalarValue as Number).toDouble() > 0.0)
+
+        val boolean = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            XPathRuleEvaluator.evaluateTypedElements(document, "boolean(//p)"),
+        ).value.single()
+        val booleanNode = assertIs<LegadoRuleElementValue.XPathNode>(boolean)
+        assertEquals(true, booleanNode.isBoolean)
+        assertEquals(true, booleanNode.scalarValue)
+    }
+
     @Test
     fun restoresTableContextForSerializedRowAndCellFragments() {
         val row = SourceDocument(

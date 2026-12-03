@@ -42,6 +42,14 @@ class LegadoXPathNodeValue internal constructor(
 ) {
     val isElement: Boolean get() = selection.isElement
     val isText: Boolean get() = selection.isText
+    val isString: Boolean get() = selection.isString
+    val isNumber: Boolean get() = selection.isNumber
+    val isBoolean: Boolean get() = selection.isBoolean
+    val isDate: Boolean get() = selection.isDate
+    fun value(): Any? = selection.scalarValue
+    fun asDouble(): Double? = (selection.scalarValue as? Number)?.toDouble()
+    fun asLong(): Long? = (selection.scalarValue as? Number)?.toLong()
+    fun asBoolean(): Boolean? = selection.scalarValue as? Boolean
     fun asString(): String = selection.legacyValue()
     fun text(): String = selection.legacyValue()
     fun html(): String = if (selection.isElement) selection.legacyValue() else ""

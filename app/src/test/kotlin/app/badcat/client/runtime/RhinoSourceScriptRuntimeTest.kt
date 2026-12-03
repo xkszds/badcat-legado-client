@@ -110,7 +110,7 @@ class RhinoSourceScriptRuntimeTest {
         val source = BookSource(id = "https://typed-xpath.example/", name = "Typed XPath element fixture", baseUrl = "https://typed-xpath.example/")
         val result = runtime.evaluate(
             source,
-            "var node = java.getElement('@xpath://p/text()'); node.asString() + ':' + node.isElement + ':' + node.isText",
+            "var node = java.getElement('@xpath://p/text()'); node.asString() + ':' + node.isElement() + ':' + node.isText()",
             mapOf("result" to """<html><body><p>Alpha</p></body></html>"""),
         )
         assertTrue("Typed XPath node was not exposed to Rhino: $result", result is EngineResult.Success)
@@ -153,6 +153,25 @@ class RhinoSourceScriptRuntimeTest {
         )
         assertTrue("Explicit JSON null was not exposed as JavaScript null: $result", result is EngineResult.Success)
         assertEquals("true", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+
+    @Test
+    fun getElementPreservesXPathNumberAndBooleanScalarTypes() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://typed-xpath-scalars.example/",
+            name = "Typed XPath scalar fixture",
+            baseUrl = "https://typed-xpath-scalars.example/",
+        )
+        val result = runtime.evaluate(
+            source,
+            "var n = java.getElement('@xpath:count(//p)'); var b = java.getElement('@xpath:boolean(//p)'); n.isNumber() + ':' + (n.value() > 0) + ':' + b.isBoolean() + ':' + b.value()",
+            mapOf("result" to """<html><body><p>Alpha</p></body></html>"""),
+        )
+        assertTrue("XPath scalar values were not preserved: $result", result is EngineResult.Success)
+        assertEquals("true:true:true:true", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
