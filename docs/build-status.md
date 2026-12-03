@@ -1397,3 +1397,6 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - Added tests for CSS collection hydration/native handles/parent-next context and unsupported XPath descriptor rejection.
 - Workflow lint [#47216800902](https://github.com/xkszds/badcat-legado-client/actions/runs/47216800902) passed for implementation commit `dc11317`. Core CI [#47216800670](https://github.com/xkszds/badcat-legado-client/actions/runs/47216800670) was still in progress at last check and targets `dc11317`, so it does not include test commit `21a3418`. A fresh CI against the latest branch HEAD is still required.
 - No APK assemble step or device acceptance has been performed by these Core CI runs.
+
+
+- Follow-up note: branch HEAD `32af446dcce277883d2af78023abfe91e780f488` includes the test commit `21a3418`. The earlier Core CI on `dc11317` was cancelled while `:integration-contract:test` was running, before app tests/Rhino tests; this is an interrupted run, not a test failure or pass. A clean run against the latest HEAD is required.
