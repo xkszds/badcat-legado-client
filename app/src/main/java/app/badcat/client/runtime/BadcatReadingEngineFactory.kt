@@ -411,6 +411,76 @@ class BadcatReadingEngineFactory(
                 )
             }
         }
+        if (functionName == "analyzeRuleExpression") {
+            val expression = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "AnalyzeRule JavaScript interpolation is missing",
+                )
+            val previousResultJson = arg(1) ?: "null"
+            val document = handoff ?: return EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE,
+                "AnalyzeRule JavaScript interpolation requires the active response context",
+            )
+            if (expression.length > 64 * 1024 || previousResultJson.length > 64 * 1024 ||
+                document.body.length > 8 * 1024 * 1024
+            ) {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "AnalyzeRule JavaScript interpolation exceeds the size limit",
+                )
+            }
+            runCatching { com.google.gson.JsonParser.parseString(previousResultJson) }
+                .getOrElse {
+                    return EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                        "AnalyzeRule previous result is not valid JSON",
+                        it,
+                    )
+                }
+            val gson = com.google.gson.Gson()
+            // SourceRule.makeUpRule() calls evalJS(expression, previousResult).
+            // Restore that value as a typed Rhino JSON value, while src remains the
+            // original response body and the ordinary AnalyzeRule bindings survive.
+            val rhinoScript = """
+                result = JSON.parse(${gson.toJson(previousResultJson)});
+                var __badcatInterpolationValue = eval(${gson.toJson(expression)});
+                if (__badcatInterpolationValue == null) {
+                    "";
+                } else if (typeof __badcatInterpolationValue === "number" &&
+                    isFinite(__badcatInterpolationValue) &&
+                    Math.floor(__badcatInterpolationValue) === __badcatInterpolationValue
+                ) {
+                    String(__badcatInterpolationValue);
+                } else {
+                    String(__badcatInterpolationValue);
+                }
+            """.trimIndent()
+            val bindings = buildMap {
+                put("baseUrl", document.finalUrl)
+                put("result", document.body)
+                put("src", document.body)
+                put("sourceUrl", source.baseUrl)
+                put("sourceId", source.id)
+                put("sourceName", source.name)
+                put("key", ruleContext.key)
+                put("page", ruleContext.page.coerceAtLeast(1).toString())
+                ruleContext.title?.let { put("title", it) }
+                ruleContext.nextChapterUrl?.let { put("nextChapterUrl", it) }
+                put("fromBookInfo", ruleContext.fromBookInfo.toString())
+            }
+            val activeRuleContext = withChapterDisplayTitle(
+                source = source,
+                context = ruleContext,
+                replacement = chapterReplacement,
+            )
+            return scriptRuntime.evaluateAnalyzeRule(
+                source = source,
+                script = rhinoScript,
+                bindings = bindings,
+                context = activeRuleContext,
+            )
+        }
         if (functionName == "run") {
             val script = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(
