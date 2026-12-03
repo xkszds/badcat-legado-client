@@ -66,10 +66,28 @@ internal class SourceWebViewJavaBridge(
         requireAnalyzeRuleContext().getElements(rule).toTypedArray()
 
     @JavascriptInterface fun getElementJson(rule: String): String =
-        SourceWebViewElementCodec.encode(requireAnalyzeRuleContext().getElement(rule), requireAnalyzeRuleContext().activeBaseUrl())
+        SourceWebViewElementCodec.encode(
+            requireAnalyzeRuleContext().getElement(rule),
+            requireAnalyzeRuleContext().activeBaseUrl(),
+            requireAnalyzeRuleContext()::registerXPathNode,
+        )
 
     @JavascriptInterface fun getElementsJson(rule: String): String =
-        SourceWebViewElementCodec.encode(requireAnalyzeRuleContext().getElements(rule), requireAnalyzeRuleContext().activeBaseUrl())
+        SourceWebViewElementCodec.encode(
+            requireAnalyzeRuleContext().getElements(rule),
+            requireAnalyzeRuleContext().activeBaseUrl(),
+            requireAnalyzeRuleContext()::registerXPathNode,
+        )
+
+    @JavascriptInterface
+    fun xpathNodeSelectJson(handle: String, expression: String, firstOnly: Boolean): String {
+        val context = requireAnalyzeRuleContext()
+        return SourceWebViewElementCodec.encode(
+            context.selectXPathNode(handle, expression, firstOnly),
+            context.activeBaseUrl(),
+            context::registerXPathNode,
+        )
+    }
 
     /** Synchronous selector helpers use only this WebView request's isolated document context. */
     @JavascriptInterface fun getString(rule: String): String = requireAnalyzeRuleContext().getString(rule)

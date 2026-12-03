@@ -193,6 +193,34 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun xpathNodeFacadeDelegatesNestedSelectionToPinnedParserNode() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<root><item><b>A</b></item><item><b>B</b></item></root>",
+            baseUrl = "https://reader.example.test/",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+        val first = bridge.getElements("@xpath://item").first() as LegadoXPathNodeValue
+        val token = context.registerXPathNode(first)
+        val nestedJson = com.google.gson.JsonParser.parseString(
+            bridge.xpathNodeSelectJson(token, ".//b", false),
+        ).asJsonArray
+        assertEquals(1, nestedJson.size())
+        assertEquals("xpathNode", nestedJson[0].asJsonObject.get("__badcatType").asString)
+        assertEquals("A", nestedJson[0].asJsonObject.get("text").asString)
+
+        val firstJson = com.google.gson.JsonParser.parseString(
+            bridge.xpathNodeSelectJson(token, ".//b", true),
+        ).asJsonObject
+        assertEquals("xpathNode", firstJson.get("__badcatType").asString)
+        assertEquals("A", firstJson.get("text").asString)
+    }
+
+    @Test
     fun analyzeRuleSynchronousSelectorsFailClosedWhenContextOrRuleIsUnsupported() {
         val noContext = SourceWebViewJavaBridge(
             sourceId = "web-source-A",

@@ -30,6 +30,8 @@ internal class SourceWebViewAnalyzeRuleContext(
     private var currentContent = content
     private var currentBaseUrl = validateHttpUrl(baseUrl)
     private var currentRedirectUrl = redirectUrl?.let(::validateHttpUrl)
+    private val xpathNodeHandles = LinkedHashMap<String, LegadoXPathNodeValue>()
+    private var nextXPathNodeHandle = 0L
     private val localVariables = LinkedHashMap<String, String>().apply {
         require(initialLocalVariables.size <= MAX_LOCAL_VARIABLES) {
             "AnalyzeRule local variable count exceeds the limit"
@@ -181,6 +183,34 @@ internal class SourceWebViewAnalyzeRuleContext(
         val value = setContent(content)
         if (!baseUrl.isNullOrBlank()) currentBaseUrl = validateHttpUrl(baseUrl)
         return value
+    }
+
+    /**
+     * WebView cannot retain the upstream JXNode object across the JSON bridge.
+     * Keep a bounded request-local handle so sel()/selOne() still execute on
+     * the original pinned JsoupXpath node rather than a browser XPath reparse.
+     */
+    @Synchronized
+    fun registerXPathNode(node: LegadoXPathNodeValue): String {
+        require(xpathNodeHandles.size < MAX_XPATH_NODE_HANDLES) {
+            "AnalyzeRule XPath node handle limit exceeded"
+        }
+        val id = "x" + (++nextXPathNodeHandle)
+        xpathNodeHandles[id] = node
+        return id
+    }
+
+    @Synchronized
+    fun selectXPathNode(handle: String, expression: String, firstOnly: Boolean): Any? {
+        require(handle.length in 2..32 && handle.startsWith("x")) {
+            "Invalid AnalyzeRule XPath node handle"
+        }
+        require(expression.length <= MAX_XPATH_EXPRESSION_CHARS) {
+            "AnalyzeRule XPath expression exceeds the size limit"
+        }
+        val node = xpathNodeHandles[handle]
+            ?: throw IllegalArgumentException("AnalyzeRule XPath node handle is no longer available")
+        return if (firstOnly) node.selOne(expression) else node.sel(expression)
     }
 
     @Synchronized fun activeBaseUrl(): String = currentRedirectUrl ?: currentBaseUrl
@@ -369,6 +399,8 @@ internal class SourceWebViewAnalyzeRuleContext(
 
     private companion object {
         const val MAX_CONTENT_BYTES = 8 * 1024 * 1024
+        const val MAX_XPATH_NODE_HANDLES = 2_000
+        const val MAX_XPATH_EXPRESSION_CHARS = 8 * 1024
         const val MAX_URL_CHARS = 8 * 1024
         const val MAX_VARIABLE_KEY_CHARS = 128
         const val MAX_VARIABLE_VALUE_CHARS = 64 * 1024

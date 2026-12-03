@@ -128,8 +128,12 @@ internal object SourceWebViewScriptInjection {
                     html: () => String(value.html || ""),
                     asElement: () => value.isElement ? makeElement(value.html || "", document.baseURI) : null,
                     value: () => value.isElement ? makeElement(value.html || "", document.baseURI) : (value.isNumber ? Number(value.numberValue) : value.isBoolean ? !!value.booleanValue : value.isDate ? new Date(Number(value.dateMillis)) : String(value.text || "")),
-                    sel: xpath => selectXPath(value.html || "", xpath),
-                    selOne: xpath => selectXPath(value.html || "", xpath).first(),
+                    sel: xpath => hydrate(JSON.parse(nativeJava.xpathNodeSelectJson(
+                        String(value.nodeToken || ""), String(xpath), false
+                    ))),
+                    selOne: xpath => hydrate(JSON.parse(nativeJava.xpathNodeSelectJson(
+                        String(value.nodeToken || ""), String(xpath), true
+                    ))),
                     toString: () => String(value.text || "")
                 });
                 const selectXPath = (html, expression) => {
