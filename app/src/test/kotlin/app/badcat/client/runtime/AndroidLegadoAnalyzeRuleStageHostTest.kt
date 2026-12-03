@@ -14,8 +14,92 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class AndroidLegadoAnalyzeRuleStageHostTest {
+    @Test
+    fun javascriptStageHydratesStructuredJsonResultBeforeRhinoEvaluation() = runBlocking {
+        val source = BookSource("source-A", "Source A", "https://reader.example/")
+        var receivedScript: String? = null
+        var receivedResult: String? = null
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("wrong-entry-point")
+
+            override suspend fun evaluateAnalyzeRule(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+                context: SourceAnalyzeRuleContext,
+            ): EngineResult<String> {
+                receivedScript = script
+                receivedResult = bindings["result"]
+                return EngineResult.Success("rhino-result")
+            }
+        }
+        val unusedWebView = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                error("WebView must not be used for ordinary JavaScript")
+        }
+        val host = AndroidLegadoAnalyzeRuleStageHost(
+            source = source,
+            request = SourceHttpRequest(source.id, source.baseUrl),
+            document = SourceDocument(source.baseUrl, "<p>page</p>"),
+            ruleContext = SourceAnalyzeRuleContext(),
+            scriptRuntime = runtime,
+            webJsExecutor = AndroidWebJsAnalyzeRuleStageExecutor(unusedWebView),
+        )
+        val structured = mapOf("bookId" to 42, "enabled" to true, "items" to listOf("a", "b"))
+
+        val result = host.evaluate(LegadoSourceRuleMode.JAVASCRIPT, "result.items[1]", structured)
+
+        assertEquals("rhino-result", (result as EngineResult.Success).value)
+        assertEquals(com.google.gson.Gson().toJson(structured), receivedResult)
+        assertTrue(receivedScript.orEmpty().startsWith("result = JSON.parse(result);"))
+        assertTrue(receivedScript.orEmpty().endsWith("result.items[1]"))
+    }
+
+    @Test
+    fun javascriptStageKeepsStringResultAsAStringAndHydratesPrimitiveTypes() = runBlocking {
+        val source = BookSource("source-A", "Source A", "https://reader.example/")
+        val captured = mutableListOf<Pair<String, String>>()
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                EngineResult.Success("wrong-entry-point")
+            override suspend fun evaluateAnalyzeRule(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+                context: SourceAnalyzeRuleContext,
+            ): EngineResult<String> {
+                captured += script to bindings.getValue("result")
+                return EngineResult.Success("ok")
+            }
+        }
+        val unusedWebView = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                error("WebView must not be used for ordinary JavaScript")
+        }
+        val host = AndroidLegadoAnalyzeRuleStageHost(
+            source, SourceHttpRequest(source.id, source.baseUrl), SourceDocument(source.baseUrl, ""),
+            SourceAnalyzeRuleContext(), runtime, AndroidWebJsAnalyzeRuleStageExecutor(unusedWebView),
+        )
+
+        host.evaluate(LegadoSourceRuleMode.JAVASCRIPT, "result.toUpperCase()", "plain")
+        host.evaluate(LegadoSourceRuleMode.JAVASCRIPT, "result + 1", 41)
+        host.evaluate(LegadoSourceRuleMode.JAVASCRIPT, "result === null", null)
+
+        assertEquals("plain", captured[0].second)
+        assertEquals("result.toUpperCase()", captured[0].first)
+        assertEquals("41", captured[1].second)
+        assertTrue(captured[1].first.startsWith("result = JSON.parse(result);"))
+        assertEquals("null", captured[2].second)
+        assertTrue(captured[2].first.startsWith("result = JSON.parse(result);"))
+    }
+
     @Test
     fun webJsStageUsesIsolatedWebViewAndNeverCallsRhino() = runBlocking {
         val source = BookSource("source-A", "Source A", "https://reader.example/")
