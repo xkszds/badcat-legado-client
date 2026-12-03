@@ -57,7 +57,7 @@ internal object SourceWebViewScriptInjection {
                         className: () => node && node.className ? String(node.className) : "",
                         id: () => node && node.id ? String(node.id) : "",
                         hasClass: name => !!(node && node.classList && node.classList.contains(String(name))),
-                        absUrl: name => { try { return node ? new URL(node.getAttribute(String(name)) || "", document.baseURI).href : ""; } catch (_) { return ""; } },
+                        absUrl: name => { try { return node ? new URL(node.getAttribute(String(name)) || "", baseUrl || document.baseURI).href : ""; } catch (_) { return ""; } },
                         data: () => node ? String(node.textContent || "") : "",
                         ownText: () => node ? Array.from(node.childNodes).filter(child => child.nodeType === 3).map(child => child.nodeValue || "").join("").trim() : "",
                         size: () => node ? 1 : 0,
@@ -79,7 +79,15 @@ internal object SourceWebViewScriptInjection {
                     return element;
                 };
                 const makeCollection = (items, baseUrl) => {
-                    const list = items.map(item => makeElement(item.html || "", baseUrl, item.parentHtml || "", item.ancestorHtml || [], item.nextHtml || "", item.prevHtml || "", item.siblingsHtml || []));
+                    const htmlOf = item => typeof item === "string" ? item : (item && typeof item.outerHtml === "function" ? item.outerHtml() : (item.html || ""));
+                    const htmls = items.map(htmlOf);
+                    const list = items.map((item, index) => makeElement(
+                        htmls[index], baseUrl,
+                        item.parentHtml || "", item.ancestorHtml || [],
+                        item.nextHtml || htmls[index + 1] || "",
+                        item.prevHtml || htmls[index - 1] || "",
+                        item.siblingsHtml || htmls.filter((_, i) => i !== index)
+                    ));
                     list.size = function() { return this.length; };
                     list.get = function(index) { return this[index]; };
                     list.toArray = function() { return this.slice(); };
@@ -96,11 +104,11 @@ internal object SourceWebViewScriptInjection {
                     list.id = () => list.length ? list[0].id() : "";
                     list.hasClass = name => list.length ? list[0].hasClass(name) : false;
                     list.absUrl = name => list.length ? list[0].absUrl(name) : "";
-                    list.children = () => makeCollection(list.flatMap(item => item.children().toArray().map(node => ({html:node.outerHtml(),baseUrl:baseUrl}))), baseUrl);
+                    list.children = () => makeCollection(list.flatMap(item => item.children().toArray()), baseUrl);
                     list.parent = () => list.length ? list[0].parent() : null;
                     list.parents = () => list.length ? list[0].parents() : decorateArray([]);
                     list.attr = name => list.length ? list[0].attr(name) : "";
-                    list.select = selector => makeCollection(list.flatMap(item => item.select(selector)));
+                    list.select = selector => makeCollection(list.flatMap(item => item.select(selector).toArray()), baseUrl);
                     list.toString = () => list.map(item => item.toString()).join("");
                     return list;
                 };
