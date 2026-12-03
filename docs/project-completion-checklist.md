@@ -911,3 +911,11 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - The ordered SourceRule stage parser now retains stage-local `##regex##replacement` metadata and the `replaceFirst` marker.
 - It recognizes `$1`–`$99` capture references as Regex-mode stages and provides a bounded, typed-list-aware interpolation helper matching the pinned upstream list/non-list fallback behavior.
 - This is parser/preprocessing groundwork only. The production AnalyzeRule executor still does not run the complete ordered CSS/XPath/JSONPath → Rhino JS → WebJS pipeline; do not mark full AnalyzeRule compatibility complete until the runtime is wired to this metadata and end-to-end tests pass.
+
+
+## 2026-12-03 ordered AnalyzeRule pipeline executor — contract layer pending CI
+
+- Added a host-injected ordered stage executor that consumes the existing stage parser output and passes each stage's result to the next stage without forcing JSON objects, XPath nodes, CSS elements or regex captures through a String conversion.
+- Capture interpolation now runs against typed regex capture values at the next stage boundary; each stage's replacement is applied before the next stage receives its input. Stage failures stop the pipeline immediately.
+- The host boundary deliberately keeps Rhino JS and WebView JS separate. This increment does not yet wire the Android Rhino/WebView hosts or replace the per-parser production paths; do not claim end-to-end AnalyzeRule compatibility until those integrations and production-path regressions are complete.
+- Added contract tests for typed handoff, capture interpolation, replacement boundaries and failure short-circuiting. Await CI #4651 (or the run created by this commit).

@@ -1315,3 +1315,10 @@ The next compatibility batch adds stage-local regex replacement metadata and ups
 - Source-corpus validation is explicitly removed as well; no bulk/large-source validation is part of the current CI.
 - Last pre-scope-change run #4649 (`568ca5b7be9529d87da89fcce5a0ca3a918c6303`) completed successfully. It included contract tests, bounded Rhino tests, APK/emulator checks and best-effort online/corpus probes. Its historical success is recorded only; it does not change the new two-check CI policy.
 - New CI policy is deliberately narrow: `:integration-contract:test` and `:app:testDebugUnitTest` (bounded Rhino host tests). Passing these means only the contract and Rhino test suites passed; it does not establish WebView compatibility, full source compatibility, APK readiness or device acceptance.
+
+
+## 2026-12-03 ordered AnalyzeRule pipeline executor (pending CI)
+
+- Added a contract-level ordered executor and focused tests for typed value handoff, regex capture interpolation, stage-local replacement and failure short-circuiting.
+- CI policy remains contract + Rhino only before core WebView completion; no large-source corpus, online source probes, emulator/device acceptance or APK assembly was reintroduced.
+- This commit does not yet wire the executor into Android Rhino/WebView or the four production parser paths. No full AnalyzeRule compatibility or APK readiness is claimed before CI and subsequent host integration.

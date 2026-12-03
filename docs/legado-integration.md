@@ -590,3 +590,10 @@ This increment is intentionally limited to parsing/preprocessing and unit covera
 ## 2026-12-03 capture-reference regex correction required
 
 CI #4648 exposed that the raw-string patterns for `$1`–`$99` had an extra escaping layer and did not match capture references. The next patch corrects the Kotlin raw regex patterns and the test's replacement-regex input. The parser remains preprocessing groundwork; production ordered-stage execution is still not complete.
+
+
+## 2026-12-03 ordered AnalyzeRule pipeline executor
+
+A contract-level host-injected executor now consumes the ordered stages produced by `LegadoSourceRuleStageParser`. It carries `Any?` values between stages so a host can preserve JSON objects/arrays, XPath nodes, CSS elements and regex capture values. It applies capture interpolation before the next stage, applies stage-local replacement before handing the result onward, and stops on the first execution failure.
+
+The host interface intentionally does not merge Rhino and WebView execution: Android wiring must dispatch `JAVASCRIPT` to the pinned Rhino host and `WEB_JAVASCRIPT` to the isolated WebView service. This is a contract-layer execution increment only; production search/detail/TOC/content parser integration and complete `@put/@get` preprocessing remain open pending follow-up work and CI.
