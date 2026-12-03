@@ -1214,3 +1214,8 @@ Added the pinned Legado Commons Text 1.13.1 dependency to the Android app and mi
 ## 2026-12-03 Rhino java.getString HTML4 scalar decoding
 
 The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.
+
+
+## 2026-12-03 Android Debug #4632 — Rhino 测试源码转义失败
+
+Run [#4632](https://github.com/xkszds/badcat-legado-client/actions/runs/47012037370) for commit `9d90cfdbf840fb4ad22a9db6611197f5e1081c41` failed at `:app:compileDebugUnitTestKotlin`. Production Kotlin compilation completed, but `RhinoSourceScriptRuntimeTest.kt:652` used an incorrectly escaped JSON string inside a Kotlin ordinary string. The compiler parsed `title` and `Y` as Kotlin tokens and reported unresolved references/syntax errors. The bounded Rhino test step therefore did not run; Debug APK assembly, API 28 emulator install/launch and live-source checks were skipped. Separate build workflow #449 for the same head completed successfully, but does not replace the failed unit-test gate. The test fixture is corrected by using a Kotlin triple-quoted string for the embedded JSON; a fresh full CI must pass before this batch is accepted.

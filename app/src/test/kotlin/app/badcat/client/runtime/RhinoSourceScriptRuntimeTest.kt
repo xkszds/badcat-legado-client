@@ -649,7 +649,7 @@ text + re.test('aa}}')"""
         val runtime = RhinoSourceScriptRuntime()
         val result = runtime.evaluate(
             source,
-            "java.getString('$.title') + '|' + java.getStringList('$.items[*]').join('|') + '|' + java.getString('$.title', '{\\"title\\":\\"X&amp;Y\\"}')",
+            """java.getString('$.title') + '|' + java.getStringList('$.items[*]').join('|') + '|' + java.getString('$.title', '{"title":"X&amp;Y"}')""",
             mapOf(
                 "result" to """{"title":"A&amp;B &copy;","items":["A&amp;B"]}""",
                 "baseUrl" to source.baseUrl,

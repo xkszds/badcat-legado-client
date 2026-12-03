@@ -801,3 +801,11 @@ Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteAr
 ## 2026-12-03 Rhino java.getString HTML4 scalar decoding
 
 The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.
+
+
+## 2026-12-03 CI 结束后自动续做规则
+
+- 当前批次 CI 结束后，立即检查 workflow 结论、失败 job/step 和日志，不等待用户再次提醒。
+- 若本批次所有必需检查通过，直接整理并提交下一批兼容修复；若有失败，先定位并修复失败项，再启动新的 CI 验证，失败未解决前不得叠加下一批功能。
+- CI 仍在运行时不得把它标记为通过；除非确认旧运行已结束或被替代，不得用新 push 中断仍有价值的验证。
+- 每次续做前仍须刷新当前分支 HEAD，并在该 HEAD 阅读本清单、许可证、Legado 集成、构建状态和上游基线五份文档。
