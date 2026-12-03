@@ -100,13 +100,34 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
     }
 
     private suspend fun evaluateRhino(expression: String, input: Any?): EngineResult<Any?> {
-        val resultValue = when (input) {
-            null -> ""
-            is String, is Number, is Boolean -> input.toString()
+        val gson = com.google.gson.Gson()
+        val (resultValue, hydrateResult) = when (input) {
+            is String -> input to false
+            null, is Number, is Boolean, is Map<*, *>, is Iterable<*>, is Array<*> ->
+                gson.toJson(input) to true
+            is LegadoRuleElementValue.JsonValue -> gson.toJson(input.value) to true
+            is LegadoRuleElementValue.RegexCapture -> gson.toJson(input.groups) to true
+            is LegadoRuleExpressionDispatcher.CollectionElement -> {
+                val typed = input.typedValue
+                when (typed) {
+                    is LegadoRuleElementValue.JsonValue -> gson.toJson(typed.value) to true
+                    is LegadoRuleElementValue.RegexCapture -> gson.toJson(typed.groups) to true
+                    null -> input.value to false
+                    else -> return EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "This typed AnalyzeRule collection value cannot cross the Rhino bridge yet",
+                    )
+                }
+            }
             else -> return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
-                "Typed AnalyzeRule values cannot yet cross the string-only Rhino binding boundary",
+                "This typed AnalyzeRule value cannot cross the Rhino bridge yet",
             )
+        }
+        val rhinoExpression = if (hydrateResult) {
+            "result = JSON.parse(result);\\n$expression"
+        } else {
+            expression
         }
         val bindings = mapOf(
             "result" to resultValue,
@@ -117,7 +138,7 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
             "key" to document.key,
             "page" to document.page.toString(),
         )
-        return when (val result = scriptRuntime.evaluateAnalyzeRule(source, expression, bindings, ruleContext)) {
+        return when (val result = scriptRuntime.evaluateAnalyzeRule(source, rhinoExpression, bindings, ruleContext)) {
             is EngineResult.Failure -> result
             is EngineResult.Success -> EngineResult.Success(result.value)
         }
