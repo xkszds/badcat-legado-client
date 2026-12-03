@@ -1210,3 +1210,7 @@ Run [#4628](https://github.com/xkszds/badcat-legado-client/actions/runs/47004702
 ## 2026-12-03 WebView AnalyzeRule HTML4 scalar decoding — code pending CI
 
 Added the pinned Legado Commons Text 1.13.1 dependency to the Android app and mirrored upstream HTML4 unescaping for scalar `getString`, `@put` assignment values and nested `{{rule}}` calls. Regression tests cover scalar JSONPath, variable reads, assignment storage, nested selector interpolation and unchanged list values. This increment is not yet validated: current-head contract/Rhino tests, Debug APK assembly and API 28 emulator install/launch must pass before marking it green.
+
+## 2026-12-03 Rhino java.getString HTML4 scalar decoding
+
+The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.

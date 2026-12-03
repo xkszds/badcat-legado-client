@@ -640,6 +640,26 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun javaGetStringUsesAnalyzeRuleHtml4DecodingWhileListsRemainRaw() = runBlocking {
+        val source = BookSource(
+            id = "https://json-get-string-entities.example/",
+            name = "JSON getString HTML4 entities",
+            baseUrl = "https://json-get-string-entities.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            "java.getString('$.title') + '|' + java.getStringList('$.items[*]').join('|') + '|' + java.getString('$.title', '{\\"title\\":\\"X&amp;Y\\"}')",
+            mapOf(
+                "result" to """{"title":"A&amp;B &copy;","items":["A&amp;B"]}""",
+                "baseUrl" to source.baseUrl,
+            ),
+        )
+        assertEquals("A&B ©|A&amp;B|X&Y", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun exposesLegadoCookieGetKeySetReplaceAndRemoveHelpers() = runBlocking {
         val source = BookSource(
             id = "https://cookie-mutation.example/",

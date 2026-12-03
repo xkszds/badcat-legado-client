@@ -503,3 +503,7 @@ CI #4628 passed the script-marker corrections except for one fixture that expect
 ## 2026-12-03 AnalyzeRule HTML4 scalar entity decoding
 
 Pinned `AnalyzeRule.getString()` applies Apache Commons Text `StringEscapeUtils.unescapeHtml4` after scalar rule execution. The same behavior occurs when `putRule()` evaluates assignment values through `getString()` and when `SourceRule.makeUpRule()` resolves nested `{{rule}}` expressions through `getString()`. The WebView synchronous adapter now mirrors those decode boundaries with Commons Text 1.13.1, matching the pinned Legado version. `getStringList()` intentionally keeps its collection values unchanged. Regression coverage includes JSONPath scalar values, @get, @put, nested JSONPath interpolation and list semantics. Await current-head CI.
+
+## 2026-12-03 Rhino java.getString HTML4 scalar decoding
+
+The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.

@@ -24,6 +24,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
+import org.apache.commons.text.StringEscapeUtils
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -185,7 +186,7 @@ class RhinoSourceScriptRuntime(
                             )
                             when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
                                 is EngineResult.Failure -> ""
-                                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                                is EngineResult.Success -> decodeAnalyzeRuleScalar(LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty())
                             }
                         }.getOrDefault("")
                     },
@@ -197,7 +198,7 @@ class RhinoSourceScriptRuntime(
                             )
                             when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
                                 is EngineResult.Failure -> ""
-                                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                                is EngineResult.Success -> decodeAnalyzeRuleScalar(LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty())
                             }
                         }.getOrDefault("")
                     },
@@ -718,3 +719,7 @@ class RhinoSourceScriptRuntime(
                 .joinToString("") { byte -> "%02x".format(byte) }
     }
 }
+
+
+private fun decodeAnalyzeRuleScalar(value: String): String =
+    if ('&' in value) StringEscapeUtils.unescapeHtml4(value) else value

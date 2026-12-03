@@ -305,3 +305,6 @@ CI #4627 demonstrated that doubled backslashes inside Kotlin raw regex literals 
 
 The pinned upstream pattern @webjs:([\\w\\W]{5,}) is greedy and captures through the end of the expression. Therefore WebJS is terminal in the combined expression; a later-looking marker is part of the WebJS payload, not a separate stage. The stage-parser regression now tests inline JS before the terminal WebJS segment.
 
+## 2026-12-03 Rhino java.getString HTML4 scalar decoding
+
+The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.

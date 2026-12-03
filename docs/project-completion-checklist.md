@@ -797,3 +797,7 @@ Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteAr
 - `getStringList()` list items remain undecoded, matching the pinned upstream list API.
 - The app pins `org.apache.commons:commons-text:1.13.1`, the exact version used by the pinned Legado baseline. Regression tests cover JSONPath scalar entities, `@get`, `@put` storage/output, nested JSONPath interpolation and unchanged list values.
 - This is a bounded AnalyzeRule semantic correction, not full JS/WebJS or typed-object compatibility. Current-head contract/Rhino/Debug APK/API 28 CI is required; no validation is claimed before that run completes.
+
+## 2026-12-03 Rhino java.getString HTML4 scalar decoding
+
+The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 entity decoding after rule evaluation, both for the current AnalyzeRule document and the overload receiving explicit content. `java.getStringList()` remains unchanged and does not decode list items. Regression coverage checks current-content scalar decoding, explicit-content scalar decoding and raw list values. This is a bounded bridge-parity correction; it does not imply full AnalyzeRule object or JS/WebJS selector parity.
