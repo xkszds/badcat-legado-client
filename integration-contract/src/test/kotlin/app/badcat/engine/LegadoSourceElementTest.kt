@@ -7,6 +7,22 @@ import kotlin.test.assertTrue
 
 class LegadoSourceElementTest {
     @Test
+    fun elementAndCollectionExposeCommonJsoupQueryHelpers() {
+        val document = LegadoSourceElement(
+            """<ul><li class="keep" data-id="a"><b>A</b></li><li class="drop" data-id="b">B</li></ul>""",
+            "https://reader.example.test/",
+        )
+        val items = document.select("li")
+
+        assertTrue(items.first()!!.isSelector(".keep"))
+        assertTrue(items.first()!!.has("b"))
+        assertEquals(listOf("A", "B"), items.eachText())
+        assertEquals(listOf("a", "b"), items.eachAttr("data-id"))
+        assertEquals(listOf("A"), items.not(".drop").eachText())
+        assertEquals(listOf("B"), items.eq(1).eachText())
+    }
+
+    @Test
     fun collectionParentsIncludeImmediateParentsForEverySelectedElement() {
         val document = LegadoSourceElement(
             """<main><section><div class="chapter">A</div><div class="chapter">B</div></section></main>""",
