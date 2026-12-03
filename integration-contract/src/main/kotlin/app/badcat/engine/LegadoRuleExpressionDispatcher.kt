@@ -41,18 +41,10 @@ object LegadoRuleExpressionDispatcher {
         val rule = parsed.expression.trim()
         val allowUnprefixedRegexFallback = rule.contains("@regex:", ignoreCase = true) || rule.startsWith(":")
         val evaluated = evaluateCollectionBranchesWithCaptures(document, rule, allowUnprefixedRegexFallback, regexTimeoutMilliseconds)
-        return when (evaluated) {
-            is EngineResult.Failure -> evaluated
-            is EngineResult.Success -> {
-                val replaced = parsed.apply(evaluated.value.map { it.value })
-                when (replaced) {
-                    is EngineResult.Failure -> replaced
-                    is EngineResult.Success -> EngineResult.Success(
-                        evaluated.value.zip(replaced.value) { element, value -> element.copy(value = value) },
-                    )
-                }
-            }
-        }
+        // getElements() deliberately does not apply the scalar ##regex##replacement
+        // suffix. Pinned AnalyzeRule.getElements() dispatches the selector and returns
+        // its typed collection unchanged; only getElement()/getString() apply replacement.
+        return evaluated
     }
 
     private fun evaluateCollectionBranchesWithCaptures(
@@ -115,7 +107,7 @@ object LegadoRuleExpressionDispatcher {
                         is EngineResult.Success -> EngineResult.Success(selected.value.map { LegadoRuleElementValue.CssElement(it) })
                     }
                     SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateTypedElements(document, resolved.value.expression)
-                    SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateTypedElements(document, resolved.value.expression)
+                    SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateTypedList(document, resolved.value.expression)
                 }
             }
             return if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {

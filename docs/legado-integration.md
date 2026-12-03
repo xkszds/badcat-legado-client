@@ -560,3 +560,21 @@ The Rhino XPath facade now delegates to the retained original JsoupXpath `JXNode
 ## 2026-12-03 JXNode numeric accessor correction
 
 The pinned JXDocument normalizes integer XPath results to Long and decimal results to Double before creating JXNode. Since JXNode.asDouble()/asLong() are strict casts, the typed evaluator must retain JXNode.value(), which dispatches according to the actual scalar class. The Rhino wrapper then performs numeric conversion from the captured Number value instead of calling a potentially mismatched strict accessor.
+
+
+## 2026-12-03 getElement/getElements native result-shape correction
+
+Pinned AnalyzeRule distinguishes the two APIs. `getElement()` returns the parser's complete native result: CSS returns an Elements collection, XPath returns a list of JXNode, JSON returns the raw selected object (including an array as one value), and regex returns the first match's capture list. It applies `##regex##replacement` to the string form of the whole result. `getElements()` returns the list form, expands JSON list results into rows, and does not apply the scalar replacement suffix.
+
+The app adapter now follows these result shapes. CSS's safe element-list wrapper exposes collection-level text/HTML/attribute/select operations, XPath remains a list of JXNode facades, JSON getElement preserves root arrays and objects, and getElements uses array-only JSON list semantics. These changes are pending CI.
+
+
+Remaining getElement preparation gap: the current adapter has not yet ported the full `SourceRule.makeUpRule()` preprocessing phase. In particular, `@put` extraction/scope writes, `@get:key` interpolation, `{{JavaScript}}` interpolation and `$1`–`$99` capture interpolation still require an explicit implementation and tests. The result-shape and replacement corrections in this batch do not claim those stages are complete.
+
+
+Element-selector parse failures are no longer converted into an empty element/list result by the Rhino adapter: invalid JSONPath and regex evaluation failures propagate through the script runtime as an engine failure. A valid selector with no matches still returns an empty collection; explicit JSON null remains JavaScript null.
+
+
+## 2026-12-03 imported-source live-smoke classification
+
+The #4644 live Kotlin corpus passed full reads for 4/16 sources. Ten of the remaining 12 source failures were transport or remote HTTP status failures (including connect timeouts, 522/520/502/403 and HTTP/2 PROTOCOL_ERROR); request traces show HTTP consuming ~40–44 seconds while rule/orchestration used only 4–10 ms, so those requests timed out before parsing began. Two sources returned HTTP 200 but no candidates: one returned an explicit zero-results HTML page for the smoke keyword, and one returned API error code 1055 without an items array. These are not yet proven parser defects and should be investigated against the exact response and source rule before changing parser behavior.

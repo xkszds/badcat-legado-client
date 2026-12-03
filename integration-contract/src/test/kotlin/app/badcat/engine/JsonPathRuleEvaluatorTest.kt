@@ -110,6 +110,26 @@ class JsonPathRuleEvaluatorTest {
     }
 
 
+
+    @Test
+    fun typedObjectKeepsRootArrayWhileTypedListRequiresArrayResults() {
+        val objectValue = assertIs<EngineResult.Success<LegadoRuleElementValue.JsonValue>>(
+            JsonPathRuleEvaluator.evaluateTypedObject(document, "$.books"),
+        ).value.value
+        assertEquals(2, assertIs<List<*>>(objectValue).size)
+
+        val rows = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedList(document, "$.books"),
+        ).value
+        assertEquals(2, rows.size)
+        assertIs<Map<*, *>>(assertIs<LegadoRuleElementValue.JsonValue>(rows.first()).value)
+
+        val scalarRows = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedList(document, "$.meta.count"),
+        ).value
+        assertEquals(emptyList(), scalarRows)
+    }
+
     @Test
     fun typedSelectionPreservesObjectsArraysPrimitivesAndNull() {
         val objectValues = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(

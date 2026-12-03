@@ -110,7 +110,7 @@ class RhinoSourceScriptRuntimeTest {
         val source = BookSource(id = "https://typed-xpath.example/", name = "Typed XPath element fixture", baseUrl = "https://typed-xpath.example/")
         val result = runtime.evaluate(
             source,
-            "var node = java.getElement('@xpath://p/text()'); node.asString() + ':' + node.isElement() + ':' + node.isText()",
+            "var node = java.getElement('@xpath://p/text()').get(0); node.asString() + ':' + node.isElement() + ':' + node.isText()",
             mapOf("result" to """<html><body><p>Alpha</p></body></html>"""),
         )
         assertTrue("Typed XPath node was not exposed to Rhino: $result", result is EngineResult.Success)
@@ -130,7 +130,7 @@ class RhinoSourceScriptRuntimeTest {
         )
         val result = runtime.evaluate(
             source,
-            "var n = java.getElement('@xpath:count(//p)'); var b = java.getElement('@xpath:not(0)'); var root = java.getElement('@xpath://body'); n.isNumber() + ':' + n.asDouble() + ':' + n.value() + ':' + b.isBoolean() + ':' + b.asBoolean() + ':' + root.selOne('.//p').asString()",
+            "var n = java.getElement('@xpath:count(//p)').get(0); var b = java.getElement('@xpath:not(0)').get(0); var root = java.getElement('@xpath://body').get(0); n.isNumber() + ':' + n.asDouble() + ':' + n.value() + ':' + b.isBoolean() + ':' + b.asBoolean() + ':' + root.selOne('.//p').asString()",
             mapOf("result" to """<html><body><p class="name">Alpha</p><p class="name">Beta</p></body></html>"""),
         )
         assertTrue("JXNode methods were not exposed to Rhino: $result", result is EngineResult.Success)
@@ -156,6 +156,69 @@ class RhinoSourceScriptRuntimeTest {
         runtime.clearSourceState(source.id)
     }
 
+
+
+
+
+    @Test
+    fun elementRuleParserFailuresAreNotSilentlyConvertedToEmptyElements() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://typed-element-failure.example/",
+            name = "Typed element failure fixture",
+            baseUrl = "https://typed-element-failure.example/",
+        )
+        val missingJson = runtime.evaluate(
+            source,
+            "java.getElement('$.missing')",
+            mapOf("result" to """{"present":true}"""),
+        )
+        assertIs<EngineResult.Failure>(missingJson)
+
+        val malformedRegex = runtime.evaluate(
+            source,
+            "java.getElements('@regex:[').size()",
+            mapOf("result" to "Title: Alpha"),
+        )
+        assertIs<EngineResult.Failure>(malformedRegex)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun getElementReturnsFirstRegexCaptureListWhileGetElementsReturnsAllRows() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://typed-regex-result.example/",
+            name = "Typed regex result fixture",
+            baseUrl = "https://typed-regex-result.example/",
+        )
+        val result = runtime.evaluate(
+            source,
+            "var first = java.getElement('@regex:Title:\\\\s*(\\\\w+)'); var all = java.getElements('@regex:Title:\\\\s*(\\\\w+)'); first.get(1) + ':' + all.size() + ':' + all.get(1).get(1)",
+            mapOf("result" to "Title: Alpha\\nTitle: Beta"),
+        )
+        assertTrue("Regex getElement/getElements shapes were not preserved: $result", result is EngineResult.Success)
+        assertEquals("Alpha:2:Beta", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun getElementPreservesJsonObjectsAndRootArraysWhileGetElementsRemainsCollectionOnly() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://typed-json-result.example/",
+            name = "Typed JSON object fixture",
+            baseUrl = "https://typed-json-result.example/",
+        )
+        val result = runtime.evaluate(
+            source,
+            "var books = java.getElement('$.books'); var row = java.getElement('$.books[0]'); var list = java.getElements('$.books'); var replaced = java.getElement('$.title##A##B'); var unchanged = java.getElements('$.books##Alpha##Beta'); books.size() + ':' + books.get(0).get('name') + ':' + row.get('name') + ':' + list.size() + ':' + list.get(0).get('name') + ':' + replaced + ':' + unchanged.get(0).get('name')",
+            mapOf("result" to """{"title":"Alpha","books":[{"name":"Alpha"},{"name":"Beta"}]}"""),
+        )
+        assertTrue("JSON object/list result semantics were not preserved: $result", result is EngineResult.Success)
+        assertEquals("2:Alpha:Alpha:2:Alpha:Blpha:Alpha", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
 
     @Test
     fun getElementPreservesExplicitJsonNullAsJavascriptNull() = runBlocking {
@@ -186,7 +249,7 @@ class RhinoSourceScriptRuntimeTest {
         )
         val result = runtime.evaluate(
             source,
-            "var n = java.getElement('@xpath:count(//p)'); var b = java.getElement('@xpath:not(0)'); n.isNumber() + ':' + (n.value() > 0) + ':' + b.isBoolean() + ':' + b.value()",
+            "var n = java.getElement('@xpath:count(//p)').get(0); var b = java.getElement('@xpath:not(0)').get(0); n.isNumber() + ':' + (n.value() > 0) + ':' + b.isBoolean() + ':' + b.value()",
             mapOf("result" to """<html><body><p>Alpha</p></body></html>"""),
         )
         assertTrue("XPath scalar values were not preserved: $result", result is EngineResult.Success)

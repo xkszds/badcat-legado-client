@@ -881,3 +881,26 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - #4642 failed at the XPath scalar regression after 513/514 contract tests passed.
 - The failed change incorrectly called JXNode.asDouble() on a Long-backed result. The pinned JXDocument normalizes integer results to Long and decimal results to Double; JXNode.value() selects the matching accessor. The evaluator now captures value(), and the Rhino wrapper performs safe Number conversions from the captured value.
 - This supersedes the prior #4640 note that attributed the count result to an Integer cast. Re-run current contract and Rhino tests.
+
+
+## 2026-12-03 CI #4643 — Rhino result-shape compatibility
+
+- #4643 passed contract tests and app compilation, then failed two Rhino tests. The first still used unsupported XPath `boolean()`; the second expected `2.0` and text-only element output, while Rhino/JXNode produce `2` and element HTML.
+- Correct the fixtures to use `not(0)`, call `.get(0)` on XPath getElement() collections, and assert the pinned JXNode string form.
+- Pinned upstream comparison also exposed a real adapter gap: getElement() must preserve the complete mode-specific result (CSS Elements, XPath JXNode list, JSON object/array/scalar, regex capture list), not take the first item. getElements() is collection-only and does not apply the scalar replacement suffix.
+- This batch implements these result shapes and adds tests for JSON root arrays, scalar-vs-list semantics and replacement boundaries. Current CI #4643 did not reach APK/emulator validation.
+
+
+- Keep the remaining `SourceRule.makeUpRule()` gaps visible: `@put` extraction and nearest-scope writes, `@get:key`, `{{JavaScript}}` and `$1`–`$99` capture interpolation. These are not covered by the result-shape correction and must be implemented/tested before claiming complete AnalyzeRule parity.
+
+
+- Distinguish valid empty selection from parser failure: malformed JSONPath/regex failures must propagate to the runtime error result rather than silently becoming empty collections; explicit JSON null remains a distinct null value.
+
+
+## 2026-12-03 CI #4644 — primary gates passed; live-source failures classified
+
+- Workflow #4644 completed with conclusion success. Primary unit tests: 247 run, 4 skipped, 0 failed; bounded Rhino tests passed.
+- Debug APK assembly and API 28 emulator install/launch passed.
+- Best-effort imported-source Kotlin smoke task ran 4 tests and all 4 failed; workflow policy allowed it to continue. The 16-source corpus completed full reads for 4 sources and failed 12. Ten failures were remote transport/status errors; two returned HTTP success but no candidates (万层中文: explicit zero-results HTML; 晋江书斋: API code 1055 with no items).
+- Separate 零零小说 and 唐三中文 smoke tests hit connect timeouts; 笔趣阁fun returned HTTP 404. Bixiange GBK POST → detail → AJAX TOC → content and Pinshuzhai search → detail → 1,650-chapter TOC → content passed.
+- For connect-timeout failures, traces show roughly 40–44 seconds in HTTP and only 4–10 ms in rule/orchestration; the parser did not receive a response body. Do not label these specific failures as parser defects. Investigate the two HTTP-200 no-candidate cases separately, but current evidence does not prove parser failure.

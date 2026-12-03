@@ -111,6 +111,23 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun collectionElementRulesDoNotApplyScalarReplacementSuffix() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """<li>Alpha</li><li>Beta</li>""",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateElements(
+            document,
+            "li##Alpha##Changed",
+        )
+        assertEquals(
+            listOf("<li>Alpha</li>", "<li>Beta</li>"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
     @Test
     fun evaluatesRealWorldLegadoChainedCollectionRoots() {
         val document = SourceDocument(

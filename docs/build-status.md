@@ -1268,3 +1268,19 @@ Run #4641 passed Kotlin compilation and 513/514 contract tests. The only failure
 ## 2026-12-03 Android Debug #4642 — XPath numeric accessor correction
 
 Run #4642 again reached 513/514 contract tests, but the count() regression now failed because the attempted workaround called `JXNode.asDouble()` on a Long-backed numeric node. The pinned JXNode implementation uses strict casts in `asDouble()` and `asLong()`; however, `JXDocument.selN()` normalizes integer results to Long and decimal results to Double, so its `JXNode.value()` dispatches correctly for normal parser-produced nodes. The typed evaluator now retains that value, and the Rhino facade converts the captured Number safely for `asDouble()`/`asLong()`. This corrects the over-broad Integer-cast diagnosis recorded above; fresh CI is required.
+
+
+## 2026-12-03 Android Debug #4643 — Rhino XPath facade test failures
+
+Run [#4643](https://github.com/xkszds/badcat-legado-client/actions/runs/47019792820) passed all contract tests and app Kotlin compilation, then failed two Rhino tests. One old fixture still called the unregistered XPath `boolean()` function. The new JXNode test expected numeric values to stringify as `2.0` and element `asString()` to return text, but Rhino correctly stringified the numeric values as `2` and pinned JXNode.asString() returns element outer HTML. The tests are corrected to use `not(0)`, access list results with `.get(0)`, and assert the upstream string form. This run did not reach APK assembly or API 28 emulator validation.
+
+The same review found a production compatibility gap beyond those assertions: pinned AnalyzeRule.getElement() returns a mode-specific object (CSS Elements collection, XPath JXNode list, JSON object/array/scalar, or regex capture list), while getElements() returns a collection. The adapter had been taking only the first item for getElement(). The next batch corrects those result shapes, preserves JSON root arrays, and keeps getElements() replacement-free as in upstream.
+
+
+## 2026-12-03 Android Debug #4644 — primary gates passed; best-effort live-source batch recorded
+
+Run [#4644](https://github.com/xkszds/badcat-legado-client/actions/runs/47020738669), commit `b6cc8144da6166f9add3690d5652bc6ed5b87020`, completed with workflow conclusion `success`. The primary unit-test task ran 247 tests (4 skipped, 0 failures); bounded Rhino host tests passed; Debug APK assembly and API 28 emulator install/launch passed.
+
+The separate best-effort production Kotlin imported-source smoke task did run, but its test report contains 4 tests with 4 failures and was allowed to continue by workflow policy. Its curated corpus completed full search → detail → TOC → content for 4/16 sources: 笔趣阁5, 一起看看, 笔趣阁14 and 万象书城1. The other 12 failures were: 10 transport/server responses (522, HTTP/2 PROTOCOL_ERROR, 502, 520, 403, and connect timeouts) and 2 successful HTTP responses with no usable search candidates (万层中文 returned an explicit 0-results HTML page; 晋江书斋 returned JSON code 1055 with no items). Separate smoke tests also observed connect timeouts for 零零小说 and 唐三中文, and HTTP 404 for 笔趣阁fun.
+
+The request traces show these connect-timeout cases spent about 40–44 seconds in HTTP and only 4–10 ms in rule/orchestration; they timed out before a response body reached the parser. Those specific failures are transport/server availability, not parser execution. The two empty-result cases are not yet evidence of a parser defect: one page explicitly reports zero results for the test keyword, and the other API response is an error object without an items array. Bixiange's GBK POST → detail → AJAX TOC → content and Pinshuzhai's search → detail → 1,650-chapter TOC → content smoke reports passed. The best-effort failures remain visible and are not counted as successful source compatibility.

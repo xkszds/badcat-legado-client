@@ -10,6 +10,44 @@ import com.google.gson.Gson
 object JsonPathRuleEvaluator {
 
 
+
+    /** Raw getObject() semantics: preserve a selected JSON array as one object. */
+    fun evaluateTypedObject(document: SourceDocument, expression: String): EngineResult<LegadoRuleElementValue.JsonValue> {
+        val raw = expression.trim().removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
+        if (raw.isEmpty() || !raw.startsWith("$") || !isSingleJsonPath(raw)) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Expected one JSONPath object selector")
+        }
+        if (!hasBalancedJsonPathDelimiters(raw)) {
+            return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
+        }
+        return try {
+            EngineResult.Success(LegadoRuleElementValue.JsonValue(normalizeJsonValue(document.readJsonPath(raw))))
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "JSONPath object evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
+        }
+    }
+
+    /** getList() semantics: only a selected array/list becomes element rows; scalars are empty. */
+    fun evaluateTypedList(document: SourceDocument, expression: String): EngineResult<List<LegadoRuleElementValue>> =
+        when (val selected = evaluateTypedObject(document, expression)) {
+            is EngineResult.Failure -> if (selected.cause is com.jayway.jsonpath.PathNotFoundException) {
+                EngineResult.Success(emptyList())
+            } else selected
+            is EngineResult.Success -> when (val value = selected.value.value) {
+                is Iterable<*> -> EngineResult.Success(value.mapNotNull { item ->
+                    item?.let { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
+                })
+                is Array<*> -> EngineResult.Success(value.mapNotNull { item ->
+                    item?.let { LegadoRuleElementValue.JsonValue(normalizeJsonValue(it)) }
+                })
+                else -> EngineResult.Success(emptyList())
+            }
+        }
+
     /** Typed single-leaf selector; combination operators are handled by the dispatcher. */
     fun evaluateTypedElements(document: SourceDocument, expression: String): EngineResult<List<LegadoRuleElementValue>> {
         val raw = expression.trim().removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()

@@ -150,4 +150,28 @@ class LegadoSourceElementList(private val items: List<LegadoSourceElement>) :
     fun first(): LegadoSourceElement? = items.firstOrNull()
     fun last(): LegadoSourceElement? = items.lastOrNull()
     fun getLength(): Int = size
+
+    /** Collection-level methods mirror Jsoup Elements returned by AnalyzeRule.getElement(). */
+    fun text(): String = items.map { it.text() }.filter(String::isNotBlank).joinToString(" ")
+    fun html(): String = items.joinToString("") { it.html() }
+    fun attr(name: String): String = items.firstOrNull()?.attr(name).orEmpty()
+    fun hasAttr(name: String): Boolean = items.firstOrNull()?.hasAttr(name) ?: false
+    fun `val`(): String = items.firstOrNull()?.`val`().orEmpty()
+    fun data(): String = items.firstOrNull()?.data().orEmpty()
+    fun ownText(): String = items.map { it.ownText() }.filter(String::isNotBlank).joinToString(" ")
+    fun tagName(): String = items.firstOrNull()?.tagName().orEmpty()
+    fun className(): String = items.firstOrNull()?.className().orEmpty()
+    fun id(): String = items.firstOrNull()?.id().orEmpty()
+    fun hasClass(name: String): Boolean = items.firstOrNull()?.hasClass(name) ?: false
+    fun absUrl(attribute: String): String = items.firstOrNull()?.absUrl(attribute).orEmpty()
+    fun select(selector: String): LegadoSourceElementList =
+        LegadoSourceElementList(items.flatMap { it.select(selector).toArray().toList() })
+    fun selectFirst(selector: String): LegadoSourceElement? = select(selector).first()
+    fun parent(): LegadoSourceElement? = items.firstOrNull()?.parent()
+    fun parents(): LegadoSourceElementList =
+        LegadoSourceElementList(items.flatMap { parent -> parent.parents().map { it } })
+    fun children(): LegadoSourceElementList =
+        LegadoSourceElementList(items.flatMap { parent -> parent.children().map { it } })
+    fun outerHtml(): String = items.joinToString("") { it.toString() }
+    override fun toString(): String = outerHtml()
 }

@@ -5,6 +5,9 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.LegadoRuleExpressionDispatcher
+import app.badcat.engine.LegadoRuleReplacement
+import app.badcat.engine.LegadoRegexElementEvaluator
+import app.badcat.engine.JsonPathRuleEvaluator
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
@@ -108,7 +111,7 @@ private fun toRhinoRuleElement(
     is app.badcat.engine.LegadoRuleElementValue.JsonValue -> typed.value ?: LegadoRuleNullValue
     is app.badcat.engine.LegadoRuleElementValue.XPathNode -> LegadoXPathNodeValue(typed)
     is app.badcat.engine.LegadoRuleElementValue.CssElement -> LegadoSourceElement(typed.html, baseUrl)
-    is app.badcat.engine.LegadoRuleElementValue.RegexCapture -> typed.groups.toTypedArray()
+    is app.badcat.engine.LegadoRuleElementValue.RegexCapture -> ArrayList(typed.groups)
     null -> LegadoSourceElement(legacy, baseUrl)
 }
 
@@ -116,13 +119,73 @@ private fun toRhinoRuleElements(
     values: List<LegadoRuleExpressionDispatcher.CollectionElement>,
     baseUrl: String,
 ): LegadoRuleElementList {
-    // Preserve the selection context so first().next(), last().prev() and
-    // sibling navigation continue to work for CSS/JSoup element collections.
+    // Keep CSS siblings in one selection context; other parser modes retain
+    // their native row values (JXNode wrappers, JSON values or regex groups).
     if (values.isNotEmpty() && values.all { it.typedValue is app.badcat.engine.LegadoRuleElementValue.CssElement }) {
         val fragments = values.map { (it.typedValue as app.badcat.engine.LegadoRuleElementValue.CssElement).html }
         return LegadoRuleElementList(LegadoSourceElement.fromSelection(fragments, baseUrl))
     }
     return LegadoRuleElementList(values.map { value -> toRhinoRuleElement(value.typedValue, value.value, baseUrl) })
+}
+
+private fun toRhinoRuleElementResult(
+    document: SourceDocument,
+    rule: String,
+    baseUrl: String,
+): Any? {
+    val parsed = LegadoRuleReplacement.parse(rule)
+    val expression = parsed.expression.trim()
+    val selected: Any? = when {
+        expression.startsWith("@regex:", ignoreCase = true) || expression.startsWith(":") -> {
+            val regex = if (expression.startsWith("@regex:", ignoreCase = true)) {
+                expression.substringAfter(':').trim()
+            } else expression.drop(1).trim()
+            when (val result = LegadoRegexElementEvaluator.evaluateScalar(document.body, regex)) {
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                is EngineResult.Success -> result.value.takeIf { it.isNotEmpty() }?.let { ArrayList(it) }
+                    ?: LegadoRuleNullValue
+            }
+        }
+        else -> when (val resolved = LegadoRuleExpressionDispatcher.resolve(expression)) {
+            is EngineResult.Failure -> throw IllegalArgumentException(resolved.message, resolved.cause)
+            is EngineResult.Success -> when (resolved.value.type) {
+                app.badcat.engine.SelectorRuleType.JSON_PATH -> when (
+                    val result = JsonPathRuleEvaluator.evaluateTypedObject(document, expression)
+                ) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                    is EngineResult.Success -> toRhinoRuleElement(result.value, result.value.legacyValue(), baseUrl)
+                }
+                app.badcat.engine.SelectorRuleType.CSS -> {
+                    val values = when (val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, expression)) {
+                        is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                        is EngineResult.Success -> result.value
+                    }
+                    val fragments = values.mapNotNull {
+                        (it.typedValue as? app.badcat.engine.LegadoRuleElementValue.CssElement)?.html
+                    }
+                    LegadoSourceElementList(LegadoSourceElement.fromSelection(fragments, baseUrl))
+                }
+                app.badcat.engine.SelectorRuleType.XPATH -> {
+                    val values = when (val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, expression)) {
+                        is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                        is EngineResult.Success -> result.value
+                    }
+                    toRhinoRuleElements(values, baseUrl)
+                }
+            }
+        }
+    }
+    val replacementRegex = parsed.replaceRegex?.takeIf(String::isNotEmpty) ?: return selected
+    val input = if (selected === LegadoRuleNullValue) "null" else selected.toString()
+    return when (val replaced = LegadoRegexElementEvaluator.replace(
+        input = input,
+        expression = replacementRegex,
+        replacement = parsed.replacement,
+        replaceFirst = parsed.replaceFirst,
+    )) {
+        is EngineResult.Failure -> throw IllegalArgumentException(replaced.message, replaced.cause)
+        is EngineResult.Success -> replaced.value
+    }
 }
 
 class RhinoSourceScriptRuntime(
@@ -317,40 +380,26 @@ class RhinoSourceScriptRuntime(
                         }.getOrDefault(emptyList())
                     },
                     ruleElementReader = { rule ->
-                        runCatching {
-                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
-                                is EngineResult.Failure -> null
-                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url).firstOrNull()
-                            }
-                        }.getOrNull()
+                        val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                        toRhinoRuleElementResult(document, rule, document.url)
                     },
                     ruleElementReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
-                                is EngineResult.Failure -> null
-                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url).firstOrNull()
-                            }
-                        }.getOrNull()
+                        val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                        toRhinoRuleElementResult(document, rule, document.url)
                     },
                     ruleElementsReader = { rule ->
-                        runCatching {
-                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
-                                is EngineResult.Failure -> LegadoRuleElementList(emptyList())
-                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
-                            }
-                        }.getOrDefault(LegadoRuleElementList(emptyList()))
+                        val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                        when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
+                            is EngineResult.Failure -> throw IllegalArgumentException(parsed.message, parsed.cause)
+                            is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
+                        }
                     },
                     ruleElementsReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
-                                is EngineResult.Failure -> LegadoRuleElementList(emptyList())
-                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
-                            }
-                        }.getOrDefault(LegadoRuleElementList(emptyList()))
+                        val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                        when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
+                            is EngineResult.Failure -> throw IllegalArgumentException(parsed.message, parsed.cause)
+                            is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
+                        }
                     },
                     contentWriter = { content -> currentRuleContent = content },
                     baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },

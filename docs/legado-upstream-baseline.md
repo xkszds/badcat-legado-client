@@ -352,3 +352,15 @@ The pinned JsoupXpath JXDocument converts numeric XPath results to Long for inte
 ## 2026-12-03 JXNode numeric scalar correction
 
 The earlier assumption that JXDocument produces Integer-backed JXNode results was incorrect. Its selN() converts integer-valued XValue results through XValue.asLong() and stores Long; decimal results are stored as Double. JXNode.value() then calls the matching asLong()/asDouble() method. The app therefore retains value() for parser-produced nodes and avoids calling asDouble() directly on Long-backed nodes.
+
+
+## 2026-12-03 AnalyzeRule getElement/getElements return semantics
+
+Pinned `AnalyzeRule.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9` confirms distinct contracts:
+
+- `getElement()`: applies `SourceRule.makeUpRule()`, dispatches Regex to the first match's capture list, WebJS to a JSON object, JS to its raw result, JSONPath to `getObject()`, XPath to a `List<JXNode>`, and JSoup to an `Elements` collection. If a replacement suffix exists, it replaces against the string form of the whole result after the stage.
+- `getElements()`: dispatches Regex to a list of capture lists, WebJS to a list of maps, JS to its result, JSONPath to `getList()`, XPath to a list of JXNode, and JSoup to Elements. It does not call `makeUpRule()` and does not apply the scalar replacement suffix. The final result is normalized to a list.
+- Consequently, getElement() must not be implemented as the first item of getElements(). JSON getElement() must preserve a selected root array as one native value, while JSON getElements() expands only list results and returns empty for scalar selections.
+
+
+The app-side getElement adapter is being aligned with these return shapes and replacement timing, but its `SourceRule.makeUpRule()` preprocessing is not yet complete: `@put` map extraction/scope writes, `@get:key`, `{{JavaScript}}` and `$1`–`$99` capture interpolation remain tracked compatibility gaps. Do not claim full getElement parity until those behaviors have bounded implementations and regression coverage.
