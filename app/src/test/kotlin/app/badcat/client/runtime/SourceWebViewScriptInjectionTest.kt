@@ -47,6 +47,12 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("list.size = function()"))
         assertTrue(wrapped.contains("list.get = function(index)"))
         assertTrue(wrapped.contains("list.toArray = function()"))
+        assertTrue(wrapped.contains("nativeCall(\"is\", String(selector))"))
+        assertTrue(wrapped.contains("nativeCall(\"has\", String(selector))"))
+        assertTrue(wrapped.contains("nativeCall(\"eachText\")"))
+        assertTrue(wrapped.contains("nativeCall(\"eachAttr\", String(name))"))
+        assertTrue(wrapped.contains("nativeCall(\"not\", String(selector))"))
+        assertTrue(wrapped.contains("nativeCall(\"eq\", Number(index))"))
         assertTrue(wrapped.contains(Gson().toJson(script)))
     }
 
