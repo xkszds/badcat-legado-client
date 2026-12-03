@@ -59,6 +59,12 @@ internal class SourceWebViewJavaBridge(
         delegate.aesBase64DecodeToString(value, key, transformation, iv)
     @JavascriptInterface fun log(value: String): String = delegate.log(value)
 
+    /** Synchronous AnalyzeRule element APIs stay in this isolated WebView request context. */
+    @JavascriptInterface fun getElement(rule: String): Any? =
+        requireAnalyzeRuleContext().getElement(rule)
+    @JavascriptInterface fun getElements(rule: String): Array<Any?> =
+        requireAnalyzeRuleContext().getElements(rule).toTypedArray()
+
     /** Synchronous selector helpers use only this WebView request's isolated document context. */
     @JavascriptInterface fun getString(rule: String): String = requireAnalyzeRuleContext().getString(rule)
     @JavascriptInterface fun getString(rule: String, content: String): String =
