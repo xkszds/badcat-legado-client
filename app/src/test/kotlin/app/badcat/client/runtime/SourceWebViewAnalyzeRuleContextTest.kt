@@ -203,6 +203,22 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
+    fun getElementInterpolatesMultiDigitCaptureReferencesThroughGroupNinetyNine() {
+        val captures = (0..99).map { "capture-$it" }
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<i data-key="capture-10">Ten</i><i data-key="capture-99">Ninety Nine</i>""",
+            baseUrl = baseUrl,
+        )
+
+        val tenth = context.getElement("@CSS:[data-key='$10']", captures) as LegadoSourceElementList
+        val ninetyNinth = context.getElement("@CSS:[data-key='$99']", captures) as LegadoSourceElementList
+
+        assertEquals("Ten", tenth.text())
+        assertEquals("Ninety Nine", ninetyNinth.text())
+    }
+
+
+    @Test
     fun getElementsExecutesPutAssignmentsButDoesNotApplyGetInterpolation() {
         val writes = linkedMapOf<String, String>()
         val context = SourceWebViewAnalyzeRuleContext(
