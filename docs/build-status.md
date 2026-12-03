@@ -1400,3 +1400,6 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 
 
 - Follow-up note: branch HEAD `32af446dcce277883d2af78023abfe91e780f488` includes the test commit `21a3418`. The earlier Core CI on `dc11317` was cancelled while `:integration-contract:test` was running, before app tests/Rhino tests; this is an interrupted run, not a test failure or pass. A clean run against the latest HEAD is required.
+
+
+- Follow-up CSS handoff correction at commit pending: the first rehydration implementation inferred selected-element order from siblingsHtml, which is ambiguous for detached/nested collections. The corrected codec carries explicit ordered selection items, index, and parent/ancestor chains and reconstructs every collection member from its own snapshot. A detached-selection regression is included; run Core CI on the resulting HEAD before accepting it.

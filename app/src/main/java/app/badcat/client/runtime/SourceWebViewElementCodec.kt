@@ -95,8 +95,11 @@ internal object SourceWebViewElementCodec {
         )
     }
 
-    private fun cssElement(value: LegadoSourceElement, baseUrl: String, nodeToken: String?): Any =
-        mapOf(
+    private fun cssElement(value: LegadoSourceElement, baseUrl: String, nodeToken: String?): Any {
+        val selection = value.selectionSnapshot()
+        require(selection.items.size <= MAX_ITEMS) { "AnalyzeRule CSS selection context has too many items" }
+        require(selection.index in selection.items.indices) { "AnalyzeRule CSS selection index is invalid" }
+        return mapOf(
             "__badcatType" to "cssElement",
             "nodeToken" to nodeToken,
             "html" to bounded(value.toString()),
@@ -105,8 +108,13 @@ internal object SourceWebViewElementCodec {
             "ancestorHtml" to value.parents().map { it.toString() },
             "nextHtml" to value.next()?.toString(),
             "prevHtml" to value.prev()?.toString(),
-            "siblingsHtml" to value.siblings().map { it.toString() }
+            "siblingsHtml" to value.siblings().map { it.toString() },
+            "selectionItems" to selection.items.map(::bounded),
+            "selectionIndex" to selection.index,
+            "selectionParents" to selection.parents.map { it?.let(::bounded) },
+            "selectionAncestors" to selection.ancestors.map { chain -> chain.map(::bounded) },
         )
+    }
 
     private fun bounded(value: String): String {
         require(value.length <= MAX_TEXT_CHARS) { "AnalyzeRule WebView text value exceeds the size limit" }

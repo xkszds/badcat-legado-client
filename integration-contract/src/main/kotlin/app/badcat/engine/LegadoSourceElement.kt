@@ -90,6 +90,14 @@ class LegadoSourceElement(
         if (selectionContext != null && selectionAncestors == null) emptyList()
         else selectionAncestors ?: elements().map { element -> element.parents().map { it.outerHtml() } }
 
+    /** A bounded snapshot of the selection navigation context for IPC. */
+    fun selectionSnapshot(): SelectionSnapshot = SelectionSnapshot(
+        items = contextHtml(),
+        index = selectionIndex,
+        parents = contextParents(),
+        ancestors = contextAncestors(),
+    )
+
     companion object {
         /** Preserve list order so JavaScript .first().next() and .last().prev() work. */
         fun fromSelection(
@@ -98,6 +106,8 @@ class LegadoSourceElement(
             parentHtml: String? = null,
             ancestors: List<String> = emptyList(),
             sourceHtml: String? = null,
+            selectionParents: List<String?>? = null,
+            selectionAncestors: List<List<String>>? = null,
         ): List<LegadoSourceElement> {
             // Re-associate selected fragments with their original document once
             // per collection so parent/ancestor methods do not lose DOM context
@@ -113,13 +123,15 @@ class LegadoSourceElement(
                     sourceElements[index]
                 }
             }
-            val parentValues = items.indices.map { index ->
-                matched[index]?.parent()?.outerHtml() ?: parentHtml
-            }
-            val ancestorValues = items.indices.map { index ->
-                matched[index]?.parents()?.map { it.outerHtml() }
-                    ?: if (parentHtml != null) listOf(parentHtml) + ancestors else ancestors
-            }
+            val parentValues = selectionParents
+                ?.takeIf { it.size == items.size }
+                ?: items.indices.map { index -> matched[index]?.parent()?.outerHtml() ?: parentHtml }
+            val ancestorValues = selectionAncestors
+                ?.takeIf { it.size == items.size }
+                ?: items.indices.map { index ->
+                    matched[index]?.parents()?.map { it.outerHtml() }
+                        ?: if (parentHtml != null) listOf(parentHtml) + ancestors else ancestors
+                }
             return items.mapIndexed { index, html ->
                 LegadoSourceElement(
                     fragments = listOf(html),
@@ -175,6 +187,13 @@ class LegadoSourceElement(
 }
 
 /** Java-list-compatible collection with .size(), .get(), .toArray() and indexed access. */
+data class SelectionSnapshot(
+    val items: List<String>,
+    val index: Int,
+    val parents: List<String?>,
+    val ancestors: List<List<String>>,
+)
+
 class LegadoSourceElementList(private val items: List<LegadoSourceElement>) :
     java.util.AbstractList<LegadoSourceElement>() {
     override val size: Int

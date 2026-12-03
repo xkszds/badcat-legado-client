@@ -298,6 +298,20 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
+    fun detachedCssSelectionContextSurvivesTypedWebViewHandoff() {
+        val detached = LegadoSourceElement("<ul><li>one</li><li>two</li></ul>", baseUrl).children()
+        val wireJson = SourceWebViewElementCodec.encode(detached, baseUrl)
+        val context = SourceWebViewAnalyzeRuleContext(content = "<main>different document</main>", baseUrl = baseUrl)
+        val restored = com.google.gson.JsonParser.parseString(context.hydrateInitialResult(wireJson)).asJsonObject
+        val handle = restored.get("nodeToken").asString
+        val first = context.callCssNode(handle, "get", listOf(0)) as LegadoSourceElement
+
+        assertEquals("one", first.text())
+        assertEquals("two", first.next()?.text())
+        assertEquals("ul", first.parent()?.tagName())
+    }
+
+    @Test
     fun xpathInitialResultDescriptorFailsClosedWithoutLivePinnedNode() {
         val context = SourceWebViewAnalyzeRuleContext(content = "<root/>", baseUrl = baseUrl)
         val error = assertFailsWith<UnsupportedOperationException> {

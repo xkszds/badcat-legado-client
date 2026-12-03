@@ -217,6 +217,63 @@ internal class SourceWebViewAnalyzeRuleContext(
         )
     }
 
+    private fun restoreCssElement(
+        descriptor: com.google.gson.JsonObject,
+        baseUrl: String,
+    ): LegadoSourceElement {
+        val html = descriptor.get("html")?.asString
+            ?: throw IllegalArgumentException("CSS element descriptor has no HTML")
+        require(html.length <= MAX_INITIAL_ELEMENT_CHARS) { "CSS element exceeds the size limit" }
+        val selectionItems = descriptor.getAsJsonArray("selectionItems")?.map { it.asString }
+        if (selectionItems != null) {
+            require(selectionItems.isNotEmpty() && selectionItems.size <= MAX_CSS_NODE_HANDLES) {
+                "CSS selection context is empty or exceeds the item limit"
+            }
+            val index = descriptor.get("selectionIndex")?.asInt
+                ?: throw IllegalArgumentException("CSS selection descriptor has no index")
+            require(index in selectionItems.indices && selectionItems[index] == html) {
+                "CSS selection descriptor index does not identify its element"
+            }
+            val parents = descriptor.getAsJsonArray("selectionParents")?.map {
+                if (it.isJsonNull) null else it.asString
+            }
+            val ancestors = descriptor.getAsJsonArray("selectionAncestors")?.map { chain ->
+                require(chain.isJsonArray) { "Malformed CSS ancestor chain" }
+                chain.asJsonArray.map { it.asString }
+            }
+            require(parents == null || parents.size == selectionItems.size) {
+                "CSS parent context length does not match its selection"
+            }
+            require(ancestors == null || ancestors.size == selectionItems.size) {
+                "CSS ancestor context length does not match its selection"
+            }
+            val elements = LegadoSourceElement.fromSelection(
+                items = selectionItems,
+                baseUri = baseUrl,
+                sourceHtml = currentContent,
+                selectionParents = parents,
+                selectionAncestors = ancestors,
+            )
+            return elements[index]
+        }
+        val siblings = descriptor.getAsJsonArray("siblingsHtml")?.map { it.asString }.orEmpty()
+        require(siblings.size < MAX_CSS_NODE_HANDLES) { "CSS sibling context exceeds the item limit" }
+        val ordered = siblings.toMutableList()
+        val previous = descriptor.get("prevHtml")?.takeIf { !it.isJsonNull }?.asString
+        val next = descriptor.get("nextHtml")?.takeIf { !it.isJsonNull }?.asString
+        val insertAt = when {
+            previous != null && ordered.indexOf(previous) >= 0 -> ordered.indexOf(previous) + 1
+            next != null && ordered.indexOf(next) >= 0 -> ordered.indexOf(next)
+            else -> 0
+        }
+        ordered.add(insertAt, html)
+        val parent = descriptor.get("parentHtml")?.takeIf { !it.isJsonNull }?.asString
+        val ancestors = descriptor.getAsJsonArray("ancestorHtml")?.map { it.asString }.orEmpty()
+        return LegadoSourceElement.fromSelection(
+            ordered, baseUrl, parent, ancestors, currentContent,
+        )[insertAt]
+    }
+
     private fun restoreInitialResultValue(value: com.google.gson.JsonElement): Any? {
         if (value.isJsonNull) return null
         if (value.isJsonPrimitive) {
@@ -243,37 +300,18 @@ internal class SourceWebViewAnalyzeRuleContext(
                 }
                 val baseUrl = objectValue.get("baseUrl")?.asString?.takeIf { it.isNotBlank() }
                     ?.let(::validateHttpUrl) ?: activeBaseUrl()
-                val html = items.map { item ->
+                val restored = items.map { item ->
                     require(item.isJsonObject && item.asJsonObject.get("__badcatType")?.asString == "cssElement") {
                         "Malformed CSS collection item descriptor"
                     }
-                    item.asJsonObject.get("html")?.asString
-                        ?.also { require(it.length <= MAX_INITIAL_ELEMENT_CHARS) { "CSS element exceeds the size limit" } }
-                        ?: throw IllegalArgumentException("CSS collection item has no HTML")
+                    restoreCssElement(item.asJsonObject, baseUrl)
                 }
-                return LegadoSourceElementList(
-                    LegadoSourceElement.fromSelection(html, baseUrl, sourceHtml = currentContent),
-                )
+                return LegadoSourceElementList(restored)
             }
             "cssElement" -> {
-                val html = objectValue.get("html")?.asString
-                    ?: throw IllegalArgumentException("CSS element descriptor has no HTML")
-                require(html.length <= MAX_INITIAL_ELEMENT_CHARS) { "CSS element exceeds the size limit" }
                 val baseUrl = objectValue.get("baseUrl")?.asString?.takeIf { it.isNotBlank() }
                     ?.let(::validateHttpUrl) ?: activeBaseUrl()
-                val siblings = objectValue.getAsJsonArray("siblingsHtml")?.map { it.asString }.orEmpty()
-                require(siblings.size < MAX_CSS_NODE_HANDLES) { "CSS sibling context exceeds the item limit" }
-                val ordered = siblings.toMutableList()
-                val previous = objectValue.get("prevHtml")?.takeIf { !it.isJsonNull }?.asString
-                val next = objectValue.get("nextHtml")?.takeIf { !it.isJsonNull }?.asString
-                val insertAt = when {
-                    previous != null && ordered.indexOf(previous) >= 0 -> ordered.indexOf(previous) + 1
-                    next != null && ordered.indexOf(next) >= 0 -> ordered.indexOf(next)
-                    else -> 0
-                }
-                ordered.add(insertAt, html)
-                val elements = LegadoSourceElement.fromSelection(ordered, baseUrl, sourceHtml = currentContent)
-                return elements[insertAt]
+                return restoreCssElement(objectValue, baseUrl)
             }
             "xpathNode" -> throw UnsupportedOperationException(
                 "XPath node handoff requires the original pinned JXNode and is not supported across processes",

@@ -128,6 +128,7 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
         val cssElements = LegadoSourceElement.fromSelection(
             selected.mapNotNull { (it.typedValue as? LegadoRuleElementValue.CssElement)?.html },
             stageDocument.url,
+            sourceHtml = stageDocument.body,
         )
         var cssIndex = 0
         val values = selected.map { item ->

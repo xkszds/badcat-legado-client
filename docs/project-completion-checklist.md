@@ -974,3 +974,11 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - The service rejects XPath node descriptors because it cannot safely reconstruct the original pinned JXNode from display-only fields. XPath cross-process handoff remains open.
 - Added regressions for CSS collection rehydration, native collection/item calls, parent/next context and fail-closed XPath descriptors.
 - Commit `dc11317effb8` contains the implementation; `21a341856f6f` adds the tests. CI observed so far is still running on the implementation commit, so the test commit is not yet verified.
+
+
+## 2026-12-04 CSS selection-context handoff correction
+
+- CSS element wire descriptors now carry a bounded explicit selection snapshot (ordered items, selected index, per-item parent and ancestor chains). The isolated service reconstructs each element from that snapshot instead of inferring sibling position from neighboring HTML fragments.
+- CSS collection rehydration now restores each item's own selection context, including detached/nested selections that are not present in the original preloaded page DOM.
+- The Android stage host supplies the source HTML when creating CSS wrappers, allowing the native parser to reassociate parent/ancestor DOM context where possible.
+- Added a regression that transfers a detached nested selection into a different WebView document and verifies next() and parent() survive. Pending Core CI.

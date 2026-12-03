@@ -631,3 +631,9 @@ Core CI #47142741010 passed with 279 app unit tests (4 skipped), contract tests 
 - The foreground WebJS executor serializes native CSS element collections as bounded typed descriptors. The isolated service process reconstructs Jsoup-backed selection objects using its preloaded HTML, registers local native handles and passes handle-bearing wrappers to `window.result`.
 - CSS collection access therefore returns to the native bridge rather than relying on browser-DOM fallbacks. Unsupported XPath node handoff remains fail-closed until the original pinned JXNode can be retained across processes.
 - Tests cover the service-side rehydration and native selection access. The implementation and test commits are not yet fully CI-verified; no real Android WebView IPC/device acceptance is claimed.
+
+
+## 2026-12-04 CSS selection-context snapshot
+
+- CSS element descriptors now preserve ordered selection members, current index, and per-element parent/ancestor chains across IPC. The WebView service restores each collection member from this explicit snapshot, including selections detached from the original page DOM.
+- The ordered AnalyzeRule stage host also passes its source HTML to the CSS selection wrapper builder. Focused regression coverage was added; awaiting Core CI.
