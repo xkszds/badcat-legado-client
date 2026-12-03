@@ -169,14 +169,46 @@ internal object SourceWebViewScriptInjection {
                     }
                     return decorateArray(out);
                 };
+                // SourceRule.makeUpRule() expands nested selector rules natively,
+                // but evaluates {{JavaScript}} expressions in the active script host.
+                // Keep nested @/JSONPath/XPath rules for the native AnalyzeRule parser.
+                const expandJavaScriptInterpolation = rule => {
+                    const input = String(rule);
+                    if (input.length > 65536) throw new Error("AnalyzeRule rule exceeds the size limit");
+                    let tokenCount = 0;
+                    const expanded = input.replace(/\\{\\{([\\s\\S]*?)\\}\\}/g, (token, body) => {
+                        tokenCount += 1;
+                        if (tokenCount > 128) throw new Error("Too many AnalyzeRule interpolation tokens");
+                        const expression = String(body).trim();
+                        if (expression.length > 8192) throw new Error("AnalyzeRule JavaScript interpolation exceeds the size limit");
+                        if (!expression) throw new Error("AnalyzeRule JavaScript interpolation is blank");
+                        if (expression.startsWith("@") || expression.startsWith("$") ||
+                            expression.startsWith("//") || expression.startsWith("/")) return token;
+                        return String(eval(expression));
+                    });
+                    if (expanded.length > 65536) throw new Error("Expanded AnalyzeRule rule exceeds the size limit");
+                    return expanded;
+                };
                 const java = new Proxy(nativeJava, {
                     get: function(target, key) {
                         if (key === "getElement") return rule => {
                             const previous = typeof window.result === "undefined" ? null : window.result;
                             const previousJson = JSON.stringify(previous) || "null";
                             return hydrate(JSON.parse(target.getElementWithPreviousResultJson(
-                                String(rule), previousJson
+                                expandJavaScriptInterpolation(rule), previousJson
                             )));
+                        };
+                        if (key === "getString") return (rule, ...args) => {
+                            const expanded = expandJavaScriptInterpolation(rule);
+                            if (args.length === 0) return target.getString(expanded);
+                            if (args.length === 1) return target.getString(expanded, args[0]);
+                            return target.getString(expanded, args[0], !!args[1]);
+                        };
+                        if (key === "getStringList") return (rule, ...args) => {
+                            const expanded = expandJavaScriptInterpolation(rule);
+                            if (args.length === 0) return target.getStringList(expanded);
+                            if (args.length === 1) return target.getStringList(expanded, args[0]);
+                            return target.getStringList(expanded, args[0], !!args[1]);
                         };
                         if (key === "getElements") return rule => hydrate(JSON.parse(target.getElementsJson(String(rule))));
                         const value = target[key];
