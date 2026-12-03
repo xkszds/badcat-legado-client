@@ -33,6 +33,8 @@ data class SourceWebViewRequest(
     val source: BookSource? = null,
     /** Live AnalyzeRule data available to the current WebView rule request. */
     val ruleContext: SourceAnalyzeRuleContext = SourceAnalyzeRuleContext(),
+    /** JSON-encoded result from the previous AnalyzeRule stage, when present. */
+    val initialResultJson: String? = null,
 )
 
 /** Request-scoped AnalyzeRule context; mutable values are isolated to one WebView handoff. */
@@ -111,6 +113,10 @@ data class SourceHttpResponse(
     val protocol: String = "HTTP_1_1",
     /** Raw response bytes retained only when explicitly requested. */
     val bodyBytes: ByteArray? = null,
+    /** Original request is retained for request-scoped AnalyzeRule WebView stages. */
+    val request: SourceHttpRequest? = null,
+    /** Active AnalyzeRule variables for this fetched page. */
+    val analyzeRuleContext: SourceAnalyzeRuleContext? = null,
 )
 
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */
