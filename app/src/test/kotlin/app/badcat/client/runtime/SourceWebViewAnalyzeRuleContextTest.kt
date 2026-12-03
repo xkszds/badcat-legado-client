@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import app.badcat.engine.LegadoSourceElement
 
 class SourceWebViewAnalyzeRuleContextTest {
     private val baseUrl = "https://reader.example/book/1"
