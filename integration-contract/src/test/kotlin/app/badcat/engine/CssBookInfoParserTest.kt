@@ -403,4 +403,34 @@ class CssBookInfoParserTest {
         assertEquals("<h1>Script Novel</h1>", detail.name)
         assertEquals("Author 1", detail.author)
     }
+
+    @Test
+    fun bookDetailFieldCanUseProductionWebJsStage() = runBlocking {
+        val source = BookSource(
+            id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{"name":"@webjs:document.title"}""",
+        )
+        val response = SourceHttpResponse(
+            200, "https://reader.example/book/1", body = "<title>page title</title>",
+            request = SourceHttpRequest(source.id, "https://reader.example/book/1"),
+        )
+        val stages = LegadoAnalyzeRuleStageExecutor { _, _, _, rule, initial ->
+            assertEquals("@webjs:document.title", rule)
+            assertEquals(response.body, initial)
+            EngineResult.Success("WebView Detail")
+        }
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected Rhino call")
+        }
+
+        val detail = assertIs<EngineResult.Success<BookDetail>>(
+            CssBookInfoParser(stages).parseWithScripts(source, response, response.finalUrl, runtime),
+        ).value
+        assertEquals("WebView Detail", detail.name)
+    }
+
 }
