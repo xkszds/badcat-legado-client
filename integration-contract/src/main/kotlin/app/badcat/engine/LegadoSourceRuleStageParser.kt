@@ -20,7 +20,29 @@ enum class LegadoSourceRuleMode {
 data class LegadoSourceRuleStage(
     val mode: LegadoSourceRuleMode,
     val rule: String,
+    val replacementRegex: String = "",
+    val replacement: String = "",
+    val replaceFirst: Boolean = false,
 )
+
+/**
+ * Expands AnalyzeRule's $1-$99 references against the immediately preceding
+ * list result. A non-list input keeps the token literal; an out-of-range
+ * reference on a list input expands to an empty string, matching upstream
+ * SourceRule.makeUpRule().
+ */
+object LegadoSourceRuleCaptureInterpolator {
+    private val capturePattern = Regex("""\\$(\\d{1,2})""")
+
+    fun interpolate(rule: String, previousResult: Any?): String {
+        val previousValues = previousResult as? List<*> ?: return rule
+        return capturePattern.replace(rule) { match ->
+            val index = match.groupValues[1].toIntOrNull()
+                ?: return@replace match.value
+            previousValues.getOrNull(index)?.toString().orEmpty()
+        }
+    }
+}
 
 object LegadoSourceRuleStageParser {
     private val jsPattern = Regex(
@@ -29,6 +51,7 @@ object LegadoSourceRuleStageParser {
     private val webJsPattern = Regex(
         """(?is)@webjs:(.{5,})""",
     )
+    private val CAPTURE_REFERENCE = Regex("""\\$\\d{1,2}""")
 
     /**
      * Preserves the textual order of selector, Rhino JS and WebView JS stages.
@@ -109,25 +132,44 @@ object LegadoSourceRuleStageParser {
     ) {
         val trimmed = rawRule.trim()
         if (trimmed.isEmpty()) return
-        val (mode, expression) = when {
+        val suffix = trimmed.split("##", limit = 4)
+        val rawExpression = suffix.firstOrNull().orEmpty().trim()
+        val (inferredMode, expression) = when {
             inheritedMode == LegadoSourceRuleMode.JAVASCRIPT ||
                 inheritedMode == LegadoSourceRuleMode.WEB_JAVASCRIPT ||
                 inheritedMode == LegadoSourceRuleMode.REGEX ->
-                inheritedMode to trimmed
-            trimmed.startsWith("@XPath:", ignoreCase = true) ->
-                LegadoSourceRuleMode.XPATH to trimmed.substring(7)
-            trimmed.startsWith("@Json:", ignoreCase = true) ->
-                LegadoSourceRuleMode.JSON to trimmed.substring(6)
-            trimmed.startsWith("@CSS:", ignoreCase = true) ->
-                LegadoSourceRuleMode.DEFAULT to trimmed
-            trimmed.startsWith("@@") ->
-                LegadoSourceRuleMode.DEFAULT to trimmed.substring(2)
-            trimmed.startsWith("$.") || trimmed.startsWith("$[") ->
-                LegadoSourceRuleMode.JSON to trimmed
-            trimmed.startsWith("/") ->
-                LegadoSourceRuleMode.XPATH to trimmed
-            else -> inheritedMode to trimmed
+                inheritedMode to rawExpression
+            rawExpression.startsWith("@XPath:", ignoreCase = true) ->
+                LegadoSourceRuleMode.XPATH to rawExpression.substring(7)
+            rawExpression.startsWith("@Json:", ignoreCase = true) ->
+                LegadoSourceRuleMode.JSON to rawExpression.substring(6)
+            rawExpression.startsWith("@CSS:", ignoreCase = true) ->
+                LegadoSourceRuleMode.DEFAULT to rawExpression
+            rawExpression.startsWith("@@") ->
+                LegadoSourceRuleMode.DEFAULT to rawExpression.substring(2)
+            rawExpression.startsWith("$.") || rawExpression.startsWith("$[") ->
+                LegadoSourceRuleMode.JSON to rawExpression
+            rawExpression.startsWith("/") ->
+                LegadoSourceRuleMode.XPATH to rawExpression
+            else -> inheritedMode to rawExpression
         }
-        if (expression.isNotBlank()) target += LegadoSourceRuleStage(mode, expression)
+        val mode = if (
+            inferredMode != LegadoSourceRuleMode.JAVASCRIPT &&
+            inferredMode != LegadoSourceRuleMode.WEB_JAVASCRIPT &&
+            CAPTURE_REFERENCE.containsMatchIn(expression)
+        ) {
+            LegadoSourceRuleMode.REGEX
+        } else {
+            inferredMode
+        }
+        if (expression.isNotBlank()) {
+            target += LegadoSourceRuleStage(
+                mode = mode,
+                rule = expression,
+                replacementRegex = suffix.getOrNull(1).orEmpty(),
+                replacement = suffix.getOrNull(2).orEmpty(),
+                replaceFirst = suffix.size > 3,
+            )
+        }
     }
 }

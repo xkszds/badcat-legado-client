@@ -578,3 +578,10 @@ Element-selector parse failures are no longer converted into an empty element/li
 ## 2026-12-03 imported-source live-smoke classification
 
 The #4644 live Kotlin corpus passed full reads for 4/16 sources. Ten of the remaining 12 source failures were transport or remote HTTP status failures (including connect timeouts, 522/520/502/403 and HTTP/2 PROTOCOL_ERROR); request traces show HTTP consuming ~40–44 seconds while rule/orchestration used only 4–10 ms, so those requests timed out before parsing began. Two sources returned HTTP 200 but no candidates: one returned an explicit zero-results HTML page for the smoke keyword, and one returned API error code 1055 without an items array. These are not yet proven parser defects and should be investigated against the exact response and source rule before changing parser behavior.
+
+
+## 2026-12-03 SourceRule stage metadata and capture interpolation
+
+The ordered stage parser now preserves each stage's regex replacement suffix (`replaceRegex`, `replacement`, and first-match mode) instead of leaving it embedded in the selector text. Capture references `$1`–`$99` mark a non-JS stage as Regex mode. The capture interpolator follows pinned `SourceRule.makeUpRule()`: it expands against a previous list result, leaves the token literal for non-list input, and expands an out-of-range reference to an empty string for list input.
+
+This increment is intentionally limited to parsing/preprocessing and unit coverage. The production executor has not yet been wired to execute all parsed stages in order, and JS/WebJS stage execution and native object handoff remain open.

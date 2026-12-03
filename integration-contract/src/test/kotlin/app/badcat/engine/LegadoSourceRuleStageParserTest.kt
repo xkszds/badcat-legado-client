@@ -95,4 +95,40 @@ class LegadoSourceRuleStageParserTest {
             LegadoSourceRuleStageParser.split("<js>return 1;</js>@webjs:document.title"),
         )
     }
+
+    @Test
+    fun marksCaptureInterpolationAsRegexAndPreservesReplacementSuffix() {
+        assertEquals(
+            listOf(
+                LegadoSourceRuleStage(
+                    mode = LegadoSourceRuleMode.REGEX,
+                    rule = "chapter-$1",
+                    replacementRegex = "\\s+",
+                    replacement = " ",
+                    replaceFirst = true,
+                ),
+            ),
+            LegadoSourceRuleStageParser.split("chapter-$1##\\\\s+## ###"),
+        )
+    }
+
+    @Test
+    fun captureInterpolationMatchesUpstreamListAndNonListFallbacks() {
+        assertEquals(
+            "chapter-Alpha",
+            LegadoSourceRuleCaptureInterpolator.interpolate(
+                "chapter-$1",
+                listOf("full match", "Alpha"),
+            ),
+        )
+        assertEquals(
+            "chapter-$1",
+            LegadoSourceRuleCaptureInterpolator.interpolate("chapter-$1", "scalar input"),
+        )
+        assertEquals(
+            "chapter-",
+            LegadoSourceRuleCaptureInterpolator.interpolate("chapter-$1", emptyList<String>()),
+        )
+    }
+
 }

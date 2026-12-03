@@ -1289,3 +1289,12 @@ The request traces show these connect-timeout cases spent about 40–44 seconds 
 ## 2026-12-03 Android Debug #4645 — Rhino test assertion compile failure
 
 Run [#4645](https://github.com/xkszds/badcat-legado-client/actions/runs/47023258930) for commit `383ad2eb509fb96dc03aefd20552884058c2d31e` passed the integration-contract tests and pinned Rhino artifact/source restoration and verification, then failed at `:app:compileDebugUnitTestKotlin`. The two new typed-element failure assertions called `assertIs`, which is not imported or available in this JUnit test source. This is a test-source compilation defect; it does not indicate a production parser failure. Debug APK assembly, API 28 emulator install/launch and best-effort live-source checks were skipped. The assertions are rewritten using the already imported JUnit `assertTrue` with explicit `EngineResult.Failure` type checks; a fresh full CI is required before accepting the batch.
+
+
+## 2026-12-03 Android Debug #4646 — corrected test suite and API 28 gate passed
+
+Run [#4646](https://github.com/xkszds/badcat-legado-client/actions/runs/47023882801) for commit `bfce22f4cc9fc8f5bd0c4c4319fbed2ed91b6562` completed successfully. Contract tests, pinned Rhino artifact restore and integrity verification, bounded Rhino host tests, Debug APK assembly/upload, and Android API 28 emulator install/launcher-process checks all passed. Best-effort live-source steps and report uploads also completed; their individual source outcomes must be read from the uploaded reports and are not implied by workflow success. The previous #4645 failure was limited to two test-source `assertIs` calls unavailable in that test file; replacing them with explicit JUnit `assertTrue` type checks resolved the compilation failure.
+
+## 2026-12-03 AnalyzeRule stage parser increment
+
+The next compatibility batch adds stage-local regex replacement metadata and upstream-compatible capture interpolation parsing/tests. This does not yet connect the parser to a complete production ordered-stage executor; CSS/XPath/JSONPath → Rhino JS → WebJS execution and native result handoff remain open.

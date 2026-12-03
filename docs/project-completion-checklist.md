@@ -904,3 +904,10 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - Best-effort imported-source Kotlin smoke task ran 4 tests and all 4 failed; workflow policy allowed it to continue. The 16-source corpus completed full reads for 4 sources and failed 12. Ten failures were remote transport/status errors; two returned HTTP success but no candidates (万层中文: explicit zero-results HTML; 晋江书斋: API code 1055 with no items).
 - Separate 零零小说 and 唐三中文 smoke tests hit connect timeouts; 笔趣阁fun returned HTTP 404. Bixiange GBK POST → detail → AJAX TOC → content and Pinshuzhai search → detail → 1,650-chapter TOC → content passed.
 - For connect-timeout failures, traces show roughly 40–44 seconds in HTTP and only 4–10 ms in rule/orchestration; the parser did not receive a response body. Do not label these specific failures as parser defects. Investigate the two HTTP-200 no-candidate cases separately, but current evidence does not prove parser failure.
+
+
+## 2026-12-03 AnalyzeRule stage parser increment
+
+- The ordered SourceRule stage parser now retains stage-local `##regex##replacement` metadata and the `replaceFirst` marker.
+- It recognizes `$1`–`$99` capture references as Regex-mode stages and provides a bounded, typed-list-aware interpolation helper matching the pinned upstream list/non-list fallback behavior.
+- This is parser/preprocessing groundwork only. The production AnalyzeRule executor still does not run the complete ordered CSS/XPath/JSONPath → Rhino JS → WebJS pipeline; do not mark full AnalyzeRule compatibility complete until the runtime is wired to this metadata and end-to-end tests pass.
