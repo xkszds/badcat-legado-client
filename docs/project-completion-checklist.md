@@ -951,3 +951,11 @@ Core CI #47102388801 exposed malformed Kotlin raw-string HTML: escaped quotes we
 ## 2026-12-03 WebView interpolation host correction
 
 A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
+
+## 2026-12-03 WebView {{JavaScript}} Rhino callback — code and Core CI verified
+
+- The WebView rule context no longer treats every `{{JavaScript}}` interpolation as permanently unsupported. It delegates non-rule interpolation through a host callback to the pinned Rhino `SourceScriptRuntime.evaluateAnalyzeRule` path; nested selector/rule interpolation remains distinct and is not routed through JavaScript.
+- The isolated WebView service sends a dedicated synchronous RPC to the foreground runtime. The wait is permitted only off the WebView main looper, is bounded to 16 seconds and bounded payload/result sizes, and is released when the request is cancelled or the service stops.
+- Core CI #47140279804 passed: contract tests passed; app unit reports show 277 tests, 4 skipped, 0 failures; pinned Rhino artifact/source checks and bounded Rhino host tests passed. Workflow lint #47140279844 passed.
+- Acceptance limit: this CI does not execute an actual Android WebView JavaScript-interface worker/IPC round trip. Do not mark `{{JavaScript}}` or WebView core complete yet. The next acceptance step must verify real WebView-thread behavior and the foreground RPC response/cancellation path, then cover exact upstream formatting/bindings.
+- Still open: full capture/result typing through all synchronous bridge APIs; exact `getElement/getElements` model/collection parity; mixed ordered CSS/XPath/JSONPath → Rhino JS → terminal WebJS production execution; full real-source end-to-end compatibility.
