@@ -1382,3 +1382,9 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - The Android ordered-stage Rhino host no longer rejects all non-string inputs: bounded JSON values and regex capture groups are serialized into the binding and restored with `JSON.parse` before the Rhino expression runs. CSS/XPath native wrappers still fail closed when they cannot cross the current Rhino boundary without losing object semantics.
 - This is a typed JSON/primitive handoff increment, not complete native model parity. No Android WebView runtime round trip, APK build, emulator/device acceptance or live-source test was run.
 - Remaining: make selector stages consume prior typed JSON content rather than silently reverting to the original response body; implement safe CSS/XPath object handoff to Rhino or a compatible native wrapper; validate complete ordered CSS/XPath/JSONPath → Rhino JS → terminal WebJS on production parser paths.
+
+## 2026-12-04 ordered JSONPath handoff CI failure — fixture correction pending
+
+- Current branch HEAD `cc8500e74fe74b65c4a49710c47c6b131399bb25` Core CI [#47145399608](https://github.com/xkszds/badcat-legado-client/actions/runs/47145399608) failed after contract tests passed. App unit tests: 281 completed, 1 failed, 4 skipped.
+- Failure: `AndroidLegadoAnalyzeRuleStageHostTest.jsonPathStageConsumesPreviousStructuredJsonStageResult` threw `NoSuchElementException`; the new JSONPath chaining fixture selected an array root without an explicit row selector. The production host compiled; no claim is made that this fixture or the chaining behavior passed.
+- Updated the fixture to use explicit `$.data.items[*]` row selection, consistent with the collection-stage `getElements()` contract. A fresh Core CI is required to validate this correction.
