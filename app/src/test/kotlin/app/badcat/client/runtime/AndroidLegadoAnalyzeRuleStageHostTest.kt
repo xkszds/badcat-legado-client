@@ -18,6 +18,74 @@ import kotlin.test.assertTrue
 
 class AndroidLegadoAnalyzeRuleStageHostTest {
     @Test
+    fun jsonPathStageConsumesPreviousStructuredJsonStageResult() = runBlocking {
+        val source = BookSource("source-A", "Source A", "https://reader.example/")
+        val host = AndroidLegadoAnalyzeRuleStageHost(
+            source = source,
+            request = SourceHttpRequest(source.id, source.baseUrl),
+            document = SourceDocument(
+                source.baseUrl,
+                """{"data":{"name":"original"},"fallback":{"name":"wrong"}}""",
+                "application/json",
+            ),
+            ruleContext = SourceAnalyzeRuleContext(),
+            scriptRuntime = object : SourceScriptRuntime {
+                override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                    EngineResult.Success("")
+                override suspend fun evaluateAnalyzeRule(
+                    source: BookSource,
+                    script: String,
+                    bindings: Map<String, String>,
+                    context: SourceAnalyzeRuleContext,
+                ) = EngineResult.Success("")
+            },
+            webJsExecutor = AndroidWebJsAnalyzeRuleStageExecutor(object : SourceWebViewClient {
+                override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                    error("WebView is not used by JSONPath stages")
+            }),
+        )
+
+        val first = host.evaluate(LegadoSourceRuleMode.JSON, "$.data", null)
+        assertIs<EngineResult.Success<*>>(first)
+        val firstValues = (first as EngineResult.Success<*>).value as List<*>
+        val previousObject = firstValues.single()
+        val second = host.evaluate(LegadoSourceRuleMode.JSON, "$.name", previousObject)
+
+        assertIs<EngineResult.Success<*>>(second)
+        assertEquals("original", ((second as EngineResult.Success<*>).value as List<*>).single())
+    }
+
+    @Test
+    fun structuredJsonCannotSilentlyFallBackToOriginalHtmlForCss() = runBlocking {
+        val source = BookSource("source-A", "Source A", "https://reader.example/")
+        val host = AndroidLegadoAnalyzeRuleStageHost(
+            source,
+            SourceHttpRequest(source.id, source.baseUrl),
+            SourceDocument(source.baseUrl, "<p>original page</p>", "text/html"),
+            SourceAnalyzeRuleContext(),
+            object : SourceScriptRuntime {
+                override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                    EngineResult.Success("")
+                override suspend fun evaluateAnalyzeRule(
+                    source: BookSource,
+                    script: String,
+                    bindings: Map<String, String>,
+                    context: SourceAnalyzeRuleContext,
+                ) = EngineResult.Success("")
+            },
+            AndroidWebJsAnalyzeRuleStageExecutor(object : SourceWebViewClient {
+                override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                    error("WebView is not used by CSS stages")
+            }),
+        )
+
+        val result = host.evaluate(LegadoSourceRuleMode.DEFAULT, "p@text", mapOf("name" to "typed result"))
+
+        assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (result as EngineResult.Failure).code)
+    }
+
+    @Test
     fun javascriptStageHydratesStructuredJsonResultBeforeRhinoEvaluation() = runBlocking {
         val source = BookSource("source-A", "Source A", "https://reader.example/")
         var receivedScript: String? = null
