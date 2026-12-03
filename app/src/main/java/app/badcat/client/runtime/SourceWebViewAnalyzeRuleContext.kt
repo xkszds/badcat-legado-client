@@ -177,6 +177,8 @@ internal class SourceWebViewAnalyzeRuleContext(
         return value
     }
 
+    @Synchronized fun activeBaseUrl(): String = currentRedirectUrl ?: currentBaseUrl
+
     @Synchronized fun setBaseUrl(baseUrl: String): String {
         currentBaseUrl = validateHttpUrl(baseUrl)
         return currentBaseUrl

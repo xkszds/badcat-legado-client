@@ -28,6 +28,10 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("makeElement"))
         assertTrue(wrapped.contains("makeCollection"))
         assertTrue(wrapped.contains("makeXPathNode"))
+        assertTrue(wrapped.contains("children: ()"))
+        assertTrue(wrapped.contains("parent: ()"))
+        assertTrue(wrapped.contains("siblings: ()"))
+        assertTrue(wrapped.contains("collection methods"))
         assertTrue(wrapped.contains(Gson().toJson(script)))
     }
 

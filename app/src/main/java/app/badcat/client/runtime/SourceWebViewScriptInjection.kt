@@ -34,18 +34,21 @@ internal object SourceWebViewScriptInjection {
                     }
                     if (!value || typeof value !== "object") return value;
                     if (value.__badcatType === "date") return new Date(Number(value.epochMillis || 0));
-                    if (value.__badcatType === "cssElement") return makeElement(value.html || "");
-                    if (value.__badcatType === "cssCollection") return makeCollection(value.items || []);
+                    if (value.__badcatType === "cssElement") return makeElement(value.html || "", value.baseUrl || "");
+                    if (value.__badcatType === "cssCollection") return makeCollection(value.items || [], value.baseUrl || "");
                     if (value.__badcatType === "xpathNode") return makeXPathNode(value);
                     const copy = {};
                     Object.keys(value).forEach(key => { copy[key] = hydrate(value[key]); });
                     return copy;
                 };
-                const makeElement = html => {
+                const makeElement = (html, baseUrl, siblings, index) => {
                     const template = document.createElement("template");
                     template.innerHTML = String(html || "");
                     const node = template.content.firstElementChild;
-                    return {
+                    const context = siblings || [String(html || "")];
+                    const at = index == null ? 0 : index;
+                    const select = selector => makeCollection(node ? Array.from(node.querySelectorAll(String(selector))).map(item => ({html:item.outerHTML,baseUrl:baseUrl})) : [], baseUrl);
+                    const element = {
                         text: () => node ? String(node.textContent || "").replace(/\s+/g, " ").trim() : "",
                         html: () => node ? node.innerHTML : "",
                         outerHtml: () => node ? node.outerHTML : String(html || ""),
@@ -57,12 +60,29 @@ internal object SourceWebViewScriptInjection {
                         id: () => node && node.id ? String(node.id) : "",
                         hasClass: name => !!(node && node.classList && node.classList.contains(String(name))),
                         absUrl: name => { try { return node ? new URL(node.getAttribute(String(name)) || "", document.baseURI).href : ""; } catch (_) { return ""; } },
-                        select: selector => makeCollection(node ? Array.from(node.querySelectorAll(String(selector))).map(item => ({html:item.outerHTML})) : []),
+                        data: () => node ? String(node.textContent || "") : "",
+                        ownText: () => node ? Array.from(node.childNodes).filter(child => child.nodeType === 3).map(child => child.nodeValue || "").join("").trim() : "",
+                        size: () => node ? 1 : 0,
+                        getLength: () => node ? 1 : 0,
+                        get: i => Number(i) === 0 ? element : null,
+                        toArray: () => node ? [element] : [],
+                        first: () => node ? element : null,
+                        last: () => node ? element : null,
+                        select: select,
+                        selectFirst: selector => select(selector).first(),
+                        children: () => makeCollection(node && node.children ? Array.from(node.children).map(item => ({html:item.outerHTML,baseUrl:baseUrl})) : [], baseUrl),
+                        parent: () => node && node.parentElement ? makeElement(node.parentElement.outerHTML, baseUrl) : null,
+                        parents: () => { const out = []; let parent = node ? node.parentElement : null; while (parent) { out.push(makeElement(parent.outerHTML, baseUrl)); parent = parent.parentElement; } return decorateArray(out); },
+                        next: () => at + 1 < context.length ? makeElement(context[at + 1], baseUrl, context, at + 1) : null,
+                        prev: () => at > 0 ? makeElement(context[at - 1], baseUrl, context, at - 1) : null,
+                        siblings: () => decorateArray(context.map((item, i) => i === at ? null : makeElement(item, baseUrl, context, i)).filter(Boolean)),
                         toString: () => node ? node.outerHTML : String(html || "")
                     };
+                    return element;
                 };
-                const makeCollection = items => {
-                    const list = items.map(item => makeElement(item.html || ""));
+                const makeCollection = (items, baseUrl) => {
+                    const htmls = items.map(item => item.html || "");
+                    const list = htmls.map((html, index) => makeElement(html, baseUrl, htmls, index));
                     list.size = function() { return this.length; };
                     list.get = function(index) { return this[index]; };
                     list.toArray = function() { return this.slice(); };
@@ -70,6 +90,18 @@ internal object SourceWebViewScriptInjection {
                     list.last = function() { return this.length ? this[this.length - 1] : null; };
                     list.text = () => list.map(item => item.text()).filter(Boolean).join(" ");
                     list.html = () => list.map(item => item.html()).join("");
+                    list.outerHtml = () => list.map(item => item.outerHtml()).join("");
+                    list.ownText = () => list.map(item => item.ownText()).filter(Boolean).join(" ");
+                    list.data = () => list.length ? list[0].data() : "";
+                    list.val = () => list.length ? list[0].val() : "";
+                    list.tagName = () => list.length ? list[0].tagName() : "";
+                    list.className = () => list.length ? list[0].className() : "";
+                    list.id = () => list.length ? list[0].id() : "";
+                    list.hasClass = name => list.length ? list[0].hasClass(name) : false;
+                    list.absUrl = name => list.length ? list[0].absUrl(name) : "";
+                    list.children = () => makeCollection(list.flatMap(item => item.children().toArray().map(node => ({html:node.outerHtml(),baseUrl:baseUrl}))), baseUrl);
+                    list.parent = () => list.length ? list[0].parent() : null;
+                    list.parents = () => list.length ? list[0].parents() : decorateArray([]);
                     list.attr = name => list.length ? list[0].attr(name) : "";
                     list.select = selector => makeCollection(list.flatMap(item => item.select(selector)));
                     list.toString = () => list.map(item => item.toString()).join("");
@@ -89,8 +121,8 @@ internal object SourceWebViewScriptInjection {
                     asString: () => String(value.text || ""),
                     text: () => String(value.text || ""),
                     html: () => String(value.html || ""),
-                    asElement: () => value.isElement ? makeElement(value.html || "") : null,
-                    value: () => value.isElement ? makeElement(value.html || "") : (value.isNumber ? Number(value.numberValue) : value.isBoolean ? !!value.booleanValue : value.isDate ? new Date(Number(value.dateMillis)) : String(value.text || "")),
+                    asElement: () => value.isElement ? makeElement(value.html || "", document.baseURI) : null,
+                    value: () => value.isElement ? makeElement(value.html || "", document.baseURI) : (value.isNumber ? Number(value.numberValue) : value.isBoolean ? !!value.booleanValue : value.isDate ? new Date(Number(value.dateMillis)) : String(value.text || "")),
                     toString: () => String(value.text || "")
                 });
                 const java = new Proxy(nativeJava, {

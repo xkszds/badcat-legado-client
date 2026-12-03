@@ -13,21 +13,21 @@ internal object SourceWebViewElementCodec {
     private const val MAX_TEXT_CHARS = 1_000_000
     private const val MAX_JSON_CHARS = 8 * 1024 * 1024
 
-    fun encode(value: Any?): String {
-        val result = gson.toJson(toWire(value, 0))
+    fun encode(value: Any?, baseUrl: String = ""): String {
+        val result = gson.toJson(toWire(value, 0, baseUrl))
         require(result.length <= MAX_JSON_CHARS) { "AnalyzeRule WebView object result exceeds the size limit" }
         return result
     }
 
-    private fun toWire(value: Any?, depth: Int): Any? {
+    private fun toWire(value: Any?, depth: Int, baseUrl: String): Any? {
         require(depth <= MAX_DEPTH) { "AnalyzeRule WebView object nesting exceeds the limit" }
         return when (value) {
             null -> null
             is String -> bounded(value)
             is Number, is Boolean -> value
             is Date -> mapOf("__badcatType" to "date", "epochMillis" to value.time)
-            is LegadoSourceElement -> cssElement(value)
-            is LegadoSourceElementList -> cssCollection(value.toList())
+            is LegadoSourceElement -> cssElement(value, baseUrl)
+            is LegadoSourceElementList -> cssCollection(value.toList(), baseUrl)
             is LegadoXPathNodeValue -> mapOf(
                 "__badcatType" to "xpathNode",
                 "isElement" to value.isElement(),
@@ -44,14 +44,14 @@ internal object SourceWebViewElementCodec {
             )
             is Map<*, *> -> {
                 require(value.size <= MAX_ITEMS) { "AnalyzeRule object has too many properties" }
-                value.entries.associate { (key, item) -> key.toString() to toWire(item, depth + 1) }
+                value.entries.associate { (key, item) -> key.toString() to toWire(item, depth + 1, baseUrl) }
             }
             is Iterable<*> -> {
                 val items = value.toList()
                 require(items.size <= MAX_ITEMS) { "AnalyzeRule collection has too many items" }
                 if (items.isNotEmpty() && items.all { it is LegadoSourceElement }) {
-                    cssCollection(items.filterIsInstance<LegadoSourceElement>())
-                } else items.map { toWire(it, depth + 1) }
+                    cssCollection(items.filterIsInstance<LegadoSourceElement>(), baseUrl)
+                } else items.map { toWire(it, depth + 1, baseUrl) }
             }
             is Array<*> -> {
                 require(value.size <= MAX_ITEMS) { "AnalyzeRule array has too many items" }
@@ -61,13 +61,13 @@ internal object SourceWebViewElementCodec {
         }
     }
 
-    private fun cssCollection(items: List<LegadoSourceElement>): Any {
+    private fun cssCollection(items: List<LegadoSourceElement>, baseUrl: String): Any {
         require(items.size <= MAX_ITEMS) { "AnalyzeRule element collection has too many items" }
-        return mapOf("__badcatType" to "cssCollection", "items" to items.map(::cssElement))
+        return mapOf("__badcatType" to "cssCollection", "baseUrl" to baseUrl, "items" to items.map { cssElement(it, baseUrl) })
     }
 
-    private fun cssElement(value: LegadoSourceElement): Any =
-        mapOf("__badcatType" to "cssElement", "html" to bounded(value.toString()))
+    private fun cssElement(value: LegadoSourceElement, baseUrl: String): Any =
+        mapOf("__badcatType" to "cssElement", "html" to bounded(value.toString()), "baseUrl" to baseUrl)
 
     private fun bounded(value: String): String {
         require(value.length <= MAX_TEXT_CHARS) { "AnalyzeRule WebView text value exceeds the size limit" }
