@@ -164,6 +164,26 @@ internal class SourceWebViewJavaBridge(
     }
 
     /** Synchronous selector helpers use only this WebView request's isolated document context. */
+    @JavascriptInterface
+    fun getStringWithPreviousResultJson(
+        rule: String,
+        content: String?,
+        isUrl: Boolean,
+        previousResultJson: String,
+    ): String = requireAnalyzeRuleContext().getString(
+        rule, content, isUrl, parsePreviousCaptureResult(previousResultJson),
+    )
+
+    @JavascriptInterface
+    fun getStringListWithPreviousResultJson(
+        rule: String,
+        content: String?,
+        isUrl: Boolean,
+        previousResultJson: String,
+    ): Array<String> = requireAnalyzeRuleContext().getStringList(
+        rule, content, isUrl, parsePreviousCaptureResult(previousResultJson),
+    )
+
     @JavascriptInterface fun getString(rule: String): String = requireAnalyzeRuleContext().getString(rule)
     @JavascriptInterface fun getString(rule: String, content: String): String =
         requireAnalyzeRuleContext().getString(rule, content)
