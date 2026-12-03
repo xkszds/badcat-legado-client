@@ -1337,3 +1337,12 @@ The next compatibility batch adds stage-local regex replacement metadata and ups
 ## 2026-12-03 WebView CSS collection traversal
 
 Corrected LegadoSourceElementList.parents() to include immediate parents as well as higher ancestors for every selected element. This fixes a concrete WebView CSS facade compatibility gap in collection-level .parents(); the focused regression test checks nested section/main containers. Await current-head Core CI.
+
+
+## 2026-12-03 Core CI #47102388801 — fixture failure
+
+- Commit: `821acfb1664ec18666233ca649007824433b349e`.
+- Core compatibility tests: failed at `LegadoSourceElementTest.collectionParentsIncludeImmediateParentsForEverySelectedElement` (529 tests completed, 1 failed). The raw triple-quoted HTML fixture incorrectly escaped quotes in the `class` attribute, leaving literal backslashes; `.chapter` matched no elements and the first assertion failed.
+- Workflow lint #47102388762 passed.
+- Since contract tests failed, pinned Rhino artifact verification, extension source restoration and bounded Rhino host tests were skipped. No APK build or device tests ran.
+- Failure isolated to the new test fixture; corrected it to use unescaped quotes in the Kotlin raw string and re-run Core CI. Do not record CSS implementation as validated until rerun passes.

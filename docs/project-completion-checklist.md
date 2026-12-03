@@ -933,3 +933,8 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 ## 2026-12-03 WebView CSS collection parent traversal correction
 
 A WebView bridge review found that LegadoSourceElementList.parents() returned ancestors of each selected element's parent, omitting the immediate parent itself. This diverged from Jsoup Elements.parents() and caused scripts traversing a collection returned by getElements() or select() to miss the nearest container. The adapter now includes each selected element's immediate parent before its higher ancestors. A regression fixture verifies both section and main ancestors are present. Core CI is required before this correction is treated as validated.
+
+
+## 2026-12-03 CSS collection parents test fixture correction
+
+Core CI #47102388801 exposed malformed Kotlin raw-string HTML: escaped quotes were written literally into the class attribute, so `.chapter` matched no nodes and the immediate-parent regression assertion failed. This is a test-fixture defect, not evidence that the parent traversal implementation failed. The fixture now uses ordinary quotes inside the raw string. Re-run Core CI before accepting the parent traversal change.

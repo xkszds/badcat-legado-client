@@ -9,7 +9,7 @@ class LegadoSourceElementTest {
     @Test
     fun collectionParentsIncludeImmediateParentsForEverySelectedElement() {
         val document = LegadoSourceElement(
-            """<main><section><div class=\"chapter\">A</div><div class=\"chapter\">B</div></section></main>""",
+            """<main><section><div class="chapter">A</div><div class="chapter">B</div></section></main>""",
             "https://reader.example/book/1",
         )
 
