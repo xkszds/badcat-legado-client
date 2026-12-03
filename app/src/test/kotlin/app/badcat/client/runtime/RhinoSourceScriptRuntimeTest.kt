@@ -173,14 +173,14 @@ class RhinoSourceScriptRuntimeTest {
             "java.getElement('$.missing')",
             mapOf("result" to """{"present":true}"""),
         )
-        assertIs<EngineResult.Failure>(missingJson)
+        assertTrue("Missing JSON selection should fail: $missingJson", missingJson is EngineResult.Failure)
 
         val malformedRegex = runtime.evaluate(
             source,
             "java.getElements('@regex:[').size()",
             mapOf("result" to "Title: Alpha"),
         )
-        assertIs<EngineResult.Failure>(malformedRegex)
+        assertTrue("Malformed regex selection should fail: $malformedRegex", malformedRegex is EngineResult.Failure)
         runtime.clearSourceState(source.id)
     }
 
