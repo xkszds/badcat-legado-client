@@ -58,6 +58,28 @@ class LegadoAnalyzeRulePipelineTest {
     }
 
     @Test
+    fun captureInterpolationReadsGroupsFromTypedRegexMatchCollections() {
+        val matches = listOf(
+            LegadoRuleElementValue.RegexCapture("Chapter 12", listOf("Chapter 12", "12")),
+            LegadoRuleElementValue.RegexCapture("Chapter 13", listOf("Chapter 13", "13")),
+        )
+
+        assertEquals("return '12';", LegadoSourceRuleCaptureInterpolator.interpolate("return '$1';", matches))
+        assertEquals("return '13';", LegadoSourceRuleCaptureInterpolator.interpolate(
+            "return '$1';",
+            matches.last(),
+        ))
+    }
+
+    @Test
+    fun captureInterpolationKeepsLiteralReferenceForNonListPreviousValues() {
+        assertEquals(
+            "return '$1';",
+            LegadoSourceRuleCaptureInterpolator.interpolate("return '$1';", "plain text"),
+        )
+    }
+
+    @Test
     fun appliesReplacementAtTheStageBoundaryAndPreservesFollowingStageInput() = runBlocking {
         val inputs = mutableListOf<Any?>()
         val pipeline = LegadoAnalyzeRulePipeline(host = LegadoAnalyzeRuleStageHost { mode, _, input ->

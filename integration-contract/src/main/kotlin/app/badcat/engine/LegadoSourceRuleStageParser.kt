@@ -35,12 +35,30 @@ object LegadoSourceRuleCaptureInterpolator {
     private val capturePattern = Regex("""\$(\d{1,2})""")
 
     fun interpolate(rule: String, previousResult: Any?): String {
-        val previousValues = previousResult as? List<*> ?: return rule
+        val previousValues = captureValues(previousResult) ?: return rule
         return capturePattern.replace(rule) { match ->
             val index = match.groupValues[1].toIntOrNull()
                 ?: return@replace match.value
             previousValues.getOrNull(index)?.toString().orEmpty()
         }
+    }
+
+    /**
+     * Regex element selection is represented by typed capture wrappers in the
+     * Android stage host. SourceRule.makeUpRule() indexes the capture list,
+     * not the wrapper object's toString(). For a collection of regex matches,
+     * the scalar interpolation context is the first match's capture list;
+     * getElements() itself still retains every match for JS consumers.
+     */
+    private fun captureValues(previousResult: Any?): List<*>? = when (previousResult) {
+        is LegadoRuleElementValue.RegexCapture -> previousResult.groups
+        is LegadoRuleExpressionDispatcher.CollectionElement -> previousResult.regexGroups
+        is List<*> -> when (val first = previousResult.firstOrNull()) {
+            is LegadoRuleElementValue.RegexCapture -> first.groups
+            is LegadoRuleExpressionDispatcher.CollectionElement -> first.regexGroups ?: previousResult
+            else -> previousResult
+        }
+        else -> null
     }
 }
 
