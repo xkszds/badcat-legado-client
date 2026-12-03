@@ -59,7 +59,41 @@ internal object SourceWebViewScriptInjection {
                 window.downloadFileAwait = (...args) => call("downloadFileAwait", args);
                 window.readTxtFileAwait = (...args) => call("readTxtFileAwait", args);
                 window.importScriptAwait = (...args) => call("importScriptAwait", args);
-                return eval($encodedScript);
+                try {
+                    const result = eval($encodedScript);
+                    const envelope = (state, value, error, undefinedValue) => ({
+                        __badcatAnalyzeRuleResult: true,
+                        state: state,
+                        value: value === undefined ? null : value,
+                        undefinedValue: !!undefinedValue,
+                        error: error == null ? null : String(error)
+                    });
+                    if (result != null && typeof result.then === "function") {
+                        window.__badcatAsyncResult = envelope("pending", null, null, false);
+                        Promise.resolve(result).then(
+                            value => {
+                                try {
+                                    window.__badcatAsyncResult = envelope("resolved", value, null, value === undefined);
+                                } catch (error) {
+                                    window.__badcatAsyncResult = envelope("rejected", null, error, false);
+                                }
+                            },
+                            error => {
+                                window.__badcatAsyncResult = envelope("rejected", null, error, false);
+                            }
+                        );
+                        return window.__badcatAsyncResult;
+                    }
+                    return envelope("resolved", result, null, result === undefined);
+                } catch (error) {
+                    return {
+                        __badcatAnalyzeRuleResult: true,
+                        state: "rejected",
+                        value: null,
+                        undefinedValue: false,
+                        error: String(error)
+                    };
+                }
             })()
         """.trimIndent()
     }
