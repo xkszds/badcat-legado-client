@@ -382,4 +382,31 @@ class SourceWebViewJavaBridgeContractTest {
         assertFailsWith<IllegalArgumentException> { bridge.getString("@js: return 'not supported'") }
     }
 
+
+    @Test
+    fun analyzeRuleJavaScriptInterpolationDelegatesToRhinoWithPreviousResult() {
+        var invocation: Triple<String, String, String>? = null
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<h1>First</h1>",
+            baseUrl = "https://reader.example.test/book/",
+            javascriptEvaluator = { script, previousJson ->
+                invocation = Triple(script, previousJson, "rhino")
+                "h1"
+            },
+        )
+
+        assertEquals("First", context.getString("{{result[1]}}@text", null, false, listOf("", "h1")))
+        assertEquals(Triple("result[1]", """["","h1"]""", "rhino"), invocation)
+    }
+
+    @Test
+    fun analyzeRuleJavaScriptInterpolationFailsClosedWithoutRhinoHost() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<h1>First</h1>",
+            baseUrl = "https://reader.example.test/book/",
+        )
+        assertFailsWith<UnsupportedOperationException> {
+            context.getString("{{'h1'}}@text")
+        }
+    }
 }
