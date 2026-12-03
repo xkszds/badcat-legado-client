@@ -125,7 +125,7 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
             )
         }
         val rhinoExpression = if (hydrateResult) {
-            "result = JSON.parse(result);\\n$expression"
+            "result = JSON.parse(result);\n$expression"
         } else {
             expression
         }
