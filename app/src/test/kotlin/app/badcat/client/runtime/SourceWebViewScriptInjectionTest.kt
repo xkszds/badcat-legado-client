@@ -30,6 +30,8 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("makeXPathNode"))
         assertTrue(wrapped.contains("nativeJava.cssNodeCallJson"))
         assertTrue(wrapped.contains("target.getElementWithPreviousResultJson"))
+        assertTrue(wrapped.contains("target.getStringWithPreviousResultJson"))
+        assertTrue(wrapped.contains("target.getStringListWithPreviousResultJson"))
         assertTrue(wrapped.contains("JSON.stringify(previous) || \"null\""))
         assertTrue(wrapped.contains("nativeCall(\"select\", String(selector))"))
         assertTrue(wrapped.contains("nativeJava.xpathNodeSelectJson"))
