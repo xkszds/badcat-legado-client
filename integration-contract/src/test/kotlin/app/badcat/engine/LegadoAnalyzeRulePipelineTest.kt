@@ -10,7 +10,7 @@ class LegadoAnalyzeRulePipelineTest {
     fun passesTypedJsonObjectBetweenSelectorAndRhinoStages() = runBlocking {
         val jsonObject = linkedMapOf("title" to "Novel", "count" to 3)
         val seen = mutableListOf<Any?>()
-        val pipeline = LegadoAnalyzeRulePipeline { mode, expression, input ->
+        val pipeline = LegadoAnalyzeRulePipeline(host = LegadoAnalyzeRuleStageHost { mode, expression, input ->
             seen += input
             when (mode) {
                 LegadoSourceRuleMode.JAVASCRIPT -> {
@@ -20,20 +20,20 @@ class LegadoAnalyzeRulePipelineTest {
                 }
                 else -> EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected mode")
             }
-        }
+        })
 
         val result = pipeline.evaluate("<js>return result.title;</js>", jsonObject)
 
-        assertIs<EngineResult.Success<LegadoAnalyzeRulePipelineResult>>(result)
-        assertEquals("Novel", result.value.value)
-        assertEquals(1, result.value.completedStages)
+        val success = assertIs<EngineResult.Success<LegadoAnalyzeRulePipelineResult>>(result)
+        assertEquals("Novel", success.value.value as String)
+        assertEquals(1, success.value.completedStages)
         assertEquals(listOf(jsonObject), seen)
     }
 
     @Test
     fun expandsRegexCapturesBeforeTheFollowingJavaScriptStage() = runBlocking {
         val calls = mutableListOf<Pair<String, Any?>>()
-        val pipeline = LegadoAnalyzeRulePipeline { mode, expression, input ->
+        val pipeline = LegadoAnalyzeRulePipeline(host = LegadoAnalyzeRuleStageHost { mode, expression, input ->
             calls += expression to input
             when (mode) {
                 LegadoSourceRuleMode.REGEX -> EngineResult.Success(
@@ -42,7 +42,7 @@ class LegadoAnalyzeRulePipelineTest {
                 LegadoSourceRuleMode.JAVASCRIPT -> EngineResult.Success(expression)
                 else -> EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected mode")
             }
-        }
+        })
 
         val result = pipeline.evaluate(
             ":(Chapter (\\d+))<js>return '$1';</js>",
@@ -50,8 +50,8 @@ class LegadoAnalyzeRulePipelineTest {
             allInOne = true,
         )
 
-        assertIs<EngineResult.Success<LegadoAnalyzeRulePipelineResult>>(result)
-        assertEquals(2, result.value.completedStages)
+        val success = assertIs<EngineResult.Success<LegadoAnalyzeRulePipelineResult>>(result)
+        assertEquals(2, success.value.completedStages)
         assertEquals("return '12';", calls[1].first)
         assertIs<LegadoRuleElementValue.RegexCapture>(calls[1].second)
     }
@@ -59,31 +59,31 @@ class LegadoAnalyzeRulePipelineTest {
     @Test
     fun appliesReplacementAtTheStageBoundaryAndPreservesFollowingStageInput() = runBlocking {
         val inputs = mutableListOf<Any?>()
-        val pipeline = LegadoAnalyzeRulePipeline { mode, _, input ->
+        val pipeline = LegadoAnalyzeRulePipeline(host = LegadoAnalyzeRuleStageHost { mode, _, input ->
             inputs += input
             when (mode) {
                 LegadoSourceRuleMode.JAVASCRIPT -> EngineResult.Success(input)
                 else -> EngineResult.Success("one  two  three")
             }
-        }
+        })
 
         val result = pipeline.evaluate(
             "div##\\s+## |<js>return result;</js>",
             "<p/>",
         )
 
-        assertIs<EngineResult.Success<LegadoAnalyzeRulePipelineResult>>(result)
-        assertEquals("one |two |three", result.value.value)
+        val success = assertIs<EngineResult.Success<LegadoAnalyzeRulePipelineResult>>(result)
+        assertEquals("one |two |three", success.value.value)
         assertEquals("one |two |three", inputs.last())
     }
 
     @Test
     fun stopsImmediatelyWhenAStageFails() = runBlocking {
         var calls = 0
-        val pipeline = LegadoAnalyzeRulePipeline { _, _, _ ->
+        val pipeline = LegadoAnalyzeRulePipeline(host = LegadoAnalyzeRuleStageHost { _, _, _ ->
             calls++
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "stage failed")
-        }
+        })
 
         val result = pipeline.evaluate("div<js>return result;</js>", "<p/>")
 
