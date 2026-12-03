@@ -862,3 +862,10 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - The only failure was test syntax: Rhino exposes the Kotlin Boolean getters as Java methods, so XPath node flags must be called as `isElement()` and `isText()`, not read as JS properties.
 - JSON object access, JSON null, CSS sibling navigation and the Java-compatible collection wrapper tests passed.
 - The test is corrected; the next run must finish the remaining API 28 APK/emulator and live-source checks.
+
+
+## 2026-12-03 CI #4640 — XPath scalar accessor correction
+
+- #4640 passed compilation and 513/514 contract tests; the only failure was the new typed XPath scalar test.
+- Root cause: pinned JsoupXpath returns Integer for `count()`; its `JXNode.value()` path calls an `asLong()` implementation that casts Integer directly to Long. The adapter now uses type-specific scalar accessors, including `asDouble()` for all numeric values. The boolean regression uses the supported `not()` function rather than unregistered `boolean()`.
+- Re-run contract, Rhino, Debug APK and API 28 emulator gates on the corrected head. No pass is claimed for the correction until that run completes.

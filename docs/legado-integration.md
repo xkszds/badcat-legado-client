@@ -546,3 +546,8 @@ The Rhino collection facade now uses a Java-compatible list wrapper to retain `s
 ## 2026-12-03 XPath Rhino boolean accessor correction
 
 CI #4639 validated the JSON object/null adapter, CSS sibling selection context, and legacy collection wrapper. Its sole app-test failure was an XPath facade assertion using Java Boolean getter names as JavaScript properties. The Rhino wrapper exposes these as callable methods, so scripts/tests use `node.isElement()` and `node.isText()`. The next increment also exposes the remaining XPath scalar type flags and native scalar value.
+
+
+## 2026-12-03 XPath scalar accessor compatibility
+
+The typed XPath adapter now preserves scalar categories and values using the pinned JXNode accessors. It deliberately avoids `JXNode.value()` for numeric nodes because JsoupXpath's Integer-backed `count()` result reaches a faulty Integer-to-Long cast in that helper. Numeric values are read through `asDouble()`, booleans through `asBoolean()`, dates through `asDate()`, and strings through `asString()`. XPath boolean regression coverage uses the registered `not()` function; the pinned library does not register the XPath `boolean()` function.

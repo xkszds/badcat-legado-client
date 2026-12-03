@@ -343,3 +343,8 @@ The app-side compatibility wrapper must preserve the collection methods used by 
 ## 2026-12-03 XPath Rhino accessor and scalar typing
 
 The Rhino facade's Boolean accessors are Java methods, not JavaScript boolean properties. CI #4639 confirmed the rest of the app unit tests passed; the single failing assertion is corrected to call `isElement()` and `isText()`. The next increment extends the facade to preserve XPath string/number/boolean/date scalar categories and their underlying scalar value instead of relying only on the string representation.
+
+
+## 2026-12-03 JsoupXpath scalar value adapter note
+
+The pinned JsoupXpath JXDocument converts XPath scalar results into JXNode instances. JXNode.value() has an Integer accessor defect: its Integer branch calls asLong(), whose implementation casts directly to Long. The app adapter must not call value() for number nodes; it uses asDouble() to preserve numeric semantics without triggering that upstream bug. Boolean/date/string nodes use their matching accessors. The available function registry includes `not()` but not XPath `boolean()`.

@@ -111,10 +111,10 @@ class XPathRuleEvaluatorTest {
         ).value.single()
         val numberNode = assertIs<LegadoRuleElementValue.XPathNode>(number)
         assertEquals(true, numberNode.isNumber)
-        assertTrue((numberNode.scalarValue as Number).toDouble() > 0.0)
+        assertEquals(2.0, (numberNode.scalarValue as Number).toDouble())
 
         val boolean = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
-            XPathRuleEvaluator.evaluateTypedElements(document, "boolean(//p)"),
+            XPathRuleEvaluator.evaluateTypedElements(document, "not(//p[@class='missing'])"),
         ).value.single()
         val booleanNode = assertIs<LegadoRuleElementValue.XPathNode>(boolean)
         assertEquals(true, booleanNode.isBoolean)

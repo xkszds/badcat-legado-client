@@ -1254,3 +1254,8 @@ Run [#4638](https://github.com/xkszds/badcat-legado-client/actions/runs/47017119
 ## 2026-12-03 Android Debug #4639 — one XPath Rhino assertion failure
 
 Run [#4639](https://github.com/xkszds/badcat-legado-client/actions/runs/47017591593) passed the contract suite, compiled the Android app and executed 245 app unit tests; 244 passed and one failed. The only failure was the new XPath Rhino assertion reading `node.isElement` and `node.isText` as properties. Rhino exposes the Java boolean getters as callable methods, so the script must call `node.isElement()` and `node.isText()`. The report confirms JSON object property access, explicit JSON null, CSS sibling context and collection wrapper tests passed. APK assembly, API 28 emulator and live-source steps were skipped after the one unit-test failure.
+
+
+## 2026-12-03 Android Debug #4640 — XPath scalar adapter test failure
+
+Run [#4640](https://github.com/xkszds/badcat-legado-client/actions/runs/47018239607) passed Kotlin compilation and 513 of 514 contract tests. The sole failing regression was the new XPath scalar-type test: JsoupXpath's `count()` returns an Integer-backed JXNode, and the library's `JXNode.value()` implementation routes Integer through `asLong()`, which casts to Long and throws. The production adapter now reads numbers with `asDouble()`, booleans with `asBoolean()`, dates with `asDate()`, and strings with `asString()`, avoiding that upstream accessor defect. The boolean fixture uses the supported registered `not()` function (the library does not register XPath `boolean()`). This correction is pending fresh CI.
