@@ -63,6 +63,11 @@ internal object SourceWebViewScriptInjection {
                         className: () => nodeToken ? nativeCall("className") : (node && node.className ? String(node.className) : ""),
                         id: () => nodeToken ? nativeCall("id") : (node && node.id ? String(node.id) : ""),
                         hasClass: name => nodeToken ? nativeCall("hasClass", String(name)) : !!(node && node.classList && node.classList.contains(String(name))),
+                        is: selector => nodeToken ? nativeCall("is", String(selector)) : !!(node && node.matches(String(selector))),
+                        has: selector => nodeToken ? nativeCall("has", String(selector)) : !!(node && node.querySelector(String(selector))),
+                        eachText: () => nodeToken ? nativeCall("eachText") : (node ? [String(node.textContent || "").trim()] : []),
+                        eachAttr: name => nodeToken ? nativeCall("eachAttr", String(name)) : (node ? [node.getAttribute(String(name)) || ""] : []),
+                        not: selector => nodeToken ? nativeCall("not", String(selector)) : makeCollection(node && !node.matches(String(selector)) ? [node.outerHTML] : [], baseUrl),
                         absUrl: name => nodeToken ? nativeCall("absUrl", String(name)) : (() => { try { return node ? new URL(node.getAttribute(String(name)) || "", baseUrl || document.baseURI).href : ""; } catch (_) { return ""; } })(),
                         data: () => nodeToken ? nativeCall("data") : (node ? String(node.textContent || "") : ""),
                         ownText: () => nodeToken ? nativeCall("ownText") : (node ? Array.from(node.childNodes).filter(child => child.nodeType === 3).map(child => child.nodeValue || "").join("").trim() : ""),
@@ -116,6 +121,12 @@ internal object SourceWebViewScriptInjection {
                     list.className = () => nodeToken ? nativeCall("className") : (list.length ? list[0].className() : "");
                     list.id = () => nodeToken ? nativeCall("id") : (list.length ? list[0].id() : "");
                     list.hasClass = name => nodeToken ? nativeCall("hasClass", String(name)) : (list.length ? list[0].hasClass(name) : false);
+                    list.is = selector => nodeToken ? nativeCall("is", String(selector)) : list.some(item => item.is(selector));
+                    list.has = selector => nodeToken ? nativeCall("has", String(selector)) : list.some(item => item.has(selector));
+                    list.eachText = () => nodeToken ? nativeCall("eachText") : list.map(item => item.text());
+                    list.eachAttr = name => nodeToken ? nativeCall("eachAttr", String(name)) : list.map(item => item.attr(name));
+                    list.not = selector => nodeToken ? nativeCall("not", String(selector)) : makeCollection(list.filter(item => !item.is(selector)).map(item => item.outerHtml()), baseUrl);
+                    list.eq = index => nodeToken ? nativeCall("eq", Number(index)) : makeCollection(list[Number(index)] ? [list[Number(index)].outerHtml()] : [], baseUrl);
                     list.absUrl = name => nodeToken ? nativeCall("absUrl", String(name)) : (list.length ? list[0].absUrl(name) : "");
                     list.children = () => nodeToken ? nativeCall("children") : makeCollection(list.flatMap(item => item.children().toArray()), baseUrl, "");
                     list.parent = () => nodeToken ? nativeCall("parent") : (list.length ? list[0].parent() : null);
