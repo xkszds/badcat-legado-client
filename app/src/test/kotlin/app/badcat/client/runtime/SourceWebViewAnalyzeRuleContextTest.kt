@@ -161,6 +161,55 @@ class SourceWebViewAnalyzeRuleContextTest {
         }
     }
 
+    @Test
+    fun getElementsSkipsSourceRuleMakeupAndPreservesNativeJsonRows() {
+        val writes = linkedMapOf<String, String>()
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """{"books":[{"title":"A"},{"title":"B"}]}""",
+            baseUrl = baseUrl,
+            contentType = "application/json",
+            variableWriter = { key, value -> writes[key] = value },
+        )
+
+        val rows = context.getElements("@Json:$.books")
+        assertEquals(2, rows.size)
+        assertTrue(rows.all { it is Map<*, *> })
+        assertEquals(listOf("A", "B"), rows.map { (it as Map<*, *>)["title"] })
+        assertTrue(writes.isEmpty())
+
+        val root = context.getElement("@Json:$.books")
+        assertTrue(root is List<*>)
+        assertEquals(listOf("A", "B"), (root as List<*>).map { (it as Map<*, *>)["title"] })
+    }
+
+    @Test
+    fun getElementsDoesNotExecutePutAssignments() {
+        val writes = linkedMapOf<String, String>()
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<ul><li>A</li></ul>",
+            baseUrl = baseUrl,
+            variableWriter = { key, value -> writes[key] = value },
+        )
+
+        assertFailsWith<IllegalArgumentException> {
+            context.getElements("@put:{saved:li@text} li")
+        }
+        assertTrue(writes.isEmpty())
+    }
+
+    @Test
+    fun getElementsReturnsXPathParserNodesRatherThanFlattenedStrings() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<root><item>A</item><item>B</item></root>",
+            baseUrl = baseUrl,
+        )
+
+        val nodes = context.getElements("@xpath://item")
+        assertEquals(2, nodes.size)
+        assertTrue(nodes.none { it is String })
+        assertTrue(nodes.none { it is app.badcat.engine.LegadoRuleElementValue.XPathNode })
+    }
+
     private fun context(html: String, values: MutableMap<String, String>) =
         SourceWebViewAnalyzeRuleContext(
             content = html,
