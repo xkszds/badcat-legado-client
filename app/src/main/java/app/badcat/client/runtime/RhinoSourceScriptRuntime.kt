@@ -53,7 +53,7 @@ private fun toRhinoRuleElement(
     legacy: String,
     baseUrl: String,
 ): Any? = when (typed) {
-    is app.badcat.engine.LegadoRuleElementValue.JsonValue -> typed.value
+    is app.badcat.engine.LegadoRuleElementValue.JsonValue -> typed.value ?: LegadoRuleNullValue
     is app.badcat.engine.LegadoRuleElementValue.XPathNode -> LegadoXPathNodeValue(typed)
     is app.badcat.engine.LegadoRuleElementValue.CssElement -> LegadoSourceElement(typed.html, baseUrl)
     is app.badcat.engine.LegadoRuleElementValue.RegexCapture -> typed.groups.toTypedArray()
@@ -63,14 +63,14 @@ private fun toRhinoRuleElement(
 private fun toRhinoRuleElements(
     values: List<LegadoRuleExpressionDispatcher.CollectionElement>,
     baseUrl: String,
-): List<Any?> {
+): LegadoRuleElementList {
     // Preserve the selection context so first().next(), last().prev() and
     // sibling navigation continue to work for CSS/JSoup element collections.
     if (values.isNotEmpty() && values.all { it.typedValue is app.badcat.engine.LegadoRuleElementValue.CssElement }) {
         val fragments = values.map { (it.typedValue as app.badcat.engine.LegadoRuleElementValue.CssElement).html }
-        return LegadoSourceElement.fromSelection(fragments, baseUrl)
+        return LegadoRuleElementList(LegadoSourceElement.fromSelection(fragments, baseUrl))
     }
-    return values.map { value -> toRhinoRuleElement(value.typedValue, value.value, baseUrl) }
+    return LegadoRuleElementList(values.map { value -> toRhinoRuleElement(value.typedValue, value.value, baseUrl) })
 }
 
 class RhinoSourceScriptRuntime(

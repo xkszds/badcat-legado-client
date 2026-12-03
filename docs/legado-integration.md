@@ -531,3 +531,8 @@ CI #4635 compiled the production contract module and stopped at test-source comp
 CI #4636 exposed a compatibility regression in four imported JSON search sources: collection-root arrays such as `$.data` and `data.books` were preserved as one array row, but Legado's bookList collection path expands those arrays into independent records. The typed evaluator now expands the selected root collection while recursively retaining nested arrays inside each selected object. Explicit JSON null remains typed null; the legacy string API still omits it.
 
 The same run showed JsoupXpath models XPath `text()` results as synthetic `JX_TEXT` Elements. The adapter now identifies that tag as a text pseudo-node, not a real element, and exposes `isText` separately in the Rhino node facade. Await fresh CI.
+
+
+## 2026-12-03 collection-root JSON assertion correction
+
+CI #4637 passed the four imported JSON search regressions and the XPath JX_TEXT node-kind regression. Its only failure was a new test calling `single()` on `$.books`, despite the collection contract expanding the root array into multiple book rows. The test now asserts the expected two rows and checks that each row remains an object value. #4637 did not proceed to app/Rhino validation.

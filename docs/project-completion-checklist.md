@@ -839,3 +839,11 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - Collection-root JSON arrays must expand into individual book/chapter rows to preserve existing parser behavior. Arrays nested inside each selected JSON row remain typed arrays; explicit JSON null remains typed null while legacy string consumers continue to omit null.
 - XPath text() selections are represented by JsoupXpath as a synthetic Element tagged `JX_TEXT`; the typed adapter now distinguishes that pseudo-node from actual DOM elements.
 - The fix needs fresh contract, Rhino, APK and API 28 emulator validation before this batch is accepted.
+
+
+## 2026-12-03 CI #4637 — JSON collection assertion correction
+
+- #4637 compiled successfully and ran 513 contract tests; 512 passed.
+- The sole failure was an incorrect new test assumption: `$.books` is a collection root and must expand to multiple rows, not one array-valued result. The four imported JSON source regressions and the XPath JX_TEXT regression passed.
+- The assertion now checks the two expanded rows and verifies the first row remains a typed JSON object. The app/Rhino/APK/emulator gates did not run in #4637.
+- The next CI must validate the corrected contract suite and the Rhino list/null adapters.

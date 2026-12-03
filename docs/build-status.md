@@ -1239,3 +1239,8 @@ Run [#4635](https://github.com/xkszds/badcat-legado-client/actions/runs/47015877
 ## 2026-12-03 Android Debug #4636 — JSON collection and XPath node-kind regressions
 
 Run [#4636](https://github.com/xkszds/badcat-legado-client/actions/runs/47016125308) for commit `11035e1bc55202c469427a8f55525e52dbe1ea63` compiled production and test sources, then executed 512 contract tests with 5 failures. Four imported JSON search fixtures returned zero books because the typed adapter treated a collection-root JSON array (for example `$.data`) as one array-valued row instead of expanding it into bookList rows. One XPath regression showed JsoupXpath represents `text()` results as a synthetic `JX_TEXT` Element, so `JXNode.isElement` alone incorrectly classified it as a real element. The correction restores array expansion at collection roots while retaining nested arrays inside each row, preserves typed JSON null, and classifies the synthetic `JX_TEXT` pseudo-node as text.
+
+
+## 2026-12-03 Android Debug #4637 — stale JSON array assertion
+
+Run [#4637](https://github.com/xkszds/badcat-legado-client/actions/runs/47016660908) for commit `5b0bad762d9a13e7f1a447647d9ff67d2746c77e` compiled and executed 513 contract tests; 512 passed and one newly added JSON typed-selection test failed with `List has more than one element`. The stale assertion called `single()` for `$.books`, although collection-root arrays intentionally expand into multiple book rows. The four previously failing imported JSON source tests and the XPath JX_TEXT test passed in this run. The test now asserts two rows and verifies the row object type. App/Rhino tests, APK assembly, emulator and live-source checks were skipped after the contract test failure.

@@ -1,5 +1,17 @@
 package app.badcat.client.runtime
 
+
+internal object LegadoRuleNullValue
+
+internal class LegadoRuleElementList(private val items: List<Any?>) : java.util.AbstractList<Any?>() {
+    override val size: Int get() = items.size
+    override fun get(index: Int): Any? = items[index]
+    fun first(): Any? = items.firstOrNull()
+    fun last(): Any? = items.lastOrNull()
+    fun getLength(): Int = size
+}
+
+
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -47,8 +59,8 @@ class RhinoSafeSourceJavaExtensions(
     private val ruleStringListReaderWithContent: (String, String) -> List<String> = { rule, _ -> ruleStringListReader(rule) },
     private val ruleElementReader: (String) -> Any? = { null },
     private val ruleElementReaderWithContent: (String, String) -> Any? = { rule, _ -> ruleElementReader(rule) },
-    private val ruleElementsReader: (String) -> List<Any?> = { emptyList() },
-    private val ruleElementsReaderWithContent: (String, String) -> List<Any?> = { rule, _ -> ruleElementsReader(rule) },
+    private val ruleElementsReader: (String) -> LegadoRuleElementList = { LegadoRuleElementList(emptyList()) },
+    private val ruleElementsReaderWithContent: (String, String) -> LegadoRuleElementList = { rule, _ -> ruleElementsReader(rule) },
     private val contentWriter: (String) -> Unit = {},
     private val baseUrlWriter: (String?) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
@@ -86,17 +98,24 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /** Legado's element selector helper, exposing only safe text/HTML/attribute methods. */
-    fun getElement(rule: String): Any? =
-        ruleElementReader(rule) ?: LegadoSourceElement("")
+    fun getElement(rule: String): Any? = when (val value = ruleElementReader(rule)) {
+        LegadoRuleNullValue -> null
+        null -> LegadoSourceElement("")
+        else -> value
+    }
 
-    fun getElement(rule: String, content: String): Any? =
-        ruleElementReaderWithContent(rule, content) ?: LegadoSourceElement("")
+    fun getElement(rule: String, content: String): Any? = when (val value = ruleElementReaderWithContent(rule, content)) {
+        LegadoRuleNullValue -> null
+        null -> LegadoSourceElement("")
+        else -> value
+    }
 
     /** Legado's multi-element selector helper, supporting size/get/toArray and index access. */
-    fun getElements(rule: String): List<Any?> = ruleElementsReader(rule)
+    fun getElements(rule: String): LegadoRuleElementList =
+        LegadoRuleElementList(ruleElementsReader(rule).map { if (it === LegadoRuleNullValue) null else it })
 
-    fun getElements(rule: String, content: String): List<Any?> =
-        ruleElementsReaderWithContent(rule, content)
+    fun getElements(rule: String, content: String): LegadoRuleElementList =
+        LegadoRuleElementList(ruleElementsReaderWithContent(rule, content).map { if (it === LegadoRuleNullValue) null else it })
 
     /** Explicit stored-string accessor for host integrations. */
     fun getStoredString(key: String): String {

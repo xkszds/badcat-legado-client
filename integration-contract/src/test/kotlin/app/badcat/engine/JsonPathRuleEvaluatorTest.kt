@@ -124,10 +124,11 @@ class JsonPathRuleEvaluatorTest {
         ).value.single()
         assertEquals(2, (assertIs<LegadoRuleElementValue.JsonValue>(count).value as Number).toInt())
 
-        val arrayValue = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+        val rootArrayRows = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
             JsonPathRuleEvaluator.evaluateTypedElements(document, "$.books"),
-        ).value.single()
-        assertEquals(2, (assertIs<LegadoRuleElementValue.JsonValue>(arrayValue).value as List<*>).size)
+        ).value
+        assertEquals(2, rootArrayRows.size)
+        assertIs<Map<*, *>>(assertIs<LegadoRuleElementValue.JsonValue>(rootArrayRows.first()).value)
 
         val nullableDocument = SourceDocument(
             url = "https://example.test/null.json",

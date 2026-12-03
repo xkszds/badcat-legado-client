@@ -137,6 +137,25 @@ class RhinoSourceScriptRuntimeTest {
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun getElementPreservesExplicitJsonNullAsJavascriptNull() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://typed-null.example/",
+            name = "Typed JSON null fixture",
+            baseUrl = "https://typed-null.example/",
+        )
+        val result = runtime.evaluate(
+            source,
+            "java.getElement('$.value') === null",
+            mapOf("result" to """{"value":null}"""),
+        )
+        assertTrue("Explicit JSON null was not exposed as JavaScript null: $result", result is EngineResult.Success)
+        assertEquals("true", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun evaluatesImportedLegadoJsBlockSuffixInSearchFields() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
