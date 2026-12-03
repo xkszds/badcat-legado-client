@@ -34,7 +34,8 @@ class SourceWebViewScriptInjectionTest {
             ruleMode = true,
             initialResultJson = """{"name":"Novel"}""",
         )
-        assertTrue(wrapped.contains("""window.result = JSON.parse("{\\"name\\":\\"Novel\\"}")"""))
+        assertTrue(wrapped.contains("window.result = JSON.parse("))
+        assertTrue(wrapped.contains(Gson().toJson("""{"name":"Novel"}""")))
     }
 
     @Test

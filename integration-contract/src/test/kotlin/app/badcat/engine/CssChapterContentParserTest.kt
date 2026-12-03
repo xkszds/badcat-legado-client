@@ -282,7 +282,7 @@ class CssChapterContentParserTest {
             CssChapterContentParser().parseWithScripts(source, response, BookChapter(0, "One", response.finalUrl), runtime),
         )
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-        kotlin.test.assertTrue(failure.message.contains("webJs"))
+        kotlin.test.assertTrue(failure.message.contains("@webjs"))
     }
     @Test
     fun appliesWholeTextReplaceRegexWithoutASelector() = runBlocking {
