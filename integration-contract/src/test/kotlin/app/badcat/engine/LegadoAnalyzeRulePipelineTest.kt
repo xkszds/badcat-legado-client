@@ -54,6 +54,7 @@ class LegadoAnalyzeRulePipelineTest {
         assertEquals(2, success.value.completedStages)
         assertEquals("return '12';", calls[1].first)
         assertIs<LegadoRuleElementValue.RegexCapture>(calls[1].second)
+        Unit
     }
 
     @Test
