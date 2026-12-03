@@ -88,6 +88,29 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun webViewBridgePassesPreviousCaptureGroupsToStringAndStringList() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<i data-key="foo">Foo</i><i data-key="bar">Bar</i>""",
+            baseUrl = "https://reader.example.test/book/",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+        val captures = """["whole","foo"]"""
+        assertEquals(
+            "Foo",
+            bridge.getStringWithPreviousResultJson("@CSS:[data-key='$1']@text", null, false, captures),
+        )
+        assertEquals(
+            listOf("Foo"),
+            bridge.getStringListWithPreviousResultJson("@CSS:[data-key='$1']@text", null, false, captures).toList(),
+        )
+    }
+
+    @Test
     fun analyzeRuleBaseUrlTracksDocumentBaseUntilExplicitRedirectOverride() {
         val context = SourceWebViewAnalyzeRuleContext(
             content = """<a href="next">Next</a>""",
