@@ -65,7 +65,7 @@ internal object SourceWebViewElementCodec {
             }
             is Array<*> -> {
                 require(value.size <= MAX_ITEMS) { "AnalyzeRule array has too many items" }
-                value.map { toWire(it, depth + 1, baseUrl) }
+                value.map { toWire(it, depth + 1, baseUrl, xpathNodeHandle) }
             }
             else -> bounded(value.toString())
         }
