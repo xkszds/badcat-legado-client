@@ -481,3 +481,10 @@ The isolated WebView process previously received only the source ID and document
 
 A new variable-store adapter reads chapter → book → source and writes to the nearest available chapter/book scope before falling back to source scope, using the same URL-safe scope key scheme as `LegadoPutRule`. It also resolves the special `bookName` and `title` values from the active context. Regression tests cover scope precedence and request-local values. This is metadata/variable-scope parity only; concrete Room `BaseBook`/`BookChapter` instances, JS/WebJS selector stages and full upstream model side effects remain incomplete. Await current-head CI.
 
+
+## 2026-12-03 Ordered SourceRule stage segmentation
+
+The pinned upstream AnalyzeRule.splitSourceRule() extracts <js>…</js> / @js: segments, then @webjs: segments, and retains intervening ordinary selector text as distinct ordered stages. Each segment has its own mode: default/CSS, XPath, JSONPath, Rhino JavaScript, WebView JavaScript, or regex. Leading-colon regex is special only for all-in-one element APIs; the existing AnalyzeRule regex state can also be inherited.
+
+A dedicated LegadoSourceRuleStageParser now models these stage boundaries and mode tags, with tests for both script forms, WebJS separation, explicit/implicit selector modes, all-in-one regex and empty inputs. This is segmentation only: no script execution is performed by this parser, and full cross-stage typed-result semantics are not yet implemented. Current-head CI is pending.
+

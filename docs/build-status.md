@@ -1188,3 +1188,10 @@ The current batch extends the isolated WebView request payload with the active `
 
 Regression tests cover chapter/book/source precedence, nearest-scope writes and request-local values. Current-head contract/app tests, Rhino tests, Debug APK assembly and API 28 emulator validation are pending.
 
+
+## 2026-12-03 Android Debug #4626 — scoped AnalyzeRule handoff validation
+
+Run [#4626](https://github.com/xkszds/badcat-legado-client/actions/runs/47001355355) completed with workflow conclusion success for commit 44a8427f40d7cd24352df44790fb993980a4d8ba. Contract tests, pinned Rhino artifact/extension verification, Rhino host tests, Debug APK assembly/upload and Android API 28 emulator install/launcher smoke passed. The imported-source live-reading report was uploaded as a best-effort artifact; its step does not gate the overall workflow conclusion. The separate build workflow #443 for the same commit also completed successfully.
+
+The next change adds an ordered SourceRule stage parser and is not covered by #4626; validate it in a new current-head CI.
+

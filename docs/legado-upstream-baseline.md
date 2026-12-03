@@ -288,3 +288,10 @@ The pinned upstream `AnalyzeRule.get(key)` checks request-local bindings, then s
 
 This closes the synchronous WebView adapter's previous source-only variable-scope gap for supplied book/chapter identities; it does not emulate Room entities or their methods. Await current-head CI.
 
+
+## 2026-12-03 SourceRule stage segmentation baseline
+
+At pinned upstream 330e606c4d57e08adc056ff8ab7a4132c784da9, splitSourceRule() first extracts <js>([\\w\\W]*?)</js> and @js:([\\w\\W]*), then extracts @webjs:([\\w\\W]{5,}), preserving the intervening ordinary segments. SourceRule mode inference recognizes explicit @XPath: / @Json:, implicit /… XPath and $. / $[ JSONPath, @CSS:, @@ escape, and regex state/leading-colon all-in-one behavior.
+
+The app now has a dedicated ordered stage parser and focused contract tests for these boundaries. It does not execute Rhino or WebView scripts, and does not yet carry typed HTML/JSON/XPath/JS objects between stages; those remain explicit compatibility gaps.
+

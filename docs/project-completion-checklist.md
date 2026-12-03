@@ -768,3 +768,11 @@ Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteAr
 - IPC context fields, maps, chapter rows, individual values and total serialized character volume are bounded before dispatch.
 - Added tests for chapter/book/source reads and writes, and request-local variable precedence. This does not add concrete upstream Room model instances or full JS/WebJS execution. Current-head CI is required.
 
+
+## 2026-12-03 Ordered SourceRule stage parser — pending CI
+
+- Added a dedicated parser that retains ordered ordinary selector, Rhino JavaScript (<js> / @js:), and WebView JavaScript (@webjs:) stages.
+- Selector mode detection covers explicit XPath/JSON prefixes, implicit JSONPath and XPath forms, @CSS:, @@ escape, the leading-colon all-in-one regex form, and inherited regex mode.
+- The parser intentionally does not execute scripts or claim full AnalyzeRule parity. Real Rhino/WebView execution, cross-stage typed values, capture-context propagation, and replacement/put/get evaluation remain follow-up work.
+- Added focused contract tests for stage order, script modes, selector prefixes, regex modes, and empty input. Validate on current-head CI before marking complete.
+
