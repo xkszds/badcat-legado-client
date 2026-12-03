@@ -27,7 +27,7 @@ class LegadoAnalyzeRulePipelineTest {
         val success = assertIs<EngineResult.Success<LegadoAnalyzeRulePipelineResult>>(result)
         assertEquals("Novel", success.value.value as String)
         assertEquals(1, success.value.completedStages)
-        assertEquals(listOf(jsonObject), seen)
+        assertEquals<List<Any?>>(listOf(jsonObject), seen)
     }
 
     @Test
