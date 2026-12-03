@@ -55,7 +55,44 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
         expression: String,
         input: Any?,
     ): EngineResult<Any?> {
-        val body = input as? String ?: document.body
+        val body = when (input) {
+            null -> document.body
+            is String -> input
+            else -> if (mode == LegadoSourceRuleMode.JSON) {
+                val jsonValue = when (input) {
+                    is LegadoRuleElementValue.JsonValue -> input.value
+                    is LegadoRuleExpressionDispatcher.CollectionElement -> when (val typed = input.typedValue) {
+                        is LegadoRuleElementValue.JsonValue -> typed.value
+                        null -> input.value
+                        else -> return EngineResult.Failure(
+                            EngineErrorCode.UNSUPPORTED_RULE,
+                            "A non-JSON typed value cannot be consumed by a JSONPath stage",
+                        )
+                    }
+                    is List<*> -> input.map { item ->
+                        when (item) {
+                            is LegadoRuleElementValue.JsonValue -> item.value
+                            is LegadoRuleExpressionDispatcher.CollectionElement ->
+                                (item.typedValue as? LegadoRuleElementValue.JsonValue)?.value ?: item.value
+                            else -> item
+                        }
+                    }
+                    else -> input
+                }
+                runCatching { com.google.gson.Gson().toJson(jsonValue) }.getOrElse {
+                    return EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "Unable to serialize the previous typed JSON stage result",
+                        it,
+                    )
+                }
+            } else {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "A structured result cannot be used as CSS/XPath input without native node context",
+                )
+            }
+        }
         val stageDocument = document.copy(body = body)
         val rule = when (mode) {
             LegadoSourceRuleMode.XPATH ->
