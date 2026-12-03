@@ -32,7 +32,7 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("target.getElementWithPreviousResultJson"))
         assertTrue(wrapped.contains("expandJavaScriptInterpolation"))
         assertTrue(wrapped.contains("input.replace(/\\{\\{([\\s\\S]*?)\\}\\}/g"))
-        assertTrue(wrapped.contains("String(eval(expression))"))
+        assertTrue(wrapped.contains("const value = eval(expression);"))
         assertTrue(wrapped.contains("AnalyzeRule JavaScript interpolation must be synchronous"))
         assertTrue(wrapped.contains("target.getString(expanded)"))
         assertTrue(wrapped.contains("target.getStringList(expanded)"))
