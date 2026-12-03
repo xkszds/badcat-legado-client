@@ -295,3 +295,8 @@ At pinned upstream 330e606c4d57e08adc056ff8ab7a4132c784da9, splitSourceRule() fi
 
 The app now has a dedicated ordered stage parser and focused contract tests for these boundaries. It does not execute Rhino or WebView scripts, and does not yet carry typed HTML/JSON/XPath/JS objects between stages; those remain explicit compatibility gaps.
 
+
+## 2026-12-03 Stage parser regex correction
+
+CI #4627 demonstrated that doubled backslashes inside Kotlin raw regex literals prevented the script markers from matching. The implementation now uses scoped DOTALL regex flags and combines marker matches in source order, while retaining the pinned upstream marker syntax and mode inference. The correction has a mixed WebJS/JS ordering regression and awaits CI.
+

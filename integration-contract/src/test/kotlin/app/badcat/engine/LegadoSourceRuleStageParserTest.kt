@@ -85,4 +85,16 @@ class LegadoSourceRuleStageParserTest {
             LegadoSourceRuleStageParser.split("<js>return 1;</js>"),
         )
     }
+
+    @Test
+    fun keepsMixedWebJsAndInlineJsStagesInSourceOrder() {
+        assertEquals(
+            listOf(
+                LegadoSourceRuleStage(LegadoSourceRuleMode.WEB_JAVASCRIPT, "document.title"),
+                LegadoSourceRuleStage(LegadoSourceRuleMode.JAVASCRIPT, "return 1;"),
+            ),
+            LegadoSourceRuleStageParser.split("@webjs:document.title<js>return 1;</js>"),
+        )
+    }
+
 }

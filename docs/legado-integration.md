@@ -488,3 +488,8 @@ The pinned upstream AnalyzeRule.splitSourceRule() extracts <js>…</js> / @js: s
 
 A dedicated LegadoSourceRuleStageParser now models these stage boundaries and mode tags, with tests for both script forms, WebJS separation, explicit/implicit selector modes, all-in-one regex and empty inputs. This is segmentation only: no script execution is performed by this parser, and full cross-stage typed-result semantics are not yet implemented. Current-head CI is pending.
 
+
+## 2026-12-03 Stage parser CI correction
+
+CI #4627 failed four newly added stage-parser tests because the Kotlin raw regex strings contained doubled backslashes; the marker patterns therefore matched literal backslashes rather than arbitrary characters. The patterns now use scoped DOTALL mode, and independent JS/WebJS markers are merged by source offset to preserve the textual order. A mixed-order regression was added. This is a test correction only; the parser still does not execute either script runtime. Fresh CI is pending.
+

@@ -1195,3 +1195,8 @@ Run [#4626](https://github.com/xkszds/badcat-legado-client/actions/runs/47001355
 
 The next change adds an ordered SourceRule stage parser and is not covered by #4626; validate it in a new current-head CI.
 
+
+## 2026-12-03 CI #4627 — stage parser test failure and correction
+
+Run [#4627](https://github.com/xkszds/badcat-legado-client/actions/runs/47004080339) failed in :integration-contract:test: the new parser's raw Kotlin regexes had an extra backslash layer, so <js>, @js: and @webjs: markers were not recognized. All four new parser tests failed for that shared cause; compilation itself succeeded. The correction replaces the escaped character classes with scoped DOTALL patterns and orders independent JS/WebJS markers by source position. A fresh CI is required; this failed run is recorded as a genuine test failure, not a pass.
+
