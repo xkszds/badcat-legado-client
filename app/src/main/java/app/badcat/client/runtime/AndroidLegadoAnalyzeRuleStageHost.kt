@@ -124,13 +124,24 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
     }
 
     private suspend fun evaluateWebJs(expression: String, input: Any?): EngineResult<Any?> {
-        val stageDocument = if (input is String) document.copy(body = input) else document
+        val stageDocument = when (input) {
+            is String -> document.copy(body = input)
+            is Map<*, *>, is List<*> -> document.copy(
+                body = com.google.gson.Gson().toJson(input),
+                contentType = "application/json",
+            )
+            is LegadoRuleElementValue.CssElement -> document.copy(body = input.html)
+            is LegadoRuleElementValue.XPathNode -> document.copy(body = input.legacyValue())
+            is LegadoRuleElementValue.RegexCapture -> document.copy(body = input.groups.joinToString("\\n"))
+            else -> document
+        }
         return webJsExecutor.evaluate(
             source = source,
             request = request,
             document = stageDocument,
             ruleContext = ruleContext,
             expression = expression,
+            initialResult = input,
         )
     }
 }
