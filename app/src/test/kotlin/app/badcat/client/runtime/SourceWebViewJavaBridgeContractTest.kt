@@ -286,6 +286,34 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun getElementWithPreviousResultUsesFirstMatchFromNestedRegexCaptureCollections() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<ul><li data-key='foo'>Foo</li><li data-key='bar'>Bar</li></ul>",
+            baseUrl = "https://reader.example.test/",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+
+        val result = com.google.gson.JsonParser.parseString(
+            bridge.getElementWithPreviousResultJson(
+                "@CSS:[data-key='$1']",
+                """[["whole","foo"],["whole","bar"]]""",
+            ),
+        ).asJsonObject
+
+        assertEquals("cssCollection", result.get("__badcatType").asString)
+        assertEquals(
+            "Foo",
+            result.getAsJsonArray("items")[0].asJsonObject.get("html").asString
+                .substringAfter(">").substringBefore("<"),
+        )
+    }
+
+    @Test
     fun xpathNodeFacadeDelegatesNestedSelectionToPinnedParserNode() {
         val context = SourceWebViewAnalyzeRuleContext(
             content = "<root><item><b>A</b></item><item><b>B</b></item></root>",
