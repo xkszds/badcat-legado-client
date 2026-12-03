@@ -1357,3 +1357,8 @@ Corrected LegadoSourceElementList.parents() to include immediate parents as well
 - Pinned Rhino artifact restore/integrity verification, extension source restore and bounded Rhino host tests passed.
 - This run validates the capture-list handoff and preceding native CSS/XPath bridge increments only. It did not build an APK or run emulator/device acceptance, live source probes or source-corpus checks.
 - Remaining WebView work includes `{{JavaScript}}` interpolation, complete capture semantics across all synchronous bridge methods and end-to-end ordered AnalyzeRule execution.
+
+
+## 2026-12-03 WebView interpolation host correction
+
+A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
