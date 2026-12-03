@@ -88,8 +88,20 @@ internal class SourceWebViewJavaBridge(
         require(array.size() <= MAX_PREVIOUS_CAPTURE_VALUES) {
             "AnalyzeRule previous capture list exceeds the item limit"
         }
-        val result = ArrayList<String?>(array.size())
-        for (item in array) {
+        // A regex stage can return several matches, each represented as its
+        // own capture-group array. SourceRule.makeUpRule() interpolates against
+        // the first match's groups while JavaScript still sees every match.
+        val captures = if (array.firstOrNull()?.isJsonArray == true) {
+            if (array.any { !it.isJsonArray }) return null
+            array.first().asJsonArray
+        } else {
+            array
+        }
+        require(captures.size() <= MAX_PREVIOUS_CAPTURE_VALUES) {
+            "AnalyzeRule previous capture group count exceeds the item limit"
+        }
+        val result = ArrayList<String?>(captures.size())
+        for (item in captures) {
             when {
                 item.isJsonNull -> result += null
                 item.isJsonPrimitive && item.asJsonPrimitive.isString -> result += item.asString
