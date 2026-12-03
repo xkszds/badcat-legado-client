@@ -218,10 +218,10 @@ class SourceWebViewJavaBridgeContractTest {
             bridge.cssNodeCallJson(token, "text", "[]"),
         )
         assertEquals("A", text.asString)
-        val parent = com.google.gson.JsonParser.parseString(
-            bridge.cssNodeCallJson(token, "parent", "[]"),
-        ).asJsonObject
-        assertEquals("ul", parent.get("html").asString.substringAfter("<").substringBefore(" "))
+        val className = com.google.gson.JsonParser.parseString(
+            bridge.cssNodeCallJson(token, "attr", """["class"]"""),
+        )
+        assertEquals("entry", className.asString)
     }
 
     @Test
