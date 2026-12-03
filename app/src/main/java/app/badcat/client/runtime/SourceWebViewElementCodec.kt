@@ -55,7 +55,7 @@ internal object SourceWebViewElementCodec {
             }
             is Array<*> -> {
                 require(value.size <= MAX_ITEMS) { "AnalyzeRule array has too many items" }
-                value.map { toWire(it, depth + 1) }
+                value.map { toWire(it, depth + 1, baseUrl) }
             }
             else -> bounded(value.toString())
         }
@@ -67,7 +67,16 @@ internal object SourceWebViewElementCodec {
     }
 
     private fun cssElement(value: LegadoSourceElement, baseUrl: String): Any =
-        mapOf("__badcatType" to "cssElement", "html" to bounded(value.toString()), "baseUrl" to baseUrl)
+        mapOf(
+            "__badcatType" to "cssElement",
+            "html" to bounded(value.toString()),
+            "baseUrl" to baseUrl,
+            "parentHtml" to value.parent()?.toString(),
+            "ancestorHtml" to value.parents().map { it.toString() },
+            "nextHtml" to value.next()?.toString(),
+            "prevHtml" to value.prev()?.toString(),
+            "siblingsHtml" to value.siblings().map { it.toString() }
+        )
 
     private fun bounded(value: String): String {
         require(value.length <= MAX_TEXT_CHARS) { "AnalyzeRule WebView text value exceeds the size limit" }
