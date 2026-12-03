@@ -167,15 +167,37 @@ class BadcatReadingEngineFactory(
             webViewClient = activeWebViewClient,
         ).create()
 
+        val analyzeRuleStageExecutor = AndroidLegadoAnalyzeRuleStageExecutor(
+            scriptRuntime = activeScriptRuntime,
+            webViewClient = activeWebViewClient,
+        )
+
         return SourceReadingEngine(
             catalog = catalog,
             searchUrlResolver = BookSourceSearchUrlResolver(),
-            searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime),
-            exploreService = SourceExploreService(gateway, scriptRuntime = activeScriptRuntime),
-            detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime),
-            tocService = SourceTocService(gateway, scriptRuntime = activeScriptRuntime),
+            searchService = SourceSearchService(
+                gateway,
+                parser = app.badcat.engine.CssSearchResultsParser(analyzeRuleStageExecutor),
+                scriptRuntime = activeScriptRuntime,
+            ),
+            exploreService = SourceExploreService(
+                gateway,
+                parser = app.badcat.engine.CssSearchResultsParser(analyzeRuleStageExecutor),
+                scriptRuntime = activeScriptRuntime,
+            ),
+            detailService = SourceBookDetailService(
+                gateway,
+                parser = app.badcat.engine.CssBookInfoParser(analyzeRuleStageExecutor),
+                scriptRuntime = activeScriptRuntime,
+            ),
+            tocService = SourceTocService(
+                gateway,
+                parser = app.badcat.engine.CssTocParser(analyzeRuleStageExecutor),
+                scriptRuntime = activeScriptRuntime,
+            ),
             contentService = SourceChapterContentService(
                 http = gateway,
+                parser = app.badcat.engine.CssChapterContentParser(analyzeRuleStageExecutor),
                 textReplacement = bookTextReplacement,
                 scopedTextReplacement = chapterReplacement,
                 cache = FileChapterContentCache(context.applicationContext),
