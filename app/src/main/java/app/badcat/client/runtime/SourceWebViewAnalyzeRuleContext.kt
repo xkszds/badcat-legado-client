@@ -4,6 +4,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoPutRule
 import app.badcat.engine.LegadoRegexElementEvaluator
 import app.badcat.engine.LegadoRuleExpressionDispatcher
+import app.badcat.engine.LegadoRuleElementValue
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
@@ -65,44 +66,89 @@ internal class SourceWebViewAnalyzeRuleContext(
         return seen.toTypedArray()
     }
 
-    /** Host-side element APIs preserve CSS wrappers and regex capture arrays. */
+    /**
+     * Pinned AnalyzeRule.getElement() is scalar in its rule preparation but
+     * deliberately returns mode-specific native objects (not getElements()[0]).
+     */
     @Synchronized
     fun getElement(rule: String): Any? {
         if (rule.isBlank()) return null
         val prepared = prepareRule(rule, currentContent, 0)
-        if (prepared.expression.startsWith(":")) {
-            return when (val result = LegadoRegexElementEvaluator.evaluateScalar(
-                currentContent,
-                prepared.expression.substring(1),
-            )) {
+        val expression = prepared.expression
+        if (expression.startsWith(":") || expression.startsWith("@regex:", true)) {
+            val regex = if (expression.startsWith("@regex:", true)) expression.substringAfter(':') else expression.substring(1)
+            val captures = when (val result = LegadoRegexElementEvaluator.evaluateGroups(currentContent, regex)) {
                 is EngineResult.Failure -> fail(result)
-                is EngineResult.Success -> result.value
+                is EngineResult.Success -> result.value.firstOrNull().orEmpty()
             }
+            return if (prepared.replacementRegex.isEmpty()) captures else replaceValue(captures.toString(), prepared)
         }
-        val elements = selectElementFragments(prepared.expression, currentContent)
-        if (prepared.replacementRegex.isNotEmpty()) return replaceValue(elements.joinToString(""), prepared)
-        return LegadoSourceElementList(
-            LegadoSourceElement.fromSelection(elements, currentRedirectUrl ?: currentBaseUrl),
+        val document = SourceDocument(
+            url = currentRedirectUrl ?: currentBaseUrl,
+            body = currentContent,
+            contentType = contentType,
         )
+        val resolved = when (val result = LegadoRuleExpressionDispatcher.resolve(expression)) {
+            is EngineResult.Failure -> fail(result)
+            is EngineResult.Success -> result.value
+        }
+        if (resolved.type == app.badcat.engine.SelectorRuleType.JSON_PATH) {
+            val value = runCatching { document.readJsonPath(resolved.expression) }
+                .getOrElse { throw IllegalArgumentException("AnalyzeRule JSON getElement failed", it) }
+            return if (prepared.replacementRegex.isEmpty()) value else replaceValue(value.toString(), prepared)
+        }
+        val values = selectTypedElementValues(expression, document)
+        if (prepared.replacementRegex.isNotEmpty()) {
+            return replaceValue(values.joinToString("") { it.toString() }, prepared)
+        }
+        return when (resolved.type) {
+            app.badcat.engine.SelectorRuleType.CSS ->
+                LegadoSourceElementList(values.filterIsInstance<LegadoSourceElement>())
+            app.badcat.engine.SelectorRuleType.XPATH -> values
+            app.badcat.engine.SelectorRuleType.JSON_PATH -> error("JSONPath handled above")
+        }
     }
 
+    /**
+     * Pinned AnalyzeRule.getElements() does NOT call SourceRule.makeUpRule()
+     * and does not apply ##regex##replacement. It returns a collection of native
+     * parser values, expanding collection roots while retaining nested objects.
+     */
     @Synchronized
-    fun getElements(rule: String): List<Any> {
+    fun getElements(rule: String): List<Any?> {
         if (rule.isBlank()) return emptyList()
-        val prepared = prepareRule(rule, currentContent, 0)
-        if (prepared.expression.startsWith(":")) {
-            return when (val result = LegadoRegexElementEvaluator.evaluateGroups(
-                currentContent,
-                prepared.expression.substring(1),
-            )) {
-                is EngineResult.Failure -> fail(result)
-                is EngineResult.Success -> result.value
-            }
+        val document = SourceDocument(
+            url = currentRedirectUrl ?: currentBaseUrl,
+            body = currentContent,
+            contentType = contentType,
+        )
+        val selected = when (val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
+            is EngineResult.Failure -> fail(result)
+            is EngineResult.Success -> result.value
         }
-        return selectElementFragments(prepared.expression, currentContent).map {
-            LegadoSourceElement(it, currentRedirectUrl ?: currentBaseUrl)
-        }
+        return selected.map(::toHostElementValue)
     }
+
+    private fun selectTypedElementValues(
+        expression: String,
+        document: SourceDocument,
+    ): List<Any?> {
+        val selected = when (val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, expression)) {
+            is EngineResult.Failure -> fail(result)
+            is EngineResult.Success -> result.value
+        }
+        return selected.map(::toHostElementValue)
+    }
+
+    private fun toHostElementValue(element: LegadoRuleExpressionDispatcher.CollectionElement): Any? =
+        when (val typed = element.typedValue) {
+            is LegadoRuleElementValue.JsonValue -> typed.value
+            is LegadoRuleElementValue.XPathNode -> typed.node
+            is LegadoRuleElementValue.CssElement ->
+                LegadoSourceElement(typed.html, currentRedirectUrl ?: currentBaseUrl)
+            is LegadoRuleElementValue.RegexCapture -> typed.groups
+            null -> element.value
+        }
 
     @Synchronized
     fun setContent(content: String): String {
