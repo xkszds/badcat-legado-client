@@ -178,6 +178,20 @@ internal object SourceWebViewScriptInjection {
                                 String(rule), previousJson
                             )));
                         };
+                        if (key === "getString") return (rule, ...args) => {
+                            const previous = typeof window.result === "undefined" ? null : window.result;
+                            const previousJson = JSON.stringify(previous) || "null";
+                            if (args.length === 0) return target.getStringWithPreviousResultJson(String(rule), null, false, previousJson);
+                            if (args.length === 1) return target.getStringWithPreviousResultJson(String(rule), String(args[0]), false, previousJson);
+                            return target.getStringWithPreviousResultJson(String(rule), args[0] == null ? null : String(args[0]), !!args[1], previousJson);
+                        };
+                        if (key === "getStringList") return (rule, ...args) => {
+                            const previous = typeof window.result === "undefined" ? null : window.result;
+                            const previousJson = JSON.stringify(previous) || "null";
+                            if (args.length === 0) return target.getStringListWithPreviousResultJson(String(rule), null, false, previousJson);
+                            if (args.length === 1) return target.getStringListWithPreviousResultJson(String(rule), String(args[0]), false, previousJson);
+                            return target.getStringListWithPreviousResultJson(String(rule), args[0] == null ? null : String(args[0]), !!args[1], previousJson);
+                        };
                         if (key === "getElements") return rule => hydrate(JSON.parse(target.getElementsJson(String(rule))));
                         const value = target[key];
                         return typeof value === "function" ? value.bind(target) : value;
