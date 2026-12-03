@@ -519,3 +519,8 @@ The Rhino adapter exposes JSON values without converting them to JSON text, wrap
 ## 2026-12-03 typed dispatcher compile correction
 
 CI #4634 caught an incomplete dispatcher conversion: the new regex branch carried a typed value before `CollectionElement` and the selector-result branch had been converted. The repair completes the typed field and typed selector/fallback mapping, while preserving the legacy string adapter. JSON array-valued paths are retained as one array value unless the path explicitly selects multiple matches; explicit JSON null remains typed null while the legacy string API continues to omit null results. Fresh CI is required.
+
+
+## 2026-12-03 XPath typed-node test fixture correction
+
+CI #4635 compiled the production contract module and stopped at test-source compilation. The new XPath typed-node regression contained an over-escaped quote in the expected HTML fragment; the assertion now uses a Kotlin triple-quoted string. No test execution or Android validation is claimed for #4635.

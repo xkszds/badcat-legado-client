@@ -823,3 +823,11 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - #4634 failed before tests at `:integration-contract:compileKotlin`: `CollectionElement` had not gained the typed selection field while the regex branch supplied three constructor arguments.
 - Correct the shared dispatcher end-to-end before accepting this increment: typed selector dispatch, regex capture typing, legacy string adaptation, and JSON array/null compatibility must all be covered by regression tests.
 - This run did not validate the Android app, Rhino bridge, APK, emulator or live sources.
+
+
+## 2026-12-03 CI #4635 — XPath fixture correction
+
+- Production contract sources compiled successfully in #4635.
+- The run failed only while compiling the newly added XPath test source: its expected HTML string had one excess escaping layer. The corrected fixture uses a Kotlin triple-quoted string.
+- The run did not execute contract tests or validate the app, Rhino bridge, APK, emulator or live-source flow.
+- Before the next CI, also cover JSON array/null preservation and retain CSS selection context for sibling navigation.

@@ -62,7 +62,15 @@ private fun toRhinoRuleElement(
 private fun toRhinoRuleElements(
     values: List<LegadoRuleExpressionDispatcher.CollectionElement>,
     baseUrl: String,
-): List<Any?> = values.map { value -> toRhinoRuleElement(value.typedValue, value.value, baseUrl) }
+): List<Any?> {
+    // Preserve the selection context so first().next(), last().prev() and
+    // sibling navigation continue to work for CSS/JSoup element collections.
+    if (values.isNotEmpty() && values.all { it.typedValue is app.badcat.engine.LegadoRuleElementValue.CssElement }) {
+        val fragments = values.map { (it.typedValue as app.badcat.engine.LegadoRuleElementValue.CssElement).html }
+        return LegadoSourceElement.fromSelection(fragments, baseUrl)
+    }
+    return values.map { value -> toRhinoRuleElement(value.typedValue, value.value, baseUrl) }
+}
 
 class RhinoSourceScriptRuntime(
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
@@ -260,7 +268,7 @@ class RhinoSourceScriptRuntime(
                             val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
                             when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
                                 is EngineResult.Failure -> null
-                                is EngineResult.Success -> parsed.value.firstOrNull()?.let { toRhinoRuleElement(it.typedValue, it.value, document.url) }
+                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url).firstOrNull()
                             }
                         }.getOrNull()
                     },
@@ -269,7 +277,7 @@ class RhinoSourceScriptRuntime(
                             val document = SourceDocument(url = currentRuleBaseUrl, body = content)
                             when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
                                 is EngineResult.Failure -> null
-                                is EngineResult.Success -> parsed.value.firstOrNull()?.let { toRhinoRuleElement(it.typedValue, it.value, document.url) }
+                                is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url).firstOrNull()
                             }
                         }.getOrNull()
                     },

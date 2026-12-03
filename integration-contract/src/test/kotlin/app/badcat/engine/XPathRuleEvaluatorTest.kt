@@ -99,7 +99,7 @@ class XPathRuleEvaluatorTest {
         ).value
         val element = assertIs<LegadoRuleElementValue.XPathNode>(elements.first())
         assertEquals(true, element.isElement)
-        assertEquals("<p class=\\"name\\">Alpha</p>", element.legacyValue())
+        assertEquals("""<p class="name">Alpha</p>""", element.legacyValue())
     }
 
     @Test

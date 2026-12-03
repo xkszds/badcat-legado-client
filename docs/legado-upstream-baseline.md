@@ -318,3 +318,8 @@ Pinned upstream AnalyzeRule distinguishes element selection from string extracti
 ## 2026-12-03 typed dispatcher correction
 
 The first typed-selection commit was incomplete: it added the Rhino adapters and typed evaluator entry points, but its committed dispatcher still used the old string result type while one regex branch passed a third typed argument. CI #4634 confirmed this compile failure before tests. The correction completes the typed result field and all CSS/XPath/JSON/regex dispatch branches. It also distinguishes an array-valued JSONPath result from a multi-match JSONPath expression and preserves explicit JSON null in the typed path.
+
+
+## 2026-12-03 XPath typed-node regression fixture
+
+The typed XPath production adapter compiled in #4635. The test task then stopped because the expected HTML string in the new test used an invalid extra escaping layer. The fixture is corrected with a Kotlin raw triple-quoted string; #4635 provides no test-pass or APK evidence.

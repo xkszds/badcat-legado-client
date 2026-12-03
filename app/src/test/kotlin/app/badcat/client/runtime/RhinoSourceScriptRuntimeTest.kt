@@ -118,6 +118,25 @@ class RhinoSourceScriptRuntimeTest {
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun typedCssElementCollectionsKeepSiblingSelectionContext() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://typed-css.example/",
+            name = "Typed CSS element fixture",
+            baseUrl = "https://typed-css.example/",
+        )
+        val result = runtime.evaluate(
+            source,
+            "java.getElements('ul li').get(0).next().text()",
+            mapOf("result" to """<ul><li>First</li><li>Second</li></ul>"""),
+        )
+        assertTrue("CSS element sibling context was lost: $result", result is EngineResult.Success)
+        assertEquals("Second", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun evaluatesImportedLegadoJsBlockSuffixInSearchFields() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()

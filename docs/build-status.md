@@ -1229,3 +1229,8 @@ After #4633 completed successfully on `0f24779`, this increment added typed JSON
 ## 2026-12-03 Android Debug #4634 — typed dispatcher compile failure
 
 Run [#4634](https://github.com/xkszds/badcat-legado-client/actions/runs/47015468598) for commit `270bcb34a9adb1f3e0c5cd65ac3f92359c7c1697` failed at `:integration-contract:compileKotlin`. The typed collection dispatcher was partially applied: regex conversion passed a third typed-value argument to `CollectionElement`, but the data class and selector dispatch still had the legacy two-field/string-only shape. No contract tests ran; APK assembly, Rhino tests and emulator/live-source checks were skipped. The correction must complete the typed field, typed CSS/XPath/JSON dispatch, typed regex fallback and compatibility string mapping before a fresh CI run.
+
+
+## 2026-12-03 Android Debug #4635 — XPath test fixture compile failure
+
+Run [#4635](https://github.com/xkszds/badcat-legado-client/actions/runs/47015877972) for commit `bcd8cb9f13551c14261f967c08b828c41f820f8d` passed production `:integration-contract:compileKotlin`, then failed at `:integration-contract:compileTestKotlin`. The new XPath typed-node test used a markup expectation with an extra backslash before the quote, terminating the Kotlin string early and producing parser errors at line 102. No contract test execution, app/Rhino tests, APK assembly, emulator or live-source validation occurred. The fixture is corrected with a Kotlin triple-quoted string. The next cohesive patch also preserves CSS sibling selection context and adds JSON array/null regression coverage.
