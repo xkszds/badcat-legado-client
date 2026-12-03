@@ -37,12 +37,17 @@ class LegadoSourceElement(
     fun select(selector: String): LegadoSourceElement {
         val selected = elements().select(selector)
         val html = selected.map { it.outerHtml() }
+        val inheritedParent = parent()?.toString()
+        val inheritedAncestors = parents().map { it.toString() }
+        val localAncestors = selected.map { element -> element.parents().map { it.outerHtml() } }
         return LegadoSourceElement(
             fragments = html,
             baseUri = baseUri,
             selectionContext = html,
-            selectionParents = selected.map { it.parents().firstOrNull()?.outerHtml() },
-            selectionAncestors = selected.map { element -> element.parents().map { it.outerHtml() } },
+            selectionParents = localAncestors.map { it.firstOrNull() ?: inheritedParent },
+            selectionAncestors = localAncestors.map { chain ->
+                if (chain.isEmpty()) inheritedAncestors else chain + inheritedAncestors
+            },
         )
     }
     fun selectFirst(selector: String): LegadoSourceElement? = select(selector).first()
@@ -92,20 +97,40 @@ class LegadoSourceElement(
             baseUri: String,
             parentHtml: String? = null,
             ancestors: List<String> = emptyList(),
-        ): List<LegadoSourceElement> =
-            items.mapIndexed { index, html ->
+            sourceHtml: String? = null,
+        ): List<LegadoSourceElement> {
+            // Re-associate selected fragments with their original document once
+            // per collection so parent/ancestor methods do not lose DOM context
+            // when the WebView bridge serializes individual elements.
+            val sourceElements = sourceHtml?.let { Jsoup.parse(it, baseUri).getAllElements().toList() }.orEmpty()
+            val usedSourceIndices = HashSet<Int>()
+            val matched = items.map { html ->
+                val index = sourceElements.indices.firstOrNull { candidate ->
+                    candidate !in usedSourceIndices && sourceElements[candidate].outerHtml() == html
+                }
+                if (index == null) null else {
+                    usedSourceIndices += index
+                    sourceElements[index]
+                }
+            }
+            val parentValues = items.indices.map { index ->
+                matched[index]?.parent()?.outerHtml() ?: parentHtml
+            }
+            val ancestorValues = items.indices.map { index ->
+                matched[index]?.parents()?.map { it.outerHtml() }
+                    ?: if (parentHtml != null) listOf(parentHtml) + ancestors else ancestors
+            }
+            return items.mapIndexed { index, html ->
                 LegadoSourceElement(
                     fragments = listOf(html),
                     baseUri = baseUri,
                     selectionContext = items,
                     selectionIndex = index,
-                    selectionParents = parentHtml?.let { parent -> List(items.size) { parent } },
-                    selectionAncestors = parentHtml?.let { parent ->
-                        val chain = listOf(parent) + ancestors
-                        List(items.size) { chain }
-                    },
+                    selectionParents = parentValues.takeIf { values -> values.any { it != null } },
+                    selectionAncestors = ancestorValues.takeIf { values -> values.any { it.isNotEmpty() } },
                 )
             }
+        }
     }
 
     private fun selectedElement(index: Int): LegadoSourceElement? {
@@ -126,17 +151,20 @@ class LegadoSourceElement(
     fun id(): String = elements().firstOrNull()?.id().orEmpty()
     fun hasClass(name: String): Boolean = elements().firstOrNull()?.hasClass(name) ?: false
     fun absUrl(attribute: String): String = elements().firstOrNull()?.absUrl(attribute).orEmpty()
-    fun children(): LegadoSourceElementList = LegadoSourceElementList(
-        elements().flatMap { element ->
-            val childHtml = element.children().map { it.outerHtml() }
-            fromSelection(
-                items = childHtml,
-                baseUri = baseUri,
-                parentHtml = element.outerHtml(),
-                ancestors = element.parents().map { it.outerHtml() },
-            )
-        },
-    )
+    fun children(): LegadoSourceElementList {
+        val inheritedAncestors = parents().map { it.toString() }
+        return LegadoSourceElementList(
+            elements().flatMap { element ->
+                val childHtml = element.children().map { it.outerHtml() }
+                fromSelection(
+                    items = childHtml,
+                    baseUri = baseUri,
+                    parentHtml = element.outerHtml(),
+                    ancestors = element.parents().map { it.outerHtml() } + inheritedAncestors,
+                )
+            },
+        )
+    }
     override fun toString(): String = elements().joinToString("") { it.outerHtml() }
 }
 

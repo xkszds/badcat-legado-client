@@ -158,6 +158,7 @@ internal class SourceWebViewAnalyzeRuleContext(
         val cssElements = LegadoSourceElement.fromSelection(
             selected.mapNotNull { (it.typedValue as? LegadoRuleElementValue.CssElement)?.html },
             baseUri,
+            sourceHtml = currentContent,
         )
         var cssIndex = 0
         return selected.map { element ->
@@ -177,6 +178,10 @@ internal class SourceWebViewAnalyzeRuleContext(
             "AnalyzeRule content exceeds the 8 MiB limit"
         }
         currentContent = content
+        // Handles refer to nodes in the previous document and must not survive
+        // a setContent() replacement within the same WebView request.
+        xpathNodeHandles.clear()
+        cssNodeHandles.clear()
         return content
     }
 

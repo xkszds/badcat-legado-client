@@ -226,6 +226,43 @@ class SourceWebViewJavaBridgeContractTest {
             bridge.cssNodeCallJson(token, "attr", """["class"]"""),
         )
         assertEquals("entry", className.asString)
+        val parent = com.google.gson.JsonParser.parseString(
+            bridge.cssNodeCallJson(token, "parent", "[]"),
+        ).asJsonObject
+        assertTrue(parent.get("html").asString.startsWith("<ul"))
+    }
+
+    @Test
+    fun cssElementFacadeRetainsOriginalParentAndAncestorContext() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<main><ul><li>A</li><li>B</li></ul></main>",
+            baseUrl = "https://reader.example.test/",
+        )
+        val selected = context.getElements("li").first() as LegadoSourceElement
+        assertEquals("ul", selected.parent()?.tagName())
+        assertEquals(listOf("ul", "main", "body", "html"), selected.parents().map { it.tagName() })
+        assertEquals("B", selected.next()?.text())
+        assertEquals("B", selected.siblings().first()?.text())
+    }
+
+    @Test
+    fun setContentInvalidatesPreviousCssAndXPathNodeHandles() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<p>old</p>",
+            baseUrl = "https://reader.example.test/",
+        )
+        val css = context.getElements("p").first() as LegadoSourceElement
+        val cssHandle = context.registerCssNode(css)
+        val xpath = context.getElements("@xpath://p").first() as LegadoXPathNodeValue
+        val xpathHandle = context.registerXPathNode(xpath)
+
+        context.setContent("<p>new</p>")
+        assertFailsWith<IllegalArgumentException> {
+            context.callCssNode(cssHandle, "text", emptyList())
+        }
+        assertFailsWith<IllegalArgumentException> {
+            context.selectXPathNode(xpathHandle, ".", firstOnly = true)
+        }
     }
 
     @Test
