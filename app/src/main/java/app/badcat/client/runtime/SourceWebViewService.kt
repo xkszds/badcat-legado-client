@@ -762,29 +762,16 @@ class SourceWebViewService : Service() {
         )
         view.evaluateJavascript(evaluationScript) { encoded ->
             if (active !== job) return@evaluateJavascript
+            if (job.request.preloadedHtml != null) {
+                val evaluation = SourceWebViewResultCodec.parseEncoded(encoded)
+                if (evaluation != null) {
+                    handleRuleEvaluation(job, view, pageUrl, evaluation, pollAttempt = 0)
+                    return@evaluateJavascript
+                }
+            }
             val result = decodeJavascriptResult(encoded)
             if (result != null) {
-                if (result.toByteArray(Charsets.UTF_8).size.toLong() > MAX_HTML_BYTES) {
-                    finish(job, Response(false, errorCode = "NETWORK", errorMessage = "WebView result exceeds size limit"))
-                } else {
-                    finish(
-                        job,
-                        Response(
-                            success = true,
-                            statusCode = if (job.redirected) 200 else job.statusCode,
-                            finalUrl = view.url ?: pageUrl,
-                            headers = job.responseHeaders,
-                            body = result,
-                            contentType = job.contentType,
-                            statusMessage = if (job.redirected) "OK" else job.statusMessage,
-                            priorResponse = if (job.request.preloadedHtml == null) {
-                                legadoWebViewPriorResponse(job.request.url, job.redirected)?.let {
-                                    PriorResponse(it.statusCode, it.url, it.statusMessage)
-                                }
-                            } else null,
-                        ),
-                    )
-                }
+                finishWithResult(job, view, pageUrl, result)
             } else if (attempt >= MAX_JS_RESULT_RETRIES) {
                 finish(job, Response(false, errorCode = "RULE_TIMEOUT", errorMessage = "WebView JavaScript returned no result"))
             } else {
@@ -794,6 +781,88 @@ class SourceWebViewService : Service() {
                     delay,
                 )
             }
+        }
+    }
+
+    /** Polls the one already-started Promise; the source script is never re-evaluated. */
+    private fun pollAsyncRuleResult(
+        job: Job,
+        view: WebView,
+        pageUrl: String,
+        attempt: Int,
+    ) {
+        if (active !== job) return
+        if (attempt >= MAX_ASYNC_RESULT_POLLS) {
+            finish(job, Response(false, errorCode = "RULE_TIMEOUT", errorMessage = "WebView JavaScript Promise did not settle"))
+            return
+        }
+        view.evaluateJavascript("JSON.stringify(window.__badcatAsyncResult)") { encoded ->
+            if (active !== job) return@evaluateJavascript
+            val evaluation = SourceWebViewResultCodec.parseEncoded(encoded)
+            if (evaluation == null || evaluation.state == SourceWebViewResultCodec.State.PENDING) {
+                main.postDelayed(
+                    { pollAsyncRuleResult(job, view, pageUrl, attempt + 1) },
+                    ASYNC_RESULT_POLL_DELAY_MILLIS,
+                )
+            } else {
+                handleRuleEvaluation(job, view, pageUrl, evaluation, pollAttempt = attempt)
+            }
+        }
+    }
+
+    private fun handleRuleEvaluation(
+        job: Job,
+        view: WebView,
+        pageUrl: String,
+        evaluation: SourceWebViewResultCodec.Evaluation,
+        pollAttempt: Int,
+    ) {
+        when (evaluation.state) {
+            SourceWebViewResultCodec.State.PENDING ->
+                pollAsyncRuleResult(job, view, pageUrl, pollAttempt)
+            SourceWebViewResultCodec.State.REJECTED ->
+                finish(
+                    job,
+                    Response(
+                        false,
+                        errorCode = "PARSE",
+                        errorMessage = evaluation.error?.take(500).orEmpty().ifBlank {
+                            "WebView JavaScript Promise rejected"
+                        },
+                    ),
+                )
+            SourceWebViewResultCodec.State.RESOLVED -> {
+                val result = SourceWebViewResultCodec.responseBody(evaluation)
+                if (result == null) {
+                    finish(job, Response(false, errorCode = "UNSUPPORTED_RULE", errorMessage = "WebView JavaScript returned undefined"))
+                } else {
+                    finishWithResult(job, view, pageUrl, result)
+                }
+            }
+        }
+    }
+
+    private fun finishWithResult(job: Job, view: WebView, pageUrl: String, result: String) {
+        if (result.toByteArray(Charsets.UTF_8).size.toLong() > MAX_HTML_BYTES) {
+            finish(job, Response(false, errorCode = "NETWORK", errorMessage = "WebView result exceeds size limit"))
+        } else {
+            finish(
+                job,
+                Response(
+                    success = true,
+                    statusCode = if (job.redirected) 200 else job.statusCode,
+                    finalUrl = view.url ?: pageUrl,
+                    headers = job.responseHeaders,
+                    body = result,
+                    contentType = job.contentType,
+                    statusMessage = if (job.redirected) "OK" else job.statusMessage,
+                    priorResponse = if (job.request.preloadedHtml == null) {
+                        legadoWebViewPriorResponse(job.request.url, job.redirected)?.let {
+                            PriorResponse(it.statusCode, it.url, it.statusMessage)
+                        }
+                    } else null,
+                ),
+            )
         }
     }
 
@@ -1043,6 +1112,8 @@ class SourceWebViewService : Service() {
         const val DEFAULT_NAVIGATION_MILLIS = 60_000L
         const val DEFAULT_SCRIPT_DELAY_MILLIS = 100L
         const val MAX_JS_RESULT_RETRIES = 31
+        const val MAX_ASYNC_RESULT_POLLS = 300
+        const val ASYNC_RESULT_POLL_DELAY_MILLIS = 100L
         val JS_RETRY_DELAYS_MS = listOf(200L, 400L, 600L, 800L, 1_000L)
         const val DEFAULT_DOCUMENT_HTML_SCRIPT =
             "(function(){return document.documentElement ? document.documentElement.outerHTML : '';})()"
