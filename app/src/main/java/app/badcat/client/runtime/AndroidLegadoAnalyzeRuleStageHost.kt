@@ -124,21 +124,13 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
     }
 
     private suspend fun evaluateWebJs(expression: String, input: Any?): EngineResult<Any?> {
-        val stageDocument = when (input) {
-            is String -> document.copy(body = input)
-            is Map<*, *>, is List<*> -> document.copy(
-                body = com.google.gson.Gson().toJson(input),
-                contentType = "application/json",
-            )
-            is LegadoRuleElementValue.CssElement -> document.copy(body = input.html)
-            is LegadoRuleElementValue.XPathNode -> document.copy(body = input.legacyValue())
-            is LegadoRuleElementValue.RegexCapture -> document.copy(body = input.groups.joinToString("\\n"))
-            else -> document
-        }
+        // WebJS executes against the original page DOM. The preceding stage's
+        // typed value is supplied separately as window.result by the executor;
+        // replacing the document body here would destroy selectors and page state.
         return webJsExecutor.evaluate(
             source = source,
             request = request,
-            document = stageDocument,
+            document = document,
             ruleContext = ruleContext,
             expression = expression,
             initialResult = input,
