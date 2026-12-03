@@ -30,16 +30,18 @@ class AndroidWebJsAnalyzeRuleStageExecutorTest {
             body = "form=data",
         )
         var captured: SourceWebViewRequest? = null
-        val client = SourceWebViewClient { request ->
-            captured = request
-            EngineResult.Success(
-                SourceHttpResponse(
-                    statusCode = 200,
-                    finalUrl = "https://cdn.example/book/page.html",
-                    body = """{"title":"Novel","items":[{"name":"Chapter 1"}]}""",
-                    contentType = "application/json",
-                ),
-            )
+        val client = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                captured = request
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = "https://cdn.example/book/page.html",
+                        body = """{"title":"Novel","items":[{"name":"Chapter 1"}]}""",
+                        contentType = "application/json",
+                    ),
+                )
+            }
         }
         val executor = AndroidWebJsAnalyzeRuleStageExecutor(client)
 
@@ -73,13 +75,13 @@ class AndroidWebJsAnalyzeRuleStageExecutorTest {
     fun webJsPreservesPlainStringAndExplicitJsonNullResults() = runBlocking {
         val source = BookSource("source-A", "Source A", "https://reader.example/")
         suspend fun evaluate(body: String): Any? {
-            val executor = AndroidWebJsAnalyzeRuleStageExecutor(
-                SourceWebViewClient {
+            val client = object : SourceWebViewClient {
+                override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
                     EngineResult.Success(
-                        SourceHttpResponse(200, it.preloadedResponse!!.finalUrl, body = body),
+                        SourceHttpResponse(200, request.preloadedResponse!!.finalUrl, body = body),
                     )
-                },
-            )
+            }
+            val executor = AndroidWebJsAnalyzeRuleStageExecutor(client)
             val result = executor.evaluate(
                 source,
                 SourceHttpRequest(source.id, source.baseUrl),
@@ -102,9 +104,11 @@ class AndroidWebJsAnalyzeRuleStageExecutorTest {
         val document = SourceDocument(source.baseUrl, "<p>content</p>", "text/html")
         val context = SourceAnalyzeRuleContext()
         var invoked = false
-        val client = SourceWebViewClient {
-            invoked = true
-            EngineResult.Failure(EngineErrorCode.RULE_TIMEOUT, "WebView timed out")
+        val client = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                invoked = true
+                return EngineResult.Failure(EngineErrorCode.RULE_TIMEOUT, "WebView timed out")
+            }
         }
         val executor = AndroidWebJsAnalyzeRuleStageExecutor(client)
 
