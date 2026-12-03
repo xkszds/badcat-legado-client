@@ -1362,3 +1362,14 @@ Corrected LegadoSourceElementList.parents() to include immediate parents as well
 ## 2026-12-03 WebView interpolation host correction
 
 A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
+
+## 2026-12-03 WebView {{JavaScript}} Rhino callback — Core CI #47140279804
+
+- Commit: `7116fe1d6628d9354626569abd31ba56299a53ad`.
+- Core compatibility workflow: [#47140279804](https://github.com/xkszds/badcat-legado-client/actions/runs/47140279804) — success.
+- Workflow lint: [#47140279844](https://github.com/xkszds/badcat-legado-client/actions/runs/47140279844) — success.
+- Contract test task passed. App unit reports: 277 tests, 4 skipped, 0 failures. Pinned Rhino artifact restoration, integrity verification, extension source restoration and bounded Rhino host tests passed.
+- `SourceWebViewAnalyzeRuleContext` now delegates non-rule `{{...}}` interpolation to an injected Rhino evaluator. The isolated WebView service sends a dedicated `analyzeRuleExpression` IPC request to the foreground source runtime and waits on the JavaScript-interface worker thread with a 16-second timeout, bounded arguments/results and request-cancellation cleanup. The WebView main looper is explicitly forbidden from blocking.
+- The foreground handler evaluates the expression through `SourceScriptRuntime.evaluateAnalyzeRule`, preserving the existing source-scoped Rhino globals and request AnalyzeRule context. Nested rule interpolation remains on the parser path; WebView-side JavaScript `eval()` is not used.
+- This CI validates compilation, contract/app unit tests and the bounded Rhino host. It does **not** exercise an actual Android WebView JavaScript-interface worker/IPC round trip, build an APK, run an emulator/device, or test real imported sources. Therefore `{{JavaScript}}` is wired but not yet accepted as fully compatible.
+- Remaining WebView core gates: verify the actual isolated-process synchronous IPC round trip and cancellation under device/runtime conditions; confirm exact upstream result formatting and all request bindings; complete typed capture handoff across all synchronous APIs; execute mixed CSS/XPath/JSONPath → Rhino JS → terminal WebJS stages in upstream order with end-to-end fixtures.
