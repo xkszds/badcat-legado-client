@@ -150,6 +150,12 @@ class LegadoSourceElement(
     fun className(): String = elements().firstOrNull()?.className().orEmpty()
     fun id(): String = elements().firstOrNull()?.id().orEmpty()
     fun hasClass(name: String): Boolean = elements().firstOrNull()?.hasClass(name) ?: false
+    fun isSelector(selector: String): Boolean = elements().any { it.is(selector) }
+    fun has(selector: String): Boolean = elements().any { it.select(selector).isNotEmpty() }
+    fun eachText(): List<String> = elements().map { it.text() }
+    fun eachAttr(attribute: String): List<String> = elements().map { it.attr(attribute) }
+    fun not(selector: String): LegadoSourceElementList =
+        LegadoSourceElementList(toArray().filterNot { it.isSelector(selector) })
     fun absUrl(attribute: String): String = elements().firstOrNull()?.absUrl(attribute).orEmpty()
     fun children(): LegadoSourceElementList {
         val inheritedAncestors = parents().map { it.toString() }
@@ -191,6 +197,14 @@ class LegadoSourceElementList(private val items: List<LegadoSourceElement>) :
     fun className(): String = items.firstOrNull()?.className().orEmpty()
     fun id(): String = items.firstOrNull()?.id().orEmpty()
     fun hasClass(name: String): Boolean = items.firstOrNull()?.hasClass(name) ?: false
+    fun isSelector(selector: String): Boolean = items.any { it.isSelector(selector) }
+    fun has(selector: String): Boolean = items.any { it.has(selector) }
+    fun eachText(): List<String> = items.map { it.text() }
+    fun eachAttr(attribute: String): List<String> = items.map { it.attr(attribute) }
+    fun not(selector: String): LegadoSourceElementList =
+        LegadoSourceElementList(items.filterNot { it.isSelector(selector) })
+    fun eq(index: Int): LegadoSourceElementList =
+        LegadoSourceElementList(listOfNotNull(items.getOrNull(index)))
     fun absUrl(attribute: String): String = items.firstOrNull()?.absUrl(attribute).orEmpty()
     fun select(selector: String): LegadoSourceElementList =
         LegadoSourceElementList(items.flatMap { it.select(selector).toArray().toList() })
