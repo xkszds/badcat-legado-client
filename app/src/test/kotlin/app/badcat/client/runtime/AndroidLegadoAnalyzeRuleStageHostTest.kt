@@ -70,7 +70,7 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
         assertEquals(0, rhinoCalls)
         assertEquals("<p>original</p>", captured?.preloadedResponse?.body)
         assertEquals(context, captured?.ruleContext)
-        assertEquals("\"<p>stage</p>\"", captured?.initialResultJson)
+        assertEquals(com.google.gson.Gson().toJson("<p>stage</p>"), captured?.initialResultJson)
     }
 
     @Test
