@@ -26,7 +26,7 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
             request = SourceHttpRequest(source.id, source.baseUrl),
             document = SourceDocument(
                 source.baseUrl,
-                """{"data":{"items":[{"name":"original"}]},"fallback":{"items":[{"name":"wrong"}]}}""",
+                """{"data":{"items":[{"name":"original","names":["original"]}]},"fallback":{"items":[{"name":"wrong","names":["wrong"]}]}}""",
                 "application/json",
             ),
             ruleContext = SourceAnalyzeRuleContext(),
@@ -50,7 +50,7 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
         assertIs<EngineResult.Success<*>>(first)
         val firstValues = (first as EngineResult.Success<*>).value as List<*>
         val previousObject = firstValues.single()
-        val second = host.evaluate(LegadoSourceRuleMode.JSON, "$.name", previousObject)
+        val second = host.evaluate(LegadoSourceRuleMode.JSON, "$.names[*]", previousObject)
 
         assertIs<EngineResult.Success<*>>(second)
         assertEquals("original", ((second as EngineResult.Success<*>).value as List<*>).single())
