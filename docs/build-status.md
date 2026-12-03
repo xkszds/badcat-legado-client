@@ -1234,3 +1234,8 @@ Run [#4634](https://github.com/xkszds/badcat-legado-client/actions/runs/47015468
 ## 2026-12-03 Android Debug #4635 — XPath test fixture compile failure
 
 Run [#4635](https://github.com/xkszds/badcat-legado-client/actions/runs/47015877972) for commit `bcd8cb9f13551c14261f967c08b828c41f820f8d` passed production `:integration-contract:compileKotlin`, then failed at `:integration-contract:compileTestKotlin`. The new XPath typed-node test used a markup expectation with an extra backslash before the quote, terminating the Kotlin string early and producing parser errors at line 102. No contract test execution, app/Rhino tests, APK assembly, emulator or live-source validation occurred. The fixture is corrected with a Kotlin triple-quoted string. The next cohesive patch also preserves CSS sibling selection context and adds JSON array/null regression coverage.
+
+
+## 2026-12-03 Android Debug #4636 — JSON collection and XPath node-kind regressions
+
+Run [#4636](https://github.com/xkszds/badcat-legado-client/actions/runs/47016125308) for commit `11035e1bc55202c469427a8f55525e52dbe1ea63` compiled production and test sources, then executed 512 contract tests with 5 failures. Four imported JSON search fixtures returned zero books because the typed adapter treated a collection-root JSON array (for example `$.data`) as one array-valued row instead of expanding it into bookList rows. One XPath regression showed JsoupXpath represents `text()` results as a synthetic `JX_TEXT` Element, so `JXNode.isElement` alone incorrectly classified it as a real element. The correction restores array expansion at collection roots while retaining nested arrays inside each row, preserves typed JSON null, and classifies the synthetic `JX_TEXT` pseudo-node as text.

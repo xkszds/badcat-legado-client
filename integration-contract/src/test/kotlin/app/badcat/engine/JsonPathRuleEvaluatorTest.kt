@@ -143,6 +143,32 @@ class JsonPathRuleEvaluatorTest {
         ).value)
     }
 
+
+    @Test
+    fun typedSelectionPreservesNestedArraysAndExplicitNullWhileExpandingCollectionRows() {
+        val nested = SourceDocument(
+            url = "https://example.test/nested.json",
+            body = """{"books":[{"title":"Alpha","tags":["fantasy","action"]}],"value":null}""",
+            contentType = "application/json",
+        )
+        val row = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(nested, "$.books[*]"),
+        ).value.single()
+        val rowMap = assertIs<Map<*, *>>(assertIs<LegadoRuleElementValue.JsonValue>(row).value)
+        assertEquals(listOf("fantasy", "action"), rowMap["tags"])
+
+        val explicitNull = assertIs<EngineResult.Success<List<LegadoRuleElementValue>>>(
+            JsonPathRuleEvaluator.evaluateTypedElements(nested, "$.value"),
+        ).value.single()
+        assertEquals(null, assertIs<LegadoRuleElementValue.JsonValue>(explicitNull).value)
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateElements(nested, "$.value"),
+            ).value,
+        )
+    }
+
     @Test
     fun reportsMalformedJsonPath() {
         val result = JsonPathRuleEvaluator.evaluate(document, "$.books[")

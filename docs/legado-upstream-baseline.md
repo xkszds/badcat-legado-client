@@ -323,3 +323,8 @@ The first typed-selection commit was incomplete: it added the Rhino adapters and
 ## 2026-12-03 XPath typed-node regression fixture
 
 The typed XPath production adapter compiled in #4635. The test task then stopped because the expected HTML string in the new test used an invalid extra escaping layer. The fixture is corrected with a Kotlin raw triple-quoted string; #4635 provides no test-pass or APK evidence.
+
+
+## 2026-12-03 JSON collection expansion and JX_TEXT node-kind correction
+
+The previous typed JSON implementation preserved a selected collection-root array as a single value. This broke upstream bookList behavior: selected arrays such as `$.data` are expanded into individual records, while nested arrays inside each record remain native list values. Explicit JSON null is retained in the typed model. JsoupXpath uses the synthetic tag name `JX_TEXT` for XPath text() results; this pseudo-element must be classified as a text node rather than a normal element. CI #4636 confirmed both compatibility defects; the new corrections await validation.

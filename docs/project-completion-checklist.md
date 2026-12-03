@@ -831,3 +831,11 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - The run failed only while compiling the newly added XPath test source: its expected HTML string had one excess escaping layer. The corrected fixture uses a Kotlin triple-quoted string.
 - The run did not execute contract tests or validate the app, Rhino bridge, APK, emulator or live-source flow.
 - Before the next CI, also cover JSON array/null preservation and retain CSS selection context for sibling navigation.
+
+
+## 2026-12-03 CI #4636 — JSON collection and XPath node-kind corrections
+
+- #4636 ran 512 contract tests and failed 5: four imported JSON search fixtures returned zero rows; one XPath typed-node assertion misclassified JsoupXpath's synthetic `JX_TEXT` element as a real element.
+- Collection-root JSON arrays must expand into individual book/chapter rows to preserve existing parser behavior. Arrays nested inside each selected JSON row remain typed arrays; explicit JSON null remains typed null while legacy string consumers continue to omit null.
+- XPath text() selections are represented by JsoupXpath as a synthetic Element tagged `JX_TEXT`; the typed adapter now distinguishes that pseudo-node from actual DOM elements.
+- The fix needs fresh contract, Rhino, APK and API 28 emulator validation before this batch is accepted.

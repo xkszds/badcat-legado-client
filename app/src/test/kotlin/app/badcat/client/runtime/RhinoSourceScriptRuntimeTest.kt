@@ -110,11 +110,11 @@ class RhinoSourceScriptRuntimeTest {
         val source = BookSource(id = "https://typed-xpath.example/", name = "Typed XPath element fixture", baseUrl = "https://typed-xpath.example/")
         val result = runtime.evaluate(
             source,
-            "var node = java.getElement('@xpath://p/text()'); node.asString() + ':' + node.isElement",
+            "var node = java.getElement('@xpath://p/text()'); node.asString() + ':' + node.isElement + ':' + node.isText",
             mapOf("result" to """<html><body><p>Alpha</p></body></html>"""),
         )
         assertTrue("Typed XPath node was not exposed to Rhino: $result", result is EngineResult.Success)
-        assertEquals("Alpha:false", (result as EngineResult.Success).value)
+        assertEquals("Alpha:false:true", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 

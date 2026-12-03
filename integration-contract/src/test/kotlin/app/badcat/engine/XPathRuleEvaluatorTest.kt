@@ -91,6 +91,7 @@ class XPathRuleEvaluatorTest {
         ).value
         val textNode = assertIs<LegadoRuleElementValue.XPathNode>(textNodes.first())
         assertEquals(false, textNode.isElement)
+        assertEquals(true, textNode.isText)
         assertEquals("Alpha", textNode.legacyValue())
         assertTrue(textNode.node !is String)
 

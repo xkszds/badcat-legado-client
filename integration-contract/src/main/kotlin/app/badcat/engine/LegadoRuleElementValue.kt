@@ -9,7 +9,12 @@ sealed interface LegadoRuleElementValue {
         override fun legacyValue(): String = Gson().toJson(value)
     }
     /** Retains the original JsoupXpath node, including text and attribute node kinds. */
-    data class XPathNode(val node: Any, val isElement: Boolean, private val legacy: String) : LegadoRuleElementValue {
+    data class XPathNode(
+        val node: Any,
+        val isElement: Boolean,
+        val isText: Boolean,
+        private val legacy: String,
+    ) : LegadoRuleElementValue {
         override fun legacyValue(): String = legacy
     }
     data class CssElement(val html: String) : LegadoRuleElementValue {

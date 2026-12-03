@@ -19,9 +19,13 @@ object XPathRuleEvaluator {
             val context = JXDocument.create(document.xpathDocumentClone())
             val nodes = context.selN(rule).orEmpty()
             EngineResult.Success(nodes.map { node ->
-                val element = node.isElement
+                // JsoupXpath represents XPath text() results as a synthetic JX_TEXT Element.
+                // JXNode.isElement is therefore true for that pseudo-node; do not expose it
+                // as a real DOM element or serialize it as an HTML fragment.
+                val text = node.isElement && node.asElement().tagName().equals("JX_TEXT", ignoreCase = true)
+                val element = node.isElement && !text
                 val legacy = if (element) node.asElement().outerHtml() else node.asString()
-                LegadoRuleElementValue.XPathNode(node, element, legacy)
+                LegadoRuleElementValue.XPathNode(node, element, text, legacy)
             })
         } catch (error: Exception) {
             EngineResult.Failure(EngineErrorCode.PARSE, "XPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}", error)

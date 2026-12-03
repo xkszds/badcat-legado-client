@@ -41,6 +41,7 @@ class LegadoXPathNodeValue internal constructor(
     private val selection: app.badcat.engine.LegadoRuleElementValue.XPathNode,
 ) {
     val isElement: Boolean get() = selection.isElement
+    val isText: Boolean get() = selection.isText
     fun asString(): String = selection.legacyValue()
     fun text(): String = selection.legacyValue()
     fun html(): String = if (selection.isElement) selection.legacyValue() else ""
