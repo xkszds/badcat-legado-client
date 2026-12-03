@@ -869,3 +869,10 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - #4640 passed compilation and 513/514 contract tests; the only failure was the new typed XPath scalar test.
 - Root cause: pinned JsoupXpath returns Integer for `count()`; its `JXNode.value()` path calls an `asLong()` implementation that casts Integer directly to Long. The adapter now uses type-specific scalar accessors, including `asDouble()` for all numeric values. The boolean regression uses the supported `not()` function rather than unregistered `boolean()`.
 - Re-run contract, Rhino, Debug APK and API 28 emulator gates on the corrected head. No pass is claimed for the correction until that run completes.
+
+
+## 2026-12-03 CI #4641 — XPath boolean scalar fixture correction
+
+- #4641 passed compilation and 513/514 contract tests.
+- The sole failure came from an unsupported nested XPath location-path argument in the `not()` test fixture, not the scalar adapter. The fixture now uses `not(0)` to exercise a Boolean result through the pinned parser's supported function argument path.
+- The next cohesive batch also extends the Rhino JXNode facade to expose the upstream node methods and nested selection APIs. Validate the full contract/Rhino/APK/API 28 gates before claiming success.

@@ -39,6 +39,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     // Match pinned Legado AnalyzeRule HTML4 scalar entity decoding.
     implementation("org.apache.commons:commons-text:1.13.1")
+    // The Rhino facade exposes the same JXNode API returned by pinned Legado XPath rules.
+    implementation("cn.wanghaomiao:JsoupXpath:2.5.3")
     // Legado uses this dictionary-backed converter for its @js t2s/s2t helpers.
     implementation("com.github.liuyueyi:quick-transfer-core:0.2.17")
     testImplementation("junit:junit:4.13.2")

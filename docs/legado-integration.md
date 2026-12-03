@@ -551,3 +551,8 @@ CI #4639 validated the JSON object/null adapter, CSS sibling selection context, 
 ## 2026-12-03 XPath scalar accessor compatibility
 
 The typed XPath adapter now preserves scalar categories and values using the pinned JXNode accessors. It deliberately avoids `JXNode.value()` for numeric nodes because JsoupXpath's Integer-backed `count()` result reaches a faulty Integer-to-Long cast in that helper. Numeric values are read through `asDouble()`, booleans through `asBoolean()`, dates through `asDate()`, and strings through `asString()`. XPath boolean regression coverage uses the registered `not()` function; the pinned library does not register the XPath `boolean()` function.
+
+
+## 2026-12-03 Rhino JXNode facade method parity
+
+The Rhino XPath facade now delegates to the retained original JsoupXpath `JXNode` for element/string/number/boolean/date accessors, `sel()` and `selOne()`, while preserving a safe numeric `value()` path that avoids the upstream Integer cast defect. The app declares the same pinned JsoupXpath 2.5.3 dependency directly so the host adapter can expose the actual JXNode/Jsoup element API. This is an adapter surface, not a claim that every upstream AnalyzeRule stage or every parser model is complete; the new Rhino test is awaiting CI.

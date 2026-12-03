@@ -119,6 +119,25 @@ class RhinoSourceScriptRuntimeTest {
     }
 
 
+
+    @Test
+    fun getElementExposesXPathJxNodeScalarMethodsAndNestedSelection() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://typed-xpath-scalar.example/",
+            name = "Typed XPath scalar fixture",
+            baseUrl = "https://typed-xpath-scalar.example/",
+        )
+        val result = runtime.evaluate(
+            source,
+            "var n = java.getElement('@xpath:count(//p)'); var b = java.getElement('@xpath:not(0)'); var root = java.getElement('@xpath://body'); n.isNumber() + ':' + n.asDouble() + ':' + n.value() + ':' + b.isBoolean() + ':' + b.asBoolean() + ':' + root.selOne('.//p').asString()",
+            mapOf("result" to """<html><body><p class="name">Alpha</p><p class="name">Beta</p></body></html>"""),
+        )
+        assertTrue("JXNode methods were not exposed to Rhino: $result", result is EngineResult.Success)
+        assertEquals("true:2.0:2.0:true:false:Alpha", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun typedCssElementCollectionsKeepSiblingSelectionContext() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()

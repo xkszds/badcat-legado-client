@@ -25,6 +25,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import org.apache.commons.text.StringEscapeUtils
+import org.seimicrawler.xpath.JXNode
+import org.jsoup.nodes.Element
+import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -40,20 +43,64 @@ import kotlin.coroutines.cancellation.CancellationException
 class LegadoXPathNodeValue internal constructor(
     private val selection: app.badcat.engine.LegadoRuleElementValue.XPathNode,
 ) {
-    val isElement: Boolean get() = selection.isElement
-    val isText: Boolean get() = selection.isText
-    val isString: Boolean get() = selection.isString
-    val isNumber: Boolean get() = selection.isNumber
-    val isBoolean: Boolean get() = selection.isBoolean
-    val isDate: Boolean get() = selection.isDate
-    fun value(): Any? = selection.scalarValue
-    fun asDouble(): Double? = (selection.scalarValue as? Number)?.toDouble()
-    fun asLong(): Long? = (selection.scalarValue as? Number)?.toLong()
-    fun asBoolean(): Boolean? = selection.scalarValue as? Boolean
-    fun asString(): String = selection.legacyValue()
-    fun text(): String = selection.legacyValue()
-    fun html(): String = if (selection.isElement) selection.legacyValue() else ""
-    override fun toString(): String = selection.legacyValue()
+    private val node: JXNode get() = selection.node as JXNode
+
+    fun isElement(): Boolean = selection.isElement
+    fun asElement(): Element? = if (selection.isElement) node.asElement() else null
+    fun isText(): Boolean = selection.isText
+    fun isString(): Boolean = selection.isString
+    fun asString(): String = node.asString()
+    fun isNumber(): Boolean = selection.isNumber
+    fun asDouble(): Double? = if (selection.isNumber) node.asDouble() else null
+    fun asLong(): Long? = asDouble()?.toLong()
+    fun isBoolean(): Boolean = selection.isBoolean
+    fun asBoolean(): Boolean? = if (selection.isBoolean) node.asBoolean() else null
+    fun isDate(): Boolean = selection.isDate
+    fun asDate(): Date? = if (selection.isDate) node.asDate() else null
+
+    /** Mirrors JXNode.value(), avoiding its Integer-to-Long cast defect. */
+    fun value(): Any? = when {
+        selection.isElement -> node.asElement()
+        selection.isNumber -> node.asDouble()
+        selection.isBoolean -> node.asBoolean()
+        selection.isDate -> node.asDate()
+        else -> node.asString()
+    }
+
+    fun sel(xpath: String): List<LegadoXPathNodeValue> =
+        node.sel(xpath).orEmpty().map { it.toLegadoXPathNodeValue() }
+
+    fun selOne(xpath: String): LegadoXPathNodeValue? =
+        node.selOne(xpath)?.toLegadoXPathNodeValue()
+
+    fun text(): String = node.asString()
+    fun html(): String = if (selection.isElement) node.asElement().outerHtml() else ""
+    override fun toString(): String = node.asString()
+}
+
+private fun JXNode.toLegadoXPathNodeValue(): LegadoXPathNodeValue {
+    val isText = isElement && asElement().tagName().equals("JX_TEXT", ignoreCase = true)
+    val isRealElement = isElement && !isText
+    val scalar = when {
+        isRealElement || isText -> null
+        isNumber -> asDouble()
+        isBoolean -> asBoolean()
+        isDate -> asDate()
+        else -> asString()
+    }
+    return LegadoXPathNodeValue(
+        app.badcat.engine.LegadoRuleElementValue.XPathNode(
+            node = this,
+            isElement = isRealElement,
+            isText = isText,
+            isString = isString,
+            isNumber = isNumber,
+            isBoolean = isBoolean,
+            isDate = isDate,
+            scalarValue = scalar,
+            legacy = if (isRealElement) asElement().outerHtml() else asString(),
+        ),
+    )
 }
 
 private fun toRhinoRuleElement(

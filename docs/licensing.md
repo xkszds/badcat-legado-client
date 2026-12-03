@@ -29,3 +29,8 @@ Before distributing any combined APK, verify the exact license and notice obliga
 ## HTML4 entity decoding dependency
 
 - `org.apache.commons:commons-text:1.13.1` — Apache License 2.0. The Android app uses `StringEscapeUtils.unescapeHtml4` to match the pinned Legado `AnalyzeRule.getString()` scalar-result semantics. The version matches the pinned upstream dependency catalog; preserve the version and include the corresponding license/notice in release source and dependency notices.
+
+
+## JsoupXpath app-side API exposure
+
+- `cn.wanghaomiao:JsoupXpath:2.5.3` — Apache License 2.0. The Android host declares the same pinned version directly because the Rhino XPath facade delegates to the retained JXNode and Jsoup Element API. Keep the version aligned with `integration-contract` and include the dependency license/notice in release materials.

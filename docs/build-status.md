@@ -1259,3 +1259,8 @@ Run [#4639](https://github.com/xkszds/badcat-legado-client/actions/runs/47017591
 ## 2026-12-03 Android Debug #4640 — XPath scalar adapter test failure
 
 Run [#4640](https://github.com/xkszds/badcat-legado-client/actions/runs/47018239607) passed Kotlin compilation and 513 of 514 contract tests. The sole failing regression was the new XPath scalar-type test: JsoupXpath's `count()` returns an Integer-backed JXNode, and the library's `JXNode.value()` implementation routes Integer through `asLong()`, which casts to Long and throws. The production adapter now reads numbers with `asDouble()`, booleans with `asBoolean()`, dates with `asDate()`, and strings with `asString()`, avoiding that upstream accessor defect. The boolean fixture uses the supported registered `not()` function (the library does not register XPath `boolean()`). This correction is pending fresh CI.
+
+
+## 2026-12-03 Android Debug #4641 — XPath boolean fixture correction
+
+Run #4641 passed Kotlin compilation and 513/514 contract tests. The only failure was the boolean scalar fixture using a nested location path as the argument to the pinned JsoupXpath `not()` function; that expression shape is not supported by this parser version. The regression now isolates boolean scalar conversion with the supported numeric-literal expression `not(0)`, whose result is Boolean false. The next run also includes the Rhino JXNode facade extension; no current-head result is claimed yet.
