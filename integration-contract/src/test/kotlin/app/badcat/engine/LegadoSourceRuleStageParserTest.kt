@@ -108,7 +108,7 @@ class LegadoSourceRuleStageParserTest {
                     replaceFirst = true,
                 ),
             ),
-            LegadoSourceRuleStageParser.split("chapter-$1##\\\\s+## ###"),
+            LegadoSourceRuleStageParser.split("chapter-$1##\\s+## ###"),
         )
     }
 

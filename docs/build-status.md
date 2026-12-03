@@ -1298,3 +1298,11 @@ Run [#4646](https://github.com/xkszds/badcat-legado-client/actions/runs/47023882
 ## 2026-12-03 AnalyzeRule stage parser increment
 
 The next compatibility batch adds stage-local regex replacement metadata and upstream-compatible capture interpolation parsing/tests. This does not yet connect the parser to a complete production ordered-stage executor; CSS/XPath/JSONPath → Rhino JS → WebJS execution and native result handoff remain open.
+
+
+## 2026-12-03 Android Debug #4647 / #4648 — capture interpolation regex escaping
+
+- Run [#4647](https://github.com/xkszds/badcat-legado-client/actions/runs/47027928771) for commit `05bf22576423b604e974888a0722c1c729af254e` was cancelled when a newer commit was pushed before the run finished. This was an avoidable overlap; future batches must wait for the current full CI to finish before pushing another commit.
+- Run [#4648](https://github.com/xkszds/badcat-legado-client/actions/runs/47027978793) for commit `115304effd32cd2b274e819e8a46f37b25d7c9b0` failed in the contract test task: 518 tests ran, 2 failed. The raw Kotlin regex strings for capture references contained an extra escaping layer, so `$1` was not matched and the stage remained DEFAULT instead of REGEX. The replacement-regex fixture also supplied two literal backslashes instead of one.
+- No Rhino host tests, Debug APK assembly, API 28 emulator checks or live-source checks ran in #4648 because the contract test task failed. Workflow lint #465 passed.
+- The next fix removes the extra escaping in both capture patterns and corrects the fixture input. Re-run the full CI before accepting this parser increment. The production ordered AnalyzeRule executor remains incomplete.

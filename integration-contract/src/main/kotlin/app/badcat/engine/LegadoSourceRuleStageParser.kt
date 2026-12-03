@@ -32,7 +32,7 @@ data class LegadoSourceRuleStage(
  * SourceRule.makeUpRule().
  */
 object LegadoSourceRuleCaptureInterpolator {
-    private val capturePattern = Regex("""\\$(\\d{1,2})""")
+    private val capturePattern = Regex("""\$(\d{1,2})""")
 
     fun interpolate(rule: String, previousResult: Any?): String {
         val previousValues = previousResult as? List<*> ?: return rule
@@ -51,7 +51,7 @@ object LegadoSourceRuleStageParser {
     private val webJsPattern = Regex(
         """(?is)@webjs:(.{5,})""",
     )
-    private val CAPTURE_REFERENCE = Regex("""\\$\\d{1,2}""")
+    private val CAPTURE_REFERENCE = Regex("""\$\d{1,2}""")
 
     /**
      * Preserves the textual order of selector, Rhino JS and WebView JS stages.

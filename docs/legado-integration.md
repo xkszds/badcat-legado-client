@@ -585,3 +585,8 @@ The #4644 live Kotlin corpus passed full reads for 4/16 sources. Ten of the rema
 The ordered stage parser now preserves each stage's regex replacement suffix (`replaceRegex`, `replacement`, and first-match mode) instead of leaving it embedded in the selector text. Capture references `$1`–`$99` mark a non-JS stage as Regex mode. The capture interpolator follows pinned `SourceRule.makeUpRule()`: it expands against a previous list result, leaves the token literal for non-list input, and expands an out-of-range reference to an empty string for list input.
 
 This increment is intentionally limited to parsing/preprocessing and unit coverage. The production executor has not yet been wired to execute all parsed stages in order, and JS/WebJS stage execution and native object handoff remain open.
+
+
+## 2026-12-03 capture-reference regex correction required
+
+CI #4648 exposed that the raw-string patterns for `$1`–`$99` had an extra escaping layer and did not match capture references. The next patch corrects the Kotlin raw regex patterns and the test's replacement-regex input. The parser remains preprocessing groundwork; production ordered-stage execution is still not complete.
