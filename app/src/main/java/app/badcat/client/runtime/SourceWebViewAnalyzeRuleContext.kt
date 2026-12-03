@@ -16,7 +16,7 @@ import org.apache.commons.text.StringEscapeUtils
  *
  * Implements the synchronous string/list SourceRule path, @put/@get
  * interpolation and ##regex##replacement handling. JS and WebJS still require
- * their real upstream execution hosts and are deliberately rejected here.
+ * their real upstream execution hosts; JavaScript interpolation is delegated to Rhino.
  */
 internal class SourceWebViewAnalyzeRuleContext(
     content: String,
@@ -26,6 +26,7 @@ internal class SourceWebViewAnalyzeRuleContext(
     private val variableReader: (String) -> String? = { null },
     private val variableWriter: (String, String) -> Unit = { _, _ -> },
     initialLocalVariables: Map<String, String> = emptyMap(),
+    private val javascriptEvaluator: ((String, String) -> String)? = null,
 ) {
     private var currentContent = content
     private var currentBaseUrl = validateHttpUrl(baseUrl)
@@ -447,9 +448,11 @@ internal class SourceWebViewAnalyzeRuleContext(
                     if (isNestedRule(nested)) {
                         unescapeHtml4(evaluateSourceRule(nested, content, depth + 1, previousResult).joinToString("\n"))
                     } else {
-                        throw UnsupportedOperationException(
+                        val evaluator = javascriptEvaluator ?: throw UnsupportedOperationException(
                             "AnalyzeRule {{JavaScript}} interpolation requires the pinned Rhino AnalyzeRule host",
                         )
+                        val previousJson = com.google.gson.Gson().toJson(previousResult)
+                        evaluator(nested, previousJson)
                     }
                 }
             }
