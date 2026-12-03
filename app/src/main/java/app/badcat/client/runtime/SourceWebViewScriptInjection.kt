@@ -21,7 +21,7 @@ internal object SourceWebViewScriptInjection {
                 const cache = window.cache;
                 const source = window.source;
                 const java = window.java;
-                if (\${initialResultJson != null}) window.result = JSON.parse(\${gson.toJson(initialResultJson)});
+                if (${initialResultJson != null}) window.result = JSON.parse(${gson.toJson(initialResultJson)});
                 const callbacks = window.__badcatBridgeCallbacks || (window.__badcatBridgeCallbacks = Object.create(null));
                 let sequence = window.__badcatBridgeSequence || 0;
                 const call = (name, args) => new Promise((resolve, reject) => {
