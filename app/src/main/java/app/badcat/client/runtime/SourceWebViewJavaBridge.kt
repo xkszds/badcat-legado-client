@@ -70,6 +70,7 @@ internal class SourceWebViewJavaBridge(
             requireAnalyzeRuleContext().getElement(rule),
             requireAnalyzeRuleContext().activeBaseUrl(),
             requireAnalyzeRuleContext()::registerXPathNode,
+            requireAnalyzeRuleContext()::registerCssNode,
         )
 
     @JavascriptInterface fun getElementsJson(rule: String): String =
@@ -77,6 +78,7 @@ internal class SourceWebViewJavaBridge(
             requireAnalyzeRuleContext().getElements(rule),
             requireAnalyzeRuleContext().activeBaseUrl(),
             requireAnalyzeRuleContext()::registerXPathNode,
+            requireAnalyzeRuleContext()::registerCssNode,
         )
 
     @JavascriptInterface
@@ -86,6 +88,32 @@ internal class SourceWebViewJavaBridge(
             context.selectXPathNode(handle, expression, firstOnly),
             context.activeBaseUrl(),
             context::registerXPathNode,
+        )
+    }
+
+    @JavascriptInterface
+    fun cssNodeCallJson(handle: String, method: String, argumentsJson: String): String {
+        require(argumentsJson.length <= MAX_CSS_ARGUMENTS_CHARS) {
+            "AnalyzeRule CSS method arguments exceed the size limit"
+        }
+        val json = runCatching { com.google.gson.JsonParser.parseString(argumentsJson) }
+            .getOrElse { throw IllegalArgumentException("AnalyzeRule CSS arguments are not valid JSON", it) }
+        require(json.isJsonArray) { "AnalyzeRule CSS method arguments must be a JSON array" }
+        val arguments = json.asJsonArray.map { value ->
+            when {
+                value.isJsonNull -> null
+                value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> value.asBoolean
+                value.isJsonPrimitive && value.asJsonPrimitive.isNumber -> value.asNumber
+                value.isJsonPrimitive -> value.asString
+                else -> throw IllegalArgumentException("AnalyzeRule CSS arguments must be primitive values")
+            }
+        }
+        val context = requireAnalyzeRuleContext()
+        return SourceWebViewElementCodec.encode(
+            context.callCssNode(handle, method, arguments),
+            context.activeBaseUrl(),
+            context::registerXPathNode,
+            context::registerCssNode,
         )
     }
 
@@ -137,6 +165,7 @@ internal class SourceWebViewJavaBridge(
 
     private companion object {
         const val MAX_RPC_PARAMS_CHARS = 64 * 1024
+        const val MAX_CSS_ARGUMENTS_CHARS = 8 * 1024
         const val MAX_RPC_ARGUMENTS = 8
     }
 }

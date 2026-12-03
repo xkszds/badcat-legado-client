@@ -32,6 +32,8 @@ internal class SourceWebViewAnalyzeRuleContext(
     private var currentRedirectUrl = redirectUrl?.let(::validateHttpUrl)
     private val xpathNodeHandles = LinkedHashMap<String, LegadoXPathNodeValue>()
     private var nextXPathNodeHandle = 0L
+    private val cssNodeHandles = LinkedHashMap<String, Any>()
+    private var nextCssNodeHandle = 0L
     private val localVariables = LinkedHashMap<String, String>().apply {
         require(initialLocalVariables.size <= MAX_LOCAL_VARIABLES) {
             "AnalyzeRule local variable count exceeds the limit"
@@ -211,6 +213,93 @@ internal class SourceWebViewAnalyzeRuleContext(
         val node = xpathNodeHandles[handle]
             ?: throw IllegalArgumentException("AnalyzeRule XPath node handle is no longer available")
         return if (firstOnly) node.selOne(expression) else node.sel(expression)
+    }
+
+    /** Keep native Jsoup-backed element objects alive for the duration of this WebView request. */
+    @Synchronized
+    fun registerCssNode(value: Any): String {
+        require(value is LegadoSourceElement || value is LegadoSourceElementList) {
+            "Unsupported AnalyzeRule CSS node type"
+        }
+        require(cssNodeHandles.size < MAX_CSS_NODE_HANDLES) {
+            "AnalyzeRule CSS node handle limit exceeded"
+        }
+        val id = "c" + (++nextCssNodeHandle)
+        cssNodeHandles[id] = value
+        return id
+    }
+
+    @Synchronized
+    fun callCssNode(handle: String, method: String, arguments: List<Any?>): Any? {
+        require(handle.length in 2..32 && handle.startsWith("c")) {
+            "Invalid AnalyzeRule CSS node handle"
+        }
+        require(method.length in 1..32) { "Invalid AnalyzeRule CSS method" }
+        require(arguments.size <= 4) { "Too many AnalyzeRule CSS method arguments" }
+        val node = cssNodeHandles[handle]
+            ?: throw IllegalArgumentException("AnalyzeRule CSS node handle is no longer available")
+        val first = arguments.firstOrNull()?.toString().orEmpty()
+        val index = (arguments.firstOrNull() as? Number)?.toInt() ?: first.toIntOrNull() ?: 0
+        return when (node) {
+            is LegadoSourceElement -> when (method) {
+                "text" -> node.text()
+                "html" -> node.html()
+                "outerHtml", "toString" -> node.toString()
+                "attr" -> node.attr(first)
+                "hasAttr" -> node.hasAttr(first)
+                "val" -> node.`val`()
+                "data" -> node.data()
+                "ownText" -> node.ownText()
+                "tagName" -> node.tagName()
+                "className" -> node.className()
+                "id" -> node.id()
+                "hasClass" -> node.hasClass(first)
+                "absUrl" -> node.absUrl(first)
+                "size" -> node.size()
+                "getLength" -> node.getLength()
+                "get" -> node.get(index)
+                "toArray" -> node.toArray()
+                "first" -> node.first()
+                "last" -> node.last()
+                "select" -> node.select(first)
+                "selectFirst" -> node.selectFirst(first)
+                "children" -> node.children()
+                "parent" -> node.parent()
+                "parents" -> node.parents()
+                "next" -> node.next()
+                "prev" -> node.prev()
+                "siblings" -> node.siblings()
+                else -> throw UnsupportedOperationException("Unsupported AnalyzeRule CSS element method: $method")
+            }
+            is LegadoSourceElementList -> when (method) {
+                "text" -> node.text()
+                "html" -> node.html()
+                "outerHtml", "toString" -> node.outerHtml()
+                "attr" -> node.attr(first)
+                "hasAttr" -> node.hasAttr(first)
+                "val" -> node.`val`()
+                "data" -> node.data()
+                "ownText" -> node.ownText()
+                "tagName" -> node.tagName()
+                "className" -> node.className()
+                "id" -> node.id()
+                "hasClass" -> node.hasClass(first)
+                "absUrl" -> node.absUrl(first)
+                "size" -> node.size
+                "getLength" -> node.getLength()
+                "get" -> node[index]
+                "toArray" -> node.toList().toTypedArray()
+                "first" -> node.first()
+                "last" -> node.last()
+                "select" -> node.select(first)
+                "selectFirst" -> node.selectFirst(first)
+                "children" -> node.children()
+                "parent" -> node.parent()
+                "parents" -> node.parents()
+                else -> throw UnsupportedOperationException("Unsupported AnalyzeRule CSS collection method: $method")
+            }
+            else -> throw UnsupportedOperationException("Unsupported AnalyzeRule CSS node")
+        }
     }
 
     @Synchronized fun activeBaseUrl(): String = currentRedirectUrl ?: currentBaseUrl
@@ -400,6 +489,7 @@ internal class SourceWebViewAnalyzeRuleContext(
     private companion object {
         const val MAX_CONTENT_BYTES = 8 * 1024 * 1024
         const val MAX_XPATH_NODE_HANDLES = 2_000
+        const val MAX_CSS_NODE_HANDLES = 2_000
         const val MAX_XPATH_EXPRESSION_CHARS = 8 * 1024
         const val MAX_URL_CHARS = 8 * 1024
         const val MAX_VARIABLE_KEY_CHARS = 128

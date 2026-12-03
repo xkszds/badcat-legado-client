@@ -28,6 +28,8 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("makeElement"))
         assertTrue(wrapped.contains("makeCollection"))
         assertTrue(wrapped.contains("makeXPathNode"))
+        assertTrue(wrapped.contains("nativeJava.cssNodeCallJson"))
+        assertTrue(wrapped.contains("nativeCall(\"select\", String(selector))"))
         assertTrue(wrapped.contains("nativeJava.xpathNodeSelectJson"))
         assertTrue(wrapped.contains("String(value.nodeToken || \"\"), String(xpath), false"))
         assertTrue(wrapped.contains("String(value.nodeToken || \"\"), String(xpath), true"))

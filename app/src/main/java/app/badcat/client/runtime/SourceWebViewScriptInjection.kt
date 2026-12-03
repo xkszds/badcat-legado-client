@@ -34,51 +34,63 @@ internal object SourceWebViewScriptInjection {
                     }
                     if (!value || typeof value !== "object") return value;
                     if (value.__badcatType === "date") return new Date(Number(value.epochMillis || 0));
-                    if (value.__badcatType === "cssElement") return makeElement(value.html || "", value.baseUrl || "", value.parentHtml || "", value.ancestorHtml || [], value.nextHtml || "", value.prevHtml || "", value.siblingsHtml || []);
-                    if (value.__badcatType === "cssCollection") return makeCollection(value.items || [], value.baseUrl || "");
+                    if (value.__badcatType === "cssElement") return makeElement(value.html || "", value.baseUrl || "", value.parentHtml || "", value.ancestorHtml || [], value.nextHtml || "", value.prevHtml || "", value.siblingsHtml || [], value.nodeToken || "");
+                    if (value.__badcatType === "cssCollection") return makeCollection(value.items || [], value.baseUrl || "", value.nodeToken || "");
                     if (value.__badcatType === "xpathNode") return makeXPathNode(value);
                     const copy = {};
                     Object.keys(value).forEach(key => { copy[key] = hydrate(value[key]); });
                     return copy;
                 };
-                const makeElement = (html, baseUrl, parentHtml, ancestorHtml, nextHtml, prevHtml, siblingsHtml) => {
+                const makeElement = (html, baseUrl, parentHtml, ancestorHtml, nextHtml, prevHtml, siblingsHtml, nodeToken) => {
+                    const nativeCall = (method, ...args) => {
+                        if (!nodeToken) throw new Error("Native AnalyzeRule CSS node handle is unavailable");
+                        return hydrate(JSON.parse(nativeJava.cssNodeCallJson(
+                            String(nodeToken), String(method), JSON.stringify(args)
+                        )));
+                    };
                     const template = document.createElement("template");
                     template.innerHTML = String(html || "");
                     const node = template.content.firstElementChild;
                     const select = selector => makeCollection(node ? Array.from(node.querySelectorAll(String(selector))).map(item => ({html:item.outerHTML,baseUrl:baseUrl})) : [], baseUrl);
                     const element = {
-                        text: () => node ? String(node.textContent || "").replace(/\s+/g, " ").trim() : "",
-                        html: () => node ? node.innerHTML : "",
-                        outerHtml: () => node ? node.outerHTML : String(html || ""),
-                        attr: name => node ? (node.getAttribute(String(name)) || "") : "",
-                        hasAttr: name => !!(node && node.hasAttribute(String(name))),
-                        val: () => node && "value" in node ? String(node.value || "") : "",
-                        tagName: () => node && node.tagName ? node.tagName.toLowerCase() : "",
-                        className: () => node && node.className ? String(node.className) : "",
-                        id: () => node && node.id ? String(node.id) : "",
-                        hasClass: name => !!(node && node.classList && node.classList.contains(String(name))),
-                        absUrl: name => { try { return node ? new URL(node.getAttribute(String(name)) || "", baseUrl || document.baseURI).href : ""; } catch (_) { return ""; } },
-                        data: () => node ? String(node.textContent || "") : "",
-                        ownText: () => node ? Array.from(node.childNodes).filter(child => child.nodeType === 3).map(child => child.nodeValue || "").join("").trim() : "",
-                        size: () => node ? 1 : 0,
-                        getLength: () => node ? 1 : 0,
-                        get: i => Number(i) === 0 ? element : null,
-                        toArray: () => node ? [element] : [],
-                        first: () => node ? element : null,
-                        last: () => node ? element : null,
-                        select: select,
-                        selectFirst: selector => select(selector).first(),
-                        children: () => makeCollection(node && node.children ? Array.from(node.children).map(item => ({html:item.outerHTML,baseUrl:baseUrl})) : [], baseUrl),
-                        parent: () => node && node.parentElement ? makeElement(node.parentElement.outerHTML, baseUrl) : (parentHtml ? makeElement(parentHtml, baseUrl) : null),
-                        parents: () => { const out = []; let parent = node ? node.parentElement : null; while (parent) { out.push(makeElement(parent.outerHTML, baseUrl)); parent = parent.parentElement; } if (!out.length) return decorateArray((ancestorHtml || []).map(item => makeElement(item, baseUrl))); return decorateArray(out); },
-                        next: () => nextHtml ? makeElement(nextHtml, baseUrl) : null,
-                        prev: () => prevHtml ? makeElement(prevHtml, baseUrl) : null,
-                        siblings: () => decorateArray((siblingsHtml || []).map(item => makeElement(item, baseUrl))),
-                        toString: () => node ? node.outerHTML : String(html || "")
+                        text: () => nodeToken ? nativeCall("text") : (node ? String(node.textContent || "").replace(/\s+/g, " ").trim() : ""),
+                        html: () => nodeToken ? nativeCall("html") : (node ? node.innerHTML : ""),
+                        outerHtml: () => nodeToken ? nativeCall("outerHtml") : (node ? node.outerHTML : String(html || "")),
+                        attr: name => nodeToken ? nativeCall("attr", String(name)) : (node ? (node.getAttribute(String(name)) || "") : ""),
+                        hasAttr: name => nodeToken ? nativeCall("hasAttr", String(name)) : !!(node && node.hasAttribute(String(name))),
+                        val: () => nodeToken ? nativeCall("val") : (node && "value" in node ? String(node.value || "") : ""),
+                        tagName: () => nodeToken ? nativeCall("tagName") : (node && node.tagName ? node.tagName.toLowerCase() : ""),
+                        className: () => nodeToken ? nativeCall("className") : (node && node.className ? String(node.className) : ""),
+                        id: () => nodeToken ? nativeCall("id") : (node && node.id ? String(node.id) : ""),
+                        hasClass: name => nodeToken ? nativeCall("hasClass", String(name)) : !!(node && node.classList && node.classList.contains(String(name))),
+                        absUrl: name => nodeToken ? nativeCall("absUrl", String(name)) : (() => { try { return node ? new URL(node.getAttribute(String(name)) || "", baseUrl || document.baseURI).href : ""; } catch (_) { return ""; } })(),
+                        data: () => nodeToken ? nativeCall("data") : (node ? String(node.textContent || "") : ""),
+                        ownText: () => nodeToken ? nativeCall("ownText") : (node ? Array.from(node.childNodes).filter(child => child.nodeType === 3).map(child => child.nodeValue || "").join("").trim() : ""),
+                        size: () => nodeToken ? nativeCall("size") : (node ? 1 : 0),
+                        getLength: () => nodeToken ? nativeCall("getLength") : (node ? 1 : 0),
+                        get: i => nodeToken ? nativeCall("get", Number(i)) : (Number(i) === 0 ? element : null),
+                        toArray: () => nodeToken ? nativeCall("toArray") : (node ? [element] : []),
+                        first: () => nodeToken ? nativeCall("first") : (node ? element : null),
+                        last: () => nodeToken ? nativeCall("last") : (node ? element : null),
+                        select: selector => nodeToken ? nativeCall("select", String(selector)) : select(selector),
+                        selectFirst: selector => nodeToken ? nativeCall("selectFirst", String(selector)) : select(selector).first(),
+                        children: () => nodeToken ? nativeCall("children") : makeCollection(node && node.children ? Array.from(node.children).map(item => ({html:item.outerHTML,baseUrl:baseUrl})) : [], baseUrl, ""),
+                        parent: () => nodeToken ? nativeCall("parent") : (node && node.parentElement ? makeElement(node.parentElement.outerHTML, baseUrl, "", [], "", "", [], "") : (parentHtml ? makeElement(parentHtml, baseUrl, "", [], "", "", [], "") : null)),
+                        parents: () => nodeToken ? nativeCall("parents") : (() => { const out = []; let parent = node ? node.parentElement : null; while (parent) { out.push(makeElement(parent.outerHTML, baseUrl, "", [], "", "", [], "")); parent = parent.parentElement; } if (!out.length) return decorateArray((ancestorHtml || []).map(item => makeElement(item, baseUrl, "", [], "", "", [], ""))); return decorateArray(out); })(),
+                        next: () => nodeToken ? nativeCall("next") : (nextHtml ? makeElement(nextHtml, baseUrl, "", [], "", "", [], "") : null),
+                        prev: () => nodeToken ? nativeCall("prev") : (prevHtml ? makeElement(prevHtml, baseUrl, "", [], "", "", [], "") : null),
+                        siblings: () => nodeToken ? nativeCall("siblings") : decorateArray((siblingsHtml || []).map(item => makeElement(item, baseUrl, "", [], "", "", [], ""))),
+                        toString: () => nodeToken ? nativeCall("toString") : (node ? node.outerHTML : String(html || ""))
                     };
                     return element;
                 };
-                const makeCollection = (items, baseUrl) => {
+                const makeCollection = (items, baseUrl, nodeToken) => {
+                    const nativeCall = (method, ...args) => {
+                        if (!nodeToken) throw new Error("Native AnalyzeRule CSS collection handle is unavailable");
+                        return hydrate(JSON.parse(nativeJava.cssNodeCallJson(
+                            String(nodeToken), String(method), JSON.stringify(args)
+                        )));
+                    };
                     const htmlOf = item => typeof item === "string" ? item : (item && typeof item.outerHtml === "function" ? item.outerHtml() : (item.html || ""));
                     const htmls = items.map(htmlOf);
                     const list = items.map((item, index) => makeElement(
@@ -86,30 +98,32 @@ internal object SourceWebViewScriptInjection {
                         item.parentHtml || "", item.ancestorHtml || [],
                         item.nextHtml || htmls[index + 1] || "",
                         item.prevHtml || htmls[index - 1] || "",
-                        item.siblingsHtml || htmls.filter((_, i) => i !== index)
+                        item.siblingsHtml || htmls.filter((_, i) => i !== index),
+                        item.nodeToken || ""
                     ));
-                    list.size = function() { return this.length; };
-                    list.get = function(index) { return this[index]; };
-                    list.toArray = function() { return this.slice(); };
-                    list.first = function() { return this.length ? this[0] : null; };
-                    list.last = function() { return this.length ? this[this.length - 1] : null; };
-                    list.text = () => list.map(item => item.text()).filter(Boolean).join(" ");
-                    list.html = () => list.map(item => item.html()).join("");
-                    list.outerHtml = () => list.map(item => item.outerHtml()).join("");
-                    list.ownText = () => list.map(item => item.ownText()).filter(Boolean).join(" ");
-                    list.data = () => list.length ? list[0].data() : "";
-                    list.val = () => list.length ? list[0].val() : "";
-                    list.tagName = () => list.length ? list[0].tagName() : "";
-                    list.className = () => list.length ? list[0].className() : "";
-                    list.id = () => list.length ? list[0].id() : "";
-                    list.hasClass = name => list.length ? list[0].hasClass(name) : false;
-                    list.absUrl = name => list.length ? list[0].absUrl(name) : "";
-                    list.children = () => makeCollection(list.flatMap(item => item.children().toArray()), baseUrl);
-                    list.parent = () => list.length ? list[0].parent() : null;
-                    list.parents = () => list.length ? list[0].parents() : decorateArray([]);
-                    list.attr = name => list.length ? list[0].attr(name) : "";
-                    list.select = selector => makeCollection(list.flatMap(item => item.select(selector).toArray()), baseUrl);
-                    list.toString = () => list.map(item => item.toString()).join("");
+                    list.size = function() { return nodeToken ? nativeCall("size") : this.length; };
+                    list.get = function(index) { return nodeToken ? nativeCall("get", Number(index)) : this[index]; };
+                    list.toArray = function() { return nodeToken ? nativeCall("toArray") : this.slice(); };
+                    list.first = function() { return nodeToken ? nativeCall("first") : (this.length ? this[0] : null); };
+                    list.last = function() { return nodeToken ? nativeCall("last") : (this.length ? this[this.length - 1] : null); };
+                    list.text = () => nodeToken ? nativeCall("text") : list.map(item => item.text()).filter(Boolean).join(" ");
+                    list.html = () => nodeToken ? nativeCall("html") : list.map(item => item.html()).join("");
+                    list.outerHtml = () => nodeToken ? nativeCall("outerHtml") : list.map(item => item.outerHtml()).join("");
+                    list.ownText = () => nodeToken ? nativeCall("ownText") : list.map(item => item.ownText()).filter(Boolean).join(" ");
+                    list.data = () => nodeToken ? nativeCall("data") : (list.length ? list[0].data() : "");
+                    list.val = () => nodeToken ? nativeCall("val") : (list.length ? list[0].val() : "");
+                    list.tagName = () => nodeToken ? nativeCall("tagName") : (list.length ? list[0].tagName() : "");
+                    list.className = () => nodeToken ? nativeCall("className") : (list.length ? list[0].className() : "");
+                    list.id = () => nodeToken ? nativeCall("id") : (list.length ? list[0].id() : "");
+                    list.hasClass = name => nodeToken ? nativeCall("hasClass", String(name)) : (list.length ? list[0].hasClass(name) : false);
+                    list.absUrl = name => nodeToken ? nativeCall("absUrl", String(name)) : (list.length ? list[0].absUrl(name) : "");
+                    list.children = () => nodeToken ? nativeCall("children") : makeCollection(list.flatMap(item => item.children().toArray()), baseUrl, "");
+                    list.parent = () => nodeToken ? nativeCall("parent") : (list.length ? list[0].parent() : null);
+                    list.parents = () => nodeToken ? nativeCall("parents") : (list.length ? list[0].parents() : decorateArray([]));
+                    list.attr = name => nodeToken ? nativeCall("attr", String(name)) : (list.length ? list[0].attr(name) : "");
+                    list.select = selector => nodeToken ? nativeCall("select", String(selector)) : makeCollection(list.flatMap(item => item.select(selector).toArray()), baseUrl, "");
+                    list.selectFirst = selector => nodeToken ? nativeCall("selectFirst", String(selector)) : list.select(selector).first();
+                    list.toString = () => nodeToken ? nativeCall("toString") : list.map(item => item.toString()).join("");
                     return list;
                 };
                 const makeXPathNode = value => ({

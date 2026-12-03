@@ -193,6 +193,38 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun cssElementFacadeDelegatesSelectionAndAccessorsToNativeJsoupNode() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<ul><li class='entry'>A</li><li>B</li></ul>",
+            baseUrl = "https://reader.example.test/",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+        val selected = bridge.getElement("li") as LegadoSourceElementList
+        val first = selected.first()!!
+        val token = context.registerCssNode(first)
+
+        val selfMatch = com.google.gson.JsonParser.parseString(
+            bridge.cssNodeCallJson(token, "select", """["li"]"""),
+        ).asJsonObject
+        assertEquals("cssCollection", selfMatch.get("__badcatType").asString)
+        assertEquals(1, selfMatch.getAsJsonArray("items").size())
+
+        val text = com.google.gson.JsonParser.parseString(
+            bridge.cssNodeCallJson(token, "text", "[]"),
+        )
+        assertEquals("A", text.asString)
+        val parent = com.google.gson.JsonParser.parseString(
+            bridge.cssNodeCallJson(token, "parent", "[]"),
+        ).asJsonObject
+        assertEquals("ul", parent.get("html").asString.substringAfter("<").substringBefore(" "))
+    }
+
+    @Test
     fun xpathNodeFacadeDelegatesNestedSelectionToPinnedParserNode() {
         val context = SourceWebViewAnalyzeRuleContext(
             content = "<root><item><b>A</b></item><item><b>B</b></item></root>",
@@ -211,13 +243,13 @@ class SourceWebViewJavaBridgeContractTest {
         ).asJsonArray
         assertEquals(1, nestedJson.size())
         assertEquals("xpathNode", nestedJson[0].asJsonObject.get("__badcatType").asString)
-        assertEquals("A", nestedJson[0].asJsonObject.get("text").asString)
+        assertEquals("<b>A</b>", nestedJson[0].asJsonObject.get("text").asString)
 
         val firstJson = com.google.gson.JsonParser.parseString(
             bridge.xpathNodeSelectJson(token, ".//b", true),
         ).asJsonObject
         assertEquals("xpathNode", firstJson.get("__badcatType").asString)
-        assertEquals("A", firstJson.get("text").asString)
+        assertEquals("<b>A</b>", firstJson.get("text").asString)
     }
 
     @Test
