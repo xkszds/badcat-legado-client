@@ -8,7 +8,9 @@ import org.jsoup.nodes.TextNode
  * It deliberately does not execute webJs/callBackJs or emulate sourceRegex,
  * replaceRegex, payAction, imageDecode, or contentBatch.
  */
-class CssChapterContentParser {
+class CssChapterContentParser(
+    private val stageExecutor: LegadoAnalyzeRuleStageExecutor? = null,
+) {
     /** Executes bounded JavaScript content/title/next-page fields in production reads. */
     suspend fun parseWithScripts(
         source: BookSource,
@@ -23,7 +25,7 @@ class CssChapterContentParser {
         }
         val contentRule = rules["content"]?.takeIf(String::isNotBlank)
             ?: return unsupported(source, "missing content rule")
-        val unsupportedWebFields = listOf("webJs", "sourceRegex", "subContent", "imageDecode", "payAction", "callBackJs", "contentBatch")
+        val unsupportedWebFields = listOf("sourceRegex", "subContent", "imageDecode", "payAction", "callBackJs", "contentBatch")
             .filter { !rules[it].isNullOrBlank() }
         if (unsupportedWebFields.isNotEmpty()) {
             return unsupported(
@@ -51,6 +53,20 @@ class CssChapterContentParser {
                     is EngineResult.Failure -> return expanded
                     is EngineResult.Success -> expanded.value
                 }
+            if (trimmed.contains("@webjs:", ignoreCase = true)) {
+                val output = when (val result = evaluateLegadoAnalyzeRuleStages(
+                    stageExecutor, source, response, document, trimmed, response.body,
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                val value = when (output) {
+                    null -> null
+                    is String -> output.trim().takeIf(String::isNotEmpty)
+                    else -> com.google.gson.Gson().toJson(output).trim().takeIf(String::isNotEmpty)
+                }
+                return EngineResult.Success(value)
+            }
             if (directGet) return EngineResult.Success(trimmed.trim().takeIf(String::isNotEmpty))
             if (trimmed.startsWith("@js:", true) || trimmed.startsWith("javascript:", true)) {
                 val script = trimmed.substringAfter(':').trim()
@@ -102,8 +118,32 @@ class CssChapterContentParser {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
             }
+        val explicitWebJsRule = rules["webJs"]?.takeIf(String::isNotBlank)
         val contentValue = when {
+            explicitWebJsRule != null -> {
+                val webRule = if (explicitWebJsRule.startsWith("@webjs:", true)) explicitWebJsRule else "@webjs:$explicitWebJsRule"
+                when (val result = evaluateLegadoAnalyzeRuleStages(
+                    stageExecutor, source, response, document, webRule, response.body,
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> when (val value = result.value) {
+                        null -> null
+                        is String -> value
+                        else -> com.google.gson.Gson().toJson(value)
+                    }
+                }
+            }
             directContentGet -> resolvedContentRule
+            resolvedContentRule.contains("@webjs:", ignoreCase = true) -> when (val result = evaluateLegadoAnalyzeRuleStages(
+                stageExecutor, source, response, document, resolvedContentRule, response.body,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> when (val value = result.value) {
+                    null -> null
+                    is String -> value
+                    else -> com.google.gson.Gson().toJson(value)
+                }
+            }
             resolvedContentRule.startsWith("@js:", true) ||
                 resolvedContentRule.startsWith("javascript:", true) -> when (val result = evaluateField("content", resolvedContentRule)) {
                     is EngineResult.Failure -> return result
