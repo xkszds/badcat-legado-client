@@ -1256,11 +1256,15 @@ Run [#4638](https://github.com/xkszds/badcat-legado-client/actions/runs/47017119
 Run [#4639](https://github.com/xkszds/badcat-legado-client/actions/runs/47017591593) passed the contract suite, compiled the Android app and executed 245 app unit tests; 244 passed and one failed. The only failure was the new XPath Rhino assertion reading `node.isElement` and `node.isText` as properties. Rhino exposes the Java boolean getters as callable methods, so the script must call `node.isElement()` and `node.isText()`. The report confirms JSON object property access, explicit JSON null, CSS sibling context and collection wrapper tests passed. APK assembly, API 28 emulator and live-source steps were skipped after the one unit-test failure.
 
 
-## 2026-12-03 Android Debug #4640 — XPath scalar adapter test failure
+## 2026-12-03 Android Debug #4640 — XPath scalar test fixture correction
 
-Run [#4640](https://github.com/xkszds/badcat-legado-client/actions/runs/47018239607) passed Kotlin compilation and 513 of 514 contract tests. The sole failing regression was the new XPath scalar-type test: JsoupXpath's `count()` returns an Integer-backed JXNode, and the library's `JXNode.value()` implementation routes Integer through `asLong()`, which casts to Long and throws. The production adapter now reads numbers with `asDouble()`, booleans with `asBoolean()`, dates with `asDate()`, and strings with `asString()`, avoiding that upstream accessor defect. The boolean fixture uses the supported registered `not()` function (the library does not register XPath `boolean()`). This correction is pending fresh CI.
-
+Run #4640 passed Kotlin compilation and 513/514 contract tests. The sole failure was the test fixture's use of XPath `boolean()`, which is not registered by the pinned JsoupXpath function set. The boolean case was subsequently changed to use the registered `not()` function. This was a fixture incompatibility, not a numeric accessor failure.
 
 ## 2026-12-03 Android Debug #4641 — XPath boolean fixture correction
 
 Run #4641 passed Kotlin compilation and 513/514 contract tests. The only failure was the boolean scalar fixture using a nested location path as the argument to the pinned JsoupXpath `not()` function; that expression shape is not supported by this parser version. The regression now isolates boolean scalar conversion with the supported numeric-literal expression `not(0)`, whose result is Boolean false. The next run also includes the Rhino JXNode facade extension; no current-head result is claimed yet.
+
+
+## 2026-12-03 Android Debug #4642 — XPath numeric accessor correction
+
+Run #4642 again reached 513/514 contract tests, but the count() regression now failed because the attempted workaround called `JXNode.asDouble()` on a Long-backed numeric node. The pinned JXNode implementation uses strict casts in `asDouble()` and `asLong()`; however, `JXDocument.selN()` normalizes integer results to Long and decimal results to Double, so its `JXNode.value()` dispatches correctly for normal parser-produced nodes. The typed evaluator now retains that value, and the Rhino facade converts the captured Number safely for `asDouble()`/`asLong()`. This corrects the over-broad Integer-cast diagnosis recorded above; fresh CI is required.

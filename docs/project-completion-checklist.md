@@ -864,15 +864,20 @@ The Rhino `java.getString()` callbacks now apply the pinned Legado scalar HTML4 
 - The test is corrected; the next run must finish the remaining API 28 APK/emulator and live-source checks.
 
 
-## 2026-12-03 CI #4640 — XPath scalar accessor correction
+## 2026-12-03 CI #4640 — XPath boolean fixture correction
 
-- #4640 passed compilation and 513/514 contract tests; the only failure was the new typed XPath scalar test.
-- Root cause: pinned JsoupXpath returns Integer for `count()`; its `JXNode.value()` path calls an `asLong()` implementation that casts Integer directly to Long. The adapter now uses type-specific scalar accessors, including `asDouble()` for all numeric values. The boolean regression uses the supported `not()` function rather than unregistered `boolean()`.
-- Re-run contract, Rhino, Debug APK and API 28 emulator gates on the corrected head. No pass is claimed for the correction until that run completes.
-
+- #4640 passed compilation and 513/514 contract tests; the only failure was the test fixture's use of the unregistered XPath `boolean()` function.
+- The boolean fixture was changed to the registered `not()` function in the next iteration. Re-run contract, Rhino, Debug APK and API 28 emulator gates on the corrected head.
 
 ## 2026-12-03 CI #4641 — XPath boolean scalar fixture correction
 
 - #4641 passed compilation and 513/514 contract tests.
 - The sole failure came from an unsupported nested XPath location-path argument in the `not()` test fixture, not the scalar adapter. The fixture now uses `not(0)` to exercise a Boolean result through the pinned parser's supported function argument path.
 - The next cohesive batch also extends the Rhino JXNode facade to expose the upstream node methods and nested selection APIs. Validate the full contract/Rhino/APK/API 28 gates before claiming success.
+
+
+## 2026-12-03 CI #4642 — numeric JXNode accessor correction
+
+- #4642 failed at the XPath scalar regression after 513/514 contract tests passed.
+- The failed change incorrectly called JXNode.asDouble() on a Long-backed result. The pinned JXDocument normalizes integer results to Long and decimal results to Double; JXNode.value() selects the matching accessor. The evaluator now captures value(), and the Rhino wrapper performs safe Number conversions from the captured value.
+- This supersedes the prior #4640 note that attributed the count result to an Integer cast. Re-run current contract and Rhino tests.

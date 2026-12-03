@@ -33,15 +33,9 @@ object XPathRuleEvaluator {
                     isNumber = node.isNumber,
                     isBoolean = node.isBoolean,
                     isDate = node.isDate,
-                    // JXNode.value() casts Integer to Long through a broken asLong() path.
-                    // Read each scalar through its type-specific accessor instead.
-                    scalarValue = when {
-                        element || text -> null
-                        node.isNumber -> node.asDouble()
-                        node.isBoolean -> node.asBoolean()
-                        node.isDate -> node.asDate()
-                        else -> node.asString()
-                    },
+                    // JXDocument creates numeric JXNodes as Long or Double. JXNode.asDouble()
+                    // is a strict Double cast, so value() is the type-aware accessor here.
+                    scalarValue = if (element || text) null else node.value(),
                     legacy = legacy,
                 )
             })

@@ -347,4 +347,8 @@ The Rhino facade's Boolean accessors are Java methods, not JavaScript boolean pr
 
 ## 2026-12-03 JsoupXpath scalar value adapter note
 
-The pinned JsoupXpath JXDocument converts XPath scalar results into JXNode instances. JXNode.value() has an Integer accessor defect: its Integer branch calls asLong(), whose implementation casts directly to Long. The app adapter must not call value() for number nodes; it uses asDouble() to preserve numeric semantics without triggering that upstream bug. Boolean/date/string nodes use their matching accessors. The available function registry includes `not()` but not XPath `boolean()`.
+The pinned JsoupXpath JXDocument converts numeric XPath results to Long for integer values and Double for decimal values before creating JXNode. `JXNode.value()` dispatches according to those types. Its `asDouble()`/`asLong()` methods use strict casts, so the host wrapper converts the captured Number value rather than calling a mismatched accessor. The function registry includes `not()` but not XPath `boolean()`.
+
+## 2026-12-03 JXNode numeric scalar correction
+
+The earlier assumption that JXDocument produces Integer-backed JXNode results was incorrect. Its selN() converts integer-valued XValue results through XValue.asLong() and stores Long; decimal results are stored as Double. JXNode.value() then calls the matching asLong()/asDouble() method. The app therefore retains value() for parser-produced nodes and avoids calling asDouble() directly on Long-backed nodes.

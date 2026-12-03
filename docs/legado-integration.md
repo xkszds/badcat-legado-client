@@ -550,9 +550,13 @@ CI #4639 validated the JSON object/null adapter, CSS sibling selection context, 
 
 ## 2026-12-03 XPath scalar accessor compatibility
 
-The typed XPath adapter now preserves scalar categories and values using the pinned JXNode accessors. It deliberately avoids `JXNode.value()` for numeric nodes because JsoupXpath's Integer-backed `count()` result reaches a faulty Integer-to-Long cast in that helper. Numeric values are read through `asDouble()`, booleans through `asBoolean()`, dates through `asDate()`, and strings through `asString()`. XPath boolean regression coverage uses the registered `not()` function; the pinned library does not register the XPath `boolean()` function.
-
+The typed XPath adapter preserves scalar categories and values from parser-produced JXNode objects. JXDocument normalizes integer XPath results to Long and decimal results to Double; `JXNode.value()` dispatches to the matching accessor. The Rhino facade converts the captured Number safely for JavaScript `asDouble()` and `asLong()` calls.
 
 ## 2026-12-03 Rhino JXNode facade method parity
 
 The Rhino XPath facade now delegates to the retained original JsoupXpath `JXNode` for element/string/number/boolean/date accessors, `sel()` and `selOne()`, while preserving a safe numeric `value()` path that avoids the upstream Integer cast defect. The app declares the same pinned JsoupXpath 2.5.3 dependency directly so the host adapter can expose the actual JXNode/Jsoup element API. This is an adapter surface, not a claim that every upstream AnalyzeRule stage or every parser model is complete; the new Rhino test is awaiting CI.
+
+
+## 2026-12-03 JXNode numeric accessor correction
+
+The pinned JXDocument normalizes integer XPath results to Long and decimal results to Double before creating JXNode. Since JXNode.asDouble()/asLong() are strict casts, the typed evaluator must retain JXNode.value(), which dispatches according to the actual scalar class. The Rhino wrapper then performs numeric conversion from the captured Number value instead of calling a potentially mismatched strict accessor.

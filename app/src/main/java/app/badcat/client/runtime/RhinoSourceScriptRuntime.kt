@@ -51,20 +51,17 @@ class LegadoXPathNodeValue internal constructor(
     fun isString(): Boolean = selection.isString
     fun asString(): String = node.asString()
     fun isNumber(): Boolean = selection.isNumber
-    fun asDouble(): Double? = if (selection.isNumber) node.asDouble() else null
-    fun asLong(): Long? = asDouble()?.toLong()
+    fun asDouble(): Double? = (selection.scalarValue as? Number)?.toDouble()
+    fun asLong(): Long? = (selection.scalarValue as? Number)?.toLong()
     fun isBoolean(): Boolean = selection.isBoolean
-    fun asBoolean(): Boolean? = if (selection.isBoolean) node.asBoolean() else null
+    fun asBoolean(): Boolean? = selection.scalarValue as? Boolean
     fun isDate(): Boolean = selection.isDate
-    fun asDate(): Date? = if (selection.isDate) node.asDate() else null
+    fun asDate(): Date? = selection.scalarValue as? Date
 
-    /** Mirrors JXNode.value(), avoiding its Integer-to-Long cast defect. */
+    /** Mirrors JXNode.value() using the value captured by the typed evaluator. */
     fun value(): Any? = when {
-        selection.isElement -> node.asElement()
-        selection.isNumber -> node.asDouble()
-        selection.isBoolean -> node.asBoolean()
-        selection.isDate -> node.asDate()
-        else -> node.asString()
+        selection.isElement || selection.isText -> node.asElement()
+        else -> selection.scalarValue
     }
 
     fun sel(xpath: String): List<LegadoXPathNodeValue> =
