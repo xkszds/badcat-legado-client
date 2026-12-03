@@ -1244,3 +1244,8 @@ Run [#4636](https://github.com/xkszds/badcat-legado-client/actions/runs/47016125
 ## 2026-12-03 Android Debug #4637 — stale JSON array assertion
 
 Run [#4637](https://github.com/xkszds/badcat-legado-client/actions/runs/47016660908) for commit `5b0bad762d9a13e7f1a447647d9ff67d2746c77e` compiled and executed 513 contract tests; 512 passed and one newly added JSON typed-selection test failed with `List has more than one element`. The stale assertion called `single()` for `$.books`, although collection-root arrays intentionally expand into multiple book rows. The four previously failing imported JSON source tests and the XPath JX_TEXT test passed in this run. The test now asserts two rows and verifies the row object type. App/Rhino tests, APK assembly, emulator and live-source checks were skipped after the contract test failure.
+
+
+## 2026-12-03 Android Debug #4638 — Rhino list adapter compile failure
+
+Run [#4638](https://github.com/xkszds/badcat-legado-client/actions/runs/47017119346) passed all contract tests, then failed at `:app:compileDebugKotlin`. The new generic Rhino list adapter had three integration errors: its declarations were placed before imports, its internal class type leaked through the public `RhinoSafeSourceJavaExtensions` constructor/method signatures, and two `ruleElementsReader` fallback branches still returned ordinary `List<Any?>` instead of the wrapper type. The fix moves declarations after imports, makes the wrapper public, and aligns both fallback branches. The bounded Rhino tests, Debug APK, API 28 emulator and live-source checks did not run.

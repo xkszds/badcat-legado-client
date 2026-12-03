@@ -1,16 +1,6 @@
 package app.badcat.client.runtime
 
 
-internal object LegadoRuleNullValue
-
-internal class LegadoRuleElementList(private val items: List<Any?>) : java.util.AbstractList<Any?>() {
-    override val size: Int get() = items.size
-    override fun get(index: Int): Any? = items[index]
-    fun first(): Any? = items.firstOrNull()
-    fun last(): Any? = items.lastOrNull()
-    fun getLength(): Int = size
-}
-
 
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -35,6 +25,17 @@ import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceHttpResponse
 import org.htmlunit.corejs.javascript.Scriptable
 import org.htmlunit.corejs.javascript.ScriptableObject
+
+internal object LegadoRuleNullValue
+
+class LegadoRuleElementList(private val items: List<Any?>) : java.util.AbstractList<Any?>() {
+    override val size: Int get() = items.size
+    override fun get(index: Int): Any? = items[index]
+    fun first(): Any? = items.firstOrNull()
+    fun last(): Any? = items.lastOrNull()
+    fun getLength(): Int = size
+}
+
 
 /**
  * Explicitly allow-listed subset of Legado's `java` helper for source scripts.

@@ -536,3 +536,8 @@ The same run showed JsoupXpath models XPath `text()` results as synthetic `JX_TE
 ## 2026-12-03 collection-root JSON assertion correction
 
 CI #4637 passed the four imported JSON search regressions and the XPath JX_TEXT node-kind regression. Its only failure was a new test calling `single()` on `$.books`, despite the collection contract expanding the root array into multiple book rows. The test now asserts the expected two rows and checks that each row remains an object value. #4637 did not proceed to app/Rhino validation.
+
+
+## 2026-12-03 Rhino list wrapper compile correction
+
+The Rhino collection facade now uses a Java-compatible list wrapper to retain `size()`, `get()`, `toArray()`, index access and the legacy `length` property, while CSS collections preserve sibling-selection context. CI #4638 passed contract tests but caught app-level integration mistakes in this wrapper (import ordering, public visibility and fallback return types). Those compile corrections are prepared; Rhino tests and APK validation remain pending.

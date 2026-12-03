@@ -333,3 +333,8 @@ The previous typed JSON implementation preserved a selected collection-root arra
 ## 2026-12-03 JSON collection regression test correction
 
 CI #4637 confirmed the prior imported JSON source and XPath pseudo-text regressions passed. One new test still expected `$.books` to produce one array item, contradicting Legado's collection-root expansion behavior. The test now expects two object rows. The Android/Rhino gates were skipped because the contract test task stopped on that assertion.
+
+
+## 2026-12-03 Rhino collection facade integration
+
+The app-side compatibility wrapper must preserve the collection methods used by imported Legado scripts: size/get/toArray, bracket indexing and length, while keeping CSS sibling context. CI #4638 passed contract tests but failed app compilation because the wrapper declaration order, visibility and runtime fallback return types were inconsistent. These are host integration defects, not parser failures.

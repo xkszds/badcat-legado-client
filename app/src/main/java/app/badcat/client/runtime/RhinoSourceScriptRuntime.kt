@@ -286,19 +286,19 @@ class RhinoSourceScriptRuntime(
                         runCatching {
                             val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
                             when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
-                                is EngineResult.Failure -> emptyList()
+                                is EngineResult.Failure -> LegadoRuleElementList(emptyList())
                                 is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
                             }
-                        }.getOrDefault(emptyList())
+                        }.getOrDefault(LegadoRuleElementList(emptyList()))
                     },
                     ruleElementsReaderWithContent = { rule, content ->
                         runCatching {
                             val document = SourceDocument(url = currentRuleBaseUrl, body = content)
                             when (val parsed = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
-                                is EngineResult.Failure -> emptyList()
+                                is EngineResult.Failure -> LegadoRuleElementList(emptyList())
                                 is EngineResult.Success -> toRhinoRuleElements(parsed.value, document.url)
                             }
-                        }.getOrDefault(emptyList())
+                        }.getOrDefault(LegadoRuleElementList(emptyList()))
                     },
                     contentWriter = { content -> currentRuleContent = content },
                     baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
