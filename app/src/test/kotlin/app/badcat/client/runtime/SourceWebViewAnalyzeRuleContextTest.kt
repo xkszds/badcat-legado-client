@@ -9,6 +9,35 @@ class SourceWebViewAnalyzeRuleContextTest {
     private val baseUrl = "https://reader.example/book/1"
 
     @Test
+    fun scalarResultsUnescapeHtml4EntitiesButListsRemainUnchanged() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """{"title":"A&amp;B &copy;","items":["A&amp;B"]}""",
+            baseUrl = baseUrl,
+            contentType = "application/json",
+        )
+
+        assertEquals("A&B ©", context.getString("@Json:$.title"))
+        assertEquals(listOf("A&amp;B"), context.getStringList("@Json:$.items[*]").toList())
+    }
+
+    @Test
+    fun variableReadsAndPutAssignmentsMatchNestedGetStringUnescaping() {
+        val values = linkedMapOf<String, String>()
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """{"title":"A&amp;amp;B","other":"body","selector":"$['A&amp;B']","A&B":"C&amp;D"}""",
+            baseUrl = baseUrl,
+            contentType = "application/json",
+            variableReader = { values[it] },
+            variableWriter = { key, value -> values[key] = value },
+        )
+
+        assertEquals("body", context.getString("@put:{saved:@Json:$.title} @Json:$.other"))
+        assertEquals("A&amp;B", values["saved"])
+        assertEquals("A&B", context.getString("@get:{saved}"))
+        assertEquals("C&D", context.getString("@Json:{{@Json:$.selector}}"))
+    }
+
+    @Test
     fun evaluatesPutSelectorAndReadsItBackThroughDirectGet() {
         val values = linkedMapOf<String, String>()
         val context = context(

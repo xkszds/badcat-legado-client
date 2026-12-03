@@ -37,6 +37,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
+    // Match pinned Legado AnalyzeRule HTML4 scalar entity decoding.
+    implementation("org.apache.commons:commons-text:1.13.1")
     // Legado uses this dictionary-backed converter for its @js t2s/s2t helpers.
     implementation("com.github.liuyueyi:quick-transfer-core:0.2.17")
     testImplementation("junit:junit:4.13.2")

@@ -789,3 +789,11 @@ Android Debug #4618 found a compile-time defect in the new BOM detector (`ByteAr
 - Pinned upstream WebJS_PATTERN is greedy through the remainder of the expression, so @webjs: is a terminal stage and later text belongs to its payload. The fixture was invalid for upstream semantics, not a parser defect.
 - Replaced it with a valid sequence where inline JS precedes the terminal WebJS stage. Fresh CI pending.
 
+
+
+## 2026-12-03 WebView AnalyzeRule HTML4 scalar decoding — pending CI
+
+- The synchronous WebView AnalyzeRule adapter now mirrors pinned Legado `AnalyzeRule.getString()` HTML4 entity decoding at the final scalar boundary, for `@put` assignment values (upstream `putRule()` calls `getString(value)`), and for nested `{{rule}}` calls that re-enter `getString()`.
+- `getStringList()` list items remain undecoded, matching the pinned upstream list API.
+- The app pins `org.apache.commons:commons-text:1.13.1`, the exact version used by the pinned Legado baseline. Regression tests cover JSONPath scalar entities, `@get`, `@put` storage/output, nested JSONPath interpolation and unchanged list values.
+- This is a bounded AnalyzeRule semantic correction, not full JS/WebJS or typed-object compatibility. Current-head contract/Rhino/Debug APK/API 28 CI is required; no validation is claimed before that run completes.

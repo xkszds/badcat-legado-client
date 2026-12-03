@@ -498,3 +498,8 @@ CI #4627 failed four newly added stage-parser tests because the Kotlin raw regex
 
 CI #4628 passed the script-marker corrections except for one fixture that expected a <js> stage after @webjs:. The pinned upstream WebJS_PATTERN captures at least five characters greedily through the end of the expression, making WebJS terminal; text following it is part of its payload. The fixture was corrected to test inline JS followed by a final WebJS stage. This records upstream behavior rather than weakening the parser to split a WebJS payload.
 
+
+
+## 2026-12-03 AnalyzeRule HTML4 scalar entity decoding
+
+Pinned `AnalyzeRule.getString()` applies Apache Commons Text `StringEscapeUtils.unescapeHtml4` after scalar rule execution. The same behavior occurs when `putRule()` evaluates assignment values through `getString()` and when `SourceRule.makeUpRule()` resolves nested `{{rule}}` expressions through `getString()`. The WebView synchronous adapter now mirrors those decode boundaries with Commons Text 1.13.1, matching the pinned Legado version. `getStringList()` intentionally keeps its collection values unchanged. Regression coverage includes JSONPath scalar values, @get, @put, nested JSONPath interpolation and list semantics. Await current-head CI.

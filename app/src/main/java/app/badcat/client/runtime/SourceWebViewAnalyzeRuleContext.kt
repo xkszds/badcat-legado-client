@@ -8,6 +8,7 @@ import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.WebUrlResolver
+import org.apache.commons.text.StringEscapeUtils
 
 /**
  * Request-local AnalyzeRule adapter for a rule-mode WebView.
@@ -44,7 +45,9 @@ internal class SourceWebViewAnalyzeRuleContext(
     @Synchronized
     fun getString(rule: String, content: String?, isUrl: Boolean): String {
         if (rule.isEmpty()) return ""
-        val value = evaluateSourceRule(rule, content ?: currentContent, 0).joinToString("\n")
+        val rawValue = evaluateSourceRule(rule, content ?: currentContent, 0).joinToString("\n")
+        // Pinned AnalyzeRule.getString() HTML4-unescapes its final scalar result.
+        val value = unescapeHtml4(rawValue)
         if (!isUrl) return value
         return if (value.isBlank()) currentBaseUrl else resolveAgainstRedirect(value)
     }
@@ -174,7 +177,9 @@ internal class SourceWebViewAnalyzeRuleContext(
             // AnalyzeRule.putRule() evaluates every assignment with getString()
             // against the active document; quoted values are selectors too.
             // Keep the ordered list (not a Map) so repeated keys are last-write-wins.
-            val value = evaluateSourceRule(assignment.rule, content, depth + 1).joinToString("\n")
+            val rawValue = evaluateSourceRule(assignment.rule, content, depth + 1).joinToString("\n")
+            // AnalyzeRule.putRule() evaluates assignment values through getString().
+            val value = unescapeHtml4(rawValue)
             validateVariable(assignment.key, value)
             variableWriter(assignment.key, value)
         }
@@ -186,7 +191,7 @@ internal class SourceWebViewAnalyzeRuleContext(
             val nested = match.groupValues[1].trim()
             require(nested.isNotEmpty()) { "AnalyzeRule interpolation is blank" }
             if (isNestedRule(nested)) {
-                evaluateSourceRule(nested, content, depth + 1).joinToString("\n")
+                unescapeHtml4(evaluateSourceRule(nested, content, depth + 1).joinToString("\n"))
             } else {
                 throw UnsupportedOperationException(
                     "AnalyzeRule {{JavaScript}} interpolation requires the pinned Rhino AnalyzeRule host",
@@ -259,6 +264,9 @@ internal class SourceWebViewAnalyzeRuleContext(
             is EngineResult.Failure -> fail(result)
             is EngineResult.Success -> result.value
         }
+
+    private fun unescapeHtml4(value: String): String =
+        if ('&' in value) StringEscapeUtils.unescapeHtml4(value) else value
 
     private fun resolveAgainstRedirect(value: String): String =
         WebUrlResolver.resolve(currentRedirectUrl ?: currentBaseUrl, value)

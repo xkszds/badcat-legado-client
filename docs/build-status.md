@@ -1205,3 +1205,8 @@ Run [#4627](https://github.com/xkszds/badcat-legado-client/actions/runs/47004080
 
 Run [#4628](https://github.com/xkszds/badcat-legado-client/actions/runs/47004702308) failed one of 509 contract tests. The corrected <js>, @js: and @webjs: marker patterns were recognized; the sole failure expected a later <js> stage to split out of an earlier @webjs: payload. That expectation contradicts pinned upstream WebJS_PATTERN, whose greedy capture consumes the remainder. The test now covers inline JS followed by a terminal WebJS stage. The failure is recorded; new CI required.
 
+
+
+## 2026-12-03 WebView AnalyzeRule HTML4 scalar decoding — code pending CI
+
+Added the pinned Legado Commons Text 1.13.1 dependency to the Android app and mirrored upstream HTML4 unescaping for scalar `getString`, `@put` assignment values and nested `{{rule}}` calls. Regression tests cover scalar JSONPath, variable reads, assignment storage, nested selector interpolation and unchanged list values. This increment is not yet validated: current-head contract/Rhino tests, Debug APK assembly and API 28 emulator install/launch must pass before marking it green.
