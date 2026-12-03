@@ -959,3 +959,10 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - Core CI #47140279804 passed: contract tests passed; app unit reports show 277 tests, 4 skipped, 0 failures; pinned Rhino artifact/source checks and bounded Rhino host tests passed. Workflow lint #47140279844 passed.
 - Acceptance limit: this CI does not execute an actual Android WebView JavaScript-interface worker/IPC round trip. Do not mark `{{JavaScript}}` or WebView core complete yet. The next acceptance step must verify real WebView-thread behavior and the foreground RPC response/cancellation path, then cover exact upstream formatting/bindings.
 - Still open: full capture/result typing through all synchronous bridge APIs; exact `getElement/getElements` model/collection parity; mixed ordered CSS/XPath/JSONPath → Rhino JS → terminal WebJS production execution; full real-source end-to-end compatibility.
+
+## 2026-12-03 ordered Rhino stage typed-value handoff — Core CI #47142741010
+
+- Android AnalyzeRule stage host now preserves JSON objects/arrays, JSON typed values, numbers, booleans, null and regex capture groups across the Rhino boundary using bounded JSON serialization and pre-evaluation hydration. Plain strings remain strings.
+- CSS/XPath native wrappers are still rejected if they cannot cross the Rhino boundary without losing native object semantics; this is deliberate fail-closed behavior, not full model parity.
+- Core CI #47142741010 passed: app unit reports show 279 tests, 4 skipped, 0 failures; contract suite and bounded Rhino host tests passed. Workflow lint #47142740904 passed.
+- Remaining production gaps: selector stages must consume prior typed JSON values rather than falling back to the original document; CSS/XPath object wrappers need a safe cross-stage representation; verify full ordered mixed selector → Rhino → WebJS execution on the actual parser paths.
