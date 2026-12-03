@@ -142,7 +142,7 @@ object LegadoPutRule {
             // Legado's regexPattern is exactly \\$\\d{1,2}: $100 is
             // interpreted as capture 10 followed by the literal "0".
             // A missing capture on a list result contributes an empty string.
-            val captureToken = Regex("""\\$(\\d{1,2})""")
+            val captureToken = Regex("""\$(\d{1,2})""")
             val captureExpanded = captureToken.replace(captureParsed.expression) { match ->
                 regexGroups.getOrNull(match.groupValues[1].toIntOrNull() ?: -1).orEmpty()
             }
