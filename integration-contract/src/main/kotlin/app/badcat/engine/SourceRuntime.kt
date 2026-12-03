@@ -183,8 +183,8 @@ data class SourceDocument(
 
     internal fun xpathDocumentClone(): Document = parsedXPathDocument.clone()
 
-    /** Read from the response-scoped JSONPath context without reparsing the body. */
-    internal fun readJsonPath(expression: String): Any? =
+    /** Read a native JSONPath value from the response-scoped document without flattening it. */
+    fun readJsonPath(expression: String): Any? =
         synchronized(parsedJsonPathDocument) { parsedJsonPathDocument.read<Any?>(expression) }
 
     private fun parseXPathDocument(html: String, baseUrl: String): Document {
