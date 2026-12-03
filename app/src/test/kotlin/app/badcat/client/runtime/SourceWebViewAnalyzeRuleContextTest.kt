@@ -183,18 +183,24 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
-    fun getElementsDoesNotExecutePutAssignments() {
+    fun getElementsExecutesPutAssignmentsButDoesNotApplyGetInterpolation() {
         val writes = linkedMapOf<String, String>()
         val context = SourceWebViewAnalyzeRuleContext(
             content = "<ul><li>A</li></ul>",
             baseUrl = baseUrl,
+            variableReader = { writes[it] },
             variableWriter = { key, value -> writes[key] = value },
         )
 
+        val rows = context.getElements("@put:{saved:li@text} li")
+        assertEquals(1, rows.size)
+        assertEquals("A", (rows.single() as LegadoSourceElement).text())
+        assertEquals("A", writes["saved"])
+
         assertFailsWith<IllegalArgumentException> {
-            context.getElements("@put:{saved:li@text} li")
+            context.getElements("@get:{saved} li")
         }
-        assertTrue(writes.isEmpty())
+        assertEquals("A", writes["saved"])
     }
 
     @Test
@@ -208,7 +214,7 @@ class SourceWebViewAnalyzeRuleContextTest {
         assertEquals(2, nodes.size)
         assertTrue(nodes.none { it is String })
         assertTrue(nodes.all { it is LegadoXPathNodeValue })
-        assertEquals(listOf("A", "B"), nodes.map { (it as LegadoXPathNodeValue).asString() })
+        assertEquals(listOf("A", "B"), nodes.map { (it as LegadoXPathNodeValue).asElement()?.text() })
     }
 
     private fun context(html: String, values: MutableMap<String, String>) =

@@ -117,12 +117,18 @@ internal class SourceWebViewAnalyzeRuleContext(
     @Synchronized
     fun getElements(rule: String): List<Any?> {
         if (rule.isBlank()) return emptyList()
+        // Upstream getElements() calls putRule(sourceRule.putMap), but does
+        // not call SourceRule.makeUpRule(): assignments run while @get,
+        // {{...}}, capture interpolation and ##replacement remain untouched.
+        val parsed = executePutAssignments(rule, currentContent, 0)
         val document = SourceDocument(
             url = currentRedirectUrl ?: currentBaseUrl,
             body = currentContent,
             contentType = contentType,
         )
-        val selected = when (val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, rule)) {
+        val selected = when (
+            val result = LegadoRuleExpressionDispatcher.evaluateElementsWithCaptures(document, parsed.expression)
+        ) {
             is EngineResult.Failure -> fail(result)
             is EngineResult.Success -> result.value
         }
@@ -198,6 +204,30 @@ internal class SourceWebViewAnalyzeRuleContext(
     @Synchronized fun getVariable(key: String): String =
         localVariables[key] ?: variableReader(key).orEmpty()
 
+    /**
+     * Mirrors AnalyzeRule.putRule(): parse @put maps and evaluate each value
+     * through getString() in source order. It is deliberately separate from
+     * makeUpRule() so getElements() can perform writes without interpolation.
+     */
+    private fun executePutAssignments(
+        rule: String,
+        content: String,
+        depth: Int,
+    ): LegadoPutRule.Parsed {
+        require(depth <= MAX_RULE_RECURSION) { "AnalyzeRule nested rule depth exceeded" }
+        val parsed = when (val result = LegadoPutRule.parse(rule)) {
+            is EngineResult.Failure -> fail(result)
+            is EngineResult.Success -> result.value
+        }
+        parsed.assignments.forEach { assignment ->
+            val rawValue = evaluateSourceRule(assignment.rule, content, depth + 1).joinToString("\n")
+            val value = unescapeHtml4(rawValue)
+            validateVariable(assignment.key, value)
+            variableWriter(assignment.key, value)
+        }
+        return parsed
+    }
+
     private data class PreparedRule(
         val expression: String,
         val replacementRegex: String,
@@ -227,21 +257,8 @@ internal class SourceWebViewAnalyzeRuleContext(
      */
     private fun prepareRule(rule: String, content: String, depth: Int): PreparedRule {
         require(depth <= MAX_RULE_RECURSION) { "AnalyzeRule nested rule depth exceeded" }
-        val parsed = when (val result = LegadoPutRule.parse(rule)) {
-            is EngineResult.Failure -> fail(result)
-            is EngineResult.Success -> result.value
-        }
+        val parsed = executePutAssignments(rule, content, depth)
         var expression = parsed.expression
-        parsed.assignments.forEach { assignment ->
-            // AnalyzeRule.putRule() evaluates every assignment with getString()
-            // against the active document; quoted values are selectors too.
-            // Keep the ordered list (not a Map) so repeated keys are last-write-wins.
-            val rawValue = evaluateSourceRule(assignment.rule, content, depth + 1).joinToString("\n")
-            // AnalyzeRule.putRule() evaluates assignment values through getString().
-            val value = unescapeHtml4(rawValue)
-            validateVariable(assignment.key, value)
-            variableWriter(assignment.key, value)
-        }
 
         expression = GET_RULE.replace(expression) { match ->
             getVariable(match.groupValues[1].trim())

@@ -35,7 +35,9 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("children: ()"))
         assertTrue(wrapped.contains("parent: ()"))
         assertTrue(wrapped.contains("siblings: ()"))
-        assertTrue(wrapped.contains("collection methods"))
+        assertTrue(wrapped.contains("list.size = function()"))
+        assertTrue(wrapped.contains("list.get = function(index)"))
+        assertTrue(wrapped.contains("list.toArray = function()"))
         assertTrue(wrapped.contains(Gson().toJson(script)))
     }
 
