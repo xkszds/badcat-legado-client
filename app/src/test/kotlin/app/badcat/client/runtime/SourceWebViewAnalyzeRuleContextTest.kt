@@ -185,6 +185,25 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
+    fun getStringAndGetStringListInterpolatePreviousCaptureGroups() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """<i data-key="foo">Foo</i><i data-key="bar">Bar</i>""",
+            baseUrl = baseUrl,
+        )
+        val captures = listOf("whole", "foo")
+
+        assertEquals("Foo", context.getString("@CSS:[data-key='$1']@text", captures))
+        assertEquals(
+            listOf("Foo"),
+            context.getStringList("@CSS:[data-key='$1']@text", captures).toList(),
+        )
+        assertEquals(
+            "Bar",
+            context.getString("@CSS:[data-key='$1']@text", "<i data-key='bar'>Bar</i>", false, listOf("whole", "bar")),
+        )
+    }
+
+    @Test
     fun getElementInterpolatesCaptureReferencesOnlyFromPreviousStringLists() {
         val content = "<ul><li data-key='foo'>Foo</li><li data-key='$1'>Literal</li></ul>"
         val context = SourceWebViewAnalyzeRuleContext(content, baseUrl)
