@@ -93,6 +93,7 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("window.postAwait"))
         assertTrue(wrapped.contains("window.webViewAwait"))
         assertTrue(wrapped.contains("window.webViewGetSourceAwait"))
+        assertTrue(wrapped.contains("window.webViewGetOverrideUrlAwait"))
         assertTrue(wrapped.contains("window.decryptStrAwait"))
         assertTrue(wrapped.contains("window.encryptBase64Await"))
         assertTrue(wrapped.contains("window.encryptHexAwait"))
