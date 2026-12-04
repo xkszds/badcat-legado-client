@@ -55,6 +55,34 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
         expression: String,
         input: Any?,
     ): EngineResult<Any?> {
+        if (mode == LegadoSourceRuleMode.XPATH) {
+            val xpathExpression = expression.trim().let {
+                if (it.startsWith("@xpath:", ignoreCase = true)) it.substringAfter(':').trim() else it
+            }
+            when (input) {
+                is LegadoXPathNodeValue ->
+                    return EngineResult.Success(input.sel(xpathExpression))
+                is LegadoRuleElementValue.XPathNode ->
+                    return EngineResult.Success(LegadoXPathNodeValue(input).sel(xpathExpression))
+                is List<*> -> {
+                    if (input.isEmpty()) return EngineResult.Success(emptyList<Any>())
+                    if (input.all { it is LegadoXPathNodeValue }) {
+                        return EngineResult.Success(input.flatMap { (it as LegadoXPathNodeValue).sel(xpathExpression) })
+                    }
+                    if (input.all { it is LegadoRuleElementValue.XPathNode }) {
+                        return EngineResult.Success(input.flatMap {
+                            LegadoXPathNodeValue(it as LegadoRuleElementValue.XPathNode).sel(xpathExpression)
+                        })
+                    }
+                    if (input.any { it is LegadoXPathNodeValue || it is LegadoRuleElementValue.XPathNode }) {
+                        return EngineResult.Failure(
+                            EngineErrorCode.UNSUPPORTED_RULE,
+                            "A mixed collection cannot be used as native XPath input",
+                        )
+                    }
+                }
+            }
+        }
         val body = when (input) {
             null -> document.body
             is String -> input
