@@ -1071,3 +1071,8 @@ Core CI #47311237748 compiled production code and passed contract tests, then fa
 ## 2026-12-04 Core CI #47311754243 assertion overload correction
 
 Core CI #47311754243 passed production compilation, contract tests and pinned Rhino dependency/source verification. The bounded host-test step then failed at test compilation because two JUnit `assertEquals` calls supplied a third message parameter in an unsupported overload. Removed the two message arguments; no production source change was required. The report artifact was not emitted because test compilation stopped before test execution. New Core CI is required to validate the correction; no APK or real WebView IPC/device validation was run.
+
+
+## 2026-12-04 Core CI #47312233206 stale Jsoup login-header assertion
+
+Core CI #47312233206 completed production compilation, contract tests, pinned Rhino artifact verification and bounded Rhino host test compilation/execution, but the app unit suite had one failure: 322 tests ran, 1 failed and 4 were skipped. The failing test `SourceWebViewRpcStructuredHeadersTest.getAwaitCarriesJavascriptHeaderObjectThroughCodecIntoHttpRequest` still expected automatic-login headers on `getAwait`. The pinned WebJsExtensions implementation parses only the explicitly supplied Jsoup header map and calls the Jsoup helper; it does not inject the source's automatic-login header map. Updated the regression to assert explicit headers are retained, source headers are absent and automatic-login headers are empty. Workflow lint for the same commit passed. This test-only correction needs a fresh Core CI; no APK assembly, emulator or actual Android WebView IPC/device test was run.

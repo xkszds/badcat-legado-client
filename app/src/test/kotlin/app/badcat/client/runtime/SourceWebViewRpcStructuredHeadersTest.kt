@@ -36,7 +36,8 @@ class SourceWebViewRpcStructuredHeadersTest {
         val request = (result as EngineResult.Success).value
         assertEquals("abc", request.headers["X-Token"])
         assertEquals("reader", request.headers["X-Mode"])
-        assertEquals("session", request.automaticLoginHeaders["X-Login"])
+        assertEquals(null, request.headers["X-Source"])
+        assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
     }
 
     @Test
