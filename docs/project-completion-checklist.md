@@ -1340,3 +1340,9 @@ Added bounded ZIP extraction and archive-folder text aggregation to the source-p
 - Fixed ZIP resource accounting: bytes consumed from skipped entries and directory entries now count against per-entry and total decompressed-byte limits; selected-entry reading also accounts for preceding entries and rejects duplicate normalized paths.
 - Added getZipStringContent(url,path) and explicit-charset overloads. URL input uses source-aware download RPC and the same-source private binary store; hexadecimal input is strictly validated and capped. Added tests for skipped-entry expansion limits, strict hex input and bridge overload behavior.
 - RAR/7z, all archive APIs, Android WebView JavaScript dispatch, Messenger IPC and device acceptance remain open. Await fresh Core CI and workflow lint.
+
+## 2026-12-05 WebView ZIP content-reader follow-up
+
+- [x] Core CI #4869 (run 47413325215, commit `6609c61f7f3f7360b273b7b4fbbc76b98c54ac3b`) passed contract tests, production compile, app unit tests, pinned Rhino verification, bounded Rhino host tests and report upload. Workflow lint #686 passed. This workflow did not assemble an APK or test Android WebView/Messenger IPC/device behavior.
+- [x] Pinned `getZipByteArrayContent()` uses `isAbsUrl()` before `AnalyzeUrl`; Base64 `data:` URI is therefore routed as URL input, not hex. The local ZIP text helper now forwards `data:` through the existing bounded source-aware `downloadFile` RPC and same-source private binary store, with a bridge regression test.
+- [ ] The follow-up data-URI routing change still awaits Core CI and lint. RAR/7z native support, broader AnalyzeUrl scheme semantics, real WebView JS dispatch, Messenger IPC and API 28+ device acceptance remain open.
