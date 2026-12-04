@@ -349,10 +349,17 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun unrarFile(zipPath: String): String =
         throw UnsupportedOperationException("RAR archive support is not enabled")
     @JavascriptInterface fun importScript(path: String): String {
-        val result = if (path.startsWith("http")) {
-            syncRpcRequest("importScript", listOf(path))
-        } else {
-            readTxtFile(path)
+        val result = when {
+            // AnalyzeUrl treats Base64 data URIs as absolute URLs. Reuse the
+            // bounded download RPC, then decode the stored bytes as text.
+            path.startsWith("data:", ignoreCase = true) -> {
+                val storedPath = syncRpcRequest("downloadFile", listOf(path))
+                readTxtFile(storedPath)
+            }
+            path.startsWith("http://", ignoreCase = true) ||
+                path.startsWith("https://", ignoreCase = true) ->
+                syncRpcRequest("importScript", listOf(path))
+            else -> readTxtFile(path)
         }
         require(result.isNotBlank()) { "$path 内容获取失败或者为空" }
         return result
