@@ -138,6 +138,7 @@ class SourceWebViewBatchExecutorTest {
             source(), template(), client, """["/large"]""", skipRateLimit = true,
         )
         assertIs<EngineResult.Failure>(result)
+        Unit
     }
 
 }
