@@ -230,8 +230,65 @@ internal object SourceWebViewScriptInjection {
                     }
                     return decorateArray(out);
                 };
+                const makeStrResponse = item => {
+                    const entries = Object.entries(item.headers || {});
+                    const headerFacade = {
+                        get: name => {
+                            const entry = entries.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
+                            return entry && entry[1].length ? entry[1][0] : null;
+                        },
+                        values: name => {
+                            const entry = entries.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
+                            return entry ? entry[1].slice() : [];
+                        },
+                        names: () => entries.map(([name]) => name),
+                        size: () => entries.reduce((count, entry) => count + entry[1].length, 0),
+                        name: index => {
+                            const flat = entries.flatMap(([name, values]) => values.map(() => name));
+                            return flat[index] == null ? null : flat[index];
+                        },
+                        value: index => {
+                            const flat = entries.flatMap(([, values]) => values);
+                            return flat[index] == null ? null : flat[index];
+                        },
+                        toMultimap: () => Object.fromEntries(entries.map(([name, values]) => [name, values.slice()])),
+                        toString: () => entries.map(([name, values]) => values.map(value => name + ": " + value).join("\n")).join("\n")
+                    };
+                    const bodyFacade = item.body == null ? null : { string: () => item.body, toString: () => item.body };
+                    const raw = {
+                        code: item.code,
+                        message: item.message,
+                        protocol: item.protocol,
+                        headers: headerFacade,
+                        request: { url: item.url, method: "GET" },
+                        body: bodyFacade,
+                        isSuccessful: () => !!item.successful,
+                        toString: () => "Response{protocol=" + item.protocol + ", code=" + item.code +
+                            ", message=" + item.message + ", url=" + item.url + "}"
+                    };
+                    return {
+                        body: () => item.body,
+                        code: () => item.code,
+                        message: () => item.message,
+                        headers: () => headerFacade,
+                        url: () => item.url,
+                        isSuccessful: () => !!item.successful,
+                        callTime: () => item.callTime,
+                        raw: () => raw,
+                        errorBody: () => item.errorBody == null ? null : { string: () => item.errorBody },
+                        toString: () => raw.toString()
+                    };
+                };
                 const java = new Proxy(nativeJava, {
                     get: function(target, key) {
+                        if (key === "ajaxAll") return (urlList, skipRateLimit) => {
+                            const urls = Array.isArray(urlList) ? urlList : Array.from(urlList || []);
+                            return JSON.parse(target.ajaxAllJson(JSON.stringify(urls.map(String)), !!skipRateLimit)).map(makeStrResponse);
+                        };
+                        if (key === "ajaxTestAll") return (urlList, timeout, skipRateLimit) => {
+                            const urls = Array.isArray(urlList) ? urlList : Array.from(urlList || []);
+                            return JSON.parse(target.ajaxTestAllJson(JSON.stringify(urls.map(String)), Number(timeout), !!skipRateLimit)).map(makeStrResponse);
+                        };
                         if (key === "getElement") return rule => {
                             const previous = typeof window.result === "undefined" ? null : window.result;
                             const previousJson = JSON.stringify(previous) || "null";
