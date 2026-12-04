@@ -1229,3 +1229,9 @@ Core CI #4846 for `1571f44ff77d7470a7d0125271a85d5f9124867f` failed at productio
 - [x] Cookie writes are bound to a dedicated active-source owner, not the Activity's mutable selected-source field. Source switching syncs the outgoing session before releasing ownership.
 - [x] Source switching destroys/recreates the WebView; stale callbacks from the old instance are ignored so they cannot write cookies into the new source.
 - [ ] Validate lifecycle/back-stack behavior with real Android WebView on API 28+ and the target vivo device. Core CI does not provide this acceptance.
+
+
+## 2026-12-05 legacy WebView cookie-owner validation correction
+
+- Commit `7a6915ba7b929c332114d4cf43740cbd6fe7630d` introduced explicit ownership of the process-global WebView CookieManager session and detached-WebView callback identity checks. The branch's Core CI #4849 compiled production code and ran the app unit suite; 364 tests completed, 1 failed, 4 skipped. The only failure was a mistaken test expectation: after activating source-b, deactivation must return source-b before clearing the owner. The production owner behavior was correct.
+- The test now asserts the returned source-b ID and verifies the owner becomes null. This correction still requires Core CI. Real WebView lifecycle ordering, redirects, cookie persistence on API 28+, Android IPC and physical-device acceptance remain open; this Core workflow does not assemble an APK.

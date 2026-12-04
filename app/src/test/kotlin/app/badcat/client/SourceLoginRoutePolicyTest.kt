@@ -23,7 +23,8 @@ class SourceLoginRoutePolicyTest {
         assertNull(owner.sourceId)
         owner.activate("source-b")
         assertEquals("source-b", owner.sourceId)
-        assertNull(owner.deactivate())
+        assertEquals("source-b", owner.deactivate())
+        assertNull(owner.sourceId)
     }
 
     @Test fun cookieSessionOwnerSwitchNeverRetainsThePreviousSource() {
