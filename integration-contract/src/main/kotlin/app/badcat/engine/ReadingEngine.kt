@@ -19,6 +19,7 @@ interface ReadingEngine {
         sourceId: String,
         keyword: String = "",
         page: Int = 1,
+        exploreRuleUrl: String? = null,
     ): EngineResult<List<BookCandidate>> = EngineResult.Failure(
         EngineErrorCode.UNSUPPORTED_RULE,
         "This reading engine does not support source exploration",

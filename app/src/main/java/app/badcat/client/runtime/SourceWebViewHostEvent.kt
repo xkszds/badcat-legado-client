@@ -27,6 +27,17 @@ internal fun resolveSourceLoginTargetId(currentSourceId: String, origin: String?
     return origin?.trim()?.takeIf { it.isNotEmpty() } ?: currentSourceId
 }
 
+internal fun resolveSourceExploreTargetId(
+    currentSourceId: String,
+    origin: String?,
+    availableSourceIds: Set<String>,
+): String? {
+    if (currentSourceId.isBlank()) return null
+    val requestedOrigin = origin?.trim()?.takeIf { it.isNotEmpty() }
+    return requestedOrigin?.takeIf { it in availableSourceIds }
+        ?: currentSourceId.takeIf { it in availableSourceIds }
+}
+
 internal object SourceWebViewHostEventPolicy {
     fun matchesCurrentBook(eventSourceId: String, currentSourceId: String, requestedBookUrl: String, currentBookUrl: String): Boolean =
         eventSourceId.isNotBlank() && eventSourceId == currentSourceId &&
