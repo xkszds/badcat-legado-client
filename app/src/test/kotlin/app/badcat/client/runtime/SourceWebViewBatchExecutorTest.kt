@@ -1,0 +1,124 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceRequestClient
+import com.google.gson.JsonParser
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class SourceWebViewBatchExecutorTest {
+    private fun source() = BookSource(
+        id = "source-batch",
+        name = "Batch source",
+        baseUrl = "https://reader.example.test/",
+        rawJson = """{"concurrentRate":"0"}""",
+    )
+
+    private fun template() = SourceHttpRequest(
+        sourceId = "source-batch",
+        url = "https://reader.example.test/",
+    )
+
+    @Test
+    fun ajaxAllPreservesInputOrderAndFullResponseMetadata() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                if (request.url.endsWith("/first")) delay(30)
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = if (request.url.endsWith("/second")) 201 else 200,
+                        finalUrl = request.url,
+                        headers = mapOf("X-Test" to listOf("one", "two")),
+                        body = "body:" + request.url.substringAfterLast('/'),
+                        statusMessage = if (request.url.endsWith("/second")) "Created" else "OK",
+                    ),
+                )
+            }
+        }
+        val result = SourceWebViewBatchExecutor.execute(
+            source(), template(), client,
+            """["/first","/second"]""",
+            skipRateLimit = true,
+        )
+        val json = assertIs<EngineResult.Success<String>>(result).value
+        val array = JsonParser.parseString(json).asJsonArray
+        assertEquals(2, array.size())
+        assertEquals("body:first", array[0].asJsonObject.get("body").asString)
+        assertEquals("body:second", array[1].asJsonObject.get("body").asString)
+        assertEquals(201, array[1].asJsonObject.get("code").asInt)
+        assertEquals("Created", array[1].asJsonObject.get("message").asString)
+        assertEquals("https://reader.example.test/second", array[1].asJsonObject.get("url").asString)
+        assertEquals("one", array[1].asJsonObject.getAsJsonObject("headers").getAsJsonArray("X-Test")[0].asString)
+        assertTrue(array[1].asJsonObject.get("successful").asBoolean)
+        assertTrue(array[1].asJsonObject.get("callTime").asInt >= 0)
+    }
+
+    @Test
+    fun ajaxTestAllMapsSocketTimeoutToNegativeCallTimeResponse() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                if (request.url.endsWith("/timeout")) {
+                    return EngineResult.Failure(
+                        EngineErrorCode.NETWORK,
+                        "request timed out",
+                        java.net.SocketTimeoutException("timeout"),
+                    )
+                }
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "ok"))
+            }
+        }
+        val result = SourceWebViewBatchExecutor.execute(
+            source(), template(), client,
+            """["/timeout","/ok"]""",
+            timeoutMillis = 2_000,
+            skipRateLimit = true,
+            testMode = true,
+        )
+        val array = JsonParser.parseString(assertIs<EngineResult.Success<String>>(result).value).asJsonArray
+        assertEquals(200, array[0].asJsonObject.get("code").asInt)
+        assertEquals("OK", array[0].asJsonObject.get("message").asString)
+        assertEquals("timeout", array[0].asJsonObject.get("body").asString)
+        assertEquals(-2, array[0].asJsonObject.get("callTime").asInt)
+        assertTrue(array[0].asJsonObject.get("successful").asBoolean)
+        assertEquals("ok", array[1].asJsonObject.get("body").asString)
+    }
+
+    @Test
+    fun batchRejectsOversizedListsAndNonStringItems() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(200, request.url, body = "ok"))
+        }
+        val tooMany = (0..SourceWebViewBatchExecutor.MAX_URLS).joinToString(",") { "\"/entry\"" }
+        val oversized = SourceWebViewBatchExecutor.execute(
+            source(), template(), client, "[$tooMany]", skipRateLimit = true,
+        )
+        assertIs<EngineResult.Failure>(oversized)
+
+        val invalidItem = SourceWebViewBatchExecutor.execute(
+            source(), template(), client, """["/ok",42]""", skipRateLimit = true,
+        )
+        assertIs<EngineResult.Failure>(invalidItem)
+    }
+
+    @Test
+    fun ajaxAllPropagatesTransportFailureInsteadOfFlatteningIt() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Failure(EngineErrorCode.NETWORK, "connection refused", java.net.ConnectException("refused"))
+        }
+        val result = SourceWebViewBatchExecutor.execute(
+            source(), template(), client, """["/fail"]""", skipRateLimit = true,
+        )
+        assertIs<EngineResult.Failure>(result)
+        assertEquals("connection refused", result.message)
+    }
+}
