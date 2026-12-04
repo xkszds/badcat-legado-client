@@ -1297,3 +1297,12 @@ At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait`
 - Replaced the unavailable platform API with the eight-file ICU-derived detector subset already used by pinned Legado, preserving per-file notices and recording its Unicode/ICU licenses and local Android-only overload removal.
 - Online importScriptAwait now requests raw response bytes and decodes them through the same detector as downloaded local files. The cache namespace is versioned to prevent previously misdecoded script text from being reused.
 - Tests now exercise the vendored detector against a GBK fixture plus BOM, explicit charset and empty-input behavior. Android WebView/Messenger IPC and device acceptance remain open.
+
+
+## 2026-12-05 WebView explicit charset test correction after Core CI #4862
+
+- Core CI #4862 (run 47404856803) passed integration-contract tests, app production compilation, pinned Rhino artifact checksum verification and extension-source restoration, then reported 384 app tests with 1 failure and 4 skipped.
+- The only failing test was `SourceWebViewTextDecoderTest.explicitCharsetOverridesBom`. The test combined a UTF-8 BOM byte prefix with GBK text but expected U+FEFF after decoding as GBK. That expectation contradicted pinned Legado: `readTxtFile(path, charsetName)` directly returns `String(file.readBytes(), charset(charsetName))`, so explicit charset wins and all bytes (including the BOM prefix) are decoded as GBK.
+- Corrected only the test expectation to compare with `String(bytes, Charset.forName("GBK"))`; production decoding logic was not changed.
+- The bounded Rhino host test suite did not complete; no APK, Android WebView/Messenger IPC, emulator or physical-device acceptance was produced. Fresh Core CI is required.
+- Remaining WebView compatibility work includes safe source-private relative-path mapping, full AnalyzeUrl/downloadFile type and suffix semantics, and actual Android WebView/Messenger IPC/device verification.

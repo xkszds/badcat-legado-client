@@ -46,7 +46,7 @@ class SourceWebViewTextDecoderTest {
         val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) +
             content.toByteArray(Charset.forName("GBK"))
 
-        assertEquals("\uFEFF$content", SourceWebViewTextDecoder.decode(bytes, "GBK"))
+        assertEquals(String(bytes, Charset.forName("GBK")), SourceWebViewTextDecoder.decode(bytes, "GBK"))
     }
 
     @Test

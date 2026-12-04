@@ -912,3 +912,8 @@ Pinned EncodingDetect.getEncode(bytes) uses the ICU charset detector and falls b
 ## 2026-12-05 WebView charset detector source correction
 
 Core CI #4861 showed that android.icu.text.CharsetDetector is unavailable in the compile SDK. The decoder now uses the same ICU-derived eight-class subset shipped by pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9. Only the unused ParcelFileDescriptor overload and AndroidX nullability annotations are removed; the byte-array detector and recognizers are retained. Online importScriptAwait now preserves raw HTTP bytes and uses this shared decoder instead of the transport's already-decoded response.body. Its cache key version was advanced so old potentially misdecoded script strings are not reused. The vendored code retains original headers and has separate Unicode/ICU license and modification notices. Await fresh Core CI; no Android WebView/Messenger/device behavior is claimed.
+
+
+## 2026-12-05 Core CI #4862 explicit charset fixture correction
+
+Core CI #4862 reached app unit tests after production compilation and contract/Rhino dependency restoration. Its only reported app test failure was an incorrect expected value in explicitCharsetOverridesBom: a UTF-8 BOM prefix was combined with GBK payload bytes, then the test expected the BOM to survive as U+FEFF under GBK decoding. Pinned Legado's explicit charset overload directly constructs String(bytes, charset(charsetName)); therefore the explicit charset overrides BOM detection and the prefix bytes decode according to GBK. The test now asserts the exact Java String(bytes, GBK) result. No production decoder change was needed. The bounded Rhino host test suite and device/WebView IPC remain unverified until fresh CI and device acceptance.

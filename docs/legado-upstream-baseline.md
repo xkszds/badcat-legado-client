@@ -527,3 +527,8 @@ Pinned Legado EncodingDetect.getEncode(bytes) calls its ICU-derived CharsetDetec
 ## 2026-12-05 WebView charset detector and online import correction
 
 The Android SDK compile failure in Core CI #4861 confirmed that android.icu.text.CharsetDetector cannot be used from this project. The client now vendors the eight ICU-derived Java files from pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9, retaining the byte-array detection implementation and removing only the unused ParcelFileDescriptor overload/AndroidX annotations. Original per-file copyright headers remain; Unicode/ICU licenses and the local modification notice are in third_party/legado/icu4j. Online importScriptAwait now requests response.bodyBytes, decodes them with the shared detector, and uses a versioned source-scoped cache key. This restores the upstream downloadFile -> readTxtFile encoding path more closely; fresh Core CI and actual device/WebView validation are still required.
+
+
+## 2026-12-05 explicit readTxtFile charset semantics confirmed
+
+Pinned `JsExtensions.readTxtFile(path, charsetName)` at revision 330e606c4d57e08adc056ff8ab7a4132c784da9 directly returns `String(file.readBytes(), charset(charsetName))`; it does not run BOM detection when the caller supplies a charset. Thus an explicit charset overrides a BOM prefix, and those bytes are interpreted using the explicit charset. Core CI #4862 exposed a fixture that incorrectly expected a UTF-8 BOM to become U+FEFF while the payload was decoded as GBK. The test expectation is corrected to the exact Java String(bytes, GBK) behavior; the production decoder already follows upstream. General `getFile()` path mapping and exact AnalyzeUrl type/suffix behavior remain open.
