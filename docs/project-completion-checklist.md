@@ -1121,3 +1121,7 @@ A valid `upConfig` event with no foreground listener was previously dropped with
 - Missing or failing foreground consumers produce an explicit Toast instead of silent no-op behavior.
 - Not complete: app screens have not yet registered actual consumers. The four host APIs are now exposed and safely transported, but they do not yet launch search, add-book/photo dialogs, or the open destinations. upConfig still has no UI consumer. Real Android Messenger/WebView delivery remains blocked by the current validation gate.
 - Parent commit de0fba8 Core CI #47322030012 / run #4824 passed the existing contract tests, pinned Rhino artifact/source checks and bounded Rhino host tests. This does not validate the new increment; no APK assembly or device IPC test occurred. Require fresh Core CI before accepting this change.
+
+## 2026-12-04 Core CI #4826 correction
+
+The inherited WebView host-action transport increment at e918482 failed production Kotlin compilation at SourceWebViewHostEvent.kt:117: "$subject处理失败" was parsed as an unresolved identifier. The source now uses explicit braced interpolation. No unit tests or APK assembly ran in #4826; fresh Core CI is required before accepting the transport increment.

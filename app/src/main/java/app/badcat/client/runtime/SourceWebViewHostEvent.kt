@@ -114,6 +114,6 @@ internal object SourceWebViewHostEventDelivery {
             SourceWebViewHostEventPolicy.OPEN -> "书源页面跳转"
             else -> "书源界面操作"
         }
-        return if (failed) "$subject处理失败" else "当前页面暂不支持$subject"
+        return if (failed) "${subject}处理失败" else "当前页面暂不支持$subject"
     }
 }

@@ -750,3 +750,7 @@ The event policy validates argument counts and sizes and allowlists the upstream
 Important limitation: this increment implements bridge exposure, safe event transport and explicit failure reporting only. The existing app screens still do not register consumers for these actions, so search navigation, add-to-bookshelf dialog, photo dialog, and the five open routes are not yet executed by the host UI. upConfig also still has no consumer. Actual Android Messenger/WebView delivery remains outside the current Core CI gate.
 
 Core CI #47322030012 (run #4824) passed the existing contract tests, pinned Rhino artifact/source restoration and bounded Rhino host tests on parent commit de0fba8; it does not validate this new change and did not assemble an APK. A fresh Core CI is required for this event-bridge increment.
+
+## 2026-12-04 Core CI #4826 host-action compile correction
+
+Core CI #4826 failed before unit tests at SourceWebViewHostEvent.kt:117 because Kotlin parsed the adjacent Chinese suffix as part of the interpolated identifier in "$subject处理失败". The message now uses explicit braced interpolation "\${subject}处理失败". This is a production-source compile correction; the host-action bridge remains pending fresh Core CI, and foreground page consumers plus real Android Messenger/WebView acceptance remain incomplete.
