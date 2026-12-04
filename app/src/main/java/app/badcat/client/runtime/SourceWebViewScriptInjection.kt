@@ -291,6 +291,24 @@ internal object SourceWebViewScriptInjection {
                         },
                         names: () => requestEntries.map(([name]) => name),
                         size: () => requestEntries.reduce((count, entry) => count + entry[1].length, 0),
+                        name: index => {
+                            let cursor = 0;
+                            for (const [name, values] of requestEntries) {
+                                for (let i = 0; i < values.length; i++) {
+                                    if (cursor++ === index) return name;
+                                }
+                            }
+                            return null;
+                        },
+                        value: index => {
+                            let cursor = 0;
+                            for (const [, values] of requestEntries) {
+                                for (const value of values) {
+                                    if (cursor++ === index) return value;
+                                }
+                            }
+                            return null;
+                        },
                         toMultimap: () => Object.fromEntries(requestEntries.map(([name, values]) => [name, values.slice()])),
                         toString: () => requestEntries.map(([name, values]) => values.map(value => name + ": " + value).join("\\n")).join("\\n")
                     };

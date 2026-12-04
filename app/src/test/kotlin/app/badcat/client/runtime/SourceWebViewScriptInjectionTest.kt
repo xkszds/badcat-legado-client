@@ -94,6 +94,8 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("raw.request = () => requestFacade"))
         assertTrue(wrapped.contains("method: () => requestMethod"))
         assertTrue(wrapped.contains("headers: () => requestHeaderFacade"))
+        assertTrue(wrapped.contains("name: index =>"))
+        assertTrue(wrapped.contains("value: index =>"))
         assertTrue(wrapped.contains("contentLength: () => Number(item.requestBodyLength)"))
         assertTrue(wrapped.contains("url: () => urlFacade"))
         assertTrue(wrapped.contains("callTime: callTimeValue"))
