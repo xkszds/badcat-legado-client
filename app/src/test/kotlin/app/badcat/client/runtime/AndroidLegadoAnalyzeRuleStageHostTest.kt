@@ -384,4 +384,44 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
         assertEquals("4", receivedBindings?.get("page"))
         assertEquals(context, receivedContext)
     }
+
+    @Test
+    fun javascriptStageReceivesNativeCssAndXPathResultsFromPreviousStages() = runBlocking {
+        val source = BookSource("native-rhino", "Native Rhino fixture", "https://reader.example/")
+        val html = """<main><div class="card"><span>Alpha</span></div><div class="card"><span>Beta</span></div></main>"""
+        val runtime = RhinoSourceScriptRuntime()
+        val host = AndroidLegadoAnalyzeRuleStageHost(
+            source = source,
+            request = SourceHttpRequest(source.id, source.baseUrl),
+            document = SourceDocument(source.baseUrl, html, "text/html"),
+            ruleContext = SourceAnalyzeRuleContext(),
+            scriptRuntime = runtime,
+            webJsExecutor = AndroidWebJsAnalyzeRuleStageExecutor(object : SourceWebViewClient {
+                override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                    error("WebView is not used by Rhino stages")
+            }),
+        )
+
+        val css = host.evaluate(LegadoSourceRuleMode.DEFAULT, "div.card", null)
+        assertIs<EngineResult.Success<*>>(css)
+        val cssResult = host.evaluate(
+            LegadoSourceRuleMode.JAVASCRIPT,
+            "result.get(0).text() + ':' + result.get(1).text()",
+            (css as EngineResult.Success<*>).value,
+        )
+        assertIs<EngineResult.Success<*>>(cssResult)
+        assertEquals("AlphaBeta", (cssResult as EngineResult.Success<*>).value)
+
+        val xpath = host.evaluate(LegadoSourceRuleMode.XPATH, "//div[@class='card']", null)
+        assertIs<EngineResult.Success<*>>(xpath)
+        val xpathResult = host.evaluate(
+            LegadoSourceRuleMode.JAVASCRIPT,
+            "result.get(0).asString() + ':' + result.get(1).asString()",
+            (xpath as EngineResult.Success<*>).value,
+        )
+        assertIs<EngineResult.Success<*>>(xpathResult)
+        assertEquals("AlphaBeta", (xpathResult as EngineResult.Success<*>).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }
