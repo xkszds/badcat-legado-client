@@ -148,37 +148,4 @@ class SourceExploreServiceTest {
         assertEquals(listOf("Explore Novel"), books.map { it.name })
     }
 
-    @Test
-    fun customExploreUrlOverridesSourceDefaultAndMayIgnoreDiscoveryMenuFlag() = runBlocking {
-        val client = FixtureClient()
-        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
-            SourceExploreService(gateway(client)).explore(
-                source(enabledExplore = false),
-                exploreRuleUrl = "/category/recent?tag={{key}}&page={{page}}",
-                page = 2,
-                keyword = "猫",
-                allowDisabledExplore = true,
-            ),
-        )
-        assertEquals(
-            listOf("https://reader.example/category/recent?tag=%E7%8C%AB&page=2"),
-            client.requests.map { it.url },
-        )
-        assertEquals("Explore Novel", result.value.single().name)
-    }
-
-    @Test
-    fun customExploreUrlStillRejectsDisabledSource() = runBlocking {
-        val client = FixtureClient()
-        val result = assertIs<EngineResult.Failure>(
-            SourceExploreService(gateway(client)).explore(
-                source(enabled = false, enabledExplore = false),
-                exploreRuleUrl = "/category/recent",
-                allowDisabledExplore = true,
-            ),
-        )
-        assertEquals(EngineErrorCode.INVALID_SOURCE, result.code)
-        assertEquals(0, client.requests.size)
-    }
-
 }

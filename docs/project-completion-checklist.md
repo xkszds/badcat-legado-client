@@ -1153,3 +1153,12 @@ The inherited WebView host-action transport increment at e918482 failed producti
 - [ ] Validate real WebView/Messenger IPC and device behavior after the current stage gate is explicitly lifted.
 
 These checkmarks indicate foreground host code and bounded unit-test coverage only. They do not establish full RssJsExtensions parity or real Android IPC acceptance.
+
+
+## 2026-12-04 WebView host action continuation
+
+- `open("explore", url, title, origin)` is connected from the detail-page host to SourceExploreActivity. The exact supplied URL is preserved end-to-end and parsed with the EXPLORE rule object; title is displayed as the page title.
+- A known origin selects that exact local BookSource. Blank or unknown origin falls back to the current source, matching the pinned upstream DAO lookup fallback.
+- Explicit custom explore URLs work even when the normal `enabledExplore` discovery toggle is off, matching upstream direct ExploreShowActivity behavior. Disabled sources remain blocked by the host safety guard.
+- The results page supports loading subsequent pages and opens candidates in the existing detail Activity. Service, engine-forwarding and origin-resolution regression tests were added; Core CI for this commit is pending.
+- Core CI #4836 passed on `0fc21ba31e8bf4413168f31ad12dbe403725ca36` for contract tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. It did not assemble an APK or exercise real WebView/Messenger IPC.

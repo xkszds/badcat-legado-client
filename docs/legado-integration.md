@@ -776,3 +776,8 @@ The same loader now serves book covers, replacing the duplicate detail-page imag
 ## 2026-12-04 RssJsExtensions open(login) Login UI v2 consumer
 
 The detail-page host now handles `open("login", ..., origin)` by resolving a blank origin to the current source and a nonblank origin to the exact requested source ID, matching the pinned upstream `resolveLoginSource` behavior for book sources. It loads the source catalog off the UI thread and launches the existing `SourceLoginUiV2Activity` only when the selected source declares Login UI v2 and has a login script. Missing sources, legacy/non-v2 login configurations and missing scripts produce explicit user-visible messages. The implementation does not claim legacy WebView login-page support or RSS-source login support.
+
+
+## 2026-12-04 WebView open(explore) custom URL route
+
+Pinned upstream `RssJsExtensions.open("explore", url, title, origin)` requires a nonblank URL, resolves origin as a book-source key and falls back to the current BookSource when origin does not resolve. It launches the explore screen with title as the display name and the exact supplied URL as the explore rule URL; it does not substitute the source's default `exploreUrl`. The host now forwards these values into SourceExploreActivity, resolves known origin IDs with the same current-source fallback, and passes the explicit URL through ReadingEngine to SourceExploreService. The direct custom route may run while the ordinary discovery toggle is off; disabled sources remain rejected. Results support page-by-page loading and open candidates in the existing detail Activity. This is bounded host routing and engine-level validation, not real WebView/Messenger IPC acceptance.

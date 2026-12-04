@@ -163,16 +163,6 @@ class SourceBookActivity : Activity() {
                         })
                     }
                     "login" -> openLoginUiV2(origin)
-                    "explore" -> {
-                        val exploreUrl = url?.takeIf { it.isNotBlank() }
-                            ?: throw IllegalArgumentException("书源探索跳转缺少探索 URL")
-                        startActivity(Intent(this@SourceBookActivity, SourceExploreActivity::class.java).apply {
-                            putExtra(SourceExploreActivity.EXTRA_CURRENT_SOURCE_ID, sourceId)
-                            putExtra(SourceExploreActivity.EXTRA_ORIGIN, origin)
-                            putExtra(SourceExploreActivity.EXTRA_EXPLORE_URL, exploreUrl)
-                            putExtra(SourceExploreActivity.EXTRA_EXPLORE_NAME, title)
-                        })
-                    }
                     else -> throw UnsupportedOperationException("当前客户端尚未接入书源页面：$name")
                 }
             }

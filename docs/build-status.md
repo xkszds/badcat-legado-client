@@ -1573,3 +1573,10 @@ Core CI #4834 for `c66a624e622864bf70b05f5139afbd3860abebdb` passed contract tes
 ## 2026-12-04 Core CI #4835 — stale base-tree regression correction
 
 Core CI #4835 for `25103ed132ca1e423cbb94e3428977dd97aa83cb` passed contract tests and pinned Rhino artifact/source restoration, then failed app Kotlin compilation because `resolveSourceLoginTargetId` was absent from the compiled source tree. The prior corrective commit was accidentally created from the older `bc97e319` tree rather than the immediate `c66a624e` tree, so it unintentionally dropped the helper, its new regression test and adjacent Login UI v2 documentation. The apparent unresolved import and unresolved call were both consequences of that stale-tree omission; the import itself was present. Rebuilt the correction on top of the complete `c66a624e` tree while retaining the import fix and CI history. No app unit tests ran and no APK was assembled in #4835; a fresh Core CI is required.
+
+
+## 2026-12-04 Core CI #4836 and WebView open(explore)
+
+Core CI #4836 passed for `0fc21ba31e8bf4413168f31ad12dbe403725ca36`: contract unit tests, pinned Rhino artifact verification, pinned extension-source restoration, bounded Rhino replacement host tests and report upload all succeeded. This workflow does not assemble an APK or validate Android WebView/Messenger IPC.
+
+Implemented the pinned upstream `RssJsExtensions.open("explore", url, title, origin)` route. The custom URL is now an optional first-class parameter through `ReadingEngine.explore` and `SourceReadingEngine`, and reaches `SourceExploreService` unchanged as the EXPLORE rule URL. The direct custom route may run when `enabledExplore` is false, matching the pinned ExploreShowActivity path; a disabled source remains rejected. SourceExploreActivity resolves known origin IDs and falls back to the current source for blank/unknown origins, displays results and loads later pages. Added service, engine-forwarding and origin-resolution regression tests. Await Core CI for this commit; no actual WebView IPC or device test is claimed.

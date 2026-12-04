@@ -460,3 +460,8 @@ The pinned addBook(bookUrl) method now has one bounded host implementation in So
 ## 2026-12-04 RssJsExtensions search routing contract
 
 Pinned `RssJsExtensions.searchBook(key, searchScope)` forwards the scope string to `SearchActivity.start`. Upstream `SearchScope` encodes a single source as `displayName::bookSourceUrl`, group scopes as comma-separated exact group names, and an empty or unresolved scope as all enabled sources. Pinned `open("search", url, title, origin)` uses `title` as the keyword; when `origin` resolves to a book source it performs source-scoped search, otherwise it falls back to the current/global search scope. The host now maps these two actions to SourceSearchActivity and applies the source/group scope before rendering source tabs. This does not implement the remaining RSS, login, sort, explore, or photo UI routes.
+
+
+## 2026-12-04 pinned RssJsExtensions open(explore) semantics
+
+At pinned commit `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `open("explore", url, title, origin)` requires a nonblank `url`; resolves `origin` with `bookSourceDao.getBookSource(origin)` and falls back to the current source cast as BookSource; then launches ExploreShowActivity with `exploreName=title`, `sourceUrl=resolvedSource.bookSourceUrl`, and `exploreUrl=url`. ExploreShowViewModel reads that exact URL and passes it to WebBook.exploreBook. The direct route does not gate on `enabledExplore`. The host now preserves the custom URL at the engine boundary and provides a paginated bounded results Activity. Source enabled-state remains guarded locally. Upstream category tabs, read-record merge, source book-type behavior and add-loaded-books-to-bookshelf actions remain unimplemented.
