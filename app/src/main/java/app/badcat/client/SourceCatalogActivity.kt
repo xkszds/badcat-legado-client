@@ -23,6 +23,9 @@ import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
 import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.runtime.SourceWebViewHostEventListener
+import app.badcat.client.runtime.resolveSourceLoginTargetId
+import app.badcat.client.runtime.SourceCatalogExploreHostPolicy
 import kotlinx.coroutines.CancellationException
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -621,6 +624,87 @@ class SourceCatalogActivity : Activity() {
         }
     }
 
+    private fun openLoginUiV2(currentSourceId: String, origin: String?) {
+        val targetSourceId = resolveSourceLoginTargetId(currentSourceId, origin)
+        if (targetSourceId == null) {
+            message.text = "缺少当前书源标识，无法打开登录界面"
+            return
+        }
+        scope.launch {
+            when (val result = withContext(Dispatchers.IO) { catalog.all() }) {
+                is app.badcat.engine.EngineResult.Failure ->
+                    message.text = "读取登录书源失败：${result.message}"
+                is app.badcat.engine.EngineResult.Success -> {
+                    val target = result.value.firstOrNull { it.id == targetSourceId }
+                    when {
+                        target == null -> message.text = "未找到指定登录书源"
+                        !LegadoLoginUiV2.isV2(target.loginUi) ->
+                            message.text = "此书源未声明 Login UI v2；传统登录页暂未接入"
+                        target.loginUrl.isNullOrBlank() ->
+                            message.text = "此书源未配置 Login UI v2 登录脚本"
+                        else -> startActivity(Intent(this@SourceCatalogActivity, SourceLoginUiV2Activity::class.java).apply {
+                            putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, target.id)
+                        })
+                    }
+                }
+            }
+        }
+    }
+
+    private fun exploreHostEventListener(currentSourceId: String) = object : SourceWebViewHostEventListener {
+        private fun requireCurrentSource(eventSourceId: String) {
+            require(SourceCatalogExploreHostPolicy.matchesSource(eventSourceId, currentSourceId)) {
+                "书源界面操作与当前探索书源不匹配"
+            }
+        }
+
+        override fun onUpConfig(sourceId: String, config: String) {
+            throw UnsupportedOperationException("当前书源管理页暂不支持书源界面配置")
+        }
+
+        override fun onSearchBook(sourceId: String, key: String, searchScope: String?) {
+            requireCurrentSource(sourceId)
+            startActivity(Intent(this@SourceCatalogActivity, SourceSearchActivity::class.java).apply {
+                putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, key)
+                putExtra(SourceSearchActivity.EXTRA_SEARCH_SCOPE, searchScope)
+                putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, false)
+            })
+        }
+
+        override fun onOpen(
+            sourceId: String,
+            name: String,
+            url: String?,
+            title: String?,
+            origin: String?,
+        ) {
+            requireCurrentSource(sourceId)
+            when (name) {
+                "search" -> {
+                    val keyword = title?.takeIf { it.isNotBlank() }
+                        ?: throw IllegalArgumentException("书源搜索跳转缺少搜索关键词")
+                    startActivity(Intent(this@SourceCatalogActivity, SourceSearchActivity::class.java).apply {
+                        putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, keyword)
+                        putExtra(SourceSearchActivity.EXTRA_SEARCH_SCOPE, SourceCatalogExploreHostPolicy.searchScopeForOpenOrigin(origin))
+                        putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, false)
+                    })
+                }
+                "login" -> openLoginUiV2(sourceId, origin)
+                "explore" -> {
+                    val exploreUrl = SourceCatalogExploreHostPolicy.customExploreUrl(url)
+                        ?: throw IllegalArgumentException("书源探索跳转缺少探索 URL")
+                    startActivity(Intent(this@SourceCatalogActivity, SourceExploreActivity::class.java).apply {
+                        putExtra(SourceExploreActivity.EXTRA_CURRENT_SOURCE_ID, sourceId)
+                        putExtra(SourceExploreActivity.EXTRA_ORIGIN, origin)
+                        putExtra(SourceExploreActivity.EXTRA_EXPLORE_URL, exploreUrl)
+                        putExtra(SourceExploreActivity.EXTRA_EXPLORE_NAME, title)
+                    })
+                }
+                else -> throw UnsupportedOperationException("当前书源管理页暂不支持书源页面：$name")
+            }
+        }
+    }
+
     private fun promptExplore(sourceId: String, sourceName: String) {
         val keyword = android.widget.EditText(this).apply {
             hint = "可输入分类关键词，也可留空"
@@ -637,8 +721,10 @@ class SourceCatalogActivity : Activity() {
                 message.text = "正在探索：$sourceName"
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
-                        BadcatReadingEngineFactory(applicationContext).create()
-                            .explore(sourceId, keyword = query, page = 1)
+                        BadcatReadingEngineFactory(
+                            applicationContext,
+                            webViewHostEventListener = exploreHostEventListener(sourceId),
+                        ).create().explore(sourceId, keyword = query, page = 1)
                     }
                     when (result) {
                         is app.badcat.engine.EngineResult.Success -> {

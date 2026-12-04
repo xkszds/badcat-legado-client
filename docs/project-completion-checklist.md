@@ -1193,3 +1193,11 @@ Still unsupported: legacy login page, RSS/sort routes (no RSS source/article mod
 - SourceSearchActivity now consumes searchBook, addBook for exact visible results, showPhoto, open(search), open(explore), and Login UI v2 open(login).
 - SourceExploreActivity now consumes the same bounded host actions; addBook is restricted to loaded results and every event must match the current exploration source. The current source is bound before engine rule execution.
 - Remaining UI gaps: legacy login WebView, RSS/sort routes (no RSS model/reader), and upConfig. Do not claim full RssJsExtensions parity or real Android WebView IPC compatibility.
+
+
+## 2026-12-04 SourceCatalogActivity explore WebView host actions
+
+- The source-catalog utility's manual explore probe now attaches the same request-scoped host event listener pattern used by the search and explore screens.
+- It validates every callback against the exact source selected for the probe. searchBook preserves the raw supplied scope; open(search) maps a trimmed origin to the upstream single-source scope; custom open(explore) forwards the exact supplied URL; and open(login) opens only the existing Login UI v2 form after resolving the requested source.
+- Unsupported actions (upConfig, showPhoto, addBook, RSS/sort and legacy login) remain fail-closed on this utility screen. No arbitrary URL is resolved into a book and no cross-source event is accepted.
+- Added pure policy regressions for source identity, origin-scope normalization and explicit custom explore URLs. Await current-head Core CI; no actual Android WebView/Messenger IPC or device behavior is claimed.

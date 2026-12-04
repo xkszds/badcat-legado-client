@@ -815,3 +815,8 @@ The search and explore Activities now attach request-scoped host listeners to th
 - Core CI #4842 and #4843 passed, including contract unit tests, app unit tests, pinned Rhino artifact/source restoration, bounded Rhino host tests and report upload. Workflow lint #659 and #660 passed. Neither workflow assembled an APK or exercised real WebView/Messenger IPC.
 
 Still unsupported: legacy login WebView, RSS/sort routes, and upConfig. The RSS routes are not redirected to unrelated book-source screens because this client has no RssSource/RSS article model or reader destination.
+
+
+## 2026-12-04 SourceCatalogActivity manual Explore host callbacks
+
+The source-catalog utility also executes the selected source's explore rule, so it now attaches a request-scoped host listener instead of silently losing UI callbacks. The listener requires the event source ID to equal the source selected for the manual exploration. It routes searchBook to SourceSearchActivity while preserving its original scope, maps open(search) origin to the pinned single-source scope, forwards the exact custom URL for open(explore), and opens only Login UI v2 for open(login) after loading and checking the exact target BookSource. Unknown routes and unsupported upConfig, showPhoto, and addBook callbacks fail visibly through the existing host-event delivery path. Added focused pure-policy tests. This does not add legacy login WebView, RSS/sort models, or real Android WebView/Messenger IPC validation.
