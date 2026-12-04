@@ -6,6 +6,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoAnalyzeRuleStageHost
 import app.badcat.engine.LegadoRuleElementValue
 import app.badcat.engine.LegadoSourceElement
+import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.LegadoRuleExpressionDispatcher
 import app.badcat.engine.LegadoSourceRuleMode
 import app.badcat.engine.SourceAnalyzeRuleContext
@@ -55,6 +56,9 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
         expression: String,
         input: Any?,
     ): EngineResult<Any?> {
+        if (mode == LegadoSourceRuleMode.DEFAULT) {
+            evaluateNativeCssStage(expression, input)?.let { return it }
+        }
         if (mode == LegadoSourceRuleMode.XPATH) {
             val xpathExpression = expression.trim().let {
                 if (it.startsWith("@xpath:", ignoreCase = true)) it.substringAfter(':').trim() else it
@@ -176,6 +180,51 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
      * Map/List implementations) into plain JVM JSON containers before re-parsing
      * them as the next ordered JSONPath stage's document.
      */
+    /**
+     * Continue a selector stage from native Jsoup-backed CSS nodes instead of
+     * reparsing the original response document. This path intentionally accepts
+     * selector-only CSS expressions; extraction suffixes and combined operators
+     * remain on the document evaluator until their node-context semantics are
+     * implemented explicitly.
+     */
+    private fun evaluateNativeCssStage(expression: String, input: Any?): EngineResult<Any?>? {
+        val resolved = when (val result = LegadoRuleExpressionDispatcher.resolve(expression)) {
+            is EngineResult.Failure -> return null
+            is EngineResult.Success -> result.value
+        }
+        if (resolved.type != app.badcat.engine.SelectorRuleType.CSS) return null
+        val selector = resolved.expression.trim()
+        if (selector.isBlank() || selector.contains('@') || listOf("&&", "||", "%%", "##").any(selector::contains)) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Native CSS node chaining currently requires a selector-only expression",
+            )
+        }
+        return when (input) {
+            is LegadoSourceElement ->
+                EngineResult.Success(input.select(selector).toArray().toList())
+            is LegadoSourceElementList ->
+                EngineResult.Success(input.select(selector).toList())
+            is List<*> -> {
+                if (input.isEmpty()) {
+                    EngineResult.Success(emptyList<Any>())
+                } else if (input.all { it is LegadoSourceElement }) {
+                    EngineResult.Success(input.flatMap {
+                        (it as LegadoSourceElement).select(selector).toArray().toList()
+                    })
+                } else if (input.any { it is LegadoSourceElement }) {
+                    EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "A mixed collection cannot be used as native CSS input",
+                    )
+                } else {
+                    null
+                }
+            }
+            else -> null
+        }
+    }
+
     private fun normalizeJsonInput(value: Any?): Any? = when (value) {
         is Map<*, *> -> value.entries.associate { (key, item) ->
             key?.toString().orEmpty() to normalizeJsonInput(item)

@@ -94,6 +94,43 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
     }
 
     @Test
+    fun cssStageChainsAgainstPreviousNativeNodesInsteadOfOriginalDocument() = runBlocking {
+        val source = BookSource("source-A", "Source A", "https://reader.example/")
+        val html = """<main><section class="card"><a href="/book/1">First</a></section><section class="card"><a href="/book/2">Second</a></section><a href="/decoy">Decoy</a></main>"""
+        val host = AndroidLegadoAnalyzeRuleStageHost(
+            source = source,
+            request = SourceHttpRequest(source.id, source.baseUrl),
+            document = SourceDocument(source.baseUrl, html, "text/html"),
+            ruleContext = SourceAnalyzeRuleContext(),
+            scriptRuntime = object : SourceScriptRuntime {
+                override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                    EngineResult.Success("")
+                override suspend fun evaluateAnalyzeRule(
+                    source: BookSource,
+                    script: String,
+                    bindings: Map<String, String>,
+                    context: SourceAnalyzeRuleContext,
+                ) = EngineResult.Success("")
+            },
+            webJsExecutor = AndroidWebJsAnalyzeRuleStageExecutor(object : SourceWebViewClient {
+                override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                    error("WebView is not used by CSS stages")
+            }),
+        )
+
+        val first = host.evaluate(LegadoSourceRuleMode.DEFAULT, "section.card", null)
+        assertIs<EngineResult.Success<*>>(first)
+        val selected = (first as EngineResult.Success<*>).value as List<*>
+        assertEquals(2, selected.size)
+
+        val second = host.evaluate(LegadoSourceRuleMode.DEFAULT, "a", selected)
+        assertIs<EngineResult.Success<*>>(second)
+        val links = (second as EngineResult.Success<*>).value as List<*>
+        assertEquals(2, links.size)
+        assertEquals(listOf("/book/1", "/book/2"), links.map { (it as LegadoSourceElement).attr("href") })
+    }
+
+    @Test
     fun structuredJsonCannotSilentlyFallBackToOriginalHtmlForCss() = runBlocking {
         val source = BookSource("source-A", "Source A", "https://reader.example/")
         val host = AndroidLegadoAnalyzeRuleStageHost(
