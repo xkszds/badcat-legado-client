@@ -140,6 +140,25 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals(listOf("source-A", "cat novel", null), received)
     }
     @Test
+    fun addBookHostActionIsLimitedToExactCurrentSourceAndBook() {
+        assertTrue(SourceWebViewHostEventPolicy.matchesCurrentBook(
+            "source-A", "source-A",
+            "https://books.example.test/book/1", "https://books.example.test/book/1",
+        ))
+        assertEquals(false, SourceWebViewHostEventPolicy.matchesCurrentBook(
+            "source-B", "source-A",
+            "https://books.example.test/book/1", "https://books.example.test/book/1",
+        ))
+        assertEquals(false, SourceWebViewHostEventPolicy.matchesCurrentBook(
+            "source-A", "source-A",
+            "https://books.example.test/book/2", "https://books.example.test/book/1",
+        ))
+        assertEquals(false, SourceWebViewHostEventPolicy.matchesCurrentBook(
+            "source-A", "source-A", " ", "https://books.example.test/book/1",
+        ))
+    }
+
+    @Test
     fun asyncRequestRejectsMalformedOrOversizedParameters() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-A",

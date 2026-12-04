@@ -450,3 +450,8 @@ The pinned upstream source file is app/src/main/java/io/legado/app/ui/rss/read/R
 - open(name: String, url: String? = null, title: String? = null, origin: String? = null)
 
 open dispatches only the named routes login, sort, rss, search, and explore. The app-side WebView bridge now forwards these actions through request-correlated, bounded host events and validates route names and payloads. The app has not yet implemented foreground consumers for these actions; the event layer therefore reports unsupported behavior rather than silently claiming success. This is not full RssJsExtensions parity.
+
+
+## 2026-12-04 RssJsExtensions addBook scoped host consumer
+
+The pinned addBook(bookUrl) method now has one bounded host implementation in SourceBookActivity: it adds only the exact book already open in that Activity, and only when the event source ID also matches. The callback reuses the app's existing FavoriteBooks persistence. Cross-book/cross-source requests fail closed. Other inherited UI methods remain transport-only or unsupported until their actual host destinations and parameter behavior are implemented.

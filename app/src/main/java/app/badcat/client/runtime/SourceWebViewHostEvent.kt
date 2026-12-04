@@ -23,6 +23,10 @@ fun interface SourceWebViewHostEventListener {
 
 /** Bounded, request-scoped actions emitted by the isolated WebView process. */
 internal object SourceWebViewHostEventPolicy {
+    fun matchesCurrentBook(eventSourceId: String, currentSourceId: String, requestedBookUrl: String, currentBookUrl: String): Boolean =
+        eventSourceId.isNotBlank() && eventSourceId == currentSourceId &&
+            requestedBookUrl.isNotBlank() && requestedBookUrl == currentBookUrl
+
     const val UP_CONFIG = "upConfig"
     const val SEARCH_BOOK = "searchBook"
     const val ADD_BOOK = "addBook"

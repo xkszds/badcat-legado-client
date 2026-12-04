@@ -1125,3 +1125,10 @@ A valid `upConfig` event with no foreground listener was previously dropped with
 ## 2026-12-04 Core CI #4826 correction
 
 The inherited WebView host-action transport increment at e918482 failed production Kotlin compilation at SourceWebViewHostEvent.kt:117: "$subject处理失败" was parsed as an unresolved identifier. The source now uses explicit braced interpolation. No unit tests or APK assembly ran in #4826; fresh Core CI is required before accepting the transport increment.
+
+
+## 2026-12-04 WebView addBook consumer increment
+
+- [x] The existing SourceBookActivity registers a foreground listener for addBook(bookUrl). It only adds the book when the event's source ID and URL exactly match the current detail page, using the existing FavoriteBooks store.
+- [ ] Other UI callbacks remain open: searchBook, showPhoto, open(login/sort/rss/search/explore), and upConfig. No arbitrary URL lookup or route guessing was added.
+- Validation scope: source/book identity policy regression tests are included. This does not prove Android Messenger/WebView IPC or device behavior; keep the existing Core CI gate.

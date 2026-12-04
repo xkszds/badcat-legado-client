@@ -1543,3 +1543,8 @@ No app Activity currently registers these callbacks. Thus this change closes the
 ## 2026-12-04 Core CI #4826 — WebView host-action Kotlin interpolation compile failure
 
 Core CI [#4826](https://github.com/xkszds/badcat-legado-client/actions/runs/47323588925) for e918482bd4ec0880d016e075725daec1ff426cd4 passed contract tests and pinned Rhino artifact/source restoration, then failed at production Kotlin compilation in SourceWebViewHostEvent.kt:117. The failure was a Kotlin string-template parse issue: "$subject处理失败" was parsed as an unresolved identifier rather than variable subject plus a Chinese suffix. Corrected it to "\${subject}处理失败". No unit tests ran and no APK was assembled. A fresh Core CI is required.
+
+
+## 2026-12-04 SourceBookActivity addBook consumer — awaiting Core CI
+
+Registered the existing book-detail Activity as a scoped consumer for addBook(bookUrl). The callback must match both the active source ID and exact current book URL before writing to FavoriteBooks; the visible favorite button and toast are updated on the foreground main looper. Added host-policy regression tests for exact match and source/URL mismatch. This intentionally does not resolve arbitrary URLs or silently cross source boundaries. searchBook, showPhoto, open routes and upConfig still have no consumer. Await a fresh Core CI; no APK assembly or real Messenger/WebView IPC/device validation is claimed.

@@ -754,3 +754,8 @@ Core CI #47322030012 (run #4824) passed the existing contract tests, pinned Rhin
 ## 2026-12-04 Core CI #4826 host-action compile correction
 
 Core CI #4826 failed before unit tests at SourceWebViewHostEvent.kt:117 because Kotlin parsed the adjacent Chinese suffix as part of the interpolated identifier in "$subject处理失败". The message now uses explicit braced interpolation "\${subject}处理失败". This is a production-source compile correction; the host-action bridge remains pending fresh Core CI, and foreground page consumers plus real Android Messenger/WebView acceptance remain incomplete.
+
+
+## 2026-12-04 SourceBookActivity addBook consumer (scoped partial integration)
+
+The existing book-detail Activity now registers a foreground WebView host-event listener for the pinned addBook(bookUrl) action. It accepts the event only when both the event source ID and book URL exactly match the currently displayed detail page, then writes the existing FavoriteBooks record and updates the visible favorite button/toast. A mismatch fails closed; this does not perform an arbitrary book lookup or accept a URL from another source. Regression tests cover exact match, source mismatch, URL mismatch and blank URL. searchBook, showPhoto, open routes and upConfig remain unsupported in this Activity. This is host-side code and contract coverage only; actual Messenger/WebView IPC remains outside the Core CI gate.

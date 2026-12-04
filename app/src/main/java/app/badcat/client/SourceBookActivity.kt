@@ -18,6 +18,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.runtime.SourceWebViewHostEventListener
+import app.badcat.client.runtime.SourceWebViewHostEventPolicy
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
@@ -50,6 +52,7 @@ class SourceBookActivity : Activity() {
     private lateinit var detailMetadata: TextView
     private lateinit var coverView: ImageView
     private lateinit var startReadingButton: Button
+    private lateinit var favoriteButton: Button
     private var pendingStartReading = false
     private var bookLoading = false
     private var introExpanded = false
@@ -69,7 +72,38 @@ class SourceBookActivity : Activity() {
         candidateAuthor = intent.getStringExtra(EXTRA_BOOK_AUTHOR)
         candidateLatestChapter = intent.getStringExtra(EXTRA_BOOK_LATEST_CHAPTER)
         candidateIntro = intent.getStringExtra(EXTRA_BOOK_INTRO)
-        val engineFactory = BadcatReadingEngineFactory(applicationContext)
+        val hostEventListener = object : SourceWebViewHostEventListener {
+            override fun onUpConfig(sourceId: String, config: String) {
+                throw UnsupportedOperationException("当前详情页暂不支持书源界面配置")
+            }
+
+            override fun onAddBook(eventSourceId: String, requestedBookUrl: String) {
+                if (!SourceWebViewHostEventPolicy.matchesCurrentBook(
+                        eventSourceId, sourceId, requestedBookUrl, bookUrl,
+                    )
+                ) {
+                    throw IllegalArgumentException("加入书架请求与当前详情页书籍不匹配")
+                }
+                val added = FavoriteBooks.add(
+                    this@SourceBookActivity,
+                    sourceId,
+                    bookUrl,
+                    bookName,
+                    currentCoverUrl,
+                    currentBookStatus,
+                )
+                favoriteButton.text = "已收藏"
+                android.widget.Toast.makeText(
+                    this@SourceBookActivity,
+                    if (added) "书源已将小说加入收藏" else "这本小说已经收藏",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+        val engineFactory = BadcatReadingEngineFactory(
+            applicationContext,
+            webViewHostEventListener = hostEventListener,
+        )
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
 
@@ -87,7 +121,7 @@ class SourceBookActivity : Activity() {
             }
         }
         chapterList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val favoriteButton = Button(this).apply {
+        favoriteButton = Button(this).apply {
             text = if (FavoriteBooks.contains(this@SourceBookActivity, sourceId, bookUrl)) "已收藏" else "加入收藏"
             setOnClickListener {
                 val added = FavoriteBooks.add(this@SourceBookActivity, sourceId, bookUrl, bookName, currentCoverUrl, currentBookStatus)
