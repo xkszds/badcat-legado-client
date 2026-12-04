@@ -1848,3 +1848,9 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Run ID 47441968023 compiled `:integration-contract:compileKotlin` and `:integration-contract:compileTestKotlin`, then executed 536 tests; one newly added redirect-metadata fixture failed.
 - The test server's HTTP response strings contained double-escaped `\\r\\n`, sending literal backslash characters rather than CRLF. The transport correctly rejected the malformed response. This is an isolated regression-test fixture error; the production Kotlin sources compiled. The test now emits valid CRLF and must be rerun.
 - Workflow lint #752 (run ID 47441967897) passed. App unit tests and later CI steps were skipped.
+
+## 2026-12-05 Core CI #4936 — stale JavaScript facade assertion
+
+- Core CI #4936 (run ID 47442311487, commit `85cc308c29b3fd940ea1aff66db0ca86d49fdf62`) passed all 536 integration-contract tests, restored and verified the pinned Rhino artifact, restored the pinned Rhino extension sources, and compiled the app production Kotlin/Java sources.
+- App unit tests ran 418 tests with 1 failure and 4 skipped. The failure was a stale source-string assertion in `SourceWebViewScriptInjectionTest.ruleModeExposesPromiseBasedHttpAwaitMethodsAndCorrelatedCallbacks`: it still expected the pre-refactor `raw.code = () => item.code`, `Number(item.requestBodyLength)`, and `urlFacade` identifiers. The runtime implementation compiled; the assertions now target the new `makeRawResponse` facade identifiers.
+- The bounded Rhino host tests were skipped because the app unit-test task failed. Workflow lint #753 (run ID 47442311531) passed. No APK was assembled.
