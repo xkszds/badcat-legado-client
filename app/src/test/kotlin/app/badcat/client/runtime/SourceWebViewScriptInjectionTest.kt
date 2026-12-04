@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
 import com.google.gson.Gson
 
 class SourceWebViewScriptInjectionTest {
