@@ -1221,3 +1221,11 @@ Core CI #4846 for `1571f44ff77d7470a7d0125271a85d5f9124867f` failed at productio
 - [x] Core CI #4847 passed on `b5474d9308c7f7a926643cf2e76768c8f3874b3b`: production compile, contract tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload.
 - [x] Legacy login WebView Activity is now singleTask because Android CookieManager is process-global. Reopening login for another source reuses the Activity, stops the old page, cancels any in-flight source-load job, resets navigation/check state and loads the new source session. This prevents two legacy login Activities from concurrently clearing/reseeding the same CookieManager.
 - [ ] Verify source-switch and back-stack behavior on Android API 28+ devices/emulators. Real WebView/Messenger IPC acceptance remains open; current Core CI does not assemble an APK.
+
+
+## 2026-12-04 legacy login WebView Cookie ownership follow-up
+
+- [x] Core CI #4848 passed for `d4104cb37c75b94d436c4c2f131c341ccfa5c099` (production compile, contract tests, pinned Rhino verification, bounded Rhino tests and report upload); no APK was assembled.
+- [x] Cookie writes are bound to a dedicated active-source owner, not the Activity's mutable selected-source field. Source switching syncs the outgoing session before releasing ownership.
+- [x] Source switching destroys/recreates the WebView; stale callbacks from the old instance are ignored so they cannot write cookies into the new source.
+- [ ] Validate lifecycle/back-stack behavior with real Android WebView on API 28+ and the target vivo device. Core CI does not provide this acceptance.

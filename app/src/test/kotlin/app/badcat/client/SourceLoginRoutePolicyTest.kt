@@ -14,6 +14,28 @@ class SourceLoginRoutePolicyTest {
         baseUrl = "https://reader.example/", loginUrl = url, loginUi = ui,
     )
 
+    @Test fun cookieSessionOwnerBindsAndReleasesTheActiveSource() {
+        val owner = SourceLoginCookieSessionOwner()
+        assertNull(owner.sourceId)
+        owner.activate("source-a")
+        assertEquals("source-a", owner.sourceId)
+        assertEquals("source-a", owner.deactivate())
+        assertNull(owner.sourceId)
+        owner.activate("source-b")
+        assertEquals("source-b", owner.sourceId)
+        assertNull(owner.deactivate())
+    }
+
+    @Test fun cookieSessionOwnerSwitchNeverRetainsThePreviousSource() {
+        val owner = SourceLoginCookieSessionOwner()
+        owner.activate("source-a")
+        val outgoing = owner.deactivate()
+        assertEquals("source-a", outgoing)
+        assertNull(owner.sourceId)
+        owner.activate("source-b")
+        assertEquals("source-b", owner.sourceId)
+    }
+
     @Test fun noLoginFormUsesPinnedLegacyWebViewBranch() {
         assertEquals(SourceLoginRoute.LegacyWebView("https://reader.example/login"), SourceLoginRoutePolicy.resolve(source()))
         assertEquals(SourceLoginRoute.LegacyWebView("https://auth.example/sign-in"), SourceLoginRoutePolicy.resolve(source("https://auth.example/sign-in")))

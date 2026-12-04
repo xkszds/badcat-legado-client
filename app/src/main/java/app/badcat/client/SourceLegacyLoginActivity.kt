@@ -47,6 +47,8 @@ class SourceLegacyLoginActivity : Activity() {
     private lateinit var sourceId: String
     private lateinit var source: BookSource
     private lateinit var webView: WebView
+    private lateinit var webViewHost: LinearLayout
+    private val cookieSessionOwner = SourceLoginCookieSessionOwner()
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
     private var initialUrl = ""
@@ -67,8 +69,18 @@ class SourceLegacyLoginActivity : Activity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // Persist the outgoing page while its source still owns the process-global CookieManager.
+        if (currentUrl.isNotBlank()) syncCookies(currentUrl)
+        cookieSessionOwner.deactivate()
         sourceLoadJob?.cancel()
-        if (::webView.isInitialized) webView.stopLoading()
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.webChromeClient = null
+            webView.webViewClient = WebViewClient()
+            webViewHost.removeView(webView)
+            webView.destroy()
+            createWebView()
+        }
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         initialUrl = ""
         currentUrl = ""
@@ -119,9 +131,17 @@ class SourceLegacyLoginActivity : Activity() {
             max = 100; visibility = View.GONE
         }
         root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)))
-        webView = WebView(this)
-        root.addView(webView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        webViewHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(webViewHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+        createWebView()
+    }
+
+    private fun createWebView() {
+        webView = WebView(this)
+        webViewHost.addView(webView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
         configureWebView()
     }
 
@@ -145,27 +165,32 @@ class SourceLegacyLoginActivity : Activity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                if (view !== webView) return
                 url?.let { currentUrl = it; syncCookies(it) }
                 status.text = "正在加载登录页面…"
             }
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                url?.let { syncCookies(it) }
+                if (view !== webView) return
+                url?.takeIf { it == currentUrl }?.let { syncCookies(it) }
                 status.text = "登录页面已加载。完成登录后点击“检查登录”。"
                 if (checking) { checking = false; finish() }
             }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                if (request.isForMainFrame) guardNavigation(view, request.url.toString()) else false
+                if (view !== webView) true else if (request.isForMainFrame) guardNavigation(view, request.url.toString()) else false
             @Suppress("DEPRECATION")
-            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = guardNavigation(view, url)
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
+                if (view !== webView) true else guardNavigation(view, url)
             @SuppressLint("WebViewClientOnReceivedSslError")
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
                 handler?.cancel()
+                if (view !== webView) return
                 checking = false
                 status.text = "登录页面 TLS 证书验证失败，已阻止连接。"
             }
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 super.onReceivedError(view, request, error)
+                if (view !== webView) return
                 if (request?.isForMainFrame == true) {
                     checking = false
                     status.text = "登录页面加载失败：${error?.description ?: "网络错误"}"
@@ -173,23 +198,30 @@ class SourceLegacyLoginActivity : Activity() {
             }
             override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, response: android.webkit.WebResourceResponse?) {
                 super.onReceivedHttpError(view, request, response)
+                if (view !== webView) return
                 if (request?.isForMainFrame == true) status.text = "登录页面返回 HTTP ${response?.statusCode ?: "错误"}"
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, value: Int) {
+                if (view !== webView) return
                 progress.progress = value
                 progress.visibility = if (value in 1..99) View.VISIBLE else View.GONE
             }
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 super.onReceivedTitle(view, title)
+                if (view !== webView) return
                 if (!title.isNullOrBlank()) status.text = title.take(160)
             }
         }
-        webView.setDownloadListener { _, _, _, _, _ -> status.text = "此登录页面的文件下载功能暂未接入" }
+        val attachedWebView = webView
+        attachedWebView.setDownloadListener { _, _, _, _, _ ->
+            if (attachedWebView === webView) status.text = "此登录页面的文件下载功能暂未接入"
+        }
     }
 
     private fun guardNavigation(view: WebView, rawUrl: String): Boolean {
+        if (view !== webView) return true
         if (!SourceLoginRoutePolicy.isCredentialFreeHttpUrl(rawUrl)) {
             status.text = "已阻止非 HTTP(S) 或包含凭据的登录页面跳转"
             return true
@@ -286,15 +318,17 @@ class SourceLegacyLoginActivity : Activity() {
             cookies.flush()
             webView.settings.userAgentString = requestHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
                 ?: android.webkit.WebSettings.getDefaultUserAgent(this@SourceLegacyLoginActivity)
+            cookieSessionOwner.activate(sourceId)
             webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
             status.text = "正在加载 ${source.name} 的登录页面…"
         }
     }
 
     private fun syncCookies(url: String) {
+        val ownerSourceId = cookieSessionOwner.sourceId ?: return
         if (!cookieEnabled || !SourceLoginRoutePolicy.isCredentialFreeHttpUrl(url)) return
         val header = runCatching { cookies.getCookie(url).orEmpty() }.getOrDefault("")
-        runCatching { SharedPreferencesSourceCookieJar(applicationContext, sourceId).mergeWebViewCookies(url, header) }
+        runCatching { SharedPreferencesSourceCookieJar(applicationContext, ownerSourceId).mergeWebViewCookies(url, header) }
             .onFailure { status.text = "同步书源 Cookie 失败：${it.message ?: "存储错误"}" }
     }
 
@@ -307,6 +341,7 @@ class SourceLegacyLoginActivity : Activity() {
         sourceLoadJob?.cancel()
         if (::webView.isInitialized) {
             if (currentUrl.isNotBlank()) syncCookies(currentUrl)
+            cookieSessionOwner.deactivate()
             webView.stopLoading(); webView.webChromeClient = null; webView.webViewClient = WebViewClient(); webView.destroy()
         }
         runCatching { cookies.removeAllCookies(null); cookies.flush() }

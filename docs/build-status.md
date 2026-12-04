@@ -1644,3 +1644,10 @@ Pinned upstream audit confirmed that `SourceLoginActivity` selects `WebViewLogin
 Core CI #4847 passed for commit `b5474d9308c7f7a926643cf2e76768c8f3874b3b`: production Kotlin compilation, contract tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload all succeeded. The workflow does not assemble an APK or exercise actual Android WebView/Messenger IPC.
 
 A follow-up review identified that Android CookieManager is process-global: multiple legacy login Activity instances could clear or reseed each other's browser cookies when switching sources. The legacy login Activity is now singleTask and handles a new source intent by stopping the previous page, cancelling its in-flight source load, resetting per-session navigation state, and loading only the newly selected source. This serializes the shared CookieManager lifecycle instead of allowing concurrent legacy login sessions to interfere. Await the next Core CI; this is not device acceptance.
+
+
+## 2026-12-04 legacy login WebView Cookie ownership and stale callback isolation
+
+Core CI #4848 passed for `d4104cb37c75b94d436c4c2f131c341ccfa5c099`: production Kotlin compilation, contract tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. This workflow did not assemble an APK or exercise Android WebView/device behavior.
+
+The next source-switch hardening binds CookieJar writes to an explicit active-source owner instead of the mutable Activity `sourceId`. Before switching, the outgoing page is synchronized while its source still owns the CookieManager; ownership is then cleared. The old WebView is destroyed and replaced, and callbacks from the detached instance are ignored by identity checks. The new source becomes owner only immediately before its first page load. Focused tests cover owner activation/deactivation and source replacement. Await the next Core CI; actual WebView lifecycle ordering, API 28+ behavior and phone acceptance remain unverified.

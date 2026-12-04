@@ -840,3 +840,8 @@ Core CI #4846 exposed a production Kotlin compile error in the safe-URL predicat
 ## 2026-12-04 legacy login CookieManager session boundary
 
 Android CookieManager is process-global. To prevent two legacy login screens from concurrently clearing/reseeding the same browser cookie store, SourceLegacyLoginActivity is declared singleTask. A new login intent reuses the existing Activity, stops the old page, cancels its source-load coroutine, clears the previous navigation/check state, validates the requested source and reloads its session. The source CookieJar remains the durable per-source owner; this Activity serialization protects only the shared transient WebView CookieManager. Core CI #4847 passed before this follow-up; a new Core CI and Android source-switch/device verification are required.
+
+
+## 2026-12-04 legacy login Cookie source ownership hardening
+
+The legacy login Activity now binds browser-cookie synchronization to a dedicated active-source owner. During a source switch, it flushes the outgoing URL's cookies while the old source is still active, clears that ownership before mutating the selected source ID, destroys/replaces the WebView, and ignores callbacks from the detached WebView instance. The incoming source owns CookieManager only immediately before its first navigation. This closes the mutable-source-ID write race at the host-code level; it does not make Android CookieManager expose complete cookie attributes or establish real device lifecycle correctness. Focused owner tests are added; wait for the new Core CI and API 28+ device validation.
