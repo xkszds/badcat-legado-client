@@ -1389,3 +1389,9 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - [x] Added child-specific request context, result-file handoff, CookieJar acknowledgement, cancellation and the existing two-child concurrency bound. The batch executor now routes WebView URL options through this adapter.
 - [x] Added a host regression asserting that a batch URL with `webView:true` invokes the nested adapter and does not call ordinary HTTP transport.
 - [ ] Await Core CI and Workflow lint. Do not call this Android runtime verified until the service Messenger path, WebView callbacks and CookieJar round trip are exercised on API 28+; physical-device acceptance remains open.
+
+## 2026-12-05 Core CI #4932 — nested batch IPC continuation type correction
+
+- Core CI #4932 (run [#47438945230](https://github.com/xkszds/badcat-legado-client/actions/runs/47438945230), commit `6e856ef168094124fc65d366facee4e20f33ba0d`) passed integration-contract tests and pinned Rhino artifact/source restoration, then failed during `:app:compileDebugKotlin`.
+- The compiler inferred the nested batch `suspendCancellableCoroutine` continuation as `CancellableContinuation<EngineResult.Failure>` from the failure-only resume branch, conflicting with the stored `EngineResult<SourceHttpResponse>` continuation map. Added the explicit generic type `EngineResult<SourceHttpResponse>`; no test or runtime result was produced by the failed run.
+- Workflow lint #749 (run [#47438945219](https://github.com/xkszds/badcat-legado-client/actions/runs/47438945219)) passed for the prior commit. The explicit generic correction and subsequent lifecycle-cleanup adjustments require a fresh Core CI and lint.

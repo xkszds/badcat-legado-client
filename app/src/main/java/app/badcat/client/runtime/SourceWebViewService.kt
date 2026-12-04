@@ -781,16 +781,22 @@ class SourceWebViewService : Service() {
                     Response(false, errorCode = "UNKNOWN", errorMessage = "Unable to stage nested batch WebView HTML")
                 }
             } else response
-            val sent = runCatching {
-                target.send(Message.obtain(null, SourceWebViewIpc.BATCH_WEBVIEW_RESULT).apply {
-                    data = Bundle().apply {
-                        putString(SourceWebViewIpc.EXTRA_REQUEST_ID, parentRequestId)
-                        putString(SourceWebViewIpc.EXTRA_CALLBACK_ID, childRequestId)
-                        putString(SourceWebViewIpc.EXTRA_RESULT, gson.toJson(outgoing))
-                    }
-                })
-            }.isSuccess
-            if (!sent) resultFile?.delete()
+            main.post {
+                if (active?.request?.requestId != parentRequestId) {
+                    resultFile?.delete()
+                    return@post
+                }
+                val sent = runCatching {
+                    target.send(Message.obtain(null, SourceWebViewIpc.BATCH_WEBVIEW_RESULT).apply {
+                        data = Bundle().apply {
+                            putString(SourceWebViewIpc.EXTRA_REQUEST_ID, parentRequestId)
+                            putString(SourceWebViewIpc.EXTRA_CALLBACK_ID, childRequestId)
+                            putString(SourceWebViewIpc.EXTRA_RESULT, gson.toJson(outgoing))
+                        }
+                    })
+                }.isSuccess
+                if (!sent) resultFile?.delete()
+            }
         }
     }
 

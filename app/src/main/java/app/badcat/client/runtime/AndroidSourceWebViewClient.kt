@@ -422,7 +422,7 @@ class AndroidSourceWebViewClient(
         }
         try {
             withTimeout(timeoutMillis + request.delayMillis + 5_000L) {
-                suspendCancellableCoroutine { continuation ->
+                suspendCancellableCoroutine<EngineResult<SourceHttpResponse>> { continuation ->
                     batchContinuations[childId] = continuation
                     continuation.invokeOnCancellation {
                         batchContinuations.remove(childId, continuation)
@@ -464,8 +464,21 @@ class AndroidSourceWebViewClient(
     private fun completeBatchResult(message: Message, expectedParentId: String) {
         if (message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID) != expectedParentId) return
         val childId = message.data.getString(SourceWebViewIpc.EXTRA_CALLBACK_ID).orEmpty()
-        val continuation = batchContinuations.remove(childId) ?: return
         val raw = message.data.getString(SourceWebViewIpc.EXTRA_RESULT)
+        val continuation = batchContinuations.remove(childId)
+        if (continuation == null) {
+            val stale = runCatching { gson.fromJson(raw, ResponsePayload::class.java) }.getOrNull()
+            stale?.bodyFileName?.takeIf {
+                it.matches(Regex("source-webview-batch-result-[a-f0-9-]+\\.html"))
+            }?.let { name ->
+                runCatching {
+                    val file = File(appContext.cacheDir, name)
+                    require(file.canonicalFile.parentFile == appContext.cacheDir.canonicalFile)
+                    file.delete()
+                }
+            }
+            return
+        }
         ioScope.launch {
             val response = runCatching { gson.fromJson(raw, ResponsePayload::class.java) }.getOrNull()
             val body = response?.bodyFileName?.let { name ->
