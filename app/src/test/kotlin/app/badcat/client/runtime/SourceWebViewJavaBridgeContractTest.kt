@@ -46,6 +46,41 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun synchronousNetworkHelpersForwardPinnedArgumentPositions() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { name, params ->
+                calls += name to params
+                "result:$name"
+            },
+        )
+
+        assertEquals("result:ajax", bridge.ajax("https://example.test/a"))
+        assertEquals("result:ajax", bridge.ajax("https://example.test/a", 4500))
+        assertEquals("result:connect", bridge.connect("https://example.test/c"))
+        assertEquals("result:connect", bridge.connect("https://example.test/c", """{"X":"1"}""", 7000))
+        assertEquals("result:get", bridge.get("https://example.test/g", """{"X":"2"}""", 8000))
+        assertEquals("result:head", bridge.head("https://example.test/h", """{}"""))
+        assertEquals("result:post", bridge.post("https://example.test/p", "q=cat", """{}""", 9000))
+
+        assertEquals(
+            listOf(
+                "ajax" to listOf("https://example.test/a"),
+                "ajax" to listOf("https://example.test/a", "4500"),
+                "connect" to listOf("https://example.test/c"),
+                "connect" to listOf("https://example.test/c", """{"X":"1"}""", "7000"),
+                "get" to listOf("https://example.test/g", """{"X":"2"}""", "8000"),
+                "head" to listOf("https://example.test/h", """{}"""),
+                "post" to listOf("https://example.test/p", "q=cat", """{}""", "9000"),
+            ),
+            calls,
+        )
+    }
+
+    @Test
     fun utilityDelegateSupportsUriEncodingAndSourceScopedStorage() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-A",

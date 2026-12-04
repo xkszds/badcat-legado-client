@@ -12,10 +12,10 @@ import com.google.gson.JsonParser
 /**
  * Builds WebJsExtensions network-await requests on the foreground process.
  *
- * ajaxAwait follows AnalyzeUrl URL-option parsing. The Jsoup-style get/head/post
- * await methods deliberately do not follow redirects, matching the pinned
- * WebJsExtensions response-interception contract. All requests still use the
- * normal source-scoped transport, cookie jar and credential policy.
+ * ajaxAwait and connectAwait follow AnalyzeUrl URL-option parsing. The Jsoup-style
+ * get/head/post helpers deliberately do not follow redirects and use only their
+ * explicit header map, matching the pinned WebJsExtensions response-interception
+ * contract. All requests still use the source-scoped transport and cookie policy.
  */
 internal object SourceWebViewRpcRequestFactory {
     fun create(
@@ -37,6 +37,74 @@ internal object SourceWebViewRpcRequestFactory {
 
         if (functionName == "ajaxAwait") {
             val url = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WebView RPC URL is missing")
+            val resolved = when (val parsed = LegadoUrlResolver.resolve(source.baseUrl, url)) {
+                is EngineResult.Failure -> return parsed
+                is EngineResult.Success -> parsed.value
+            }
+            if (resolved.webView || resolved.js != null || resolved.bodyJs != null) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "ajaxAwait URL scripts and nested WebView options require the active AnalyzeRule context",
+                )
+            }
+            val request = when (val created = SourceRequestFactory.create(source, resolved)) {
+                is EngineResult.Failure -> return created
+                is EngineResult.Success -> created.value
+            }
+            val explicitTimeout = when (val parsed = timeout(1, request.timeoutMillis ?: 15_000L)) {
+                is EngineResult.Failure -> return parsed
+                is EngineResult.Success -> parsed.value
+            }
+            return EngineResult.Success(
+                request.copy(
+                    timeoutMillis = explicitTimeout,
+                    automaticLoginHeaders = template.automaticLoginHeaders,
+                ),
+            )
+        }
+
+        // connectAwait delegates to AnalyzeUrl, so URL method/body/headers/charset/
+        // redirect/retry options must be parsed before transport request creation.
+        if (functionName == "connectAwait") {
+            val url = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WebView RPC URL is missing")
+            val resolved = when (val parsed = LegadoUrlResolver.resolve(source.baseUrl, url)) {
+                is EngineResult.Failure -> return parsed
+                is EngineResult.Success -> parsed.value
+            }
+            if (resolved.webView || resolved.js != null || resolved.bodyJs != null) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "connectAwait URL scripts and nested WebView options require the active AnalyzeRule context",
+                )
+            }
+            val explicitHeaders = if (arg(1).isNullOrBlank()) null else when (val parsed = parseHeaders(arg(1))) {
+                is EngineResult.Failure -> return parsed
+                is EngineResult.Success -> parsed.value
+            }
+            // Upstream AnalyzeUrl headerMapF replaces source headers when explicitly
+            // supplied; URL-option headers are then merged over that explicit map.
+            val requestSource = explicitHeaders?.let {
+                source.copy(header = com.google.gson.Gson().toJson(it))
+            } ?: source
+            val request = when (val created = SourceRequestFactory.create(requestSource, resolved)) {
+                is EngineResult.Failure -> return created
+                is EngineResult.Success -> created.value
+            }
+            val explicitTimeout = when (val parsed = timeout(2, request.timeoutMillis ?: 9_000L)) {
+                is EngineResult.Failure -> return parsed
+                is EngineResult.Success -> parsed.value
+            }
+            return EngineResult.Success(
+                request.copy(
+                    timeoutMillis = explicitTimeout,
+                    automaticLoginHeaders = template.automaticLoginHeaders,
+                ),
+            )
+        }
+
+        val url = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WebView RPC URL is missing")
             val resolved = when (val parsed = LegadoUrlResolver.resolve(source.baseUrl, url)) {
                 is EngineResult.Failure -> return parsed
@@ -97,25 +165,9 @@ internal object SourceWebViewRpcRequestFactory {
                 "WebView JavaScript RPC '$functionName' is not implemented in this host",
             )
         }
-        val headers = if (arg(headerIndex).isNullOrBlank()) {
-            emptyMap()
-        } else {
-            runCatching {
-                val json = JsonParser.parseString(arg(headerIndex))
-                require(json.isJsonObject)
-                buildMap {
-                    json.asJsonObject.entrySet().forEach { (name, value) ->
-                        require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
-                        put(name, value.asString)
-                    }
-                }
-            }.getOrElse {
-                return EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "WebView RPC headers must be a JSON object of strings",
-                    it,
-                )
-            }
+        val headers = when (val parsed = parseHeaders(arg(headerIndex))) {
+            is EngineResult.Failure -> return parsed
+            is EngineResult.Success -> parsed.value
         }
         val resolvedUrl = runCatching { WebUrlResolver.resolve(source.baseUrl, url) }.getOrElse {
             return EngineResult.Failure(
@@ -128,11 +180,13 @@ internal object SourceWebViewRpcRequestFactory {
             is EngineResult.Failure -> return parsed
             is EngineResult.Success -> parsed.value
         }
+        // Pinned Jsoup get/head/post helpers use only their explicit header map
+        // (and the source CookieJar), not the BookSource default header map.
+        val requestSource = source.copy(header = com.google.gson.Gson().toJson(headers))
         val request = when (val created = SourceRequestFactory.create(
-            source = source,
+            source = requestSource,
             url = resolvedUrl,
             method = method,
-            headers = headers,
             body = body,
         )) {
             is EngineResult.Failure -> return created
@@ -145,6 +199,29 @@ internal object SourceWebViewRpcRequestFactory {
                 retryCount = 0,
                 automaticLoginHeaders = template.automaticLoginHeaders,
             ),
+        )
+    }
+
+    private fun parseHeaders(raw: String?): EngineResult<Map<String, String>> {
+        if (raw.isNullOrBlank()) return EngineResult.Success(emptyMap())
+        return runCatching {
+            val json = JsonParser.parseString(raw)
+            require(json.isJsonObject)
+            buildMap {
+                json.asJsonObject.entrySet().forEach { (name, value) ->
+                    require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
+                    put(name, value.asString)
+                }
+            }
+        }.fold(
+            onSuccess = { EngineResult.Success(it) },
+            onFailure = {
+                EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "WebView RPC headers must be a JSON object of strings",
+                    it,
+                )
+            },
         )
     }
 }

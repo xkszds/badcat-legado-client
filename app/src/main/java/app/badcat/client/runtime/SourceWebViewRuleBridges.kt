@@ -7,8 +7,8 @@ import android.webkit.JavascriptInterface
  *
  * These interfaces are installed only for a preloaded HTML response handoff.
  * Ordinary GET navigation deliberately receives no native JavaScript bridge.
- * Network-capable `java.*` calls are a separate follow-up because they need
- * the source AnalyzeUrl transport and its redirect/credential policy.
+ * Network-capable `java.*` methods are implemented by SourceWebViewJavaBridge
+ * and forwarded to the foreground source transport under its credential policy.
  */
 class SourceWebViewRuleBridges(
     sourceId: String,

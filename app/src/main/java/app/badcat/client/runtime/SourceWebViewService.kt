@@ -350,6 +350,9 @@ class SourceWebViewService : Service() {
                         sendRpcRequest(job, functionName, params, callbackId)
                     }
                 },
+                syncRpcRequest = { functionName, params ->
+                    requestRpcSync(job, functionName, params)
+                },
             ),
             "java",
         )
@@ -633,11 +636,15 @@ class SourceWebViewService : Service() {
      */
     private fun requestRpcSync(job: Job, functionName: String, params: List<String?>): String {
         check(Looper.myLooper() != Looper.getMainLooper()) {
-            "Synchronous Rhino RPC must not block the WebView main thread"
+            "Synchronous WebView RPC must not block the WebView main thread"
         }
-        require(functionName == "analyzeRuleExpression") { "Unsupported synchronous WebView RPC" }
-        require(params.size <= 2 && params.all { (it?.length ?: 0) <= MAX_SYNC_RHINO_PARAM_CHARS }) {
-            "AnalyzeRule Rhino interpolation arguments exceed the size limit"
+        val isRhinoInterpolation = functionName == "analyzeRuleExpression"
+        val isNetworkHelper = functionName in setOf("ajax", "connect", "get", "head", "post")
+        require(isRhinoInterpolation || isNetworkHelper) { "Unsupported synchronous WebView RPC" }
+        val maxArguments = if (isRhinoInterpolation) 2 else 4
+        val maxParameterChars = if (isRhinoInterpolation) MAX_SYNC_RHINO_PARAM_CHARS else MAX_SYNC_NETWORK_PARAM_CHARS
+        require(params.size <= maxArguments && params.all { (it?.length ?: 0) <= maxParameterChars }) {
+            "Synchronous WebView RPC arguments exceed the size limit"
         }
         val target = job.replyTo ?: throw IllegalStateException("WebView RPC channel is unavailable")
         val callbackId = "sync_" + UUID.randomUUID().toString()
@@ -650,15 +657,16 @@ class SourceWebViewService : Service() {
                     ))
                 }
             })
-            val outcome = pending.await(MAX_SYNC_RHINO_RPC_MILLIS)
-                ?: throw IllegalStateException("AnalyzeRule Rhino interpolation timed out")
+            val waitMillis = if (isRhinoInterpolation) MAX_SYNC_RHINO_RPC_MILLIS else MAX_SYNC_NETWORK_RPC_MILLIS
+            val outcome = pending.await(waitMillis)
+                ?: throw IllegalStateException("Synchronous WebView RPC timed out")
             if (!outcome.success) {
-                throw IllegalStateException(outcome.value.ifBlank { "AnalyzeRule Rhino interpolation failed" })
+                throw IllegalStateException(outcome.value.ifBlank { "Synchronous WebView RPC failed" })
             }
             return outcome.value
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw IllegalStateException("AnalyzeRule Rhino interpolation was interrupted", interrupted)
+            throw IllegalStateException("Synchronous WebView RPC was interrupted", interrupted)
         } finally {
             pendingSyncRpc.remove(callbackId, pending)
         }
@@ -1192,7 +1200,9 @@ class SourceWebViewService : Service() {
         const val MAX_HTML_BYTES = 8L * 1024L * 1024L
         const val MAX_RPC_RESULT_CHARS = 2 * 1024 * 1024
         const val MAX_SYNC_RHINO_PARAM_CHARS = 64 * 1024
+        const val MAX_SYNC_NETWORK_PARAM_CHARS = 2 * 1024 * 1024
         const val MAX_SYNC_RHINO_RPC_MILLIS = 16_000L
+        const val MAX_SYNC_NETWORK_RPC_MILLIS = 120_000L
         const val MAX_QUEUED_REQUESTS = 16
         const val MAX_NESTED_WEBVIEWS = 2
         const val MAX_SOURCE_REGEX_CHARS = 2_048

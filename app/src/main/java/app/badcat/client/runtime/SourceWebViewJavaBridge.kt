@@ -6,9 +6,9 @@ import android.webkit.JavascriptInterface
  * Narrow synchronous utility surface for the pinned Legado `java` object.
  *
  * No reflection, class lookup, filesystem paths, Android objects, process APIs
- * or unrestricted network access are exposed. Network and callback operations
- * remain separate until they can be routed through the source AnalyzeUrl
- * transport and the WebView IPC cancellation/response protocol.
+ * or unrestricted network access are exposed. Network calls are forwarded to
+ * the foreground source transport through the request-correlated WebView RPC
+ * protocol; no raw network client is created in the isolated service process.
  */
 internal class SourceWebViewJavaBridge(
     sourceId: String,
@@ -16,6 +16,9 @@ internal class SourceWebViewJavaBridge(
     userAgent: String,
     cookieReader: (String) -> String = { "" },
     private val rpcRequest: (String, List<String?>, String) -> Unit = { _, _, _ -> },
+    private val syncRpcRequest: (String, List<String?>) -> String = { _, _ ->
+        throw UnsupportedOperationException("Synchronous WebView network RPC is unavailable")
+    },
     private val analyzeRuleContext: SourceWebViewAnalyzeRuleContext? = null,
 ) {
     private val delegate = RhinoSafeSourceJavaExtensions(
@@ -208,6 +211,28 @@ internal class SourceWebViewJavaBridge(
         analyzeRuleContext ?: throw UnsupportedOperationException(
             "AnalyzeRule document context is unavailable outside a rule-mode WebView request",
         )
+
+    /** Pinned WebJsExtensions synchronous network methods use the foreground source transport. */
+    @JavascriptInterface fun ajax(url: String): String = syncRpcRequest("ajax", listOf(url))
+    @JavascriptInterface fun ajax(url: String, callTimeout: Int): String =
+        syncRpcRequest("ajax", listOf(url, callTimeout.toString()))
+    @JavascriptInterface fun connect(url: String): String = syncRpcRequest("connect", listOf(url))
+    @JavascriptInterface fun connect(url: String, header: String?): String =
+        syncRpcRequest("connect", listOf(url, header))
+    @JavascriptInterface fun connect(url: String, header: String?, callTimeout: Int?): String =
+        syncRpcRequest("connect", listOf(url, header, callTimeout?.toString()))
+    @JavascriptInterface fun get(url: String, header: String?): String =
+        syncRpcRequest("get", listOf(url, header))
+    @JavascriptInterface fun get(url: String, header: String?, timeout: Int?): String =
+        syncRpcRequest("get", listOf(url, header, timeout?.toString()))
+    @JavascriptInterface fun head(url: String, header: String?): String =
+        syncRpcRequest("head", listOf(url, header))
+    @JavascriptInterface fun head(url: String, header: String?, timeout: Int?): String =
+        syncRpcRequest("head", listOf(url, header, timeout?.toString()))
+    @JavascriptInterface fun post(url: String, body: String, header: String?): String =
+        syncRpcRequest("post", listOf(url, body, header))
+    @JavascriptInterface fun post(url: String, body: String, header: String?, timeout: Int?): String =
+        syncRpcRequest("post", listOf(url, body, header, timeout?.toString()))
 
     @JavascriptInterface fun t2s(value: String): String = delegate.t2s(value)
     @JavascriptInterface fun s2t(value: String): String = delegate.s2t(value)

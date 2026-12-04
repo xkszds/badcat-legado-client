@@ -80,6 +80,60 @@ class SourceWebViewRpcRequestFactoryTest {
     }
 
     @Test
+    fun connectAwaitParsesAnalyzeUrlOptionsAndHonorsExplicitHeaderOverride() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "connectAwait",
+            listOf(
+                """https://reader.example/api, {'method':'POST','body':'q=cat','headers':{'X-Option':'option'},'timeout':4500,'followRedirects':false,'retry':0}""",
+                """{"X-Explicit":"explicit"}""",
+                "9000",
+            ),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals("POST", request.method)
+        assertEquals("q=cat", request.body)
+        assertEquals(9_000L, request.timeoutMillis)
+        assertFalse(request.followRedirects ?: true)
+        assertEquals(0, request.retryCount)
+        assertEquals("explicit", request.headers["X-Explicit"])
+        assertEquals("option", request.headers["X-Option"])
+        assertEquals(null, request.headers["X-Source"])
+        assertEquals("session", request.automaticLoginHeaders["X-Login"])
+    }
+
+    @Test
+    fun connectAwaitUsesSourceHeadersWhenExplicitHeaderIsOmitted() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "connectAwait",
+            listOf("https://reader.example/api"),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        assertEquals("source-value", (result as EngineResult.Success).value.headers["X-Source"])
+    }
+
+    @Test
+    fun getAwaitUsesOnlyItsExplicitJsoupHeaderMap() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "getAwait",
+            listOf("https://reader.example/book", """{"X-Explicit":"yes"}"""),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals("yes", request.headers["X-Explicit"])
+        assertEquals(null, request.headers["X-Source"])
+    }
+
+    @Test
     fun postAwaitUsesExplicitBodyHeadersAndNoRedirectFollowing() {
         val result = SourceWebViewRpcRequestFactory.create(
             source,
@@ -93,6 +147,7 @@ class SourceWebViewRpcRequestFactoryTest {
         assertEquals("POST", request.method)
         assertEquals("q=cat", request.body)
         assertEquals(8000L, request.timeoutMillis)
+        assertEquals(null, request.headers["X-Source"])
         assertFalse(request.followRedirects ?: true)
     }
     @Test

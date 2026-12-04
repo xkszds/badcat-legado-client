@@ -401,3 +401,8 @@ Pinned `AnalyzeRule.SourceRule.makeUpRule()` inserts no text when the Rhino expr
 ## 2026-12-04 AnalyzeRule collection normalization and isEmpty bridge
 
 At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `AnalyzeRule.getElements()` removes null and Rhino `Scriptable.NOT_FOUND` entries from its final list result. The WebView host now filters top-level null collection entries while retaining nested null JSON properties; `getElement()` preserves a selected scalar JSON null. The WebView JavaScript facade exposes `.isEmpty()` on hydrated arrays and CSS collections, with CSS collection calls delegated to the native request-local collection. Focused tests are pending Core CI; no real WebView IPC/device behavior is claimed.
+
+
+## 2026-12-04 WebView synchronous network helper batch
+
+The pinned `WebJsExtensions` exposes synchronous `java.ajax`, `java.connect`, `java.get`, `java.head` and `java.post` in addition to Promise helpers. The isolated WebView Java bridge now routes these calls through the request-correlated foreground RPC path; waits occur only on the JavaScript-interface worker thread, are cancelled with their owning WebView request, and use bounded arguments/results plus a network-specific deadline. The request factory parses `connectAwait` with the pinned AnalyzeUrl URL-option resolver (method/body/headers/timeout/redirect/retry) and honors explicit `headerMapF` replacement semantics. Jsoup-style get/head/post requests now use only their explicit header map, do not follow redirects, and fail on HTTP 4xx/5xx rather than silently returning an error body. Regression tests cover argument forwarding, URL-option parsing and header isolation. Await Core CI; no real Android WebView worker/Messenger roundtrip is claimed.

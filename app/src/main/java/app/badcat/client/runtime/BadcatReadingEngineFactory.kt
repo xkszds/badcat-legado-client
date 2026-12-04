@@ -510,10 +510,18 @@ class BadcatReadingEngineFactory(
         }
         val url = arg(0)?.takeIf { it.isNotBlank() }
             ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView RPC URL is missing")
+        val requestFunctionName = when (functionName) {
+            "ajax" -> "ajaxAwait"
+            "connect" -> "connectAwait"
+            "get" -> "getAwait"
+            "head" -> "headAwait"
+            "post" -> "postAwait"
+            else -> functionName
+        }
         val request = when (val created = SourceWebViewRpcRequestFactory.create(
             source = source,
             template = template,
-            functionName = functionName,
+            functionName = requestFunctionName,
             params = params,
         )) {
             is EngineResult.Failure -> return created
@@ -522,9 +530,17 @@ class BadcatReadingEngineFactory(
         return when (val response = client.execute(request)) {
             is EngineResult.Failure -> response
             is EngineResult.Success -> {
+                if (functionName in setOf("getAwait", "headAwait", "postAwait", "get", "head", "post") &&
+                    response.value.statusCode >= 400
+                ) {
+                    return EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.NETWORK,
+                        "WebView Jsoup helper returned HTTP ${response.value.statusCode}",
+                    )
+                }
                 val value = when (functionName) {
-                    "headAwait" -> com.google.gson.Gson().toJson(response.value.headers)
-                    "connectAwait" -> {
+                    "headAwait", "head" -> com.google.gson.Gson().toJson(response.value.headers)
+                    "connectAwait", "connect" -> {
                         val message = response.value.statusMessage.ifBlank {
                             when (response.value.statusCode) {
                                 200 -> "OK"
