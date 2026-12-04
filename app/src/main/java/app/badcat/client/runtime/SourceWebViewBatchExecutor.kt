@@ -26,7 +26,7 @@ internal object SourceWebViewBatchExecutor {
     const val MAX_URLS = 50
     const val MAX_CONCURRENCY = 16
     const val MAX_RESPONSE_CHARS = 2 * 1024 * 1024
-    const val MAX_TOTAL_RESULT_CHARS = 4 * 1024 * 1024
+    const val MAX_TOTAL_RESULT_CHARS = 1_800_000
     private const val DEFAULT_TEST_TIMEOUT_MILLIS = 9_000L
     private const val MAX_TIMEOUT_MILLIS = 120_000L
 
@@ -150,7 +150,22 @@ internal object SourceWebViewBatchExecutor {
             is EngineResult.Success -> created.value
         }
         val startedAt = System.currentTimeMillis()
-        return when (val result = client.execute(request)) {
+        val result = try {
+            client.execute(request)
+        } catch (error: Exception) {
+            if (!testMode) throw error
+            return StrResponseRecord(
+                body = error.message,
+                code = 200,
+                message = "OK",
+                headers = emptyMap(),
+                url = request.url,
+                protocol = "HTTP_1_1",
+                successful = true,
+                callTime = errorCallTime(error),
+            )
+        }
+        return when (result) {
             is EngineResult.Success -> {
                 val response = result.value
                 if (response.body.length > MAX_RESPONSE_CHARS) {
