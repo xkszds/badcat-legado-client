@@ -30,7 +30,6 @@ class SourceReadingEngine(
         sourceId: String,
         keyword: String,
         page: Int,
-        exploreRuleUrl: String?,
     ): EngineResult<List<BookCandidate>> {
         if (page < 1) {
             return EngineResult.Failure(
@@ -46,16 +45,7 @@ class SourceReadingEngine(
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        if (exploreRuleUrl != null && exploreRuleUrl.isBlank()) {
-            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Explore URL must not be blank")
-        }
-        return service.explore(
-            source,
-            exploreRuleUrl = exploreRuleUrl ?: source.exploreUrl,
-            page = page,
-            keyword = keyword,
-            allowDisabledExplore = exploreRuleUrl != null,
-        )
+        return service.explore(source, page = page, keyword = keyword)
     }
 
     override suspend fun searchPage(

@@ -1,0 +1,220 @@
+package app.badcat.client
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.runtime.resolveSourceExploreTargetId
+import app.badcat.engine.BookCandidate
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.ReadingEngine
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import kotlinx.coroutines.runBlocking
+
+/** Bounded host for the exact custom URL passed to Legado RssJsExtensions.open("explore"). */
+class SourceExploreActivity : Activity() {
+    companion object {
+        const val EXTRA_CURRENT_SOURCE_ID = "explore_current_source_id"
+        const val EXTRA_ORIGIN = "explore_origin"
+        const val EXTRA_EXPLORE_URL = "explore_rule_url"
+        const val EXTRA_EXPLORE_NAME = "explore_name"
+    }
+
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var engine: ReadingEngine
+    private lateinit var status: TextView
+    private lateinit var resultList: LinearLayout
+    private lateinit var loadMoreButton: Button
+    @Volatile private var resolvedSourceId: String? = null
+    private var currentPage = 1
+    private var loading = false
+    @Volatile private var destroyed = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        BadcatTheme.applyWindow(this)
+        engine = BadcatReadingEngineFactory(applicationContext).create()
+        val currentSourceId = intent.getStringExtra(EXTRA_CURRENT_SOURCE_ID).orEmpty()
+        val exploreUrl = intent.getStringExtra(EXTRA_EXPLORE_URL)?.takeIf { it.isNotBlank() }
+        if (currentSourceId.isBlank() || exploreUrl == null) {
+            finish()
+            return
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(247, 249, 252))
+        }
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            addView(TextView(this@SourceExploreActivity).apply {
+                text = "‹"
+                textSize = 28f
+                setTextColor(Color.rgb(48, 55, 66))
+                gravity = Gravity.CENTER
+                contentDescription = "返回"
+                setOnClickListener { finish() }
+            }, LinearLayout.LayoutParams(dp(40), dp(48)))
+            addView(TextView(this@SourceExploreActivity).apply {
+                text = intent.getStringExtra(EXTRA_EXPLORE_NAME)?.takeIf { it.isNotBlank() } ?: "探索"
+                textSize = 18f
+                setTextColor(Color.rgb(48, 55, 66))
+                maxLines = 1
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        status = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.rgb(110, 118, 130))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        resultList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(12))
+        }
+        root.addView(status)
+        root.addView(ScrollView(this).apply { addView(resultList) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        loadMoreButton = Button(this).apply {
+            text = "加载更多"
+            setOnClickListener { if (!loading) loadPage(currentPage + 1) }
+        }
+        root.addView(loadMoreButton)
+        setContentView(root)
+        loadPage(1)
+    }
+
+    private fun loadPage(page: Int) {
+        if (loading || destroyed) return
+        loading = true
+        loadMoreButton.isEnabled = false
+        status.text = "正在加载第 $page 页…"
+        val currentSource = intent.getStringExtra(EXTRA_CURRENT_SOURCE_ID).orEmpty()
+        val origin = intent.getStringExtra(EXTRA_ORIGIN)
+        val exploreUrl = intent.getStringExtra(EXTRA_EXPLORE_URL).orEmpty()
+        worker.execute {
+            val outcome = runCatching {
+                runBlocking {
+                    val sourceId = resolvedSourceId ?: when (val sources = engine.sources()) {
+                        is EngineResult.Failure -> throw IllegalStateException(sources.message)
+                        is EngineResult.Success -> resolveSourceExploreTargetId(
+                            currentSource,
+                            origin,
+                            sources.value.map { it.id }.toSet(),
+                        ) ?: throw IllegalStateException("未找到当前书源")
+                    }
+                    val result = engine.explore(
+                        sourceId = sourceId,
+                        keyword = "",
+                        page = page,
+                        exploreRuleUrl = exploreUrl,
+                    )
+                    sourceId to result
+                }
+            }.getOrElse {
+                null to EngineResult.Failure(EngineErrorCode.UNKNOWN, it.message ?: "探索失败", it)
+            }
+            mainHandler.post {
+                if (destroyed || isFinishing) return@post
+                loading = false
+                loadMoreButton.isEnabled = true
+                val sourceId = outcome.first
+                if (sourceId != null) resolvedSourceId = sourceId
+                when (val result = outcome.second) {
+                    is EngineResult.Failure -> {
+                        status.text = "探索失败（${result.code}）：${result.message}"
+                        loadMoreButton.text = "重试"
+                        loadMoreButton.setOnClickListener { if (!loading) loadPage(page) }
+                    }
+                    is EngineResult.Success -> {
+                        currentPage = page
+                        if (result.value.isEmpty()) {
+                            status.text = if (resultList.childCount == 0) "没有发现书籍" else "已加载到末尾"
+                            loadMoreButton.isEnabled = false
+                            loadMoreButton.text = "没有更多"
+                        } else {
+                            status.text = "第 $page 页 · 本页 ${result.value.size} 本"
+                            renderBooks(result.value)
+                            loadMoreButton.text = "加载更多"
+                            loadMoreButton.setOnClickListener { if (!loading) loadPage(currentPage + 1) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun renderBooks(books: List<BookCandidate>) {
+        books.forEach { book ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.WHITE)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    startActivity(Intent(this@SourceExploreActivity, SourceBookActivity::class.java).apply {
+                        putExtra(SourceBookActivity.EXTRA_SOURCE_ID, book.sourceId)
+                        putExtra(SourceBookActivity.EXTRA_BOOK_URL, book.bookUrl)
+                        putExtra(SourceBookActivity.EXTRA_BOOK_NAME, book.name)
+                        putExtra(SourceBookActivity.EXTRA_BOOK_COVER_URL, book.coverUrl)
+                        putExtra(SourceBookActivity.EXTRA_BOOK_STATUS, book.status)
+                        putExtra(SourceBookActivity.EXTRA_BOOK_AUTHOR, book.author)
+                        putExtra(SourceBookActivity.EXTRA_BOOK_LATEST_CHAPTER, book.latestChapter)
+                        putExtra(SourceBookActivity.EXTRA_BOOK_INTRO, book.intro)
+                    })
+                }
+                addView(TextView(this@SourceExploreActivity).apply {
+                    text = book.name
+                    textSize = 16f
+                    setTextColor(Color.rgb(45, 52, 62))
+                })
+                val metadata = listOfNotNull(
+                    book.author?.takeIf { it.isNotBlank() }?.let { "作者：$it" },
+                    book.latestChapter?.takeIf { it.isNotBlank() }?.let { "最新：$it" },
+                    book.status?.takeIf { it.isNotBlank() }?.let { "状态：$it" },
+                ).joinToString("  ")
+                if (metadata.isNotBlank()) addView(TextView(this@SourceExploreActivity).apply {
+                    text = metadata
+                    textSize = 12f
+                    setTextColor(Color.rgb(130, 138, 150))
+                    setPadding(0, dp(5), 0, 0)
+                })
+                book.intro?.takeIf { it.isNotBlank() }?.let { intro ->
+                    addView(TextView(this@SourceExploreActivity).apply {
+                        text = intro
+                        textSize = 13f
+                        setTextColor(Color.rgb(95, 102, 112))
+                        maxLines = 3
+                        setPadding(0, dp(5), 0, 0)
+                    })
+                }
+            }
+            resultList.addView(card)
+            resultList.addView(View(this).apply { setBackgroundColor(Color.rgb(232, 235, 240)) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onDestroy() {
+        destroyed = true
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+}
