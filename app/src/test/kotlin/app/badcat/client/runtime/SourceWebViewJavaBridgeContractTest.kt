@@ -209,6 +209,27 @@ class SourceWebViewJavaBridgeContractTest {
         )
     }
 
+
+    @Test
+    fun base64AndEncodeUriOverloadsMatchPinnedLegadoSemantics() {
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-encoding",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+        )
+
+        assertEquals("a+b%2Fc", bridge.encodeURI("a b/c"))
+        assertEquals("a+b%2Fc", bridge.encodeURI("a b/c", "UTF-8"))
+        assertEquals("SGVsbG8=", bridge.base64Encode("Hello"))
+        assertEquals("SGVsbG8=", bridge.base64Encode("Hello", 2))
+        assertEquals("SGVsbG8", bridge.base64Encode("Hello", 3))
+        assertEquals("w78", bridge.base64Encode("ÿ", 11))
+        assertEquals("Hello", bridge.base64Decode("SGVsbG8="))
+        assertEquals("Hello", bridge.base64Decode("SGVsbG8", 2))
+        assertEquals("Hello", bridge.base64Decode("SGVsbG8=", "UTF-8"))
+        assertFailsWith<IllegalArgumentException> { bridge.base64Encode("x", 32) }
+    }
+
     @Test
     fun utilityDelegateSupportsUriEncodingAndSourceScopedStorage() {
         val bridge = SourceWebViewJavaBridge(

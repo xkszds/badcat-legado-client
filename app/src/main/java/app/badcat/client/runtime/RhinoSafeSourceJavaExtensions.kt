@@ -1,5 +1,12 @@
 package app.badcat.client.runtime
 
+private const val BASE64_NO_PADDING = 1
+private const val BASE64_NO_WRAP = 2
+private const val BASE64_CRLF = 4
+private const val BASE64_URL_SAFE = 8
+private const val BASE64_KNOWN_FLAGS = 0x1f
+private const val BASE64_LINE_LENGTH = 76
+
 
 
 import java.net.URLDecoder
@@ -450,11 +457,37 @@ class RhinoSafeSourceJavaExtensions(
 
     fun md5Encode16(value: String): String = md5Encode(value).substring(8, 24)
 
-    fun base64Encode(value: String): String =
-        Base64.getEncoder().encodeToString(value.toByteArray(Charsets.UTF_8))
+    /** Pinned Legado defaults base64Encode to Android Base64.NO_WRAP (flag 2). */
+    fun base64Encode(value: String): String = base64Encode(value, BASE64_NO_WRAP)
+
+    /** Mirrors Android Base64 flags used by EncoderUtils without exposing Android APIs to Rhino. */
+    fun base64Encode(value: String, flags: Int): String {
+        require(flags and BASE64_KNOWN_FLAGS.inv() == 0) { "Unsupported Base64 flags" }
+        val urlSafe = flags and BASE64_URL_SAFE != 0
+        val noPadding = flags and BASE64_NO_PADDING != 0
+        val encoder = if (urlSafe) Base64.getUrlEncoder() else Base64.getEncoder()
+        val encoded = (if (noPadding) encoder.withoutPadding() else encoder)
+            .encodeToString(value.toByteArray(Charsets.UTF_8))
+        if (flags and BASE64_NO_WRAP != 0 || encoded.length <= BASE64_LINE_LENGTH) return encoded
+        val separator = if (flags and BASE64_CRLF != 0) "\r\n" else "\n"
+        return encoded.chunked(BASE64_LINE_LENGTH).joinToString(separator)
+    }
 
     fun base64Decode(value: String): String =
-        String(Base64.getDecoder().decode(value), Charsets.UTF_8)
+        String(decodeBase64(value, 0), Charsets.UTF_8)
+
+    fun base64Decode(value: String, charsetName: String): String =
+        String(decodeBase64(value, 0), java.nio.charset.Charset.forName(charsetName))
+
+    fun base64Decode(value: String, flags: Int): String =
+        String(decodeBase64(value, flags), java.nio.charset.Charset.defaultCharset())
+
+    private fun decodeBase64(value: String, flags: Int): ByteArray {
+        require(flags and BASE64_KNOWN_FLAGS.inv() == 0) { "Unsupported Base64 flags" }
+        val compact = value.filterNot { it == ' ' || it == '\n' || it == '\r' || it == '\t' || it == '\u000C' }
+        val decoder = if (flags and BASE64_URL_SAFE != 0) Base64.getUrlDecoder() else Base64.getDecoder()
+        return decoder.decode(compact)
+    }
 
     fun base64DecodeToString(value: String): String = base64Decode(value)
 
@@ -530,9 +563,11 @@ class RhinoSafeSourceJavaExtensions(
 
     fun urlEncode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 
-    /** JavaScript encodeURI: retain URI syntax delimiters, encode all other UTF-8 bytes. */
-    fun encodeURI(value: String): String =
-        encodeJsUri(value, "-_.!~*'();,/?:@&=+$#")
+    /** Pinned Legado java.encodeURI uses form encoding (URLEncoder), not ECMAScript encodeURI. */
+    fun encodeURI(value: String): String = encodeURI(value, Charsets.UTF_8.name())
+
+    fun encodeURI(value: String, charsetName: String): String =
+        runCatching { URLEncoder.encode(value, charsetName) }.getOrDefault("")
 
     /** JavaScript encodeURIComponent: retain only the component-safe punctuation. */
     fun encodeURIComponent(value: String): String =

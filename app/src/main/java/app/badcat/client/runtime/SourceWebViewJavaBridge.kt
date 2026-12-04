@@ -35,11 +35,18 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun urlEncode(value: String): String = delegate.urlEncode(value)
     @JavascriptInterface fun urlDecode(value: String): String = delegate.urlDecode(value)
     @JavascriptInterface fun encodeURI(value: String): String = delegate.encodeURI(value)
+    @JavascriptInterface fun encodeURI(value: String, charsetName: String): String =
+        delegate.encodeURI(value, charsetName)
     @JavascriptInterface fun encodeURIComponent(value: String): String = delegate.encodeURIComponent(value)
     @JavascriptInterface fun decodeURI(value: String): String = delegate.decodeURI(value)
     @JavascriptInterface fun decodeURIComponent(value: String): String = delegate.decodeURIComponent(value)
     @JavascriptInterface fun base64Encode(value: String): String = delegate.base64Encode(value)
+    @JavascriptInterface fun base64Encode(value: String, flags: Int): String = delegate.base64Encode(value, flags)
     @JavascriptInterface fun base64Decode(value: String): String = delegate.base64Decode(value)
+    @JavascriptInterface fun base64Decode(value: String, charsetName: String): String =
+        delegate.base64Decode(value, charsetName)
+    @JavascriptInterface fun base64Decode(value: String, flags: Int): String =
+        delegate.base64Decode(value, flags)
     @JavascriptInterface fun base64DecodeToString(value: String): String = delegate.base64DecodeToString(value)
     @JavascriptInterface fun md5Encode(value: String): String = delegate.md5Encode(value)
     @JavascriptInterface fun md5Encode16(value: String): String = delegate.md5Encode16(value)
