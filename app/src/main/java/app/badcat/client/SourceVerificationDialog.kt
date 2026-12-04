@@ -40,7 +40,7 @@ internal suspend fun Activity.awaitSourceVerificationCode(sourceId: String, imag
             val input = EditText(this).apply {
                 hint = "请输入验证码"
                 inputType = InputType.TYPE_CLASS_TEXT
-                singleLine = true
+                isSingleLine = true
             }
             val content = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL

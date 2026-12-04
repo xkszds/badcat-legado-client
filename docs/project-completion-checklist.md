@@ -1446,3 +1446,10 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 
 - [ ] Pinned `JsExtensions.getVerificationCode(imageUrl)` now has a synchronous Java bridge entry and request-correlated foreground RPC path. The detail, search and explore screens provide a source-validated image/code dialog; submitted text resumes the blocked RPC, while cancellation/dismissal fails the RPC so the source script does not continue with an invented value.
 - [ ] Regression coverage asserts the exact bridge method and RPC argument. Core CI and Workflow lint for this increment are pending. Android WebView JavaScript-interface dispatch, Messenger callback delivery, cancellation under real process/activity lifecycle, and API 28+ device acceptance remain unverified.
+
+
+## 2026-12-05 WebView verification-code first compile failure and correction
+
+- Core CI #4943 (run [#47446718232](https://github.com/xkszds/badcat-legado-client/actions/runs/47446718232), HEAD `a1eac7c2e381d920ba79272fb3ed6d87bf3e96d8`) passed integration-contract tests, pinned Rhino artifact checksum/source restoration, then failed at app production Kotlin compilation: `SourceVerificationDialog.kt` used unresolved `EditText.singleLine`; the Android property is `isSingleLine`. No app unit tests or APK/device tests ran after that compiler failure.
+- Workflow lint #4942 (run [#47446718132](https://github.com/xkszds/badcat-legado-client/actions/runs/47446718132)) passed. The property typo is corrected in the next commit; fresh Core CI and lint are required.
+- The verification-code UI/RPC increment is still pending runtime validation. Do not claim the complete WebView bridge is finished; startBrowser/startBrowserAwait and API 28+ Android WebView/Messenger validation remain open.

@@ -1005,3 +1005,8 @@ The current batch path supports URL-option webView=true when ajaxAll / ajaxTestA
 ## 2026-12-05 interactive WebView verification-code bridge
 
 Pinned Legado `JsExtensions.getVerificationCode(imageUrl)` is synchronous from the source rule's perspective: it opens a verification UI, waits for user input, and returns the submitted text. The Android JavaScript bridge now forwards this helper through the request-correlated synchronous RPC path. The foreground listener displays a source-scoped image and text-entry dialog; submit returns the value to the blocked RPC, while cancel, dismissal, parent-request cancellation and activity teardown terminate the wait rather than leaving a pending callback. The dialog accepts only credential-free absolute HTTP(S) image URLs and uses the bounded source-cookie-aware image loader. Host bridge ABI coverage is added. This is not yet evidence of Android WebView JavaScript-interface dispatch or cross-process Messenger behavior on API 28+ devices; await Core CI and device validation.
+
+
+## 2026-12-05 verification dialog compile correction
+
+Core CI #4943 compiled the integration-contract suite and restored/verified pinned Rhino inputs, then failed during app production Kotlin compilation because the dialog used `EditText.singleLine` instead of Android's `isSingleLine`. Corrected the property. Await a fresh Core CI; no app unit-test pass, APK, Android WebView/Messenger IPC or device acceptance is claimed.

@@ -600,3 +600,8 @@ Pinned Legado `StrResponse.raw()` returns the actual OkHttp `Response`; its Requ
 ## 2026-12-05 batch URL-option webView=true regression clarification
 
 The earlier ajaxAll / ajaxTestAll status paragraph saying URL-option webView=true is unsupported is superseded: the current SourceWebViewBatchExecutor supplies a nested WebView adapter from the active parent session, and SourceHttpGateway routes WebView URL options through it. GET and POST routing are covered by SourceWebViewBatchExecutorTest; the GET fixture now also asserts webJs and webViewDelayTime forwarding. This is not proof of device-side WebView behavior. Embedded selector-template compatibility, verification-code UI, live OkHttp ResponseBody APIs, archive RAR/7z and API 28+ device validation remain open.
+
+
+## 2026-12-05 verification dialog compile correction
+
+The verification-code dialog uses Android `EditText.isSingleLine`; a first compile attempt incorrectly used `singleLine` and was rejected by Core CI #4943 before app tests. The property typo is corrected in the following commit. This does not validate WebView JavaScript-interface dispatch or the foreground RPC on device.

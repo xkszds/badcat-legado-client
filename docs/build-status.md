@@ -1880,3 +1880,10 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Follow-up runtime review found the generic synchronous RPC gate still rejected `getVerificationCode` before it could reach the foreground listener. Added an explicit one-argument, 64 KiB-bounded allowlist entry.
 - The pinned helper permits up to five minutes for user input. The service now extends the active parent navigation deadline only after this helper is invoked, and its synchronous callback wait uses the same five-minute ceiling. The foreground client timeout accommodates that wait; ordinary navigation still uses its existing service timeout.
 - This is a runtime gate correction layered on the verification UI commit. Await fresh Core CI; Android WebView JavaScript-interface dispatch and Messenger timing remain unverified.
+
+
+## 2026-12-05 Core CI #4943 — verification dialog Kotlin property typo
+
+- Run [#47446718232](https://github.com/xkszds/badcat-legado-client/actions/runs/47446718232) passed integration contract tests and pinned Rhino artifact/source restore/checksum steps.
+- App production compilation then failed on one source diagnostic: `EditText.singleLine` is unresolved in `SourceVerificationDialog.kt`; Android exposes `isSingleLine`. The failure occurred before app unit tests and before any APK assembly/device validation.
+- Corrected the property to `isSingleLine` in the next commit. A new Core CI is required; this correction is not yet verified.
