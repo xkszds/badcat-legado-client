@@ -162,7 +162,9 @@ internal class SourceWebViewAnalyzeRuleContext(
             is EngineResult.Failure -> fail(result)
             is EngineResult.Success -> result.value
         }
-        return mapTypedElementValues(selected)
+        // Upstream AnalyzeRule.getElements() removes top-level null and Scriptable.NOT_FOUND values.
+        // Keep nulls nested inside maps/lists; only omit null collection entries here.
+        return mapTypedElementValues(selected).filterNotNull()
     }
 
     private fun selectTypedElementValues(
@@ -545,6 +547,7 @@ internal class SourceWebViewAnalyzeRuleContext(
                 "eq" -> node.eq(index)
                 "absUrl" -> node.absUrl(first)
                 "size" -> node.size
+                "isEmpty" -> node.isEmpty()
                 "getLength" -> node.getLength()
                 "get" -> node[index]
                 "toArray" -> node.toList().toTypedArray()

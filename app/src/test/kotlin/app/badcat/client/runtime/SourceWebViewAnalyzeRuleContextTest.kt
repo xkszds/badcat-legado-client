@@ -262,6 +262,32 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
+    fun getElementsFiltersTopLevelNullsButPreservesNestedNullAndGetElementNull() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = """{"rows":[{"name":"A","optional":null},null,{"name":"B"}]}""",
+            baseUrl = baseUrl,
+            contentType = "application/json",
+        )
+
+        val rows = context.getElements("@Json:$.rows")
+        assertEquals(2, rows.size)
+        assertEquals(listOf("A", "B"), rows.map { (it as Map<*, *>)["name"] })
+        assertTrue((rows.first() as Map<*, *>).containsKey("optional"))
+        assertEquals(null, (rows.first() as Map<*, *>)["optional"])
+        assertEquals(null, context.getElement("@Json:$.rows[1]"))
+    }
+
+    @Test
+    fun cssCollectionNativeBridgeExposesIsEmpty() {
+        val context = context("<ul><li>A</li></ul>", linkedMapOf())
+        val nonEmpty = context.registerCssNode(context.getElement("li")!!)
+        val empty = context.registerCssNode(context.getElement(".missing")!!)
+
+        assertEquals(false, context.callCssNode(nonEmpty, "isEmpty", emptyList()))
+        assertEquals(true, context.callCssNode(empty, "isEmpty", emptyList()))
+    }
+
+    @Test
     fun getElementsReturnsXPathParserNodesRatherThanFlattenedStrings() {
         val context = SourceWebViewAnalyzeRuleContext(
             content = "<root><item>A</item><item>B</item></root>",

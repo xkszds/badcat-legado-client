@@ -1044,3 +1044,10 @@ Core CI [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/4730
 ## 2026-12-04 WebView interpolation result conversion follow-up
 
 Core CI #4805 passed for `6b03edd037bbb25cef19e2308247d3fad27e5699` (312 tests, 0 failures, 0 errors, 4 skipped). The synchronous RPC lifecycle registry's 8 tests all passed. A pinned-upstream audit found that loose `== null` incorrectly treated JavaScript Undefined as null in `{{JavaScript}}` interpolation; upstream omits null but stringifies Undefined as `undefined`. A bounded Rhino script builder and host tests are added to cover this semantic boundary. Await the next Core CI. The WebView core gate remains closed: no APK assembly, emulator/device, live-source probes or real Android IPC claims.
+
+
+## 2026-12-04 WebView collection API parity increment
+
+- Pinned upstream `AnalyzeRule.getElements()` filters top-level null/`Scriptable.NOT_FOUND` entries during final list normalization. The WebView adapter now filters top-level null only; nested JSON null properties remain intact, and scalar `getElement()` can still return explicit null.
+- JavaScript result arrays and native CSS collection wrappers now expose `.isEmpty()`; native collection calls are routed through the request-local CSS handle.
+- Added regressions for top-level/null-nested JSON behavior and empty/non-empty CSS collection handles. Await current-head Core CI. This is not full ordered JS/WebJS stage parity or real Android WebView IPC/device validation.

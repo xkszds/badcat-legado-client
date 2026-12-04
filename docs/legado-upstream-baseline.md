@@ -396,3 +396,8 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 ## 2026-12-04 WebView JavaScript interpolation result conversion
 
 Pinned `AnalyzeRule.SourceRule.makeUpRule()` inserts no text when the Rhino expression result is null. For any other result, including Rhino Undefined, it appends the result's string representation. The WebView callback adapter now uses strict JavaScript null comparison so Undefined becomes the literal `undefined`. Regression tests exercise the actual pinned Rhino runtime, typed previous-result restoration and exception propagation. This closes only the null/undefined conversion discrepancy; it does not establish complete AnalyzeRule model, Android WebView IPC or source-runtime parity.
+
+
+## 2026-12-04 AnalyzeRule collection normalization and isEmpty bridge
+
+At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `AnalyzeRule.getElements()` removes null and Rhino `Scriptable.NOT_FOUND` entries from its final list result. The WebView host now filters top-level null collection entries while retaining nested null JSON properties; `getElement()` preserves a selected scalar JSON null. The WebView JavaScript facade exposes `.isEmpty()` on hydrated arrays and CSS collections, with CSS collection calls delegated to the native request-local collection. Focused tests are pending Core CI; no real WebView IPC/device behavior is claimed.

@@ -675,3 +675,8 @@ Core CI #4804 passed with 304 app tests, 0 failures, 0 errors and 4 intentionall
 ## 2026-12-04 WebView interpolation null/undefined parity
 
 Pinned upstream `AnalyzeRule.SourceRule.makeUpRule()` omits a JavaScript `null` result but sends every other non-null Rhino value through its string conversion. JavaScript `undefined` is therefore the literal `undefined`, not an empty string. The previous WebView-to-Rhino callback wrapper used loose null comparison and incorrectly collapsed both values to empty text. The wrapper now uses strict null comparison and the bounded script builder is covered against the pinned Rhino host for null, undefined, strings, integral/fractional numbers, booleans, objects, arrays, typed previous-result JSON, and thrown exceptions. This is host-side semantic coverage only; Android WebView worker/Messenger delivery remains unverified.
+
+
+## 2026-12-04 WebView collection semantics and CSS isEmpty
+
+The pinned `AnalyzeRule.getElements()` final normalization drops top-level null and Rhino `Scriptable.NOT_FOUND` entries. The WebView context now drops top-level null collection members but preserves null properties inside JSON objects and keeps `getElement()` scalar JSON null semantics unchanged. The JS hydration layer adds `isEmpty()` to ordinary returned arrays and native CSS collections, and the service-side CSS handle dispatcher delegates this method to the native collection. Regression tests cover these boundaries. This does not validate a real WebView process/IPC roundtrip.

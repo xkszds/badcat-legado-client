@@ -1469,3 +1469,8 @@ Run [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/47304720
 - Inspected JUnit artifact `badcat-unit-test-reports` (artifact ID `15826833615`): 312 tests, 0 failures, 0 errors, 4 skipped across 41 suites. All 8 `SourceWebViewSyncRpcRegistryTest` cases passed.
 - The workflow did not assemble an APK or perform emulator/device, Android WebView Messenger/worker roundtrip, or live-source validation.
 - Next compatibility increment checks the exact upstream `SourceRule.makeUpRule()` result conversion: null is omitted, while JavaScript Undefined is stringified as `undefined`.
+
+
+## 2026-12-04 WebView collection contract batch
+
+Pinned upstream `AnalyzeRule.getElements()` normalizes its result to a non-null list and removes top-level null/`Scriptable.NOT_FOUND` entries. The WebView adapter now removes top-level null entries while preserving null values nested inside JSON objects/lists; `getElement()` continues to preserve an explicitly selected JSON null. The JavaScript collection facade and native CSS collection bridge now expose `.isEmpty()`, matching the Java/Kotlin collection surface used by source scripts. Regression tests cover JSON null filtering, nested-null preservation, scalar null selection, and empty/non-empty CSS collections. These are host/contract tests only; they do not close ordered JS/WebJS stage execution or real Android WebView IPC/device validation.

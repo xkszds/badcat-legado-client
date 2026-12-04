@@ -26,6 +26,7 @@ internal object SourceWebViewScriptInjection {
                     if (Array.isArray(value)) {
                         value = value.map(hydrate);
                         value.size = function() { return this.length; };
+                        value.isEmpty = function() { return this.length === 0; };
                         value.get = function(index) { return this[index]; };
                         value.toArray = function() { return this.slice(); };
                         value.first = function() { return this.length ? this[0] : null; };
@@ -134,6 +135,7 @@ internal object SourceWebViewScriptInjection {
                         };
                     };
                     list.size = function() { return nodeToken ? nativeCall("size") : this.length; };
+                    list.isEmpty = function() { return nodeToken ? nativeCall("isEmpty") : this.length === 0; };
                     list.get = function(index) { return nodeToken ? nativeCall("get", Number(index)) : this[index]; };
                     list.toArray = function() { return nodeToken ? nativeCall("toArray") : this.slice(); };
                     list.first = function() { return nodeToken ? nativeCall("first") : (this.length ? this[0] : null); };
