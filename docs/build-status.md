@@ -1775,3 +1775,8 @@ A follow-up source audit found `getZipStringContent()` classified only HTTP(S) a
 - The successful job ran integration contract tests, production Kotlin compilation, pinned Rhino artifact checksum verification, extension-source restoration, bounded Rhino host tests and report upload.
 - Workflow lint #691 (run ID 47414874157) also passed on the same commit.
 - The historical job name assemble-debug is misleading for this workflow: it did not assemble an APK. No Android WebView JavaScript-interface dispatch, Messenger IPC, emulator or physical-device validation was performed.
+
+
+## 2026-12-05 WebView importScript Base64 data-URI correction
+
+The synchronous Java bridge now handles Base64 `data:` URLs in `importScript(path)` as absolute AnalyzeUrl inputs: it invokes the existing bounded `downloadFile` RPC and reads the resulting source-private file. This fixes the prior misclassification as a local path. A contract regression verifies dispatch and read. Core CI and workflow lint for this follow-up are pending; no APK assembly or real Android WebView/Messenger IPC/device validation is claimed.
