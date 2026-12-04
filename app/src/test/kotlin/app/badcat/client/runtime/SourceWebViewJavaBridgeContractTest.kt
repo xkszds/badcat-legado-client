@@ -779,7 +779,7 @@ class SourceWebViewJavaBridgeContractTest {
         )
 
         assertEquals("var answer = 42;", bridge.importScript(dataUri))
-        assertEquals(listOf("downloadFile" to listOf(dataUri)), calls)
+        assertEquals<List<Pair<String, List<String?>>>>(listOf("downloadFile" to listOf(dataUri)), calls)
     }
 
 }
