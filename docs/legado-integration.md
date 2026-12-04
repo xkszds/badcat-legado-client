@@ -642,3 +642,7 @@ Core CI #47142741010 passed with 279 app unit tests (4 skipped), contract tests 
 ## 2026-12-04 WebView XPath typed IPC restoration
 
 The foreground WebJS stage now preserves LegadoXPathNodeValue as a typed descriptor. The isolated service reconstructs real JXNode values through the pinned JsoupXpath 2.5.3 API: element and JX_TEXT pseudo-element nodes are parsed as Jsoup Elements; String, Long, Double, Boolean and Date values use JXNode.create(Object). Long values carry a separate exact string and numeric kind to avoid precision loss in JSON serialization. The service registers fresh request-local handles before hydrating window.result, so chained sel() / selOne() dispatches to the native pinned JXNode. This is pending Core CI and does not claim a real Android WebView IPC/device round trip.
+
+## 2026-12-04 XPath IPC regression fixture correction
+
+Core CI #47293016685 for the typed XPath handoff compiled the app and passed contract tests, then failed one app unit test. The fixture queried `//item/text()` even though the `item` elements had only nested `child` elements and no direct text nodes; the resulting empty selection was correct XPath behavior. The fixture now adds direct text nodes in commit `ed25bddc64267106431d1340e1a39a5dfbdcbc90`. A fresh Core CI run is still required. The bounded Rhino host tests did not execute in the failed run, and no APK was assembled or device IPC tested.
