@@ -782,4 +782,28 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals<List<Pair<String, List<String?>>>>(listOf("downloadFile" to listOf(dataUri)), calls)
     }
 
+    @Test
+    fun synchronousBatchMethodsForwardJsonAndRateLimitOptions() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-batch",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { function, args ->
+                calls += function to args
+                "[]"
+            },
+        )
+
+        assertEquals("[]", bridge.ajaxAllJson("""["https://a.test","https://b.test"]""", true))
+        assertEquals("[]", bridge.ajaxTestAllJson("""["https://a.test"]""", 2500, false))
+        assertEquals(
+            listOf(
+                "ajaxAll" to listOf("""["https://a.test","https://b.test"]""", "true"),
+                "ajaxTestAll" to listOf("""["https://a.test"]""", "2500", "false"),
+            ),
+            calls,
+        )
+    }
+
 }
