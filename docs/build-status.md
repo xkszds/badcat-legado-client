@@ -1607,3 +1607,16 @@ Commit `020d5bf7ca8d92cd6f00fef830e5069f01795996` attaches a request-scoped host
 - `addBook(bookUrl)`: only accepts an exact source ID/book URL pair found in the current visible search-result snapshot.
 
 Added pure policy tests for enabled-source validation, open-search origin mapping and exact visible-result matching. Workflow validation is pending; do not claim these new search-screen consumers passed until the next Core CI completes. `open(sort)`, `open(rss)`, and `upConfig` remain unsupported because their upstream RSS models/screens or configuration consumer are not present.
+
+
+## 2026-12-04 Core CI #4842 — search-screen WebView host actions
+
+Core CI #4842 passed for `fa2cb56d63035c0861e20bd63c6bee906e3505f9`; Workflow lint #659 passed. The Core workflow ran `:integration-contract:test` and `:app:testDebugUnitTest`, restored and verified the pinned Rhino artifact, restored the pinned Rhino extension sources, ran bounded Rhino host tests and uploaded `badcat-unit-test-reports` (122,127 bytes; SHA-256 `9ed81f28bbf3da3608c5a0bea75f1e24065396f2a5f9816b2070f211f8769fd5`). It did not assemble an APK or test a real WebView/Messenger round-trip.
+
+The validated search-screen increment attaches the host listener to SourceSearchActivity: scoped searchBook/open(search), custom URL open(explore), Login UI v2 open(login), source-cookie showPhoto, and addBook restricted to an exact visible search result. Unknown source IDs and non-visible source/book pairs fail closed.
+
+## 2026-12-04 Core CI #4843 — explore-screen WebView host actions
+
+Core CI #4843 passed for `d886ce6b06fa243d5f8a5dc729cf4c85171f2083`; Workflow lint #660 passed. The Core workflow ran `:integration-contract:test` and `:app:testDebugUnitTest`, restored and verified the pinned Rhino artifact, restored the pinned Rhino extension sources, ran bounded Rhino host tests and uploaded `badcat-unit-test-reports` (122,029 bytes; SHA-256 `e8b087994578703dc85527a5fc268c56642d59f02aace6751db922ab5c05f277`). It did not assemble an APK or test a real WebView/Messenger round-trip.
+
+SourceExploreActivity now receives the request-scoped host listener. It supports showPhoto with exact current-source validation and source-cookie image loading; addBook only for exact source/book pairs in the loaded exploration results; searchBook/open(search); custom-URL open(explore); and Login UI v2 only. Photo dialogs are dismissed with the Activity. The current source ID is established before the engine evaluates the explore rule so host callbacks are checked against the right source.

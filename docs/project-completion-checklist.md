@@ -1184,3 +1184,12 @@ These checkmarks indicate foreground host code and bounded unit-test coverage on
 Commit `020d5bf7ca8d92cd6f00fef830e5069f01795996` attaches a host listener to SourceSearchActivity. The listener validates the event source against the currently enabled source snapshot. It supports searchBook with the original scope string, open(search) with keyword/title and optional source origin, custom-URL open(explore), Login UI v2 only, showPhoto through the safe source-cookie image loader, and addBook only for an exact candidate in the visible result snapshot. The Activity dismisses the preview dialog on destruction. Added tests for source validation, scope mapping and exact source/book matching. Await Core CI; no actual WebView/Messenger IPC or device behavior is claimed.
 
 Still unsupported: legacy login page, RSS/sort routes (no RSS source/article model or reader screen), and upConfig.
+
+
+## 2026-12-04 WebView host-action consumer CI results
+
+- Core CI #4842 passed for `fa2cb56d63035c0861e20bd63c6bee906e3505f9`; Workflow lint #659 passed. Contract tests and app unit tests passed; bounded Rhino host tests and report upload passed. The report artifact was 122,127 bytes. No APK was assembled and no actual WebView/Messenger IPC was exercised.
+- Core CI #4843 passed for `d886ce6b06fa243d5f8a5dc729cf4c85171f2083`; Workflow lint #660 passed. Contract tests and app unit tests passed; bounded Rhino host tests and report upload passed. The report artifact was 122,029 bytes. No APK was assembled and no actual WebView/Messenger IPC was exercised.
+- SourceSearchActivity now consumes searchBook, addBook for exact visible results, showPhoto, open(search), open(explore), and Login UI v2 open(login).
+- SourceExploreActivity now consumes the same bounded host actions; addBook is restricted to loaded results and every event must match the current exploration source. The current source is bound before engine rule execution.
+- Remaining UI gaps: legacy login WebView, RSS/sort routes (no RSS model/reader), and upConfig. Do not claim full RssJsExtensions parity or real Android WebView IPC compatibility.

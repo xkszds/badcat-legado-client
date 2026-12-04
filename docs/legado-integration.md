@@ -804,3 +804,14 @@ The search-screen consumer is being extended to support the same relevant host a
 ## 2026-12-04 SourceSearchActivity host consumer
 
 SourceSearchActivity now constructs its ReadingEngine with a request-scoped `SourceWebViewHostEventListener`. It handles `searchBook`, `open(search)`, custom-URL `open(explore)`, Login UI v2 `open(login)`, `showPhoto`, and constrained `addBook`. The source must be in the screen's enabled-source snapshot. The addBook consumer only adds a candidate whose exact source ID and URL are in the current visible result snapshot; it does not accept arbitrary URLs. Photo previews use the same CoverUrlPolicy and BookCoverLoader source cookie isolation as the detail screen. Tests cover source validation, search-scope mapping and exact result matching. Await Core CI for this increment.
+
+
+## 2026-12-04 Search and explore WebView host consumers
+
+The search and explore Activities now attach request-scoped host listeners to their ReadingEngine instances.
+
+- Search page: searchBook preserves its supplied scope; open(search) uses title as the keyword and origin as the upstream source scope; open(explore) forwards the custom URL; open(login) supports Login UI v2 only; showPhoto uses the safe source-cookie loader; addBook requires an exact source ID/book URL match in the current visible search results.
+- Explore page: the same routes are supported, and each event must match the resolved current source. addBook is limited to candidates already loaded in the current paginated result set. The resolved source ID is stored before the engine evaluates the rule so synchronous host callbacks see the correct scope.
+- Core CI #4842 and #4843 passed, including contract unit tests, app unit tests, pinned Rhino artifact/source restoration, bounded Rhino host tests and report upload. Workflow lint #659 and #660 passed. Neither workflow assembled an APK or exercised real WebView/Messenger IPC.
+
+Still unsupported: legacy login WebView, RSS/sort routes, and upConfig. The RSS routes are not redirected to unrelated book-source screens because this client has no RssSource/RSS article model or reader destination.

@@ -482,3 +482,16 @@ The search-screen consumer is now being added with exact enabled-source validati
 ## 2026-12-04 SourceSearchActivity inherited UI method consumer
 
 The search screen now installs a host event listener. `searchBook` preserves its scope string; `open(search)` maps title to keyword and origin to the upstream source scope; `open(explore)` passes the explicit URL and origin into the existing paginated route; `open(login)` is restricted to Login UI v2; `showPhoto` uses the bounded source-scoped image loader; and `addBook` is restricted to an exact candidate currently visible in search results. These new foreground consumers are covered by pure route-policy unit tests but await Core CI. RSS/sort and upConfig remain unsupported.
+
+
+## 2026-12-04 Search/explore screen host-action parity update
+
+Pinned UI methods are now consumed on three app screens:
+
+- SourceBookActivity: exact current-book addBook; showPhoto; searchBook/open(search); Login UI v2 open(login); custom-URL paginated open(explore).
+- SourceSearchActivity: source-validated searchBook/open(search)/open(explore)/Login UI v2/showPhoto; addBook only when the exact source/book pair exists in the current visible search snapshot.
+- SourceExploreActivity: source-validated searchBook/open(search)/open(explore)/Login UI v2/showPhoto; addBook only for a candidate in the loaded exploration result pages.
+
+Core CI #4842 passed the search-screen implementation and Core CI #4843 passed the explore-screen implementation. Both ran integration contract tests, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. Workflow lint #659/#660 passed. Neither CI assembled an APK or verified Android WebView/Messenger IPC.
+
+The pinned upstream `sort` and `rss` branches remain unsupported because the client has no RSS source/article models or reader. Legacy login WebView and `upConfig` also remain unsupported. Do not claim complete inherited UI extension parity.
