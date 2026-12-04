@@ -954,3 +954,8 @@ Pinned `JsExtensions.getZipByteArrayContent()` tests `isAbsUrl()` before passing
 - ZIP support is a bounded partial implementation: unzipFile / unArchiveFile, getTxtInFolder, and both getZipStringContent(url, path) overloads are wired through the current source-private namespace. Base64 data: URI ZIP input is forwarded through the source-aware download RPC. Core CI #4874 passed on the exact implementation commit, but that workflow did not build an APK or exercise Android WebView/Messenger IPC.
 - Pinned upstream also exposes un7zFile, unrarFile, get7zStringContent (two overloads), and getRarStringContent (two overloads). These remain unsupported. Do not add stubs that imply archive compatibility.
 - The candidate native wrapper's submodule/license/ABI audit is incomplete; see docs/licensing.md. RAR/7z must remain fail-closed until the native dependency is approved and safe extraction has bounded entry counts, expanded bytes, paths, file types and output storage.
+
+
+## 2026-12-05 WebView synchronous importScript Base64 data-URI parity
+
+Pinned AnalyzeUrl recognizes Base64 `data:` URLs as absolute inputs. The synchronous Java bridge previously routed only HTTP(S) `importScript()` inputs through the foreground import RPC and treated `data:` as a local file path. It now sends Base64 data URIs through the existing bounded `downloadFile` RPC, then decodes the returned source-private file with the normal text decoder. The regression test verifies both dispatch and same-source read. This does not expand support to non-Base64 data URLs or arbitrary schemes.
