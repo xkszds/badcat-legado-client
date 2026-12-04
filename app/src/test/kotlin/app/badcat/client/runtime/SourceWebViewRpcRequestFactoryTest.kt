@@ -88,6 +88,22 @@ class SourceWebViewRpcRequestFactoryTest {
         assertEquals(9_000L, (result as EngineResult.Success).value.callTimeoutMillis)
     }
 
+
+    @Test
+    fun ajaxAllAwaitKeepsUrlReadTimeoutWithoutAddingCallTimeout() {
+        val result = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "ajaxAllAwait",
+            listOf("""https://reader.example/search, {'timeout':4500}"""),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals(4_500L, request.readTimeoutMillis)
+        assertEquals(null, request.callTimeoutMillis)
+    }
+
     @Test
     fun getAwaitRetainsRedirectResponseInsteadOfFollowingIt() {
         val result = SourceWebViewRpcRequestFactory.create(
@@ -265,11 +281,7 @@ class SourceWebViewRpcRequestFactoryTest {
             val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
             assertTrue(result is EngineResult.Success)
             val request = (result as EngineResult.Success).value
-            if (functionName == "connectAwait") {
-                assertEquals(9_000L, request.callTimeoutMillis)
-            } else {
-                assertEquals(9_000L, request.timeoutMillis)
-            }
+            assertEquals(9_000L, request.callTimeoutMillis)
         }
     }
 
