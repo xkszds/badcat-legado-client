@@ -275,7 +275,11 @@ class SourceWebViewRpcRequestFactoryTest {
             val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
             assertTrue(result is EngineResult.Success)
             val request = (result as EngineResult.Success).value
-            assertEquals(emptyMap<String, String>(), request.headers)
+            assertEquals(setOf("User-Agent"), request.headers.keys)
+            assertEquals(
+                app.badcat.engine.SourceRequestFactory.LEGADO_DEFAULT_USER_AGENT,
+                request.headers["User-Agent"],
+            )
             assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
         }
     }

@@ -713,3 +713,8 @@ The pinned WebJsExtensions converts timeout text with nullable numeric parsing a
 
 
 WebJsExtensions header decoding uses the pinned Gson Map<String, String> adapter. JSON primitive values (including numeric and boolean values) are coerced to their string form; JSON null and nested objects/arrays remain invalid. Keep this distinct from malformed whole-header JSON, which the Jsoup helpers fall back to an empty map.
+
+
+## 2026-12-04 malformed Jsoup header fallback and default User-Agent
+
+The pinned WebJsExtensions converts malformed header JSON to an empty explicit header map. The shared Legado request factory still injects its default User-Agent when no User-Agent is supplied, so “empty explicit map” does not mean “zero transport headers.” Core CI #47316617222 exposed a stale assertion that expected the final request headers to be empty; the test now checks for exactly the pinned default User-Agent and no source-specific or automatic-login headers. This is a test correction only; the next Core CI must verify it.
