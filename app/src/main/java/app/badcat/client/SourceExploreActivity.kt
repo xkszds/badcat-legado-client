@@ -59,6 +59,11 @@ class SourceExploreActivity : Activity() {
                 throw UnsupportedOperationException("当前探索页暂不支持书源界面配置")
             }
 
+            override suspend fun onGetVerificationCode(eventSourceId: String, imageUrl: String): String {
+                requireCurrentExploreSource(eventSourceId)
+                return awaitSourceVerificationCode(eventSourceId, imageUrl)
+            }
+
             override fun onShowPhoto(eventSourceId: String, src: String) {
                 requireCurrentExploreSource(eventSourceId)
                 val photoUrl = CoverUrlPolicy.resolveAbsoluteHttpUrl(src)

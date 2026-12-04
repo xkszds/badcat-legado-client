@@ -7,6 +7,11 @@ fun interface SourceWebViewHostEventListener {
     /** Invoked on the foreground main looper. */
     fun onUpConfig(sourceId: String, config: String)
 
+    /** Wait for a user-entered verification result; cancellation aborts the pending JS RPC. */
+    suspend fun onGetVerificationCode(sourceId: String, imageUrl: String): String {
+        throw UnsupportedOperationException("当前页面未接入验证码输入")
+    }
+
     fun onSearchBook(sourceId: String, key: String, searchScope: String?) {
         throw UnsupportedOperationException("当前页面未接入书源搜索")
     }

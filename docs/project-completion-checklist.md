@@ -1440,3 +1440,9 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 
 - [x] Host-side ajaxAll / ajaxTestAll URL-option webView=true routes through the active parent session's dedicated nested WebView IPC adapter. GET and POST preloading are covered; the regression fixture also checks webJs and webViewDelayTime forwarding.
 - [ ] Embedded default-selector URL-template semantics, verification-code UI interaction, real Android WebView JavaScript bridge dispatch, Messenger IPC and API 28+ device acceptance remain incomplete. A passing host test does not close these runtime gates.
+
+
+## 2026-12-05 interactive WebView verification-code increment
+
+- [ ] Pinned `JsExtensions.getVerificationCode(imageUrl)` now has a synchronous Java bridge entry and request-correlated foreground RPC path. The detail, search and explore screens provide a source-validated image/code dialog; submitted text resumes the blocked RPC, while cancellation/dismissal fails the RPC so the source script does not continue with an invented value.
+- [ ] Regression coverage asserts the exact bridge method and RPC argument. Core CI and Workflow lint for this increment are pending. Android WebView JavaScript-interface dispatch, Messenger callback delivery, cancellation under real process/activity lifecycle, and API 28+ device acceptance remain unverified.

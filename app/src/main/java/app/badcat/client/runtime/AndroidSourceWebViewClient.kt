@@ -184,20 +184,28 @@ class AndroidSourceWebViewClient(
                                 val rpcJob = ioScope.launch(start = CoroutineStart.LAZY) {
                                     try {
                                     val source = request.source
-                                    val outcome = if (source == null || rpcRequestExecutor == null) {
-                                        EngineResult.Failure(
-                                            EngineErrorCode.UNSUPPORTED_RULE,
-                                            "WebView JavaScript RPC requires an in-process source runtime",
-                                        )
+                                    val outcome: EngineResult<String> = if (rpc.functionName == "getVerificationCode") {
+                                        val imageUrl = rpc.params.singleOrNull()?.takeIf { it != null && it.length < 64 * 1024 }
+                                        val listener = hostEventListener
+                                        if (imageUrl == null || listener == null) {
+                                            EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "验证码输入界面不可用或参数无效")
+                                        } else {
+                                            runCatching {
+                                                EngineResult.Success(listener.onGetVerificationCode(http.sourceId, imageUrl))
+                                            }.getOrElse {
+                                                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE,
+                                                    it.localizedMessage ?: "验证码输入已取消或失败", it)
+                                            }
+                                        }
+                                    } else if (source == null || rpcRequestExecutor == null) {
+                                        EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE,
+                                            "WebView JavaScript RPC requires an in-process source runtime")
                                     } else {
                                         runCatching {
                                             rpcRequestExecutor.invoke(payload.requestId, source, http, preloaded, request.ruleContext, rpc.functionName, rpc.params)
                                         }.getOrElse {
-                                            EngineResult.Failure(
-                                                EngineErrorCode.NETWORK,
-                                                it.localizedMessage ?: "WebView JavaScript RPC failed",
-                                                it,
-                                            )
+                                            EngineResult.Failure(EngineErrorCode.NETWORK,
+                                                it.localizedMessage ?: "WebView JavaScript RPC failed", it)
                                         }
                                     }
                                     val response = when (outcome) {

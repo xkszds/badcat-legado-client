@@ -30,6 +30,29 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun synchronousVerificationCodeHelperUsesCorrelatedForegroundRpc() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "verification-source",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { name, args ->
+                calls += name to args
+                "2468"
+            },
+        )
+
+        assertEquals("2468", bridge.getVerificationCode("https://img.example.test/captcha.png"))
+        assertEquals(
+            listOf("getVerificationCode" to listOf("https://img.example.test/captcha.png")),
+            calls,
+        )
+        assertTrue(bridge.javaClass.methods.any { method ->
+            method.name == "getVerificationCode" && method.parameterTypes.contentEquals(arrayOf(String::class.java))
+        })
+    }
+
+    @Test
     fun synchronousOverrideUrlOverloadsPreservePinnedArgumentsAndDefaults() {
         val calls = mutableListOf<Pair<String, List<String?>>>()
         val bridge = SourceWebViewJavaBridge(

@@ -121,6 +121,11 @@ class SourceSearchActivity : Activity() {
                 throw UnsupportedOperationException("当前搜索页暂不支持书源界面配置")
             }
 
+            override suspend fun onGetVerificationCode(eventSourceId: String, imageUrl: String): String {
+                requireKnownSearchSource(eventSourceId)
+                return awaitSourceVerificationCode(eventSourceId, imageUrl)
+            }
+
             override fun onShowPhoto(eventSourceId: String, src: String) {
                 requireKnownSearchSource(eventSourceId)
                 val photoUrl = CoverUrlPolicy.resolveAbsoluteHttpUrl(src)

@@ -78,6 +78,11 @@ class SourceBookActivity : Activity() {
                 throw UnsupportedOperationException("当前详情页暂不支持书源界面配置")
             }
 
+            override suspend fun onGetVerificationCode(eventSourceId: String, imageUrl: String): String {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("验证码请求与当前详情页书源不匹配")
+                return awaitSourceVerificationCode(eventSourceId, imageUrl)
+            }
+
             override fun onShowPhoto(eventSourceId: String, src: String) {
                 if (eventSourceId.isBlank() || eventSourceId != sourceId) {
                     throw IllegalArgumentException("图片预览请求与当前详情页书源不匹配")

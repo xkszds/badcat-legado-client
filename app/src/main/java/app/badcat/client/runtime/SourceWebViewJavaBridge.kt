@@ -90,6 +90,13 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun getWebViewUA(): String = delegate.getWebViewUA()
     @JavascriptInterface fun getCookie(tag: String): String = delegate.getCookie(tag)
     @JavascriptInterface fun getCookie(tag: String, key: String?): String = delegate.getCookie(tag, key)
+
+    /** Pinned JsExtensions.getVerificationCode blocks the source rule until the user submits a code. */
+    @JavascriptInterface fun getVerificationCode(imageUrl: String): String {
+        require(imageUrl.length < 64 * 1024) { "Verification image URL is too long" }
+        return syncRpcRequest("getVerificationCode", listOf(imageUrl))
+    }
+
     @JavascriptInterface fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String =
         delegate.aesBase64DecodeToString(value, key, transformation, iv)
     @JavascriptInterface fun log(value: String): String = delegate.log(value)

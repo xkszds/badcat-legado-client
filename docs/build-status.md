@@ -1866,3 +1866,10 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 
 - Core CI #4939 passed on commit d52d83cd77e9535582fa8154dee6c18a4fa34834; Workflow lint #756 also passed. The RPC allowlist correction is validated by the host/contract workflow only; this workflow did not assemble an APK or launch an emulator.
 - Follow-up batch-path review confirms ajaxAll / ajaxTestAll already route URL-option webView=true through the active parent's dedicated nested-WebView channel. A regression fixture is being strengthened to assert webJs and webViewDelayTime forwarding; this follow-up requires a fresh CI run.
+
+
+## 2026-12-05 interactive WebView verification-code bridge — pending CI
+
+- Added the pinned synchronous `getVerificationCode(imageUrl)` Java bridge method and routed it over the existing request-correlated synchronous RPC channel. The foreground host listener suspends on a user-entered result instead of treating the existing one-way `showPhoto` event as a callback.
+- Added a shared dialog for detail/search/explore screens. It validates the source and credential-free HTTP(S) image URL, loads through the bounded source-cookie-aware cover loader, returns nonblank user input, and fails on cancel/dismiss. Parent RPC cancellation dismisses the dialog and resumes no result.
+- Added a bridge ABI/RPC argument contract test. Await Core CI and workflow lint; no Android WebView/Messenger/device behavior is claimed until those are separately verified.
