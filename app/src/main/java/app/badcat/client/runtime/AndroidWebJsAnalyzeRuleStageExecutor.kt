@@ -101,7 +101,7 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
             )
         }
         return try {
-            EngineResult.Success(decodeResult(body))
+            EngineResult.Success(SourceWebViewResultDecoder.decode(body, document.url, document.body))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -127,13 +127,6 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
         is Iterable<*> -> value.map(::normalizeInitialResult)
         is Array<*> -> value.map(::normalizeInitialResult)
         else -> throw UnsupportedOperationException("Unsupported typed AnalyzeRule result: ${value.javaClass.name}")
-    }
-
-    private fun decodeResult(value: String): Any? {
-        val parsed = runCatching { JsonParser.parseString(value) }.getOrNull() ?: return value
-        if (parsed.isJsonNull) return null
-        if (parsed.isJsonPrimitive && parsed.asJsonPrimitive.isString) return parsed.asString
-        return gson.fromJson(parsed, Any::class.java)
     }
 
     private companion object {

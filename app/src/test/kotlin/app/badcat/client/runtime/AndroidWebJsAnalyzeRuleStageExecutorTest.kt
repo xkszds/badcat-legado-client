@@ -9,6 +9,7 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceWebViewClient
 import app.badcat.engine.SourceWebViewRequest
+import app.badcat.engine.LegadoSourceElementList
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,5 +145,50 @@ class AndroidWebJsAnalyzeRuleStageExecutorTest {
         assertTrue(oversized is EngineResult.Failure)
         assertEquals(EngineErrorCode.INVALID_SOURCE, (oversized as EngineResult.Failure).code)
         assertTrue(!invoked)
+    }
+
+
+    @Test
+    fun webJsRestoresCssCollectionAsNativeElementsForFollowingStages() = runBlocking {
+        val source = BookSource("webjs-css", "WebJS CSS fixture", "https://reader.example/")
+        val html = """<main><div class="card"><span>Alpha</span></div><div class="card"><span>Beta</span></div></main>"""
+        val payload = """{"__badcatType":"cssCollection","items":[{"__badcatType":"cssElement","html":"<div class='card'><span>Alpha</span></div>","selectionItems":["<div class='card'><span>Alpha</span></div>","<div class='card'><span>Beta</span></div>"],"selectionIndex":0,"selectionParents":[null,null],"selectionAncestors":[[],[]]},{"__badcatType":"cssElement","html":"<div class='card'><span>Beta</span></div>","selectionItems":["<div class='card'><span>Alpha</span></div>","<div class='card'><span>Beta</span></div>"],"selectionIndex":1,"selectionParents":[null,null],"selectionAncestors":[[],[]]}]}"""
+        val client = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(200, request.preloadedResponse!!.finalUrl, body = payload))
+        }
+        val result = AndroidWebJsAnalyzeRuleStageExecutor(client).evaluate(
+            source, SourceHttpRequest(source.id, source.baseUrl),
+            SourceDocument(source.baseUrl, html, "text/html"), SourceAnalyzeRuleContext(),
+            "@webjs:document.querySelectorAll('.card')",
+        )
+        assertTrue(result is EngineResult.Success)
+        val nodes = (result as EngineResult.Success).value as LegadoSourceElementList
+        assertEquals(2, nodes.size)
+        assertEquals("Alpha", nodes[0].text())
+        assertEquals("Beta", nodes[1].text())
+        assertEquals("card", nodes[0].className())
+    }
+
+    @Test
+    fun webJsRestoresXPathNodesAndExactScalarTypes() = runBlocking {
+        val source = BookSource("webjs-xpath", "WebJS XPath fixture", "https://reader.example/")
+        val html = """<main><div class="card"><span>Alpha</span></div></main>"""
+        val payload = """{"element":{"__badcatType":"xpathNode","isElement":true,"isText":false,"isString":false,"isNumber":false,"isBoolean":false,"isDate":false,"nodeHtml":"<div class='card'><span>Alpha</span></div>","html":"<div class='card'><span>Alpha</span></div>"},"number":{"__badcatType":"xpathNode","isElement":false,"isText":false,"isString":false,"isNumber":true,"isBoolean":false,"isDate":false,"numberKind":"long","numberExact":"9007199254740993","numberValue":9007199254740992}}"""
+        val client = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(200, request.preloadedResponse!!.finalUrl, body = payload))
+        }
+        val result = AndroidWebJsAnalyzeRuleStageExecutor(client).evaluate(
+            source, SourceHttpRequest(source.id, source.baseUrl),
+            SourceDocument(source.baseUrl, html, "text/html"), SourceAnalyzeRuleContext(),
+            "@webjs:document.querySelector('.card')",
+        )
+        assertTrue(result is EngineResult.Success)
+        val values = (result as EngineResult.Success).value as Map<*, *>
+        val element = values["element"] as LegadoXPathNodeValue
+        assertTrue(element.isElement())
+        assertEquals("Alpha", element.asElement()?.text())
+        assertEquals("9007199254740993", (values["number"] as LegadoXPathNodeValue).numberWireValue())
     }
 }

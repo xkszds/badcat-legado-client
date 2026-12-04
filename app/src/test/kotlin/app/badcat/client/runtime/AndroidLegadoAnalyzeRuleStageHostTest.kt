@@ -416,7 +416,7 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
         assertIs<EngineResult.Success<*>>(xpath)
         val xpathResult = host.evaluate(
             LegadoSourceRuleMode.JAVASCRIPT,
-            "result.get(0).asString() + ':' + result.get(1).asString()",
+            "result.get(0).asElement().text() + ':' + result.get(1).asElement().text()",
             (xpath as EngineResult.Success<*>).value,
         )
         assertIs<EngineResult.Success<*>>(xpathResult)
