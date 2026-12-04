@@ -1484,3 +1484,8 @@ The pinned `WebJsExtensions` exposes synchronous `java.ajax`, `java.connect`, `j
 ## 2026-12-04 AnalyzeUrl network parity correction after Core CI #47310523970
 
 Core CI #47310523970 failed during Kotlin compilation because the previous edit inserted a duplicate request-factory block at the wrong anchor; no unit-test report was produced. Replaced the request factory as a complete, structured implementation. AnalyzeUrl-backed `ajaxAwait`/`connectAwait` now use the pinned zero-retry default while preserving explicit URL-option retry values. Explicit `connectAwait` headerMapF replaces source headers and automatic-login headers; when omitted, source and automatic-login headers remain. Jsoup-style get/head/post use only explicit headers plus CookieJar behavior and no automatic-login headers. Added regression coverage for these defaults and argument forwarding. A new Core CI run is required before this correction can be considered passing; real Android WebView IPC/device behavior remains unverified.
+
+
+## 2026-12-04 Core CI #47311237748 test-compile correction
+
+Core CI #47311237748 compiled production code and passed contract tests, then failed compiling the new bridge regression test because Kotlin could not infer the nullable list element type in the expected argument list. The assertion now declares `List<Pair<String, List<String?>>>` explicitly. The same upstream audit corrected the default timeout for WebJsExtensions get/head/post helpers from 30 seconds to their pinned 9000 ms; regression tests cover all three defaults and confirm no automatic-login headers are injected into Jsoup-style calls. A new Core CI run is required to validate this correction. No APK, emulator or real WebView IPC/device test was run.

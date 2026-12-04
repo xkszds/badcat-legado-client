@@ -162,6 +162,23 @@ class SourceWebViewRpcRequestFactoryTest {
     }
 
     @Test
+    fun jsoupHelpersDefaultToPinnedNineSecondTimeout() {
+        val cases = listOf(
+            "getAwait" to listOf("https://reader.example/book", """{}"""),
+            "headAwait" to listOf("https://reader.example/book", """{}"""),
+            "postAwait" to listOf("https://reader.example/book", "q=cat", """{}"""),
+        )
+
+        cases.forEach { (functionName, params) ->
+            val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
+            assertTrue(result is EngineResult.Success)
+            val request = (result as EngineResult.Success).value
+            assertEquals(9_000L, request.timeoutMillis, functionName)
+            assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders, functionName)
+        }
+    }
+
+    @Test
     fun postAwaitUsesExplicitBodyHeadersAndNoRedirectFollowing() {
         val result = SourceWebViewRpcRequestFactory.create(
             source,

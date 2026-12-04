@@ -67,7 +67,7 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("result:post", bridge.post("https://example.test/p", "q=cat", """{}""", 9000))
 
         assertEquals(
-            listOf(
+            listOf<Pair<String, List<String?>>>(
                 "ajax" to listOf("https://example.test/a"),
                 "ajax" to listOf("https://example.test/a", "4500"),
                 "connect" to listOf("https://example.test/c"),

@@ -115,14 +115,14 @@ internal object SourceWebViewRpcRequestFactory {
                 body = null
                 headerIndex = 1
                 timeoutIndex = 2
-                defaultTimeout = 30_000L
+                defaultTimeout = 9_000L
             }
             "headAwait" -> {
                 method = "HEAD"
                 body = null
                 headerIndex = 1
                 timeoutIndex = 2
-                defaultTimeout = 30_000L
+                defaultTimeout = 9_000L
             }
             "postAwait" -> {
                 method = "POST"
@@ -132,7 +132,7 @@ internal object SourceWebViewRpcRequestFactory {
                 )
                 headerIndex = 2
                 timeoutIndex = 3
-                defaultTimeout = 30_000L
+                defaultTimeout = 9_000L
             }
             else -> return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
