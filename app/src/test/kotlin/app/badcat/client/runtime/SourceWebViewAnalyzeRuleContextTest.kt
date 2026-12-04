@@ -334,7 +334,7 @@ class SourceWebViewAnalyzeRuleContextTest {
         ).asJsonObject
         assertTrue(textRestored.get("isText").asBoolean)
         assertTrue(textRestored.get("nodeHtml").asString.contains("JX_TEXT", ignoreCase = true))
-        assertEquals(text.asString(), textRestored.get("text").asString)
+        assertEquals("direct", textRestored.get("text").asString)
 
         // Rehydrate the already-restored descriptor again: text() must not turn
         // into the synthetic JX_TEXT markup on a second process handoff.

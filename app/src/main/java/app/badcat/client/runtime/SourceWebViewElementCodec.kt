@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import java.util.Date
+import org.jsoup.Jsoup
 
 /** Explicit bounded wire format for typed AnalyzeRule values crossing WebView IPC. */
 internal object SourceWebViewElementCodec {
@@ -55,7 +56,7 @@ internal object SourceWebViewElementCodec {
                 "booleanValue" to value.asBoolean(),
                 "isDate" to value.isDate(),
                 "dateMillis" to value.asDate()?.time,
-                "text" to bounded(value.asString()),
+                "text" to bounded(if (value.isText()) xpathTextValue(value) else value.asString()),
                 "nodeHtml" to value.nodeHtml()?.let(::bounded),
                 "html" to if (value.isElement()) bounded(value.html()) else ""
             )
@@ -117,6 +118,12 @@ internal object SourceWebViewElementCodec {
             "selectionParents" to selection.parents.map { it?.let(::bounded) },
             "selectionAncestors" to selection.ancestors.map { chain -> chain.map(::bounded) },
         )
+    }
+
+    private fun xpathTextValue(value: LegadoXPathNodeValue): String {
+        val nodeHtml = value.nodeHtml() ?: return value.asString()
+        val pseudoElement = Jsoup.parseBodyFragment(nodeHtml).body().children().firstOrNull()
+        return pseudoElement?.wholeText() ?: value.asString()
     }
 
     private fun bounded(value: String): String {
