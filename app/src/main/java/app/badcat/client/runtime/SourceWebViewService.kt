@@ -471,7 +471,7 @@ class SourceWebViewService : Service() {
             }
         }
         val overrideRegex = overrideUrlRegex?.let {
-            runCatching { Regex(it) }.getOrElse { error ->
+            runCatching { SourceWebViewOverrideUrlPolicy.compile(it) }.getOrElse { error ->
                 finishNestedWebView(task, false, error.localizedMessage ?: "Invalid overrideUrlRegex")
                 return
             }
@@ -486,7 +486,7 @@ class SourceWebViewService : Service() {
                     return true
                 }
                 val target = request.url.toString()
-                if (overrideRegex?.matches(target) == true) {
+                if (overrideRegex?.let { SourceWebViewOverrideUrlPolicy.matches(it, target) } == true) {
                     task.cookieUrl = target
                     finishNestedWebView(task, true, target)
                     return true
