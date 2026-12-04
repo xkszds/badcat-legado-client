@@ -470,3 +470,10 @@ At pinned commit `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `open("explore", ur
 ## 2026-12-04 Core CI #4840 Explore route validation note
 
 The custom explore URL engine/service changes passed the contract test step in Core CI #4840. The run then stopped at app production compilation because a test-only origin resolver file was placed in the production source set. No evidence of app unit test, Rhino host test, APK, or real WebView IPC success was produced. The file is moved to the app test source set for the next run.
+
+
+## 2026-12-04 WebView host UI routes — consumer boundaries
+
+The current branch does implement foreground consumers; the earlier blanket statement that all UI actions were transport-only is superseded. On the book-detail screen, `showPhoto`, exact-current-book `addBook`, `searchBook`, `open(search)`, Login UI v2 `open(login)`, and custom-URL paginated `open(explore)` are wired. The photo preview uses absolute credential-free HTTP(S), a full-screen black image surface and the existing source-isolated bounded cover loader.
+
+The search-screen consumer is now being added with exact enabled-source validation, search/explore/login-v2 routing, photo preview and addBook limited to an exact result visible in the current search snapshot. The pinned upstream `sort` and `rss` cases require RSS source/article models and screens; because this client does not yet contain those models, they remain fail-closed rather than being routed to an unrelated screen. Legacy login and `upConfig` remain unsupported.

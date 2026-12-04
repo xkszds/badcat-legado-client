@@ -786,3 +786,16 @@ Pinned upstream `RssJsExtensions.open("explore", url, title, origin)` requires a
 ## 2026-12-04 Core CI #4840 test-source placement failure
 
 Core CI #4840 compiled the integration contract and passed the pinned Rhino dependency/source restoration, then failed during `:app:compileDebugKotlin` because the Explore origin policy test was placed under `app/src/main/java` and imported `kotlin.test`. Move the test to `app/src/test/kotlin/app/badcat/client/runtime`; production code and the contract tests were not reported failing. The app unit suite and Rhino host tests did not run. A new Core CI is required.
+
+
+## 2026-12-04 WebView host actions — actual consumer coverage
+
+The current branch has these foreground consumers in `SourceBookActivity`:
+
+- `showPhoto(src)`: exact current-source check, safe absolute HTTP(S) URL validation, full-screen FIT_CENTER dialog, and `BookCoverLoader.load(..., sourceId)`. The loader uses the source-scoped CookieJar for each redirect target and enforces redirect, byte, dimension and queue bounds.
+- `addBook(bookUrl)`: only the exact book already open in the current detail Activity and matching source ID is added to favorites.
+- `searchBook(key, searchScope)` and `open("search", ...)`: route to SourceSearchActivity with the upstream search scope semantics.
+- `open("login")`: routes only to the supported declarative Login UI v2 native form. Legacy login pages are explicitly unsupported.
+- `open("explore", url, title, origin)`: forwards the exact custom URL into the explore engine path and paginated SourceExploreActivity.
+
+The search-screen consumer is being extended to support the same relevant host actions without broadening trust: it checks the emitting source against the enabled-source snapshot; addBook resolves only an exact currently displayed source/book pair; photo uses the same safe source-cookie image loader; search/explore/login preserve their bounded routes. The pinned upstream `sort` and `rss` branches require RssSource/RSS reader models not present in this client and remain unsupported. `upConfig` remains unsupported. Core CI #4841 validates the preceding detail/explore implementation, not the new search-screen increment; await the next Core CI. No real Android WebView/Messenger round-trip is claimed.

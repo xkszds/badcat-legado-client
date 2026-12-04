@@ -1168,3 +1168,12 @@ These checkmarks indicate foreground host code and bounded unit-test coverage on
 
 - Core CI #4840 passed contract tests, Rhino artifact checksum verification and extension-source restoration, then stopped at app production Kotlin compilation because `SourceWebViewExploreRoutePolicyTest.kt` was accidentally stored in `app/src/main/java` while importing `kotlin.test`.
 - No app unit tests or bounded Rhino host tests ran; no APK was assembled. The correction moves this policy test to the app test source set and removes the production-source copy. Re-run Core CI before treating the custom explore route as validated.
+
+
+## 2026-12-04 WebView host-action validation and search-screen consumer
+
+- Core CI #4841 passed for `c4308d20b3871960b05f447b9d64f8e3d931a4cb`: contract tests, pinned Rhino artifact verification, extension-source restoration, bounded Rhino host tests and report upload. Workflow lint #658 passed. This workflow did not assemble an APK or test real WebView/Messenger IPC.
+- `showPhoto` is already implemented on SourceBookActivity: it validates the exact source ID, accepts only absolute credential-free HTTP(S), opens a full-screen black FIT_CENTER preview, and uses BookCoverLoader with the source ID so cookies are looked up per redirect URL. The loader has redirect, response-size, image-dimension and bounded-queue limits.
+- `open(explore)` is implemented end-to-end for the custom URL and paginated results. `open(login)` supports declarative Login UI v2 only; legacy login pages remain unsupported. `searchBook` and `open(search)` are supported on the detail page.
+- The current change adds the host-action consumer to SourceSearchActivity. Search-book actions preserve the supplied search scope; open(search) maps a nonblank origin to the pinned single-source scope; open(explore) forwards the exact custom URL; login is v2-only; photo preview reuses the bounded source-cookie cover loader. addBook is accepted only when source ID and book URL exactly match a candidate in the current displayed result snapshot. Unknown sources and non-visible book pairs fail closed.
+- RSS/sort routes remain unsupported because this client has no RssSource/RSS article data model or reader destination. upConfig remains unsupported. Real Android WebView/Messenger IPC remains outside the current validation gate.

@@ -1585,3 +1585,12 @@ Implemented the pinned upstream `RssJsExtensions.open("explore", url, title, ori
 ## 2026-12-04 Core CI #4840 — explore policy test placed in production source set
 
 Core CI #4840 for `5f4ac0d0496bd01b9af1fbe474611731953e5539` passed contract tests and pinned Rhino artifact/source verification, then failed at `:app:compileDebugKotlin`. The new `SourceWebViewExploreRoutePolicyTest.kt` had mistakenly been added under `app/src/main/java`, so production compilation could not resolve `kotlin.test` imports. The app unit tests and bounded Rhino host tests did not run, and no APK was assembled. Move the file into `app/src/test/kotlin/app/badcat/client/runtime`, remove it from the production source set, and rerun Core CI. This is a test-source placement error, not an explore parser or URL failure.
+
+
+## 2026-12-04 Core CI #4841 — WebView explore route restored and validated
+
+Core CI #4841 passed for `c4308d20b3871960b05f447b9d64f8e3d931a4cb`: contract unit tests, pinned Rhino artifact restore/checksum verification, pinned extension source restoration, bounded Rhino host tests and report upload all succeeded. Workflow lint #658 also passed. The workflow job name `assemble-debug` is historical/misleading for this branch gate: this run did not assemble an APK, run an emulator, or validate real Android WebView/Messenger IPC.
+
+The explore route implementation is present in the validated tree: custom URL is forwarded through ReadingEngine to SourceExploreService; SourceExploreActivity displays paginated results and routes candidates to the existing detail page. The earlier #4840 failure was only a test-source-set placement error, corrected by moving the policy test to `app/src/test/kotlin`.
+
+The next increment connects the same bounded WebView host-action listener to SourceSearchActivity. It supports searchBook/open(search), open(explore), Login UI v2 only, showPhoto using the source-scoped bounded cover loader, and addBook only for an exact candidate in the current visible result snapshot. RSS/sort routes and upConfig remain unsupported; no compatibility is claimed for them.
