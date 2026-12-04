@@ -1370,4 +1370,14 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 
 - [x] Added the Promise-based `webViewGetOverrideUrlAwait(html, url, js, overrideUrlRegex, cacheFirst, delayTime)` adapter using the isolated nested WebView. Matching HTTP(S) navigation is intercepted and its full URL is returned; bounded full-match regex validation rejects invalid/oversized patterns.
 - [x] Core CI #4897 (run 47420456453, HEAD `88bda40874093d05ef9b602600f8ee9fd26f2f15`) passed integration contracts, production Kotlin compilation, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. Workflow lint #714 (run 47420456344) passed.
-- [ ] Exact synchronous `webViewGetOverrideUrl` ABI, `ajaxAll` / `ajaxTestAll`, verification-code user interaction, Android WebView JavaScript dispatch, Messenger IPC and API 28+ device acceptance remain incomplete. This Core workflow did not assemble an APK.
+- [ ] Exact synchronous `webViewGetOverrideUrl` ABI, verification-code user interaction, Android WebView JavaScript dispatch, Messenger IPC and API 28+ device acceptance remain incomplete. `ajaxAll` / `ajaxTestAll` now have a bounded host-side batch implementation; see the 2026-12-05 batch compatibility entry below. This Core workflow did not assemble an APK.
+
+
+## 2026-12-05 WebView ajaxAll / ajaxTestAll batch compatibility increment
+
+- [x] Added synchronous \`java.ajaxAll(urlList, skipRateLimit)\` and \`java.ajaxTestAll(urlList, timeout, skipRateLimit)\` bridge/RPC routes. The batch runner validates JSON input, URL count/length, concurrency, per-response size and total Messenger payload size; result order follows input order.
+- [x] Batch requests now run through the shared source-aware \`SourceHttpGateway\` and bounded source Rhino runtime. Supported paths include \`@js\` URL preprocessing, URL-option \`js\` / \`bodyJs\`, and \`type\` binary response hex encoding. URL-option \`timeout\` maps to OkHttp read timeout; the explicit \`ajaxTestAll\` timeout maps to call timeout. The AnalyzeUrl batch default retry count is zero.
+- [x] \`ajaxTestAll\` network errors are converted to synthetic \`200 OK\` StrResponse records with the pinned negative \`callTime\` error mapping; ordinary \`ajaxAll\` failures remain failures. The JS facade exposes the common StrResponse methods and a Response-like raw facade.
+- [ ] This is not full WebView parity: embedded default-selector URL expressions remain fail-closed; URL option \`webView=true\` is not yet routed to a nested WebView from the foreground batch RPC; the \`raw()\` facade is not a real OkHttp \`Response\` object and its Request metadata is still simplified.
+- [ ] Android WebView JavaScript-interface dispatch, Messenger IPC, API 28+ runtime and physical-device acceptance remain unverified. No APK was assembled by the Core workflow.
+- [x] Core CI #4924 (run 47429127468, commit \`71cfaf25ae3bfdcb5f1bbba7b45ada209a9784c7\`) passed contract tests, app unit tests, pinned Rhino JAR checksum verification, 12 extension-source restoration, bounded Rhino host tests and report upload. Workflow lint #741 (run 47429127478) passed.

@@ -1794,3 +1794,13 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Workflow lint #714 (run ID 47420456344) passed on the same HEAD.
 - This validates the new bounded override-URL regex policy and host-side nested-WebView routing contracts. It does not assemble an APK, launch an emulator, exercise Android WebView JavaScript-interface dispatch or Messenger IPC, or validate a physical device.
 - The new public surface is `webViewGetOverrideUrlAwait(...)`, a Promise-based adapter. Exact synchronous upstream ABI parity remains open. `ajaxAll`, `ajaxTestAll` and verification-code UI integration are still pending.
+
+
+## 2026-12-05 WebView batch ajaxAll / ajaxTestAll and timeout validation
+
+- Core CI #4915 (run 47424192337, commit \`1f8aa485\`) passed contract tests and production compilation but failed app test compilation because a new nested expected-call list lacked the nullable element type. #4916/#4917 then exposed JUnit 4 \`runBlocking\` test methods returning an assertion result instead of \`Unit\`; the test methods were corrected.
+- Core CI #4918 exposed one incorrect test expectation: the test expected \`connection refused\`, while the upstream error response uses the exception message \`refused\`. #4919 (run 47426287690, commit \`5dbce346\`) passed.
+- Core CI #4920 (run 47427195901, commit \`c78cc28\`) passed production compilation and contract tests but app test compilation failed due missing test imports for \`SourceAnalyzeRuleContext\` and \`SourceScriptRuntime\`. #4921 (run 47427597672, commit \`3dc22aa9\`) passed all workflow steps.
+- Core CI #4922 (run 47428540433, commit \`c31c4ed5\`) was automatically cancelled when a newer commit superseded it. #4923 (run 47428635697, commit \`19984bc6\`) passed contract tests and production compilation but had one app test failure because the new URL-option JSON fixture omitted its closing string quote. Corrected in \`71cfaf25\`.
+- [x] Core CI #4924 (run 47429127468, commit \`71cfaf25\`) passed contract tests, app unit tests, pinned Rhino verification/source restoration, bounded Rhino host tests and report upload. Workflow lint #741 (run 47429127478) passed.
+- The workflow job retains the historical \`assemble-debug\` name; it did not run \`assembleDebug\`, produce an APK, launch an emulator, exercise real Android WebView JavaScript-interface dispatch or Messenger IPC, or validate a physical device.
