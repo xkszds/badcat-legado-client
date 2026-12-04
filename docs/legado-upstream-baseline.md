@@ -557,3 +557,8 @@ Pinned Legado `AnalyzeUrl.getByteArrayIfDataUri()` accepts `data:...;base64,...`
 ## 2026-12-05 WebView ZIP archive helpers — partial implementation
 
 Pinned Legado JsExtensions unzipFile() and unArchiveFile() delegate to archive extraction and return an extraction-folder path; getTxtInFolder() reads direct regular files and deletes that folder. The local implementation now returns an opaque source-scoped archive alias, extracts ZIP entries with strict path and expansion limits, aggregates direct child text files using the existing ICU-based decoder, and removes the temporary extraction folder after reading. This intentionally does not copy upstream's broader external-cache path mapping. un7zFile and unrarFile remain fail-closed; the upstream native library has not yet passed complete ABI and bundled-license verification. Await Core CI; no Android WebView/Messenger IPC/device acceptance is claimed.
+
+
+## 2026-12-05 WebView archive helper ABI delta
+
+At pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9, the inherited JsExtensions archive surface includes unzipFile, un7zFile, unrarFile, unArchiveFile, getTxtInFolder, getZipStringContent (2- and 3-argument forms), getRarStringContent (2- and 3-argument forms), and get7zStringContent (2- and 3-argument forms). The local bridge implements the ZIP subset only. RAR/7z remain fail-closed pending native dependency license and ABI review; see docs/licensing.md. Do not mark archive compatibility complete based on ZIP tests.
