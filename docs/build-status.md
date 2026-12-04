@@ -1441,3 +1441,8 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - Run [#4801](https://github.com/xkszds/badcat-legado-client/actions/runs/47303933283) for 0822ec27cf0015617b56257a825d673f02346d62 completed successfully. Downloaded and inspected JUnit artifact badcat-unit-test-reports (artifact ID 15824967885): 300 tests, 0 failures, 0 errors, 4 ignored. The new structured-header tests passed (3/3).
 - Contract tests, pinned Rhino artifact restore/integrity checks, extension-source restore and bounded Rhino host tests all passed. The workflow did not assemble an APK and did not run emulator/device, Android WebView IPC or live-source validation.
 - Next: test the JavaScript interpolation callback contract ({{JavaScript}}) including exact expression, typed previous-result JSON and fail-closed behavior, then continue auditing RPC callback/error semantics.
+
+
+## 2026-12-04 Core CI #4802 — JavaScript interpolation test compile failure
+
+Run [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/47304720853) for c64b024ffd93638d50949289ac90ab06c437f915 failed at :app:compileDebugUnitTestKotlin, line 444 of SourceWebViewAnalyzeRuleContextTest.kt. Kotlin could not infer a common assertion type between List<String> and MutableList<String?>. Contract tests passed; pinned Rhino artifact restore, verification and extension-source restore passed; the bounded Rhino host tests did not run. No JUnit report was produced. The failure is confined to the test assertion's generic type; the expected list is now explicitly List<String?> and callback exception propagation is additionally covered. Fresh CI is required.

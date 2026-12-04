@@ -655,3 +655,8 @@ The production Android stage executor now has a focused integration regression t
 ## 2026-12-04 JavaScript interpolation callback boundary
 
 The isolated service's SourceWebViewAnalyzeRuleContext receives a javascriptEvaluator callback that forwards the trimmed expression and JSON previous-result payload through requestRpcSync("analyzeRuleExpression") to the foreground BadcatReadingEngineFactory.executeWebViewRpc() handler. That handler restores result from JSON and evaluates the expression with the pinned Rhino AnalyzeRule host plus the active source/chapter bindings. Regression coverage is being added for exact expression forwarding, null-containing capture arrays, null-versus-empty previous-result values, and the fail-closed no-callback path. This verifies the service-context callback contract only; real Android WebView threading/Messenger IPC remains unverified.
+
+
+## 2026-12-04 JavaScript interpolation callback error semantics
+
+The WebView AnalyzeRule adapter intentionally propagates exceptions raised by the pinned Rhino callback instead of substituting a local JavaScript engine or silently returning a fallback value. The callback runs on the Android JavaScript-interface worker thread, performs a bounded synchronous RPC to the foreground AnalyzeRule Rhino host, and surfaces RPC timeout, interruption, unavailable channel, failed host result, or oversized result as an explicit failure. The request-scoped pending latch is completed on result delivery or request cancellation; late responses after timeout are ignored by the removed pending callback entry. This behavior is currently covered by host-context tests only, not Android thread/IPC instrumentation.

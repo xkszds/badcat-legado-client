@@ -441,7 +441,23 @@ class SourceWebViewAnalyzeRuleContextTest {
 
         assertEquals("Result", context.getString("{{getTitle()}}"))
         assertEquals("Result", context.getString("{{getTitle()}}", emptyList()))
-        assertEquals(listOf("null", "[]"), previousResults)
+        assertEquals(listOf<String?>("null", "[]"), previousResults)
+    }
+
+    @Test
+    fun javascriptInterpolationPropagatesRhinoCallbackFailuresWithoutFallback() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<p>Result</p>",
+            baseUrl = baseUrl,
+            javascriptEvaluator = { _, _ ->
+                throw IllegalStateException("Rhino expression rejected")
+            },
+        )
+
+        val error = assertFailsWith<IllegalStateException> {
+            context.getString("{{getTitle()}}")
+        }
+        assertEquals("Rhino expression rejected", error.message)
     }
 
     @Test
