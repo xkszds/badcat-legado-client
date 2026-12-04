@@ -279,13 +279,36 @@ internal object SourceWebViewScriptInjection {
                         encodedQuery: () => urlParts.search ? urlParts.search.substring(1) : null,
                         isHttps: () => urlParts.protocol === "https:"
                     };
+                    const requestEntries = Object.entries(item.requestHeaders || {});
+                    const requestHeaderFacade = {
+                        get: name => {
+                            const entry = requestEntries.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
+                            return entry && entry[1].length ? entry[1][0] : null;
+                        },
+                        values: name => {
+                            const entry = requestEntries.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
+                            return entry ? entry[1].slice() : [];
+                        },
+                        names: () => requestEntries.map(([name]) => name),
+                        size: () => requestEntries.reduce((count, entry) => count + entry[1].length, 0),
+                        toMultimap: () => Object.fromEntries(requestEntries.map(([name, values]) => [name, values.slice()])),
+                        toString: () => requestEntries.map(([name, values]) => values.map(value => name + ": " + value).join("\\n")).join("\\n")
+                    };
+                    const requestBodyFacade = item.requestBodyLength == null ? null : {
+                        contentLength: () => Number(item.requestBodyLength),
+                        contentType: () => item.requestBodyContentType || null,
+                        isDuplex: () => false,
+                        isOneShot: () => false,
+                        toString: () => "RequestBody{contentLength=" + item.requestBodyLength + "}"
+                    };
+                    const requestMethod = item.requestMethod || "GET";
                     const requestFacade = {
                         url: () => urlFacade,
-                        method: () => "GET",
-                        headers: () => headerFacade,
-                        body: () => null,
+                        method: () => requestMethod,
+                        headers: () => requestHeaderFacade,
+                        body: () => requestBodyFacade,
                         isHttps: () => urlParts.protocol === "https:",
-                        toString: () => "Request{method=GET, url=" + item.url + "}"
+                        toString: () => "Request{method=" + requestMethod + ", url=" + item.url + "}"
                     };
                     // Function object supports both StrResponse.raw() and the raw
                     // property getter shape while exposing OkHttp Response methods.

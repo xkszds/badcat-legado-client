@@ -59,6 +59,10 @@ internal object SourceWebViewBatchExecutor {
         val successful: Boolean,
         val callTime: Int,
         val errorBody: String? = null,
+        val requestMethod: String = "GET",
+        val requestHeaders: Map<String, List<String>> = emptyMap(),
+        val requestBodyLength: Long? = null,
+        val requestBodyContentType: String? = null,
     )
 
     suspend fun execute(
@@ -209,6 +213,12 @@ internal object SourceWebViewBatchExecutor {
             protocol = response.protocol,
             successful = response.statusCode in 200..299,
             callTime = (System.currentTimeMillis() - startedAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            requestMethod = response.request?.method ?: template.method,
+            requestHeaders = (response.request?.headers ?: template.headers).mapValues { (_, value) -> listOf(value) },
+            requestBodyLength = response.request?.body?.toByteArray(Charsets.UTF_8)?.size?.toLong()
+                ?: template.body?.toByteArray(Charsets.UTF_8)?.size?.toLong(),
+            requestBodyContentType = (response.request?.headers ?: template.headers)
+                .entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value,
         )
     }
 
