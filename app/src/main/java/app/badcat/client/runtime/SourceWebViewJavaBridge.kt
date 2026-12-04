@@ -61,7 +61,12 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun hexDecodeToString(value: String): String = delegate.hexDecodeToString(value)
     @JavascriptInterface fun toNumChapter(value: String?): String? = delegate.toNumChapter(value)
     @JavascriptInterface fun randomUUID(): String = delegate.randomUUID()
+    /** Pinned Legado JsExtensions exposes epoch milliseconds as a Long. */
+    @JavascriptInterface fun timeFormat(timestamp: Long): String = delegate.timeFormat(timestamp)
+    /** String overload retained for callers using the local compatibility extension. */
     @JavascriptInterface fun timeFormat(timestamp: String): String = delegate.timeFormat(timestamp)
+    @JavascriptInterface fun timeFormatUTC(timestamp: Long, format: String, offsetMillis: Int): String =
+        delegate.timeFormatUTC(timestamp, format, offsetMillis)
     @JavascriptInterface fun timeFormatUTC(timestamp: String, format: String, offsetMillis: Int): String =
         delegate.timeFormatUTC(timestamp, format, offsetMillis)
     @JavascriptInterface fun htmlFormat(value: String): String = delegate.htmlFormat(value)

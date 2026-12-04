@@ -231,6 +231,22 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun timeFormatBridgeExposesPinnedLongTimestampOverloads() {
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-time",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+        )
+
+        assertEquals(bridge.timeFormat(0L), bridge.timeFormat("0"))
+        assertEquals("1970-01-01 00:00:00", bridge.timeFormatUTC(0L, "yyyy-MM-dd HH:mm:ss", 0))
+        assertEquals(
+            bridge.timeFormatUTC(0L, "yyyy-MM-dd HH:mm:ss", 0),
+            bridge.timeFormatUTC("0", "yyyy-MM-dd HH:mm:ss", 0),
+        )
+    }
+
+    @Test
     fun utilityDelegateSupportsUriEncodingAndSourceScopedStorage() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-A",
