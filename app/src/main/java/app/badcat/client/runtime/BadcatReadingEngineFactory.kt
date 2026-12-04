@@ -260,7 +260,7 @@ class BadcatReadingEngineFactory(
                 ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView script path is missing")
             if (path.startsWith("http", ignoreCase = true)) {
                 if (path.length > 8 * 1024) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView script URL exceeds the size limit")
-                val cacheKey = "__webview_import__:" + path
+                val cacheKey = "__webview_import_v2__:" + path
                 val cached = sourceScriptFileCacheStore.get(source.id, cacheKey)
                 if (cached != null) return EngineResult.Success(cached)
                 val resolved = when (val result = app.badcat.engine.LegadoUrlResolver.resolve(source.baseUrl, path)) {
@@ -270,14 +270,20 @@ class BadcatReadingEngineFactory(
                 if (resolved.webView || resolved.js != null || resolved.bodyJs != null) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE, "importScriptAwait does not support WebView or scripted URL/body transforms")
                 val request = when (val result = app.badcat.engine.SourceRequestFactory.create(source, resolved)) {
                     is EngineResult.Failure -> return result
-                    is EngineResult.Success -> result.value.copy(timeoutMillis = resolved.timeoutMillis ?: 15_000L)
+                    is EngineResult.Success -> result.value.copy(timeoutMillis = resolved.timeoutMillis ?: 15_000L, preserveBodyBytes = true)
                 }
                 return when (val fetched = client.execute(request)) {
                     is EngineResult.Failure -> fetched
                     is EngineResult.Success -> {
                         val response = fetched.value
                         if (response.statusCode !in 200..299) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "WebView script import returned HTTP ${response.statusCode}")
-                        val script = response.body
+                        val bytes = response.bodyBytes
+                            ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE, "The configured source transport did not preserve imported script bytes")
+                        val script = try {
+                            SourceWebViewTextDecoder.decode(bytes)
+                        } catch (error: Exception) {
+                            return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, error.message ?: "Unable to decode imported WebView script", error)
+                        }
                         if (script.isBlank() || script.length > MAX_IMPORTED_SCRIPT_CHARS) EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "Imported WebView script is empty or exceeds the size limit")
                         else runCatching { sourceScriptFileCacheStore.put(source.id, cacheKey, script); script }
                             .fold(onSuccess = { EngineResult.Success(it) }, onFailure = { EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, it.message ?: "Unable to cache imported script", it) })

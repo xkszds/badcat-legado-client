@@ -34,3 +34,8 @@ Before distributing any combined APK, verify the exact license and notice obliga
 ## JsoupXpath app-side API exposure
 
 - `cn.wanghaomiao:JsoupXpath:2.5.3` — Apache License 2.0. The Android host declares the same pinned version directly because the Rhino XPath facade delegates to the retained JXNode and Jsoup Element API. Keep the version aligned with `integration-contract` and include the dependency license/notice in release materials.
+
+
+## Vendored ICU charset detector subset
+
+The app vendors eight ICU-derived Java charset detector files from Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9 under app/src/main/java/io/legado/app/lib/icu4j. Their original per-file Unicode/IBM copyright headers are retained. The focused local adaptation removes only CharsetDetector's ParcelFileDescriptor overload and AndroidX nullability annotations; byte-array/InputStream detection remains. The applicable Unicode and ICU license texts and provenance/modification notice are recorded in third_party/legado/icu4j/. No additional binary dependency is added.

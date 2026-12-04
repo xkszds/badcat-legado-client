@@ -1289,3 +1289,11 @@ At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait`
 - BOM bytes are retained in the decoded string, matching pinned Legado's String(file.readBytes(), charset(charsetName)) behavior rather than silently stripping the marker.
 - Host tests cover GBK without BOM through an injected detector, UTF BOM selection, explicit charset precedence and UTF-8 fallback. The Android ICU adapter is compile-checked but still needs API 28+ runtime/device validation.
 - This does not yet restore the upstream general getFile() relative-path namespace; local files remain confined to the source-isolated download directory.
+
+
+## 2026-12-05 WebView charset detector compile correction and online import parity
+
+- Core CI #4861 (run 47403874222) failed at app production Kotlin compilation because android.icu.text.CharsetDetector is not exposed by the configured Android SDK. The new decoder unit tests and bounded Rhino host tests did not execute; no APK was assembled.
+- Replaced the unavailable platform API with the eight-file ICU-derived detector subset already used by pinned Legado, preserving per-file notices and recording its Unicode/ICU licenses and local Android-only overload removal.
+- Online importScriptAwait now requests raw response bytes and decodes them through the same detector as downloaded local files. The cache namespace is versioned to prevent previously misdecoded script text from being reused.
+- Tests now exercise the vendored detector against a GBK fixture plus BOM, explicit charset and empty-input behavior. Android WebView/Messenger IPC and device acceptance remain open.

@@ -1,33 +1,24 @@
 package app.badcat.client.runtime
 
+import io.legado.app.lib.icu4j.CharsetDetector
 import java.nio.charset.Charset
 
 /**
- * Decodes source-private downloaded text using the same two-stage strategy as
- * pinned Legado EncodingDetect: honor an explicit charset, otherwise detect
- * a BOM or ask the platform ICU charset detector, finally falling back to UTF-8.
+ * Decodes source-private downloaded text using pinned Legado's ICU-derived
+ * charset detector. Explicit charsets and BOMs take precedence; UTF-8 is the
+ * fallback when the detector has no match.
  *
  * The original byte sequence is decoded unchanged; BOM characters are retained,
  * matching Legado's String(bytes, charset) behavior.
  */
 internal object SourceWebViewTextDecoder {
-    fun decode(
-        bytes: ByteArray,
-        charsetName: String? = null,
-        detectCharsetName: (ByteArray) -> String? = ::detectPlatformCharset,
-    ): String {
+    fun decode(bytes: ByteArray, charsetName: String? = null): String {
         val selectedName = charsetName
             ?: detectBomCharset(bytes)
-            ?: detectCharsetName(bytes)
+            ?: CharsetDetector().setText(bytes).detect()?.name
             ?: "UTF-8"
         return String(bytes, Charset.forName(selectedName))
     }
-
-    private fun detectPlatformCharset(bytes: ByteArray): String? =
-        android.icu.text.CharsetDetector()
-            .setText(bytes)
-            .detect()
-            ?.name
 
     private fun detectBomCharset(bytes: ByteArray): String? = when {
         bytes.size >= 4 &&

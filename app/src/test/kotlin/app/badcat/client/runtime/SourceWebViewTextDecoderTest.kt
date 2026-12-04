@@ -2,24 +2,15 @@ package app.badcat.client.runtime
 
 import java.nio.charset.Charset
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SourceWebViewTextDecoderTest {
     @Test
-    fun detectsGbkWhenThereIsNoBom() {
-        val expected = "中文书源脚本"
+    fun detectsGbkWithoutBomUsingPinnedLegadoIcuDetector() {
+        val expected = "这是用于验证 Legado 书源脚本自动编码检测的中文文本，包含章节标题、规则选择器和正文。".repeat(12)
         val bytes = expected.toByteArray(Charset.forName("GBK"))
-        var detectorCalled = false
 
-        val decoded = SourceWebViewTextDecoder.decode(bytes) {
-            detectorCalled = true
-            "GBK"
-        }
-
-        assertTrue(detectorCalled)
-        assertEquals(expected, decoded)
+        assertEquals(expected, SourceWebViewTextDecoder.decode(bytes))
     }
 
     @Test
@@ -27,15 +18,8 @@ class SourceWebViewTextDecoderTest {
         val content = "中文"
         val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) +
             content.toByteArray(Charsets.UTF_8)
-        var detectorCalled = false
 
-        val decoded = SourceWebViewTextDecoder.decode(bytes) {
-            detectorCalled = true
-            "GBK"
-        }
-
-        assertFalse(detectorCalled)
-        assertEquals("\uFEFF$content", decoded)
+        assertEquals("\uFEFF$content", SourceWebViewTextDecoder.decode(bytes))
     }
 
     @Test
@@ -44,9 +28,7 @@ class SourceWebViewTextDecoderTest {
         val bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) +
             content.toByteArray(Charsets.UTF_16LE)
 
-        val decoded = SourceWebViewTextDecoder.decode(bytes) { null }
-
-        assertEquals("\uFEFF$content", decoded)
+        assertEquals("\uFEFF$content", SourceWebViewTextDecoder.decode(bytes))
     }
 
     @Test
@@ -55,37 +37,20 @@ class SourceWebViewTextDecoderTest {
         val bytes = byteArrayOf(0xFE.toByte(), 0xFF.toByte()) +
             content.toByteArray(Charsets.UTF_16BE)
 
-        val decoded = SourceWebViewTextDecoder.decode(bytes) { null }
-
-        assertEquals("\uFEFF$content", decoded)
+        assertEquals("\uFEFF$content", SourceWebViewTextDecoder.decode(bytes))
     }
 
     @Test
-    fun explicitCharsetOverridesBomAndDoesNotInvokeDetector() {
+    fun explicitCharsetOverridesBom() {
         val content = "中文"
         val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) +
             content.toByteArray(Charset.forName("GBK"))
-        var detectorCalled = false
 
-        val decoded = SourceWebViewTextDecoder.decode(bytes, "GBK") {
-            detectorCalled = true
-            "UTF-8"
-        }
-
-        assertFalse(detectorCalled)
-        assertEquals("\uFEFF$content", decoded)
-    }
-
-    @Test
-    fun fallsBackToUtf8WhenDetectorHasNoMatch() {
-        val expected = "plain UTF-8 内容"
-        val decoded = SourceWebViewTextDecoder.decode(expected.toByteArray(Charsets.UTF_8)) { null }
-
-        assertEquals(expected, decoded)
+        assertEquals("\uFEFF$content", SourceWebViewTextDecoder.decode(bytes, "GBK"))
     }
 
     @Test
     fun emptyInputFallsBackToUtf8() {
-        assertEquals("", SourceWebViewTextDecoder.decode(byteArrayOf()) { null })
+        assertEquals("", SourceWebViewTextDecoder.decode(byteArrayOf()))
     }
 }

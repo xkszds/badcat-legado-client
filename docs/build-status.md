@@ -1719,3 +1719,8 @@ At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait`
 ## 2026-12-05 WebView downloaded-text charset detection — pending Core CI
 
 SourceWebViewDownloadStore.read() now uses SourceWebViewTextDecoder: explicit charset first; otherwise UTF-8/16/32 BOM recognition, Android ICU charset detection, then UTF-8 fallback. This corrects the prior unconditional UTF-8 fallback for no-BOM text and preserves BOM characters as pinned Legado does. Added deterministic unit coverage for GBK via injected detector, BOMs, explicit charset precedence and fallback. No third-party dependency was added. Await Core CI for this commit; no Android runtime/device WebView validation is claimed. General upstream file-path mapping remains unimplemented and source isolation remains enforced.
+
+
+## 2026-12-05 Core CI #4861 — Android ICU API compile failure
+
+Core CI #4861 (run 47403874222, commit a7b59605ee32854815bb02f45dd37c51e6c84bcc) passed integration-contract tests and pinned Rhino artifact/source restoration, then failed during :app:compileDebugKotlin because android.icu.text.CharsetDetector is not present in the configured Android SDK. The new app decoder tests and bounded Rhino host tests did not run; no test report or APK was produced. Workflow lint #678 passed. The platform ICU call is being replaced with the pinned Legado ICU-derived Java detector subset; the same correction also routes online importScriptAwait through raw response bytes and the shared decoder. A fresh Core CI is required.
