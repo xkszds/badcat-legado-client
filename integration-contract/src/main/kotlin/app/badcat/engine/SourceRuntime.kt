@@ -84,6 +84,10 @@ data class SourceHttpRequest(
     val automaticLoginHeaders: Map<String, String> = emptyMap(),
     /** Keep raw bytes only for callers such as WebView downloadFileAwait. */
     val preserveBodyBytes: Boolean = false,
+    /** AnalyzeUrl URL-option timeout controls read timeout, not the whole call. */
+    val readTimeoutMillis: Long? = null,
+    /** AnalyzeUrl constructor callTimeout (e.g. ajaxTestAll's timeout argument). */
+    val callTimeoutMillis: Long? = null,
 )
 
 data class SourceHttpPriorResponse(

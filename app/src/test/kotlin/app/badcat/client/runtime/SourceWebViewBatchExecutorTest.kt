@@ -168,6 +168,29 @@ class SourceWebViewBatchExecutorTest {
         Unit
     }
 
+
+    @Test
+    fun ajaxTestAllKeepsUrlReadTimeoutSeparateFromCallTimeout() = runBlocking {
+        var captured: SourceHttpRequest? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                captured = request
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "ok"))
+            }
+        }
+        val result = SourceWebViewBatchExecutor.execute(
+            source(), template(), client,
+            """["https://reader.example.test/search, {'timeout':4500}]""",
+            timeoutMillis = 2_000,
+            skipRateLimit = true,
+            testMode = true,
+        )
+        assertIs<EngineResult.Success<String>>(result)
+        assertEquals(4_500L, captured?.readTimeoutMillis)
+        assertEquals(2_000L, captured?.callTimeoutMillis)
+        assertEquals(null, captured?.timeoutMillis)
+    }
+
     @Test
     fun ajaxAllPropagatesTransportFailureInsteadOfFlatteningIt() = runBlocking {
         val client = object : SourceRequestClient {

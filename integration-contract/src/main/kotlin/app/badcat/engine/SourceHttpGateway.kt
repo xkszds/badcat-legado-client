@@ -20,7 +20,7 @@ class SourceHttpGateway(
         resolveJsonPathUrlTemplates: Boolean = true,
         ruleContext: SourceAnalyzeRuleContext? = null,
         defaultRetryCount: Int = 1,
-        requestTimeoutOverrideMillis: Long? = null,
+        requestCallTimeoutOverrideMillis: Long? = null,
         automaticLoginHeaders: Map<String, String> = emptyMap(),
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
@@ -96,7 +96,7 @@ class SourceHttpGateway(
         }
         val request = when (val result = SourceRequestFactory.create(source, resolved)) {
             is EngineResult.Success -> result.value.copy(
-                timeoutMillis = requestTimeoutOverrideMillis ?: result.value.timeoutMillis,
+                callTimeoutMillis = requestCallTimeoutOverrideMillis ?: result.value.callTimeoutMillis,
                 automaticLoginHeaders = automaticLoginHeaders,
                 preserveBodyBytes = resolved.type != null,
             )

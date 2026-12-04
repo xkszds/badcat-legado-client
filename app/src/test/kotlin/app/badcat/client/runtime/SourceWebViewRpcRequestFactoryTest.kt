@@ -37,7 +37,8 @@ class SourceWebViewRpcRequestFactoryTest {
         val request = (result as EngineResult.Success).value
         assertEquals("POST", request.method)
         assertEquals("q=cat", request.body)
-        assertEquals(4500L, request.timeoutMillis)
+        assertEquals(4_500L, request.readTimeoutMillis)
+        assertEquals(9_000L, request.callTimeoutMillis)
         assertFalse(request.followRedirects ?: true)
         assertEquals(0, request.retryCount)
         assertEquals("source-value", request.headers["X-Source"])
@@ -83,7 +84,8 @@ class SourceWebViewRpcRequestFactoryTest {
         )
 
         assertTrue(result is EngineResult.Success)
-        assertEquals(9000L, (result as EngineResult.Success).value.timeoutMillis)
+        assertEquals(4_500L, (result as EngineResult.Success).value.readTimeoutMillis)
+        assertEquals(9_000L, (result as EngineResult.Success).value.callTimeoutMillis)
     }
 
     @Test
@@ -121,7 +123,8 @@ class SourceWebViewRpcRequestFactoryTest {
         val request = (result as EngineResult.Success).value
         assertEquals("POST", request.method)
         assertEquals("q=cat", request.body)
-        assertEquals(9_000L, request.timeoutMillis)
+        assertEquals(4_500L, request.readTimeoutMillis)
+        assertEquals(9_000L, request.callTimeoutMillis)
         assertFalse(request.followRedirects ?: true)
         assertEquals(0, request.retryCount)
         assertEquals("explicit", request.headers["X-Explicit"])
@@ -227,7 +230,8 @@ class SourceWebViewRpcRequestFactoryTest {
         assertTrue(result is EngineResult.Success)
         val request = (result as EngineResult.Success).value
         assertEquals("GET", request.method)
-        assertEquals(9_000L, request.timeoutMillis)
+        assertEquals(9_000L, request.callTimeoutMillis)
+        assertEquals(null, request.timeoutMillis)
         assertEquals(null, request.followRedirects)
         assertEquals(0, request.retryCount)
         assertEquals("yes", request.headers["X-Connect"])
@@ -244,7 +248,7 @@ class SourceWebViewRpcRequestFactoryTest {
         )
 
         assertTrue(result is EngineResult.Success)
-        assertEquals(15_000L, (result as EngineResult.Success).value.timeoutMillis)
+        assertEquals(15_000L, (result as EngineResult.Success).value.callTimeoutMillis)
     }
 
 
@@ -260,7 +264,12 @@ class SourceWebViewRpcRequestFactoryTest {
         cases.forEach { (functionName, params) ->
             val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
             assertTrue(result is EngineResult.Success)
-            assertEquals(9_000L, (result as EngineResult.Success).value.timeoutMillis)
+            val request = (result as EngineResult.Success).value
+            if (functionName == "connectAwait") {
+                assertEquals(9_000L, request.callTimeoutMillis)
+            } else {
+                assertEquals(9_000L, request.timeoutMillis)
+            }
         }
     }
 
@@ -314,7 +323,12 @@ class SourceWebViewRpcRequestFactoryTest {
         intHelpers.forEach { (name, args) ->
             val result = SourceWebViewRpcRequestFactory.create(source, template, name, args)
             assertTrue(result is EngineResult.Success)
-            assertEquals(9_000L, (result as EngineResult.Success).value.timeoutMillis)
+            val request = (result as EngineResult.Success).value
+            if (name == "connectAwait") {
+                assertEquals(9_000L, request.callTimeoutMillis)
+            } else {
+                assertEquals(9_000L, request.timeoutMillis)
+            }
         }
     }
 
@@ -329,7 +343,12 @@ class SourceWebViewRpcRequestFactoryTest {
         cases.forEach { (name, args) ->
             val result = SourceWebViewRpcRequestFactory.create(source, template, name, args)
             assertTrue(result is EngineResult.Success)
-            assertEquals(15_000L, (result as EngineResult.Success).value.timeoutMillis)
+            val request = (result as EngineResult.Success).value
+            if (name == "connectAwait") {
+                assertEquals(15_000L, request.callTimeoutMillis)
+            } else {
+                assertEquals(15_000L, request.timeoutMillis)
+            }
         }
     }
 

@@ -662,6 +662,23 @@ class OkHttpSourceRequestClientTest {
         assertEquals(timeoutMillis.toInt(), client.callTimeoutMillis)
     }
 
+
+    @Test
+    fun independentReadAndCallTimeoutOverridesDoNotChangeConnectOrWriteTimeout() {
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "split-timeout-fixture",
+                url = "https://reader.example/",
+                readTimeoutMillis = 4_000,
+                callTimeoutMillis = 2_000,
+            ),
+        )
+        assertEquals(20_000, client.connectTimeoutMillis)
+        assertEquals(4_000, client.readTimeoutMillis)
+        assertEquals(30_000, client.writeTimeoutMillis)
+        assertEquals(2_000, client.callTimeoutMillis)
+    }
+
     @Test
     fun retriesOnlyTransientResponsesForIdempotentReadMethods() {
         listOf(408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 524).forEach { status ->

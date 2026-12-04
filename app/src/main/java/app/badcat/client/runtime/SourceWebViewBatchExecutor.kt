@@ -160,7 +160,7 @@ internal object SourceWebViewBatchExecutor {
                 key = ruleContext.key,
                 ruleContext = ruleContext,
                 defaultRetryCount = 0,
-                requestTimeoutOverrideMillis = timeoutMillis?.toLong(),
+                requestCallTimeoutOverrideMillis = timeoutMillis?.toLong(),
                 automaticLoginHeaders = template.automaticLoginHeaders,
             )
         } catch (cancelled: CancellationException) {

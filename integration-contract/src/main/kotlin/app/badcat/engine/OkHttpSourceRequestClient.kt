@@ -64,7 +64,9 @@ class OkHttpSourceRequestClient(
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
             request.retryCount !in 0..5 ||
-            request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
+            request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
+            request.readTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
+            request.callTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
         ) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -270,7 +272,9 @@ class OkHttpSourceRequestClient(
         val dnsTargetHost = dnsAddresses?.let {
             request.url.toHttpUrlOrNull()?.host ?: throw IllegalArgumentException("dnsIp requires a valid HTTP URL")
         }
-        if (request.timeoutMillis == null && request.followRedirects == null && dnsAddresses == null) return baseClient
+        if (request.timeoutMillis == null && request.readTimeoutMillis == null &&
+            request.callTimeoutMillis == null && request.followRedirects == null && dnsAddresses == null
+        ) return baseClient
         return baseClient.newBuilder().apply {
             dnsAddresses?.let { addresses ->
                 dns(buildScopedDns(requireNotNull(dnsTargetHost), addresses, baseClient.dns))
@@ -281,6 +285,8 @@ class OkHttpSourceRequestClient(
                 writeTimeout(timeout, TimeUnit.MILLISECONDS)
                 callTimeout(timeout, TimeUnit.MILLISECONDS)
             }
+            request.readTimeoutMillis?.let { readTimeout(it, TimeUnit.MILLISECONDS) }
+            request.callTimeoutMillis?.let { callTimeout(it, TimeUnit.MILLISECONDS) }
             request.followRedirects?.let {
                 followRedirects(it)
                 followSslRedirects(true)

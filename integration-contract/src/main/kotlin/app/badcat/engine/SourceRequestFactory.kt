@@ -43,7 +43,7 @@ object SourceRequestFactory {
         method = resolved.method,
         headers = resolved.headers,
         body = resolved.body,
-        timeoutMillis = resolved.timeoutMillis,
+        readTimeoutMillis = resolved.timeoutMillis,
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
         parameterCharset = resolved.charset,
@@ -56,7 +56,7 @@ object SourceRequestFactory {
         method: String,
         headers: Map<String, String>,
         body: String?,
-        timeoutMillis: Long? = null,
+        readTimeoutMillis: Long? = null,
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
         parameterCharset: String? = null,
@@ -70,7 +70,7 @@ object SourceRequestFactory {
         }
 
         if (retryCount !in 0..5 ||
-            timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
+            readTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
         ) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -184,7 +184,7 @@ object SourceRequestFactory {
                 headers = merged,
                 body = prepared.body,
                 useCookieJar = source.enabledCookieJar != false,
-                timeoutMillis = timeoutMillis,
+                readTimeoutMillis = readTimeoutMillis,
                 followRedirects = followRedirects,
                 retryCount = retryCount,
                 parameterCharset = parameterCharset,
