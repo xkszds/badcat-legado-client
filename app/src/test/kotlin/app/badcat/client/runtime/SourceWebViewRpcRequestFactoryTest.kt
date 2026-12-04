@@ -46,6 +46,31 @@ class SourceWebViewRpcRequestFactoryTest {
     }
 
     @Test
+    fun analyzeUrlWebViewHelpersUseZeroRetriesByDefault() {
+        val ajax = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "ajaxAwait",
+            listOf("https://reader.example/search"),
+        )
+        val connect = SourceWebViewRpcRequestFactory.create(
+            source,
+            template,
+            "connectAwait",
+            listOf("https://reader.example/search"),
+        )
+
+        assertTrue(ajax is EngineResult.Success)
+        assertTrue(connect is EngineResult.Success)
+        val ajaxRequest = (ajax as EngineResult.Success).value
+        val connectRequest = (connect as EngineResult.Success).value
+        assertEquals(0, ajaxRequest.retryCount)
+        assertEquals(0, connectRequest.retryCount)
+        assertEquals("session", ajaxRequest.automaticLoginHeaders["X-Login"])
+        assertEquals("session", connectRequest.automaticLoginHeaders["X-Login"])
+    }
+
+    @Test
     fun explicitAjaxAwaitTimeoutOverridesUrlOptionTimeout() {
         val result = SourceWebViewRpcRequestFactory.create(
             source,
@@ -102,7 +127,7 @@ class SourceWebViewRpcRequestFactoryTest {
         assertEquals("explicit", request.headers["X-Explicit"])
         assertEquals("option", request.headers["X-Option"])
         assertEquals(null, request.headers["X-Source"])
-        assertEquals("session", request.automaticLoginHeaders["X-Login"])
+        assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
     }
 
     @Test
@@ -115,7 +140,9 @@ class SourceWebViewRpcRequestFactoryTest {
         )
 
         assertTrue(result is EngineResult.Success)
-        assertEquals("source-value", (result as EngineResult.Success).value.headers["X-Source"])
+        val request = (result as EngineResult.Success).value
+        assertEquals("source-value", request.headers["X-Source"])
+        assertEquals("session", request.automaticLoginHeaders["X-Login"])
     }
 
     @Test
@@ -131,6 +158,7 @@ class SourceWebViewRpcRequestFactoryTest {
         val request = (result as EngineResult.Success).value
         assertEquals("yes", request.headers["X-Explicit"])
         assertEquals(null, request.headers["X-Source"])
+        assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
     }
 
     @Test
@@ -148,6 +176,7 @@ class SourceWebViewRpcRequestFactoryTest {
         assertEquals("q=cat", request.body)
         assertEquals(8000L, request.timeoutMillis)
         assertEquals(null, request.headers["X-Source"])
+        assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
         assertFalse(request.followRedirects ?: true)
     }
     @Test
@@ -185,7 +214,7 @@ class SourceWebViewRpcRequestFactoryTest {
         assertEquals(null, request.followRedirects)
         assertEquals(0, request.retryCount)
         assertEquals("yes", request.headers["X-Connect"])
-        assertEquals("session", request.automaticLoginHeaders["X-Login"])
+        assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
     }
 
     @Test

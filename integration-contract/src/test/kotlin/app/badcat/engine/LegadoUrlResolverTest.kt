@@ -289,6 +289,27 @@ class LegadoUrlResolverTest {
         assertEquals("https://example.com/search#%E2%99%A4%23Qyc", value.url)
     }
     @Test
+    fun supportsCallerSpecificDefaultRetryWithoutOverridingExplicitUrlOption() {
+        val analyzeUrlDefault = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                "/search",
+                defaultRetryCount = 0,
+            ),
+        ).value
+        assertEquals(0, analyzeUrlDefault.retryCount)
+
+        val explicitOption = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search,{"retry":2}""",
+                defaultRetryCount = 0,
+            ),
+        ).value
+        assertEquals(2, explicitOption.retryCount)
+    }
+
+    @Test
     fun defaultsToOneRetryButHonorsExplicitRetryZero() {
         val default = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve("https://example.com/", "/search"),

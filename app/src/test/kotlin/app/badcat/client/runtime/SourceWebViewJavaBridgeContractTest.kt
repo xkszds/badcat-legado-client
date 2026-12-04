@@ -59,7 +59,7 @@ class SourceWebViewJavaBridgeContractTest {
         )
 
         assertEquals("result:ajax", bridge.ajax("https://example.test/a"))
-        assertEquals("result:ajax", bridge.ajax("https://example.test/a", 4500))
+        assertEquals("result:ajax", bridge.ajax("https://example.test/a", 4500L))
         assertEquals("result:connect", bridge.connect("https://example.test/c"))
         assertEquals("result:connect", bridge.connect("https://example.test/c", """{"X":"1"}""", 7000))
         assertEquals("result:get", bridge.get("https://example.test/g", """{"X":"2"}""", 8000))

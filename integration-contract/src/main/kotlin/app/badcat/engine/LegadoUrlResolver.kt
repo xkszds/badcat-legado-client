@@ -20,12 +20,16 @@ object LegadoUrlResolver {
         baseUrl: String,
         ruleUrl: String,
         page: Int? = null,
+        defaultRetryCount: Int = 1,
     ): EngineResult<LegadoResolvedUrl> {
         if (baseUrl.isBlank() || ruleUrl.isBlank()) {
             return failure("Base URL and rule URL must not be blank")
         }
         if (page != null && page < 1) {
             return failure("Page number must be 1 or greater")
+        }
+        if (defaultRetryCount !in 0..5) {
+            return failure("Default retry count must be between 0 and 5")
         }
         if (containsScript(ruleUrl)) {
             return EngineResult.Failure(
@@ -87,8 +91,9 @@ object LegadoUrlResolver {
             val body = options?.get("body")?.let(::bodyValue)
             val timeout = options?.get("timeout")?.let(::positiveLong)
             val redirects = options?.get("followRedirects")?.let(::booleanValue)
-            // One safe retry by default for transient GET/HEAD failures; explicit retry:0 disables it.
-            val retry = options?.get("retry")?.let(::nonNegativeInt) ?: 1
+            // Ordinary source requests default to one retry; AnalyzeUrl callers
+            // supply zero to match the pinned AnalyzeUrl retry default.
+            val retry = options?.get("retry")?.let(::nonNegativeInt) ?: defaultRetryCount
             require(retry <= 5) { "URL option retry must be between 0 and 5" }
             val dnsIp = (options?.string("dnsIp") ?: options?.string("resolveIp"))
                 ?.takeIf { it.isNotBlank() }
