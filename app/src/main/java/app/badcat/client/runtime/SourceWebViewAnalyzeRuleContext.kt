@@ -391,7 +391,15 @@ internal class SourceWebViewAnalyzeRuleContext(
                 JXNode.create(date)
             }
         }
-        val legacy = if (isElement) node.asElement().outerHtml() else node.asString()
+        // JsoupXpath represents text() matches as synthetic JX_TEXT elements.
+        // Their asString() is the pseudo-element HTML, not the selected text value.
+        // Keep the wire text as the legacy scalar while retaining the native JXNode
+        // above for subsequent XPath selection.
+        val legacy = when {
+            isElement -> node.asElement().outerHtml()
+            isText -> descriptor.get("text")?.takeUnless { it.isJsonNull }?.asString.orEmpty()
+            else -> node.asString()
+        }
         return LegadoXPathNodeValue(
             LegadoRuleElementValue.XPathNode(
                 node = node,
