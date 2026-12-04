@@ -18,12 +18,16 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.SourceWebViewClient
+import app.badcat.engine.SourceWebViewBatchClient
 import app.badcat.engine.SourceWebViewRequest
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -41,13 +45,16 @@ class AndroidSourceWebViewClient(
         SourceWebViewCookieBridge(context.applicationContext, id)
     },
     private val automaticLoginHeadersProvider: (String) -> Map<String, String> = { emptyMap() },
-    private val rpcRequestExecutor: (suspend (BookSource, SourceHttpRequest, SourceHttpResponse?, SourceAnalyzeRuleContext, String, List<String?>) -> EngineResult<String>)? = null,
+    private val rpcRequestExecutor: (suspend (String, BookSource, SourceHttpRequest, SourceHttpResponse?, SourceAnalyzeRuleContext, String, List<String?>) -> EngineResult<String>)? = null,
     private val hostEventListener: SourceWebViewHostEventListener? = null,
-) : SourceWebViewClient {
+) : SourceWebViewClient, SourceWebViewBatchClient {
     private val appContext = context.applicationContext
     private val gson = Gson()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingRpcJobs = ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+    private val activeSessions = ConcurrentHashMap<String, ActiveSession>()
+    private val batchContinuations = ConcurrentHashMap<String, CancellableContinuation<EngineResult<SourceHttpResponse>>>()
+    private val nestedBatchSlots = Semaphore(2)
 
     override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
         val http = request.httpRequest
@@ -74,7 +81,8 @@ class AndroidSourceWebViewClient(
             return fail(EngineErrorCode.INVALID_SOURCE, "Unable to read source-scoped cookies", it)
         } else emptyList()
 
-        val timeoutMillis = (http.timeoutMillis ?: 60_000L).coerceIn(1L, 120_000L)
+        val timeoutMillis = (http.callTimeoutMillis ?: http.readTimeoutMillis ?: http.timeoutMillis ?: 60_000L)
+            .coerceIn(1L, 120_000L)
         val payload = RequestPayload(
             requestId = UUID.randomUUID().toString(),
             clientSessionId = CLIENT_SESSION_ID,
@@ -182,7 +190,7 @@ class AndroidSourceWebViewClient(
                                         )
                                     } else {
                                         runCatching {
-                                            rpcRequestExecutor.invoke(source, http, preloaded, request.ruleContext, rpc.functionName, rpc.params)
+                                            rpcRequestExecutor.invoke(payload.requestId, source, http, preloaded, request.ruleContext, rpc.functionName, rpc.params)
                                         }.getOrElse {
                                             EngineResult.Failure(
                                                 EngineErrorCode.NETWORK,
@@ -216,6 +224,9 @@ class AndroidSourceWebViewClient(
                                 pendingRpcJobs[rpcKey] = rpcJob
                                 rpcJob.start()
                             }
+                            true
+                        } else if (message.what == SourceWebViewIpc.BATCH_WEBVIEW_RESULT) {
+                            completeBatchResult(message, payload.requestId)
                             true
                         } else if (message.what == SourceWebViewIpc.RESULT && continuation.isActive) {
                             cancelPendingRpc(payload.requestId)
@@ -274,6 +285,7 @@ class AndroidSourceWebViewClient(
                                         ),
                                     )
                                 }
+                                activeSessions.remove(payload.requestId)
                                 withContext(Dispatchers.Main.immediate) {
                                     if (continuation.isActive) continuation.resume(result)
                                     if (bound) runCatching { appContext.unbindService(connection) }
@@ -285,12 +297,14 @@ class AndroidSourceWebViewClient(
                     connection = object : ServiceConnection {
                         override fun onServiceConnected(name: ComponentName?, binder: android.os.IBinder?) {
                             service = Messenger(binder)
+                            activeSessions[payload.requestId] = ActiveSession(service!!, reply)
                             try {
                                 service?.send(Message.obtain(null, SourceWebViewIpc.REQUEST).apply {
                                     data = Bundle().apply { putString(SourceWebViewIpc.EXTRA_PAYLOAD_FILE, requestFile.absolutePath) }
                                     replyTo = reply
                                 })
                             } catch (error: RemoteException) {
+                                activeSessions.remove(payload.requestId)
                                 if (continuation.isActive) continuation.resume(
                                     fail(EngineErrorCode.NETWORK, "Cannot send WebView IPC request", error),
                                 )
@@ -298,6 +312,7 @@ class AndroidSourceWebViewClient(
                             }
                         }
                         override fun onServiceDisconnected(name: ComponentName?) {
+                            activeSessions.remove(payload.requestId)
                             if (continuation.isActive) continuation.resume(
                                 fail(EngineErrorCode.NETWORK, "WebView service process disconnected"),
                             )
@@ -305,6 +320,7 @@ class AndroidSourceWebViewClient(
                         }
                     }
                     continuation.invokeOnCancellation {
+                        activeSessions.remove(payload.requestId)
                         cancelPendingRpc(payload.requestId)
                         requestFile.delete()
                         runCatching {
@@ -333,6 +349,161 @@ class AndroidSourceWebViewClient(
             fail(EngineErrorCode.RULE_TIMEOUT, "WebView request timed out")
         } finally {
             requestFile.delete()
+        }
+    }
+
+    override suspend fun executeBatchChild(
+        parentRequestId: String,
+        request: SourceWebViewRequest,
+    ): EngineResult<SourceHttpResponse> = nestedBatchSlots.withPermit {
+        val session = activeSessions[parentRequestId]
+            ?: return@withPermit fail(EngineErrorCode.CANCELLED, "Parent WebView session is no longer active")
+        val http = request.httpRequest
+        val uri = runCatching { URI(http.url) }.getOrNull()
+        if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") ||
+            uri.host.isNullOrBlank() || uri.rawUserInfo != null
+        ) return@withPermit fail(EngineErrorCode.INVALID_SOURCE, "Nested batch WebView URL must be credential-free HTTP(S)")
+        if (http.method !in setOf("GET", "POST")) {
+            return@withPermit fail(EngineErrorCode.UNSUPPORTED_RULE, "Nested batch WebView supports GET and POST only")
+        }
+        if (!isAnalyzeRuleContextWithinLimits(request.ruleContext)) {
+            return@withPermit fail(EngineErrorCode.INVALID_SOURCE, "Nested batch AnalyzeRule context exceeds its limits")
+        }
+        val preloaded = request.preloadedResponse
+        if (request.delayMillis !in 0L..30_000L || (preloaded?.body?.length ?: 0) > MAX_HTML_BYTES ||
+            (http.body?.length ?: 0) > 2 * 1024 * 1024
+        ) return@withPermit fail(EngineErrorCode.INVALID_SOURCE, "Nested batch WebView payload exceeds its limits")
+        val automaticLoginHeaders = http.automaticLoginHeaders.ifEmpty {
+            runCatching { automaticLoginHeadersProvider(http.sourceId) }.getOrDefault(emptyMap())
+        }
+        val cookies = if (http.useCookieJar) runCatching {
+            cookieBridge(http.sourceId).snapshotFor(preloaded?.finalUrl ?: http.url)
+        }.getOrElse {
+            return@withPermit fail(EngineErrorCode.INVALID_SOURCE, "Unable to read nested source cookies", it)
+        } else emptyList()
+        val timeoutMillis = (http.timeoutMillis ?: 60_000L).coerceIn(1L, 120_000L)
+        val childId = UUID.randomUUID().toString()
+        val payload = RequestPayload(
+            requestId = childId,
+            clientSessionId = CLIENT_SESSION_ID,
+            sourceId = http.sourceId,
+            sourceTag = request.source?.name?.takeIf { it.isNotBlank() } ?: http.sourceId,
+            url = http.url,
+            method = http.method,
+            headers = http.headers.filterKeys { !it.equals("User-Agent", true) },
+            automaticLoginHeaders = automaticLoginHeaders,
+            sourceBaseUrl = http.sourceBaseUrl,
+            analyzeRuleContext = request.ruleContext,
+            userAgent = automaticLoginHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                ?: http.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
+            body = if (preloaded == null) http.body else null,
+            useCookieJar = http.useCookieJar,
+            cookies = cookies,
+            javaScript = request.javaScript,
+            delayMillis = request.delayMillis,
+            timeoutMillis = timeoutMillis,
+            preloadedHtml = preloaded?.body,
+            preloadedBaseUrl = preloaded?.finalUrl,
+            preloadedStatusCode = preloaded?.statusCode,
+            preloadedHeaders = preloaded?.headers,
+            preloadedContentType = preloaded?.contentType,
+            preloadedStatusMessage = preloaded?.statusMessage,
+        )
+        val requestFile = File(appContext.cacheDir, "source-webview-batch-request-$childId.json")
+        try {
+            withContext(Dispatchers.IO) {
+                requestFile.writeText(
+                    gson.toJson(BatchRequestPayload(parentRequestId, childId, payload)),
+                    Charsets.UTF_8,
+                )
+            }
+        } catch (error: Exception) {
+            return@withPermit fail(EngineErrorCode.UNKNOWN, "Unable to stage nested batch WebView request", error)
+        }
+        try {
+            withTimeout(timeoutMillis + request.delayMillis + 5_000L) {
+                suspendCancellableCoroutine { continuation ->
+                    batchContinuations[childId] = continuation
+                    continuation.invokeOnCancellation {
+                        batchContinuations.remove(childId, continuation)
+                        requestFile.delete()
+                        runCatching {
+                            session.service.send(Message.obtain(null, SourceWebViewIpc.BATCH_WEBVIEW_CANCEL).apply {
+                                data = Bundle().apply {
+                                    putString(SourceWebViewIpc.EXTRA_REQUEST_ID, parentRequestId)
+                                    putString(SourceWebViewIpc.EXTRA_CALLBACK_ID, childId)
+                                }
+                            })
+                        }
+                    }
+                    try {
+                        session.service.send(Message.obtain(null, SourceWebViewIpc.BATCH_WEBVIEW_REQUEST).apply {
+                            data = Bundle().apply {
+                                putString(SourceWebViewIpc.EXTRA_REQUEST_ID, parentRequestId)
+                                putString(SourceWebViewIpc.EXTRA_CALLBACK_ID, childId)
+                                putString(SourceWebViewIpc.EXTRA_PAYLOAD_FILE, requestFile.absolutePath)
+                            }
+                            replyTo = session.reply
+                        })
+                    } catch (error: Exception) {
+                        batchContinuations.remove(childId, continuation)
+                        if (continuation.isActive) continuation.resume(
+                            fail(EngineErrorCode.NETWORK, "Cannot send nested batch WebView IPC request", error),
+                        )
+                    }
+                }
+            }
+        } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+            fail(EngineErrorCode.RULE_TIMEOUT, "Nested batch WebView request timed out")
+        } finally {
+            requestFile.delete()
+            batchContinuations.remove(childId)
+        }
+    }
+
+    private fun completeBatchResult(message: Message, expectedParentId: String) {
+        if (message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID) != expectedParentId) return
+        val childId = message.data.getString(SourceWebViewIpc.EXTRA_CALLBACK_ID).orEmpty()
+        val continuation = batchContinuations.remove(childId) ?: return
+        val raw = message.data.getString(SourceWebViewIpc.EXTRA_RESULT)
+        ioScope.launch {
+            val response = runCatching { gson.fromJson(raw, ResponsePayload::class.java) }.getOrNull()
+            val body = response?.bodyFileName?.let { name ->
+                if (!name.matches(Regex("source-webview-batch-result-[a-f0-9-]+\\.html"))) null
+                else {
+                    val file = File(appContext.cacheDir, name)
+                    runCatching {
+                        require(file.canonicalFile.parentFile == appContext.cacheDir.canonicalFile)
+                        require(file.length() <= MAX_HTML_BYTES)
+                        file.readText(Charsets.UTF_8).also { file.delete() }
+                    }.getOrNull()
+                }
+            }
+            val result = when {
+                response == null -> fail(EngineErrorCode.UNKNOWN, "Invalid nested batch WebView response")
+                !response.success -> fail(
+                    response.errorCode?.let { runCatching { EngineErrorCode.valueOf(it) }.getOrNull() }
+                        ?: EngineErrorCode.NETWORK,
+                    response.errorMessage ?: "Nested batch WebView request failed",
+                )
+                body == null -> fail(EngineErrorCode.UNKNOWN, "Nested batch WebView result file is missing or invalid")
+                else -> EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = response.statusCode,
+                        finalUrl = response.finalUrl.orEmpty(),
+                        headers = response.headers ?: emptyMap(),
+                        body = body,
+                        contentType = response.contentType,
+                        statusMessage = response.statusMessage,
+                        priorResponse = response.priorResponse?.let {
+                            app.badcat.engine.SourceHttpPriorResponse(it.statusCode, it.url, it.statusMessage)
+                        },
+                    ),
+                )
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (continuation.isActive) continuation.resume(result)
+            }
         }
     }
 
@@ -395,6 +566,12 @@ class AndroidSourceWebViewClient(
         val CLIENT_SESSION_ID: String = UUID.randomUUID().toString()
     }
 
+    private data class ActiveSession(val service: Messenger, val reply: Messenger)
+    private data class BatchRequestPayload(
+        val parentRequestId: String,
+        val childRequestId: String,
+        val request: RequestPayload,
+    )
     private data class RequestPayload(
         val requestId: String,
         val clientSessionId: String,
@@ -462,6 +639,9 @@ internal object SourceWebViewIpc {
     const val RPC_COOKIE_SYNC = 6
     const val RPC_COOKIE_SYNC_ACK = 7
     const val RPC_HOST_EVENT = 8
+    const val BATCH_WEBVIEW_REQUEST = 9
+    const val BATCH_WEBVIEW_RESULT = 10
+    const val BATCH_WEBVIEW_CANCEL = 11
     const val EXTRA_EVENT_TYPE = "eventType"
     const val EXTRA_EVENT_VALUE = "eventValue"
     const val EXTRA_CALLBACK_ID = "callbackId"

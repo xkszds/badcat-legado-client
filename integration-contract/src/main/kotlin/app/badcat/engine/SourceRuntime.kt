@@ -63,6 +63,19 @@ interface SourceWebViewClient {
     suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse>
 }
 
+/**
+ * Dedicated in-session transport for WebView URL-option requests nested inside
+ * ajaxAll/ajaxTestAll. Implementations must attach the child directly to the
+ * currently active WebView service job; routing it through the ordinary queue
+ * would deadlock while the parent JavaScript RPC is waiting.
+ */
+interface SourceWebViewBatchClient {
+    suspend fun executeBatchChild(
+        parentRequestId: String,
+        request: SourceWebViewRequest,
+    ): EngineResult<SourceHttpResponse>
+}
+
 data class SourceHttpRequest(
     val sourceId: String,
     val url: String,

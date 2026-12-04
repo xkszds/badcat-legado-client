@@ -59,6 +59,11 @@ class SourceWebViewService : Service() {
         Messenger(Handler(Looper.getMainLooper()) { message ->
             when (message.what) {
                 SourceWebViewIpc.REQUEST -> enqueue(message)
+                SourceWebViewIpc.BATCH_WEBVIEW_REQUEST -> startBatchNestedWebView(message)
+                SourceWebViewIpc.BATCH_WEBVIEW_CANCEL -> cancelBatchNestedWebView(
+                    message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID).orEmpty(),
+                    message.data.getString(SourceWebViewIpc.EXTRA_CALLBACK_ID).orEmpty(),
+                )
                 SourceWebViewIpc.CANCEL -> cancel(message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID).orEmpty())
                 SourceWebViewIpc.RPC_RESULT -> {
                     val result = runCatching {
@@ -115,6 +120,65 @@ class SourceWebViewService : Service() {
         }
         queue.addLast(Job(request, message.replyTo))
         runNext()
+    }
+
+    private fun startBatchNestedWebView(message: Message) {
+        val parentRequestId = message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID).orEmpty()
+        val childRequestId = message.data.getString(SourceWebViewIpc.EXTRA_CALLBACK_ID).orEmpty()
+        val path = message.data.getString(SourceWebViewIpc.EXTRA_PAYLOAD_FILE)
+        val requestFile = path?.let(::File)
+        val raw = runCatching {
+            val file = requestFile ?: error("Missing nested batch request file")
+            require(file.name == "source-webview-batch-request-$childRequestId.json")
+            require(file.canonicalFile.parentFile == cacheDir.canonicalFile)
+            file.readText(Charsets.UTF_8).also { file.delete() }
+        }.getOrNull()
+        val payload = runCatching { gson.fromJson(raw, BatchWebViewPayload::class.java) }.getOrNull()
+        val parent = active
+        val child = payload?.request
+        if (parent == null || parent.request.requestId != parentRequestId ||
+            payload == null || payload.parentRequestId != parentRequestId ||
+            payload.childRequestId != childRequestId || child == null ||
+            child.requestId != childRequestId || child.sourceId != parent.request.sourceId ||
+            child.clientSessionId != parent.request.clientSessionId
+        ) {
+            sendBatchResult(parentRequestId, childRequestId, Response(
+                false, errorCode = "INVALID_SOURCE", errorMessage = "Nested batch WebView session or payload is invalid",
+            ))
+            return
+        }
+        if (child.method !in setOf("GET", "POST") ||
+            (child.method == "POST" && child.preloadedHtml == null) ||
+            child.delayMillis !in 0L..MAX_DELAY_MILLIS ||
+            (child.preloadedHtml?.toByteArray(Charsets.UTF_8)?.size ?: 0) > MAX_HTML_BYTES
+        ) {
+            sendBatchResult(parentRequestId, childRequestId, Response(
+                false, errorCode = "INVALID_SOURCE", errorMessage = "Nested batch WebView request is outside the supported bounds",
+            ))
+            return
+        }
+        val navigationUrl = child.preloadedBaseUrl?.takeIf { child.preloadedHtml != null } ?: child.url
+        startNestedWebView(
+            parent = parent,
+            functionName = "batchWebView",
+            params = listOf(child.preloadedHtml, navigationUrl, child.javaScript, "false", child.delayMillis.toString()),
+            callbackId = childRequestId,
+            navigationRequest = child,
+            batchRoute = true,
+        )
+    }
+
+    private fun cancelBatchNestedWebView(parentRequestId: String, childRequestId: String) {
+        if (parentRequestId.isBlank() || childRequestId.isBlank()) return
+        pendingCookieSyncAcks.remove(childRequestId)?.timeout?.let(main::removeCallbacks)
+        val task = nestedWebViews[childRequestId] ?: return
+        if (task.parentRequestId != parentRequestId || !task.batchRoute) return
+        nestedWebViews.remove(childRequestId)
+        task.timeout?.let(main::removeCallbacks)
+        task.view.apply {
+            stopLoading()
+            destroy()
+        }
     }
 
     private fun runNext() {
@@ -391,10 +455,17 @@ class SourceWebViewService : Service() {
         functionName: String,
         params: List<String?>,
         callbackId: String,
+        navigationRequest: Request = parent.request,
+        batchRoute: Boolean = false,
     ) {
         if (active !== parent) return
+        fun failNested(message: String) {
+            if (batchRoute) sendBatchResult(parent.request.requestId, callbackId, Response(
+                false, errorCode = "INVALID_SOURCE", errorMessage = message,
+            )) else deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, message))
+        }
         if (nestedWebViews.size >= MAX_NESTED_WEBVIEWS) {
-            deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "Too many concurrent nested WebView requests"))
+            failNested("Too many concurrent nested WebView requests")
             return
         }
         val html = params.getOrNull(0)
@@ -403,14 +474,14 @@ class SourceWebViewService : Service() {
         val sourceRegex = if (functionName == "webViewGetSourceAwait") {
             params.getOrNull(3)?.takeIf { it.isNotBlank() }
                 ?: run {
-                    deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "webViewGetSourceAwait requires sourceRegex"))
+                    failNested("webViewGetSourceAwait requires sourceRegex")
                     return
                 }
         } else null
         val overrideUrlRegex = if (functionName == "webViewGetOverrideUrlAwait") {
             params.getOrNull(3)?.takeIf { it.isNotBlank() }
                 ?: run {
-                    deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "webViewGetOverrideUrlAwait requires overrideUrlRegex"))
+                    failNested("webViewGetOverrideUrlAwait requires overrideUrlRegex")
                     return
                 }
         } else null
@@ -418,30 +489,39 @@ class SourceWebViewService : Service() {
             "webViewGetSourceAwait", "webViewGetOverrideUrlAwait" -> params.getOrNull(4).toBoolean()
             else -> params.getOrNull(3).toBoolean()
         }
-        val requestedDelay = if (functionName == "webViewGetSourceAwait" || functionName == "webViewGetOverrideUrlAwait") {
-            params.getOrNull(5)?.toLongOrNull() ?: 0L
-        } else 0L
+        val requestedDelay = when (functionName) {
+            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait" -> params.getOrNull(5)?.toLongOrNull() ?: 0L
+            "batchWebView" -> params.getOrNull(4)?.toLongOrNull() ?: 0L
+            else -> 0L
+        }
         val delayMillis = requestedDelay.coerceIn(0L, MAX_DELAY_MILLIS)
         if (html.isNullOrEmpty() && url == null) {
-            deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "Nested WebView requires HTML or URL"))
+            failNested("Nested WebView requires HTML or URL")
             return
         }
         if ((sourceRegex != null || overrideUrlRegex != null) &&
             (url == null || (sourceRegex?.length ?: 0) > MAX_SOURCE_REGEX_CHARS ||
                 (overrideUrlRegex?.length ?: 0) > MAX_SOURCE_REGEX_CHARS)
         ) {
-            deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "Invalid nested WebView source URL or regex"))
+            failNested("Invalid nested WebView source URL or regex")
             return
         }
         if (url != null) {
             val parsed = url.toHttpUrlOrNull()
             if (parsed == null || parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) {
-                deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "Nested WebView URL must be credential-free HTTP(S)"))
+                failNested("Nested WebView URL must be credential-free HTTP(S)")
                 return
             }
         }
         val view = WebView(this)
-        val task = NestedWebViewTask(parent.request.requestId, callbackId, view, cookieUrl = url)
+        val task = NestedWebViewTask(
+            parentRequestId = parent.request.requestId,
+            callbackId = callbackId,
+            view = view,
+            navigationRequest = navigationRequest,
+            batchRoute = batchRoute,
+            cookieUrl = url,
+        )
         nestedWebViews[callbackId] = task
         view.settings.apply {
             javaScriptEnabled = true
@@ -455,11 +535,11 @@ class SourceWebViewService : Service() {
             setSupportMultipleWindows(false)
             blockNetworkImage = true
             cacheMode = if (cacheFirst) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
-            userAgentString = parent.request.userAgent?.takeIf { it.isNotBlank() }
+            userAgentString = navigationRequest.userAgent?.takeIf { it.isNotBlank() }
                 ?: WebSettings.getDefaultUserAgent(this@SourceWebViewService)
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
-        val timeoutMillis = (parent.request.timeoutMillis ?: DEFAULT_NAVIGATION_MILLIS)
+        val timeoutMillis = (navigationRequest.timeoutMillis ?: DEFAULT_NAVIGATION_MILLIS)
             .coerceIn(1L, MAX_NAVIGATION_MILLIS)
         task.timeout = Runnable {
             finishNestedWebView(task, false, "Nested WebView navigation timed out")
@@ -493,12 +573,13 @@ class SourceWebViewService : Service() {
                 }
                 val initial = url?.toHttpUrlOrNull()
                 val destination = target.toHttpUrlOrNull()
+                task.redirected = task.redirected || request.isRedirect
                 if (initial?.isHttps == true && destination?.isHttps == false) {
                     finishNestedWebView(task, false, "Blocked HTTPS-to-HTTP nested WebView downgrade")
                     return true
                 }
                 if (url != null && !sameWebOrigin(url, target) && reissuedCrossOrigin.add(target)) {
-                    view.loadUrl(target, headersForNavigation(parent.request, target))
+                    view.loadUrl(target, headersForNavigation(navigationRequest, target))
                     return true
                 }
                 return false
@@ -540,15 +621,58 @@ class SourceWebViewService : Service() {
             }
         }
         runCatching {
-            CookieManager.getInstance().setAcceptCookie(parent.request.useCookieJar)
-            if (!html.isNullOrEmpty()) {
-                view.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url)
-            } else {
-                view.loadUrl(url!!, headersForNavigation(parent.request, url))
+            CookieManager.getInstance().setAcceptCookie(navigationRequest.useCookieJar)
+            importNestedCookies(task) {
+                if (!isNestedActive(task)) return@importNestedCookies
+                if (html != null && (batchRoute || html.isNotEmpty())) {
+                    view.loadDataWithBaseURL(
+                        url,
+                        html,
+                        navigationRequest.preloadedContentType?.substringBefore(';') ?: "text/html",
+                        "UTF-8",
+                        url,
+                    )
+                } else {
+                    view.loadUrl(url!!, headersForNavigation(navigationRequest, url))
+                }
             }
         }.onFailure {
             finishNestedWebView(task, false, it.localizedMessage ?: "Unable to start nested WebView")
         }
+    }
+
+    private fun importNestedCookies(task: NestedWebViewTask, done: () -> Unit) {
+        val request = task.navigationRequest
+        if (!request.useCookieJar || request.cookies.isEmpty()) {
+            CookieManager.getInstance().flush()
+            done()
+            return
+        }
+        val manager = CookieManager.getInstance()
+        val cookieUrl = request.preloadedBaseUrl ?: request.url
+        var index = 0
+        fun next() {
+            if (!isNestedActive(task)) return
+            if (index >= request.cookies.size) {
+                manager.flush()
+                done()
+                return
+            }
+            val cookie = request.cookies[index++]
+            val serialized = serializeCookie(cookie)
+            if (serialized == null) {
+                next()
+            } else {
+                manager.setCookie(cookieUrl, serialized) { accepted ->
+                    if (!accepted && isNestedActive(task)) {
+                        finishNestedWebView(task, false, "WebView rejected a nested source CookieJar snapshot")
+                    } else {
+                        next()
+                    }
+                }
+            }
+        }
+        next()
     }
 
     private fun evaluateNestedWebViewResult(
@@ -589,16 +713,31 @@ class SourceWebViewService : Service() {
         val parent = active
         if (parent?.request?.requestId != task.parentRequestId) return
         val cookieUrl = task.cookieUrl
-        val cookieHeader = if (success && parent.request.useCookieJar && !cookieUrl.isNullOrBlank()) {
+        val batchResponse = if (task.batchRoute) {
+            if (success) Response(
+                success = true,
+                statusCode = task.navigationRequest.preloadedStatusCode ?: 200,
+                finalUrl = cookieUrl ?: task.navigationRequest.preloadedBaseUrl ?: task.navigationRequest.url,
+                headers = task.navigationRequest.preloadedHeaders ?: emptyMap(),
+                body = value,
+                contentType = task.navigationRequest.preloadedContentType ?: "text/html",
+                statusMessage = task.navigationRequest.preloadedStatusMessage ?: "OK",
+                priorResponse = if (task.redirected) PriorResponse(302, task.navigationRequest.url, "Found") else null,
+            ) else Response(false, errorCode = "NETWORK", errorMessage = value)
+        } else null
+        val cookieHeader = if (success && task.navigationRequest.useCookieJar && !cookieUrl.isNullOrBlank()) {
             CookieManager.getInstance().getCookie(cookieUrl).orEmpty().takeIf { it.isNotBlank() }
         } else null
         if (cookieHeader.isNullOrBlank()) {
-            deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, success, value))
+            if (task.batchRoute) sendBatchResult(task.parentRequestId, task.callbackId, batchResponse!!)
+            else deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, success, value))
             return
         }
         val target = parent.replyTo
         if (target == null) {
-            deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, false, "Cookie sync channel is unavailable"))
+            if (task.batchRoute) sendBatchResult(task.parentRequestId, task.callbackId, Response(
+                false, errorCode = "NETWORK", errorMessage = "Cookie sync channel is unavailable",
+            )) else deliverRpcResult(RpcResult(task.parentRequestId, task.callbackId, false, "Cookie sync channel is unavailable"))
             return
         }
         val timeout = Runnable {
@@ -609,6 +748,7 @@ class SourceWebViewService : Service() {
             rpcSuccess = success,
             rpcValue = value,
             timeout = timeout,
+            batchResponse = batchResponse,
         )
         main.postDelayed(timeout, MAX_COOKIE_SYNC_ACK_MILLIS)
         val sent = runCatching {
@@ -624,15 +764,54 @@ class SourceWebViewService : Service() {
         if (!sent) completeCookieSyncAck(task.callbackId, false, "Unable to deliver nested WebView cookies to source owner")
     }
 
+    private fun sendBatchResult(parentRequestId: String, childRequestId: String, response: Response) {
+        val parent = active ?: return
+        if (parent.request.requestId != parentRequestId) return
+        val target = parent.replyTo ?: return
+        ioScope.launch {
+            var resultFile: File? = null
+            val outgoing = if (response.success && response.body != null) {
+                runCatching {
+                    require(response.body.length <= MAX_RPC_RESULT_CHARS)
+                    val file = File.createTempFile("source-webview-batch-result-", ".html", cacheDir)
+                    resultFile = file
+                    file.writeText(response.body, Charsets.UTF_8)
+                    response.copy(body = null, bodyFileName = file.name)
+                }.getOrElse {
+                    Response(false, errorCode = "UNKNOWN", errorMessage = "Unable to stage nested batch WebView HTML")
+                }
+            } else response
+            val sent = runCatching {
+                target.send(Message.obtain(null, SourceWebViewIpc.BATCH_WEBVIEW_RESULT).apply {
+                    data = Bundle().apply {
+                        putString(SourceWebViewIpc.EXTRA_REQUEST_ID, parentRequestId)
+                        putString(SourceWebViewIpc.EXTRA_CALLBACK_ID, childRequestId)
+                        putString(SourceWebViewIpc.EXTRA_RESULT, gson.toJson(outgoing))
+                    }
+                })
+            }.isSuccess
+            if (!sent) resultFile?.delete()
+        }
+    }
+
     private fun completeCookieSyncAck(callbackId: String, persisted: Boolean, error: String) {
         val pending = pendingCookieSyncAcks.remove(callbackId) ?: return
         pending.timeout?.let(main::removeCallbacks)
-        val result = if (persisted) {
-            RpcResult(pending.requestId, callbackId, pending.rpcSuccess, pending.rpcValue)
+        if (pending.batchResponse != null) {
+            val response = if (persisted) pending.batchResponse else Response(
+                false,
+                errorCode = "UNKNOWN",
+                errorMessage = error.ifBlank { "Unable to persist nested WebView cookies" },
+            )
+            sendBatchResult(pending.requestId, callbackId, response)
         } else {
-            RpcResult(pending.requestId, callbackId, false, error.ifBlank { "Unable to persist nested WebView cookies" })
+            val result = if (persisted) {
+                RpcResult(pending.requestId, callbackId, pending.rpcSuccess, pending.rpcValue)
+            } else {
+                RpcResult(pending.requestId, callbackId, false, error.ifBlank { "Unable to persist nested WebView cookies" })
+            }
+            deliverRpcResult(result)
         }
-        deliverRpcResult(result)
     }
 
     private fun clearNestedWebViews(parentRequestId: String) {
@@ -1198,6 +1377,11 @@ class SourceWebViewService : Service() {
         super.onDestroy()
     }
 
+    private data class BatchWebViewPayload(
+        val parentRequestId: String = "",
+        val childRequestId: String = "",
+        val request: Request = Request(),
+    )
     private data class RpcRequest(
         val requestId: String,
         val callbackId: String,
@@ -1216,13 +1400,17 @@ class SourceWebViewService : Service() {
         val rpcSuccess: Boolean,
         val rpcValue: String,
         val timeout: Runnable?,
+        val batchResponse: Response? = null,
     )
     private data class NestedWebViewTask(
         val parentRequestId: String,
         val callbackId: String,
         val view: WebView,
+        val navigationRequest: Request,
+        val batchRoute: Boolean = false,
         var timeout: Runnable? = null,
         var cookieUrl: String? = null,
+        var redirected: Boolean = false,
     )
 
     private data class Job(

@@ -1381,3 +1381,11 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - [ ] This is not full WebView parity: embedded default-selector URL expressions remain fail-closed; URL option \`webView=true\` is not yet routed to a nested WebView from the foreground batch RPC; the \`raw()\` facade is not a real OkHttp \`Response\` object and its Request metadata is still simplified.
 - [ ] Android WebView JavaScript-interface dispatch, Messenger IPC, API 28+ runtime and physical-device acceptance remain unverified. No APK was assembled by the Core workflow.
 - [x] Core CI #4924 (run 47429127468, commit \`71cfaf25ae3bfdcb5f1bbba7b45ada209a9784c7\`) passed contract tests, app unit tests, pinned Rhino JAR checksum verification, 12 extension-source restoration, bounded Rhino host tests and report upload. Workflow lint #741 (run 47429127478) passed.
+
+ 
+## 2026-12-05 nested WebView batch IPC implementation — pending validation
+
+- [x] Added the dedicated foreground-to-active-service batch-child IPC path for `ajaxAll` / `ajaxTestAll` URL-option `webView:true`; nested children do not enter the ordinary request queue.
+- [x] Added child-specific request context, result-file handoff, CookieJar acknowledgement, cancellation and the existing two-child concurrency bound. The batch executor now routes WebView URL options through this adapter.
+- [x] Added a host regression asserting that a batch URL with `webView:true` invokes the nested adapter and does not call ordinary HTTP transport.
+- [ ] Await Core CI and Workflow lint. Do not call this Android runtime verified until the service Messenger path, WebView callbacks and CookieJar round trip are exercised on API 28+; physical-device acceptance remains open.

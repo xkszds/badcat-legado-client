@@ -9,6 +9,9 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceHttpGateway
+import app.badcat.engine.SourceWebViewBatchClient
+import app.badcat.engine.SourceWebViewClient
+import app.badcat.engine.SourceWebViewRequest
 import app.badcat.engine.UnsupportedSourceScriptRuntime
 import com.google.gson.Gson
 import com.google.gson.JsonParser
@@ -75,6 +78,8 @@ internal object SourceWebViewBatchExecutor {
         testMode: Boolean = false,
         scriptRuntime: SourceScriptRuntime = UnsupportedSourceScriptRuntime,
         ruleContext: SourceAnalyzeRuleContext = SourceAnalyzeRuleContext(),
+        batchWebViewClient: SourceWebViewBatchClient? = null,
+        parentRequestId: String? = null,
     ): EngineResult<String> {
         if (urlsJson.length > 64 * 1024) {
             return failure(EngineErrorCode.INVALID_SOURCE, "WebView batch URL list exceeds the size limit")
@@ -117,6 +122,8 @@ internal object SourceWebViewBatchExecutor {
                                 testMode = testMode,
                                 scriptRuntime = scriptRuntime,
                                 ruleContext = ruleContext,
+                                batchWebViewClient = batchWebViewClient,
+                                parentRequestId = parentRequestId,
                             )
                         }
                     }
@@ -150,11 +157,21 @@ internal object SourceWebViewBatchExecutor {
         testMode: Boolean,
         scriptRuntime: SourceScriptRuntime,
         ruleContext: SourceAnalyzeRuleContext,
+        batchWebViewClient: SourceWebViewBatchClient?,
+        parentRequestId: String?,
     ): StrResponseRecord {
         val startedAt = System.currentTimeMillis()
+        val activeParentRequestId = parentRequestId?.takeIf { it.isNotBlank() }
+        val nestedWebViewAdapter = if (batchWebViewClient != null && activeParentRequestId != null) {
+            object : SourceWebViewClient {
+                override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                    batchWebViewClient.executeBatchChild(activeParentRequestId, request)
+            }
+        } else null
         val gateway = SourceHttpGateway(
             client = client,
             embeddedScriptEvaluator = SourceWebViewBatchScriptEvaluator(source, scriptRuntime, ruleContext),
+            webViewClient = nestedWebViewAdapter,
         )
         val result = try {
             gateway.execute(

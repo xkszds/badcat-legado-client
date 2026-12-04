@@ -143,13 +143,16 @@ class BadcatReadingEngineFactory(
             fallback = bookTextReplacement,
             jsEvaluator = RhinoLegadoJsReplacementEvaluator(),
         )
-        val activeWebViewClient = sourceWebViewClient ?: AndroidSourceWebViewClient(
+        lateinit var defaultBatchWebViewClient: app.badcat.engine.SourceWebViewBatchClient
+        val defaultAndroidWebViewClient = AndroidSourceWebViewClient(
             context.applicationContext,
             automaticLoginHeadersProvider = { sourceId ->
                 RhinoSourceLoginExtensions(sourceId, loginSessionStore).getLoginHeaderMap()
             },
-            rpcRequestExecutor = { source, template, handoff, ruleContext, functionName, params ->
+            rpcRequestExecutor = { parentRequestId, source, template, handoff, ruleContext, functionName, params ->
                 executeWebViewRpc(
+                    parentRequestId,
+                    defaultBatchWebViewClient,
                     source,
                     template,
                     handoff,
@@ -163,6 +166,8 @@ class BadcatReadingEngineFactory(
             },
             hostEventListener = webViewHostEventListener,
         )
+        defaultBatchWebViewClient = defaultAndroidWebViewClient
+        val activeWebViewClient = sourceWebViewClient ?: defaultAndroidWebViewClient
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
@@ -209,6 +214,8 @@ class BadcatReadingEngineFactory(
     }
 
     private suspend fun executeWebViewRpc(
+        parentRequestId: String,
+        batchWebViewClient: app.badcat.engine.SourceWebViewBatchClient,
         source: app.badcat.engine.BookSource,
         template: app.badcat.engine.SourceHttpRequest,
         handoff: app.badcat.engine.SourceHttpResponse?,
@@ -238,6 +245,8 @@ class BadcatReadingEngineFactory(
                 testMode = testMode,
                 scriptRuntime = scriptRuntime,
                 ruleContext = ruleContext,
+                batchWebViewClient = batchWebViewClient,
+                parentRequestId = parentRequestId,
             )
         }
         if (functionName == "readTxtFileAwait") {

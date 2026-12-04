@@ -8,6 +8,8 @@ import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.SourceScriptRuntime
+import app.badcat.engine.SourceWebViewBatchClient
+import app.badcat.engine.SourceWebViewRequest
 import com.google.gson.JsonParser
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -28,6 +30,103 @@ class SourceWebViewBatchExecutorTest {
         sourceId = "source-batch",
         url = "https://reader.example.test/",
     )
+
+    @Test
+    fun ajaxAllRoutesWebViewUrlOptionThroughTheParentSessionBatchChannel() = runBlocking {
+        var ordinaryHttpCalls = 0
+        var nestedCalls = 0
+        var capturedParentId: String? = null
+        var capturedRequest: SourceWebViewRequest? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                ordinaryHttpCalls += 1
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "http"))
+            }
+        }
+        val nestedClient = object : SourceWebViewBatchClient {
+            override suspend fun executeBatchChild(
+                parentRequestId: String,
+                request: SourceWebViewRequest,
+            ): EngineResult<SourceHttpResponse> {
+                nestedCalls += 1
+                capturedParentId = parentRequestId
+                capturedRequest = request
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.httpRequest.url, body = "<html>rendered by nested WebView</html>"),
+                )
+            }
+        }
+        val result = SourceWebViewBatchExecutor.execute(
+            source = source(),
+            template = template(),
+            client = client,
+            urlsJson = """["/render,{\"webView\":true}"]""",
+            skipRateLimit = true,
+            ruleContext = SourceAnalyzeRuleContext(key = "keyword", page = 3),
+            batchWebViewClient = nestedClient,
+            parentRequestId = "parent-session-1",
+        )
+        val records = JsonParser.parseString(assertIs<EngineResult.Success<String>>(result).value).asJsonArray
+        assertEquals(1, records.size())
+        assertEquals("<html>rendered by nested WebView</html>", records[0].asJsonObject.get("body").asString)
+        assertEquals(0, ordinaryHttpCalls)
+        assertEquals(1, nestedCalls)
+        assertEquals("parent-session-1", capturedParentId)
+        assertEquals("https://reader.example.test/render", capturedRequest?.httpRequest?.url)
+        assertEquals("keyword", capturedRequest?.ruleContext?.key)
+        assertEquals(3, capturedRequest?.ruleContext?.page)
+    }
+
+    @Test
+    fun ajaxAllWebViewPostFetchesHtmlBeforeOpeningTheNestedSession() = runBlocking {
+        var ordinaryCalls = 0
+        var nestedRequest: SourceWebViewRequest? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                ordinaryCalls += 1
+                assertEquals("POST", request.method)
+                assertEquals("q=cat", request.body)
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        201,
+                        "https://reader.example.test/submit/final",
+                        headers = mapOf("X-Post" to listOf("ok")),
+                        body = "<html>post result</html>",
+                        contentType = "text/html; charset=utf-8",
+                        statusMessage = "Created",
+                    ),
+                )
+            }
+        }
+        val nestedClient = object : SourceWebViewBatchClient {
+            override suspend fun executeBatchChild(
+                parentRequestId: String,
+                request: SourceWebViewRequest,
+            ): EngineResult<SourceHttpResponse> {
+                nestedRequest = request
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.preloadedResponse?.finalUrl.orEmpty(), body = "rendered post"),
+                )
+            }
+        }
+        val result = SourceWebViewBatchExecutor.execute(
+            source = source(),
+            template = template(),
+            client = client,
+            urlsJson = """["/submit,{\"method\":\"POST\",\"body\":\"q=cat\",\"webView\":true}"]""",
+            skipRateLimit = true,
+            batchWebViewClient = nestedClient,
+            parentRequestId = "parent-session-post",
+        )
+        val record = JsonParser.parseString(assertIs<EngineResult.Success<String>>(result).value)
+            .asJsonArray[0].asJsonObject
+        assertEquals(1, ordinaryCalls)
+        assertEquals("rendered post", record.get("body").asString)
+        assertEquals("POST", nestedRequest?.httpRequest?.method)
+        assertEquals("https://reader.example.test/submit/final", nestedRequest?.preloadedResponse?.finalUrl)
+        assertEquals(201, nestedRequest?.preloadedResponse?.statusCode)
+        assertEquals("Created", nestedRequest?.preloadedResponse?.statusMessage)
+    }
 
     @Test
     fun ajaxAllPreservesInputOrderAndFullResponseMetadata() = runBlocking {
