@@ -646,19 +646,16 @@ class SourceWebViewService : Service() {
         require(encoded.length <= SourceWebViewHostEventPolicy.MAX_ACTION_PAYLOAD_CHARS) {
             "Legado WebView UI action exceeds the payload limit"
         }
-        main.post {
-            if (active !== job) return@post
-            val target = job.replyTo ?: return@post
-            runCatching {
-                target.send(Message.obtain(null, SourceWebViewIpc.RPC_HOST_EVENT).apply {
-                    data = Bundle().apply {
-                        putString(SourceWebViewIpc.EXTRA_REQUEST_ID, job.request.requestId)
-                        putString(SourceWebViewIpc.EXTRA_EVENT_TYPE, eventType)
-                        putString(SourceWebViewIpc.EXTRA_EVENT_VALUE, encoded)
-                    }
-                })
+        // Messenger is thread-safe. Send immediately so a fast WebView completion cannot
+        // overtake a queued main-looper post and drop the host action.
+        val target = job.replyTo ?: throw IllegalStateException("WebView host-event channel is unavailable")
+        target.send(Message.obtain(null, SourceWebViewIpc.RPC_HOST_EVENT).apply {
+            data = Bundle().apply {
+                putString(SourceWebViewIpc.EXTRA_REQUEST_ID, job.request.requestId)
+                putString(SourceWebViewIpc.EXTRA_EVENT_TYPE, eventType)
+                putString(SourceWebViewIpc.EXTRA_EVENT_VALUE, encoded)
             }
-        }
+        })
     }
 
     private fun sendRpcRequest(

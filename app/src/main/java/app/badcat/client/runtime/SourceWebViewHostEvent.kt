@@ -72,6 +72,8 @@ internal object SourceWebViewHostEventPolicy {
 internal object SourceWebViewHostEventDelivery {
     const val NO_CONFIG_CONSUMER_MESSAGE = "当前页面暂不支持书源界面配置"
     const val CONFIG_CONSUMER_FAILED_MESSAGE = "书源界面配置处理失败"
+    const val NO_CONSUMER_MESSAGE = NO_CONFIG_CONSUMER_MESSAGE
+    const val CONSUMER_FAILED_MESSAGE = CONFIG_CONSUMER_FAILED_MESSAGE
 
     fun deliverUpConfig(listener: SourceWebViewHostEventListener?, sourceId: String, config: String): String? {
         if (listener == null) return NO_CONFIG_CONSUMER_MESSAGE
