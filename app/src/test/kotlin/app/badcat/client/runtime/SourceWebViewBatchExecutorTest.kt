@@ -121,4 +121,22 @@ class SourceWebViewBatchExecutorTest {
         assertIs<EngineResult.Failure>(result)
         assertEquals("connection refused", result.message)
     }
+    @Test
+    fun batchRejectsResponseBodiesThatCouldOverflowMessengerBinder() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "x".repeat(SourceWebViewBatchExecutor.MAX_RESPONSE_CHARS + 1),
+                    ),
+                )
+        }
+        val result = SourceWebViewBatchExecutor.execute(
+            source(), template(), client, """["/large"]""", skipRateLimit = true,
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
 }
