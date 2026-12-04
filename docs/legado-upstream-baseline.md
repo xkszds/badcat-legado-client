@@ -617,3 +617,8 @@ At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `SourceRule.isRule
 - Added the pinned `JsExtensions.startBrowser(url, title[, html])` bridge overloads as a request-scoped foreground action. The detail, search and explore hosts now open the existing source-isolated WebView login surface in a generic browser mode, preserving the source CookieJar and source request headers.
 - The host action accepts only credential-free HTTP(S) URLs, caps URL/title/preloaded HTML sizes, and rejects script/data schemes. Preloaded HTML is loaded with the requested URL as its base; normal requests load the URL. The browser mode provides back navigation and a completion action, and saves source cookies on exit.
 - Added bridge ABI and host-action policy tests. This is only the non-blocking `startBrowser` overload family; `startBrowserAwait` result/refetch semantics remain open. Await fresh Core CI; no Android WebView/Messenger/device acceptance is claimed.
+
+
+## 2026-12-05 Core CI #4946 test typing failure
+
+The pinned getVerificationCode(imageUrl) bridge contract compiled in production, but Core CI #4946 failed compiling its app unit-test assertion because Kotlin could not infer the nested nullable list type. The expected RPC call fixture now explicitly uses List<Pair<String, List<String?>>>. This does not alter the upstream ABI or production behavior. The next Core CI must validate the correction.

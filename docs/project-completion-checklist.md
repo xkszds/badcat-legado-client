@@ -1467,3 +1467,10 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Added the pinned `JsExtensions.startBrowser(url, title[, html])` bridge overloads as a request-scoped foreground action. The detail, search and explore hosts now open the existing source-isolated WebView login surface in a generic browser mode, preserving the source CookieJar and source request headers.
 - The host action accepts only credential-free HTTP(S) URLs, caps URL/title/preloaded HTML sizes, and rejects script/data schemes. Preloaded HTML is loaded with the requested URL as its base; normal requests load the URL. The browser mode provides back navigation and a completion action, and saves source cookies on exit.
 - Added bridge ABI and host-action policy tests. This is only the non-blocking `startBrowser` overload family; `startBrowserAwait` result/refetch semantics remain open. Await fresh Core CI; no Android WebView/Messenger/device acceptance is claimed.
+
+
+## 2026-12-05 WebView validation checkpoint after Core CI #4946
+
+- Re-read all six required project instruction/baseline files at HEAD ffdd14afa68d75b50717285500aa09902baad07c before continuing.
+- Core CI #4946 failed at app unit-test compilation only: SourceWebViewJavaBridgeContractTest.kt:68 had a Kotlin nested generic inference error. Production Kotlin compilation and earlier contract/Rhino artifact restore steps succeeded; bounded Rhino host tests did not run. The fixture is corrected with an explicit nullable generic type; wait for a new CI.
+- Current WebView scope remains partial: non-blocking startBrowser is present; startBrowserAwait must still implement the three pinned overloads, UI result/URL/body return, cancel/timeout/parent teardown, and the refetchAfterSuccess ordinary HTTP refetch path. Do not claim it complete until these behaviors and tests exist.

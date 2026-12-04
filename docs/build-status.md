@@ -1899,3 +1899,9 @@ Removed an unsupported local rule classification: pinned upstream treats `@`, `$
 - Added the pinned `JsExtensions.startBrowser(url, title[, html])` bridge overloads as a request-scoped foreground action. The detail, search and explore hosts now open the existing source-isolated WebView login surface in a generic browser mode, preserving the source CookieJar and source request headers.
 - The host action accepts only credential-free HTTP(S) URLs, caps URL/title/preloaded HTML sizes, and rejects script/data schemes. Preloaded HTML is loaded with the requested URL as its base; normal requests load the URL. The browser mode provides back navigation and a completion action, and saves source cookies on exit.
 - Added bridge ABI and host-action policy tests. This is only the non-blocking `startBrowser` overload family; `startBrowserAwait` result/refetch semantics remain open. Await fresh Core CI; no Android WebView/Messenger/device acceptance is claimed.
+
+
+## 2026-12-05 Core CI #4946 — verification-code bridge test generic inference failure
+
+- Core CI #4946 (run #47448117447, HEAD ffdd14afa68d75b50717285500aa09902baad07c) passed contract tests, production Kotlin compilation, pinned Rhino artifact verification and extension-source restoration. It failed while compiling app unit tests at SourceWebViewJavaBridgeContractTest.kt:68: Kotlin could not infer the generic type for the expected nullable RPC argument list. The bounded Rhino host tests consequently did not run. This is a test-source typing failure, not a production Kotlin compile failure; no APK or device test was produced.
+- The expected RPC calls now declare List<Pair<String, List<String?>>> explicitly. Await a fresh Core CI and lint before treating the verification-code/startBrowser increment as validated.

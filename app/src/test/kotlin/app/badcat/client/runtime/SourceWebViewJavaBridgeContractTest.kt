@@ -65,10 +65,10 @@ class SourceWebViewJavaBridgeContractTest {
         )
 
         assertEquals("2468", bridge.getVerificationCode("https://img.example.test/captcha.png"))
-        assertEquals(
-            listOf("getVerificationCode" to listOf("https://img.example.test/captcha.png")),
-            calls,
+        val expectedCalls: List<Pair<String, List<String?>>> = listOf(
+            "getVerificationCode" to listOf("https://img.example.test/captcha.png"),
         )
+        assertEquals(expectedCalls, calls)
         assertTrue(bridge.javaClass.methods.any { method ->
             method.name == "getVerificationCode" && method.parameterTypes.contentEquals(arrayOf(String::class.java))
         })
