@@ -605,3 +605,8 @@ The earlier ajaxAll / ajaxTestAll status paragraph saying URL-option webView=tru
 ## 2026-12-05 verification dialog compile correction
 
 The verification-code dialog uses Android `EditText.isSingleLine`; a first compile attempt incorrectly used `singleLine` and was rejected by Core CI #4943 before app tests. The property typo is corrected in the following commit. This does not validate WebView JavaScript-interface dispatch or the foreground RPC on device.
+
+
+## 2026-12-05 AnalyzeRule nested-rule prefix parity
+
+At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `SourceRule.isRule()` recognizes `@`, `$.`, `$[`, and `//`, but not an arbitrary leading `/`. Local `{{...}}` interpolation classification now matches those prefixes, with a regression for JavaScript regex-literal expressions. This is a narrow host semantic correction; broader AnalyzeRule and WebView runtime parity remain incomplete.

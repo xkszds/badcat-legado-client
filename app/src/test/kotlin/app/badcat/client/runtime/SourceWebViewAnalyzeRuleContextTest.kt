@@ -454,6 +454,22 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
+    fun javascriptRegexLiteralInterpolationIsNotMisclassifiedAsNestedXPathRule() {
+        var receivedExpression: String? = null
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<p>Result</p>",
+            baseUrl = baseUrl,
+            javascriptEvaluator = { expression, _ ->
+                receivedExpression = expression
+                "true"
+            },
+        )
+
+        assertEquals("true", context.getString("{{/foo/.test('foo')}}"))
+        assertEquals("/foo/.test('foo')", receivedExpression)
+    }
+
+    @Test
     fun javascriptInterpolationDistinguishesMissingAndEmptyPreviousResults() {
         val previousResults = mutableListOf<String?>()
         val context = SourceWebViewAnalyzeRuleContext(

@@ -1453,3 +1453,10 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Core CI #4943 (run [#47446718232](https://github.com/xkszds/badcat-legado-client/actions/runs/47446718232), HEAD `a1eac7c2e381d920ba79272fb3ed6d87bf3e96d8`) passed integration-contract tests, pinned Rhino artifact checksum/source restoration, then failed at app production Kotlin compilation: `SourceVerificationDialog.kt` used unresolved `EditText.singleLine`; the Android property is `isSingleLine`. No app unit tests or APK/device tests ran after that compiler failure.
 - Workflow lint #4942 (run [#47446718132](https://github.com/xkszds/badcat-legado-client/actions/runs/47446718132)) passed. The property typo is corrected in the next commit; fresh Core CI and lint are required.
 - The verification-code UI/RPC increment is still pending runtime validation. Do not claim the complete WebView bridge is finished; startBrowser/startBrowserAwait and API 28+ Android WebView/Messenger validation remain open.
+
+
+## 2026-12-05 AnalyzeRule nested interpolation prefix correction — pending CI
+
+- Pinned `AnalyzeRule.SourceRule.isRule()` recognizes nested `{{...}}` rule expressions beginning with `@`, `$.`, `$[`, or `//`; a single leading slash is not a nested-rule marker.
+- Removed the local extra single-slash classification. This prevents valid JavaScript regex literals such as `{{/foo/.test('foo')}}` from being sent to the selector parser instead of the Rhino evaluator. Added a focused dispatch regression.
+- Await Core CI; do not mark the broader AnalyzeRule/WebView compatibility workstream complete.

@@ -1887,3 +1887,8 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Run [#47446718232](https://github.com/xkszds/badcat-legado-client/actions/runs/47446718232) passed integration contract tests and pinned Rhino artifact/source restore/checksum steps.
 - App production compilation then failed on one source diagnostic: `EditText.singleLine` is unresolved in `SourceVerificationDialog.kt`; Android exposes `isSingleLine`. The failure occurred before app unit tests and before any APK assembly/device validation.
 - Corrected the property to `isSingleLine` in the next commit. A new Core CI is required; this correction is not yet verified.
+
+
+## 2026-12-05 AnalyzeRule nested interpolation prefix correction — pending CI
+
+Removed an unsupported local rule classification: pinned upstream treats `@`, `$.`, `$[`, and `//` as nested-rule prefixes, but not a single `/`. Added a regression ensuring a JavaScript regex-literal interpolation is sent to the JS evaluator. Await Core CI; this is one narrow AnalyzeRule parity fix, not full rule-engine completion.

@@ -705,7 +705,7 @@ internal class SourceWebViewAnalyzeRuleContext(
 
     private fun isNestedRule(value: String): Boolean =
         value.startsWith("@") || value.startsWith("$.") || value.startsWith("$[") ||
-            value.startsWith("//") || value.startsWith("/")
+            value.startsWith("//")
 
     private fun evaluateSelector(expression: String, content: String): List<String> {
         require(!expression.startsWith(":") && !expression.startsWith("@regex:", true)) {

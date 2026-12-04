@@ -1010,3 +1010,8 @@ Pinned Legado `JsExtensions.getVerificationCode(imageUrl)` is synchronous from t
 ## 2026-12-05 verification dialog compile correction
 
 Core CI #4943 compiled the integration-contract suite and restored/verified pinned Rhino inputs, then failed during app production Kotlin compilation because the dialog used `EditText.singleLine` instead of Android's `isSingleLine`. Corrected the property. Await a fresh Core CI; no app unit-test pass, APK, Android WebView/Messenger IPC or device acceptance is claimed.
+
+
+## 2026-12-05 AnalyzeRule nested-rule prefix parity
+
+Pinned `SourceRule.isRule()` uses `@`, `$.`, `$[`, and `//` prefixes. The local adapter no longer treats every leading single slash as a nested selector rule, so JavaScript regex literals are evaluated by Rhino. A dispatch regression was added; await Core CI.
