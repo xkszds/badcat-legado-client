@@ -1353,3 +1353,9 @@ Added bounded ZIP extraction and archive-folder text aggregation to the source-p
 - Core CI #4874 and Workflow lint #691 passed for HEAD 7cfed8b5e222f9f0b522922e51392dbc7fe2d83e. Core CI validates contract/host tests and Kotlin compilation only; it did not assemble an APK or validate real WebView/Messenger IPC.
 - ZIP bridge support remains partial and bounded, including Base64 data: URL dispatch and ZIP text extraction.
 - RAR/7z extraction and text readers remain open. Native dependency review is incomplete (bzip2 and zstd license retrieval, per-file source review and published AAR ABI contents still need verification); do not enable these formats yet.
+
+
+## 2026-12-05 WebView synchronous importScript data-URI follow-up
+
+- Corrected the inherited synchronous `importScript(path)` dispatch for Base64 `data:` URLs. These are absolute AnalyzeUrl inputs, not local source-private paths. The bridge now uses the existing bounded `downloadFile` RPC and then reads the downloaded bytes through the current source-private text decoder.
+- Added a bridge contract regression covering the data-URI download dispatch and subsequent same-source file read. Await Core CI and Workflow lint; no Android WebView/Messenger IPC or device validation is claimed.
