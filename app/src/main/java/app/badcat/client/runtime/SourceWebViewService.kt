@@ -731,17 +731,20 @@ class SourceWebViewService : Service() {
             "Synchronous WebView RPC must not block the WebView main thread"
         }
         val isRhinoInterpolation = functionName == "analyzeRuleExpression"
-        val isNetworkHelper = functionName in setOf("ajax", "connect", "get", "head", "post")
+        val isBatchNetworkHelper = functionName == "ajaxAll" || functionName == "ajaxTestAll"
+        val isNetworkHelper = functionName in setOf("ajax", "connect", "get", "head", "post") || isBatchNetworkHelper
         val isFileHelper = functionName in setOf("downloadFile", "downloadFileHex", "importScript", "cacheFile")
         require(isRhinoInterpolation || isNetworkHelper || isFileHelper) { "Unsupported synchronous WebView RPC" }
         val maxArguments = when {
             isRhinoInterpolation -> 2
+            functionName == "ajaxAll" -> 2
+            functionName == "ajaxTestAll" -> 3
             functionName == "downloadFileHex" || functionName == "cacheFile" -> 2
             isFileHelper -> 1
             else -> 4
         }
         val maxParameterChars = when {
-            isRhinoInterpolation -> MAX_SYNC_RHINO_PARAM_CHARS
+            isRhinoInterpolation || isBatchNetworkHelper -> MAX_SYNC_RHINO_PARAM_CHARS
             functionName == "downloadFileHex" -> MAX_SYNC_HEX_FILE_PARAM_CHARS
             functionName == "downloadFile" && params.firstOrNull()?.startsWith("data:") == true ->
                 MAX_SYNC_DATA_URI_CHARS
