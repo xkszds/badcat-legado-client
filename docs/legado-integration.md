@@ -870,3 +870,8 @@ The interpolation script now reconstructs bounded JSON property objects for book
 ## 2026-12-05 WebView java encoding helper parity correction
 
 Pinned `JsExtensions.kt` confirms `java.encodeURI` uses `URLEncoder` form encoding, not ECMAScript `encodeURI`; the prior app helper had the wrong semantics. Pinned `base64Encode` defaults to Android `NO_WRAP` and exposes explicit Android flag overloads; `base64Decode` exposes both charset and flag overloads. The WebView Java bridge now mirrors these public overloads with a bounded JVM implementation, including URL-safe/no-padding/wrapping flags and explicit charset decoding. Regression tests cover form encoding and the overloads. This closes only these utility overloads; filesystem/archive APIs, app UI/config helpers and the complete upstream JS extension surface remain separately gated or intentionally unsupported for security/host-model reasons. Await Core CI; no real Android WebView IPC/device acceptance is claimed.
+
+
+## 2026-12-05 Core CI #4854 — Base64 helper import-order correction
+
+Core CI #4854 (run `47394697791`) passed contract tests and pinned Rhino artifact/source restoration, then failed during `:app:compileDebugKotlin`: `RhinoSafeSourceJavaExtensions.kt` placed private Base64 constants before the import block. The constants are moved below all imports. The failure occurred before app unit tests and bounded Rhino host tests; no APK assembly or Android WebView/Messenger/device validation occurred. A new Core CI is required to validate the correction.

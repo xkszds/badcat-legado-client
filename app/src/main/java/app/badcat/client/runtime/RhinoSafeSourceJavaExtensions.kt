@@ -1,14 +1,5 @@
 package app.badcat.client.runtime
 
-private const val BASE64_NO_PADDING = 1
-private const val BASE64_NO_WRAP = 2
-private const val BASE64_CRLF = 4
-private const val BASE64_URL_SAFE = 8
-private const val BASE64_KNOWN_FLAGS = 0x1f
-private const val BASE64_LINE_LENGTH = 76
-
-
-
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -32,6 +23,13 @@ import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceHttpResponse
 import org.htmlunit.corejs.javascript.Scriptable
 import org.htmlunit.corejs.javascript.ScriptableObject
+
+private const val BASE64_NO_PADDING = 1
+private const val BASE64_NO_WRAP = 2
+private const val BASE64_CRLF = 4
+private const val BASE64_URL_SAFE = 8
+private const val BASE64_KNOWN_FLAGS = 0x1f
+private const val BASE64_LINE_LENGTH = 76
 
 internal object LegadoRuleNullValue
 
