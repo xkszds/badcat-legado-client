@@ -220,6 +220,24 @@ class BadcatReadingEngineFactory(
         chapterReplacement: CatalogLegadoBookTextReplacement,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName == "ajaxAll" || functionName == "ajaxTestAll") {
+            val urlsJson = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView batch URL list is missing")
+            val testMode = functionName == "ajaxTestAll"
+            val timeout = if (testMode) arg(1)?.toIntOrNull()
+                ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView ajaxTestAll timeout is invalid")
+            else null
+            val skipRateLimit = arg(if (testMode) 2 else 1).toBoolean()
+            return SourceWebViewBatchExecutor.execute(
+                source = source,
+                template = template,
+                client = client,
+                urlsJson = urlsJson,
+                timeoutMillis = timeout,
+                skipRateLimit = skipRateLimit,
+                testMode = testMode,
+            )
+        }
         if (functionName == "readTxtFileAwait") {
             val path = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView file path is missing")
