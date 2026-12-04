@@ -296,4 +296,41 @@ class SourceWebViewRpcRequestFactoryTest {
             assertTrue(result is EngineResult.Failure)
         }
     }
+
+    @Test
+    fun ajaxAwaitUsesLongTimeoutParsingButOtherHelpersUseIntParsing() {
+        val ajax = SourceWebViewRpcRequestFactory.create(
+            source, template, "ajaxAwait",
+            listOf("https://reader.example/ajax", "2147483648"),
+        )
+        assertTrue(ajax is EngineResult.Failure)
+
+        val intHelpers = listOf(
+            "connectAwait" to listOf("https://reader.example/connect", null, "2147483648"),
+            "getAwait" to listOf("https://reader.example/get", """{}""", "2147483648"),
+            "headAwait" to listOf("https://reader.example/head", """{}""", "2147483648"),
+            "postAwait" to listOf("https://reader.example/post", "q=cat", """{}""", "2147483648"),
+        )
+        intHelpers.forEach { (name, args) ->
+            val result = SourceWebViewRpcRequestFactory.create(source, template, name, args)
+            assertTrue(result is EngineResult.Success)
+            assertEquals(9_000L, (result as EngineResult.Success).value.timeoutMillis)
+        }
+    }
+
+    @Test
+    fun intTimeoutHelpersAcceptValuesWithinIntRangeAndRetainSafetyBounds() {
+        val cases = listOf(
+            "connectAwait" to listOf("https://reader.example/connect", null, "15000"),
+            "getAwait" to listOf("https://reader.example/get", """{}""", "15000"),
+            "headAwait" to listOf("https://reader.example/head", """{}""", "15000"),
+            "postAwait" to listOf("https://reader.example/post", "q=cat", """{}""", "15000"),
+        )
+        cases.forEach { (name, args) ->
+            val result = SourceWebViewRpcRequestFactory.create(source, template, name, args)
+            assertTrue(result is EngineResult.Success)
+            assertEquals(15_000L, (result as EngineResult.Success).value.timeoutMillis)
+        }
+    }
+
 }

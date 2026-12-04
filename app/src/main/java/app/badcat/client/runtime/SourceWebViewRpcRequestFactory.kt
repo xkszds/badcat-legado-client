@@ -26,11 +26,12 @@ internal object SourceWebViewRpcRequestFactory {
     ): EngineResult<SourceHttpRequest> {
         fun arg(index: Int): String? = params.getOrNull(index)
 
-        fun timeout(index: Int, default: Long): EngineResult<Long> {
+        fun timeout(index: Int, default: Long, parseAsInt: Boolean = false): EngineResult<Long> {
             val raw = arg(index)?.takeIf { it.isNotBlank() } ?: return EngineResult.Success(default)
             // Pinned WebJsExtensions converts timeout arguments with toLongOrNull()/toIntOrNull();
             // malformed text therefore falls back to the helper default.
-            val parsed = raw.toLongOrNull() ?: return EngineResult.Success(default)
+            val parsed = (if (parseAsInt) raw.toIntOrNull()?.toLong() else raw.toLongOrNull())
+                ?: return EngineResult.Success(default)
             val value = parsed.takeIf { it in 1L..120_000L }
                 ?: return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
@@ -84,7 +85,11 @@ internal object SourceWebViewRpcRequestFactory {
             val timeoutIndex = if (functionName == "ajaxAwait") 1 else 2
             val defaultTimeout = 9_000L
             val effectiveTimeout = when (
-                val parsed = timeout(timeoutIndex, request.timeoutMillis ?: defaultTimeout)
+                val parsed = timeout(
+                    timeoutIndex,
+                    request.timeoutMillis ?: defaultTimeout,
+                    parseAsInt = functionName == "connectAwait",
+                )
             ) {
                 is EngineResult.Failure -> return parsed
                 is EngineResult.Success -> parsed.value
@@ -157,7 +162,7 @@ internal object SourceWebViewRpcRequestFactory {
                 it,
             )
         }
-        val timeoutMillis = when (val parsed = timeout(timeoutIndex, defaultTimeout)) {
+        val timeoutMillis = when (val parsed = timeout(timeoutIndex, defaultTimeout, parseAsInt = true)) {
             is EngineResult.Failure -> return parsed
             is EngineResult.Success -> parsed.value
         }

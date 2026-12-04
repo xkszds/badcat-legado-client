@@ -897,3 +897,8 @@ Pinned Legado `JsExtensions` exposes `timeFormat(Long)` and `timeFormatUTC(Long,
 ## 2026-12-05 WebView ajax timeout signature correction
 
 The pinned `WebJsExtensions.ajax` overload accepts `callTimeout: Int` (default 9000 ms). The Android JavaScript bridge now exposes the matching `Int` parameter rather than a local `Long` variant; the forwarded RPC value remains decimal milliseconds and is still bounded by the existing host timeout policy. A JVM contract test checks the exposed parameter type and forwarding. This does not verify Android WebView's JavaScript-to-Java overload dispatch or device behavior.
+
+
+## 2026-12-05 WebView RPC timeout integer-width parity
+
+At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait` parses its explicit timeout with `toLongOrNull()`; `connectAwait`, `getAwait`, `headAwait`, and `postAwait` parse with `toIntOrNull()`. The RPC request factory now preserves that per-method distinction. Malformed text and values outside the respective numeric type fall back to the pinned 9000 ms helper default; values that parse successfully still pass through the client's existing 1–120000 ms safety bound. Regression tests cover the Long-versus-Int overflow boundary and valid Int timeout forwarding. This is host-level request-factory validation only; Android WebView/Messenger IPC and device behavior remain unverified.
