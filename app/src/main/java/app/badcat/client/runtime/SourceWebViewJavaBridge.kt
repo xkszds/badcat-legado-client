@@ -366,6 +366,11 @@ internal class SourceWebViewJavaBridge(
     }
 
     /** Pinned WebJsExtensions synchronous network methods use the foreground source transport. */
+    /** Synchronous Legado batch APIs return serialized StrResponse records, hydrated by the JS proxy. */
+    @JavascriptInterface fun ajaxAllJson(urlListJson: String, skipRateLimit: Boolean): String =
+        syncRpcRequest("ajaxAll", listOf(urlListJson, skipRateLimit.toString()))
+    @JavascriptInterface fun ajaxTestAllJson(urlListJson: String, timeout: Int, skipRateLimit: Boolean): String =
+        syncRpcRequest("ajaxTestAll", listOf(urlListJson, timeout.toString(), skipRateLimit.toString()))
     @JavascriptInterface fun ajax(url: String): String = syncRpcRequest("ajax", listOf(url))
     @JavascriptInterface fun ajax(url: String, callTimeout: Int): String =
         syncRpcRequest("ajax", listOf(url, callTimeout.toString()))
