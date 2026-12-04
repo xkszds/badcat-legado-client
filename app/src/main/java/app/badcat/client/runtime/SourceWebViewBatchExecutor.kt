@@ -26,9 +26,9 @@ import kotlinx.coroutines.sync.withPermit
 internal object SourceWebViewBatchExecutor {
     const val MAX_URLS = 50
     const val MAX_CONCURRENCY = 16
-    const val MAX_RESPONSE_CHARS = 2 * 1024 * 1024
-    const val MAX_TOTAL_RESULT_CHARS = 1_800_000
-    private const val DEFAULT_TEST_TIMEOUT_MILLIS = 9_000L
+    // Synchronous RPC results cross Messenger/Binder; keep payloads well below its transaction ceiling.
+    const val MAX_RESPONSE_CHARS = 300 * 1024
+    const val MAX_TOTAL_RESULT_CHARS = 350 * 1024
     private const val MAX_TIMEOUT_MILLIS = 120_000L
 
     private val gson = Gson()
