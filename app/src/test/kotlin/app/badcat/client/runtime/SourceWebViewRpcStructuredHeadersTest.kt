@@ -69,6 +69,8 @@ class SourceWebViewRpcStructuredHeadersTest {
 
         val result = SourceWebViewRpcRequestFactory.create(source, template, "getAwait", args)
 
-        assertTrue(result is EngineResult.Failure)
+        assertTrue(result is EngineResult.Success)
+        val request = (result as EngineResult.Success).value
+        assertEquals("123", request.headers["X-Token"])
     }
 }

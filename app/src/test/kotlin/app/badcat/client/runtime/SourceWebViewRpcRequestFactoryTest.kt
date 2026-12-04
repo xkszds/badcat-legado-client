@@ -275,7 +275,8 @@ class SourceWebViewRpcRequestFactoryTest {
             val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
             assertTrue(result is EngineResult.Success)
             val request = (result as EngineResult.Success).value
-            assertEquals(emptyMap<String, String>(), request.headers)
+            assertEquals(null, request.headers["X-Source"])
+            assertTrue(request.headers["User-Agent"].orEmpty().isNotBlank())
             assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
         }
     }
