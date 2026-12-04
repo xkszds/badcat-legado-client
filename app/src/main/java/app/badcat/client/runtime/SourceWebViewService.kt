@@ -348,7 +348,7 @@ class SourceWebViewService : Service() {
                     else CookieManager.getInstance().getCookie(url.toString()).orEmpty()
                 },
                 rpcRequest = { functionName, params, callbackId ->
-                    if (functionName == "webViewAwait" || functionName == "webViewGetSourceAwait") {
+                    if (functionName == "webViewAwait" || functionName == "webViewGetSourceAwait" || functionName == "webViewGetOverrideUrlAwait") {
                         startNestedWebView(job, functionName, params, callbackId)
                     } else {
                         sendRpcRequest(job, functionName, params, callbackId)
@@ -407,10 +407,18 @@ class SourceWebViewService : Service() {
                     return
                 }
         } else null
-        val cacheFirst = if (functionName == "webViewGetSourceAwait") {
-            params.getOrNull(4).toBoolean()
-        } else params.getOrNull(3).toBoolean()
-        val requestedDelay = if (functionName == "webViewGetSourceAwait") {
+        val overrideUrlRegex = if (functionName == "webViewGetOverrideUrlAwait") {
+            params.getOrNull(3)?.takeIf { it.isNotBlank() }
+                ?: run {
+                    deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "webViewGetOverrideUrlAwait requires overrideUrlRegex"))
+                    return
+                }
+        } else null
+        val cacheFirst = when (functionName) {
+            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait" -> params.getOrNull(4).toBoolean()
+            else -> params.getOrNull(3).toBoolean()
+        }
+        val requestedDelay = if (functionName == "webViewGetSourceAwait" || functionName == "webViewGetOverrideUrlAwait") {
             params.getOrNull(5)?.toLongOrNull() ?: 0L
         } else 0L
         val delayMillis = requestedDelay.coerceIn(0L, MAX_DELAY_MILLIS)
@@ -418,7 +426,10 @@ class SourceWebViewService : Service() {
             deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "Nested WebView requires HTML or URL"))
             return
         }
-        if (sourceRegex != null && (url == null || sourceRegex.length > MAX_SOURCE_REGEX_CHARS)) {
+        if ((sourceRegex != null || overrideUrlRegex != null) &&
+            (url == null || (sourceRegex?.length ?: 0) > MAX_SOURCE_REGEX_CHARS ||
+                (overrideUrlRegex?.length ?: 0) > MAX_SOURCE_REGEX_CHARS)
+        ) {
             deliverRpcResult(RpcResult(parent.request.requestId, callbackId, false, "Invalid nested WebView source URL or regex"))
             return
         }
@@ -459,6 +470,12 @@ class SourceWebViewService : Service() {
                 return
             }
         }
+        val overrideRegex = overrideUrlRegex?.let {
+            runCatching { Regex(it) }.getOrElse { error ->
+                finishNestedWebView(task, false, error.localizedMessage ?: "Invalid overrideUrlRegex")
+                return
+            }
+        }
         val reissuedCrossOrigin = HashSet<String>()
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -469,6 +486,11 @@ class SourceWebViewService : Service() {
                     return true
                 }
                 val target = request.url.toString()
+                if (overrideRegex?.matches(target) == true) {
+                    task.cookieUrl = target
+                    finishNestedWebView(task, true, target)
+                    return true
+                }
                 val initial = url?.toHttpUrlOrNull()
                 val destination = target.toHttpUrlOrNull()
                 if (initial?.isHttps == true && destination?.isHttps == false) {
