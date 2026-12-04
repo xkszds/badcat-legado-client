@@ -1729,3 +1729,12 @@ Core CI #4861 (run 47403874222, commit a7b59605ee32854815bb02f45dd37c51e6c84bcc)
 ## 2026-12-05 Core CI #4862 — explicit-charset fixture expectation correction
 
 Core CI #4862 (run 47404856803, commit 317ee604ee6a7f9f0b8357b236d790d4226848eb) passed integration-contract tests, production Kotlin compilation, pinned Rhino artifact verification and extension-source restoration. The app unit suite ran 384 tests: 1 failed and 4 were skipped. The sole failure was SourceWebViewTextDecoderTest.explicitCharsetOverridesBom. The fixture prepended a UTF-8 BOM to GBK text but incorrectly expected a Unicode BOM character after decoding as GBK. Pinned Legado's explicit readTxtFile(path, charsetName) is exactly String(file.readBytes(), charset(charsetName)); the explicit charset overrides BOM detection and the BOM bytes are decoded as ordinary bytes in that charset. Corrected the assertion to compare with String(bytes, GBK), preserving production behavior. The bounded Rhino host suite did not complete; no APK was assembled and no Android WebView/Messenger IPC or device test was run. A fresh Core CI is required.
+
+ 
+## 2026-12-05 Core CI #4863 — explicit charset fixture correction verified
+
+Core CI #4863 (run 47405824118, commit 53bae7a422c6511db23dd7926a47ccd6c645f77b) passed. Integration-contract tests, production Kotlin compilation, the app unit-test task, pinned Rhino artifact checksum/source restoration, bounded Rhino replacement host tests and report upload all completed successfully. Workflow lint #680 (run 47405824154) also passed. The previous #4862 failure was confined to the explicit-charset test expectation and is corrected; production decoding did not need a change. This workflow still does not assemble an APK or validate real Android WebView/Messenger IPC, emulator behavior or a physical device.
+
+## 2026-12-05 WebView download/import retry and file-suffix parity increment — pending Core CI
+
+Pinned `JsExtensions.downloadFile()` creates `AnalyzeUrl` with zero default retries, and online `importScript()` reaches the same download path through `cacheFile()`. The WebView download/import policy now defaults to zero retries while preserving explicit URL-option retry values. File suffix selection now mirrors `UrlUtil.getSuffix()` for custom URL options, query/fragment removal, 1–5 alphanumeric suffix validation and the `ext` fallback. Added focused policy tests. The current synchronous inherited file API surface and base64 data-URI download behavior remain incomplete; source-private storage bounds are unchanged. Await fresh Core CI.

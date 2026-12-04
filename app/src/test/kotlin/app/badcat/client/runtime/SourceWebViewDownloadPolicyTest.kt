@@ -1,0 +1,58 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.EngineResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SourceWebViewDownloadPolicyTest {
+    @Test
+    fun downloadAndImportAnalyzeUrlCallsDefaultToZeroRetries() {
+        val result = SourceWebViewDownloadPolicy.resolve(
+            "https://reader.example/",
+            "/assets/script.js",
+        )
+        assertTrue(result is EngineResult.Success)
+        assertEquals(0, (result as EngineResult.Success).value.retryCount)
+    }
+
+    @Test
+    fun explicitUrlOptionRetryOverridesAnalyzeUrlDefault() {
+        val result = SourceWebViewDownloadPolicy.resolve(
+            "https://reader.example/",
+            """/assets/file.bin, {"retry":3}""",
+        )
+        assertTrue(result is EngineResult.Success)
+        assertEquals(3, (result as EngineResult.Success).value.retryCount)
+    }
+
+    @Test
+    fun suffixIgnoresQueryFragmentAndUrlOption() {
+        assertEquals(
+            "js",
+            SourceWebViewDownloadPolicy.fileExtension(
+                "https://reader.example/assets/app.min.js?version=4#top",
+                null,
+            ),
+        )
+        assertEquals(
+            "woff2",
+            SourceWebViewDownloadPolicy.fileExtension(
+                """/assets/font.bin, {"type":"woff2"}""",
+                "woff2",
+            ),
+        )
+    }
+
+    @Test
+    fun missingOrIllegalSuffixUsesPinnedLegadoExtFallback() {
+        assertEquals("ext", SourceWebViewDownloadPolicy.fileExtension("/download?id=7", null))
+        assertEquals("ext", SourceWebViewDownloadPolicy.fileExtension("/asset.longext", null))
+        assertEquals("ext", SourceWebViewDownloadPolicy.fileExtension("/asset.", null))
+    }
+
+    @Test
+    fun fiveCharacterSuffixIsAccepted() {
+        assertEquals("woff2", SourceWebViewDownloadPolicy.fileExtension("/font.woff2", null))
+    }
+}

@@ -917,3 +917,10 @@ Core CI #4861 showed that android.icu.text.CharsetDetector is unavailable in the
 ## 2026-12-05 Core CI #4862 explicit charset fixture correction
 
 Core CI #4862 reached app unit tests after production compilation and contract/Rhino dependency restoration. Its only reported app test failure was an incorrect expected value in explicitCharsetOverridesBom: a UTF-8 BOM prefix was combined with GBK payload bytes, then the test expected the BOM to survive as U+FEFF under GBK decoding. Pinned Legado's explicit charset overload directly constructs String(bytes, charset(charsetName)); therefore the explicit charset overrides BOM detection and the prefix bytes decode according to GBK. The test now asserts the exact Java String(bytes, GBK) result. No production decoder change was needed. The bounded Rhino host test suite and device/WebView IPC remain unverified until fresh CI and device acceptance.
+
+ 
+## 2026-12-05 WebView file helper retry and suffix parity
+
+Pinned `JsExtensions.downloadFile(url)` creates `AnalyzeUrl` with its zero-retry default; `importScript(path)` routes network URLs through `cacheFile()` and then the same download method. The local WebView download/import path now uses a dedicated zero-retry default while retaining explicit URL-option retry counts within the existing bounded parser/transport policy. Download file suffix selection now mirrors `UrlUtil.getSuffix()`: strip custom URL options, query and fragment; accept only 1–5 alphanumeric characters; fall back to `ext`. Explicit safe `type` still wins. Regression tests cover the policy.
+
+The current WebView bridge remains incomplete for inherited synchronous file APIs: `downloadFile`, `readTxtFile`, `importScript`, `cacheFile`, `deleteFile` and archive helpers are not all exposed; async Await helpers are not a substitute for their synchronous JavaScript ABI. Base64 data-URI download support is also open. Keep file access source-isolated rather than copying upstream's broader external-cache path mapping.

@@ -1306,3 +1306,10 @@ At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait`
 - Corrected only the test expectation to compare with `String(bytes, Charset.forName("GBK"))`; production decoding logic was not changed.
 - The bounded Rhino host test suite did not complete; no APK, Android WebView/Messenger IPC, emulator or physical-device acceptance was produced. Fresh Core CI is required.
 - Remaining WebView compatibility work includes safe source-private relative-path mapping, full AnalyzeUrl/downloadFile type and suffix semantics, and actual Android WebView/Messenger IPC/device verification.
+
+ 
+## 2026-12-05 WebView download/import AnalyzeUrl defaults and suffix parity
+
+- Pinned `JsExtensions.downloadFile()` constructs `AnalyzeUrl(url, source, coroutineContext)` without overriding retry, so its default is zero. `importScript()` network caching calls the same `downloadFile()` path. WebView download and online import now use a dedicated policy with zero default retries while preserving explicit URL-option retry values within the resolver's existing safety bound.
+- File extension fallback now mirrors pinned `UrlUtil.getSuffix()`: remove the custom URL option, query and fragment; accept only a 1–5 character alphanumeric suffix; otherwise use `ext`. Explicit safe `type` remains higher priority. Added focused tests for retry defaults/overrides and suffix handling.
+- The current bridge still exposes the asynchronous `downloadFileAwait` / `readTxtFileAwait` / `importScriptAwait` routes, not the full inherited synchronous `JsExtensions` file API (`downloadFile`, `readTxtFile`, `importScript`, `cacheFile`, `deleteFile`, archive helpers). These are open compatibility items; do not mark WebView file compatibility complete.

@@ -12,7 +12,7 @@ internal class SourceWebViewDownloadStore(context: Context) {
     @Synchronized
     fun write(sourceId: String, url: String, extension: String, bytes: ByteArray): String {
         require(bytes.size <= MAX_FILE_BYTES) { "Downloaded file exceeds the 8 MiB limit" }
-        val safeExtension = extension.lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,10}")) } ?: "bin"
+        val safeExtension = extension.lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,10}")) } ?: "ext"
         val sourceKey = digest(sourceId)
         val fileKey = digest(url)
         val directory = File(root, sourceKey).apply { check(mkdirs() || isDirectory) }

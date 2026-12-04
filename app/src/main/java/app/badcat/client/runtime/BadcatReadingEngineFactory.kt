@@ -230,7 +230,7 @@ class BadcatReadingEngineFactory(
         if (functionName == "downloadFileAwait") {
             val rawUrl = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView download URL is missing")
-            val resolved = when (val result = app.badcat.engine.LegadoUrlResolver.resolve(source.baseUrl, rawUrl)) {
+            val resolved = when (val result = SourceWebViewDownloadPolicy.resolve(source.baseUrl, rawUrl)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
@@ -239,7 +239,7 @@ class BadcatReadingEngineFactory(
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value.copy(
                     timeoutMillis = resolved.timeoutMillis ?: 30_000L,
-                    retryCount = minOf(resolved.retryCount, 2),
+                    retryCount = resolved.retryCount,
                     preserveBodyBytes = true,
                 )
             }
@@ -249,7 +249,7 @@ class BadcatReadingEngineFactory(
                     val response = fetched.value
                     if (response.statusCode !in 200..299) return EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "WebView download returned HTTP ${response.statusCode}")
                     val bytes = response.bodyBytes ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE, "The configured source transport did not preserve binary response bytes")
-                    val extension = resolved.type ?: runCatching { java.net.URI(resolved.url).path.substringAfterLast('.', "").take(10) }.getOrDefault("").ifBlank { "bin" }
+                    val extension = SourceWebViewDownloadPolicy.fileExtension(rawUrl, resolved.type)
                     runCatching { webViewDownloadStore.write(source.id, rawUrl, extension, bytes) }
                         .fold(onSuccess = { EngineResult.Success(it) }, onFailure = { EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, it.message ?: "Unable to save downloaded file", it) })
                 }
@@ -263,7 +263,7 @@ class BadcatReadingEngineFactory(
                 val cacheKey = "__webview_import_v2__:" + path
                 val cached = sourceScriptFileCacheStore.get(source.id, cacheKey)
                 if (cached != null) return EngineResult.Success(cached)
-                val resolved = when (val result = app.badcat.engine.LegadoUrlResolver.resolve(source.baseUrl, path)) {
+                val resolved = when (val result = SourceWebViewDownloadPolicy.resolve(source.baseUrl, path)) {
                     is EngineResult.Failure -> return result
                     is EngineResult.Success -> result.value
                 }
