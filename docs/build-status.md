@@ -1738,3 +1738,8 @@ Core CI #4863 (run 47405824118, commit 53bae7a422c6511db23dd7926a47ccd6c645f77b)
 ## 2026-12-05 WebView download/import retry and file-suffix parity increment — pending Core CI
 
 Pinned `JsExtensions.downloadFile()` creates `AnalyzeUrl` with zero default retries, and online `importScript()` reaches the same download path through `cacheFile()`. The WebView download/import policy now defaults to zero retries while preserving explicit URL-option retry values. File suffix selection now mirrors `UrlUtil.getSuffix()` for custom URL options, query/fragment removal, 1–5 alphanumeric suffix validation and the `ext` fallback. Added focused policy tests. The current synchronous inherited file API surface and base64 data-URI download behavior remain incomplete; source-private storage bounds are unchanged. Await fresh Core CI.
+
+
+## 2026-12-05 WebView synchronous file helpers — pending Core CI
+
+Added synchronous Java bridge entry points for downloadFile, downloadFile(hex,url), cacheFile(url,saveTime), importScript, readTxtFile(path,charset), and deleteFile. Network operations are dispatched through the existing request-correlated foreground RPC; source-private file reads/deletes stay in the hashed app-private download namespace. Source script cache now supports saveTime expiry and backward-compatible reading of older plain-text entries. Regression coverage checks Java overload exposure, exact RPC arguments, local file callbacks, bounded hex decoding and TTL behavior. Await Core CI and Workflow lint. Archive helpers, data-URI downloads, Android WebView/Messenger IPC and device acceptance remain open; no APK build is claimed.

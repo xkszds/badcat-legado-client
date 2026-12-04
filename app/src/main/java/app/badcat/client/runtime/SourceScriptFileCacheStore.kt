@@ -10,16 +10,33 @@ import java.util.concurrent.ConcurrentHashMap
 interface SourceScriptFileCacheStore {
     fun get(sourceId: String, key: String): String?
     fun put(sourceId: String, key: String, value: String)
+    fun put(sourceId: String, key: String, value: String, saveTimeSeconds: Int) {
+        put(sourceId, key, value)
+    }
     fun remove(sourceId: String, key: String)
     fun clearSource(sourceId: String)
 }
 
 /** JVM fallback for tests; production uses the app-private disk implementation. */
 object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
-    private val values = ConcurrentHashMap<String, String>()
-    override fun get(sourceId: String, key: String): String? = values[storageKey(sourceId, key)]
-    override fun put(sourceId: String, key: String, value: String) {
-        values[storageKey(sourceId, key)] = value
+    private data class Entry(val value: String, val expiresAtMillis: Long)
+    private val values = ConcurrentHashMap<String, Entry>()
+    override fun get(sourceId: String, key: String): String? {
+        val storageKey = storageKey(sourceId, key)
+        val entry = values[storageKey] ?: return null
+        if (entry.expiresAtMillis != 0L && entry.expiresAtMillis <= System.currentTimeMillis()) {
+            values.remove(storageKey, entry)
+            return null
+        }
+        return entry.value
+    }
+    override fun put(sourceId: String, key: String, value: String) =
+        put(sourceId, key, value, 0)
+
+    override fun put(sourceId: String, key: String, value: String, saveTimeSeconds: Int) {
+        val expiresAt = if (saveTimeSeconds == 0) 0L
+        else System.currentTimeMillis() + saveTimeSeconds.toLong() * 1_000L
+        values[storageKey(sourceId, key)] = Entry(value, expiresAt)
     }
     override fun remove(sourceId: String, key: String) {
         values.remove(storageKey(sourceId, key))
@@ -43,14 +60,30 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
         val target = AtomicFile(cacheFile(sourceId, key))
         if (!target.baseFile.isFile || target.baseFile.length() > MAX_CACHE_BYTES) return null
         return runCatching {
-            target.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val bytes = target.openRead().use { it.readBytes() }
+            decodeCacheValue(bytes, target)
         }.getOrNull()
     }
 
     @Synchronized
-    override fun put(sourceId: String, key: String, value: String) {
-        val encoded = value.toByteArray(Charsets.UTF_8)
-        require(encoded.size <= MAX_CACHE_BYTES) { "cache file value exceeds the 50 MiB limit" }
+    override fun put(sourceId: String, key: String, value: String) =
+        put(sourceId, key, value, 0)
+
+    @Synchronized
+    override fun put(sourceId: String, key: String, value: String, saveTimeSeconds: Int) {
+        val payload = value.toByteArray(Charsets.UTF_8)
+        require(payload.size <= MAX_CACHE_BYTES) { "cache file value exceeds the 50 MiB limit" }
+        val encoded = if (saveTimeSeconds == 0) {
+            payload
+        } else {
+            val deadline = System.currentTimeMillis() + saveTimeSeconds.toLong() * 1_000L
+            java.nio.ByteBuffer.allocate(CACHE_HEADER_BYTES + payload.size)
+                .putLong(CACHE_MAGIC)
+                .putLong(deadline)
+                .putInt(payload.size)
+                .put(payload)
+                .array()
+        }
         val target = AtomicFile(cacheFile(sourceId, key))
         val output = target.startWrite()
         try {
@@ -62,6 +95,27 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
             target.failWrite(output)
             throw error
         }
+    }
+
+    private fun decodeCacheValue(bytes: ByteArray, target: AtomicFile): String? {
+        if (bytes.size < CACHE_HEADER_BYTES ||
+            java.nio.ByteBuffer.wrap(bytes).getLong() != CACHE_MAGIC
+        ) return String(bytes, Charsets.UTF_8)
+        val buffer = java.nio.ByteBuffer.wrap(bytes)
+        buffer.getLong()
+        val deadline = buffer.getLong()
+        val length = buffer.getInt()
+        if (length < 0 || length != buffer.remaining()) {
+            target.delete()
+            return null
+        }
+        if (deadline != 0L && deadline <= System.currentTimeMillis()) {
+            target.delete()
+            return null
+        }
+        val payload = ByteArray(length)
+        buffer.get(payload)
+        return String(payload, Charsets.UTF_8)
     }
 
     @Synchronized
@@ -96,5 +150,7 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
     private companion object {
         const val CACHE_DIRECTORY = "legado_source_file_cache"
         const val MAX_CACHE_BYTES = 50L * 1024L * 1024L
+        const val CACHE_HEADER_BYTES = 20
+        const val CACHE_MAGIC = 0x4241444341544348L
     }
 }

@@ -52,6 +52,13 @@ class SourceWebViewDownloadPolicyTest {
     }
 
     @Test
+    fun decodesHexFileBytesAndRejectsMalformedOrOversizedInput() {
+        assertEquals(listOf(0x00, 0xAB, 0xFF), SourceWebViewDownloadPolicy.decodeHexContent("00abff").map { it.toInt() and 0xFF })
+        assertTrue(runCatching { SourceWebViewDownloadPolicy.decodeHexContent("0") }.isFailure)
+        assertTrue(runCatching { SourceWebViewDownloadPolicy.decodeHexContent("gg") }.isFailure)
+    }
+
+    @Test
     fun fiveCharacterSuffixIsAccepted() {
         assertEquals("woff2", SourceWebViewDownloadPolicy.fileExtension("/font.woff2", null))
     }

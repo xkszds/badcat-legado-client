@@ -1313,3 +1313,11 @@ At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait`
 - Pinned `JsExtensions.downloadFile()` constructs `AnalyzeUrl(url, source, coroutineContext)` without overriding retry, so its default is zero. `importScript()` network caching calls the same `downloadFile()` path. WebView download and online import now use a dedicated policy with zero default retries while preserving explicit URL-option retry values within the resolver's existing safety bound.
 - File extension fallback now mirrors pinned `UrlUtil.getSuffix()`: remove the custom URL option, query and fragment; accept only a 1–5 character alphanumeric suffix; otherwise use `ext`. Explicit safe `type` remains higher priority. Added focused tests for retry defaults/overrides and suffix handling.
 - The current bridge still exposes the asynchronous `downloadFileAwait` / `readTxtFileAwait` / `importScriptAwait` routes, not the full inherited synchronous `JsExtensions` file API (`downloadFile`, `readTxtFile`, `importScript`, `cacheFile`, `deleteFile`, archive helpers). These are open compatibility items; do not mark WebView file compatibility complete.
+
+
+## 2026-12-05 WebView synchronous source-file API increment — pending Core CI
+
+- Added the inherited synchronous `downloadFile(url)`, deprecated `downloadFile(hex,url)`, `cacheFile(url[,saveTime])`, `importScript(path)`, `readTxtFile(path[,charset])`, and `deleteFile(path)` entry points to the WebView Java bridge.
+- Network-backed synchronous helpers use the existing request-correlated foreground RPC and its bounded worker-thread wait; local reads/deletes remain inside the source-hashed private download directory. No broad external-cache path access was added.
+- Script cache now supports upstream `saveTime` seconds, including zero/no-expiry and immediate-expiry behavior, while reading legacy plain-text cache files. Added bridge ABI, hex input and TTL tests.
+- Archive helpers (`unzipFile`, `un7zFile`, `unrarFile`, archive content readers), base64 data-URI download, and real Android WebView/Messenger IPC/device validation remain open. Hex input is capped at 512 KiB of characters over IPC; synchronous script results are capped at 512 KiB.

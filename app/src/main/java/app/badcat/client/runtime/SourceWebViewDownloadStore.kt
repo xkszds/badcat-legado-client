@@ -33,6 +33,20 @@ internal class SourceWebViewDownloadStore(context: Context) {
 
     @Synchronized
     fun read(sourceId: String, relativePath: String, charsetName: String? = null): String {
+        val file = resolveFile(sourceId, relativePath)
+        if (!file.isFile || file.length() > MAX_FILE_BYTES) return ""
+        return SourceWebViewTextDecoder.decode(file.readBytes(), charsetName)
+    }
+
+    @Synchronized
+    fun delete(sourceId: String, relativePath: String): Boolean {
+        val file = resolveFile(sourceId, relativePath)
+        if (!file.exists()) return false
+        AtomicFile(file).delete()
+        return !file.exists()
+    }
+
+    private fun resolveFile(sourceId: String, relativePath: String): File {
         val sourceKey = digest(sourceId)
         require(relativePath.startsWith("/$sourceKey/") && !relativePath.contains("..") && !relativePath.contains('\\')) {
             "File path is outside this source's private download directory"
@@ -40,8 +54,7 @@ internal class SourceWebViewDownloadStore(context: Context) {
         val directory = File(root, sourceKey).canonicalFile
         val file = File(directory, relativePath.removePrefix("/$sourceKey/")).canonicalFile
         require(file.toPath().startsWith(directory.toPath())) { "Invalid file path" }
-        if (!file.isFile || file.length() > MAX_FILE_BYTES) return ""
-        return SourceWebViewTextDecoder.decode(file.readBytes(), charsetName)
+        return file
     }
 
     private fun prune(directory: File, keep: File) {

@@ -28,6 +28,17 @@ internal object SourceWebViewDownloadPolicy {
         return if (suffix.length > 5 || !FILE_SUFFIX.matches(suffix)) "ext" else suffix
     }
 
+    fun decodeHexContent(content: String, maxBytes: Int = 8 * 1024 * 1024): ByteArray {
+        require(content.length % 2 == 0) { "Hex file content must contain complete byte pairs" }
+        require(content.length <= maxBytes * 2) { "Hex file content exceeds the 8 MiB limit" }
+        return ByteArray(content.length / 2) { index ->
+            val high = Character.digit(content[index * 2], 16)
+            val low = Character.digit(content[index * 2 + 1], 16)
+            require(high >= 0 && low >= 0) { "Hex file content contains an invalid digit" }
+            ((high shl 4) or low).toByte()
+        }
+    }
+
     private val OPTION_SEPARATOR = Regex("\\s*,\\s*(?=\\{)")
     private val FILE_SUFFIX = Regex("^[a-z\\d]+$", RegexOption.IGNORE_CASE)
 }

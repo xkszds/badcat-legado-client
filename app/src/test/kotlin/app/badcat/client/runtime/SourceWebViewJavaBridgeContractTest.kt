@@ -216,6 +216,49 @@ class SourceWebViewJavaBridgeContractTest {
 
 
     @Test
+    fun synchronousFileHelpersExposePinnedOverloadsAndSourceScopedCallbacks() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-files",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { name, params ->
+                calls += name to params
+                "rpc:$name"
+            },
+            fileReadHandler = { path, charset -> "read:" + path + ":" + (charset ?: "") },
+            fileDeleteHandler = { path -> path == "/source-file/item.bin" },
+        )
+
+        assertEquals("rpc:downloadFile", bridge.downloadFile("https://example.test/a.bin"))
+        assertEquals("rpc:downloadFileHex", bridge.downloadFile("aabb", "https://example.test/a.bin"))
+        assertEquals("rpc:cacheFile", bridge.cacheFile("https://example.test/a.js"))
+        assertEquals("rpc:cacheFile", bridge.cacheFile("https://example.test/a.js", 120))
+        assertEquals("read:/source-file/item.bin:", bridge.readTxtFile("/source-file/item.bin"))
+        assertEquals("read:/source-file/item.bin:GBK", bridge.readTxtFile("/source-file/item.bin", "GBK"))
+        assertEquals(true, bridge.deleteFile("/source-file/item.bin"))
+        assertEquals("rpc:importScript", bridge.importScript("https://example.test/lib.js"))
+        assertEquals("read:/source-file/item.bin:", bridge.importScript("/source-file/item.bin"))
+
+        assertEquals(
+            listOf(
+                "downloadFile" to listOf("https://example.test/a.bin"),
+                "downloadFileHex" to listOf("aabb", "https://example.test/a.bin"),
+                "cacheFile" to listOf("https://example.test/a.js"),
+                "cacheFile" to listOf("https://example.test/a.js", "120"),
+                "importScript" to listOf("https://example.test/lib.js"),
+            ),
+            calls,
+        )
+        assertTrue(bridge.javaClass.methods.any { method ->
+            method.name == "readTxtFile" && method.parameterTypes.contentEquals(arrayOf(String::class.java, String::class.java))
+        })
+        assertTrue(bridge.javaClass.methods.any { method ->
+            method.name == "downloadFile" && method.parameterTypes.contentEquals(arrayOf(String::class.java, String::class.java))
+        })
+    }
+
+    @Test
     fun base64AndEncodeUriOverloadsMatchPinnedLegadoSemantics() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-encoding",

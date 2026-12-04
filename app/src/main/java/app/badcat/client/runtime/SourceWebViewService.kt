@@ -41,6 +41,9 @@ class SourceWebViewService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val gson = Gson()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sourceDownloadStore by lazy(LazyThreadSafetyMode.NONE) {
+        SourceWebViewDownloadStore(applicationContext)
+    }
     private val queue = ArrayDeque<Job>()
     private val nestedWebViews = LinkedHashMap<String, NestedWebViewTask>()
     private val pendingCookieSyncAcks = LinkedHashMap<String, PendingCookieSyncAck>()
@@ -353,6 +356,12 @@ class SourceWebViewService : Service() {
                 },
                 syncRpcRequest = { functionName, params ->
                     requestRpcSync(job, functionName, params)
+                },
+                fileReadHandler = { path, charsetName ->
+                    sourceDownloadStore.read(sourceId, path, charsetName)
+                },
+                fileDeleteHandler = { path ->
+                    sourceDownloadStore.delete(sourceId, path)
                 },
                 toastHandler = { message, isLong -> showSourceToast(job, message, isLong) },
                 upConfigHandler = { config -> sendUpConfig(job, config) },
@@ -692,9 +701,20 @@ class SourceWebViewService : Service() {
         }
         val isRhinoInterpolation = functionName == "analyzeRuleExpression"
         val isNetworkHelper = functionName in setOf("ajax", "connect", "get", "head", "post")
-        require(isRhinoInterpolation || isNetworkHelper) { "Unsupported synchronous WebView RPC" }
-        val maxArguments = if (isRhinoInterpolation) 2 else 4
-        val maxParameterChars = if (isRhinoInterpolation) MAX_SYNC_RHINO_PARAM_CHARS else MAX_SYNC_NETWORK_PARAM_CHARS
+        val isFileHelper = functionName in setOf("downloadFile", "downloadFileHex", "importScript", "cacheFile")
+        require(isRhinoInterpolation || isNetworkHelper || isFileHelper) { "Unsupported synchronous WebView RPC" }
+        val maxArguments = when {
+            isRhinoInterpolation -> 2
+            functionName == "downloadFileHex" || functionName == "cacheFile" -> 2
+            isFileHelper -> 1
+            else -> 4
+        }
+        val maxParameterChars = when {
+            isRhinoInterpolation -> MAX_SYNC_RHINO_PARAM_CHARS
+            functionName == "downloadFileHex" -> MAX_SYNC_HEX_FILE_PARAM_CHARS
+            isFileHelper -> MAX_SYNC_FILE_URL_CHARS
+            else -> MAX_SYNC_NETWORK_PARAM_CHARS
+        }
         require(params.size <= maxArguments && params.all { (it?.length ?: 0) <= maxParameterChars }) {
             "Synchronous WebView RPC arguments exceed the size limit"
         }
@@ -1255,6 +1275,8 @@ class SourceWebViewService : Service() {
         const val MAX_TOAST_TEXT_CHARS = 1_024
         const val MAX_SYNC_RHINO_PARAM_CHARS = 64 * 1024
         const val MAX_SYNC_NETWORK_PARAM_CHARS = 2 * 1024 * 1024
+        const val MAX_SYNC_FILE_URL_CHARS = 8 * 1024
+        const val MAX_SYNC_HEX_FILE_PARAM_CHARS = 512 * 1024
         const val MAX_SYNC_RHINO_RPC_MILLIS = 16_000L
         const val MAX_SYNC_NETWORK_RPC_MILLIS = 120_000L
         const val MAX_QUEUED_REQUESTS = 16

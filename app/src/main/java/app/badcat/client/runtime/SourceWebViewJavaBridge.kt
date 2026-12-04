@@ -17,7 +17,13 @@ internal class SourceWebViewJavaBridge(
     cookieReader: (String) -> String = { "" },
     private val rpcRequest: (String, List<String?>, String) -> Unit = { _, _, _ -> },
     private val syncRpcRequest: (String, List<String?>) -> String = { _, _ ->
-        throw UnsupportedOperationException("Synchronous WebView network RPC is unavailable")
+        throw UnsupportedOperationException("Synchronous WebView RPC is unavailable")
+    },
+    private val fileReadHandler: (String, String?) -> String = { _, _ ->
+        throw UnsupportedOperationException("WebView source-private file reads are unavailable")
+    },
+    private val fileDeleteHandler: (String) -> Boolean = {
+        throw UnsupportedOperationException("WebView source-private file deletion is unavailable")
     },
     private val analyzeRuleContext: SourceWebViewAnalyzeRuleContext? = null,
     private val toastHandler: (String?, Boolean) -> Unit = { _, _ -> },
@@ -278,6 +284,29 @@ internal class SourceWebViewJavaBridge(
         analyzeRuleContext ?: throw UnsupportedOperationException(
             "AnalyzeRule document context is unavailable outside a rule-mode WebView request",
         )
+
+    /** Pinned JsExtensions file helpers retain their synchronous JavaScript ABI. */
+    @JavascriptInterface fun downloadFile(url: String): String =
+        syncRpcRequest("downloadFile", listOf(url))
+    @JavascriptInterface fun downloadFile(content: String, url: String): String =
+        syncRpcRequest("downloadFileHex", listOf(content, url))
+    @JavascriptInterface fun cacheFile(urlStr: String): String =
+        syncRpcRequest("cacheFile", listOf(urlStr))
+    @JavascriptInterface fun cacheFile(urlStr: String, saveTime: Int): String =
+        syncRpcRequest("cacheFile", listOf(urlStr, saveTime.toString()))
+    @JavascriptInterface fun readTxtFile(path: String): String = fileReadHandler(path, null)
+    @JavascriptInterface fun readTxtFile(path: String, charsetName: String): String =
+        fileReadHandler(path, charsetName)
+    @JavascriptInterface fun deleteFile(path: String): Boolean = fileDeleteHandler(path)
+    @JavascriptInterface fun importScript(path: String): String {
+        val result = if (path.startsWith("http")) {
+            syncRpcRequest("importScript", listOf(path))
+        } else {
+            readTxtFile(path)
+        }
+        require(result.isNotBlank()) { "$path 内容获取失败或者为空" }
+        return result
+    }
 
     /** Pinned WebJsExtensions synchronous network methods use the foreground source transport. */
     @JavascriptInterface fun ajax(url: String): String = syncRpcRequest("ajax", listOf(url))
