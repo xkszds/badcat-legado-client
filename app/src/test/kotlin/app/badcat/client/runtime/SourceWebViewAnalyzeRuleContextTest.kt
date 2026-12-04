@@ -316,7 +316,7 @@ class SourceWebViewAnalyzeRuleContextTest {
 
     @Test
     fun xpathElementAndTextNodesSurviveTypedWebViewHandoffAndKeepNativeSelection() {
-        val html = "<root><item id='one'><child>A</child></item><item id='two'><child>B</child></item></root>"
+        val html = "<root><item id='one'>direct<child>A</child></item><item id='two'>direct-two<child>B</child></item></root>"
         val context = SourceWebViewAnalyzeRuleContext(content = html, baseUrl = baseUrl)
         val original = context.getElements("@xpath://item").first() as LegadoXPathNodeValue
         val wire = SourceWebViewElementCodec.encode(original, baseUrl)
