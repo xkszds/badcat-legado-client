@@ -1432,3 +1432,5 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - [x] Batch StrResponse raw metadata now preserves bounded network/cache/prior-response snapshots, actual final-hop Request metadata and timestamps. It remains a read-only snapshot, not a live OkHttp ResponseBody/socket.
 - [ ] Add synchronous inherited `webView()` and `webViewGetSource()` helper ABI through the active nested WebView channel, including source-URL regex capture, cache-first and delay options. Current host implementation and regression coverage are pending Core CI.
 - [ ] Real Android WebView JavaScript dispatch, Messenger IPC, API 28+ runtime and physical-device acceptance remain open; #4937 did not assemble an APK.
+
+- [ ] Follow-up review on commit `740c55e` found the synchronous service RPC allowlist still rejected all three nested WebView helper names before foreground dispatch. The allowlist and bounded argument policy are corrected in the next commit; do not treat the initial bridge increment as runtime-wired until that correction passes CI.

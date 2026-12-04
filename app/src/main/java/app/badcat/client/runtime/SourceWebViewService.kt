@@ -950,16 +950,21 @@ class SourceWebViewService : Service() {
         val isBatchNetworkHelper = functionName == "ajaxAll" || functionName == "ajaxTestAll"
         val isNetworkHelper = functionName in setOf("ajax", "connect", "get", "head", "post") || isBatchNetworkHelper
         val isFileHelper = functionName in setOf("downloadFile", "downloadFileHex", "importScript", "cacheFile")
-        require(isRhinoInterpolation || isNetworkHelper || isFileHelper) { "Unsupported synchronous WebView RPC" }
+        val isNestedWebViewHelper = functionName in setOf("webView", "webViewGetSource", "webViewGetOverrideUrl")
+        require(isRhinoInterpolation || isNetworkHelper || isFileHelper || isNestedWebViewHelper) {
+            "Unsupported synchronous WebView RPC"
+        }
         val maxArguments = when {
             isRhinoInterpolation -> 2
             functionName == "ajaxAll" -> 2
             functionName == "ajaxTestAll" -> 3
+            isNestedWebViewHelper -> 6
             functionName == "downloadFileHex" || functionName == "cacheFile" -> 2
             isFileHelper -> 1
             else -> 4
         }
         val maxParameterChars = when {
+            isNestedWebViewHelper -> MAX_SYNC_NESTED_WEBVIEW_PARAM_CHARS
             isRhinoInterpolation || isBatchNetworkHelper -> MAX_SYNC_RHINO_PARAM_CHARS
             functionName == "downloadFileHex" -> MAX_SYNC_HEX_FILE_PARAM_CHARS
             functionName == "downloadFile" && params.firstOrNull()?.startsWith("data:") == true ->
@@ -1539,6 +1544,8 @@ class SourceWebViewService : Service() {
         const val MAX_TOAST_TEXT_CHARS = 1_024
         const val MAX_SYNC_RHINO_PARAM_CHARS = 64 * 1024
         const val MAX_SYNC_NETWORK_PARAM_CHARS = 2 * 1024 * 1024
+        // Keep the JSON-encoded HTML/JS RPC comfortably below Binder's transaction limit.
+        const val MAX_SYNC_NESTED_WEBVIEW_PARAM_CHARS = 256 * 1024
         const val MAX_SYNC_FILE_URL_CHARS = 8 * 1024
         const val MAX_SYNC_HEX_FILE_PARAM_CHARS = 512 * 1024
         const val MAX_SYNC_DATA_URI_CHARS = 512 * 1024 + 1024
