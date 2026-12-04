@@ -20,7 +20,10 @@ internal class SourceWebViewJavaBridge(
         throw UnsupportedOperationException("Synchronous WebView network RPC is unavailable")
     },
     private val analyzeRuleContext: SourceWebViewAnalyzeRuleContext? = null,
+    private val toastHandler: (String?, Boolean) -> Unit = { _, _ -> },
+    private val upConfigHandler: (String) -> Unit = {},
 ) {
+    private var lastForwardedConfig: String? = null
     private val delegate = RhinoSafeSourceJavaExtensions(
         sourceId = sourceId,
         store = keyValueStore,
@@ -61,6 +64,18 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String =
         delegate.aesBase64DecodeToString(value, key, transformation, iv)
     @JavascriptInterface fun log(value: String): String = delegate.log(value)
+
+    /** Pinned inherited RssJsExtensions UI helpers. */
+    @JavascriptInterface fun toast(message: String?) { toastHandler(message, false) }
+    @JavascriptInterface fun longToast(message: String?) { toastHandler(message, true) }
+
+    /** Forward each distinct config once, matching pinned WebJsExtensions. */
+    @JavascriptInterface fun upConfig(config: String) {
+        require(config.length <= SourceWebViewHostEventPolicy.MAX_CONFIG_CHARS) { "WebView config exceeds the size limit" }
+        if (config == lastForwardedConfig) return
+        lastForwardedConfig = config
+        upConfigHandler(config)
+    }
 
     /** Synchronous AnalyzeRule element APIs stay in this isolated WebView request context. */
     @JavascriptInterface fun getElement(rule: String): Any? =

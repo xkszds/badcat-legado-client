@@ -18,6 +18,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebSettings
+import android.widget.Toast
 import com.google.gson.Gson
 import java.net.URI
 import java.io.File
@@ -353,6 +354,8 @@ class SourceWebViewService : Service() {
                 syncRpcRequest = { functionName, params ->
                     requestRpcSync(job, functionName, params)
                 },
+                toastHandler = { message, isLong -> showSourceToast(job, message, isLong) },
+                upConfigHandler = { config -> sendUpConfig(job, config) },
             ),
             "java",
         )
@@ -602,6 +605,34 @@ class SourceWebViewService : Service() {
             task.view.apply {
                 stopLoading()
                 destroy()
+            }
+        }
+    }
+
+    private fun showSourceToast(job: Job, message: String?, isLong: Boolean) {
+        val sourceTag = job.request.sourceTag.ifBlank { job.request.sourceId }
+        val toastText = (sourceTag + ": " + message.toString()).take(MAX_TOAST_TEXT_CHARS)
+        main.post {
+            if (active !== job) return@post
+            Toast.makeText(applicationContext, toastText,
+                if (isLong) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** upConfig belongs to a foreground UI callback; never persist it as a source variable. */
+    private fun sendUpConfig(job: Job, config: String) {
+        if (config.length > SourceWebViewHostEventPolicy.MAX_CONFIG_CHARS) return
+        main.post {
+            if (active !== job) return@post
+            val target = job.replyTo ?: return@post
+            runCatching {
+                target.send(Message.obtain(null, SourceWebViewIpc.RPC_HOST_EVENT).apply {
+                    data = Bundle().apply {
+                        putString(SourceWebViewIpc.EXTRA_REQUEST_ID, job.request.requestId)
+                        putString(SourceWebViewIpc.EXTRA_EVENT_TYPE, SourceWebViewHostEventPolicy.UP_CONFIG)
+                        putString(SourceWebViewIpc.EXTRA_EVENT_VALUE, config)
+                    }
+                })
             }
         }
     }
@@ -1133,6 +1164,7 @@ class SourceWebViewService : Service() {
         val requestId: String = "",
         val clientSessionId: String = "",
         val sourceId: String = "",
+        val sourceTag: String = "",
         val url: String = "",
         val method: String = "GET",
         val headers: Map<String, String> = emptyMap(),
@@ -1199,6 +1231,7 @@ class SourceWebViewService : Service() {
         const val MAX_DELAY_MILLIS = 30_000L
         const val MAX_HTML_BYTES = 8L * 1024L * 1024L
         const val MAX_RPC_RESULT_CHARS = 2 * 1024 * 1024
+        const val MAX_TOAST_TEXT_CHARS = 1_024
         const val MAX_SYNC_RHINO_PARAM_CHARS = 64 * 1024
         const val MAX_SYNC_NETWORK_PARAM_CHARS = 2 * 1024 * 1024
         const val MAX_SYNC_RHINO_RPC_MILLIS = 16_000L

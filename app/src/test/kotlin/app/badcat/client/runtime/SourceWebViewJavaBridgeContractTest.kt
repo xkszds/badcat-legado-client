@@ -30,6 +30,16 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun hostEventPolicyRejectsStaleRequestsUnknownEventsAndOversizedConfig() {
+        assertTrue(SourceWebViewHostEventPolicy.shouldDeliver("request-1", "request-1", "upConfig", "{}"))
+        assertEquals(false, SourceWebViewHostEventPolicy.shouldDeliver("request-2", "request-1", "upConfig", "{}"))
+        assertEquals(false, SourceWebViewHostEventPolicy.shouldDeliver("request-1", "request-1", "unknown", "{}"))
+        assertEquals(false, SourceWebViewHostEventPolicy.shouldDeliver(
+            "request-1", "request-1", "upConfig", "x".repeat(SourceWebViewHostEventPolicy.MAX_CONFIG_CHARS + 1),
+        ))
+    }
+
+    @Test
     fun asyncRequestRejectsMalformedOrOversizedParameters() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-A",
@@ -98,6 +108,29 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("dark", bridge.getCookie("https://example.test/reader", "theme"))
         assertEquals("", bridge.getCookie("https://example.test/reader", "missing"))
         assertEquals("trace", bridge.log("trace"))
+    }
+
+    @Test
+    fun inheritedRssUiHelpersForwardShortAndLongToastAndDeduplicateUpConfig() {
+        val toastCalls = mutableListOf<Pair<String?, Boolean>>()
+        val configCalls = mutableListOf<String>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            toastHandler = { message, isLong -> toastCalls += message to isLong },
+            upConfigHandler = { configCalls += it },
+        )
+        bridge.toast("hello")
+        bridge.longToast("stay longer")
+        bridge.upConfig("""{"fullScreen":true}""")
+        bridge.upConfig("""{"fullScreen":true}""")
+        bridge.upConfig("""{"fullScreen":false}""")
+        assertEquals(listOf("hello" to false, "stay longer" to true), toastCalls)
+        assertEquals(listOf("""{"fullScreen":true}""", """{"fullScreen":false}"""), configCalls)
+        assertFailsWith<IllegalArgumentException> {
+            bridge.upConfig("x".repeat(SourceWebViewHostEventPolicy.MAX_CONFIG_CHARS + 1))
+        }
     }
 
     @Test

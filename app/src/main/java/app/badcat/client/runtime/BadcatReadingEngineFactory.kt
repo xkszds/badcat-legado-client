@@ -42,6 +42,7 @@ class BadcatReadingEngineFactory(
     private val sourceWebViewClient: SourceWebViewClient? = null,
     private val bookTextReplacement: BookTextReplacement = BookTextReplacement { text -> text },
     private val loginSessionStore: SourceLoginSessionStore = SharedPreferencesSourceLoginSessionStore(context.applicationContext),
+    private val webViewHostEventListener: SourceWebViewHostEventListener? = null,
 ) {
     private val catalog = FileBookSourceCatalog(context.applicationContext)
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
@@ -160,6 +161,7 @@ class BadcatReadingEngineFactory(
                     chapterReplacement,
                 )
             },
+            hostEventListener = webViewHostEventListener,
         )
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,

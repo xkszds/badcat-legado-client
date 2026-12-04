@@ -41,6 +41,7 @@ class AndroidSourceWebViewClient(
     },
     private val automaticLoginHeadersProvider: (String) -> Map<String, String> = { emptyMap() },
     private val rpcRequestExecutor: (suspend (BookSource, SourceHttpRequest, SourceHttpResponse?, SourceAnalyzeRuleContext, String, List<String?>) -> EngineResult<String>)? = null,
+    private val hostEventListener: SourceWebViewHostEventListener? = null,
 ) : SourceWebViewClient {
     private val appContext = context.applicationContext
     private val gson = Gson()
@@ -77,6 +78,7 @@ class AndroidSourceWebViewClient(
             requestId = UUID.randomUUID().toString(),
             clientSessionId = CLIENT_SESSION_ID,
             sourceId = http.sourceId,
+            sourceTag = request.source?.name?.takeIf { it.isNotBlank() } ?: http.sourceId,
             url = http.url,
             method = http.method,
             headers = http.headers.filterKeys { !it.equals("User-Agent", true) },
@@ -141,6 +143,14 @@ class AndroidSourceWebViewClient(
                                         }
                                     }
                                 }
+                            }
+                            true
+                        } else if (message.what == SourceWebViewIpc.RPC_HOST_EVENT && continuation.isActive) {
+                            val requestId = message.data.getString(SourceWebViewIpc.EXTRA_REQUEST_ID).orEmpty()
+                            val eventType = message.data.getString(SourceWebViewIpc.EXTRA_EVENT_TYPE).orEmpty()
+                            val value = message.data.getString(SourceWebViewIpc.EXTRA_EVENT_VALUE).orEmpty()
+                            if (SourceWebViewHostEventPolicy.shouldDeliver(payload.requestId, requestId, eventType, value)) {
+                                runCatching { hostEventListener?.onUpConfig(http.sourceId, value) }
                             }
                             true
                         } else if (message.what == SourceWebViewIpc.RPC_REQUEST && continuation.isActive) {
@@ -440,6 +450,9 @@ internal object SourceWebViewIpc {
     const val RPC_RESULT = 5
     const val RPC_COOKIE_SYNC = 6
     const val RPC_COOKIE_SYNC_ACK = 7
+    const val RPC_HOST_EVENT = 8
+    const val EXTRA_EVENT_TYPE = "eventType"
+    const val EXTRA_EVENT_VALUE = "eventValue"
     const val EXTRA_CALLBACK_ID = "callbackId"
     const val EXTRA_SUCCESS = "success"
     const val EXTRA_ERROR = "error"
