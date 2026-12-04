@@ -229,9 +229,6 @@ class SourceLegacyLoginActivity : Activity() {
                 headers[name] = value.asString
             }
         }
-        if (headers.keys.none { it.equals("User-Agent", true) }) {
-            headers["User-Agent"] = android.webkit.WebSettings.getDefaultUserAgent(this)
-        }
         headers.putAll(RhinoSourceLoginExtensions(source.id, sessions).getLoginHeaderMap())
         return SourceLoginRoutePolicy.validateHeaders(headers)
     }

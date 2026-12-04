@@ -61,4 +61,13 @@ class SourceLoginRoutePolicyTest {
         val domain = Cookie.Builder().name("sid").value("two").domain("reader.example").path("/").build()
         assertTrue(SourceLoginRoutePolicy.cookieSeed(domain)!!.second.contains("Domain=reader.example"))
     }
+    @Test fun headerTokensAcceptUnderscoreAndCookieNamesDoNotRejectOrdinaryLetters() {
+        assertEquals(
+            mapOf("X_Source_1" to "ok"),
+            SourceLoginRoutePolicy.validateHeaders(mapOf("X_Source_1" to "ok")),
+        )
+        val cookie = Cookie.Builder().name("corn").value("fresh").hostOnlyDomain("reader.example").path("/").build()
+        assertTrue(SourceLoginRoutePolicy.cookieSeed(cookie) != null)
+    }
+
 }

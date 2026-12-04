@@ -48,7 +48,7 @@ internal object SourceLoginRoutePolicy {
         if (value.isBlank() || value.length > 8 * 1024) return null
         val base = baseUrl.toHttpUrlOrNull()
         val target = if (base == null) value.toHttpUrlOrNull() else base.resolve(value)
-        return target?.takeIf(::isCredentialFreeHttpUrl)?.toString()
+        return target?.takeIf { isCredentialFreeHttpUrl(it.toString()) }?.toString()
     }
 
     fun isCredentialFreeHttpUrl(rawUrl: String): Boolean {
@@ -75,7 +75,7 @@ internal object SourceLoginRoutePolicy {
         }
         headers.forEach { (name, value) ->
             require(name.isNotBlank() && name.length <= 256 &&
-                name.all { it.isLetterOrDigit() || it in "!#$%&'*+-.^`|~" }) {
+                name.all { it.isLetterOrDigit() || it in "!#$%&'*+-.^`|~_" }) {
                 "书源登录请求头名称无效"
             }
             require(value.length <= 8 * 1024 && value.none {
@@ -87,7 +87,7 @@ internal object SourceLoginRoutePolicy {
 
     fun cookieSeed(cookie: Cookie): Pair<String, String>? {
         if (cookie.expiresAt <= System.currentTimeMillis() ||
-            cookie.name.isBlank() || cookie.name.any { it in ";=,\\r\\n" } ||
+            cookie.name.isBlank() || cookie.name.any { it == '\r' || it == '\n' || it == ';' || it == '=' || it == ',' } ||
             cookie.value.any { it == '\r' || it == '\n' || it == ';' } ||
             !cookie.path.startsWith("/") || cookie.path.any { it == '\r' || it == '\n' || it == ';' }
         ) return null

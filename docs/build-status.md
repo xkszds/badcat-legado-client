@@ -1630,3 +1630,10 @@ The source-catalog utility's manual promptExplore path now passes a request-scop
 ## 2026-12-04 legacy login WebView host — pending Core CI
 
 Pinned upstream audit confirmed that `SourceLoginActivity` selects `WebViewLoginFragment` only when `BaseSource.hasLoginForm()` is false; configured login forms are handled separately by `SourceLoginDialog` (including Login UI v2). The new route follows that split, evaluates static or inline-JS source headers, merges saved login headers, imports/exports source-scoped cookies, strips source credentials on cross-origin top-level navigation, and rejects unsafe schemes and TLS errors. No JavaScript bridge is injected into the login page. Legacy dynamic RowUi and full `SourceLoginJsExtensions` parity remain open. Await Core CI; no real WebView/Messenger/device acceptance is claimed.
+
+
+## 2026-12-04 Core CI #4846 legacy WebView compile failure and correction
+
+- Core CI #4846 (run `47357759121`, commit `1571f44ff77d7470a7d0125271a85d5f9124867f`) passed contract tests and pinned Rhino artifact/source verification, then failed during `:app:compileDebugKotlin`: `SourceLoginRoutePolicy.kt:51:33` passed an OkHttp `HttpUrl` to a predicate accepting `String`. Bounded Rhino host tests did not run; no unit-test report or APK was produced.
+- Corrected the predicate conversion, accepted underscore in valid HTTP header token names, fixed cookie-name CR/LF validation so ordinary letters `r` and `n` remain legal, and removed the off-main-thread default User-Agent lookup (the WebView User-Agent is set on the main thread before loading).
+- Added regression coverage for underscore header names and cookie names containing ordinary letters. Await one fresh Core CI on the correction commit. No actual Android WebView/Messenger IPC/device acceptance is claimed.

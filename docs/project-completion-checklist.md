@@ -1209,3 +1209,8 @@ Still unsupported: legacy login page, RSS/sort routes (no RSS source/article mod
 - [x] Added the bounded legacy WebView branch for sources without a login form: source-key-relative loginUrl resolution, static/inline-JS source header evaluation plus saved login headers, source CookieJar import/export including in-process session cookies, and cookie cleanup at browser-session boundaries.
 - [x] Added regression tests for branch selection, unsafe URLs, cross-origin credential-header stripping and Cookie attribute seeding.
 - [ ] Full legacy RowUi rendering, the complete SourceLoginJsExtensions callback surface, and real Android WebView/Messenger/device acceptance remain open. Core CI is required; this is not full login compatibility.
+
+
+## 2026-12-04 legacy login WebView CI failure and source correction
+
+Core CI #4846 for `1571f44ff77d7470a7d0125271a85d5f9124867f` failed at production Kotlin compilation: `SourceLoginRoutePolicy.kt:51:33` supplied an OkHttp `HttpUrl` to a String-only predicate. Contract tests and pinned Rhino dependency/source verification passed; bounded Rhino host tests did not execute, and no APK was assembled. The correction converts the resolved URL to its canonical string before validation, accepts underscore in HTTP header token names, validates cookie-name CR/LF characters without excluding ordinary `r`/`n`, and removes a default User-Agent lookup from the IO dispatcher. Regression tests cover the header/cookie cases. The new commit must pass Core CI before this WebView increment advances; legacy RowUi, full callback parity, real WebView IPC and device acceptance remain open.

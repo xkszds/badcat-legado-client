@@ -830,3 +830,8 @@ Upstream evidence at pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9`:
 - Legacy RowUi and Login UI v2 belong to the native dialog branch; `SourceLoginJsExtensions` callbacks are not injected into the WebView login page.
 
 The host now mirrors the WebView branch for sources with no login form. It resolves a safe HTTP(S) URL, evaluates static/inline-JS request headers and saved login headers, imports/merges cookies through the source-isolated CookieJar, and drops source-specific headers on cross-origin main-frame navigation. TLS failures are rejected. Legacy RowUi, full callback parity, and actual Android WebView/Messenger/device acceptance remain incomplete; current Core CI is contract/host testing only.
+
+
+## 2026-12-04 legacy login WebView host compile correction
+
+Core CI #4846 exposed a production Kotlin compile error in the safe-URL predicate: the resolved OkHttp `HttpUrl` was passed directly to a String-based validator. The call now validates its canonical string form. The same correction batch fixes HTTP token underscore acceptance, cookie-name CR/LF validation (without rejecting ordinary `r`/`n` characters), and moves default User-Agent resolution fully onto the main-thread WebView setup. Regression tests cover these boundaries. A fresh Core CI is required; no real WebView/Messenger/device validation is implied.
