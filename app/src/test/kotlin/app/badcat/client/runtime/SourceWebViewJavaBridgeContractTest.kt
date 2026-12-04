@@ -126,7 +126,10 @@ class SourceWebViewJavaBridgeContractTest {
         bridge.upConfig("""{"fullScreen":true}""")
         bridge.upConfig("""{"fullScreen":true}""")
         bridge.upConfig("""{"fullScreen":false}""")
-        assertEquals(listOf("hello" to false, "stay longer" to true), toastCalls)
+        assertEquals(
+            listOf<Pair<String?, Boolean>>("hello" to false, "stay longer" to true),
+            toastCalls,
+        )
         assertEquals(listOf("""{"fullScreen":true}""", """{"fullScreen":false}"""), configCalls)
         assertFailsWith<IllegalArgumentException> {
             bridge.upConfig("x".repeat(SourceWebViewHostEventPolicy.MAX_CONFIG_CHARS + 1))

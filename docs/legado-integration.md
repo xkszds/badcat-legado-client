@@ -718,3 +718,6 @@ WebJsExtensions header decoding uses the pinned Gson Map<String, String> adapter
 ## 2026-12-04 malformed Jsoup header fallback and default User-Agent
 
 The pinned WebJsExtensions converts malformed header JSON to an empty explicit header map. The shared Legado request factory still injects its default User-Agent when no User-Agent is supplied, so “empty explicit map” does not mean “zero transport headers.” Core CI #47316617222 exposed a stale assertion that expected the final request headers to be empty; the test now checks for exactly the pinned default User-Agent and no source-specific or automatic-login headers. This is a test correction only; the next Core CI must verify it.
+
+
+Core CI #47318619658 verified production Kotlin compilation and contract tests, but failed compiling the new toast callback assertion because Kotlin could not infer the nullable String element type. The test now declares `List<Pair<String?, Boolean>>` explicitly. The app unit suite did not execute; rerun Core CI before treating the UI-helper increment as validated.

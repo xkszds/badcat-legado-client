@@ -1514,3 +1514,8 @@ Core CI #47315597526 retry attempt 2 completed: production Kotlin compilation an
 ## 2026-12-04 Core CI #47316617222 — stale malformed-header expectation
 
 Core CI [#47316617222](https://github.com/xkszds/badcat-legado-client/actions/runs/47316617222) ran against `529bdc26616d07c7a9aba3cceb51d5636ef407fa`. Contract tests and pinned Rhino artifact/source verification passed; the app unit suite ran 327 tests with 1 failure and 4 skipped. The sole failure was `SourceWebViewRpcRequestFactoryTest.jsoupHelpersTreatMalformedHeaderJsonAsAnEmptyMapLikeUpstream`: its assertion expected no request headers, but `SourceRequestFactory` correctly injects Legado's default User-Agent after the malformed explicit header JSON falls back to an empty map. This is a stale test expectation, not a runtime defect. The regression now asserts that only the pinned default User-Agent remains and that automatic-login headers stay empty. A fresh Core CI is required; no APK assembly or Android WebView IPC/device validation occurred.
+
+
+## 2026-12-04 WebView inherited UI helper CI compile correction
+
+Core CI #47318619658 passed contract tests, pinned Rhino artifact verification and extension-source restoration, then failed during app unit-test Kotlin compilation at `SourceWebViewJavaBridgeContractTest.kt:129`. The test's expected `listOf(Pair)` did not provide enough type information for Kotlin to infer the nullable String pair type; production code compiled. The assertion now declares `List<Pair<String?, Boolean>>` explicitly. No app test suite executed in this run. A fresh Core CI is required. This was a test-source compile issue, not a runtime failure.

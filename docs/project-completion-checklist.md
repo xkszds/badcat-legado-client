@@ -1088,3 +1088,8 @@ Core CI #47312233206 completed production compilation, contract tests, pinned Rh
 ## 2026-12-04 Core CI #47315597526 retry result
 
 Retry attempt 2 restored Gradle dependencies successfully and passed contract tests, pinned Rhino artifact verification and extension-source restoration. The bounded Rhino host test step completed its app unit suite: 327 tests, 1 failure, 4 skipped. The only failure exposed Gson Map<String, String> primitive coercion mismatch in WebView Jsoup request headers; fix is prepared in the next commit. No APK assembly or real Android WebView IPC/device acceptance was run.
+
+
+### CI correction — inherited WebView UI helper test
+
+- Core CI #47318619658: production compilation, contract tests, pinned Rhino artifact verification and extension source restoration passed; app unit-test compilation failed at the new toast callback assertion due to Kotlin generic type inference only. The assertion now specifies `List<Pair<String?, Boolean>>`. No app unit tests executed in the failed run; await a fresh Core CI.
