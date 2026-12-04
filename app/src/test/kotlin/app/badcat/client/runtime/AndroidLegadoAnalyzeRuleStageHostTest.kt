@@ -506,4 +506,102 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
         assertEquals(document.body, webRequest.preloadedResponse?.body)
     }
 
+
+
+    @Test
+    fun productionPipelineCarriesXPathNodesThroughRhinoIntoTerminalWebJs() = runBlocking {
+        val source = BookSource("ordered-xpath-webview", "Ordered XPath WebView fixture", "https://reader.example/")
+        val request = SourceHttpRequest(source.id, source.baseUrl)
+        val document = SourceDocument(
+            source.baseUrl,
+            """<main><div class="card"><span>Alpha</span></div><div class="card"><span>Beta</span></div></main>""",
+            "text/html",
+        )
+        var webViewRequest: SourceWebViewRequest? = null
+        val webView = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                webViewRequest = request
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.preloadedResponse!!.finalUrl,
+                        body = "\"webjs-final\"",
+                        contentType = "application/json",
+                    ),
+                )
+            }
+        }
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = document.url,
+            body = document.body,
+            contentType = document.contentType,
+            request = request,
+            analyzeRuleContext = SourceAnalyzeRuleContext(),
+        )
+
+        val result = AndroidLegadoAnalyzeRuleStageExecutor(RhinoSourceScriptRuntime(), webView).evaluate(
+            source = source,
+            response = response,
+            document = document,
+            rule = """@XPath://div[@class='card']<js>result.get(0).asElement().text()</js>@webjs:document.title""",
+            initialValue = null,
+        )
+
+        assertIs<EngineResult.Success<*>>(result)
+        assertEquals("webjs-final", (result as EngineResult.Success<*>).value)
+        val webRequest = webViewRequest ?: error("Terminal WebJS stage was not dispatched")
+        assertEquals("document.title", webRequest.javaScript)
+        assertEquals("\"Alpha\"", webRequest.initialResultJson)
+        assertEquals(document.body, webRequest.preloadedResponse?.body)
+    }
+
+    @Test
+    fun productionPipelineCarriesJsonValuesThroughRhinoIntoTerminalWebJs() = runBlocking {
+        val source = BookSource("ordered-json-webview", "Ordered JSON WebView fixture", "https://reader.example/")
+        val request = SourceHttpRequest(source.id, source.baseUrl)
+        val document = SourceDocument(
+            source.baseUrl,
+            """{"data":{"items":[{"name":"Alpha"},{"name":"Beta"}]}}""",
+            "application/json",
+        )
+        var webViewRequest: SourceWebViewRequest? = null
+        val webView = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                webViewRequest = request
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.preloadedResponse!!.finalUrl,
+                        body = "\"webjs-final\"",
+                        contentType = "application/json",
+                    ),
+                )
+            }
+        }
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = document.url,
+            body = document.body,
+            contentType = document.contentType,
+            request = request,
+            analyzeRuleContext = SourceAnalyzeRuleContext(),
+        )
+
+        val result = AndroidLegadoAnalyzeRuleStageExecutor(RhinoSourceScriptRuntime(), webView).evaluate(
+            source = source,
+            response = response,
+            document = document,
+            rule = """@Json:$.data.items[*]<js>result[0].name</js>@webjs:document.title""",
+            initialValue = null,
+        )
+
+        assertIs<EngineResult.Success<*>>(result)
+        assertEquals("webjs-final", (result as EngineResult.Success<*>).value)
+        val webRequest = webViewRequest ?: error("Terminal WebJS stage was not dispatched")
+        assertEquals("document.title", webRequest.javaScript)
+        assertEquals("\"Alpha\"", webRequest.initialResultJson)
+        assertEquals(document.body, webRequest.preloadedResponse?.body)
+    }
+
 }
