@@ -54,7 +54,6 @@ class SourceSearchActivity : Activity() {
         const val EXTRA_INITIAL_QUERY = "initial_query"
         const val EXTRA_CONTENT_TYPE = "content_type"
         const val EXTRA_FOCUS_SEARCH = "focus_search"
-        const val EXTRA_SEARCH_SCOPE = "search_scope"
         private const val SEARCH_HISTORY_PREFS = "badcat_search_history"
         private const val SEARCH_HISTORY_KEY = "queries_v1"
         private const val MAX_SEARCH_HISTORY = 20
@@ -91,9 +90,6 @@ class SourceSearchActivity : Activity() {
     private var sourcesLoaded = false
     private var refreshSourcesOnResume = true
     private var contentType = "小说"
-    private val requestedSearchScope: String? by lazy {
-        intent.getStringExtra(EXTRA_SEARCH_SCOPE)
-    }
     private var allEnabledSources: List<BookSource> = emptyList()
     private var enabledSources: List<BookSource> = emptyList()
     private var activeSearch: Future<*>? = null
@@ -304,10 +300,7 @@ class SourceSearchActivity : Activity() {
                 when (result) {
                     is EngineResult.Success -> {
                         sourcesLoaded = true
-                        allEnabledSources = SourceSearchScopeFilter.apply(
-                            result.value.filter { it.enabled },
-                            requestedSearchScope,
-                        )
+                        allEnabledSources = result.value.filter { it.enabled }
                         enabledSources = allEnabledSources.filter { it.sourceType == 0 && !it.searchUrl.isNullOrBlank() }
                         renderSourceTabs()
                         renderSourceSetupHint()
