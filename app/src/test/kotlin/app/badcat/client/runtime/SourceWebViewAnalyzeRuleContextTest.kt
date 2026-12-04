@@ -298,6 +298,17 @@ class SourceWebViewAnalyzeRuleContextTest {
         assertEquals("one", first.text())
         assertEquals("two", first.next()?.text())
         assertEquals("ul", first.parent()?.tagName())
+
+        // A returned WebJS descriptor must be restorable in a fresh service request.
+        val nextContext = SourceWebViewAnalyzeRuleContext(content = html, baseUrl = baseUrl)
+        val nextDescriptor = com.google.gson.JsonParser.parseString(
+            nextContext.hydrateInitialResult(restored.toString()),
+        ).asJsonObject
+        val nextCollection = nextDescriptor.get("nodeToken").asString
+        val nextFirst = nextContext.callCssNode(nextCollection, "get", listOf(0)) as LegadoSourceElement
+        assertEquals("one", nextFirst.text())
+        assertEquals("two", nextFirst.next()?.text())
+        assertEquals("ul", nextFirst.parent()?.tagName())
     }
 
     @Test
@@ -343,6 +354,15 @@ class SourceWebViewAnalyzeRuleContextTest {
         ).asJsonObject
         assertTrue(textRoundTrip.get("isText").asBoolean)
         assertEquals(text.asString(), textRoundTrip.get("text").asString)
+
+        // A new WebView service must reconstruct the node and mint a fresh handle.
+        val nextContext = SourceWebViewAnalyzeRuleContext(content = html, baseUrl = baseUrl)
+        val nextText = com.google.gson.JsonParser.parseString(
+            nextContext.hydrateInitialResult(textRoundTrip.toString()),
+        ).asJsonObject
+        assertTrue(nextText.get("nodeToken").asString.startsWith("x"))
+        assertTrue(nextText.get("isText").asBoolean)
+        assertEquals("direct", nextText.get("text").asString)
     }
 
     @Test

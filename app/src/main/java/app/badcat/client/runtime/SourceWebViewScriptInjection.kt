@@ -34,14 +34,14 @@ internal object SourceWebViewScriptInjection {
                     }
                     if (!value || typeof value !== "object") return value;
                     if (value.__badcatType === "date") return new Date(Number(value.epochMillis || 0));
-                    if (value.__badcatType === "cssElement") return makeElement(value.html || "", value.baseUrl || "", value.parentHtml || "", value.ancestorHtml || [], value.nextHtml || "", value.prevHtml || "", value.siblingsHtml || [], value.nodeToken || "");
+                    if (value.__badcatType === "cssElement") return makeElement(value.html || "", value.baseUrl || "", value.parentHtml || "", value.ancestorHtml || [], value.nextHtml || "", value.prevHtml || "", value.siblingsHtml || [], value.nodeToken || "", value.selectionItems || [], value.selectionIndex, value.selectionParents || [], value.selectionAncestors || []);
                     if (value.__badcatType === "cssCollection") return makeCollection(value.items || [], value.baseUrl || "", value.nodeToken || "");
                     if (value.__badcatType === "xpathNode") return makeXPathNode(value);
                     const copy = {};
                     Object.keys(value).forEach(key => { copy[key] = hydrate(value[key]); });
                     return copy;
                 };
-                const makeElement = (html, baseUrl, parentHtml, ancestorHtml, nextHtml, prevHtml, siblingsHtml, nodeToken) => {
+                const makeElement = (html, baseUrl, parentHtml, ancestorHtml, nextHtml, prevHtml, siblingsHtml, nodeToken, selectionItems, selectionIndex, selectionParents, selectionAncestors) => {
                     const nativeCall = (method, ...args) => {
                         if (!nodeToken) throw new Error("Native AnalyzeRule CSS node handle is unavailable");
                         return hydrate(JSON.parse(nativeJava.cssNodeCallJson(
@@ -53,6 +53,22 @@ internal object SourceWebViewScriptInjection {
                     const node = template.content.firstElementChild;
                     const select = selector => makeCollection(node ? Array.from(node.querySelectorAll(String(selector))).map(item => ({html:item.outerHTML,baseUrl:baseUrl})) : [], baseUrl);
                     const element = {
+                        // A WebJS return crosses another IPC boundary; preserve the full detached CSS selection context.
+                        toJSON: () => ({
+                            __badcatType: "cssElement",
+                            html: String(html || (node ? node.outerHTML : "")),
+                            baseUrl: String(baseUrl || ""),
+                            parentHtml: parentHtml || null,
+                            ancestorHtml: ancestorHtml || [],
+                            nextHtml: nextHtml || null,
+                            prevHtml: prevHtml || null,
+                            siblingsHtml: siblingsHtml || [],
+                            selectionItems: selectionItems && selectionItems.length ? selectionItems : null,
+                            selectionIndex: selectionItems && selectionItems.length ? selectionIndex : null,
+                            selectionParents: selectionParents && selectionParents.length ? selectionParents : null,
+                            selectionAncestors: selectionAncestors && selectionAncestors.length ? selectionAncestors : null,
+                            nodeToken: nodeToken || null
+                        }),
                         text: () => nodeToken ? nativeCall("text") : (node ? String(node.textContent || "").replace(/\s+/g, " ").trim() : ""),
                         html: () => nodeToken ? nativeCall("html") : (node ? node.innerHTML : ""),
                         outerHtml: () => nodeToken ? nativeCall("outerHtml") : (node ? node.outerHTML : String(html || "")),
@@ -104,8 +120,19 @@ internal object SourceWebViewScriptInjection {
                         item.nextHtml || htmls[index + 1] || "",
                         item.prevHtml || htmls[index - 1] || "",
                         item.siblingsHtml || htmls.filter((_, i) => i !== index),
-                        item.nodeToken || ""
+                        item.nodeToken || "",
+                        item.selectionItems || [], item.selectionIndex,
+                        item.selectionParents || [], item.selectionAncestors || []
                     ));
+                    // JSON.stringify() otherwise drops the collection's native handle and typed elements.
+                    list.toJSON = function() {
+                        return {
+                            __badcatType: "cssCollection",
+                            baseUrl: String(baseUrl || ""),
+                            nodeToken: nodeToken || null,
+                            items: this.map(item => item.toJSON())
+                        };
+                    };
                     list.size = function() { return nodeToken ? nativeCall("size") : this.length; };
                     list.get = function(index) { return nodeToken ? nativeCall("get", Number(index)) : this[index]; };
                     list.toArray = function() { return nodeToken ? nativeCall("toArray") : this.slice(); };
@@ -138,6 +165,25 @@ internal object SourceWebViewScriptInjection {
                     return list;
                 };
                 const makeXPathNode = value => ({
+                    // Preserve node kind, scalar precision and the serializable native-node snapshot.
+                    toJSON: () => ({
+                        __badcatType: "xpathNode",
+                        nodeToken: value.nodeToken || null,
+                        isElement: value.isElement === true,
+                        isText: value.isText === true,
+                        isString: value.isString === true,
+                        isNumber: value.isNumber === true,
+                        numberValue: value.numberValue == null ? null : value.numberValue,
+                        numberKind: value.numberKind || null,
+                        numberExact: value.numberExact || null,
+                        isBoolean: value.isBoolean === true,
+                        booleanValue: value.booleanValue == null ? null : value.booleanValue,
+                        isDate: value.isDate === true,
+                        dateMillis: value.dateMillis == null ? null : value.dateMillis,
+                        text: String(value.text || ""),
+                        nodeHtml: value.nodeHtml || null,
+                        html: String(value.html || "")
+                    }),
                     isElement: () => value.isElement === true,
                     isText: () => value.isText === true,
                     isString: () => value.isString === true,
