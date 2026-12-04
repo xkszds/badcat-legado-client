@@ -1109,3 +1109,8 @@ Core CI #47320034544 passed production compilation, contract tests, pinned Rhino
 ## 2026-12-04 Core CI #47320417259 getString unescape fixture correction
 
 Core CI [#47320417259](https://github.com/xkszds/badcat-legado-client/actions/runs/47320417259) passed production compilation, contract tests, pinned Rhino artifact verification and extension-source restoration. The app unit suite ran 330 tests (1 failed, 4 skipped): `SourceWebViewJavaBridgeContractTest.analyzeRuleGetStringSupportsPinnedUnescapeBooleanOverload` incorrectly used a Jsoup text selector as the raw entity fixture. Jsoup text extraction decodes HTML entities before AnalyzeRule's final `unescape` switch, so the test could not distinguish the overload. Replaced the fixture with a JSONPath-selected string containing literal HTML4 entities; this isolates the final unescape behavior and does not require a production change. No APK assembly or real Android WebView IPC/device validation was run. A fresh Core CI is required.
+
+
+## 2026-12-04 WebView host-event failure feedback
+
+A valid `upConfig` event with no foreground listener was previously dropped without feedback. The Android foreground client now reports that the current screen cannot apply source UI configuration; listener exceptions also produce explicit failure feedback. This does not implement a consumer or persist/apply the configuration. The regression tests cover absent, successful and failing listeners. The remaining pinned RssJsExtensions UI actions (`searchBook`, `addBook`, `showPhoto`, `open`) are still not wired to app navigation/UI. No real WebView IPC or device validation is claimed.

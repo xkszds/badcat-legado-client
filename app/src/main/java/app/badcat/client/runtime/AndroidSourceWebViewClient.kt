@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
+import android.widget.Toast
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.BookSource
@@ -150,7 +151,10 @@ class AndroidSourceWebViewClient(
                             val eventType = message.data.getString(SourceWebViewIpc.EXTRA_EVENT_TYPE).orEmpty()
                             val value = message.data.getString(SourceWebViewIpc.EXTRA_EVENT_VALUE).orEmpty()
                             if (SourceWebViewHostEventPolicy.shouldDeliver(payload.requestId, requestId, eventType, value)) {
-                                runCatching { hostEventListener?.onUpConfig(http.sourceId, value) }
+                                SourceWebViewHostEventDelivery.deliverUpConfig(hostEventListener, http.sourceId, value)
+                                    ?.let { feedback ->
+                                        Toast.makeText(appContext, feedback, Toast.LENGTH_LONG).show()
+                                    }
                             }
                             true
                         } else if (message.what == SourceWebViewIpc.RPC_REQUEST && continuation.isActive) {

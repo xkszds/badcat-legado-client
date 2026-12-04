@@ -40,6 +40,29 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun hostEventDeliveryReportsMissingOrFailingForegroundConsumers() {
+        assertEquals(
+            SourceWebViewHostEventDelivery.NO_CONSUMER_MESSAGE,
+            SourceWebViewHostEventDelivery.deliverUpConfig(null, "source-A", "{}"),
+        )
+
+        var delivered: Pair<String, String>? = null
+        val listener = SourceWebViewHostEventListener { sourceId, config ->
+            delivered = sourceId to config
+        }
+        assertEquals(null, SourceWebViewHostEventDelivery.deliverUpConfig(listener, "source-A", """{"x":1}"""))
+        assertEquals("source-A" to """{"x":1}""", delivered)
+
+        val failingListener = SourceWebViewHostEventListener { _, _ ->
+            error("screen is no longer available")
+        }
+        assertEquals(
+            SourceWebViewHostEventDelivery.CONSUMER_FAILED_MESSAGE,
+            SourceWebViewHostEventDelivery.deliverUpConfig(failingListener, "source-A", "{}"),
+        )
+    }
+
+    @Test
     fun asyncRequestRejectsMalformedOrOversizedParameters() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-A",
