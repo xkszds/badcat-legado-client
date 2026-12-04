@@ -180,7 +180,7 @@ class SourceWebViewBatchExecutorTest {
         }
         val result = SourceWebViewBatchExecutor.execute(
             source(), template(), client,
-            """["https://reader.example.test/search, {'timeout':4500}]""",
+            """["https://reader.example.test/search, {'timeout':4500}"]""",
             timeoutMillis = 2_000,
             skipRateLimit = true,
             testMode = true,
