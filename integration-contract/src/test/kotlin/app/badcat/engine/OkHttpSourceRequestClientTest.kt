@@ -879,9 +879,9 @@ class OkHttpSourceRequestClientTest {
                             if (line.isEmpty()) break
                         }
                         val response = if (index == 0) {
-                            "HTTP/1.1 302 Found\\r\\nLocation: /final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                            "HTTP/1.1 302 Found\r\nLocation: /final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                         } else {
-                            "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         }
                         socket.getOutputStream().write(response.toByteArray(Charsets.US_ASCII))
                         socket.getOutputStream().flush()

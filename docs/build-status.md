@@ -1842,3 +1842,9 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Added a bounded immutable response metadata model and capture from OkHttp before closing the response, including the actual final-hop Request, response headers/status/protocol, body metadata, timestamps, and nested network/cache/prior responses.
 - The batch `StrResponse` JS facade now reconstructs nested `networkResponse()`, `cacheResponse()`, and `priorResponse()` views instead of returning hard-coded null; request URL/method/headers/body metadata and timestamps are preserved. The Kotlin read-only raw facade also exposes the same metadata.
 - Added redirect-chain transport coverage and batch serialization assertions. Await fresh Core CI and lint; this remains host/contract validation, not Android WebView/Messenger/device verification.
+
+## 2026-12-05 Core CI #4935 — local fixture failure
+
+- Run ID 47441968023 compiled `:integration-contract:compileKotlin` and `:integration-contract:compileTestKotlin`, then executed 536 tests; one newly added redirect-metadata fixture failed.
+- The test server's HTTP response strings contained double-escaped `\\r\\n`, sending literal backslash characters rather than CRLF. The transport correctly rejected the malformed response. This is an isolated regression-test fixture error; the production Kotlin sources compiled. The test now emits valid CRLF and must be rerun.
+- Workflow lint #752 (run ID 47441967897) passed. App unit tests and later CI steps were skipped.

@@ -1417,3 +1417,9 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Added a local redirect fixture for the actual OkHttp prior-response chain and batch serialization coverage for POST request details and a prior 302.
 - Core CI #4934 (run [#47440702918](https://github.com/xkszds/badcat-legado-client/actions/runs/47440702918), HEAD `cea376b26a544cc0041ca06457f78752aa48e4f7`) passed contract tests and pinned Rhino restoration/checksum verification, but stopped before app tests because Maven Central returned HTTP 429 while Gradle resolved the Kotlin Android plugin. This is an external dependency rate-limit failure, not a test assertion or Kotlin source diagnostic. Workflow lint #751 passed.
 - [ ] Fresh Core CI for this metadata increment is pending. No Android APK, WebView JavaScript-interface dispatch, Messenger IPC or API 28+ device acceptance is claimed.
+
+## 2026-12-05 Core CI #4935 — redirect fixture correction
+
+- Core CI #4935 (run ID 47441968023, commit `ac38fe393c767224b3c112985f515d2a3de9a18b`) compiled the integration-contract production and test Kotlin sources, then ran 536 contract tests with one failure in the newly added local redirect fixture.
+- The fixture emitted literal backslash-r/backslash-n text instead of HTTP CRLF delimiters, so the local server response was malformed and the transport returned a network failure before the assertions. This is a test-fixture defect, not a production metadata implementation failure. The fixture is corrected to emit actual CRLF; rerun on the next commit.
+- Workflow lint #752 passed. No app test suite, APK or Android WebView/Messenger/device validation ran after the contract test failure.
