@@ -1780,3 +1780,8 @@ A follow-up source audit found `getZipStringContent()` classified only HTTP(S) a
 ## 2026-12-05 WebView importScript Base64 data-URI correction
 
 The synchronous Java bridge now handles Base64 `data:` URLs in `importScript(path)` as absolute AnalyzeUrl inputs: it invokes the existing bounded `downloadFile` RPC and reads the resulting source-private file. This fixes the prior misclassification as a local path. A contract regression verifies dispatch and read. Core CI and workflow lint for this follow-up are pending; no APK assembly or real Android WebView/Messenger IPC/device validation is claimed.
+
+
+## 2026-12-05 Core CI #4885 — unit-test generic inference failure
+
+Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`) completed integration-contract tests, production Kotlin compilation, Rhino artifact checksum verification and extension-source restoration. It failed at `:app:compileDebugUnitTestKotlin` because `SourceWebViewJavaBridgeContractTest.kt:782` used a non-null nested list where the recorded RPC arguments are nullable, preventing Kotlin from inferring the assertion generic. Corrected the assertion with an explicit `List<Pair<String, List<String?>>>` type in commit `6475dd8210e32dfdf5e68d54525af7aff56c109c`. No app unit tests or bounded Rhino host tests completed in #4885; no APK was assembled. Await a fresh Core CI and lint run.
