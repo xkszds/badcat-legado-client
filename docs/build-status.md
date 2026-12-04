@@ -1785,3 +1785,12 @@ The synchronous Java bridge now handles Base64 `data:` URLs in `importScript(pat
 ## 2026-12-05 Core CI #4885 — unit-test generic inference failure
 
 Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`) completed integration-contract tests, production Kotlin compilation, Rhino artifact checksum verification and extension-source restoration. It failed at `:app:compileDebugUnitTestKotlin` because `SourceWebViewJavaBridgeContractTest.kt:782` used a non-null nested list where the recorded RPC arguments are nullable, preventing Kotlin from inferring the assertion generic. Corrected the assertion with an explicit `List<Pair<String, List<String?>>>` type in commit `6475dd8210e32dfdf5e68d54525af7aff56c109c`. No app unit tests or bounded Rhino host tests completed in #4885; no APK was assembled. Await a fresh Core CI and lint run.
+
+
+## 2026-12-05 Core CI #4897 — WebView override-URL host validation
+
+- Core compatibility run #4897 (run ID 47420456453) passed on HEAD `88bda40874093d05ef9b602600f8ee9fd26f2f15`.
+- The job completed integration contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact checksum verification, extension-source restoration, bounded Rhino host tests and report upload.
+- Workflow lint #714 (run ID 47420456344) passed on the same HEAD.
+- This validates the new bounded override-URL regex policy and host-side nested-WebView routing contracts. It does not assemble an APK, launch an emulator, exercise Android WebView JavaScript-interface dispatch or Messenger IPC, or validate a physical device.
+- The new public surface is `webViewGetOverrideUrlAwait(...)`, a Promise-based adapter. Exact synchronous upstream ABI parity remains open. `ajaxAll`, `ajaxTestAll` and verification-code UI integration are still pending.
