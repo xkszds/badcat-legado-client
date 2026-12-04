@@ -286,6 +286,38 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
 
     private suspend fun evaluateRhino(expression: String, input: Any?): EngineResult<Any?> {
         val gson = com.google.gson.Gson()
+        val nativeResult = when (input) {
+            is LegadoSourceElement,
+            is LegadoXPathNodeValue,
+            is LegadoRuleElementValue.XPathNode -> true
+            is List<*> -> input.isNotEmpty() && input.all {
+                it is LegadoSourceElement ||
+                    it is LegadoXPathNodeValue ||
+                    it is LegadoRuleElementValue.XPathNode
+            }
+            else -> false
+        }
+        if (nativeResult) {
+            val bindings = mapOf(
+                "result" to "",
+                "baseUrl" to document.url,
+                "sourceUrl" to source.id,
+                "sourceId" to source.id,
+                "sourceName" to source.name,
+                "key" to document.key,
+                "page" to document.page.toString(),
+            )
+            val value = when (input) {
+                is LegadoRuleElementValue.XPathNode -> LegadoXPathNodeValue(input)
+                else -> input
+            }
+            return when (val result = scriptRuntime.evaluateAnalyzeRuleWithResult(
+                source, expression, bindings, ruleContext, value,
+            )) {
+                is EngineResult.Failure -> result
+                is EngineResult.Success -> EngineResult.Success(result.value)
+            }
+        }
         val (resultValue, hydrateResult) = when (input) {
             is String -> input to false
             null, is Number, is Boolean, is Map<*, *>, is Iterable<*>, is Array<*> ->
