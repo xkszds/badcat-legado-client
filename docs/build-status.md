@@ -1524,3 +1524,8 @@ Core CI #47318619658 passed contract tests, pinned Rhino artifact verification a
 ## 2026-12-04 WebView getString unescape overload parity
 
 The pinned `RssJsExtensions` exposes both `getString(rule, content, isUrl)` and the distinct `getString(rule, unescape)` overload. The WebView bridge previously treated a Boolean second argument as content text, which could return a misparsed result. The native AnalyzeRule adapter now honors the Boolean as the final HTML4-unescape switch, and the JS facade routes Boolean arguments separately while preserving the current request's capture-reference context. Contract tests cover enabled and disabled entity decoding. Await Core CI; this remains host-level validation, not Android WebView IPC/device acceptance.
+
+
+## 2026-12-04 Core CI #47320034544 test-source correction
+
+Core CI #47320034544 passed production compilation, contract tests, pinned Rhino artifact restore/checksum, and extension-source restore. It then failed compiling `SourceWebViewScriptInjectionTest.kt`: a JavaScript snippet assertion used a Kotlin single-quoted character literal containing multiple characters. Changed it to a Kotlin string literal; this is a test-source syntax correction, not a production-code failure. A fresh Core CI is required. No APK assembly or Android WebView IPC/device validation was run.

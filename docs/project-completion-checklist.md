@@ -1099,3 +1099,8 @@ Retry attempt 2 restored Gradle dependencies successfully and passed contract te
 
 - Added the pinned `getString(rule, unescape)` overload to the isolated Java bridge and JavaScript facade. Boolean second arguments now control HTML4 entity decoding instead of being stringified and misinterpreted as content.
 - Added host regression coverage for decoded/encoded scalar output and the JS dispatch branch. Await Core CI; no APK assembly or real Android WebView IPC/device validation.
+
+
+## 2026-12-04 Core CI #47320034544 test-source correction
+
+Core CI #47320034544 passed production compilation, contract tests, pinned Rhino artifact restore/checksum, and extension-source restore. It then failed compiling `SourceWebViewScriptInjectionTest.kt`: a JavaScript snippet assertion used a Kotlin single-quoted character literal containing multiple characters. Changed it to a Kotlin string literal; this is a test-source syntax correction, not a production-code failure. A fresh Core CI is required. No APK assembly or Android WebView IPC/device validation was run.
