@@ -1767,3 +1767,11 @@ Core CI #4868 (run 47412288729, commit 3245b6cb523daa05942f3ab4e0f9c17f6dcbe513)
 Core CI #4869 (run 47413325215, commit `6609c61f7f3f7360b273b7b4fbbc76b98c54ac3b`) completed successfully: integration-contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload all passed. Workflow lint #686 also passed. The workflow's `assemble-debug` job name is historical: it did not assemble an APK, launch an emulator, exercise Android WebView JavaScript dispatch or Messenger IPC, or validate a physical device.
 
 A follow-up source audit found `getZipStringContent()` classified only HTTP(S) as URL input, while pinned Legado's `isAbsUrl()` path also treats Base64 `data:` URI input as absolute and sends it through `AnalyzeUrl`. The bridge now forwards `data:` ZIP inputs through the existing bounded source-aware `downloadFile` RPC and the same-source private byte store; a regression test covers the routing. This follow-up requires a fresh Core CI and lint run.
+
+
+## 2026-12-05 Core CI #4874 ZIP data-URI bridge verification
+
+- Core compatibility run #4874 (run ID 47414874188) passed on commit 7cfed8b5e222f9f0b522922e51392dbc7fe2d83e.
+- The successful job ran integration contract tests, production Kotlin compilation, pinned Rhino artifact checksum verification, extension-source restoration, bounded Rhino host tests and report upload.
+- Workflow lint #691 (run ID 47414874157) also passed on the same commit.
+- The historical job name assemble-debug is misleading for this workflow: it did not assemble an APK. No Android WebView JavaScript-interface dispatch, Messenger IPC, emulator or physical-device validation was performed.
