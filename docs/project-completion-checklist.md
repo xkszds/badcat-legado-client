@@ -1409,3 +1409,11 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - The synchronous RPC now routes through the active parent's dedicated nested-WebView child channel rather than re-enqueueing a top-level request. Child requests carry the regex/cache policy, source request context and CookieJar snapshot; the existing child cancellation, timeout, origin-filtered headers and CookieJar acknowledgement remain in force.
 - The nested service now waits for a matching main-frame URL interception rather than incorrectly returning the initial page's outerHTML when no match occurs, matching the pinned BackstageWebView completion behavior.
 - Added bridge overload/argument regression coverage. Await Core CI and Workflow lint; this host/contract implementation is not Android WebView/Messenger IPC or API 28 device validation.
+
+## 2026-12-05 WebView StrResponse.raw() metadata increment — pending CI
+
+- Captures immutable OkHttp response-chain metadata before the response is closed: final response code/message/protocol/headers, actual final-hop request URL/method/headers/body length/type, response body length/type, send/receive timestamps, and bounded network/cache/prior-response metadata.
+- Carries that metadata through the batch StrResponse record and exposes nested `raw().networkResponse()`, `cacheResponse()`, `priorResponse()`, request metadata and timestamps in the JavaScript facade. The Kotlin raw-response helper also exposes the retained metadata without exposing sockets or streams.
+- Added a local redirect fixture for the actual OkHttp prior-response chain and batch serialization coverage for POST request details and a prior 302.
+- Core CI #4934 (run [#47440702918](https://github.com/xkszds/badcat-legado-client/actions/runs/47440702918), HEAD `cea376b26a544cc0041ca06457f78752aa48e4f7`) passed contract tests and pinned Rhino restoration/checksum verification, but stopped before app tests because Maven Central returned HTTP 429 while Gradle resolved the Kotlin Android plugin. This is an external dependency rate-limit failure, not a test assertion or Kotlin source diagnostic. Workflow lint #751 passed.
+- [ ] Fresh Core CI for this metadata increment is pending. No Android APK, WebView JavaScript-interface dispatch, Messenger IPC or API 28+ device acceptance is claimed.

@@ -66,6 +66,7 @@ internal object SourceWebViewBatchExecutor {
         val requestHeaders: Map<String, List<String>> = emptyMap(),
         val requestBodyLength: Long? = null,
         val requestBodyContentType: String? = null,
+        val rawResponse: app.badcat.engine.SourceHttpResponseMetadata? = null,
     )
 
     suspend fun execute(
@@ -239,6 +240,7 @@ internal object SourceWebViewBatchExecutor {
             requestBodyContentType = response.actualRequestBodyContentType
                 ?: (response.request?.headers ?: template.headers)
                     .entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value,
+            rawResponse = response.rawResponse,
         )
     }
 

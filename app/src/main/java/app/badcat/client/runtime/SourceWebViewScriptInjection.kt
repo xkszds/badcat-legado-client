@@ -269,83 +269,106 @@ internal object SourceWebViewScriptInjection {
                         toString: () => entries.map(([name, values]) => values.map(value => name + ": " + value).join("\n")).join("\n")
                     };
                     const bodyFacade = item.body == null ? null : { string: () => item.body, toString: () => item.body };
-                    const urlParts = new URL(item.url);
-                    const urlFacade = {
-                        toString: () => item.url,
-                        host: () => urlParts.host,
-                        scheme: () => urlParts.protocol.replace(/:$/, ""),
-                        port: () => urlParts.port ? Number(urlParts.port) : (urlParts.protocol === "https:" ? 443 : 80),
-                        encodedPath: () => urlParts.pathname,
-                        encodedQuery: () => urlParts.search ? urlParts.search.substring(1) : null,
-                        isHttps: () => urlParts.protocol === "https:"
+                    const makeUrlFacade = value => {
+                        const urlParts = new URL(value);
+                        return {
+                            toString: () => value,
+                            host: () => urlParts.host,
+                            scheme: () => urlParts.protocol.replace(/:$/, ""),
+                            port: () => urlParts.port ? Number(urlParts.port) : (urlParts.protocol === "https:" ? 443 : 80),
+                            encodedPath: () => urlParts.pathname,
+                            encodedQuery: () => urlParts.search ? urlParts.search.substring(1) : null,
+                            encodedFragment: () => urlParts.hash ? urlParts.hash.substring(1) : null,
+                            isHttps: () => urlParts.protocol === "https:"
+                        };
                     };
-                    const requestEntries = Object.entries(item.requestHeaders || {});
-                    const requestHeaderFacade = {
-                        get: name => {
-                            const entry = requestEntries.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
-                            return entry && entry[1].length ? entry[1][0] : null;
-                        },
-                        values: name => {
-                            const entry = requestEntries.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
-                            return entry ? entry[1].slice() : [];
-                        },
-                        names: () => requestEntries.map(([name]) => name),
-                        size: () => requestEntries.reduce((count, entry) => count + entry[1].length, 0),
-                        name: index => {
-                            let cursor = 0;
-                            for (const [name, values] of requestEntries) {
-                                for (let i = 0; i < values.length; i++) {
-                                    if (cursor++ === index) return name;
+                    const makeHeadersFacade = headers => {
+                        const pairs = Object.entries(headers || {});
+                        return {
+                            get: name => {
+                                const entry = pairs.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
+                                return entry && entry[1].length ? entry[1][0] : null;
+                            },
+                            values: name => {
+                                const entry = pairs.find(([key]) => key.toLowerCase() === String(name).toLowerCase());
+                                return entry ? entry[1].slice() : [];
+                            },
+                            names: () => pairs.map(([name]) => name),
+                            size: () => pairs.reduce((count, entry) => count + entry[1].length, 0),
+                            name: index => {
+                                let cursor = 0;
+                                for (const [name, values] of pairs) {
+                                    for (let i = 0; i < values.length; i++) if (cursor++ === index) return name;
                                 }
-                            }
-                            return null;
-                        },
-                        value: index => {
-                            let cursor = 0;
-                            for (const [, values] of requestEntries) {
-                                for (const value of values) {
-                                    if (cursor++ === index) return value;
-                                }
-                            }
-                            return null;
-                        },
-                        toMultimap: () => Object.fromEntries(requestEntries.map(([name, values]) => [name, values.slice()])),
-                        toString: () => requestEntries.map(([name, values]) => values.map(value => name + ": " + value).join("\\n")).join("\\n")
+                                return null;
+                            },
+                            value: index => {
+                                let cursor = 0;
+                                for (const [, values] of pairs) for (const value of values) if (cursor++ === index) return value;
+                                return null;
+                            },
+                            toMultimap: () => Object.fromEntries(pairs.map(([name, values]) => [name, values.slice()])),
+                            toString: () => pairs.map(([name, values]) => values.map(value => name + ": " + value).join("\\n")).join("\\n")
+                        };
                     };
-                    const requestBodyFacade = item.requestBodyLength == null ? null : {
-                        contentLength: () => Number(item.requestBodyLength),
-                        contentType: () => item.requestBodyContentType || null,
-                        isDuplex: () => false,
-                        isOneShot: () => false,
-                        toString: () => "RequestBody{contentLength=" + item.requestBodyLength + "}"
+                    const makeRawResponse = (metadata, fallback, includeBody) => {
+                        const data = metadata || {};
+                        const responseUrl = data.requestUrl || fallback.url;
+                        const requestUrl = data.requestUrl || fallback.url;
+                        const requestMethod = data.requestMethod || fallback.requestMethod || "GET";
+                        const requestHeaders = data.requestHeaders || fallback.requestHeaders || {};
+                        const requestBodyLength = data.requestBodyLength == null ? fallback.requestBodyLength : data.requestBodyLength;
+                        const requestBodyContentType = data.requestBodyContentType || fallback.requestBodyContentType || null;
+                        const responseHeaders = data.headers || fallback.headers || {};
+                        const code = data.code == null ? fallback.code : data.code;
+                        const message = data.message == null ? fallback.message : data.message;
+                        const protocol = data.protocol || fallback.protocol || "HTTP_1_1";
+                        const requestHeaderFacade = makeHeadersFacade(requestHeaders);
+                        const responseHeaderFacade = makeHeadersFacade(responseHeaders);
+                        const requestUrlFacade = makeUrlFacade(requestUrl);
+                        const requestBodyFacade = requestBodyLength == null ? null : {
+                            contentLength: () => Number(requestBodyLength),
+                            contentType: () => requestBodyContentType,
+                            isDuplex: () => false,
+                            isOneShot: () => false,
+                            toString: () => "RequestBody{contentLength=" + requestBodyLength + "}"
+                        };
+                        const requestFacade = {
+                            url: () => requestUrlFacade,
+                            method: () => requestMethod,
+                            headers: () => requestHeaderFacade,
+                            body: () => requestBodyFacade,
+                            isHttps: () => requestUrlFacade.isHttps(),
+                            toString: () => "Request{method=" + requestMethod + ", url=" + requestUrl + "}"
+                        };
+                        const bodyText = includeBody ? fallback.body : null;
+                        const bodyLength = data.bodyContentLength == null ? (includeBody && bodyText != null ? new TextEncoder().encode(bodyText).length : null) : data.bodyContentLength;
+                        const bodyType = data.bodyContentType || (includeBody ? fallback.contentType : null);
+                        const responseBodyFacade = bodyLength == null && bodyType == null && bodyText == null ? null : {
+                            string: () => bodyText,
+                            contentLength: () => bodyLength == null ? -1 : Number(bodyLength),
+                            contentType: () => bodyType,
+                            toString: () => bodyText == null ? "ResponseBody" : bodyText
+                        };
+                        const raw = function() { return raw; };
+                        raw.code = () => code;
+                        raw.message = () => message;
+                        raw.protocol = () => protocol;
+                        raw.headers = () => responseHeaderFacade;
+                        raw.request = () => requestFacade;
+                        raw.body = () => responseBodyFacade;
+                        raw.isSuccessful = () => code >= 200 && code < 300;
+                        raw.isRedirect = () => code >= 300 && code < 400;
+                        raw.networkResponse = () => data.networkResponse ? makeRawResponse(data.networkResponse, {}, false) : null;
+                        raw.cacheResponse = () => data.cacheResponse ? makeRawResponse(data.cacheResponse, {}, false) : null;
+                        raw.priorResponse = () => data.priorResponse ? makeRawResponse(data.priorResponse, {}, false) : null;
+                        raw.sentRequestAtMillis = () => Number(data.sentRequestAtMillis || 0);
+                        raw.receivedResponseAtMillis = () => Number(data.receivedResponseAtMillis || 0);
+                        raw.toString = () => "Response{protocol=" + protocol + ", code=" + code +
+                            ", message=" + message + ", url=" + responseUrl + "}";
+                        return raw;
                     };
-                    const requestMethod = item.requestMethod || "GET";
-                    const requestFacade = {
-                        url: () => urlFacade,
-                        method: () => requestMethod,
-                        headers: () => requestHeaderFacade,
-                        body: () => requestBodyFacade,
-                        isHttps: () => urlParts.protocol === "https:",
-                        toString: () => "Request{method=" + requestMethod + ", url=" + item.url + "}"
-                    };
-                    // Function object supports both StrResponse.raw() and the raw
-                    // property getter shape while exposing OkHttp Response methods.
-                    const raw = function() { return raw; };
-                    raw.code = () => item.code;
-                    raw.message = () => item.message;
-                    raw.protocol = () => item.protocol;
-                    raw.headers = () => headerFacade;
-                    raw.request = () => requestFacade;
-                    raw.body = () => bodyFacade;
-                    raw.isSuccessful = () => !!item.successful;
-                    raw.isRedirect = () => item.code >= 300 && item.code < 400;
-                    raw.networkResponse = () => null;
-                    raw.cacheResponse = () => null;
-                    raw.priorResponse = () => null;
-                    raw.sentRequestAtMillis = () => 0;
-                    raw.receivedResponseAtMillis = () => 0;
-                    raw.toString = () => "Response{protocol=" + item.protocol + ", code=" + item.code +
-                        ", message=" + item.message + ", url=" + item.url + "}";
+                    const raw = makeRawResponse(item.rawResponse, item, true);
                     const bodyValue = () => item.body;
                     bodyValue.toString = () => item.body == null ? "" : item.body;
                     bodyValue.valueOf = () => item.body;

@@ -860,6 +860,68 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun capturesOkHttpRawResponsePriorRedirectAndFinalRequestMetadata() = runBlocking {
+        val server = ServerSocket(0, 2, java.net.InetAddress.getLoopbackAddress())
+        server.soTimeout = 5_000
+        val port = server.localPort
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val serverThread = Thread {
+            try {
+                repeat(2) { index ->
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val reader = java.io.BufferedReader(
+                            java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
+                        )
+                        requests += reader.readLine().orEmpty()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                        }
+                        val response = if (index == 0) {
+                            "HTTP/1.1 302 Found\\r\\nLocation: /final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        } else {
+                            "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        }
+                        socket.getOutputStream().write(response.toByteArray(Charsets.US_ASCII))
+                        socket.getOutputStream().flush()
+                    }
+                }
+            } finally {
+                server.close()
+            }
+        }.apply { isDaemon = true; start() }
+
+        try {
+            val result = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 3,
+                readTimeoutSeconds = 3,
+                writeTimeoutSeconds = 3,
+            ).execute(
+                SourceHttpRequest(
+                    sourceId = "raw-response-redirect-fixture",
+                    url = "http://127.0.0.1:$port/start",
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            val raw = response.rawResponse ?: error("OkHttp raw response metadata was not captured")
+            assertEquals(200, raw.code)
+            assertEquals("HTTP_1_1", raw.protocol)
+            assertEquals("http://127.0.0.1:$port/final", raw.requestUrl)
+            assertEquals("GET", raw.requestMethod)
+            assertTrue(raw.sentRequestAtMillis > 0L)
+            assertTrue(raw.receivedResponseAtMillis >= raw.sentRequestAtMillis)
+            assertEquals(302, raw.priorResponse?.code)
+            assertEquals("Found", raw.priorResponse?.message)
+            assertEquals("http://127.0.0.1:$port/start", raw.priorResponse?.requestUrl)
+            assertEquals(listOf("GET /start HTTP/1.1", "GET /final HTTP/1.1"), requests.toList())
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun automaticLoginHeaderContextSurvivesRedirectRequestRebuilding() {
         val context = SourceLoginHeaderContext(
             sourceBaseUrl = "https://reader.example.com/",

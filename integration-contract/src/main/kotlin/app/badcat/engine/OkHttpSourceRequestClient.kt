@@ -352,10 +352,38 @@ class OkHttpSourceRequestClient(
             },
             actualRequestBodyLength = response.request.body?.contentLength()?.takeIf { it >= 0L },
             actualRequestBodyContentType = response.request.body?.contentType()?.toString(),
+            rawResponse = captureRawResponseMetadata(response),
+        )
+    }
+
+    private fun captureRawResponseMetadata(
+        response: Response,
+        depth: Int = 0,
+    ): SourceHttpResponseMetadata {
+        require(depth <= MAX_RAW_RESPONSE_CHAIN_DEPTH) { "HTTP response chain exceeds the metadata depth limit" }
+        val request = response.request
+        return SourceHttpResponseMetadata(
+            code = response.code,
+            message = response.message,
+            protocol = response.protocol.name,
+            headers = response.headers.names().associateWith { name -> response.headers.values(name) },
+            requestUrl = request.url.toString(),
+            requestMethod = request.method,
+            requestHeaders = request.headers.names().associateWith { name -> request.headers.values(name) },
+            requestBodyLength = runCatching { request.body?.contentLength()?.takeIf { it >= 0L } }.getOrNull(),
+            requestBodyContentType = request.body?.contentType()?.toString(),
+            bodyContentLength = runCatching { response.body?.contentLength()?.takeIf { it >= 0L } }.getOrNull(),
+            bodyContentType = response.body?.contentType()?.toString(),
+            sentRequestAtMillis = response.sentRequestAtMillis,
+            receivedResponseAtMillis = response.receivedResponseAtMillis,
+            networkResponse = response.networkResponse?.let { captureRawResponseMetadata(it, depth + 1) },
+            cacheResponse = response.cacheResponse?.let { captureRawResponseMetadata(it, depth + 1) },
+            priorResponse = response.priorResponse?.let { captureRawResponseMetadata(it, depth + 1) },
         )
     }
 
     companion object {
+        private const val MAX_RAW_RESPONSE_CHAIN_DEPTH = 8
         private val BODY_REQUIRED_METHODS = setOf("POST", "PUT", "PATCH", "PROPPATCH", "REPORT")
         private val BODY_FORBIDDEN_METHODS = setOf("GET", "HEAD")
     }

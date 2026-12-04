@@ -176,6 +176,31 @@ class SourceWebViewBatchExecutorTest {
                         ),
                         actualRequestBodyLength = "猫".toByteArray(Charsets.UTF_8).size.toLong(),
                         actualRequestBodyContentType = "text/plain",
+                        rawResponse = app.badcat.engine.SourceHttpResponseMetadata(
+                            code = 201,
+                            message = "Created",
+                            protocol = "HTTP_1_1",
+                            headers = mapOf("X-Response" to listOf("one")),
+                            requestUrl = "https://reader.example.test/submit",
+                            requestMethod = "POST",
+                            requestHeaders = mapOf("X-Request" to listOf("wire-value")),
+                            requestBodyLength = "猫".toByteArray(Charsets.UTF_8).size.toLong(),
+                            requestBodyContentType = "text/plain",
+                            bodyContentLength = 7L,
+                            bodyContentType = "text/plain",
+                            sentRequestAtMillis = 100L,
+                            receivedResponseAtMillis = 125L,
+                            priorResponse = app.badcat.engine.SourceHttpResponseMetadata(
+                                code = 302,
+                                message = "Found",
+                                protocol = "HTTP_1_1",
+                                headers = mapOf("Location" to listOf("https://reader.example.test/submit")),
+                                requestUrl = "https://reader.example.test/start",
+                                requestMethod = "GET",
+                                sentRequestAtMillis = 50L,
+                                receivedResponseAtMillis = 60L,
+                            ),
+                        ),
                     ),
                 )
         }
@@ -190,6 +215,11 @@ class SourceWebViewBatchExecutorTest {
         assertEquals("wire-value", item.getAsJsonObject("requestHeaders").getAsJsonArray("X-Request")[0].asString)
         assertEquals("text/plain", item.get("requestBodyContentType").asString)
         assertEquals("猫".toByteArray(Charsets.UTF_8).size.toLong(), item.get("requestBodyLength").asLong)
+        val raw = item.getAsJsonObject("rawResponse")
+        assertEquals("https://reader.example.test/submit", raw.get("requestUrl").asString)
+        assertEquals(125L, raw.get("receivedResponseAtMillis").asLong)
+        assertEquals(302, raw.getAsJsonObject("priorResponse").get("code").asInt)
+        assertEquals("https://reader.example.test/start", raw.getAsJsonObject("priorResponse").get("requestUrl").asString)
     }
 
     @Test

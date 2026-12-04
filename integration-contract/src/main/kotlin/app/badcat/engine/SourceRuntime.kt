@@ -120,6 +120,25 @@ data class SourceHttpPriorResponse(
 fun legadoWebViewPriorResponse(initialUrl: String, redirected: Boolean): SourceHttpPriorResponse? =
     if (redirected) SourceHttpPriorResponse(302, initialUrl, "Found") else null
 
+data class SourceHttpResponseMetadata(
+    val code: Int,
+    val message: String,
+    val protocol: String,
+    val headers: Map<String, List<String>> = emptyMap(),
+    val requestUrl: String,
+    val requestMethod: String,
+    val requestHeaders: Map<String, List<String>> = emptyMap(),
+    val requestBodyLength: Long? = null,
+    val requestBodyContentType: String? = null,
+    val bodyContentLength: Long? = null,
+    val bodyContentType: String? = null,
+    val sentRequestAtMillis: Long = 0L,
+    val receivedResponseAtMillis: Long = 0L,
+    val networkResponse: SourceHttpResponseMetadata? = null,
+    val cacheResponse: SourceHttpResponseMetadata? = null,
+    val priorResponse: SourceHttpResponseMetadata? = null,
+)
+
 data class SourceHttpResponse(
     val statusCode: Int,
     val finalUrl: String,
@@ -143,6 +162,8 @@ data class SourceHttpResponse(
     val actualRequestBodyContentType: String? = null,
     /** Active AnalyzeRule variables for this fetched page. */
     val analyzeRuleContext: SourceAnalyzeRuleContext? = null,
+    /** Immutable OkHttp Response/Request metadata for the WebView StrResponse.raw() facade. */
+    val rawResponse: SourceHttpResponseMetadata? = null,
 )
 
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */

@@ -1830,3 +1830,15 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 
 - Added the pinned synchronous `webViewGetOverrideUrl` overload family and connected it to the dedicated nested child IPC route, including regex interception, cache-first and delay arguments.
 - Added bridge-level argument/default regression coverage. Fresh Core CI and Workflow lint are required for this change; real WebView/Messenger/API 28+ runtime validation remains a separate gate.
+
+## 2026-12-05 Core CI #4934 — external Maven Central rate limit
+
+- Core CI #4934 (run ID 47440702918, commit `cea376b26a544cc0041ca06457f78752aa48e4f7`) passed integration contract tests and pinned Rhino artifact/source restoration and checksum verification.
+- It then failed during `:app:testDebugUnitTest` task setup at `:app:processDebugNavigationResources`: Gradle could not resolve `org.jetbrains.kotlin.android:org.jetbrains.kotlin.android.gradle.plugin:2.4.20` because Maven Central returned HTTP 429 Too Many Requests to a HEAD request. The app test suite and bounded Rhino host tests did not execute. This is an external dependency repository rate-limit failure, not a Kotlin compile or source test failure.
+- Workflow lint #751 (run ID 47440702973) passed on the same HEAD. The Core workflow did not assemble an APK.
+
+## 2026-12-05 WebView StrResponse.raw() response-chain metadata increment — pending CI
+
+- Added a bounded immutable response metadata model and capture from OkHttp before closing the response, including the actual final-hop Request, response headers/status/protocol, body metadata, timestamps, and nested network/cache/prior responses.
+- The batch `StrResponse` JS facade now reconstructs nested `networkResponse()`, `cacheResponse()`, and `priorResponse()` views instead of returning hard-coded null; request URL/method/headers/body metadata and timestamps are preserved. The Kotlin read-only raw facade also exposes the same metadata.
+- Added redirect-chain transport coverage and batch serialization assertions. Await fresh Core CI and lint; this remains host/contract validation, not Android WebView/Messenger/device verification.

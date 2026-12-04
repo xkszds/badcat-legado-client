@@ -770,14 +770,41 @@ class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
 }
 
 /** Safe read-only raw-response metadata; no sockets or streams are exposed. */
-class RhinoSourceRawResponse(private val response: SourceHttpResponse) {
-    fun request(): RhinoSourceRawRequest = RhinoSourceRawRequest(response.finalUrl)
-    fun code(): Int = response.statusCode
-    fun message(): String = response.statusMessage
+class RhinoSourceRawResponse(
+    private val response: SourceHttpResponse,
+    private val metadata: app.badcat.engine.SourceHttpResponseMetadata? = response.rawResponse,
+) {
+    fun request(): RhinoSourceRawRequest = RhinoSourceRawRequest(
+        metadata?.requestUrl ?: response.finalUrl,
+        metadata?.requestMethod ?: response.actualRequestMethod ?: response.request?.method ?: "GET",
+        metadata?.requestHeaders ?: response.actualRequestHeaders ?: emptyMap(),
+        metadata?.requestBodyLength ?: response.actualRequestBodyLength,
+        metadata?.requestBodyContentType ?: response.actualRequestBodyContentType,
+    )
+    fun code(): Int = metadata?.code ?: response.statusCode
+    fun message(): String = metadata?.message ?: response.statusMessage
+    fun protocol(): String = metadata?.protocol ?: response.protocol
+    fun headers(): Map<String, List<String>> = metadata?.headers ?: response.headers
+    fun isSuccessful(): Boolean = code() in 200..299
+    fun sentRequestAtMillis(): Long = metadata?.sentRequestAtMillis ?: 0L
+    fun receivedResponseAtMillis(): Long = metadata?.receivedResponseAtMillis ?: 0L
+    fun networkResponse(): RhinoSourceRawResponse? = metadata?.networkResponse?.let { RhinoSourceRawResponse(response, it) }
+    fun cacheResponse(): RhinoSourceRawResponse? = metadata?.cacheResponse?.let { RhinoSourceRawResponse(response, it) }
+    fun priorResponse(): RhinoSourceRawResponse? = metadata?.priorResponse?.let { RhinoSourceRawResponse(response, it) }
 }
 
-class RhinoSourceRawRequest(private val requestUrl: String) {
+class RhinoSourceRawRequest(
+    private val requestUrl: String,
+    private val requestMethod: String = "GET",
+    private val requestHeaders: Map<String, List<String>> = emptyMap(),
+    private val requestBodyLength: Long? = null,
+    private val requestBodyContentType: String? = null,
+) {
     fun url(): String = requestUrl
+    fun method(): String = requestMethod
+    fun headers(): Map<String, List<String>> = requestHeaders
+    fun bodyLength(): Long? = requestBodyLength
+    fun bodyContentType(): String? = requestBodyContentType
 }
 
 /** Narrow URL metadata view for source rules; no connection or stream methods. */
