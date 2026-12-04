@@ -758,4 +758,28 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("", bridge.getZipStringContent(hex, "missing.txt"))
     }
 
+    @Test
+    fun importScriptBase64DataUriDownloadsThenReadsFromSourcePrivateStore() {
+        val dataUri = "data:text/plain;base64," +
+            java.util.Base64.getEncoder().encodeToString("var answer = 42;".toByteArray(Charsets.UTF_8))
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-import-data",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { function, args ->
+                calls += function to args
+                "/opaque/imported-script.ext"
+            },
+            fileReadHandler = { path, charset ->
+                assertEquals("/opaque/imported-script.ext", path)
+                assertEquals(null, charset)
+                "var answer = 42;"
+            },
+        )
+
+        assertEquals("var answer = 42;", bridge.importScript(dataUri))
+        assertEquals(listOf("downloadFile" to listOf(dataUri)), calls)
+    }
+
 }
