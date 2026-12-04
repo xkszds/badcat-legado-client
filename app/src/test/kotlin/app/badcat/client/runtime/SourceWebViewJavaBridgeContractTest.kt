@@ -750,6 +750,11 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("章节", bridge.getZipStringContent(hex, "chapter.txt"))
         assertEquals("章节", bridge.getZipStringContent("https://example.test/archive.zip", "chapter.txt", "UTF-8"))
         assertEquals("downloadFile" to listOf("https://example.test/archive.zip"), rpcCall)
+
+        val dataUri = "data:application/zip;base64," +
+            java.util.Base64.getEncoder().encodeToString(archive)
+        assertEquals("章节", bridge.getZipStringContent(dataUri, "chapter.txt"))
+        assertEquals("downloadFile" to listOf(dataUri), rpcCall)
         assertEquals("", bridge.getZipStringContent(hex, "missing.txt"))
     }
 
