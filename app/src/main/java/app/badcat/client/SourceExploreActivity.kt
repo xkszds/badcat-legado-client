@@ -215,7 +215,7 @@ class SourceExploreActivity : Activity() {
     private fun requireCurrentExploreSource(eventSourceId: String) {
         val current = resolvedSourceId
             ?: intent.getStringExtra(EXTRA_CURRENT_SOURCE_ID).orEmpty()
-        if (eventSourceId.isBlank() || eventSourceId != current) {
+        if (!SourceWebViewSearchRoutePolicy.matchesCurrentSource(eventSourceId, current)) {
             throw IllegalArgumentException("书源界面操作与当前探索书源不匹配")
         }
     }

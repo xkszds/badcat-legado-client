@@ -7,6 +7,9 @@ internal object SourceWebViewSearchRoutePolicy {
     fun isKnownSource(eventSourceId: String, enabledSourceIds: Set<String>): Boolean =
         eventSourceId.isNotBlank() && eventSourceId in enabledSourceIds
 
+    fun matchesCurrentSource(eventSourceId: String, currentSourceId: String): Boolean =
+        eventSourceId.isNotBlank() && eventSourceId == currentSourceId
+
     /** open("search") treats a resolvable origin as a source URL/key and otherwise searches globally. */
     fun scopeForOpenOrigin(origin: String?): String? =
         origin?.trim()?.takeIf { it.isNotEmpty() }?.let { "::$it" }

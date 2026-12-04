@@ -18,6 +18,13 @@ class SourceWebViewSearchRoutePolicyTest {
     }
 
     @Test
+    fun exploreAndDetailHostActionsRequireTheExactCurrentSource() {
+        assertTrue(SourceWebViewSearchRoutePolicy.matchesCurrentSource("source-a", "source-a"))
+        assertFalse(SourceWebViewSearchRoutePolicy.matchesCurrentSource("source-b", "source-a"))
+        assertFalse(SourceWebViewSearchRoutePolicy.matchesCurrentSource("", "source-a"))
+    }
+
+    @Test
     fun openSearchOriginPreservesSourceScopeAndUnknownOriginCanRemainGlobal() {
         assertEquals("::https://reader.example/", SourceWebViewSearchRoutePolicy.scopeForOpenOrigin(" https://reader.example/ "))
         assertEquals("::source-a", SourceWebViewSearchRoutePolicy.scopeForOpenOrigin("source-a"))
