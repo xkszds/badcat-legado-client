@@ -1403,3 +1403,10 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 
 
 - Follow-up CSS handoff correction at commit pending: the first rehydration implementation inferred selected-element order from siblingsHtml, which is ambiguous for detached/nested collections. The corrected codec carries explicit ordered selection items, index, and parent/ancestor chains and reconstructs every collection member from its own snapshot. A detached-selection regression is included; run Core CI on the resulting HEAD before accepting it.
+
+
+## 2026-12-04 WebView XPath IPC handoff — code pending CI
+
+- Foreground XPathNode and LegadoXPathNodeValue values now pass through AndroidWebJsAnalyzeRuleStageExecutor as typed descriptors instead of failing closed.
+- Service-side restoration uses pinned JsoupXpath 2.5.3 JXNode.create(Object) for element, JX_TEXT, String, Long, Double, Boolean and Date kinds. Long values include exact decimal text plus a kind marker; node HTML and scalar strings are bounded. Fresh service-local handles are registered before JS hydration.
+- Added element chained-selection, text-pseudo-node, scalar-kind and >2^53 Long precision regressions. Current HEAD still requires the contract/Rhino CI run. No APK assembly, emulator, live-source probe or device acceptance is part of the current pre-WebView-core CI scope.

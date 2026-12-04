@@ -143,7 +143,9 @@ internal object SourceWebViewScriptInjection {
                     isString: () => value.isString === true,
                     isNumber: () => value.isNumber === true,
                     asDouble: () => value.numberValue == null ? null : Number(value.numberValue),
-                    asLong: () => value.numberValue == null ? null : Math.trunc(Number(value.numberValue)),
+                    asLong: () => value.numberExact == null
+                        ? (value.numberValue == null ? null : Math.trunc(Number(value.numberValue)))
+                        : Number(value.numberExact),
                     isBoolean: () => value.isBoolean === true,
                     asBoolean: () => value.booleanValue == null ? null : !!value.booleanValue,
                     isDate: () => value.isDate === true,
@@ -152,7 +154,7 @@ internal object SourceWebViewScriptInjection {
                     text: () => String(value.text || ""),
                     html: () => String(value.html || ""),
                     asElement: () => value.isElement ? makeElement(value.html || "", document.baseURI) : null,
-                    value: () => value.isElement ? makeElement(value.html || "", document.baseURI) : (value.isNumber ? Number(value.numberValue) : value.isBoolean ? !!value.booleanValue : value.isDate ? new Date(Number(value.dateMillis)) : String(value.text || "")),
+                    value: () => value.isElement ? makeElement(value.html || "", document.baseURI) : (value.isNumber ? Number(value.numberExact == null ? value.numberValue : value.numberExact) : value.isBoolean ? !!value.booleanValue : value.isDate ? new Date(Number(value.dateMillis)) : String(value.text || "")),
                     sel: xpath => hydrate(JSON.parse(nativeJava.xpathNodeSelectJson(
                         String(value.nodeToken || ""), String(xpath), false
                     ))),

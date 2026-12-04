@@ -49,11 +49,14 @@ internal object SourceWebViewElementCodec {
                 "isString" to value.isString(),
                 "isNumber" to value.isNumber(),
                 "numberValue" to value.asDouble(),
+                "numberKind" to if (value.isNumber()) value.numberWireKind() else null,
+                "numberExact" to if (value.isNumber()) bounded(value.numberWireValue()) else null,
                 "isBoolean" to value.isBoolean(),
                 "booleanValue" to value.asBoolean(),
                 "isDate" to value.isDate(),
                 "dateMillis" to value.asDate()?.time,
                 "text" to bounded(value.asString()),
+                "nodeHtml" to value.nodeHtml()?.let(::bounded),
                 "html" to if (value.isElement()) bounded(value.html()) else ""
             )
             is Map<*, *> -> {

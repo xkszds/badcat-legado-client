@@ -10,6 +10,8 @@ import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.WebUrlResolver
 import org.apache.commons.text.StringEscapeUtils
+import org.jsoup.Jsoup
+import org.seimicrawler.xpath.JXNode
 import java.util.Date
 
 /**
@@ -197,10 +199,10 @@ internal class SourceWebViewAnalyzeRuleContext(
     }
 
     /**
-     * Rebuild CSS selection objects inside the WebView service process. Only bounded
-     * descriptors cross IPC; request-local native handles are created here and then
-     * injected into window.result. XPath descriptors fail closed because a live
-     * pinned JXNode cannot be reconstructed from their display fields.
+     * Rebuild CSS and XPath parser objects inside the WebView service process.
+     * Only bounded descriptors cross IPC; request-local native handles are created
+     * here and then injected into window.result. XPath scalar kinds and JX_TEXT
+     * pseudo-elements are reconstructed with the pinned JsoupXpath JXNode API.
      */
     @Synchronized
     fun hydrateInitialResult(json: String): String {
@@ -313,15 +315,96 @@ internal class SourceWebViewAnalyzeRuleContext(
                     ?.let(::validateHttpUrl) ?: activeBaseUrl()
                 return restoreCssElement(objectValue, baseUrl)
             }
-            "xpathNode" -> throw UnsupportedOperationException(
-                "XPath node handoff requires the original pinned JXNode and is not supported across processes",
-            )
+            "xpathNode" -> return restoreXPathNode(objectValue)
             "date" -> return Date(objectValue.get("epochMillis")?.asLong ?: 0L)
         }
         require(objectValue.size() <= MAX_INITIAL_OBJECT_ITEMS) {
             "AnalyzeRule initial result object exceeds the property limit"
         }
         return objectValue.entrySet().associate { (key, item) -> key to restoreInitialResultValue(item) }
+    }
+
+    private fun restoreXPathNode(descriptor: com.google.gson.JsonObject): LegadoXPathNodeValue {
+        fun flag(name: String): Boolean =
+            descriptor.get(name)?.takeUnless { it.isJsonNull }?.asBoolean
+                ?: throw IllegalArgumentException("XPath node descriptor is missing $name")
+
+        val isElement = flag("isElement")
+        val isText = flag("isText")
+        val isString = flag("isString")
+        val isNumber = flag("isNumber")
+        val isBoolean = flag("isBoolean")
+        val isDate = flag("isDate")
+        require(listOf(isElement, isText, isString, isNumber, isBoolean, isDate).count { it } == 1) {
+            "XPath node descriptor must contain exactly one node kind"
+        }
+
+        val scalarValue: Any?
+        val node = when {
+            isElement || isText -> {
+                val html = descriptor.get("nodeHtml")?.takeUnless { it.isJsonNull }?.asString
+                    ?: descriptor.get("html")?.takeUnless { it.isJsonNull }?.asString
+                    ?: throw IllegalArgumentException("XPath element descriptor has no node HTML")
+                require(html.length <= MAX_INITIAL_ELEMENT_CHARS) {
+                    "XPath node HTML exceeds the size limit"
+                }
+                val element = Jsoup.parseBodyFragment(html, activeBaseUrl()).body().children().firstOrNull()
+                    ?: throw IllegalArgumentException("XPath node HTML has no root element")
+                val textPseudo = element.tagName().equals("JX_TEXT", ignoreCase = true)
+                require(if (isText) textPseudo else !textPseudo) {
+                    "XPath node HTML kind does not match its descriptor"
+                }
+                scalarValue = null
+                JXNode.create(element)
+            }
+            isString -> {
+                val text = descriptor.get("text")?.asString.orEmpty()
+                require(text.length <= MAX_INITIAL_ELEMENT_CHARS) { "XPath string exceeds the size limit" }
+                scalarValue = text
+                JXNode.create(text)
+            }
+            isNumber -> {
+                val kind = descriptor.get("numberKind")?.takeUnless { it.isJsonNull }?.asString ?: "double"
+                val raw = descriptor.get("numberExact")?.takeUnless { it.isJsonNull }?.asString
+                    ?: descriptor.get("numberValue")?.takeUnless { it.isJsonNull }?.asString
+                    ?: throw IllegalArgumentException("XPath numeric descriptor has no value")
+                require(raw.length <= 128) { "XPath numeric value exceeds the size limit" }
+                val number: Number = when (kind) {
+                    "long" -> raw.toLong()
+                    "double" -> raw.toDouble().also { require(it.isFinite()) { "XPath numeric value is not finite" } }
+                    else -> throw IllegalArgumentException("Unsupported XPath numeric kind")
+                }
+                scalarValue = number
+                JXNode.create(number)
+            }
+            isBoolean -> {
+                val boolean = descriptor.get("booleanValue")?.takeUnless { it.isJsonNull }?.asBoolean
+                    ?: throw IllegalArgumentException("XPath boolean descriptor has no value")
+                scalarValue = boolean
+                JXNode.create(boolean)
+            }
+            else -> {
+                val millis = descriptor.get("dateMillis")?.takeUnless { it.isJsonNull }?.asLong
+                    ?: throw IllegalArgumentException("XPath date descriptor has no timestamp")
+                val date = Date(millis)
+                scalarValue = date
+                JXNode.create(date)
+            }
+        }
+        val legacy = if (isElement) node.asElement().outerHtml() else node.asString()
+        return LegadoXPathNodeValue(
+            LegadoRuleElementValue.XPathNode(
+                node = node,
+                isElement = isElement,
+                isText = isText,
+                isString = isString,
+                isNumber = isNumber,
+                isBoolean = isBoolean,
+                isDate = isDate,
+                scalarValue = scalarValue,
+                legacy = legacy,
+            ),
+        )
     }
 
     @Synchronized

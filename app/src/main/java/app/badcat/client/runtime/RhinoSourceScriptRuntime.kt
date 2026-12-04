@@ -56,6 +56,14 @@ class LegadoXPathNodeValue internal constructor(
     fun isNumber(): Boolean = selection.isNumber
     fun asDouble(): Double? = (selection.scalarValue as? Number)?.toDouble()
     fun asLong(): Long? = (selection.scalarValue as? Number)?.toLong()
+    /** Exact scalar representation for the JSON IPC boundary (Long must not become Double). */
+    fun numberWireKind(): String = if (selection.scalarValue is Long || selection.scalarValue is Int) "long" else "double"
+    fun numberWireValue(): String =
+        (selection.scalarValue as? Number)?.toString()
+            ?: throw IllegalStateException("XPath numeric node has no numeric scalar value")
+    /** JX_TEXT is an Element internally even though the facade exposes it as a text node. */
+    fun nodeHtml(): String? =
+        if (selection.isElement || selection.isText) node.asElement().outerHtml() else null
     fun isBoolean(): Boolean = selection.isBoolean
     fun asBoolean(): Boolean? = selection.scalarValue as? Boolean
     fun isDate(): Boolean = selection.isDate

@@ -982,3 +982,10 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - CSS collection rehydration now restores each item's own selection context, including detached/nested selections that are not present in the original preloaded page DOM.
 - The Android stage host supplies the source HTML when creating CSS wrappers, allowing the native parser to reassociate parent/ancestor DOM context where possible.
 - Added a regression that transfers a detached nested selection into a different WebView document and verifies next() and parent() survive. Pending Core CI.
+
+
+## 2026-12-04 WebView XPath typed handoff — implementation pending Core CI
+
+- Foreground AnalyzeRule XPath nodes are now serialized as bounded typed descriptors rather than rejected. The service reconstructs element and JX_TEXT nodes with Jsoup plus pinned JsoupXpath JXNode.create(Element), and reconstructs String, Long, Double, Boolean and Date nodes with the same pinned JXNode.create(Object) API.
+- Numeric wire data carries an exact textual representation and a Long/Double kind so integer values are not rounded through a Double during IPC. The service then registers request-local native XPath handles; sel() / selOne() continue to execute on the reconstructed pinned JXNode, not browser XPath.
+- Added regression coverage for element chaining, JX_TEXT preservation, all XPath scalar categories and a Long value above JavaScript's exact-integer range. The foreground/service Android WebView round trip is still not device-verified; await current-head contract and bounded Rhino CI.

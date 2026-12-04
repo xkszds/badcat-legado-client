@@ -6,6 +6,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
+import app.badcat.engine.LegadoRuleElementValue
+import org.seimicrawler.xpath.JXNode
+import java.util.Date
 
 class SourceWebViewAnalyzeRuleContextTest {
     private val baseUrl = "https://reader.example/book/1"
@@ -312,15 +315,91 @@ class SourceWebViewAnalyzeRuleContextTest {
     }
 
     @Test
-    fun xpathInitialResultDescriptorFailsClosedWithoutLivePinnedNode() {
-        val context = SourceWebViewAnalyzeRuleContext(content = "<root/>", baseUrl = baseUrl)
-        val error = assertFailsWith<UnsupportedOperationException> {
-            context.hydrateInitialResult(
-                """{"__badcatType":"xpathNode","nodeToken":null,"isElement":true,"text":"<item/>"}""",
-            )
-        }
-        assertTrue(error.message.orEmpty().contains("original pinned JXNode"))
+    fun xpathElementAndTextNodesSurviveTypedWebViewHandoffAndKeepNativeSelection() {
+        val html = "<root><item id='one'><child>A</child></item><item id='two'><child>B</child></item></root>"
+        val context = SourceWebViewAnalyzeRuleContext(content = html, baseUrl = baseUrl)
+        val original = context.getElements("@xpath://item").first() as LegadoXPathNodeValue
+        val wire = SourceWebViewElementCodec.encode(original, baseUrl)
+        val restored = com.google.gson.JsonParser.parseString(context.hydrateInitialResult(wire)).asJsonObject
+
+        assertTrue(restored.get("nodeToken").asString.startsWith("x"))
+        assertTrue(restored.get("isElement").asBoolean)
+        val children = context.selectXPathNode(restored.get("nodeToken").asString, ".//child", false) as List<*>
+        assertEquals("A", (children.first() as LegadoXPathNodeValue).asElement()?.text())
+
+        val text = context.getElements("@xpath://item/text()").first() as LegadoXPathNodeValue
+        assertTrue(text.isText())
+        val textRestored = com.google.gson.JsonParser.parseString(
+            context.hydrateInitialResult(SourceWebViewElementCodec.encode(text, baseUrl)),
+        ).asJsonObject
+        assertTrue(textRestored.get("isText").asBoolean)
+        assertTrue(textRestored.get("nodeHtml").asString.contains("JX_TEXT", ignoreCase = true))
+        assertEquals(text.asString(), textRestored.get("text").asString)
     }
+
+    @Test
+    fun xpathScalarKindsAndLongPrecisionSurviveTypedWebViewHandoff() {
+        val context = SourceWebViewAnalyzeRuleContext(content = "<root/>", baseUrl = baseUrl)
+        val instant = Date(1_700_000_000_123L)
+        val nodes = listOf(
+            xpathValue(JXNode.create("text-value"), isString = true, scalar = "text-value"),
+            xpathValue(JXNode.create(9_007_199_254_740_993L), isNumber = true, scalar = 9_007_199_254_740_993L),
+            xpathValue(JXNode.create(3.125), isNumber = true, scalar = 3.125),
+            xpathValue(JXNode.create(true), isBoolean = true, scalar = true),
+            xpathValue(JXNode.create(instant), isDate = true, scalar = instant),
+        )
+
+        nodes.forEach { original ->
+            val wire = SourceWebViewElementCodec.encode(original, baseUrl)
+            val restored = com.google.gson.JsonParser.parseString(context.hydrateInitialResult(wire)).asJsonObject
+            assertTrue(restored.get("nodeToken").asString.startsWith("x"))
+            when {
+                original.isString() -> {
+                    assertTrue(restored.get("isString").asBoolean)
+                    assertEquals("text-value", restored.get("text").asString)
+                }
+                original.isNumber() && original.numberWireKind() == "long" -> {
+                    assertTrue(restored.get("isNumber").asBoolean)
+                    assertEquals("9007199254740993", restored.get("numberExact").asString)
+                    assertEquals("long", restored.get("numberKind").asString)
+                }
+                original.isNumber() -> {
+                    assertTrue(restored.get("isNumber").asBoolean)
+                    assertEquals("3.125", restored.get("numberExact").asString)
+                    assertEquals("double", restored.get("numberKind").asString)
+                }
+                original.isBoolean() -> {
+                    assertTrue(restored.get("isBoolean").asBoolean)
+                    assertTrue(restored.get("booleanValue").asBoolean)
+                }
+                original.isDate() -> {
+                    assertTrue(restored.get("isDate").asBoolean)
+                    assertEquals(instant.time, restored.get("dateMillis").asLong)
+                }
+            }
+        }
+    }
+
+    private fun xpathValue(
+        node: JXNode,
+        isString: Boolean = false,
+        isNumber: Boolean = false,
+        isBoolean: Boolean = false,
+        isDate: Boolean = false,
+        scalar: Any?,
+    ) = LegadoXPathNodeValue(
+        LegadoRuleElementValue.XPathNode(
+            node = node,
+            isElement = false,
+            isText = false,
+            isString = isString,
+            isNumber = isNumber,
+            isBoolean = isBoolean,
+            isDate = isDate,
+            scalarValue = scalar,
+            legacy = node.asString(),
+        ),
+    )
 
     private fun context(html: String, values: MutableMap<String, String>) =
         SourceWebViewAnalyzeRuleContext(

@@ -113,12 +113,12 @@ internal class AndroidWebJsAnalyzeRuleStageExecutor(
         }
     }
 
-    /** Preserve CSS wrappers for service-side rehydration; reject XPath nodes without a live JXNode. */
+    /** Preserve native CSS and XPath wrappers as bounded descriptors for service-side rehydration. */
     private fun normalizeInitialResult(value: Any?): Any? = when (value) {
         null, is String, is Number, is Boolean -> value
         is LegadoRuleElementValue.JsonValue -> normalizeInitialResult(value.value)
-        is LegadoRuleElementValue.XPathNode, is LegadoXPathNodeValue ->
-            throw UnsupportedOperationException("XPath nodes cannot cross the WebView process boundary without their live JXNode")
+        is LegadoRuleElementValue.XPathNode -> LegadoXPathNodeValue(value)
+        is LegadoXPathNodeValue -> value
         is LegadoRuleElementValue.CssElement ->
             throw UnsupportedOperationException("A CSS parser fragment without its native selection context cannot cross the WebView boundary")
         is LegadoSourceElement, is LegadoSourceElementList -> value

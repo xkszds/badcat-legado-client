@@ -637,3 +637,8 @@ Core CI #47142741010 passed with 279 app unit tests (4 skipped), contract tests 
 
 - CSS element descriptors now preserve ordered selection members, current index, and per-element parent/ancestor chains across IPC. The WebView service restores each collection member from this explicit snapshot, including selections detached from the original page DOM.
 - The ordered AnalyzeRule stage host also passes its source HTML to the CSS selection wrapper builder. Focused regression coverage was added; awaiting Core CI.
+
+
+## 2026-12-04 WebView XPath typed IPC restoration
+
+The foreground WebJS stage now preserves LegadoXPathNodeValue as a typed descriptor. The isolated service reconstructs real JXNode values through the pinned JsoupXpath 2.5.3 API: element and JX_TEXT pseudo-element nodes are parsed as Jsoup Elements; String, Long, Double, Boolean and Date values use JXNode.create(Object). Long values carry a separate exact string and numeric kind to avoid precision loss in JSON serialization. The service registers fresh request-local handles before hydrating window.result, so chained sel() / selOne() dispatches to the native pinned JXNode. This is pending Core CI and does not claim a real Android WebView IPC/device round trip.
