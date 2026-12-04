@@ -1364,3 +1364,10 @@ Added bounded ZIP extraction and archive-folder text aggregation to the source-p
 ## 2026-12-05 Core CI #4885 — importScript data-URI test typing correction
 
 Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`) passed integration contract tests and production Kotlin compilation, then failed while compiling app unit tests at `SourceWebViewJavaBridgeContractTest.kt:782`: Kotlin could not infer the nullable generic type for the expected RPC-call list. The production bridge code compiled; the failure was in the new regression assertion. The assertion now explicitly declares `List<Pair<String, List<String?>>>` in commit `6475dd8210e32dfdf5e68d54525af7aff56c109c`. Fresh Core CI and workflow lint are required before treating the data-URI change as validated. The failed run did not complete app unit tests or bounded Rhino host tests and did not assemble an APK.
+
+
+## 2026-12-05 WebView override-URL capture status
+
+- [x] Added the Promise-based `webViewGetOverrideUrlAwait(html, url, js, overrideUrlRegex, cacheFirst, delayTime)` adapter using the isolated nested WebView. Matching HTTP(S) navigation is intercepted and its full URL is returned; bounded full-match regex validation rejects invalid/oversized patterns.
+- [x] Core CI #4897 (run 47420456453, HEAD `88bda40874093d05ef9b602600f8ee9fd26f2f15`) passed integration contracts, production Kotlin compilation, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. Workflow lint #714 (run 47420456344) passed.
+- [ ] Exact synchronous `webViewGetOverrideUrl` ABI, `ajaxAll` / `ajaxTestAll`, verification-code user interaction, Android WebView JavaScript dispatch, Messenger IPC and API 28+ device acceptance remain incomplete. This Core workflow did not assemble an APK.
