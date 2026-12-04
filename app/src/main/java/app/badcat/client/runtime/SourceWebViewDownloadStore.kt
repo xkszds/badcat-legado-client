@@ -85,6 +85,15 @@ internal class SourceWebViewDownloadStore(context: Context) {
     }
 
     @Synchronized
+    fun readBytes(sourceId: String, relativePath: String): ByteArray {
+        val file = resolveFile(sourceId, relativePath)
+        require(file.isFile && file.length() <= MAX_FILE_BYTES) {
+            "Source-private archive file is missing or exceeds the 8 MiB limit"
+        }
+        return file.readBytes()
+    }
+
+    @Synchronized
     fun read(sourceId: String, relativePath: String, charsetName: String? = null): String {
         val file = resolveFile(sourceId, relativePath)
         if (!file.isFile || file.length() > MAX_FILE_BYTES) return ""

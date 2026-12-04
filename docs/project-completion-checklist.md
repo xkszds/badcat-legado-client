@@ -1333,3 +1333,10 @@ Core CI #4865 (run 47407573553, commit 8e311a704245ba8bb1875225f329f2774aa1728e)
 ## 2026-12-05 WebView ZIP archive compatibility increment — pending Core CI
 
 Added bounded ZIP extraction and archive-folder text aggregation to the source-private WebView download namespace. ZIP entries are validated against absolute paths, traversal segments, Windows drive/alternate-stream paths, backslashes, duplicate names, excessive depth, entry count, per-entry expansion and total expansion. Extracted entries are always ordinary files; ZIP link metadata is never followed. The returned folder path is an opaque source-scoped alias, and getTxtInFolder reads only direct regular-file children before deleting that extraction folder. RAR/7z remain fail-closed pending the native AAR ABI and complete bundled-license audit. This increment adds no native dependency and does not widen the upstream external-cache path mapping. Await Core CI and Workflow lint; no Android WebView/Messenger IPC or device validation is claimed.
+
+## 2026-12-05 WebView ZIP test correction and content-reader increment — pending CI
+
+- Core CI #4868 passed production Kotlin compilation and pinned Rhino artifact/source restoration but failed at :app:compileDebugUnitTestKotlin: tests passed ByteArray instead of InputStream to extractZip and used deprecated createTempDir. Corrected test inputs to ByteArrayInputStream and switched to kotlin.io.path.createTempDirectory.
+- Fixed ZIP resource accounting: bytes consumed from skipped entries and directory entries now count against per-entry and total decompressed-byte limits; selected-entry reading also accounts for preceding entries and rejects duplicate normalized paths.
+- Added getZipStringContent(url,path) and explicit-charset overloads. URL input uses source-aware download RPC and the same-source private binary store; hexadecimal input is strictly validated and capped. Added tests for skipped-entry expansion limits, strict hex input and bridge overload behavior.
+- RAR/7z, all archive APIs, Android WebView JavaScript dispatch, Messenger IPC and device acceptance remain open. Await fresh Core CI and workflow lint.

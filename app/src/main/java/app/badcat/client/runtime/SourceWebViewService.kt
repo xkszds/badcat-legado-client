@@ -360,6 +360,9 @@ class SourceWebViewService : Service() {
                 fileReadHandler = { path, charsetName ->
                     sourceDownloadStore.read(sourceId, path, charsetName)
                 },
+                fileReadBytesHandler = { path ->
+                    sourceDownloadStore.readBytes(sourceId, path)
+                },
                 fileDeleteHandler = { path ->
                     sourceDownloadStore.delete(sourceId, path)
                 },

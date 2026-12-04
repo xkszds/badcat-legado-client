@@ -22,6 +22,9 @@ internal class SourceWebViewJavaBridge(
     private val fileReadHandler: (String, String?) -> String = { _, _ ->
         throw UnsupportedOperationException("WebView source-private file reads are unavailable")
     },
+    private val fileReadBytesHandler: (String) -> ByteArray = {
+        throw UnsupportedOperationException("WebView source-private binary reads are unavailable")
+    },
     private val fileDeleteHandler: (String) -> Boolean = {
         throw UnsupportedOperationException("WebView source-private file deletion is unavailable")
     },
@@ -309,6 +312,29 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun unzipFile(zipPath: String): String = archiveUnzipHandler(zipPath)
     @JavascriptInterface fun unArchiveFile(zipPath: String): String = archiveUnzipHandler(zipPath)
     @JavascriptInterface fun getTxtInFolder(path: String): String = folderTextHandler(path)
+
+    /** Pinned JsExtensions ZIP text helpers accept a URL or hexadecimal archive. */
+    @JavascriptInterface fun getZipStringContent(url: String, path: String): String =
+        getZipStringContentInternal(url, path, null)
+
+    @JavascriptInterface fun getZipStringContent(url: String, path: String, charsetName: String): String =
+        getZipStringContentInternal(url, path, charsetName)
+
+    private fun getZipStringContentInternal(urlOrHex: String, path: String, charsetName: String?): String {
+        require(urlOrHex.isNotBlank()) { "ZIP URL or hexadecimal input is empty" }
+        val bytes = if (urlOrHex.startsWith("http://", true) || urlOrHex.startsWith("https://", true)) {
+            val storedPath = syncRpcRequest("downloadFile", listOf(urlOrHex))
+            fileReadBytesHandler(storedPath)
+        } else {
+            SourceWebViewArchivePolicy.decodeHexArchiveInput(urlOrHex)
+        }
+        val entry = SourceWebViewArchivePolicy.readZipEntry(bytes, path) ?: return ""
+        return if (charsetName == null) {
+            SourceWebViewTextDecoder.decode(entry)
+        } else {
+            String(entry, java.nio.charset.Charset.forName(charsetName))
+        }
+    }
 
     /** Native RAR/7z support remains fail-closed pending ABI and license verification. */
     @JavascriptInterface fun un7zFile(zipPath: String): String =

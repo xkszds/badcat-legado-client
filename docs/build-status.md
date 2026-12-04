@@ -1757,3 +1757,7 @@ Core CI #4865 (run 47407573553, commit 8e311a704245ba8bb1875225f329f2774aa1728e)
 ## 2026-12-05 WebView ZIP extraction increment — pending CI
 
 Added source-private ZIP extraction and getTxtInFolder callbacks with path traversal rejection and 8 MiB per-entry / 32 MiB total expanded-data caps. RAR/7z remain disabled pending native dependency provenance and ABI verification. No native dependency or APK assembly was added. Fresh Core CI and lint are required.
+
+## 2026-12-05 Core CI #4868 — ZIP archive test compilation failure and correction
+
+Core CI #4868 (run 47412288729, commit 3245b6cb523daa05942f3ab4e0f9c17f6dcbe513) passed integration-contract tests, production Kotlin compilation, pinned Rhino artifact verification and extension-source restoration. It failed at app unit-test compilation: ZIP policy tests passed ByteArray where extractZip requires InputStream and used deprecated createTempDir, treated as a compiler error. No app unit tests or bounded Rhino host tests completed. The correction wraps test archives in ByteArrayInputStream and uses kotlin.io.path.createTempDirectory. A follow-up audit found skipped ZIP entries and directory payloads were not included in expansion accounting; extraction and selected-entry reading now count every consumed byte and add an oversized-skipped-entry regression test. Fresh Core CI and lint are required.

@@ -723,4 +723,34 @@ class SourceWebViewJavaBridgeContractTest {
             context.getString("{{'h1'}}@text")
         }
     }
+    @Test
+    fun zipStringContentSupportsHexAndSourceScopedUrlDownloadWithCharsetOverload() {
+        val archiveOut = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(archiveOut).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("chapter.txt"))
+            zip.write("章节".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+        val archive = archiveOut.toByteArray()
+        var rpcCall: Pair<String, List<String?>>? = null
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-zip",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { function, args ->
+                rpcCall = function to args
+                "/opaque/archive.zip"
+            },
+            fileReadBytesHandler = { path ->
+                assertEquals("/opaque/archive.zip", path)
+                archive
+            },
+        )
+        val hex = archive.joinToString("") { "%02x".format(it) }
+        assertEquals("章节", bridge.getZipStringContent(hex, "chapter.txt"))
+        assertEquals("章节", bridge.getZipStringContent("https://example.test/archive.zip", "chapter.txt", "UTF-8"))
+        assertEquals("downloadFile" to listOf("https://example.test/archive.zip"), rpcCall)
+        assertEquals("", bridge.getZipStringContent(hex, "missing.txt"))
+    }
+
 }
