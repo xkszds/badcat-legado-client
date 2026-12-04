@@ -1594,3 +1594,16 @@ Core CI #4841 passed for `c4308d20b3871960b05f447b9d64f8e3d931a4cb`: contract un
 The explore route implementation is present in the validated tree: custom URL is forwarded through ReadingEngine to SourceExploreService; SourceExploreActivity displays paginated results and routes candidates to the existing detail page. The earlier #4840 failure was only a test-source-set placement error, corrected by moving the policy test to `app/src/test/kotlin`.
 
 The next increment connects the same bounded WebView host-action listener to SourceSearchActivity. It supports searchBook/open(search), open(explore), Login UI v2 only, showPhoto using the source-scoped bounded cover loader, and addBook only for an exact candidate in the current visible result snapshot. RSS/sort routes and upConfig remain unsupported; no compatibility is claimed for them.
+
+
+## 2026-12-04 WebView host actions on SourceSearchActivity — pending CI
+
+Commit `020d5bf7ca8d92cd6f00fef830e5069f01795996` attaches a request-scoped host event listener to the search screen's ReadingEngine. It now handles:
+- `searchBook(key, searchScope)`: validates that the emitting source belongs to the current enabled-source snapshot and preserves the supplied scope.
+- `open("search", ...)`: uses title as keyword and maps a nonblank origin to the upstream single-source scope.
+- `open("explore", url, title, origin)`: forwards the exact custom URL to the existing paginated explore Activity.
+- `open("login")`: resolves the target BookSource and supports Login UI v2 only; legacy login UI is rejected with an explicit message.
+- `showPhoto(src)`: uses the existing absolute HTTP(S) URL policy, full-screen preview and source-scoped bounded cover loader.
+- `addBook(bookUrl)`: only accepts an exact source ID/book URL pair found in the current visible search-result snapshot.
+
+Added pure policy tests for enabled-source validation, open-search origin mapping and exact visible-result matching. Workflow validation is pending; do not claim these new search-screen consumers passed until the next Core CI completes. `open(sort)`, `open(rss)`, and `upConfig` remain unsupported because their upstream RSS models/screens or configuration consumer are not present.

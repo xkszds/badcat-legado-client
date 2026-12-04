@@ -1177,3 +1177,10 @@ These checkmarks indicate foreground host code and bounded unit-test coverage on
 - `open(explore)` is implemented end-to-end for the custom URL and paginated results. `open(login)` supports declarative Login UI v2 only; legacy login pages remain unsupported. `searchBook` and `open(search)` are supported on the detail page.
 - The current change adds the host-action consumer to SourceSearchActivity. Search-book actions preserve the supplied search scope; open(search) maps a nonblank origin to the pinned single-source scope; open(explore) forwards the exact custom URL; login is v2-only; photo preview reuses the bounded source-cookie cover loader. addBook is accepted only when source ID and book URL exactly match a candidate in the current displayed result snapshot. Unknown sources and non-visible book pairs fail closed.
 - RSS/sort routes remain unsupported because this client has no RssSource/RSS article data model or reader destination. upConfig remains unsupported. Real Android WebView/Messenger IPC remains outside the current validation gate.
+
+
+## 2026-12-04 WebView search-screen host action implementation (pending CI)
+
+Commit `020d5bf7ca8d92cd6f00fef830e5069f01795996` attaches a host listener to SourceSearchActivity. The listener validates the event source against the currently enabled source snapshot. It supports searchBook with the original scope string, open(search) with keyword/title and optional source origin, custom-URL open(explore), Login UI v2 only, showPhoto through the safe source-cookie image loader, and addBook only for an exact candidate in the visible result snapshot. The Activity dismisses the preview dialog on destruction. Added tests for source validation, scope mapping and exact source/book matching. Await Core CI; no actual WebView/Messenger IPC or device behavior is claimed.
+
+Still unsupported: legacy login page, RSS/sort routes (no RSS source/article model or reader screen), and upConfig.

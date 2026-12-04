@@ -477,3 +477,8 @@ The custom explore URL engine/service changes passed the contract test step in C
 The current branch does implement foreground consumers; the earlier blanket statement that all UI actions were transport-only is superseded. On the book-detail screen, `showPhoto`, exact-current-book `addBook`, `searchBook`, `open(search)`, Login UI v2 `open(login)`, and custom-URL paginated `open(explore)` are wired. The photo preview uses absolute credential-free HTTP(S), a full-screen black image surface and the existing source-isolated bounded cover loader.
 
 The search-screen consumer is now being added with exact enabled-source validation, search/explore/login-v2 routing, photo preview and addBook limited to an exact result visible in the current search snapshot. The pinned upstream `sort` and `rss` cases require RSS source/article models and screens; because this client does not yet contain those models, they remain fail-closed rather than being routed to an unrelated screen. Legacy login and `upConfig` remain unsupported.
+
+
+## 2026-12-04 SourceSearchActivity inherited UI method consumer
+
+The search screen now installs a host event listener. `searchBook` preserves its scope string; `open(search)` maps title to keyword and origin to the upstream source scope; `open(explore)` passes the explicit URL and origin into the existing paginated route; `open(login)` is restricted to Login UI v2; `showPhoto` uses the bounded source-scoped image loader; and `addBook` is restricted to an exact candidate currently visible in search results. These new foreground consumers are covered by pure route-policy unit tests but await Core CI. RSS/sort and upConfig remain unsupported.

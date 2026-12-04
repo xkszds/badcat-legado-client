@@ -799,3 +799,8 @@ The current branch has these foreground consumers in `SourceBookActivity`:
 - `open("explore", url, title, origin)`: forwards the exact custom URL into the explore engine path and paginated SourceExploreActivity.
 
 The search-screen consumer is being extended to support the same relevant host actions without broadening trust: it checks the emitting source against the enabled-source snapshot; addBook resolves only an exact currently displayed source/book pair; photo uses the same safe source-cookie image loader; search/explore/login preserve their bounded routes. The pinned upstream `sort` and `rss` branches require RssSource/RSS reader models not present in this client and remain unsupported. `upConfig` remains unsupported. Core CI #4841 validates the preceding detail/explore implementation, not the new search-screen increment; await the next Core CI. No real Android WebView/Messenger round-trip is claimed.
+
+
+## 2026-12-04 SourceSearchActivity host consumer
+
+SourceSearchActivity now constructs its ReadingEngine with a request-scoped `SourceWebViewHostEventListener`. It handles `searchBook`, `open(search)`, custom-URL `open(explore)`, Login UI v2 `open(login)`, `showPhoto`, and constrained `addBook`. The source must be in the screen's enabled-source snapshot. The addBook consumer only adds a candidate whose exact source ID and URL are in the current visible result snapshot; it does not accept arbitrary URLs. Photo previews use the same CoverUrlPolicy and BookCoverLoader source cookie isolation as the detail screen. Tests cover source validation, search-scope mapping and exact result matching. Await Core CI for this increment.
