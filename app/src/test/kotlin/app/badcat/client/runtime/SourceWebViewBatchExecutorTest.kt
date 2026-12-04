@@ -71,7 +71,7 @@ class SourceWebViewBatchExecutorTest {
         }
         val result = SourceWebViewBatchExecutor.execute(
             source(), template(), client,
-            """["https://reader.example.test/submit, {\\"method\\":\\"POST\\",\\"headers\\":{\\"X-Request\\":\\"yes\\",\\"Content-Type\\":\\"text/plain\\"},\\"body\\":\\"猫\\"}"]""",
+            """["https://reader.example.test/submit, {\"method\":\"POST\",\"headers\":{\"X-Request\":\"yes\",\"Content-Type\":\"text/plain\"},\"body\":\"猫\"}"]""",
             skipRateLimit = true,
         )
         val item = JsonParser.parseString(assertIs<EngineResult.Success<String>>(result).value)
