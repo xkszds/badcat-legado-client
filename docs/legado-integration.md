@@ -995,3 +995,8 @@ Pinned Legado exposes inherited `webView(html,url,js[,cacheFirst])` and `webView
 ## 2026-12-05 synchronous WebView RPC allowlist correction
 
 The first implementation review found the synchronous RPC gate still allowed only network, file and Rhino helpers; the newly wired `webView()`, `webViewGetSource()` and existing `webViewGetOverrideUrl()` calls would therefore be rejected before reaching the foreground executor. Added all three to the allowlist, set their six-argument ceiling and apply a 256 KiB per-argument cap so inline HTML cannot approach Binder's transaction limit. This is a runtime gate correction; await fresh Core CI and lint. Real Android IPC/device validation remains open.
+
+
+## 2026-12-05 batch AnalyzeUrl WebView URL-option correction
+
+The current batch path supports URL-option webView=true when ajaxAll / ajaxTestAll is invoked from an active source WebView session. SourceWebViewBatchExecutor injects a SourceWebViewClient adapter backed by the parent's dedicated nested-child IPC channel; SourceHttpGateway then routes the resolved URL option through that adapter. POST requests are fetched first and their final HTML/URL are preloaded into the nested WebView. Regression tests cover the GET child route, parent correlation, AnalyzeRule context, POST prefetch, and now webJs plus webViewDelayTime forwarding. Without an active parent session/adapter, the gateway remains fail-closed. Embedded selector-template behavior is still a separate compatibility gate. This host test does not validate actual Android WebView callbacks or Messenger IPC.

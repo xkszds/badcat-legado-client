@@ -60,7 +60,7 @@ class SourceWebViewBatchExecutorTest {
             source = source(),
             template = template(),
             client = client,
-            urlsJson = """["/render,{\"webView\":true}"]""",
+            urlsJson = """["/render,{\"webView\":true,\"webJs\":\"window.__batchRendered=true;\",\"webViewDelayTime\":1200}"]""",
             skipRateLimit = true,
             ruleContext = SourceAnalyzeRuleContext(key = "keyword", page = 3),
             batchWebViewClient = nestedClient,
@@ -75,6 +75,8 @@ class SourceWebViewBatchExecutorTest {
         assertEquals("https://reader.example.test/render", capturedRequest?.httpRequest?.url)
         assertEquals("keyword", capturedRequest?.ruleContext?.key)
         assertEquals(3, capturedRequest?.ruleContext?.page)
+        assertEquals("window.__batchRendered=true;", capturedRequest?.javaScript)
+        assertEquals(1_200L, capturedRequest?.delayMillis)
     }
 
     @Test

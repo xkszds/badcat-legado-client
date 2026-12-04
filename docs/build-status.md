@@ -1860,3 +1860,9 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Core CI #4937 (run [#47442754718](https://github.com/xkszds/badcat-legado-client/actions/runs/47442754718), HEAD `fccfcd4d0bf5e76f9451b4b571db9d806078d382`) passed integration-contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact checksum/source restoration, bounded Rhino host tests and report upload.
 - Workflow lint #754 (run [#47442754712](https://github.com/xkszds/badcat-legado-client/actions/runs/47442754712)) passed on the same HEAD.
 - This validates the bounded host/unit-test path only. The historical `assemble-debug` job name does not mean APK assembly; no APK, emulator, Android WebView JavaScript-interface/Messenger IPC or API 28+ device acceptance was produced.
+
+
+## 2026-12-05 Core CI #4939 — synchronous WebView helper RPC gate correction
+
+- Core CI #4939 passed on commit d52d83cd77e9535582fa8154dee6c18a4fa34834; Workflow lint #756 also passed. The RPC allowlist correction is validated by the host/contract workflow only; this workflow did not assemble an APK or launch an emulator.
+- Follow-up batch-path review confirms ajaxAll / ajaxTestAll already route URL-option webView=true through the active parent's dedicated nested-WebView channel. A regression fixture is being strengthened to assert webJs and webViewDelayTime forwarding; this follow-up requires a fresh CI run.

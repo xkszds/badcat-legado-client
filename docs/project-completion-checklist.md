@@ -1434,3 +1434,9 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - [ ] Real Android WebView JavaScript dispatch, Messenger IPC, API 28+ runtime and physical-device acceptance remain open; #4937 did not assemble an APK.
 
 - [ ] Follow-up review on commit `740c55e` found the synchronous service RPC allowlist still rejected all three nested WebView helper names before foreground dispatch. The allowlist and bounded argument policy are corrected in the next commit; do not treat the initial bridge increment as runtime-wired until that correction passes CI.
+
+
+## 2026-12-05 WebView batch URL-option correction
+
+- [x] Host-side ajaxAll / ajaxTestAll URL-option webView=true routes through the active parent session's dedicated nested WebView IPC adapter. GET and POST preloading are covered; the regression fixture also checks webJs and webViewDelayTime forwarding.
+- [ ] Embedded default-selector URL-template semantics, verification-code UI interaction, real Android WebView JavaScript bridge dispatch, Messenger IPC and API 28+ device acceptance remain incomplete. A passing host test does not close these runtime gates.
