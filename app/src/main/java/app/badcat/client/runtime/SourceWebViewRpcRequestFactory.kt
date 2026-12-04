@@ -28,10 +28,13 @@ internal object SourceWebViewRpcRequestFactory {
 
         fun timeout(index: Int, default: Long): EngineResult<Long> {
             val raw = arg(index)?.takeIf { it.isNotBlank() } ?: return EngineResult.Success(default)
-            val value = raw.toLongOrNull()?.takeIf { it in 1L..120_000L }
+            // Pinned WebJsExtensions converts timeout arguments with toLongOrNull()/toIntOrNull();
+            // malformed text therefore falls back to the helper default.
+            val parsed = raw.toLongOrNull() ?: return EngineResult.Success(default)
+            val value = parsed.takeIf { it in 1L..120_000L }
                 ?: return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
-                    "WebView RPC timeout must be an integer from 1 to 120000 milliseconds",
+                    "WebView RPC timeout must be from 1 to 120000 milliseconds",
                 )
             return EngineResult.Success(value)
         }
@@ -79,7 +82,7 @@ internal object SourceWebViewRpcRequestFactory {
                 is EngineResult.Success -> created.value
             }
             val timeoutIndex = if (functionName == "ajaxAwait") 1 else 2
-            val defaultTimeout = if (functionName == "ajaxAwait") 15_000L else 9_000L
+            val defaultTimeout = 9_000L
             val effectiveTimeout = when (
                 val parsed = timeout(timeoutIndex, request.timeoutMillis ?: defaultTimeout)
             ) {
@@ -139,10 +142,12 @@ internal object SourceWebViewRpcRequestFactory {
                 "WebView JavaScript RPC '$functionName' is not implemented in this host",
             )
         }
-        val headers = when (val parsed = parseHeaders(arg(headerIndex))) {
-            is EngineResult.Failure -> return parsed
-            is EngineResult.Success -> parsed.value
-        }
+        val rawHeaders = arg(headerIndex) ?: return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE,
+            "WebView Jsoup helper header argument is missing",
+        )
+        // Upstream falls back to an empty map when its JSON header decoder fails.
+        val headers = parseJsoupHeaders(rawHeaders)
         val resolvedUrl = runCatching {
             WebUrlResolver.resolve(source.baseUrl, url)
         }.getOrElse {
@@ -177,6 +182,12 @@ internal object SourceWebViewRpcRequestFactory {
             ),
         )
     }
+
+    private fun parseJsoupHeaders(raw: String): Map<String, String> =
+        when (val parsed = parseHeaders(raw)) {
+            is EngineResult.Success -> parsed.value
+            is EngineResult.Failure -> emptyMap()
+        }
 
     private fun parseHeaders(raw: String?): EngineResult<Map<String, String>> {
         if (raw.isNullOrBlank()) return EngineResult.Success(emptyMap())

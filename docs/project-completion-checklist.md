@@ -1076,3 +1076,10 @@ Core CI #47311754243 passed production compilation, contract tests and pinned Rh
 ## 2026-12-04 Core CI #47312233206 stale Jsoup login-header assertion
 
 Core CI #47312233206 completed production compilation, contract tests, pinned Rhino artifact verification and bounded Rhino host test compilation/execution, but the app unit suite had one failure: 322 tests ran, 1 failed and 4 were skipped. The failing test `SourceWebViewRpcStructuredHeadersTest.getAwaitCarriesJavascriptHeaderObjectThroughCodecIntoHttpRequest` still expected automatic-login headers on `getAwait`. The pinned WebJsExtensions implementation parses only the explicitly supplied Jsoup header map and calls the Jsoup helper; it does not inject the source's automatic-login header map. Updated the regression to assert explicit headers are retained, source headers are absent and automatic-login headers are empty. Workflow lint for the same commit passed. This test-only correction needs a fresh Core CI; no APK assembly, emulator or actual Android WebView IPC/device test was run.
+
+
+## 2026-12-04 WebView RPC regression batch
+
+- Core CI #47313868018 passed on b083a76fdc43ca44b3bf39c0d6405e463b817367. JUnit artifact 15830765335 reports 324 tests, 0 failures, 0 errors, 4 skipped. This includes production pipeline tests for CSS → Rhino → WebJS, XPath → Rhino → WebJS and JSONPath → Rhino → WebJS. Workflow lint #47313868070 passed.
+- The next audit found request-argument parity gaps against pinned WebJsExtensions: ajaxAwait was using a 15-second default instead of 9 seconds; malformed timeout text failed instead of falling back to the default; malformed Jsoup header JSON failed instead of becoming an empty map; and missing required Jsoup header arguments were accepted. A focused correction and regressions are now pending a fresh CI.
+- Core CI remains a host/contract/Rhino test gate only. It does not run APK assembly, Android WebView Messenger/worker IPC, emulator/device acceptance or live-source probes.

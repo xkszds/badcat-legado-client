@@ -705,3 +705,8 @@ Core CI #47311754243 passed production compilation, contract tests and pinned Rh
 ## 2026-12-04 Core CI #47312233206 stale Jsoup login-header assertion
 
 Core CI #47312233206 completed production compilation, contract tests, pinned Rhino artifact verification and bounded Rhino host test compilation/execution, but the app unit suite had one failure: 322 tests ran, 1 failed and 4 were skipped. The failing test `SourceWebViewRpcStructuredHeadersTest.getAwaitCarriesJavascriptHeaderObjectThroughCodecIntoHttpRequest` still expected automatic-login headers on `getAwait`. The pinned WebJsExtensions implementation parses only the explicitly supplied Jsoup header map and calls the Jsoup helper; it does not inject the source's automatic-login header map. Updated the regression to assert explicit headers are retained, source headers are absent and automatic-login headers are empty. Workflow lint for the same commit passed. This test-only correction needs a fresh Core CI; no APK assembly, emulator or actual Android WebView IPC/device test was run.
+
+
+## 2026-12-04 WebView RPC argument fallback parity
+
+The pinned WebJsExtensions converts timeout text with nullable numeric parsing and defaults to 9000 ms when conversion fails. Jsoup get/head/post require a non-null header parameter, but invalid header JSON is treated as an empty map. The WebView RPC request factory now mirrors these argument boundaries while rejecting parsed timeout values outside the host safety range. Regression coverage is added; await CI for this follow-up.

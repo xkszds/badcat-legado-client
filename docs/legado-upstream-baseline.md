@@ -426,3 +426,8 @@ Core CI #47311754243 passed production compilation, contract tests and pinned Rh
 ## 2026-12-04 Core CI #47312233206 stale Jsoup login-header assertion
 
 Core CI #47312233206 completed production compilation, contract tests, pinned Rhino artifact verification and bounded Rhino host test compilation/execution, but the app unit suite had one failure: 322 tests ran, 1 failed and 4 were skipped. The failing test `SourceWebViewRpcStructuredHeadersTest.getAwaitCarriesJavascriptHeaderObjectThroughCodecIntoHttpRequest` still expected automatic-login headers on `getAwait`. The pinned WebJsExtensions implementation parses only the explicitly supplied Jsoup header map and calls the Jsoup helper; it does not inject the source's automatic-login header map. Updated the regression to assert explicit headers are retained, source headers are absent and automatic-login headers are empty. Workflow lint for the same commit passed. This test-only correction needs a fresh Core CI; no APK assembly, emulator or actual Android WebView IPC/device test was run.
+
+
+## 2026-12-04 WebJsExtensions timeout and header argument details
+
+At pinned revision 330e606c4d57e08adc056ff8ab7a4132c784da9, the WebJsExtensions helpers use a 9000 ms default for ajax/connect/get/head/post. The async dispatcher converts timeout strings with toLongOrNull() / toIntOrNull(); invalid numeric text therefore becomes null and uses the default. The Jsoup get/head/post helpers require a non-null header argument, but parse it with fromJsonObject<Map<String, String>>().getOrNull() ?: emptyMap(), so malformed JSON yields an empty header map. Keep this distinct from AnalyzeUrl connect's optional headerMapF replacement semantics.

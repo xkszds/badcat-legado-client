@@ -247,4 +247,49 @@ class SourceWebViewRpcRequestFactoryTest {
         assertEquals(15_000L, (result as EngineResult.Success).value.timeoutMillis)
     }
 
+
+
+    @Test
+    fun analyzeUrlHelpersUsePinnedNineSecondDefaultAndMalformedTimeoutFallsBack() {
+        val cases = listOf(
+            "ajaxAwait" to listOf("https://reader.example/ajax"),
+            "connectAwait" to listOf("https://reader.example/connect"),
+            "ajaxAwait" to listOf("https://reader.example/ajax", "not-a-number"),
+            "connectAwait" to listOf("https://reader.example/connect", null, "not-a-number"),
+        )
+        cases.forEach { (functionName, params) ->
+            val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
+            assertTrue(result is EngineResult.Success)
+            assertEquals(9_000L, (result as EngineResult.Success).value.timeoutMillis)
+        }
+    }
+
+    @Test
+    fun jsoupHelpersTreatMalformedHeaderJsonAsAnEmptyMapLikeUpstream() {
+        val cases = listOf(
+            "getAwait" to listOf("https://reader.example/book", "not-json"),
+            "headAwait" to listOf("https://reader.example/book", "{\"X\":"),
+            "postAwait" to listOf("https://reader.example/book", "q=cat", "not-json"),
+        )
+        cases.forEach { (functionName, params) ->
+            val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
+            assertTrue(result is EngineResult.Success)
+            val request = (result as EngineResult.Success).value
+            assertEquals(emptyMap<String, String>(), request.headers)
+            assertEquals(emptyMap<String, String>(), request.automaticLoginHeaders)
+        }
+    }
+
+    @Test
+    fun jsoupHelpersRequireTheirPinnedNonNullHeaderArgument() {
+        val cases = listOf(
+            "getAwait" to listOf("https://reader.example/book"),
+            "headAwait" to listOf("https://reader.example/book"),
+            "postAwait" to listOf("https://reader.example/book", "q=cat"),
+        )
+        cases.forEach { (functionName, params) ->
+            val result = SourceWebViewRpcRequestFactory.create(source, template, functionName, params)
+            assertTrue(result is EngineResult.Failure)
+        }
+    }
 }
