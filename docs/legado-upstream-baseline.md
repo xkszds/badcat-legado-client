@@ -465,3 +465,8 @@ Pinned `RssJsExtensions.searchBook(key, searchScope)` forwards the scope string 
 ## 2026-12-04 pinned RssJsExtensions open(explore) semantics
 
 At pinned commit `330e606c4d57e08adc056ff8ab7a4132c784da9a`, `open("explore", url, title, origin)` requires a nonblank `url`; resolves `origin` with `bookSourceDao.getBookSource(origin)` and falls back to the current source cast as BookSource; then launches ExploreShowActivity with `exploreName=title`, `sourceUrl=resolvedSource.bookSourceUrl`, and `exploreUrl=url`. ExploreShowViewModel reads that exact URL and passes it to WebBook.exploreBook. The direct route does not gate on `enabledExplore`. The host now preserves the custom URL at the engine boundary and provides a paginated bounded results Activity. Source enabled-state remains guarded locally. Upstream category tabs, read-record merge, source book-type behavior and add-loaded-books-to-bookshelf actions remain unimplemented.
+
+
+## 2026-12-04 Core CI #4840 Explore route validation note
+
+The custom explore URL engine/service changes passed the contract test step in Core CI #4840. The run then stopped at app production compilation because a test-only origin resolver file was placed in the production source set. No evidence of app unit test, Rhino host test, APK, or real WebView IPC success was produced. The file is moved to the app test source set for the next run.

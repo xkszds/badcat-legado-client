@@ -781,3 +781,8 @@ The detail-page host now handles `open("login", ..., origin)` by resolving a bla
 ## 2026-12-04 WebView open(explore) custom URL route
 
 Pinned upstream `RssJsExtensions.open("explore", url, title, origin)` requires a nonblank URL, resolves origin as a book-source key and falls back to the current BookSource when origin does not resolve. It launches the explore screen with title as the display name and the exact supplied URL as the explore rule URL; it does not substitute the source's default `exploreUrl`. The host now forwards these values into SourceExploreActivity, resolves known origin IDs with the same current-source fallback, and passes the explicit URL through ReadingEngine to SourceExploreService. The direct custom route may run while the ordinary discovery toggle is off; disabled sources remain rejected. Results support page-by-page loading and open candidates in the existing detail Activity. This is bounded host routing and engine-level validation, not real WebView/Messenger IPC acceptance.
+
+
+## 2026-12-04 Core CI #4840 test-source placement failure
+
+Core CI #4840 compiled the integration contract and passed the pinned Rhino dependency/source restoration, then failed during `:app:compileDebugKotlin` because the Explore origin policy test was placed under `app/src/main/java` and imported `kotlin.test`. Move the test to `app/src/test/kotlin/app/badcat/client/runtime`; production code and the contract tests were not reported failing. The app unit suite and Rhino host tests did not run. A new Core CI is required.

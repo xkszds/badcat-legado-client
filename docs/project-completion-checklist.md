@@ -1162,3 +1162,9 @@ These checkmarks indicate foreground host code and bounded unit-test coverage on
 - Explicit custom explore URLs work even when the normal `enabledExplore` discovery toggle is off, matching upstream direct ExploreShowActivity behavior. Disabled sources remain blocked by the host safety guard.
 - The results page supports loading subsequent pages and opens candidates in the existing detail Activity. Service, engine-forwarding and origin-resolution regression tests were added; Core CI for this commit is pending.
 - Core CI #4836 passed on `0fc21ba31e8bf4413168f31ad12dbe403725ca36` for contract tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. It did not assemble an APK or exercise real WebView/Messenger IPC.
+
+
+## 2026-12-04 Core CI #4840 correction
+
+- Core CI #4840 passed contract tests, Rhino artifact checksum verification and extension-source restoration, then stopped at app production Kotlin compilation because `SourceWebViewExploreRoutePolicyTest.kt` was accidentally stored in `app/src/main/java` while importing `kotlin.test`.
+- No app unit tests or bounded Rhino host tests ran; no APK was assembled. The correction moves this policy test to the app test source set and removes the production-source copy. Re-run Core CI before treating the custom explore route as validated.
