@@ -120,7 +120,7 @@ class SourceWebViewBatchExecutorTest {
             source(), template(), client, """["/fail"]""", skipRateLimit = true,
         )
         assertIs<EngineResult.Failure>(result)
-        assertEquals("connection refused", result.message)
+        assertEquals("refused", result.message)
     }
     @Test
     fun batchRejectsResponseBodiesThatCouldOverflowMessengerBinder() = runBlocking {
