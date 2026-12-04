@@ -1692,3 +1692,10 @@ Core CI #4854 (run `47394697791`, commit `949174ea76776f9abc50bc72904350b957ec8d
 ## 2026-12-05 Core CI #4855 — stale encodeURI test expectation
 
 Core CI #4855 (`47395601864`, commit `92a90c8f26e03169d75abe1c7eb57607439b81b6`) passed contract tests, pinned Rhino artifact/checksum/source restoration, and app Kotlin compilation. It failed one app unit test: `RhinoSourceScriptRuntimeTest.exposesOnlyAllowListedSourceJavaHelpers` expected the old ECMAScript `encodeURI` output, conflicting with pinned Legado's `URLEncoder` form-encoding semantics. The assertion is updated to the correct form-encoded output. Remaining bounded Rhino host validation did not complete; no APK was assembled and no Android WebView/Messenger IPC/device acceptance is claimed.
+
+
+## 2026-12-05 WebView java.toNumChapter compatibility increment
+
+- Core CI #4856 (run 47396287405) passed on `dd4bb9dbc9bbcb5eccdfb1c4bdd5e7933a8408f0`: integration contract tests, production Kotlin compilation, pinned Rhino artifact checksum verification, extension-source restoration, bounded Rhino host tests and report upload. Despite the historical `assemble-debug` job name, this workflow did not assemble an APK or validate Android WebView/Messenger IPC or a physical device.
+- Added the pinned `JsExtensions.toNumChapter(String?)` helper to the allow-listed source Java helper and exposed it through the Android `@JavascriptInterface` bridge. The implementation follows pinned `AppPattern.titleNumPattern` and `StringUtils.stringToInt/chineseNumToInt` behavior, including full-width normalization and the upstream `-1` fallback for unsupported numerals.
+- Added regression coverage for Arabic/Chinese/financial numerals, full-width digits, whitespace, unmatched text, embedded chapter matches, null and bridge delegation. Await fresh Core CI; no APK, real WebView IPC or device acceptance is claimed.

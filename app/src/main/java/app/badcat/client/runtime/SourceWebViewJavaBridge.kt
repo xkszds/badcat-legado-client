@@ -59,6 +59,7 @@ internal class SourceWebViewJavaBridge(
         delegate.HMacBase64(data, algorithm, key)
     @JavascriptInterface fun hexEncodeToString(value: String): String = delegate.hexEncodeToString(value)
     @JavascriptInterface fun hexDecodeToString(value: String): String = delegate.hexDecodeToString(value)
+    @JavascriptInterface fun toNumChapter(value: String?): String? = delegate.toNumChapter(value)
     @JavascriptInterface fun randomUUID(): String = delegate.randomUUID()
     @JavascriptInterface fun timeFormat(timestamp: String): String = delegate.timeFormat(timestamp)
     @JavascriptInterface fun timeFormatUTC(timestamp: String, format: String, offsetMillis: Int): String =

@@ -408,6 +408,81 @@ class RhinoSafeSourceJavaExtensions(
         return ajaxRequest(value)
     }
 
+    /**
+     * Pinned Legado JsExtensions.toNumChapter: convert the numeral between 第 and 章.
+     * Keep the upstream StringUtils algorithm (including its -1 fallback) so
+     * source rules observe the same behavior for unsupported numeral strings.
+     */
+    fun toNumChapter(value: String?): String? {
+        value ?: return null
+        val matcher = Regex("(第)(.+?)(章)").toPattern().matcher(value)
+        if (!matcher.find()) return value
+        val number = legadoStringToInt(matcher.group(2))
+        return "${matcher.group(1)}${number}${matcher.group(3)}"
+    }
+
+    private fun legadoStringToInt(value: String?): Int {
+        if (value == null) return -1
+        val normalized = value.map { ch ->
+            when {
+                ch.code == 0x3000 -> ' '
+                ch.code in 0xFF01..0xFF5E -> (ch.code - 65248).toChar()
+                else -> ch
+            }
+        }.joinToString("").replace(Regex("\\s+"), "")
+        return normalized.toIntOrNull() ?: legadoChineseNumToInt(normalized)
+    }
+
+    private fun legadoChineseNumToInt(value: String): Int {
+        val numerals = mapOf(
+            '零' to 0, '一' to 1, '二' to 2, '三' to 3, '四' to 4,
+            '五' to 5, '六' to 6, '七' to 7, '八' to 8, '九' to 9, '十' to 10,
+            '〇' to 0, '壹' to 1, '贰' to 2, '叁' to 3, '肆' to 4,
+            '伍' to 5, '陆' to 6, '柒' to 7, '捌' to 8, '玖' to 9, '拾' to 10,
+            '两' to 2, '百' to 100, '佰' to 100, '千' to 1000, '仟' to 1000,
+            '万' to 10000, '亿' to 100000000,
+        )
+        var result = 0
+        var temporary = 0
+        var billion = 0
+        return runCatching {
+            val chars = value.toCharArray()
+            for (index in chars.indices) {
+                val number = numerals[chars[index]] ?: error("Unsupported Chinese numeral")
+                when {
+                    number == 100000000 -> {
+                        result += temporary
+                        result *= number
+                        billion = billion * 100000000 + result
+                        result = 0
+                        temporary = 0
+                    }
+                    number == 10000 -> {
+                        result += temporary
+                        result *= number
+                        temporary = 0
+                    }
+                    number >= 10 -> {
+                        if (temporary == 0) temporary = 1
+                        result += number * temporary
+                        temporary = 0
+                    }
+                    else -> {
+                        temporary = if (
+                            index >= 2 && index == chars.lastIndex &&
+                            (numerals[chars[index - 1]] ?: 0) > 10
+                        ) {
+                            number * (numerals[chars[index - 1]] ?: 0) / 10
+                        } else {
+                            temporary * 10 + number
+                        }
+                    }
+                }
+            }
+            result + temporary + billion
+        }.getOrDefault(-1)
+    }
+
     fun randomUUID(): String = UUID.randomUUID().toString()
 
     /** Fetch a source-owned helper script; callers decide whether/how to evaluate its text. */

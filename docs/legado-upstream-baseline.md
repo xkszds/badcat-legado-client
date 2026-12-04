@@ -495,3 +495,10 @@ Pinned UI methods are now consumed on three app screens:
 Core CI #4842 passed the search-screen implementation and Core CI #4843 passed the explore-screen implementation. Both ran integration contract tests, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. Workflow lint #659/#660 passed. Neither CI assembled an APK or verified Android WebView/Messenger IPC.
 
 The pinned upstream `sort` and `rss` branches remain unsupported because the client has no RSS source/article models or reader. Legacy login WebView and `upConfig` also remain unsupported. Do not claim complete inherited UI extension parity.
+
+
+## 2026-12-05 WebView java.toNumChapter compatibility increment
+
+- Core CI #4856 (run 47396287405) passed on `dd4bb9dbc9bbcb5eccdfb1c4bdd5e7933a8408f0`: integration contract tests, production Kotlin compilation, pinned Rhino artifact checksum verification, extension-source restoration, bounded Rhino host tests and report upload. Despite the historical `assemble-debug` job name, this workflow did not assemble an APK or validate Android WebView/Messenger IPC or a physical device.
+- Added the pinned `JsExtensions.toNumChapter(String?)` helper to the allow-listed source Java helper and exposed it through the Android `@JavascriptInterface` bridge. The implementation follows pinned `AppPattern.titleNumPattern` and `StringUtils.stringToInt/chineseNumToInt` behavior, including full-width normalization and the upstream `-1` fallback for unsupported numerals.
+- Added regression coverage for Arabic/Chinese/financial numerals, full-width digits, whitespace, unmatched text, embedded chapter matches, null and bridge delegation. Await fresh Core CI; no APK, real WebView IPC or device acceptance is claimed.
