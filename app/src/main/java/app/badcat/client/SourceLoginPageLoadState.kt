@@ -29,6 +29,9 @@ internal class SourceLoginPageLoadState {
 
     fun shouldFinishCheck(): Boolean = isChecking && failureMessage == null
 
+    /** A late document-title callback must not erase a more useful load-failure status. */
+    fun canUpdatePageTitle(): Boolean = failureMessage == null
+
     fun completeCheck() {
         isChecking = false
     }

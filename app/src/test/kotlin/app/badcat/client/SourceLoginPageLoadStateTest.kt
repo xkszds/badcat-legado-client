@@ -42,6 +42,16 @@ class SourceLoginPageLoadStateTest {
     }
 
     @Test
+    fun latePageTitleCannotOverwriteMainFrameFailure() {
+        val state = SourceLoginPageLoadState()
+        state.onLoadFailure("登录页面返回 HTTP 503")
+
+        assertFalse(state.canUpdatePageTitle())
+        state.onNavigationStarted()
+        assertTrue(state.canUpdatePageTitle())
+    }
+
+    @Test
     fun resetClearsCheckAndFailureWhenSwitchingSources() {
         val state = SourceLoginPageLoadState()
         assertTrue(state.beginCheck())

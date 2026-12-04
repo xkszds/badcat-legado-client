@@ -223,7 +223,7 @@ class SourceLegacyLoginActivity : Activity() {
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 super.onReceivedTitle(view, title)
                 if (view !== webView) return
-                if (!title.isNullOrBlank()) status.text = title.take(160)
+                if (!title.isNullOrBlank() && pageLoadState.canUpdatePageTitle()) status.text = title.take(160)
             }
         }
         val attachedWebView = webView

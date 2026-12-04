@@ -1663,3 +1663,10 @@ Core CI #4849 for `7a6915ba7b929c332114d4cf43740cbd6fe7630d` passed production K
 Core CI #4850 (run `47372372207`) passed on commit `42caf0caf16f6d1b5ef33ed87f2c7d061da1dbac`. Contract tests, production Kotlin compilation, pinned Legado Rhino artifact restoration/checksum verification, pinned Rhino extension-source restoration, bounded Rhino host tests and unit-test report upload all completed successfully. The workflow job retains the historical name `assemble-debug`; it did not assemble an APK, run an emulator, or validate real Android WebView/Messenger IPC or a physical device.
 
 The next WebView login hardening batch addresses main-frame HTTP/TLS/network failure state, duplicate check requests, and Cookie synchronization immediately before the check reload. It must receive its own Core CI before being treated as host-test validated.
+
+
+## 2026-12-05 Core CI #4851 — legacy login check-flow validation
+
+Core CI #4851 (run `47391404310`) passed for commit `a5d9de2cb65b818e067f0d1b6f02c3b745035a8f`: contract tests, production Kotlin compilation, pinned Rhino artifact restore/checksum verification, extension-source restoration, bounded Rhino host tests and report upload all succeeded. Workflow lint #668 passed. The workflow's historical `assemble-debug` job name is not evidence of APK assembly; this run did not assemble an APK or exercise Android WebView callbacks, Messenger IPC, an emulator or a physical device.
+
+A follow-up read-only audit found that `WebChromeClient.onReceivedTitle()` could overwrite a main-frame network/HTTP/TLS failure already displayed by `WebViewClient`. The next small correction gates title updates while a failure is active and adds a state regression test. This preserves the actionable failure message; it does not alter the navigation/check success decision.

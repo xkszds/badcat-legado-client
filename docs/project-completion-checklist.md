@@ -1242,3 +1242,10 @@ Core CI #4846 for `1571f44ff77d7470a7d0125271a85d5f9124867f` failed at productio
 - [x] Core CI #4850 passed for `42caf0caf16f6d1b5ef33ed87f2c7d061da1dbac`, validating the previous Cookie-owner test correction. This workflow does not assemble an APK.
 - [ ] Next host-code batch: unify main-frame network/HTTP/TLS failure state so `onPageFinished` cannot close the Activity after a failed check; reject duplicate check taps; synchronize the current page's source CookieJar before reloading the login URL. Add focused state tests and run one Core CI.
 - [ ] Real Android WebView callback ordering, HTTP error behavior, cookie persistence and source-switch lifecycle on API 28+ remain unverified; no phone/device acceptance is claimed.
+
+
+## 2026-12-05 WebView legacy-login status update
+
+- [x] Legacy login WebView check-flow host state: duplicate check prevention, pre-check Cookie synchronization, main-frame network/HTTP/TLS failure gating, retry/source-reset behavior; Core CI #4851 passed these host-side tests.
+- [ ] Preserve main-frame failure text against late WebChrome page-title callbacks; follow-up regression added after #4851 and awaits a fresh Core CI.
+- [ ] Legacy RowUi native form compatibility, complete SourceLoginJsExtensions host parity, real Android WebView/Messenger IPC and API 28+ device acceptance remain incomplete.

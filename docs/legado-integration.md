@@ -850,3 +850,11 @@ The legacy login Activity now binds browser-cookie synchronization to a dedicate
 ## 2026-12-05 legacy login WebView check-flow failure handling
 
 The previous host implementation already stopped the check flag for main-frame network and TLS errors, but an HTTP error did not stop the check, and `onPageFinished` could still close the Activity without a shared failure-state guard. The next increment centralizes top-level load/check state: main-frame network, HTTP and TLS errors record a failure and cancel the pending check; page completion preserves that failure instead of treating it as success; repeated check taps are rejected while a reload is in flight; and the current page CookieManager contents are merged into the source CookieJar immediately before the check reload. Subresource errors do not mark the login document as failed. Focused pure state tests cover duplicate checks, failure gating, retry reset and source reset. Await the new Core CI; this does not establish Android WebView callback ordering or device acceptance.
+
+
+## 2026-12-05 Core CI #4851 — legacy login check-flow validation
+
+Core CI #4851 (run `47391404310`) passed for commit `a5d9de2cb65b818e067f0d1b6f02c3b745035a8f`: contract tests, production Kotlin compilation, pinned Rhino artifact restore/checksum verification, extension-source restoration, bounded Rhino host tests and report upload all succeeded. Workflow lint #668 passed. The workflow's historical `assemble-debug` job name is not evidence of APK assembly; this run did not assemble an APK or exercise Android WebView callbacks, Messenger IPC, an emulator or a physical device.
+
+A follow-up read-only audit found that `WebChromeClient.onReceivedTitle()` could overwrite a main-frame network/HTTP/TLS failure already displayed by `WebViewClient`. The next small correction gates title updates while a failure is active and adds a state regression test. This preserves the actionable failure message; it does not alter the navigation/check success decision.
+
