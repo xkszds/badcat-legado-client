@@ -44,4 +44,20 @@ class CoverUrlPolicyTest {
         assertTrue(!CoverUrlPolicy.isSafe(URL("http://user:pass@reader.example/cover.jpg")))
         assertTrue(!CoverUrlPolicy.isSafe(URL("file:///tmp/cover.jpg")))
     }
+    @Test
+    fun resolvesOnlyAbsoluteCredentialFreeHttpPhotoUrls() {
+        assertEquals(
+            URL("https://cdn.example/images/full.jpg"),
+            CoverUrlPolicy.resolveAbsoluteHttpUrl("https://cdn.example/images/full.jpg"),
+        )
+        listOf(
+            "",
+            " relative.jpg",
+            "/images/relative.jpg",
+            "data:image/png;base64,AAAA",
+            "javascript:alert(1)",
+            "https://user:pass@cdn.example/image.jpg",
+            "https://",
+        ).forEach { assertNull(CoverUrlPolicy.resolveAbsoluteHttpUrl(it)) }
+    }
 }

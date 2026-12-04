@@ -8,21 +8,31 @@ import java.net.URL
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 
 /** Small bounded loader for source-provided book covers. */
 object BookCoverLoader {
     private val worker = createBookCoverExecutor()
 
-    fun load(target: ImageView, rawUrl: String?) {
+    fun load(
+        target: ImageView,
+        rawUrl: String?,
+        sourceId: String? = null,
+        showPlaceholder: Boolean = true,
+    ) {
         // Invalidate any in-flight request before validating the replacement URL.
         target.tag = null
-        target.setImageResource(android.R.drawable.ic_menu_gallery)
+        if (showPlaceholder) target.setImageResource(android.R.drawable.ic_menu_gallery)
+        else target.setImageDrawable(null)
         if (rawUrl.isNullOrBlank()) return
         val initialUrl = runCatching { URL(rawUrl) }.getOrNull() ?: return
         if (!CoverUrlPolicy.isSafe(initialUrl)) return
         target.tag = rawUrl
         val reference = WeakReference(target)
         worker.execute {
+            val sourceCookieJar = sourceId?.takeIf { it.isNotBlank() }?.let {
+                SharedPreferencesSourceCookieJar(target.context.applicationContext, it)
+            }
             var currentUrl = initialUrl
             var redirects = 0
             while (true) {
@@ -32,6 +42,9 @@ object BookCoverLoader {
                         readTimeout = 8_000
                         instanceFollowRedirects = false
                         setRequestProperty("Accept", "image/*")
+                        sourceCookieJar?.getCookie(currentUrl.toString())
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { setRequestProperty("Cookie", it) }
                     }
                 } catch (_: Exception) {
                     return@execute

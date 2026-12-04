@@ -1140,3 +1140,16 @@ The inherited WebView host-action transport increment at e918482 failed producti
 - [x] `searchBook(key, searchScope)` and `open("search", ...)` now launch the existing SourceSearchActivity; upstream SearchScope's single-source and comma-separated group encodings are preserved and regression-tested, with upstream-compatible all-enabled fallback for unknown scopes.
 - [ ] `showPhoto`, `open(login/sort/rss/explore)`, non-detail-page host consumers and `upConfig` remain incomplete or explicitly unsupported until their source identity, destination, and payload contracts are implemented.
 - [ ] Actual Android WebView/Messenger IPC and device acceptance remain outside the current Core CI gate.
+
+
+## 2026-12-04 WebView host UI actions — partial
+
+- [x] `addBook(bookUrl)`: detail-page only; exact active source and exact current book URL required.
+- [x] `searchBook(key, searchScope)` and `open("search", ...)`: detail-page only; existing search Activity and upstream source/group scope fallback.
+- [x] `showPhoto(src)`: detail-page only; exact active source, absolute credential-free HTTP(S) URL, full-screen tap-to-dismiss preview, bounded image size/dimensions/redirects, source-scoped Cookie lookup per redirect.
+- [ ] `open("login")`: supported login UI v2 routing and lifecycle integration.
+- [ ] `open("explore")`: preserve and implement the upstream custom explore URL contract.
+- [ ] `open("sort")`, `open("rss")`, and `upConfig`: implement only after the corresponding destination/model contracts are established.
+- [ ] Validate real WebView/Messenger IPC and device behavior after the current stage gate is explicitly lifted.
+
+These checkmarks indicate foreground host code and bounded unit-test coverage only. They do not establish full RssJsExtensions parity or real Android IPC acceptance.

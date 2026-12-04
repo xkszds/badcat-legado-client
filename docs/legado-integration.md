@@ -764,3 +764,10 @@ The existing book-detail Activity now registers a foreground WebView host-event 
 ## 2026-12-04 RssJsExtensions searchBook and open(search) consumers
 
 Compared with pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, the detail-page host now consumes `searchBook(key, searchScope)` and `open("search", ..., title, origin)`. Both route to the existing SourceSearchActivity without changing its UI. The raw SearchScope string is preserved: `displayName::bookSourceUrl` selects one exact source, comma-separated values select exact source groups, and an unknown scope falls back to all enabled sources as upstream does. The request source ID must match the currently open detail source before either action is accepted. This is a host Activity contract increment; real Android WebView/Messenger delivery remains unverified.
+
+
+## 2026-12-04 RssJsExtensions showPhoto foreground consumer
+
+The existing book-detail Activity now consumes `showPhoto(src)` only when the event source ID exactly matches the detail page's active source. The target must be an absolute credential-free HTTP(S) URL; relative paths, data/javascript schemes and embedded URL credentials are rejected. A full-screen black preview uses the existing bounded image loader (2 MiB response cap, 8,000-pixel dimension cap, five validated redirects) and closes on image tap or dialog dismissal. Source-specific cookies are looked up against each current redirect URL, so cookie domain/path/secure rules are reapplied after redirects and cookies from other source IDs are never consulted.
+
+The same loader now serves book covers, replacing the duplicate detail-page image transport. This is a foreground host consumer and bounded loader integration only; it does not validate actual Android WebView/Messenger delivery, nor does it claim support on screens without a registered consumer.

@@ -1,11 +1,10 @@
 package app.badcat.client
 
 import android.app.Activity
+import android.app.Dialog
 import android.graphics.Color
-import android.graphics.BitmapFactory
+import android.graphics.drawable.ColorDrawable
 import android.widget.ImageView
-import java.net.HttpURLConnection
-import java.net.URL
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -35,7 +34,6 @@ import kotlinx.coroutines.runBlocking
  */
 class SourceBookActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
-    private val coverWorker = Executors.newFixedThreadPool(2)
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var engine: ReadingEngine
     private lateinit var webViewPurificationAdapter: app.badcat.client.runtime.BadcatWebViewPurificationAdapter
@@ -61,6 +59,7 @@ class SourceBookActivity : Activity() {
     private var candidateAuthor: String? = null
     private var candidateLatestChapter: String? = null
     private var candidateIntro: String? = null
+    private var photoDialog: Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +76,35 @@ class SourceBookActivity : Activity() {
                 throw UnsupportedOperationException("当前详情页暂不支持书源界面配置")
             }
 
+            override fun onShowPhoto(eventSourceId: String, src: String) {
+                if (eventSourceId.isBlank() || eventSourceId != sourceId) {
+                    throw IllegalArgumentException("图片预览请求与当前详情页书源不匹配")
+                }
+                val photoUrl = CoverUrlPolicy.resolveAbsoluteHttpUrl(src)
+                    ?: throw IllegalArgumentException("图片地址必须是安全的绝对 HTTP(S) 地址")
+                photoDialog?.dismiss()
+                val preview = ImageView(this@SourceBookActivity).apply {
+                    contentDescription = "书源图片预览，点击关闭"
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setBackgroundColor(Color.BLACK)
+                    setOnClickListener { photoDialog?.dismiss() }
+                }
+                val dialog = Dialog(this@SourceBookActivity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+                dialog.setContentView(preview, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ))
+                dialog.setOnDismissListener {
+                    if (photoDialog === dialog) photoDialog = null
+                }
+                photoDialog = dialog
+                dialog.show()
+                dialog.window?.apply {
+                    setBackgroundDrawable(ColorDrawable(Color.BLACK))
+                    setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                }
+                BookCoverLoader.load(preview, photoUrl.toExternalForm(), sourceId, showPlaceholder = false)
+            }
             override fun onAddBook(eventSourceId: String, requestedBookUrl: String) {
                 if (!SourceWebViewHostEventPolicy.matchesCurrentBook(
                         eventSourceId, sourceId, requestedBookUrl, bookUrl,
@@ -400,73 +428,7 @@ class SourceBookActivity : Activity() {
     }
 
     private fun loadCover(rawUrl: String) {
-        coverWorker.execute {
-            var currentUrl = runCatching { java.net.URL(rawUrl) }.getOrNull() ?: return@execute
-            if (!CoverUrlPolicy.isSafe(currentUrl)) return@execute
-            var redirects = 0
-            while (true) {
-                val connection = try {
-                    (currentUrl.openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 8_000
-                        readTimeout = 8_000
-                        instanceFollowRedirects = false
-                        setRequestProperty("Accept", "image/*")
-                    }
-                } catch (_: Exception) {
-                    return@execute
-                }
-                try {
-                    val responseCode = connection.responseCode
-                    if (responseCode in COVER_REDIRECT_CODES) {
-                        val location = connection.getHeaderField("Location") ?: return@execute
-                        val next = CoverUrlPolicy.resolveRedirect(currentUrl, location) ?: return@execute
-                        if (redirects >= MAX_COVER_REDIRECTS) return@execute
-                        redirects++
-                        currentUrl = next
-                        continue
-                    }
-                    if (responseCode !in 200..299) return@execute
-                    if (connection.contentLength > MAX_COVER_BYTES) return@execute
-                    val bytes = connection.inputStream.use { input ->
-                        val output = java.io.ByteArrayOutputStream()
-                        val buffer = ByteArray(8 * 1024)
-                        var total = 0
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > MAX_COVER_BYTES) return@execute
-                            output.write(buffer, 0, count)
-                        }
-                        output.toByteArray()
-                    }
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
-                        bounds.outWidth > MAX_COVER_DIMENSION || bounds.outHeight > MAX_COVER_DIMENSION
-                    ) return@execute
-                    val sample = maxOf(
-                        1,
-                        Integer.highestOneBit(maxOf(bounds.outWidth / 720, bounds.outHeight / 960)),
-                    )
-                    val bitmap = BitmapFactory.decodeByteArray(
-                        bytes,
-                        0,
-                        bytes.size,
-                        BitmapFactory.Options().apply { inSampleSize = sample },
-                    ) ?: return@execute
-                    mainHandler.post {
-                        if (!isFinishing && !isDestroyed) coverView.setImageBitmap(bitmap)
-                        else bitmap.recycle()
-                    }
-                    return@execute
-                } catch (_: Exception) {
-                    return@execute
-                } finally {
-                    connection.disconnect()
-                }
-            }
-        }
+        BookCoverLoader.load(coverView, rawUrl, sourceId)
     }
 
     private fun showChapters(chapters: List<BookChapter>) {
@@ -582,8 +544,9 @@ class SourceBookActivity : Activity() {
     }
 
     override fun onDestroy() {
+        photoDialog?.dismiss()
+        photoDialog = null
         worker.shutdownNow()
-        coverWorker.shutdownNow()
         super.onDestroy()
     }
 

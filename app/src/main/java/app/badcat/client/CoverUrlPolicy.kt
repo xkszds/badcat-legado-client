@@ -4,6 +4,12 @@ import java.net.URL
 
 /** Restricts cover-image requests and redirects to credential-free HTTP(S) URLs. */
 internal object CoverUrlPolicy {
+    fun resolveAbsoluteHttpUrl(raw: String): URL? {
+        if (raw.isBlank() || raw != raw.trim()) return null
+        val parsed = runCatching { URL(raw) }.getOrNull() ?: return null
+        return parsed.takeIf(::isSafe)
+    }
+
     fun isSafe(url: URL): Boolean {
         val scheme = url.protocol.lowercase()
         return (scheme == "http" || scheme == "https") &&

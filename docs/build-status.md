@@ -1553,3 +1553,8 @@ Registered the existing book-detail Activity as a scoped consumer for addBook(bo
 ## 2026-12-04 Core CI #4828 — WebView addBook baseline
 
 Core CI run [#4828](https://github.com/xkszds/badcat-legado-client/actions/runs/47326155733) passed for commit `0980175d1308acc4d21af77e3fbb2e15b2dcda4f`. The run compiled production and unit-test Kotlin, passed the contract tests, restored and verified the pinned Rhino artifact and extension sources, ran the bounded Rhino host tests, and uploaded the unit-test report artifact. Despite the job name `assemble-debug`, this workflow did not assemble an APK. It did not run emulator/device tests or validate actual Android WebView/Messenger IPC.
+
+
+## 2026-12-04 WebView showPhoto detail-page consumer
+
+Added a source-scoped `showPhoto(src)` foreground consumer to SourceBookActivity. It rejects source-ID mismatches and anything except an absolute credential-free HTTP(S) URL, then opens a full-screen black ImageView preview dismissed by tapping the image. Reused BookCoverLoader for both the preview and book covers; the loader now optionally reads cookies from the active source's SharedPreferencesSourceCookieJar for each redirect target, relying on the jar's domain/path/secure matching to prevent cross-host cookie leakage. Existing 2 MiB byte cap, 8,000-pixel dimension cap, five-redirect limit and HTTPS-downgrade rejection remain in force. Added URL-policy regression coverage. Await Core CI for this commit. This is not evidence of actual Android WebView/Messenger IPC or device acceptance.
