@@ -1461,3 +1461,11 @@ Run [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/47304720
 - Core CI [#4804](https://github.com/xkszds/badcat-legado-client/actions/runs/47305934755) for `6f4654fd8312e2a74c480cde210db5a59c4e451f` completed the contract tests, pinned Rhino artifact restore/integrity verification, extension-source restore and bounded Rhino host tests successfully.
 - Inspected JUnit artifact `badcat-unit-test-reports` (artifact ID `15827215051`): 304 tests, 0 failures, 0 errors, 4 skipped. The four skipped cases are live-source smoke tests, intentionally outside this stage's allowed validation scope.
 - No APK assembly, emulator, Android WebView Messenger/worker roundtrip, live-source probe or device acceptance was performed. The next increment extracts request-scoped synchronous RPC callback lifecycle into a host-testable registry.
+
+
+## 2026-12-04 Core CI #4805 — synchronous RPC lifecycle
+
+- Core CI [#4805](https://github.com/xkszds/badcat-legado-client/actions/runs/47306674430) passed for `6b03edd037bbb25cef19e2308247d3fad27e5699`: contract tests, pinned Rhino artifact restore/integrity verification, extension-source restore and bounded Rhino host tests all succeeded.
+- Inspected JUnit artifact `badcat-unit-test-reports` (artifact ID `15826833615`): 312 tests, 0 failures, 0 errors, 4 skipped across 41 suites. All 8 `SourceWebViewSyncRpcRegistryTest` cases passed.
+- The workflow did not assemble an APK or perform emulator/device, Android WebView Messenger/worker roundtrip, or live-source validation.
+- Next compatibility increment checks the exact upstream `SourceRule.makeUpRule()` result conversion: null is omitted, while JavaScript Undefined is stringified as `undefined`.

@@ -391,3 +391,8 @@ Core CI #47103102662 passed on `1f1cd85a572f5ffbd0dc79e8bbbc53d4cfd08e14` (529 c
 ## 2026-12-03 WebView interpolation host correction
 
 A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It executed expressions in the Android WebView JavaScript engine, not the pinned Legado Rhino AnalyzeRule host, so it did not satisfy upstream semantics and could produce different globals/results. `SourceWebViewAnalyzeRuleContext.prepareRule()` remains fail-closed with an explicit unsupported-host error for JavaScript interpolation. Do not count `{{JavaScript}}` compatibility as implemented until an isolated, bounded callback reaches the pinned Rhino host with the correct source scope and request bindings. The nested regex capture-list handoff and `$1`–`$99` behavior remain separate and are not reverted by this correction.
+
+
+## 2026-12-04 WebView JavaScript interpolation result conversion
+
+Pinned `AnalyzeRule.SourceRule.makeUpRule()` inserts no text when the Rhino expression result is null. For any other result, including Rhino Undefined, it appends the result's string representation. The WebView callback adapter now uses strict JavaScript null comparison so Undefined becomes the literal `undefined`. Regression tests exercise the actual pinned Rhino runtime, typed previous-result restoration and exception propagation. This closes only the null/undefined conversion discrepancy; it does not establish complete AnalyzeRule model, Android WebView IPC or source-runtime parity.

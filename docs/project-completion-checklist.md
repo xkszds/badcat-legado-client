@@ -1039,3 +1039,8 @@ Core CI [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/4730
 - Core CI #4804 passed for `6f4654fd8312e2a74c480cde210db5a59c4e451f`: 304 tests, 0 failures, 0 errors, 4 skipped. The skipped tests are live-source network smoke tests, not part of the current allowed validation scope.
 - The synchronous Rhino callback pending-map/latch coordination is being extracted into a small pure Kotlin registry so cancellation, timeout, duplicate/late response, request isolation and result-size limits can be regression-tested without pretending to simulate Android Messenger/WebView.
 - The registry extraction and lifecycle tests are pending a fresh Core CI. Android process/IPC/device acceptance remains a separate future gate; no APK assembly or live-source probes are authorized at this stage.
+
+
+## 2026-12-04 WebView interpolation result conversion follow-up
+
+Core CI #4805 passed for `6b03edd037bbb25cef19e2308247d3fad27e5699` (312 tests, 0 failures, 0 errors, 4 skipped). The synchronous RPC lifecycle registry's 8 tests all passed. A pinned-upstream audit found that loose `== null` incorrectly treated JavaScript Undefined as null in `{{JavaScript}}` interpolation; upstream omits null but stringifies Undefined as `undefined`. A bounded Rhino script builder and host tests are added to cover this semantic boundary. Await the next Core CI. The WebView core gate remains closed: no APK assembly, emulator/device, live-source probes or real Android IPC claims.

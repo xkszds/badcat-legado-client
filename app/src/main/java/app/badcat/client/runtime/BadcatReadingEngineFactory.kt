@@ -438,24 +438,13 @@ class BadcatReadingEngineFactory(
                         it,
                     )
                 }
-            val gson = com.google.gson.Gson()
             // SourceRule.makeUpRule() calls evalJS(expression, previousResult).
-            // Restore that value as a typed Rhino JSON value, while src remains the
-            // original response body and the ordinary AnalyzeRule bindings survive.
-            val rhinoScript = """
-                result = JSON.parse(${gson.toJson(previousResultJson)});
-                var __badcatInterpolationValue = eval(${gson.toJson(expression)});
-                if (__badcatInterpolationValue == null) {
-                    "";
-                } else if (typeof __badcatInterpolationValue === "number" &&
-                    isFinite(__badcatInterpolationValue) &&
-                    Math.floor(__badcatInterpolationValue) === __badcatInterpolationValue
-                ) {
-                    String(__badcatInterpolationValue);
-                } else {
-                    String(__badcatInterpolationValue);
-                }
-            """.trimIndent()
+            // Keep the original document in src while restoring previous result as
+            // a typed Rhino JSON value. Null is omitted; Undefined is stringified.
+            val rhinoScript = SourceWebViewAnalyzeRuleInterpolation.build(
+                expression = expression,
+                previousResultJson = previousResultJson,
+            )
             val bindings = buildMap {
                 put("baseUrl", document.finalUrl)
                 put("result", document.body)

@@ -670,3 +670,8 @@ Core CI #4803 verified that the callback receives the expression and typed previ
 ## 2026-12-04 synchronous WebView-to-Rhino callback lifecycle
 
 Core CI #4804 passed with 304 app tests, 0 failures, 0 errors and 4 intentionally skipped live-source tests. The synchronous WebView-worker → foreground Rhino callback currently uses a request-ID/callback-ID keyed pending map and CountDownLatch. Its coordination logic is now isolated in a host-testable registry used by SourceWebViewService. New tests cover callback/request identity, duplicate callback IDs, single-shot completion, cancellation wake-up, request-scoped cancellation, timeout cleanup, late-response rejection, oversized result rejection and service shutdown. These tests validate the registry contract only; actual Android Messenger delivery and WebView JavaScript-interface thread scheduling remain unverified until Android instrumentation/device validation is authorized.
+
+
+## 2026-12-04 WebView interpolation null/undefined parity
+
+Pinned upstream `AnalyzeRule.SourceRule.makeUpRule()` omits a JavaScript `null` result but sends every other non-null Rhino value through its string conversion. JavaScript `undefined` is therefore the literal `undefined`, not an empty string. The previous WebView-to-Rhino callback wrapper used loose null comparison and incorrectly collapsed both values to empty text. The wrapper now uses strict null comparison and the bounded script builder is covered against the pinned Rhino host for null, undefined, strings, integral/fractional numbers, booleans, objects, arrays, typed previous-result JSON, and thrown exceptions. This is host-side semantic coverage only; Android WebView worker/Messenger delivery remains unverified.
