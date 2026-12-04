@@ -8,6 +8,7 @@ import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -109,6 +110,8 @@ internal object SourceWebViewBatchExecutor {
                     }
                 }.awaitAll()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             return failure(
                 EngineErrorCode.NETWORK,
@@ -142,7 +145,7 @@ internal object SourceWebViewBatchExecutor {
             val created = SourceWebViewRpcRequestFactory.create(
                 source = source,
                 template = template,
-                functionName = "ajaxAwait",
+                functionName = if (timeoutMillis == null) "ajaxAllAwait" else "ajaxAwait",
                 params = params,
             )
         ) {
@@ -152,6 +155,8 @@ internal object SourceWebViewBatchExecutor {
         val startedAt = System.currentTimeMillis()
         val result = try {
             client.execute(request)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             if (!testMode) throw error
             return StrResponseRecord(
@@ -183,7 +188,9 @@ internal object SourceWebViewBatchExecutor {
                 )
             }
             is EngineResult.Failure -> {
+                if (result.code == EngineErrorCode.CANCELLED) throw CancellationException(result.message)
                 val cause = result.cause ?: IllegalStateException(result.message)
+                if (cause is CancellationException) throw cause
                 if (!testMode) throw cause
                 StrResponseRecord(
                     body = cause.message ?: result.message,
