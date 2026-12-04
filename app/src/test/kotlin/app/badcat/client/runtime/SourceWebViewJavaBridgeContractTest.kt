@@ -30,6 +30,36 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun synchronousOverrideUrlOverloadsPreservePinnedArgumentsAndDefaults() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { name, args ->
+                calls += name to args
+                "https://redirect.example.test/final"
+            },
+        )
+
+        assertEquals(
+            "https://redirect.example.test/final",
+            bridge.webViewGetOverrideUrl("<html></html>", "https://start.example.test", "return location.href", "https://redirect\\.example\\.test/.*"),
+        )
+        bridge.webViewGetOverrideUrl(null, "https://start.example.test", null, "https://redirect\\.example\\.test/.*", true)
+        bridge.webViewGetOverrideUrl("<html></html>", "https://start.example.test", null, "https://redirect\\.example\\.test/.*", false, 250L)
+
+        assertEquals(
+            listOf(
+                "webViewGetOverrideUrl" to listOf("<html></html>", "https://start.example.test", "return location.href", "https://redirect\\.example\\.test/.*", "false", "0"),
+                "webViewGetOverrideUrl" to listOf(null, "https://start.example.test", null, "https://redirect\\.example\\.test/.*", "true", "0"),
+                "webViewGetOverrideUrl" to listOf("<html></html>", "https://start.example.test", null, "https://redirect\\.example\\.test/.*", "false", "250"),
+            ),
+            calls,
+        )
+    }
+
+    @Test
     fun hostEventPolicyRejectsStaleRequestsUnknownEventsAndOversizedConfig() {
         assertTrue(SourceWebViewHostEventPolicy.shouldDeliver("request-1", "request-1", "upConfig", "{}"))
         assertEquals(false, SourceWebViewHostEventPolicy.shouldDeliver("request-2", "request-1", "upConfig", "{}"))

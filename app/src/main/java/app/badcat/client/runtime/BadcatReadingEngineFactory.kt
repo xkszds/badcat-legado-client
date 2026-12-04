@@ -227,6 +227,47 @@ class BadcatReadingEngineFactory(
         chapterReplacement: CatalogLegadoBookTextReplacement,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName == "webViewGetOverrideUrl") {
+            val regex = arg(3)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "webViewGetOverrideUrl requires overrideUrlRegex",
+                )
+            val html = arg(0)
+            val url = arg(1)?.takeIf { it.isNotBlank() } ?: template.url
+            if (html.isNullOrEmpty() && arg(1).isNullOrBlank()) {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "webViewGetOverrideUrl requires HTML or URL",
+                )
+            }
+            val request = template.copy(url = url, method = "GET", body = null)
+            val preloaded = html?.let {
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = it,
+                    contentType = "text/html",
+                    request = request,
+                )
+            }
+            return when (val result = batchWebViewClient.executeBatchChild(
+                parentRequestId,
+                app.badcat.engine.SourceWebViewRequest(
+                    httpRequest = request,
+                    javaScript = arg(2),
+                    delayMillis = (arg(5)?.toLongOrNull() ?: 0L).coerceIn(0L, 30_000L),
+                    preloadedResponse = preloaded,
+                    source = source,
+                    ruleContext = ruleContext,
+                    overrideUrlRegex = regex,
+                    cacheFirst = arg(4).toBoolean(),
+                ),
+            )) {
+                is EngineResult.Success -> EngineResult.Success(result.value.body)
+                is EngineResult.Failure -> result
+            }
+        }
         if (functionName == "ajaxAll" || functionName == "ajaxTestAll") {
             val urlsJson = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView batch URL list is missing")

@@ -371,6 +371,34 @@ internal class SourceWebViewJavaBridge(
         syncRpcRequest("ajaxAll", listOf(urlListJson, skipRateLimit.toString()))
     @JavascriptInterface fun ajaxTestAllJson(urlListJson: String, timeout: Int, skipRateLimit: Boolean): String =
         syncRpcRequest("ajaxTestAll", listOf(urlListJson, timeout.toString(), skipRateLimit.toString()))
+
+    /** Pinned JsExtensions synchronous BackstageWebView URL interception ABI. */
+    @JavascriptInterface
+    fun webViewGetOverrideUrl(html: String?, url: String?, js: String?, overrideUrlRegex: String): String? =
+        webViewGetOverrideUrl(html, url, js, overrideUrlRegex, false, 0L)
+
+    @JavascriptInterface
+    fun webViewGetOverrideUrl(
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+    ): String? = webViewGetOverrideUrl(html, url, js, overrideUrlRegex, cacheFirst, 0L)
+
+    @JavascriptInterface
+    fun webViewGetOverrideUrl(
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? = syncRpcRequest(
+        "webViewGetOverrideUrl",
+        listOf(html, url, js, overrideUrlRegex, cacheFirst.toString(), delayTime.toString()),
+    ).takeIf { it.isNotEmpty() }
+
     @JavascriptInterface fun ajax(url: String): String = syncRpcRequest("ajax", listOf(url))
     @JavascriptInterface fun ajax(url: String, callTimeout: Int): String =
         syncRpcRequest("ajax", listOf(url, callTimeout.toString()))

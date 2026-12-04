@@ -1818,3 +1818,15 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Core CI #4932 (run [#47438945230](https://github.com/xkszds/badcat-legado-client/actions/runs/47438945230), commit `6e856ef168094124fc65d366facee4e20f33ba0d`) passed integration-contract tests and pinned Rhino artifact/source restoration, then failed during `:app:compileDebugKotlin`.
 - The compiler inferred the nested batch `suspendCancellableCoroutine` continuation as `CancellableContinuation<EngineResult.Failure>` from the failure-only resume branch, conflicting with the stored `EngineResult<SourceHttpResponse>` continuation map. Added the explicit generic type `EngineResult<SourceHttpResponse>`; no test or runtime result was produced by the failed run.
 - Workflow lint #749 (run [#47438945219](https://github.com/xkszds/badcat-legado-client/actions/runs/47438945219)) passed for the prior commit. The explicit generic correction and subsequent lifecycle-cleanup adjustments require a fresh Core CI and lint.
+
+
+## 2026-12-05 Core CI #4933 — nested batch WebView IPC validation
+
+- Core compatibility run #4933 (run ID 47439350454) passed on HEAD `c45fa19f49759f0d08a3a9d76b3cb63e70c4560a`: integration-contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact checksum verification, extension-source restoration, bounded Rhino host tests and report upload all completed successfully.
+- Workflow lint #750 (run ID 47439350396) passed on the same HEAD.
+- The workflow's historical `assemble-debug` job name is not an APK build: no APK was assembled, no emulator was launched, and no Android WebView JavaScript-interface dispatch or Messenger IPC was exercised.
+
+## 2026-12-05 synchronous WebView override-URL ABI — pending validation
+
+- Added the pinned synchronous `webViewGetOverrideUrl` overload family and connected it to the dedicated nested child IPC route, including regex interception, cache-first and delay arguments.
+- Added bridge-level argument/default regression coverage. Fresh Core CI and Workflow lint are required for this change; real WebView/Messenger/API 28+ runtime validation remains a separate gate.

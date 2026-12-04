@@ -35,6 +35,10 @@ data class SourceWebViewRequest(
     val ruleContext: SourceAnalyzeRuleContext = SourceAnalyzeRuleContext(),
     /** JSON-encoded result from the previous AnalyzeRule stage, when present. */
     val initialResultJson: String? = null,
+    /** Optional BackstageWebView main-frame URL interception used by inherited JsExtensions. */
+    val overrideUrlRegex: String? = null,
+    /** Match the pinned BackstageWebView cache-first mode for URL interception. */
+    val cacheFirst: Boolean = false,
 )
 
 /** Request-scoped AnalyzeRule context; mutable values are isolated to one WebView handoff. */

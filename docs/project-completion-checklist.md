@@ -1395,3 +1395,17 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Core CI #4932 (run [#47438945230](https://github.com/xkszds/badcat-legado-client/actions/runs/47438945230), commit `6e856ef168094124fc65d366facee4e20f33ba0d`) passed integration-contract tests and pinned Rhino artifact/source restoration, then failed during `:app:compileDebugKotlin`.
 - The compiler inferred the nested batch `suspendCancellableCoroutine` continuation as `CancellableContinuation<EngineResult.Failure>` from the failure-only resume branch, conflicting with the stored `EngineResult<SourceHttpResponse>` continuation map. Added the explicit generic type `EngineResult<SourceHttpResponse>`; no test or runtime result was produced by the failed run.
 - Workflow lint #749 (run [#47438945219](https://github.com/xkszds/badcat-legado-client/actions/runs/47438945219)) passed for the prior commit. The explicit generic correction and subsequent lifecycle-cleanup adjustments require a fresh Core CI and lint.
+
+
+## 2026-12-05 nested WebView batch IPC validation
+
+- [x] Core CI #4933 (run [#47439350454](https://github.com/xkszds/badcat-legado-client/actions/runs/47439350454), HEAD `c45fa19f49759f0d08a3a9d76b3cb63e70c4560a`) passed integration-contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload.
+- [x] Workflow lint #750 (run [#47439350396](https://github.com/xkszds/badcat-legado-client/actions/runs/47439350396)) passed on the same HEAD.
+- [ ] These workflows did not assemble an APK or exercise Android WebView callbacks, JavaScript-interface dispatch, Messenger IPC, emulator behavior or API 28+ device acceptance.
+
+## 2026-12-05 synchronous WebView override-URL ABI implementation — pending CI
+
+- Added the pinned `JsExtensions.webViewGetOverrideUrl` 4-, 5- and 6-argument synchronous Java bridge overloads, preserving default `cacheFirst=false` and `delayTime=0` semantics.
+- The synchronous RPC now routes through the active parent's dedicated nested-WebView child channel rather than re-enqueueing a top-level request. Child requests carry the regex/cache policy, source request context and CookieJar snapshot; the existing child cancellation, timeout, origin-filtered headers and CookieJar acknowledgement remain in force.
+- The nested service now waits for a matching main-frame URL interception rather than incorrectly returning the initial page's outerHTML when no match occurs, matching the pinned BackstageWebView completion behavior.
+- Added bridge overload/argument regression coverage. Await Core CI and Workflow lint; this host/contract implementation is not Android WebView/Messenger IPC or API 28 device validation.

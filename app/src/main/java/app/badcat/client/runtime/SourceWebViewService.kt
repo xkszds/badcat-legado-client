@@ -147,10 +147,14 @@ class SourceWebViewService : Service() {
             ))
             return
         }
+        val overrideUrlRegex = child.overrideUrlRegex?.takeIf { it.isNotBlank() }
         if (child.method !in setOf("GET", "POST") ||
             (child.method == "POST" && child.preloadedHtml == null) ||
             child.delayMillis !in 0L..MAX_DELAY_MILLIS ||
-            (child.preloadedHtml?.toByteArray(Charsets.UTF_8)?.size ?: 0) > MAX_HTML_BYTES
+            (child.preloadedHtml?.toByteArray(Charsets.UTF_8)?.size ?: 0) > MAX_HTML_BYTES ||
+            (overrideUrlRegex != null && (child.method != "GET" || runCatching {
+                SourceWebViewOverrideUrlPolicy.compile(overrideUrlRegex)
+            }.isFailure))
         ) {
             sendBatchResult(parentRequestId, childRequestId, Response(
                 false, errorCode = "INVALID_SOURCE", errorMessage = "Nested batch WebView request is outside the supported bounds",
@@ -160,8 +164,15 @@ class SourceWebViewService : Service() {
         val navigationUrl = child.preloadedBaseUrl?.takeIf { child.preloadedHtml != null } ?: child.url
         startNestedWebView(
             parent = parent,
-            functionName = "batchWebView",
-            params = listOf(child.preloadedHtml, navigationUrl, child.javaScript, "false", child.delayMillis.toString()),
+            functionName = if (overrideUrlRegex != null) "batchWebViewOverrideUrl" else "batchWebView",
+            params = if (overrideUrlRegex != null) {
+                listOf(
+                    child.preloadedHtml, navigationUrl, child.javaScript, overrideUrlRegex,
+                    child.cacheFirst.toString(), child.delayMillis.toString(),
+                )
+            } else {
+                listOf(child.preloadedHtml, navigationUrl, child.javaScript, "false", child.delayMillis.toString())
+            },
             callbackId = childRequestId,
             navigationRequest = child,
             batchRoute = true,
@@ -478,7 +489,9 @@ class SourceWebViewService : Service() {
                     return
                 }
         } else null
-        val overrideUrlRegex = if (functionName == "webViewGetOverrideUrlAwait") {
+        val overrideUrlRegex = if (
+            functionName == "webViewGetOverrideUrlAwait" || functionName == "batchWebViewOverrideUrl"
+        ) {
             params.getOrNull(3)?.takeIf { it.isNotBlank() }
                 ?: run {
                     failNested("webViewGetOverrideUrlAwait requires overrideUrlRegex")
@@ -486,11 +499,11 @@ class SourceWebViewService : Service() {
                 }
         } else null
         val cacheFirst = when (functionName) {
-            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait" -> params.getOrNull(4).toBoolean()
+            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait", "batchWebViewOverrideUrl" -> params.getOrNull(4).toBoolean()
             else -> params.getOrNull(3).toBoolean()
         }
         val requestedDelay = when (functionName) {
-            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait" -> params.getOrNull(5)?.toLongOrNull() ?: 0L
+            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait", "batchWebViewOverrideUrl" -> params.getOrNull(5)?.toLongOrNull() ?: 0L
             "batchWebView" -> params.getOrNull(4)?.toLongOrNull() ?: 0L
             else -> 0L
         }
@@ -595,10 +608,13 @@ class SourceWebViewService : Service() {
             override fun onPageFinished(view: WebView, pageUrl: String) {
                 if (!isNestedActive(task)) return
                 task.cookieUrl = pageUrl
-                if (regex != null) {
+                if (regex != null || overrideRegex != null) {
                     if (!script.isNullOrEmpty()) {
                         main.postDelayed({ if (isNestedActive(task)) view.loadUrl("javascript:$script") }, 100L + delayMillis)
                     }
+                    // BackstageWebView's override-URL helper completes only when a
+                    // matching navigation is intercepted. Do not return outerHTML
+                    // merely because the initial page finished loading.
                     return
                 }
                 val effectiveScript = script ?: DEFAULT_DOCUMENT_HTML_SCRIPT
@@ -1449,6 +1465,8 @@ class SourceWebViewService : Service() {
         val javaScript: String? = null,
         val initialResultJson: String? = null,
         val delayMillis: Long = 0L,
+        val overrideUrlRegex: String? = null,
+        val cacheFirst: Boolean = false,
         val preloadedHtml: String? = null,
         val preloadedBaseUrl: String? = null,
         val analyzeRuleContext: SourceAnalyzeRuleContext? = null,
