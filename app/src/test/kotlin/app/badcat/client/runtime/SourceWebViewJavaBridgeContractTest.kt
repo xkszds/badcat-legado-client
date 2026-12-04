@@ -184,7 +184,7 @@ class SourceWebViewJavaBridgeContractTest {
     @Test
     fun analyzeRuleGetStringSupportsPinnedUnescapeBooleanOverload() {
         val context = SourceWebViewAnalyzeRuleContext(
-            content = "<p>Tom &amp; Jerry &#x1F431;</p>",
+            content = """{"name":"Tom &amp; Jerry &#x1F431;"}""",
             baseUrl = "https://reader.example.test/book/",
         )
         val bridge = SourceWebViewJavaBridge(
@@ -194,9 +194,9 @@ class SourceWebViewJavaBridgeContractTest {
             analyzeRuleContext = context,
         )
 
-        assertEquals("Tom & Jerry 🐱", bridge.getString("p@text"))
-        assertEquals("Tom &amp; Jerry &#x1F431;", bridge.getString("p@text", false))
-        assertEquals("Tom & Jerry 🐱", bridge.getString("p@text", true))
+        assertEquals("Tom &amp; Jerry &#x1F431;", bridge.getString("$.name", false))
+        assertEquals("Tom & Jerry 🐱", bridge.getString("$.name", true))
+        assertEquals("Tom & Jerry 🐱", bridge.getString("$.name"))
     }
 
     @Test

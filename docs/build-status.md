@@ -1529,3 +1529,8 @@ The pinned `RssJsExtensions` exposes both `getString(rule, content, isUrl)` and 
 ## 2026-12-04 Core CI #47320034544 test-source correction
 
 Core CI #47320034544 passed production compilation, contract tests, pinned Rhino artifact restore/checksum, and extension-source restore. It then failed compiling `SourceWebViewScriptInjectionTest.kt`: a JavaScript snippet assertion used a Kotlin single-quoted character literal containing multiple characters. Changed it to a Kotlin string literal; this is a test-source syntax correction, not a production-code failure. A fresh Core CI is required. No APK assembly or Android WebView IPC/device validation was run.
+
+
+## 2026-12-04 Core CI #47320417259 getString unescape fixture correction
+
+Core CI [#47320417259](https://github.com/xkszds/badcat-legado-client/actions/runs/47320417259) passed production compilation, contract tests, pinned Rhino artifact verification and extension-source restoration. The app unit suite ran 330 tests (1 failed, 4 skipped): `SourceWebViewJavaBridgeContractTest.analyzeRuleGetStringSupportsPinnedUnescapeBooleanOverload` incorrectly used a Jsoup text selector as the raw entity fixture. Jsoup text extraction decodes HTML entities before AnalyzeRule's final `unescape` switch, so the test could not distinguish the overload. Replaced the fixture with a JSONPath-selected string containing literal HTML4 entities; this isolates the final unescape behavior and does not require a production change. No APK assembly or real Android WebView IPC/device validation was run. A fresh Core CI is required.
