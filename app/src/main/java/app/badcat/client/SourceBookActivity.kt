@@ -99,6 +99,40 @@ class SourceBookActivity : Activity() {
                     android.widget.Toast.LENGTH_SHORT,
                 ).show()
             }
+
+            override fun onSearchBook(eventSourceId: String, key: String, searchScope: String?) {
+                if (eventSourceId != sourceId) {
+                    throw IllegalArgumentException("书源搜索请求与当前详情页书源不匹配")
+                }
+                startActivity(Intent(this@SourceBookActivity, SourceSearchActivity::class.java).apply {
+                    putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, key)
+                    putExtra(SourceSearchActivity.EXTRA_SEARCH_SCOPE, searchScope)
+                    putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, false)
+                })
+            }
+
+            override fun onOpen(
+                eventSourceId: String,
+                name: String,
+                url: String?,
+                title: String?,
+                origin: String?,
+            ) {
+                if (eventSourceId != sourceId) {
+                    throw IllegalArgumentException("书源页面跳转请求与当前详情页书源不匹配")
+                }
+                if (name != "search") {
+                    throw UnsupportedOperationException("当前客户端尚未接入书源页面：$name")
+                }
+                val keyword = title?.takeIf { it.isNotBlank() }
+                    ?: throw IllegalArgumentException("书源搜索跳转缺少搜索关键词")
+                val searchScope = origin?.takeIf { it.isNotBlank() }?.let { "::$it" }
+                startActivity(Intent(this@SourceBookActivity, SourceSearchActivity::class.java).apply {
+                    putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, keyword)
+                    putExtra(SourceSearchActivity.EXTRA_SEARCH_SCOPE, searchScope)
+                    putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, false)
+                })
+            }
         }
         val engineFactory = BadcatReadingEngineFactory(
             applicationContext,
