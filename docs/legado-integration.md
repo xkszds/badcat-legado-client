@@ -771,8 +771,3 @@ Compared with pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, 
 The existing book-detail Activity now consumes `showPhoto(src)` only when the event source ID exactly matches the detail page's active source. The target must be an absolute credential-free HTTP(S) URL; relative paths, data/javascript schemes and embedded URL credentials are rejected. A full-screen black preview uses the existing bounded image loader (2 MiB response cap, 8,000-pixel dimension cap, five validated redirects) and closes on image tap or dialog dismissal. Source-specific cookies are looked up against each current redirect URL, so cookie domain/path/secure rules are reapplied after redirects and cookies from other source IDs are never consulted.
 
 The same loader now serves book covers, replacing the duplicate detail-page image transport. This is a foreground host consumer and bounded loader integration only; it does not validate actual Android WebView/Messenger delivery, nor does it claim support on screens without a registered consumer.
-
-
-## 2026-12-04 RssJsExtensions open(login) Login UI v2 consumer
-
-The detail-page host now handles `open("login", ..., origin)` by resolving a blank origin to the current source and a nonblank origin to the exact requested source ID, matching the pinned upstream `resolveLoginSource` behavior for book sources. It loads the source catalog off the UI thread and launches the existing `SourceLoginUiV2Activity` only when the selected source declares Login UI v2 and has a login script. Missing sources, legacy/non-v2 login configurations and missing scripts produce explicit user-visible messages. The implementation does not claim legacy WebView login-page support or RSS-source login support.

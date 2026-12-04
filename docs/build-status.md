@@ -1563,3 +1563,8 @@ Added a source-scoped `showPhoto(src)` foreground consumer to SourceBookActivity
 ## 2026-12-04 WebView open(login) bounded Login UI v2 route
 
 Added a detail-page `open("login")` consumer. Blank `origin` selects the active source; a nonblank origin is trimmed and resolved as an exact catalog source ID. Only sources with a declared Login UI v2 descriptor and a nonblank login script launch the existing SourceLoginUiV2Activity. Legacy loginUrl WebView pages, RSS login sources and missing-source cases fail explicitly rather than being routed to an incompatible screen. Added pure origin-resolution regressions. Also moved the image loader's application-context capture outside its worker closure so the asynchronous task no longer strongly retains the ImageView through its Context. Await Core CI; no real WebView/Messenger IPC or device validation is claimed.
+
+
+## 2026-12-04 Core CI #4834 — Login UI v2 route import correction
+
+Core CI #4834 for `c66a624e622864bf70b05f5139afbd3860abebdb` passed contract tests, pinned Rhino artifact verification and extension-source restoration, then failed app Kotlin compilation at `SourceBookActivity.kt:435`: `resolveSourceLoginTargetId` was declared in the runtime package but its top-level function import was missing. No app unit tests ran and no APK was assembled. Added the missing import; this is a compile wiring correction, and a fresh Core CI is required before the Login UI v2 route is considered validated.

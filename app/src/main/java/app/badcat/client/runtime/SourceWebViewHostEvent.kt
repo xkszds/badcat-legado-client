@@ -22,11 +22,6 @@ fun interface SourceWebViewHostEventListener {
 }
 
 /** Bounded, request-scoped actions emitted by the isolated WebView process. */
-internal fun resolveSourceLoginTargetId(currentSourceId: String, origin: String?): String? {
-    if (currentSourceId.isBlank()) return null
-    return origin?.trim()?.takeIf { it.isNotEmpty() } ?: currentSourceId
-}
-
 internal object SourceWebViewHostEventPolicy {
     fun matchesCurrentBook(eventSourceId: String, currentSourceId: String, requestedBookUrl: String, currentBookUrl: String): Boolean =
         eventSourceId.isNotBlank() && eventSourceId == currentSourceId &&

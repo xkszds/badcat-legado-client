@@ -19,6 +19,7 @@ import android.widget.TextView
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.SourceWebViewHostEventListener
 import app.badcat.client.runtime.SourceWebViewHostEventPolicy
+import app.badcat.client.runtime.resolveSourceLoginTargetId
 import app.badcat.engine.BookChapter
 import app.badcat.engine.LegadoLoginUiV2
 import app.badcat.engine.ChapterCatalogQuery
