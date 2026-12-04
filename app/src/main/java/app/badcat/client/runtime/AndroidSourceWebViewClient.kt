@@ -389,6 +389,7 @@ class AndroidSourceWebViewClient(
         val requestId: String,
         val clientSessionId: String,
         val sourceId: String,
+        val sourceTag: String,
         val url: String,
         val method: String,
         val headers: Map<String, String>,
