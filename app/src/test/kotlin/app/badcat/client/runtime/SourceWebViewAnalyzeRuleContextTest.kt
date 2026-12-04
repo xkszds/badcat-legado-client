@@ -408,6 +408,54 @@ class SourceWebViewAnalyzeRuleContextTest {
         }
     }
 
+    @Test
+    fun javascriptInterpolationReceivesExpressionAndTypedPreviousCaptureJson() {
+        var receivedExpression: String? = null
+        var receivedPreviousResult: String? = null
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<p>Book: Novel</p>",
+            baseUrl = baseUrl,
+            javascriptEvaluator = { expression, previousResultJson ->
+                receivedExpression = expression
+                receivedPreviousResult = previousResultJson
+                "p@text##Book: ##Title"
+            },
+        )
+
+        assertEquals("Title", context.getString("{{ book.title }}", listOf("whole", null, "A\"B")))
+        assertEquals("book.title", receivedExpression)
+        assertEquals("""["whole",null,"A\"B"]""", receivedPreviousResult)
+    }
+
+    @Test
+    fun javascriptInterpolationDistinguishesMissingAndEmptyPreviousResults() {
+        val previousResults = mutableListOf<String?>()
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<p>Result</p>",
+            baseUrl = baseUrl,
+            javascriptEvaluator = { _, previousResultJson ->
+                previousResults += previousResultJson
+                "p@text"
+            },
+        )
+
+        assertEquals("Result", context.getString("{{getTitle()}}"))
+        assertEquals("Result", context.getString("{{getTitle()}}", emptyList()))
+        assertEquals(listOf("null", "[]"), previousResults)
+    }
+
+    @Test
+    fun javascriptInterpolationFailsClosedWhenRhinoCallbackIsUnavailable() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<p>Result</p>",
+            baseUrl = baseUrl,
+        )
+
+        assertFailsWith<UnsupportedOperationException> {
+            context.getString("{{getTitle()}}")
+        }
+    }
+
     private fun xpathValue(
         node: JXNode,
         isString: Boolean = false,

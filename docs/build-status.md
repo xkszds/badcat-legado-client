@@ -1434,3 +1434,10 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - Run [#4798](https://github.com/xkszds/badcat-legado-client/actions/runs/47301601487) on `3cb592900805ee5725f71da9d296a643975d2e45` completed successfully. The contract test, pinned Rhino restore/integrity checks, extension-source restore and bounded Rhino host test steps all passed.
 - Downloaded JUnit artifact `badcat-unit-test-reports` (artifact ID `15825550511`) and inspected all XML suites: 293 tests, 0 failures, 0 errors, 4 skipped. This is not an APK build; the workflow did not assemble an APK or perform emulator/device/live-source validation.
 - The next focused regression exercises the production ordered pipeline CSS → Rhino native node → terminal WebJS. It is queued for the next Core CI. Continue to enforce the restricted pre-WebView-core test scope.
+
+
+## 2026-12-04 Core CI #4801 — structured WebView RPC headers
+
+- Run [#4801](https://github.com/xkszds/badcat-legado-client/actions/runs/47303933283) for 0822ec27cf0015617b56257a825d673f02346d62 completed successfully. Downloaded and inspected JUnit artifact badcat-unit-test-reports (artifact ID 15824967885): 300 tests, 0 failures, 0 errors, 4 ignored. The new structured-header tests passed (3/3).
+- Contract tests, pinned Rhino artifact restore/integrity checks, extension-source restore and bounded Rhino host tests all passed. The workflow did not assemble an APK and did not run emulator/device, Android WebView IPC or live-source validation.
+- Next: test the JavaScript interpolation callback contract ({{JavaScript}}) including exact expression, typed previous-result JSON and fail-closed behavior, then continue auditing RPC callback/error semantics.

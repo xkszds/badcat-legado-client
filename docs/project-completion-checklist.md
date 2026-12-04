@@ -1014,3 +1014,10 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - This validates the bounded decoder path for CSS collections/elements, XPath typed nodes/scalars and nullable CSS selection snapshots. It does not validate a real Android WebView JavaScript-interface worker/IPC round trip.
 - Added a production-pipeline regression for CSS selector → pinned Rhino native-element stage → terminal WebJS. It checks that Rhino receives native Jsoup-backed CSS elements and that the terminal WebJS receives the Rhino output as its typed initial result. This test is pending the next Core CI.
 - The next CI remains restricted to contract tests and bounded Rhino host tests. Do not run APK assembly/upload, emulator/device acceptance or live book-source probes until the WebView-core gate is explicitly lifted.
+
+
+## 2026-12-04 WebView JavaScript interpolation callback contract
+
+- Core CI [#4801](https://github.com/xkszds/badcat-legado-client/actions/runs/47303933283) passed on 0822ec27cf0015617b56257a825d673f02346d62: the uploaded JUnit report contains 300 tests, 0 failures, 0 errors and 4 ignored. Contract tests, pinned Rhino artifact/source verification and bounded Rhino host tests all completed successfully.
+- The next focused regression covers the SourceWebViewAnalyzeRuleContext callback boundary for {{JavaScript}}: exact trimmed expression forwarding, JSON-preserved previous capture values including null/quotes, null-versus-empty previous-result distinction, and fail-closed behavior when no Rhino callback is installed. The production WebView service already routes this callback through synchronous analyzeRuleExpression RPC to the foreground pinned Rhino host.
+- These are host-side callback/contract tests. They do not exercise Android WebView JavaScript-interface threading, Messenger IPC, actual source execution on a device, APK assembly or live book-source networking. Keep those gates closed until the checklist is explicitly updated after the remaining WebView-core gaps are covered.

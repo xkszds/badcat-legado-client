@@ -650,3 +650,8 @@ Core CI #47293016685 for the typed XPath handoff compiled the app and passed con
 ## 2026-12-04 production ordered WebView pipeline regression
 
 The production Android stage executor now has a focused integration regression that executes a single parsed rule through CSS selection, pinned Rhino with the native Jsoup-backed CSS collection as `result`, and terminal WebJS with the Rhino output restored as `window.result`. The test asserts the CSS nodes remain native at the Rhino boundary and that WebJS receives the exact serialized prior-stage value and the original preloaded document. This is a host-level production-pipeline test, not an actual Android WebView process/IPC acceptance test; it awaits Core CI.
+
+
+## 2026-12-04 JavaScript interpolation callback boundary
+
+The isolated service's SourceWebViewAnalyzeRuleContext receives a javascriptEvaluator callback that forwards the trimmed expression and JSON previous-result payload through requestRpcSync("analyzeRuleExpression") to the foreground BadcatReadingEngineFactory.executeWebViewRpc() handler. That handler restores result from JSON and evaluates the expression with the pinned Rhino AnalyzeRule host plus the active source/chapter bindings. Regression coverage is being added for exact expression forwarding, null-containing capture arrays, null-versus-empty previous-result values, and the fail-closed no-callback path. This verifies the service-context callback contract only; real Android WebView threading/Messenger IPC remains unverified.
