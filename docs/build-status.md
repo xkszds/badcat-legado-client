@@ -1892,3 +1892,10 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 ## 2026-12-05 AnalyzeRule nested interpolation prefix correction — pending CI
 
 Removed an unsupported local rule classification: pinned upstream treats `@`, `$.`, `$[`, and `//` as nested-rule prefixes, but not a single `/`. Added a regression ensuring a JavaScript regex-literal interpolation is sent to the JS evaluator. Await Core CI; this is one narrow AnalyzeRule parity fix, not full rule-engine completion.
+
+
+## 2026-12-05 WebView startBrowser foreground UI increment — pending CI
+
+- Added the pinned `JsExtensions.startBrowser(url, title[, html])` bridge overloads as a request-scoped foreground action. The detail, search and explore hosts now open the existing source-isolated WebView login surface in a generic browser mode, preserving the source CookieJar and source request headers.
+- The host action accepts only credential-free HTTP(S) URLs, caps URL/title/preloaded HTML sizes, and rejects script/data schemes. Preloaded HTML is loaded with the requested URL as its base; normal requests load the URL. The browser mode provides back navigation and a completion action, and saves source cookies on exit.
+- Added bridge ABI and host-action policy tests. This is only the non-blocking `startBrowser` overload family; `startBrowserAwait` result/refetch semantics remain open. Await fresh Core CI; no Android WebView/Messenger/device acceptance is claimed.

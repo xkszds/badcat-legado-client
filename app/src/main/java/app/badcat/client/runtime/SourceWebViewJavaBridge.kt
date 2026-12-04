@@ -97,6 +97,13 @@ internal class SourceWebViewJavaBridge(
         return syncRpcRequest("getVerificationCode", listOf(imageUrl))
     }
 
+    /** Pinned JsExtensions.startBrowser is a foreground, non-blocking UI action. */
+    @JavascriptInterface fun startBrowser(url: String, title: String) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.START_BROWSER, listOf(url, title, null))
+
+    @JavascriptInterface fun startBrowser(url: String, title: String, html: String?) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.START_BROWSER, listOf(url, title, html))
+
     @JavascriptInterface fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String =
         delegate.aesBase64DecodeToString(value, key, transformation, iv)
     @JavascriptInterface fun log(value: String): String = delegate.log(value)

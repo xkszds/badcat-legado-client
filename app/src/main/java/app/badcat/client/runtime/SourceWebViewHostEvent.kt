@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import com.google.gson.JsonParser
+import java.net.URI
 
 /** Foreground consumer for UI events emitted by a background source WebView. */
 fun interface SourceWebViewHostEventListener {
@@ -10,6 +11,10 @@ fun interface SourceWebViewHostEventListener {
     /** Wait for a user-entered verification result; cancellation aborts the pending JS RPC. */
     suspend fun onGetVerificationCode(sourceId: String, imageUrl: String): String {
         throw UnsupportedOperationException("当前页面未接入验证码输入")
+    }
+
+    fun onStartBrowser(sourceId: String, url: String, title: String, html: String?) {
+        throw UnsupportedOperationException("当前页面未接入书源内置浏览器")
     }
 
     fun onSearchBook(sourceId: String, key: String, searchScope: String?) {
@@ -52,22 +57,31 @@ internal object SourceWebViewHostEventPolicy {
     const val SEARCH_BOOK = "searchBook"
     const val ADD_BOOK = "addBook"
     const val SHOW_PHOTO = "showPhoto"
+    const val START_BROWSER = "startBrowser"
     const val OPEN = "open"
     const val MAX_CONFIG_CHARS = 64 * 1024
     const val MAX_ACTION_FIELD_CHARS = 8 * 1024
-    const val MAX_ACTION_PAYLOAD_CHARS = 32 * 1024
+    const val MAX_ACTION_PAYLOAD_CHARS = 256 * 1024
     private val allowedOpenRoutes = setOf("login", "sort", "rss", "search", "explore")
 
     fun shouldDeliver(activeRequestId: String, eventRequestId: String, eventType: String, value: String): Boolean {
         if (activeRequestId.isBlank() || activeRequestId != eventRequestId) return false
         return when (eventType) {
             UP_CONFIG -> value.length <= MAX_CONFIG_CHARS
-            SEARCH_BOOK, ADD_BOOK, SHOW_PHOTO, OPEN -> decodeAction(eventType, value) != null
+            SEARCH_BOOK, ADD_BOOK, SHOW_PHOTO, START_BROWSER, OPEN -> decodeAction(eventType, value) != null
             else -> false
         }
     }
 
     fun isValidAction(eventType: String, arguments: List<String?>): Boolean {
+        if (eventType == START_BROWSER) {
+            if (arguments.size != 3) return false
+            val url = arguments[0]?.trim().orEmpty()
+            val title = arguments[1].orEmpty()
+            val html = arguments[2]
+            return url.length in 1..8 * 1024 && isCredentialFreeHttpUrl(url) &&
+                title.length <= 512 && (html?.length ?: 0) <= MAX_CONFIG_CHARS
+        }
         if (arguments.size > 4 || arguments.any { (it?.length ?: 0) > MAX_ACTION_FIELD_CHARS }) return false
         return when (eventType) {
             SEARCH_BOOK -> arguments.size == 2 && !arguments[0].isNullOrBlank()
@@ -91,6 +105,12 @@ internal object SourceWebViewHostEventPolicy {
         }
         return values.takeIf { isValidAction(eventType, it) }
     }
+
+    private fun isCredentialFreeHttpUrl(value: String): Boolean = runCatching {
+        val uri = URI(value)
+        uri.scheme?.lowercase() in setOf("http", "https") &&
+            !uri.host.isNullOrBlank() && uri.rawUserInfo == null
+    }.getOrDefault(false)
 }
 
 /** Missing consumers and consumer exceptions are surfaced instead of silently pretending success. */
@@ -124,6 +144,8 @@ internal object SourceWebViewHostEventDelivery {
                     listener.onAddBook(sourceId, arguments[0]!!)
                 SourceWebViewHostEventPolicy.SHOW_PHOTO ->
                     listener.onShowPhoto(sourceId, arguments[0]!!)
+                SourceWebViewHostEventPolicy.START_BROWSER ->
+                    listener.onStartBrowser(sourceId, arguments[0]!!, arguments[1].orEmpty(), arguments[2])
                 SourceWebViewHostEventPolicy.OPEN ->
                     listener.onOpen(sourceId, arguments[0]!!, arguments[1], arguments[2], arguments[3])
                 else -> error("Unsupported source WebView host event")
@@ -136,6 +158,7 @@ internal object SourceWebViewHostEventDelivery {
             SourceWebViewHostEventPolicy.SEARCH_BOOK -> "书源搜索"
             SourceWebViewHostEventPolicy.ADD_BOOK -> "加入书架"
             SourceWebViewHostEventPolicy.SHOW_PHOTO -> "图片预览"
+            SourceWebViewHostEventPolicy.START_BROWSER -> "书源内置浏览器"
             SourceWebViewHostEventPolicy.OPEN -> "书源页面跳转"
             else -> "书源界面操作"
         }

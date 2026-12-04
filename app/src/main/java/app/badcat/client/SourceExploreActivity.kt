@@ -126,6 +126,11 @@ class SourceExploreActivity : Activity() {
                 })
             }
 
+            override fun onStartBrowser(eventSourceId: String, url: String, title: String, html: String?) {
+                requireCurrentExploreSource(eventSourceId)
+                SourceLegacyLoginActivity.launchBrowser(this@SourceExploreActivity, eventSourceId, url, title, html)
+            }
+
             override fun onOpen(
                 eventSourceId: String,
                 name: String,

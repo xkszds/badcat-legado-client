@@ -2,6 +2,7 @@ package app.badcat.client
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.http.SslError
 import android.os.Bundle
@@ -44,6 +45,9 @@ import kotlin.coroutines.resumeWithException
 class SourceLegacyLoginActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val cookies by lazy { CookieManager.getInstance() }
+    private val browserMode: Boolean get() = intent.getBooleanExtra(EXTRA_BROWSER_MODE, false)
+    private lateinit var pageTitleView: TextView
+    private lateinit var primaryActionButton: Button
     private lateinit var sourceId: String
     private lateinit var source: BookSource
     private lateinit var webView: WebView
@@ -92,7 +96,8 @@ class SourceLegacyLoginActivity : Activity() {
             status.text = "缺少书源标识"
             finish()
         } else {
-            status.text = "正在切换书源登录会话…"
+            updateToolbar()
+            status.text = if (browserMode) "正在切换书源浏览会话…" else "正在切换书源登录会话…"
             loadSource()
         }
     }
@@ -107,21 +112,17 @@ class SourceLegacyLoginActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
-        bar.addView(Button(this).apply { text = "返回"; setOnClickListener { finish() } })
-        bar.addView(TextView(this).apply {
-            text = "书源登录"; textSize = 18f; setPadding(dp(8), 0, dp(8), 0)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(Button(this).apply {
-            text = "检查登录"
+            text = "返回"
             setOnClickListener {
-                if (initialUrl.isNotBlank() && pageLoadState.beginCheck()) {
-                    // Persist cookies from the page the user just interacted with before reloading.
-                    syncCookies(currentUrl.ifBlank { initialUrl })
-                    status.text = "正在重新加载登录页并同步 Cookie…"
-                    webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
-                }
+                if (browserMode && ::webView.isInitialized && webView.canGoBack()) webView.goBack() else finish()
             }
         })
+        pageTitleView = TextView(this).apply { textSize = 18f; setPadding(dp(8), 0, dp(8), 0) }
+        bar.addView(pageTitleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        primaryActionButton = Button(this).apply { setOnClickListener { performPrimaryAction() } }
+        bar.addView(primaryActionButton)
+        updateToolbar()
         root.addView(bar)
         status = TextView(this).apply {
             text = "正在读取书源…"; textSize = 12f
@@ -136,6 +137,29 @@ class SourceLegacyLoginActivity : Activity() {
         root.addView(webViewHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
         createWebView()
+    }
+
+    private fun updateToolbar() {
+        if (::pageTitleView.isInitialized) {
+            pageTitleView.text = if (browserMode) {
+                intent.getStringExtra(EXTRA_BROWSER_TITLE)?.takeIf { it.isNotBlank() } ?: "书源浏览器"
+            } else "书源登录"
+        }
+        if (::primaryActionButton.isInitialized) {
+            primaryActionButton.text = if (browserMode) "完成" else "检查登录"
+        }
+    }
+
+    private fun performPrimaryAction() {
+        if (browserMode) {
+            finish()
+            return
+        }
+        if (initialUrl.isNotBlank() && pageLoadState.beginCheck()) {
+            syncCookies(currentUrl.ifBlank { initialUrl })
+            status.text = "正在重新加载登录页并同步 Cookie…"
+            webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
+        }
     }
 
     private fun createWebView() {
@@ -179,7 +203,7 @@ class SourceLegacyLoginActivity : Activity() {
                     status.text = it
                     return
                 }
-                status.text = "登录页面已加载。完成登录后点击“检查登录”。"
+                status.text = if (browserMode) "网页已加载。完成验证后点击“完成”返回。" else "登录页面已加载。完成登录后点击“检查登录”。"
                 if (pageLoadState.shouldFinishCheck()) {
                     pageLoadState.completeCheck()
                     finish()
@@ -257,11 +281,18 @@ class SourceLegacyLoginActivity : Activity() {
                     is EngineResult.Success -> result.value.firstOrNull { it.id == sourceId }
                         ?: throw IllegalStateException("未找到指定书源")
                 }
-                val route = SourceLoginRoutePolicy.resolve(source)
-                initialUrl = (route as? SourceLoginRoute.LegacyWebView)?.url
-                    ?: throw IllegalStateException((route as? SourceLoginRoute.Unsupported)?.message ?: "此书源不是旧版 WebView 登录")
-                val requestedUrl = intent.getStringExtra(EXTRA_LOGIN_URL)
-                require(requestedUrl == null || requestedUrl == initialUrl) { "登录地址与当前书源配置不一致，请重新打开登录页" }
+                if (browserMode) {
+                    val requestedUrl = intent.getStringExtra(EXTRA_BROWSER_URL)
+                        ?: throw IllegalStateException("缺少书源浏览器 URL")
+                    initialUrl = SourceLoginRoutePolicy.resolveHttpUrl(source.baseUrl, requestedUrl)
+                        ?: throw IllegalStateException("书源浏览器只允许无凭据的 HTTP(S) 地址")
+                } else {
+                    val route = SourceLoginRoutePolicy.resolve(source)
+                    initialUrl = (route as? SourceLoginRoute.LegacyWebView)?.url
+                        ?: throw IllegalStateException((route as? SourceLoginRoute.Unsupported)?.message ?: "此书源不是旧版 WebView 登录")
+                    val requestedUrl = intent.getStringExtra(EXTRA_LOGIN_URL)
+                    require(requestedUrl == null || requestedUrl == initialUrl) { "登录地址与当前书源配置不一致，请重新打开登录页" }
+                }
                 cookieEnabled = source.enabledCookieJar != false
                 requestHeaders = withContext(Dispatchers.IO) { resolveRequestHeaders(source) }
                 status.text = "正在准备 ${source.name} 的登录会话…"
@@ -331,8 +362,14 @@ class SourceLegacyLoginActivity : Activity() {
             webView.settings.userAgentString = requestHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
                 ?: android.webkit.WebSettings.getDefaultUserAgent(this@SourceLegacyLoginActivity)
             cookieSessionOwner.activate(sourceId)
-            webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
-            status.text = "正在加载 ${source.name} 的登录页面…"
+            val preloadedHtml = if (browserMode) intent.getStringExtra(EXTRA_BROWSER_HTML) else null
+            if (preloadedHtml != null) {
+                require(preloadedHtml.length <= 64 * 1024) { "预载入网页内容超出限制" }
+                webView.loadDataWithBaseURL(initialUrl, preloadedHtml, "text/html", "UTF-8", initialUrl)
+            } else {
+                webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
+            }
+            status.text = if (browserMode) "正在加载书源网页…" else "正在加载 ${source.name} 的登录页面…"
         }
     }
 
@@ -365,6 +402,21 @@ class SourceLegacyLoginActivity : Activity() {
     companion object {
         const val EXTRA_SOURCE_ID = "legacy_login_source_id"
         const val EXTRA_LOGIN_URL = "legacy_login_url"
+        const val EXTRA_BROWSER_MODE = "legacy_login_browser_mode"
+        const val EXTRA_BROWSER_URL = "legacy_login_browser_url"
+        const val EXTRA_BROWSER_TITLE = "legacy_login_browser_title"
+        const val EXTRA_BROWSER_HTML = "legacy_login_browser_html"
+
+        internal fun launchBrowser(activity: Activity, sourceId: String, url: String, title: String, html: String?) {
+            activity.startActivity(Intent(activity, SourceLegacyLoginActivity::class.java).apply {
+                putExtra(EXTRA_SOURCE_ID, sourceId)
+                putExtra(EXTRA_BROWSER_MODE, true)
+                putExtra(EXTRA_BROWSER_URL, url)
+                putExtra(EXTRA_BROWSER_TITLE, title)
+                putExtra(EXTRA_BROWSER_HTML, html)
+            })
+        }
+
         private const val WEBVIEW_PREFS = "badcat_legacy_login_webview"
         private const val LAST_SOURCE_KEY = "last_source_id"
     }

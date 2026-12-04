@@ -146,6 +146,11 @@ class SourceBookActivity : Activity() {
                 })
             }
 
+            override fun onStartBrowser(eventSourceId: String, url: String, title: String, html: String?) {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("浏览器请求与当前详情页书源不匹配")
+                SourceLegacyLoginActivity.launchBrowser(this@SourceBookActivity, eventSourceId, url, title, html)
+            }
+
             override fun onOpen(
                 eventSourceId: String,
                 name: String,

@@ -1015,3 +1015,10 @@ Core CI #4943 compiled the integration-contract suite and restored/verified pinn
 ## 2026-12-05 AnalyzeRule nested-rule prefix parity
 
 Pinned `SourceRule.isRule()` uses `@`, `$.`, `$[`, and `//` prefixes. The local adapter no longer treats every leading single slash as a nested selector rule, so JavaScript regex literals are evaluated by Rhino. A dispatch regression was added; await Core CI.
+
+
+## 2026-12-05 WebView startBrowser foreground UI increment — pending CI
+
+- Added the pinned `JsExtensions.startBrowser(url, title[, html])` bridge overloads as a request-scoped foreground action. The detail, search and explore hosts now open the existing source-isolated WebView login surface in a generic browser mode, preserving the source CookieJar and source request headers.
+- The host action accepts only credential-free HTTP(S) URLs, caps URL/title/preloaded HTML sizes, and rejects script/data schemes. Preloaded HTML is loaded with the requested URL as its base; normal requests load the URL. The browser mode provides back navigation and a completion action, and saves source cookies on exit.
+- Added bridge ABI and host-action policy tests. This is only the non-blocking `startBrowser` overload family; `startBrowserAwait` result/refetch semantics remain open. Await fresh Core CI; no Android WebView/Messenger/device acceptance is claimed.

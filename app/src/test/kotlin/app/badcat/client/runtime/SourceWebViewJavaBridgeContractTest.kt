@@ -30,6 +30,28 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun startBrowserOverloadsDispatchSourceScopedForegroundAction() {
+        val actions = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "browser-source",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            hostActionHandler = { name, args -> actions += name to args },
+        )
+
+        bridge.startBrowser("https://reader.example.test/challenge", "验证页面")
+        bridge.startBrowser("https://reader.example.test/challenge", "验证页面", "<html>challenge</html>")
+
+        assertEquals(
+            listOf(
+                SourceWebViewHostEventPolicy.START_BROWSER to listOf("https://reader.example.test/challenge", "验证页面", null),
+                SourceWebViewHostEventPolicy.START_BROWSER to listOf("https://reader.example.test/challenge", "验证页面", "<html>challenge</html>"),
+            ),
+            actions,
+        )
+    }
+
+    @Test
     fun synchronousVerificationCodeHelperUsesCorrelatedForegroundRpc() {
         val calls = mutableListOf<Pair<String, List<String?>>>()
         val bridge = SourceWebViewJavaBridge(
