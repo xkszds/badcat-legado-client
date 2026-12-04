@@ -222,9 +222,7 @@ internal class SourceWebViewJavaBridge(
         val json = runCatching { com.google.gson.JsonParser.parseString(paramsJson) }
             .getOrElse { throw IllegalArgumentException("WebView RPC parameters are not valid JSON", it) }
         require(json.isJsonArray) { "WebView RPC parameters must be a JSON array" }
-        val params = json.asJsonArray.map { value ->
-            if (value.isJsonNull) null else value.asString
-        }
+        val params = SourceWebViewRpcArgumentCodec.decode(json)
         require(params.size <= MAX_RPC_ARGUMENTS) { "Too many WebView RPC arguments" }
         rpcRequest(functionName, params, callbackId)
     }

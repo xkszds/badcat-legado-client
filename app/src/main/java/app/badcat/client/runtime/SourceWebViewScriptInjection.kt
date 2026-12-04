@@ -266,7 +266,7 @@ internal object SourceWebViewScriptInjection {
                     callbacks[id] = { resolve: resolve, reject: reject };
                     try {
                         java.request(name, JSON.stringify(args.map(value =>
-                            value == null ? null : String(value)
+                            value == null ? null : (typeof value === "object" ? JSON.stringify(value) : String(value))
                         )), id);
                     } catch (error) {
                         delete callbacks[id];
