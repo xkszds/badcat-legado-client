@@ -902,3 +902,8 @@ The pinned `WebJsExtensions.ajax` overload accepts `callTimeout: Int` (default 9
 ## 2026-12-05 WebView RPC timeout integer-width parity
 
 At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait` parses its explicit timeout with `toLongOrNull()`; `connectAwait`, `getAwait`, `headAwait`, and `postAwait` parse with `toIntOrNull()`. The RPC request factory now preserves that per-method distinction. Malformed text and values outside the respective numeric type fall back to the pinned 9000 ms helper default; values that parse successfully still pass through the client's existing 1–120000 ms safety bound. Regression tests cover the Long-versus-Int overflow boundary and valid Int timeout forwarding. This is host-level request-factory validation only; Android WebView/Messenger IPC and device behavior remain unverified.
+
+
+## 2026-12-05 WebView readTxtFile charset detection increment
+
+Pinned EncodingDetect.getEncode(bytes) uses the ICU charset detector and falls back to UTF-8. The local source download store previously decoded all no-BOM text as UTF-8, which could corrupt GBK and other legacy-encoded imported/downloaded scripts. SourceWebViewTextDecoder now honors an explicit charset, detects UTF-8/16/32 BOMs, delegates no-BOM detection to Android ICU (android.icu.text.CharsetDetector), and falls back to UTF-8 when no match is returned. It retains BOM characters when decoding, matching upstream String(bytes, charset) behavior. Tests inject a detector for deterministic GBK coverage; actual Android ICU runtime behavior still requires API 28+ validation. The source-private path namespace remains intentionally narrower than upstream getFile() and has not been widened.

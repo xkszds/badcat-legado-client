@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.AtomicFile
 import java.io.File
 import java.security.MessageDigest
-import java.nio.charset.Charset
 
 /** Source-isolated app-private binary files exposed through opaque relative paths. */
 internal class SourceWebViewDownloadStore(context: Context) {
@@ -42,9 +41,7 @@ internal class SourceWebViewDownloadStore(context: Context) {
         val file = File(directory, relativePath.removePrefix("/$sourceKey/")).canonicalFile
         require(file.toPath().startsWith(directory.toPath())) { "Invalid file path" }
         if (!file.isFile || file.length() > MAX_FILE_BYTES) return ""
-        val bytes = file.readBytes()
-        val charset = charsetName?.takeIf { it.isNotBlank() }?.let(Charset::forName) ?: detectCharset(bytes)
-        return String(stripBom(bytes), charset)
+        return SourceWebViewTextDecoder.decode(file.readBytes(), charsetName)
     }
 
     private fun prune(directory: File, keep: File) {
@@ -56,19 +53,6 @@ internal class SourceWebViewDownloadStore(context: Context) {
             val size = file.length()
             if (file.delete()) total -= size
         }
-    }
-
-    private fun detectCharset(bytes: ByteArray): Charset = when {
-        bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() -> Charsets.UTF_8
-        bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() -> Charsets.UTF_16LE
-        bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() -> Charsets.UTF_16BE
-        else -> Charsets.UTF_8
-    }
-
-    private fun stripBom(bytes: ByteArray): ByteArray = when {
-        bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() -> bytes.copyOfRange(3, bytes.size)
-        bytes.size >= 2 && ((bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) || (bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte())) -> bytes.copyOfRange(2, bytes.size)
-        else -> bytes
     }
 
     private fun digest(value: String): String = MessageDigest.getInstance("SHA-256")

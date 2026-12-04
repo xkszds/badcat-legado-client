@@ -1280,3 +1280,12 @@ Pinned Legado `JsExtensions` exposes `timeFormat(Long)` and `timeFormatUTC(Long,
 ## 2026-12-05 WebView RPC timeout integer-width parity
 
 At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait` parses its explicit timeout with `toLongOrNull()`; `connectAwait`, `getAwait`, `headAwait`, and `postAwait` parse with `toIntOrNull()`. The RPC request factory now preserves that per-method distinction. Malformed text and values outside the respective numeric type fall back to the pinned 9000 ms helper default; values that parse successfully still pass through the client's existing 1–120000 ms safety bound. Regression tests cover the Long-versus-Int overflow boundary and valid Int timeout forwarding. This is host-level request-factory validation only; Android WebView/Messenger IPC and device behavior remain unverified.
+
+
+## 2026-12-05 WebView downloaded-text charset detection
+
+- SourceWebViewDownloadStore now delegates text decoding to SourceWebViewTextDecoder.
+- Explicit charset arguments are honored; otherwise UTF-8/UTF-16/UTF-32 BOMs are recognized, then Android ICU android.icu.text.CharsetDetector is used, with UTF-8 as the no-match fallback. Android ICU is available above the project's API 28 minimum and adds no third-party runtime dependency.
+- BOM bytes are retained in the decoded string, matching pinned Legado's String(file.readBytes(), charset(charsetName)) behavior rather than silently stripping the marker.
+- Host tests cover GBK without BOM through an injected detector, UTF BOM selection, explicit charset precedence and UTF-8 fallback. The Android ICU adapter is compile-checked but still needs API 28+ runtime/device validation.
+- This does not yet restore the upstream general getFile() relative-path namespace; local files remain confined to the source-isolated download directory.
