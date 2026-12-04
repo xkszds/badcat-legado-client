@@ -1489,3 +1489,8 @@ Core CI #47310523970 failed during Kotlin compilation because the previous edit 
 ## 2026-12-04 Core CI #47311237748 test-compile correction
 
 Core CI #47311237748 compiled production code and passed contract tests, then failed compiling the new bridge regression test because Kotlin could not infer the nullable list element type in the expected argument list. The assertion now declares `List<Pair<String, List<String?>>>` explicitly. The same upstream audit corrected the default timeout for WebJsExtensions get/head/post helpers from 30 seconds to their pinned 9000 ms; regression tests cover all three defaults and confirm no automatic-login headers are injected into Jsoup-style calls. A new Core CI run is required to validate this correction. No APK, emulator or real WebView IPC/device test was run.
+
+
+## 2026-12-04 Core CI #47311754243 assertion overload correction
+
+Core CI #47311754243 passed production compilation, contract tests and pinned Rhino dependency/source verification. The bounded host-test step then failed at test compilation because two JUnit `assertEquals` calls supplied a third message parameter in an unsupported overload. Removed the two message arguments; no production source change was required. The report artifact was not emitted because test compilation stopped before test execution. New Core CI is required to validate the correction; no APK or real WebView IPC/device validation was run.
