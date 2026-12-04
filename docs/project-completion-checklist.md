@@ -1359,3 +1359,8 @@ Added bounded ZIP extraction and archive-folder text aggregation to the source-p
 
 - Corrected the inherited synchronous `importScript(path)` dispatch for Base64 `data:` URLs. These are absolute AnalyzeUrl inputs, not local source-private paths. The bridge now uses the existing bounded `downloadFile` RPC and then reads the downloaded bytes through the current source-private text decoder.
 - Added a bridge contract regression covering the data-URI download dispatch and subsequent same-source file read. Await Core CI and Workflow lint; no Android WebView/Messenger IPC or device validation is claimed.
+
+
+## 2026-12-05 Core CI #4885 — importScript data-URI test typing correction
+
+Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`) passed integration contract tests and production Kotlin compilation, then failed while compiling app unit tests at `SourceWebViewJavaBridgeContractTest.kt:782`: Kotlin could not infer the nullable generic type for the expected RPC-call list. The production bridge code compiled; the failure was in the new regression assertion. The assertion now explicitly declares `List<Pair<String, List<String?>>>` in commit `6475dd8210e32dfdf5e68d54525af7aff56c109c`. Fresh Core CI and workflow lint are required before treating the data-URI change as validated. The failed run did not complete app unit tests or bounded Rhino host tests and did not assemble an APK.
