@@ -1093,3 +1093,9 @@ Retry attempt 2 restored Gradle dependencies successfully and passed contract te
 ### CI correction — inherited WebView UI helper test
 
 - Core CI #47318619658: production compilation, contract tests, pinned Rhino artifact verification and extension source restoration passed; app unit-test compilation failed at the new toast callback assertion due to Kotlin generic type inference only. The assertion now specifies `List<Pair<String?, Boolean>>`. No app unit tests executed in the failed run; await a fresh Core CI.
+
+
+## 2026-12-04 WebView compatibility increment
+
+- Added the pinned `getString(rule, unescape)` overload to the isolated Java bridge and JavaScript facade. Boolean second arguments now control HTML4 entity decoding instead of being stringified and misinterpreted as content.
+- Added host regression coverage for decoded/encoded scalar output and the JS dispatch branch. Await Core CI; no APK assembly or real Android WebView IPC/device validation.

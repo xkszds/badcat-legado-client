@@ -37,6 +37,8 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("nativeJava.cssNodeCallJson"))
         assertTrue(wrapped.contains("target.getElementWithPreviousResultJson"))
         assertTrue(wrapped.contains("target.getStringWithPreviousResultJson"))
+        assertTrue(wrapped.contains("target.getStringWithPreviousResultAndUnescapeJson"))
+        assertTrue(wrapped.contains('typeof args[0] === "boolean"'))
         assertTrue(wrapped.contains("target.getStringListWithPreviousResultJson"))
         assertTrue(wrapped.contains("JSON.stringify(previous) || \"null\""))
         assertTrue(wrapped.contains("nativeCall(\"select\", String(selector))"))

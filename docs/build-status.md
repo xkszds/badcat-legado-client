@@ -1519,3 +1519,8 @@ Core CI [#47316617222](https://github.com/xkszds/badcat-legado-client/actions/ru
 ## 2026-12-04 WebView inherited UI helper CI compile correction
 
 Core CI #47318619658 passed contract tests, pinned Rhino artifact verification and extension-source restoration, then failed during app unit-test Kotlin compilation at `SourceWebViewJavaBridgeContractTest.kt:129`. The test's expected `listOf(Pair)` did not provide enough type information for Kotlin to infer the nullable String pair type; production code compiled. The assertion now declares `List<Pair<String?, Boolean>>` explicitly. No app test suite executed in this run. A fresh Core CI is required. This was a test-source compile issue, not a runtime failure.
+
+
+## 2026-12-04 WebView getString unescape overload parity
+
+The pinned `RssJsExtensions` exposes both `getString(rule, content, isUrl)` and the distinct `getString(rule, unescape)` overload. The WebView bridge previously treated a Boolean second argument as content text, which could return a misparsed result. The native AnalyzeRule adapter now honors the Boolean as the final HTML4-unescape switch, and the JS facade routes Boolean arguments separately while preserving the current request's capture-reference context. Contract tests cover enabled and disabled entity decoding. Await Core CI; this remains host-level validation, not Android WebView IPC/device acceptance.

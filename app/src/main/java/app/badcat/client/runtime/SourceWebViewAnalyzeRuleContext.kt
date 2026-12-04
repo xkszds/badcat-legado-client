@@ -53,6 +53,11 @@ internal class SourceWebViewAnalyzeRuleContext(
     @Synchronized fun getString(rule: String, previousResult: List<String?>?): String =
         getString(rule, null, false, previousResult)
 
+    /** Pinned AnalyzeRule.getString(rule, unescape) overload. */
+    @Synchronized
+    fun getString(rule: String, unescape: Boolean, previousResult: List<String?>? = null): String =
+        getString(rule, null, false, previousResult, unescape)
+
     @Synchronized
     fun getString(rule: String, content: String?, isUrl: Boolean): String =
         getString(rule, content, isUrl, null)
@@ -63,11 +68,12 @@ internal class SourceWebViewAnalyzeRuleContext(
         content: String?,
         isUrl: Boolean,
         previousResult: List<String?>?,
+        unescape: Boolean = true,
     ): String {
         if (rule.isEmpty()) return ""
         val rawValue = evaluateSourceRule(rule, content ?: currentContent, 0, previousResult).joinToString("\n")
-        // Pinned AnalyzeRule.getString() HTML4-unescapes its final scalar result.
-        val value = unescapeHtml4(rawValue)
+        // Pinned AnalyzeRule.getString() HTML4-unescapes its final scalar result unless disabled.
+        val value = if (unescape) unescapeHtml4(rawValue) else rawValue
         if (!isUrl) return value
         return if (value.isBlank()) currentBaseUrl else resolveAgainstRedirect(value)
     }

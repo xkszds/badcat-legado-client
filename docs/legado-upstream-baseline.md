@@ -436,3 +436,8 @@ At pinned revision 330e606c4d57e08adc056ff8ab7a4132c784da9, the WebJsExtensions 
 ## 2026-12-04 structured header primitive coercion
 
 The pinned WebJsExtensions parses Jsoup helper headers through Gson Map<String, String>. Gson coerces primitive number/boolean values to strings (for example 123 to "123", true to "true"); null and nested JSON values are not valid string header values. The local RPC header parser now mirrors that primitive coercion and has regression coverage. This is distinct from malformed header JSON, which the upstream Jsoup helper falls back to an empty map.
+
+
+## 2026-12-04 WebView getString unescape overload parity
+
+The pinned `RssJsExtensions` exposes both `getString(rule, content, isUrl)` and the distinct `getString(rule, unescape)` overload. The WebView bridge previously treated a Boolean second argument as content text, which could return a misparsed result. The native AnalyzeRule adapter now honors the Boolean as the final HTML4-unescape switch, and the JS facade routes Boolean arguments separately while preserving the current request's capture-reference context. Contract tests cover enabled and disabled entity decoding. Await Core CI; this remains host-level validation, not Android WebView IPC/device acceptance.

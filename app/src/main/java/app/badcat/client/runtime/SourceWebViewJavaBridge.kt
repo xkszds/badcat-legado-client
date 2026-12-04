@@ -183,6 +183,15 @@ internal class SourceWebViewJavaBridge(
 
     /** Synchronous selector helpers use only this WebView request's isolated document context. */
     @JavascriptInterface
+    fun getStringWithPreviousResultAndUnescapeJson(
+        rule: String,
+        unescape: Boolean,
+        previousResultJson: String,
+    ): String = requireAnalyzeRuleContext().getString(
+        rule, unescape, parsePreviousCaptureResult(previousResultJson),
+    )
+
+    @JavascriptInterface
     fun getStringWithPreviousResultJson(
         rule: String,
         content: String?,
@@ -203,6 +212,9 @@ internal class SourceWebViewJavaBridge(
     )
 
     @JavascriptInterface fun getString(rule: String): String = requireAnalyzeRuleContext().getString(rule)
+    /** Matches WebJsExtensions/RssJsExtensions.getString(rule, unescape). */
+    @JavascriptInterface fun getString(rule: String, unescape: Boolean): String =
+        requireAnalyzeRuleContext().getString(rule, unescape)
     @JavascriptInterface fun getString(rule: String, content: String): String =
         requireAnalyzeRuleContext().getString(rule, content)
     @JavascriptInterface fun getString(rule: String, content: String?, isUrl: Boolean): String =

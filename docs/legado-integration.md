@@ -721,3 +721,8 @@ The pinned WebJsExtensions converts malformed header JSON to an empty explicit h
 
 
 Core CI #47318619658 verified production Kotlin compilation and contract tests, but failed compiling the new toast callback assertion because Kotlin could not infer the nullable String element type. The test now declares `List<Pair<String?, Boolean>>` explicitly. The app unit suite did not execute; rerun Core CI before treating the UI-helper increment as validated.
+
+
+## 2026-12-04 WebView getString unescape overload parity
+
+The pinned `RssJsExtensions` exposes both `getString(rule, content, isUrl)` and the distinct `getString(rule, unescape)` overload. The WebView bridge previously treated a Boolean second argument as content text, which could return a misparsed result. The native AnalyzeRule adapter now honors the Boolean as the final HTML4-unescape switch, and the JS facade routes Boolean arguments separately while preserving the current request's capture-reference context. Contract tests cover enabled and disabled entity decoding. Await Core CI; this remains host-level validation, not Android WebView IPC/device acceptance.

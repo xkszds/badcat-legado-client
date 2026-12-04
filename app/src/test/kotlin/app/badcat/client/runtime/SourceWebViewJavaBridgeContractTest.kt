@@ -182,6 +182,24 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun analyzeRuleGetStringSupportsPinnedUnescapeBooleanOverload() {
+        val context = SourceWebViewAnalyzeRuleContext(
+            content = "<p>Tom &amp; Jerry &#x1F431;</p>",
+            baseUrl = "https://reader.example.test/book/",
+        )
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            analyzeRuleContext = context,
+        )
+
+        assertEquals("Tom & Jerry 🐱", bridge.getString("p@text"))
+        assertEquals("Tom &amp; Jerry &#x1F431;", bridge.getString("p@text", false))
+        assertEquals("Tom & Jerry 🐱", bridge.getString("p@text", true))
+    }
+
+    @Test
     fun analyzeRuleBaseUrlTracksDocumentBaseUntilExplicitRedirectOverride() {
         val context = SourceWebViewAnalyzeRuleContext(
             content = """<a href="next">Next</a>""",

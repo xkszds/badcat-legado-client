@@ -243,6 +243,7 @@ internal object SourceWebViewScriptInjection {
                             const previous = typeof window.result === "undefined" ? null : window.result;
                             const previousJson = JSON.stringify(previous) || "null";
                             if (args.length === 0) return target.getStringWithPreviousResultJson(String(rule), null, false, previousJson);
+                            if (args.length === 1 && typeof args[0] === "boolean") return target.getStringWithPreviousResultAndUnescapeJson(String(rule), args[0], previousJson);
                             if (args.length === 1) return target.getStringWithPreviousResultJson(String(rule), String(args[0]), false, previousJson);
                             return target.getStringWithPreviousResultJson(String(rule), args[0] == null ? null : String(args[0]), !!args[1], previousJson);
                         };
