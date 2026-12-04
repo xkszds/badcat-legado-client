@@ -55,7 +55,7 @@ class SourceLegacyLoginActivity : Activity() {
     private var currentUrl = ""
     private var requestHeaders: Map<String, String> = emptyMap()
     private var cookieEnabled = true
-    private var checking = false
+    private val pageLoadState = SourceLoginPageLoadState()
     private var pendingCrossOriginUrl: String? = null
     private var sourceLoadJob: Job? = null
 
@@ -86,7 +86,7 @@ class SourceLegacyLoginActivity : Activity() {
         currentUrl = ""
         requestHeaders = emptyMap()
         pendingCrossOriginUrl = null
-        checking = false
+        pageLoadState.reset()
         cookieEnabled = true
         if (sourceId.isBlank()) {
             status.text = "缺少书源标识"
@@ -114,8 +114,9 @@ class SourceLegacyLoginActivity : Activity() {
         bar.addView(Button(this).apply {
             text = "检查登录"
             setOnClickListener {
-                if (initialUrl.isNotBlank()) {
-                    checking = true
+                if (initialUrl.isNotBlank() && pageLoadState.beginCheck()) {
+                    // Persist cookies from the page the user just interacted with before reloading.
+                    syncCookies(currentUrl.ifBlank { initialUrl })
                     status.text = "正在重新加载登录页并同步 Cookie…"
                     webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
                 }
@@ -166,6 +167,7 @@ class SourceLegacyLoginActivity : Activity() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 if (view !== webView) return
+                pageLoadState.onNavigationStarted()
                 url?.let { currentUrl = it; syncCookies(it) }
                 status.text = "正在加载登录页面…"
             }
@@ -173,8 +175,15 @@ class SourceLegacyLoginActivity : Activity() {
                 super.onPageFinished(view, url)
                 if (view !== webView) return
                 url?.takeIf { it == currentUrl }?.let { syncCookies(it) }
+                pageLoadState.failureMessage?.let {
+                    status.text = it
+                    return
+                }
                 status.text = "登录页面已加载。完成登录后点击“检查登录”。"
-                if (checking) { checking = false; finish() }
+                if (pageLoadState.shouldFinishCheck()) {
+                    pageLoadState.completeCheck()
+                    finish()
+                }
             }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 if (view !== webView) true else if (request.isForMainFrame) guardNavigation(view, request.url.toString()) else false
@@ -185,21 +194,24 @@ class SourceLegacyLoginActivity : Activity() {
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
                 handler?.cancel()
                 if (view !== webView) return
-                checking = false
-                status.text = "登录页面 TLS 证书验证失败，已阻止连接。"
+                pageLoadState.onLoadFailure("登录页面 TLS 证书验证失败，已阻止连接。")
+                status.text = pageLoadState.failureMessage.orEmpty()
             }
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 super.onReceivedError(view, request, error)
                 if (view !== webView) return
                 if (request?.isForMainFrame == true) {
-                    checking = false
-                    status.text = "登录页面加载失败：${error?.description ?: "网络错误"}"
+                    pageLoadState.onLoadFailure("登录页面加载失败：${error?.description ?: "网络错误"}")
+                    status.text = pageLoadState.failureMessage.orEmpty()
                 }
             }
             override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, response: android.webkit.WebResourceResponse?) {
                 super.onReceivedHttpError(view, request, response)
                 if (view !== webView) return
-                if (request?.isForMainFrame == true) status.text = "登录页面返回 HTTP ${response?.statusCode ?: "错误"}"
+                if (request?.isForMainFrame == true) {
+                    pageLoadState.onLoadFailure("登录页面返回 HTTP ${response?.statusCode ?: "错误"}")
+                    status.text = pageLoadState.failureMessage.orEmpty()
+                }
             }
         }
         webView.webChromeClient = object : WebChromeClient() {

@@ -1656,3 +1656,10 @@ The next source-switch hardening binds CookieJar writes to an explicit active-so
 ## 2026-12-04 Core CI #4849 — Cookie-owner test expectation correction
 
 Core CI #4849 for `7a6915ba7b929c332114d4cf43740cbd6fe7630d` passed production Kotlin compilation, contract tests and pinned Rhino artifact/source restoration. The app unit suite ran 364 tests (4 skipped) and had one failure in `SourceLoginRoutePolicyTest.cookieSessionOwnerBindsAndReleasesTheActiveSource`: after activating `source-b`, the test incorrectly expected `deactivate()` to return null. The owner correctly returned the active source ID; the test expectation was wrong. Corrected the assertion to expect `source-b` and then assert that the owner is null. This was a test assertion defect, not a WebView implementation or CookieJar failure. Workflow lint #666 passed. A fresh Core CI is required; no APK assembly, Android WebView lifecycle test or device acceptance is claimed.
+
+
+## 2026-12-05 Core CI #4850 — Cookie-owner correction validated
+
+Core CI #4850 (run `47372372207`) passed on commit `42caf0caf16f6d1b5ef33ed87f2c7d061da1dbac`. Contract tests, production Kotlin compilation, pinned Legado Rhino artifact restoration/checksum verification, pinned Rhino extension-source restoration, bounded Rhino host tests and unit-test report upload all completed successfully. The workflow job retains the historical name `assemble-debug`; it did not assemble an APK, run an emulator, or validate real Android WebView/Messenger IPC or a physical device.
+
+The next WebView login hardening batch addresses main-frame HTTP/TLS/network failure state, duplicate check requests, and Cookie synchronization immediately before the check reload. It must receive its own Core CI before being treated as host-test validated.

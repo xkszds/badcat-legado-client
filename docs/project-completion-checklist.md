@@ -1235,3 +1235,10 @@ Core CI #4846 for `1571f44ff77d7470a7d0125271a85d5f9124867f` failed at productio
 
 - Commit `7a6915ba7b929c332114d4cf43740cbd6fe7630d` introduced explicit ownership of the process-global WebView CookieManager session and detached-WebView callback identity checks. The branch's Core CI #4849 compiled production code and ran the app unit suite; 364 tests completed, 1 failed, 4 skipped. The only failure was a mistaken test expectation: after activating source-b, deactivation must return source-b before clearing the owner. The production owner behavior was correct.
 - The test now asserts the returned source-b ID and verifies the owner becomes null. This correction still requires Core CI. Real WebView lifecycle ordering, redirects, cookie persistence on API 28+, Android IPC and physical-device acceptance remain open; this Core workflow does not assemble an APK.
+
+
+## 2026-12-05 legacy login WebView check-flow hardening
+
+- [x] Core CI #4850 passed for `42caf0caf16f6d1b5ef33ed87f2c7d061da1dbac`, validating the previous Cookie-owner test correction. This workflow does not assemble an APK.
+- [ ] Next host-code batch: unify main-frame network/HTTP/TLS failure state so `onPageFinished` cannot close the Activity after a failed check; reject duplicate check taps; synchronize the current page's source CookieJar before reloading the login URL. Add focused state tests and run one Core CI.
+- [ ] Real Android WebView callback ordering, HTTP error behavior, cookie persistence and source-switch lifecycle on API 28+ remain unverified; no phone/device acceptance is claimed.
