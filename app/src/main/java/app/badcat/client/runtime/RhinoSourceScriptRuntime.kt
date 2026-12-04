@@ -238,11 +238,20 @@ class RhinoSourceScriptRuntime(
         context: SourceAnalyzeRuleContext,
     ): EngineResult<String> = evaluateInternal(source, script, bindings, context)
 
+    override suspend fun evaluateAnalyzeRuleWithResult(
+        source: BookSource,
+        script: String,
+        bindings: Map<String, String>,
+        context: SourceAnalyzeRuleContext,
+        result: Any?,
+    ): EngineResult<String> = evaluateInternal(source, script, bindings, context, result)
+
     private suspend fun evaluateInternal(
         source: BookSource,
         script: String,
         bindings: Map<String, String>,
         analyzeRuleContext: SourceAnalyzeRuleContext?,
+        typedResult: Any? = null,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             try {
@@ -302,10 +311,13 @@ class RhinoSourceScriptRuntime(
                         else -> value
                     }
                 }
+                // Native CSS/XPath parser values are bound directly, not serialized
+                // and reparsed as strings. The request binding is deleted in finally.
+                if (typedResult != null) scope["result"] = typedResult
                 // Common, low-risk Legado helpers are exposed through a narrow
                 // source-scoped bridge. This shadows Rhino's package namespace;
                 // untrusted rules still cannot reach java.lang or Android APIs.
-                var currentRuleContent = bindings["result"].orEmpty()
+                var currentRuleContent = typedResult?.toString() ?: bindings["result"].orEmpty()
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
                 val analyzeRuleVariables = analyzeRuleContext?.let {
                     RhinoAnalyzeRuleVariableBridge(
