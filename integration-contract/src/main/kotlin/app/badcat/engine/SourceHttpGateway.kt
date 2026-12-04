@@ -19,6 +19,9 @@ class SourceHttpGateway(
         key: String = "",
         resolveJsonPathUrlTemplates: Boolean = true,
         ruleContext: SourceAnalyzeRuleContext? = null,
+        defaultRetryCount: Int = 1,
+        requestTimeoutOverrideMillis: Long? = null,
+        automaticLoginHeaders: Map<String, String> = emptyMap(),
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -64,6 +67,7 @@ class SourceHttpGateway(
             baseUrl = source.baseUrl,
             ruleUrl = expandedRuleUrl,
             page = page,
+            defaultRetryCount = defaultRetryCount,
         )) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
@@ -91,10 +95,33 @@ class SourceHttpGateway(
             }
         }
         val request = when (val result = SourceRequestFactory.create(source, resolved)) {
-            is EngineResult.Success -> result.value
+            is EngineResult.Success -> result.value.copy(
+                timeoutMillis = requestTimeoutOverrideMillis ?: result.value.timeoutMillis,
+                automaticLoginHeaders = automaticLoginHeaders,
+                preserveBodyBytes = resolved.type != null,
+            )
             is EngineResult.Failure -> return result
         }
         val effectiveRuleContext = ruleContext ?: SourceAnalyzeRuleContext(key = key, page = page ?: 1)
+        // Pinned AnalyzeUrl returns hexadecimal bytes immediately for URL-option type;
+        // it does not run webView or bodyJs for this branch.
+        if (resolved.type != null) {
+            val binary = when (val fetched = client.execute(request)) {
+                is EngineResult.Failure -> return fetched
+                is EngineResult.Success -> fetched.value
+            }
+            val bytes = binary.bodyBytes ?: return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "The configured source transport did not preserve binary response bytes",
+            )
+            return EngineResult.Success(
+                binary.copy(
+                    body = bytes.toLowerHexString(),
+                    request = request,
+                    analyzeRuleContext = effectiveRuleContext,
+                ),
+            )
+        }
         val response = if (resolved.webView) {
             val adapter = webViewClient ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -148,5 +175,16 @@ class SourceHttpGateway(
             return EngineResult.Success(response.copy(body = transformed, request = request, analyzeRuleContext = effectiveRuleContext))
         }
         return EngineResult.Success(response.copy(request = request, analyzeRuleContext = effectiveRuleContext))
+    }
+
+    private fun ByteArray.toLowerHexString(): String {
+        val digits = "0123456789abcdef"
+        val output = CharArray(size * 2)
+        for (index in indices) {
+            val value = this[index].toInt() and 0xff
+            output[index * 2] = digits[value ushr 4]
+            output[index * 2 + 1] = digits[value and 0x0f]
+        }
+        return String(output)
     }
 }

@@ -110,6 +110,62 @@ class SourceWebViewBatchExecutorTest {
         Unit
     }
 
+
+    @Test
+    fun batchAppliesUrlOptionJsBodyJsAndBinaryType() = runBlocking {
+        val requests = mutableListOf<SourceHttpRequest>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "raw-body",
+                        bodyBytes = byteArrayOf(0x0f, 0x10),
+                    ),
+                )
+            }
+        }
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success(script)
+            override suspend fun evaluateAnalyzeRuleWithResult(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+                context: SourceAnalyzeRuleContext,
+                result: Any?,
+            ): EngineResult<String> = when (script) {
+                "rewrite-url" -> EngineResult.Success("https://reader.example.test/rewritten")
+                "rewrite-body" -> EngineResult.Success("processed:" + result.toString())
+                else -> EngineResult.Success(result.toString())
+            }
+        }
+        val context = SourceAnalyzeRuleContext(key = "keyword", page = 2)
+        val result = SourceWebViewBatchExecutor.execute(
+            source(), template(), client,
+            """[
+                "https://reader.example.test/start,{\"js\":\"rewrite-url\"}",
+                "https://reader.example.test/body,{\"bodyJs\":\"rewrite-body\"}",
+                "https://reader.example.test/file,{\"type\":\"bin\"}"
+            ]""",
+            skipRateLimit = true,
+            scriptRuntime = runtime,
+            ruleContext = context,
+        )
+        val array = JsonParser.parseString(assertIs<EngineResult.Success<String>>(result).value).asJsonArray
+        assertEquals("https://reader.example.test/rewritten", requests[0].url)
+        assertEquals("raw-body", array[0].asJsonObject.get("body").asString)
+        assertEquals("processed:raw-body", array[1].asJsonObject.get("body").asString)
+        assertTrue(requests[2].preserveBodyBytes)
+        assertEquals("0f10", array[2].asJsonObject.get("body").asString)
+        Unit
+    }
+
     @Test
     fun ajaxAllPropagatesTransportFailureInsteadOfFlatteningIt() = runBlocking {
         val client = object : SourceRequestClient {

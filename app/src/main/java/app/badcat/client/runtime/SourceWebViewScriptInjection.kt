@@ -269,26 +269,59 @@ internal object SourceWebViewScriptInjection {
                         toString: () => entries.map(([name, values]) => values.map(value => name + ": " + value).join("\n")).join("\n")
                     };
                     const bodyFacade = item.body == null ? null : { string: () => item.body, toString: () => item.body };
-                    const raw = {
-                        code: item.code,
-                        message: item.message,
-                        protocol: item.protocol,
-                        headers: headerFacade,
-                        request: { url: item.url, method: "GET" },
-                        body: bodyFacade,
-                        isSuccessful: () => !!item.successful,
-                        toString: () => "Response{protocol=" + item.protocol + ", code=" + item.code +
-                            ", message=" + item.message + ", url=" + item.url + "}"
+                    const urlParts = new URL(item.url);
+                    const urlFacade = {
+                        toString: () => item.url,
+                        host: () => urlParts.host,
+                        scheme: () => urlParts.protocol.replace(/:$/, ""),
+                        port: () => urlParts.port ? Number(urlParts.port) : (urlParts.protocol === "https:" ? 443 : 80),
+                        encodedPath: () => urlParts.pathname,
+                        encodedQuery: () => urlParts.search ? urlParts.search.substring(1) : null,
+                        isHttps: () => urlParts.protocol === "https:"
                     };
+                    const requestFacade = {
+                        url: () => urlFacade,
+                        method: () => "GET",
+                        headers: () => headerFacade,
+                        body: () => null,
+                        isHttps: () => urlParts.protocol === "https:",
+                        toString: () => "Request{method=GET, url=" + item.url + "}"
+                    };
+                    // Function object supports both StrResponse.raw() and the raw
+                    // property getter shape while exposing OkHttp Response methods.
+                    const raw = function() { return raw; };
+                    raw.code = () => item.code;
+                    raw.message = () => item.message;
+                    raw.protocol = () => item.protocol;
+                    raw.headers = () => headerFacade;
+                    raw.request = () => requestFacade;
+                    raw.body = () => bodyFacade;
+                    raw.isSuccessful = () => !!item.successful;
+                    raw.isRedirect = () => item.code >= 300 && item.code < 400;
+                    raw.networkResponse = () => null;
+                    raw.cacheResponse = () => null;
+                    raw.priorResponse = () => null;
+                    raw.sentRequestAtMillis = () => 0;
+                    raw.receivedResponseAtMillis = () => 0;
+                    raw.toString = () => "Response{protocol=" + item.protocol + ", code=" + item.code +
+                        ", message=" + item.message + ", url=" + item.url + "}";
+                    const bodyValue = () => item.body;
+                    bodyValue.toString = () => item.body == null ? "" : item.body;
+                    bodyValue.valueOf = () => item.body;
+                    const urlValue = () => item.url;
+                    urlValue.toString = () => item.url;
+                    urlValue.valueOf = () => item.url;
+                    const callTimeValue = () => item.callTime;
+                    callTimeValue.valueOf = () => item.callTime;
                     return {
-                        body: () => item.body,
+                        body: bodyValue,
                         code: () => item.code,
                         message: () => item.message,
                         headers: () => headerFacade,
-                        url: () => item.url,
+                        url: urlValue,
                         isSuccessful: () => !!item.successful,
-                        callTime: () => item.callTime,
-                        raw: () => raw,
+                        callTime: callTimeValue,
+                        raw: raw,
                         errorBody: () => item.errorBody == null ? null : { string: () => item.errorBody },
                         toString: () => raw.toString()
                     };

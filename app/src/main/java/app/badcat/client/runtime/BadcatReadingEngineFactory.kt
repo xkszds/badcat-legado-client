@@ -236,6 +236,8 @@ class BadcatReadingEngineFactory(
                 timeoutMillis = timeout,
                 skipRateLimit = skipRateLimit,
                 testMode = testMode,
+                scriptRuntime = scriptRuntime,
+                ruleContext = ruleContext,
             )
         }
         if (functionName == "readTxtFileAwait") {

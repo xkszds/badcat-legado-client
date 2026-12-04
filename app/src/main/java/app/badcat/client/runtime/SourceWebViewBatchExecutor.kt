@@ -6,6 +6,10 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceAnalyzeRuleContext
+import app.badcat.engine.SourceScriptRuntime
+import app.badcat.engine.SourceHttpGateway
+import app.badcat.engine.UnsupportedSourceScriptRuntime
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
@@ -65,6 +69,8 @@ internal object SourceWebViewBatchExecutor {
         timeoutMillis: Int? = null,
         skipRateLimit: Boolean = false,
         testMode: Boolean = false,
+        scriptRuntime: SourceScriptRuntime = UnsupportedSourceScriptRuntime,
+        ruleContext: SourceAnalyzeRuleContext = SourceAnalyzeRuleContext(),
     ): EngineResult<String> {
         if (urlsJson.length > 64 * 1024) {
             return failure(EngineErrorCode.INVALID_SOURCE, "WebView batch URL list exceeds the size limit")
@@ -105,6 +111,8 @@ internal object SourceWebViewBatchExecutor {
                                 rawUrl = rawUrl,
                                 timeoutMillis = timeoutMillis,
                                 testMode = testMode,
+                                scriptRuntime = scriptRuntime,
+                                ruleContext = ruleContext,
                             )
                         }
                     }
@@ -136,25 +144,25 @@ internal object SourceWebViewBatchExecutor {
         rawUrl: String,
         timeoutMillis: Int?,
         testMode: Boolean,
+        scriptRuntime: SourceScriptRuntime,
+        ruleContext: SourceAnalyzeRuleContext,
     ): StrResponseRecord {
-        val params = buildList {
-            add(rawUrl)
-            if (timeoutMillis != null) add(timeoutMillis.toString())
-        }
-        val request = when (
-            val created = SourceWebViewRpcRequestFactory.create(
-                source = source,
-                template = template,
-                functionName = if (timeoutMillis == null) "ajaxAllAwait" else "ajaxAwait",
-                params = params,
-            )
-        ) {
-            is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
-            is EngineResult.Success -> created.value
-        }
         val startedAt = System.currentTimeMillis()
+        val gateway = SourceHttpGateway(
+            client = client,
+            embeddedScriptEvaluator = SourceWebViewBatchScriptEvaluator(source, scriptRuntime, ruleContext),
+        )
         val result = try {
-            client.execute(request)
+            gateway.execute(
+                source = source,
+                ruleUrl = rawUrl,
+                page = ruleContext.page.coerceAtLeast(1),
+                key = ruleContext.key,
+                ruleContext = ruleContext,
+                defaultRetryCount = 0,
+                requestTimeoutOverrideMillis = timeoutMillis?.toLong(),
+                automaticLoginHeaders = template.automaticLoginHeaders,
+            )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -164,46 +172,44 @@ internal object SourceWebViewBatchExecutor {
                 code = 200,
                 message = "OK",
                 headers = emptyMap(),
-                url = request.url,
+                url = rawUrl,
                 protocol = "HTTP_1_1",
                 successful = true,
                 callTime = errorCallTime(error),
             )
         }
-        return when (result) {
-            is EngineResult.Success -> {
-                val response = result.value
-                if (response.body.length > MAX_RESPONSE_CHARS) {
-                    throw IllegalStateException("WebView batch response body exceeds the size limit")
-                }
-                StrResponseRecord(
-                    body = response.body,
-                    code = response.statusCode,
-                    message = response.statusMessage,
-                    headers = response.headers,
-                    url = response.finalUrl,
-                    protocol = response.protocol,
-                    successful = response.statusCode in 200..299,
-                    callTime = (System.currentTimeMillis() - startedAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                )
-            }
+        val response = when (result) {
+            is EngineResult.Success -> result.value
             is EngineResult.Failure -> {
                 if (result.code == EngineErrorCode.CANCELLED) throw CancellationException(result.message)
                 val cause = result.cause ?: IllegalStateException(result.message)
                 if (cause is CancellationException) throw cause
                 if (!testMode) throw cause
-                StrResponseRecord(
+                return StrResponseRecord(
                     body = cause.message ?: result.message,
                     code = 200,
                     message = "OK",
                     headers = emptyMap(),
-                    url = request.url,
+                    url = rawUrl,
                     protocol = "HTTP_1_1",
                     successful = true,
                     callTime = errorCallTime(cause),
                 )
             }
         }
+        if (response.body.length > MAX_RESPONSE_CHARS) {
+            throw IllegalStateException("WebView batch response body exceeds the size limit")
+        }
+        return StrResponseRecord(
+            body = response.body,
+            code = response.statusCode,
+            message = response.statusMessage,
+            headers = response.headers,
+            url = response.finalUrl,
+            protocol = response.protocol,
+            successful = response.statusCode in 200..299,
+            callTime = (System.currentTimeMillis() - startedAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        )
     }
 
     private suspend fun awaitSourceRateLimit(source: BookSource) {
