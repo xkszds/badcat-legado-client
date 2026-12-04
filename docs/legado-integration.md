@@ -875,3 +875,8 @@ Pinned `JsExtensions.kt` confirms `java.encodeURI` uses `URLEncoder` form encodi
 ## 2026-12-05 Core CI #4854 — Base64 helper import-order correction
 
 Core CI #4854 (run `47394697791`) passed contract tests and pinned Rhino artifact/source restoration, then failed during `:app:compileDebugKotlin`: `RhinoSafeSourceJavaExtensions.kt` placed private Base64 constants before the import block. The constants are moved below all imports. The failure occurred before app unit tests and bounded Rhino host tests; no APK assembly or Android WebView/Messenger/device validation occurred. A new Core CI is required to validate the correction.
+
+
+## 2026-12-05 Core CI #4855 — stale encodeURI expectation
+
+Core CI #4855 (`47395601864`, commit `92a90c8f26e03169d75abe1c7eb57607439b81b6`) passed integration-contract tests, pinned Rhino artifact verification, extension source restoration, and Kotlin compilation. The app unit-test task then failed one assertion in `RhinoSourceScriptRuntimeTest.exposesOnlyAllowListedSourceJavaHelpers`: its expected `java.encodeURI` output still used ECMAScript URI semantics. Pinned Legado uses Java `URLEncoder` form encoding, which is the implementation now provided; the stale expected string is corrected in the follow-up. The run did not complete the remaining bounded Rhino host validation and did not assemble an APK or validate Android WebView/Messenger IPC/device behavior.

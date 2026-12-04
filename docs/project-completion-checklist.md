@@ -1249,3 +1249,10 @@ Core CI #4846 for `1571f44ff77d7470a7d0125271a85d5f9124867f` failed at productio
 - [x] Legacy login WebView check-flow host state: duplicate check prevention, pre-check Cookie synchronization, main-frame network/HTTP/TLS failure gating, retry/source-reset behavior; Core CI #4851 passed these host-side tests.
 - [ ] Preserve main-frame failure text against late WebChrome page-title callbacks; follow-up regression added after #4851 and awaits a fresh Core CI.
 - [ ] Legacy RowUi native form compatibility, complete SourceLoginJsExtensions host parity, real Android WebView/Messenger IPC and API 28+ device acceptance remain incomplete.
+
+
+## 2026-12-05 WebView Java encoding assertion correction
+
+- [x] Core CI #4854 exposed the Kotlin import-order error; follow-up commit `92a90c8f26e03169d75abe1c7eb57607439b81b6` moved Base64 constants below imports.
+- [ ] Core CI #4855 (`47395601864`) confirmed Kotlin compilation succeeds, but `:app:testDebugUnitTest` failed one assertion in `RhinoSourceScriptRuntimeTest.exposesOnlyAllowListedSourceJavaHelpers`: the old expected value still assumed ECMAScript `encodeURI` semantics. The pinned Legado implementation uses `URLEncoder` form encoding, so the assertion is updated to expect encoded scheme/slashes/parentheses, `%23` fragments and `+` for spaces.
+- [ ] Rerun the single Core CI after this expectation correction. #4855 did not reach the bounded Rhino host test phase beyond the app unit-test task, and did not assemble an APK or verify real Android WebView/Messenger IPC/device behavior.
