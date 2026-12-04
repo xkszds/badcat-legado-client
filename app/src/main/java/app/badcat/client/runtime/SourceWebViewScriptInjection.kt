@@ -244,14 +244,28 @@ internal object SourceWebViewScriptInjection {
                         names: () => entries.map(([name]) => name),
                         size: () => entries.reduce((count, entry) => count + entry[1].length, 0),
                         name: index => {
-                            const flat = entries.flatMap(([name, values]) => values.map(() => name));
-                            return flat[index] == null ? null : flat[index];
+                            let cursor = 0;
+                            for (const [name, values] of entries) {
+                                for (let i = 0; i < values.length; i++) {
+                                    if (cursor++ === index) return name;
+                                }
+                            }
+                            return null;
                         },
                         value: index => {
-                            const flat = entries.flatMap(([, values]) => values);
-                            return flat[index] == null ? null : flat[index];
+                            let cursor = 0;
+                            for (const [, values] of entries) {
+                                for (const value of values) {
+                                    if (cursor++ === index) return value;
+                                }
+                            }
+                            return null;
                         },
-                        toMultimap: () => Object.fromEntries(entries.map(([name, values]) => [name, values.slice()])),
+                        toMultimap: () => {
+                            const result = {};
+                            for (const [name, values] of entries) result[name] = values.slice();
+                            return result;
+                        },
                         toString: () => entries.map(([name, values]) => values.map(value => name + ": " + value).join("\n")).join("\n")
                     };
                     const bodyFacade = item.body == null ? null : { string: () => item.body, toString: () => item.body };
