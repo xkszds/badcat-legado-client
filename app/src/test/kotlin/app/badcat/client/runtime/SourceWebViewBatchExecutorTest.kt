@@ -67,7 +67,18 @@ class SourceWebViewBatchExecutorTest {
     fun rawRequestFacadeMetadataPreservesMethodHeadersAndBodyShape() = runBlocking {
         val client = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
-                EngineResult.Success(SourceHttpResponse(201, request.url, body = "created"))
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        201, request.url, body = "created",
+                        actualRequestMethod = "POST",
+                        actualRequestHeaders = mapOf(
+                            "X-Request" to listOf("wire-value"),
+                            "Content-Type" to listOf("text/plain"),
+                        ),
+                        actualRequestBodyLength = "猫".toByteArray(Charsets.UTF_8).size.toLong(),
+                        actualRequestBodyContentType = "text/plain",
+                    ),
+                )
         }
         val result = SourceWebViewBatchExecutor.execute(
             source(), template(), client,
@@ -77,7 +88,7 @@ class SourceWebViewBatchExecutorTest {
         val item = JsonParser.parseString(assertIs<EngineResult.Success<String>>(result).value)
             .asJsonArray[0].asJsonObject
         assertEquals("POST", item.get("requestMethod").asString)
-        assertEquals("yes", item.getAsJsonObject("requestHeaders").getAsJsonArray("X-Request")[0].asString)
+        assertEquals("wire-value", item.getAsJsonObject("requestHeaders").getAsJsonArray("X-Request")[0].asString)
         assertEquals("text/plain", item.get("requestBodyContentType").asString)
         assertEquals("猫".toByteArray(Charsets.UTF_8).size.toLong(), item.get("requestBodyLength").asLong)
     }

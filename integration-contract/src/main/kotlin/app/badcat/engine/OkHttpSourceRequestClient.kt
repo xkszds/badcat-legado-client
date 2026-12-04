@@ -346,6 +346,12 @@ class OkHttpSourceRequestClient(
             statusMessage = response.message,
             protocol = response.protocol.name,
             bodyBytes = bytes.takeIf { preserveBodyBytes },
+            actualRequestMethod = response.request.method,
+            actualRequestHeaders = response.request.headers.names().associateWith { name ->
+                response.request.headers.values(name)
+            },
+            actualRequestBodyLength = response.request.body?.contentLength()?.takeIf { it >= 0L },
+            actualRequestBodyContentType = response.request.body?.contentType()?.toString(),
         )
     }
 

@@ -119,6 +119,11 @@ data class SourceHttpResponse(
     val bodyBytes: ByteArray? = null,
     /** Original request is retained for request-scoped AnalyzeRule WebView stages. */
     val request: SourceHttpRequest? = null,
+    /** Actual final-hop OkHttp request metadata; body contents are never retained. */
+    val actualRequestMethod: String? = null,
+    val actualRequestHeaders: Map<String, List<String>>? = null,
+    val actualRequestBodyLength: Long? = null,
+    val actualRequestBodyContentType: String? = null,
     /** Active AnalyzeRule variables for this fetched page. */
     val analyzeRuleContext: SourceAnalyzeRuleContext? = null,
 )
