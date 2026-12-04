@@ -797,13 +797,11 @@ class SourceWebViewJavaBridgeContractTest {
 
         assertEquals("[]", bridge.ajaxAllJson("""["https://a.test","https://b.test"]""", true))
         assertEquals("[]", bridge.ajaxTestAllJson("""["https://a.test"]""", 2500, false))
-        assertEquals(
-            listOf(
-                "ajaxAll" to listOf("""["https://a.test","https://b.test"]""", "true"),
-                "ajaxTestAll" to listOf("""["https://a.test"]""", "2500", "false"),
-            ),
-            calls,
+        val expectedCalls: List<Pair<String, List<String?>>> = listOf(
+            "ajaxAll" to listOf("""["https://a.test","https://b.test"]""", "true"),
+            "ajaxTestAll" to listOf("""["https://a.test"]""", "2500", "false"),
         )
+        assertEquals(expectedCalls, calls)
     }
 
 }
