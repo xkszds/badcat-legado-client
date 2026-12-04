@@ -25,9 +25,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.legadoWebViewPriorResponse
 import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -46,7 +43,7 @@ class SourceWebViewService : Service() {
     private val queue = ArrayDeque<Job>()
     private val nestedWebViews = LinkedHashMap<String, NestedWebViewTask>()
     private val pendingCookieSyncAcks = LinkedHashMap<String, PendingCookieSyncAck>()
-    private val pendingSyncRpc = ConcurrentHashMap<String, PendingSyncRpc>()
+    private val pendingSyncRpc = SourceWebViewSyncRpcRegistry(MAX_RPC_RESULT_CHARS)
     private var active: Job? = null
     private var webView: WebView? = null
     private var activeSource: String? = null
@@ -644,8 +641,7 @@ class SourceWebViewService : Service() {
         }
         val target = job.replyTo ?: throw IllegalStateException("WebView RPC channel is unavailable")
         val callbackId = "sync_" + UUID.randomUUID().toString()
-        val pending = PendingSyncRpc(job.request.requestId)
-        check(pendingSyncRpc.putIfAbsent(callbackId, pending) == null)
+        val pending = pendingSyncRpc.register(callbackId, job.request.requestId)
         try {
             target.send(Message.obtain(null, SourceWebViewIpc.RPC_REQUEST).apply {
                 data = Bundle().apply {
@@ -654,13 +650,12 @@ class SourceWebViewService : Service() {
                     ))
                 }
             })
-            if (!pending.latch.await(MAX_SYNC_RHINO_RPC_MILLIS, TimeUnit.MILLISECONDS)) {
-                throw IllegalStateException("AnalyzeRule Rhino interpolation timed out")
+            val outcome = pending.await(MAX_SYNC_RHINO_RPC_MILLIS)
+                ?: throw IllegalStateException("AnalyzeRule Rhino interpolation timed out")
+            if (!outcome.success) {
+                throw IllegalStateException(outcome.value.ifBlank { "AnalyzeRule Rhino interpolation failed" })
             }
-            if (!pending.success) {
-                throw IllegalStateException(pending.value.ifBlank { "AnalyzeRule Rhino interpolation failed" })
-            }
-            return pending.value
+            return outcome.value
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             throw IllegalStateException("AnalyzeRule Rhino interpolation was interrupted", interrupted)
@@ -669,24 +664,11 @@ class SourceWebViewService : Service() {
         }
     }
 
-    private fun completePendingSyncRpc(result: RpcResult): Boolean {
-        val pending = pendingSyncRpc[result.callbackId] ?: return false
-        if (pending.requestId != result.requestId) return false
-        val bounded = result.value.length <= MAX_RPC_RESULT_CHARS
-        pending.value = if (bounded) result.value else "AnalyzeRule Rhino result exceeds the size limit"
-        pending.success = result.success && bounded
-        pending.latch.countDown()
-        return true
-    }
+    private fun completePendingSyncRpc(result: RpcResult): Boolean =
+        pendingSyncRpc.complete(result.callbackId, result.requestId, result.success, result.value)
 
     private fun cancelPendingSyncRpc(requestId: String) {
-        pendingSyncRpc.entries.toList().forEach { (callbackId, pending) ->
-            if (pending.requestId == requestId && pendingSyncRpc.remove(callbackId, pending)) {
-                pending.success = false
-                pending.value = "WebView request ended before Rhino interpolation completed"
-                pending.latch.countDown()
-            }
-        }
+        pendingSyncRpc.cancelRequest(requestId, "WebView request ended before Rhino interpolation completed")
     }
 
     private fun deliverRpcResult(result: RpcResult) {
@@ -1093,12 +1075,7 @@ class SourceWebViewService : Service() {
         queue.clear()
         active?.request?.requestId?.let(::clearNestedWebViews)
         active?.request?.requestId?.let(::cancelPendingSyncRpc)
-        pendingSyncRpc.values.forEach { pending ->
-            pending.success = false
-            pending.value = "WebView service stopped"
-            pending.latch.countDown()
-        }
-        pendingSyncRpc.clear()
+        pendingSyncRpc.cancelAll("WebView service stopped")
         active?.replyTo?.let { send(it, Response(false, errorCode = "CANCELLED", errorMessage = "Service stopped")) }
         active = null
         ioScope.cancel()
@@ -1124,12 +1101,6 @@ class SourceWebViewService : Service() {
         val rpcValue: String,
         val timeout: Runnable?,
     )
-    private class PendingSyncRpc(val requestId: String) {
-        val latch = CountDownLatch(1)
-        @Volatile var success: Boolean = false
-        @Volatile var value: String = ""
-    }
-
     private data class NestedWebViewTask(
         val parentRequestId: String,
         val callbackId: String,

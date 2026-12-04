@@ -1454,3 +1454,10 @@ Run [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/47304720
 - Inspected JUnit artifact `badcat-unit-test-reports` (artifact ID `15825897787`): 304 tests, 1 failure, 0 errors, 4 skipped. The only failure was `javascriptInterpolationReceivesExpressionAndTypedPreviousCaptureJson`: expected `Title`, actual `TitleNovel`.
 - The fixture's suffix `##Book: ##Title` replaces only the matched `Book: ` prefix; it correctly retains the following `Novel` text. This is a test expectation defect, not an RPC callback or parser failure. Corrected expectation is `TitleNovel`.
 - No APK assembly, emulator, Android WebView Messenger/worker roundtrip, live-source probe or device acceptance was performed. Fresh Core CI is required for the corrected assertion.
+
+
+## 2026-12-04 Core CI #4804 — interpolation callback fixture corrected
+
+- Core CI [#4804](https://github.com/xkszds/badcat-legado-client/actions/runs/47305934755) for `6f4654fd8312e2a74c480cde210db5a59c4e451f` completed the contract tests, pinned Rhino artifact restore/integrity verification, extension-source restore and bounded Rhino host tests successfully.
+- Inspected JUnit artifact `badcat-unit-test-reports` (artifact ID `15827215051`): 304 tests, 0 failures, 0 errors, 4 skipped. The four skipped cases are live-source smoke tests, intentionally outside this stage's allowed validation scope.
+- No APK assembly, emulator, Android WebView Messenger/worker roundtrip, live-source probe or device acceptance was performed. The next increment extracts request-scoped synchronous RPC callback lifecycle into a host-testable registry.

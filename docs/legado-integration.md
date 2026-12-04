@@ -665,3 +665,8 @@ The WebView AnalyzeRule adapter intentionally propagates exceptions raised by th
 ## 2026-12-04 WebView {{JavaScript}} interpolation fixture correction
 
 Core CI #4803 verified that the callback receives the expression and typed previous-result JSON, and that the callback failure/missing-host tests compile and run. One fixture expected `Title` after applying `##Book: ##Title` to `Book: Novel`; the replacement contract changes only the matched prefix, so the correct output is `TitleNovel`. The assertion is corrected. This does not yet validate the actual Android Messenger/Rhino/WebView roundtrip; the next Core CI must pass before moving to RPC lifecycle tests.
+
+
+## 2026-12-04 synchronous WebView-to-Rhino callback lifecycle
+
+Core CI #4804 passed with 304 app tests, 0 failures, 0 errors and 4 intentionally skipped live-source tests. The synchronous WebView-worker → foreground Rhino callback currently uses a request-ID/callback-ID keyed pending map and CountDownLatch. Its coordination logic is now isolated in a host-testable registry used by SourceWebViewService. New tests cover callback/request identity, duplicate callback IDs, single-shot completion, cancellation wake-up, request-scoped cancellation, timeout cleanup, late-response rejection, oversized result rejection and service shutdown. These tests validate the registry contract only; actual Android Messenger delivery and WebView JavaScript-interface thread scheduling remain unverified until Android instrumentation/device validation is authorized.

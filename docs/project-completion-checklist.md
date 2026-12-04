@@ -1032,3 +1032,10 @@ Core CI [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/4730
 
 - Core CI #4803 ran 304 app tests: 1 failure, 0 errors, 4 skipped. The only failure was an incorrect replacement-fixture expectation (`Title` vs the correct `TitleNovel`); contract tests and pinned Rhino dependency verification passed.
 - The assertion is corrected on the next commit. The synchronous Rhino callback path remains unverified on a real Android WebView/Messenger process; no APK/device validation is authorized by the current stage gate.
+
+
+## 2026-12-04 Core CI #4804 and synchronous RPC lifecycle follow-up
+
+- Core CI #4804 passed for `6f4654fd8312e2a74c480cde210db5a59c4e451f`: 304 tests, 0 failures, 0 errors, 4 skipped. The skipped tests are live-source network smoke tests, not part of the current allowed validation scope.
+- The synchronous Rhino callback pending-map/latch coordination is being extracted into a small pure Kotlin registry so cancellation, timeout, duplicate/late response, request isolation and result-size limits can be regression-tested without pretending to simulate Android Messenger/WebView.
+- The registry extraction and lifecycle tests are pending a fresh Core CI. Android process/IPC/device acceptance remains a separate future gate; no APK assembly or live-source probes are authorized at this stage.
