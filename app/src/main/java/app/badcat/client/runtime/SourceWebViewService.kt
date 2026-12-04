@@ -951,7 +951,8 @@ class SourceWebViewService : Service() {
         val isNetworkHelper = functionName in setOf("ajax", "connect", "get", "head", "post") || isBatchNetworkHelper
         val isFileHelper = functionName in setOf("downloadFile", "downloadFileHex", "importScript", "cacheFile")
         val isNestedWebViewHelper = functionName in setOf("webView", "webViewGetSource", "webViewGetOverrideUrl")
-        require(isRhinoInterpolation || isNetworkHelper || isFileHelper || isNestedWebViewHelper) {
+        val isVerificationHelper = functionName == "getVerificationCode"
+        require(isRhinoInterpolation || isNetworkHelper || isFileHelper || isNestedWebViewHelper || isVerificationHelper) {
             "Unsupported synchronous WebView RPC"
         }
         val maxArguments = when {
@@ -959,12 +960,14 @@ class SourceWebViewService : Service() {
             functionName == "ajaxAll" -> 2
             functionName == "ajaxTestAll" -> 3
             isNestedWebViewHelper -> 6
+            isVerificationHelper -> 1
             functionName == "downloadFileHex" || functionName == "cacheFile" -> 2
             isFileHelper -> 1
             else -> 4
         }
         val maxParameterChars = when {
             isNestedWebViewHelper -> MAX_SYNC_NESTED_WEBVIEW_PARAM_CHARS
+            isVerificationHelper -> MAX_SYNC_VERIFICATION_URL_CHARS
             isRhinoInterpolation || isBatchNetworkHelper -> MAX_SYNC_RHINO_PARAM_CHARS
             functionName == "downloadFileHex" -> MAX_SYNC_HEX_FILE_PARAM_CHARS
             functionName == "downloadFile" && params.firstOrNull()?.startsWith("data:") == true ->
@@ -974,6 +977,20 @@ class SourceWebViewService : Service() {
         }
         require(params.size <= maxArguments && params.all { (it?.length ?: 0) <= maxParameterChars }) {
             "Synchronous WebView RPC arguments exceed the size limit"
+        }
+        if (isVerificationHelper) {
+            // The pinned helper waits up to five minutes for manual input. Extend only
+            // this active parent; ordinary page navigation keeps its normal timeout.
+            main.post {
+                if (active === job) {
+                    timeout?.let(main::removeCallbacks)
+                    timeout = Runnable {
+                        if (active === job) finish(job, Response(
+                            false, errorCode = "RULE_TIMEOUT", errorMessage = "Verification input timed out",
+                        ))
+                    }.also { main.postDelayed(it, MAX_VERIFICATION_WAIT_MILLIS) }
+                }
+            }
         }
         val target = job.replyTo ?: throw IllegalStateException("WebView RPC channel is unavailable")
         val callbackId = "sync_" + UUID.randomUUID().toString()
@@ -986,7 +1003,11 @@ class SourceWebViewService : Service() {
                     ))
                 }
             })
-            val waitMillis = if (isRhinoInterpolation) MAX_SYNC_RHINO_RPC_MILLIS else MAX_SYNC_NETWORK_RPC_MILLIS
+            val waitMillis = when {
+                isRhinoInterpolation -> MAX_SYNC_RHINO_RPC_MILLIS
+                isVerificationHelper -> MAX_VERIFICATION_WAIT_MILLIS
+                else -> MAX_SYNC_NETWORK_RPC_MILLIS
+            }
             val outcome = pending.await(waitMillis)
                 ?: throw IllegalStateException("Synchronous WebView RPC timed out")
             if (!outcome.success) {
@@ -1547,10 +1568,12 @@ class SourceWebViewService : Service() {
         // Keep the JSON-encoded HTML/JS RPC comfortably below Binder's transaction limit.
         const val MAX_SYNC_NESTED_WEBVIEW_PARAM_CHARS = 256 * 1024
         const val MAX_SYNC_FILE_URL_CHARS = 8 * 1024
+        const val MAX_SYNC_VERIFICATION_URL_CHARS = 64 * 1024
         const val MAX_SYNC_HEX_FILE_PARAM_CHARS = 512 * 1024
         const val MAX_SYNC_DATA_URI_CHARS = 512 * 1024 + 1024
         const val MAX_SYNC_RHINO_RPC_MILLIS = 16_000L
         const val MAX_SYNC_NETWORK_RPC_MILLIS = 120_000L
+        const val MAX_VERIFICATION_WAIT_MILLIS = 5 * 60_000L
         const val MAX_QUEUED_REQUESTS = 16
         const val MAX_NESTED_WEBVIEWS = 2
         const val MAX_SOURCE_REGEX_CHARS = 2_048

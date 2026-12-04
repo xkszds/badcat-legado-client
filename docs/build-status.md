@@ -1873,3 +1873,10 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Added the pinned synchronous `getVerificationCode(imageUrl)` Java bridge method and routed it over the existing request-correlated synchronous RPC channel. The foreground host listener suspends on a user-entered result instead of treating the existing one-way `showPhoto` event as a callback.
 - Added a shared dialog for detail/search/explore screens. It validates the source and credential-free HTTP(S) image URL, loads through the bounded source-cookie-aware cover loader, returns nonblank user input, and fails on cancel/dismiss. Parent RPC cancellation dismisses the dialog and resumes no result.
 - Added a bridge ABI/RPC argument contract test. Await Core CI and workflow lint; no Android WebView/Messenger/device behavior is claimed until those are separately verified.
+
+
+## 2026-12-05 verification-code RPC timeout and service-gate correction
+
+- Follow-up runtime review found the generic synchronous RPC gate still rejected `getVerificationCode` before it could reach the foreground listener. Added an explicit one-argument, 64 KiB-bounded allowlist entry.
+- The pinned helper permits up to five minutes for user input. The service now extends the active parent navigation deadline only after this helper is invoked, and its synchronous callback wait uses the same five-minute ceiling. The foreground client timeout accommodates that wait; ordinary navigation still uses its existing service timeout.
+- This is a runtime gate correction layered on the verification UI commit. Await fresh Core CI; Android WebView JavaScript-interface dispatch and Messenger timing remain unverified.

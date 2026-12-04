@@ -119,7 +119,9 @@ class AndroidSourceWebViewClient(
         }
 
         return try {
-            withTimeout(timeoutMillis + request.delayMillis + 5_000L) {
+            // Verification helpers may wait for explicit user input for up to five minutes.
+            // The service still applies its ordinary navigation timeout until that helper is invoked.
+            withTimeout(maxOf(timeoutMillis + request.delayMillis + 5_000L, 5 * 60_000L + 5_000L)) {
                 suspendCancellableCoroutine { continuation ->
                     var bound = false
                     var service: Messenger? = null
