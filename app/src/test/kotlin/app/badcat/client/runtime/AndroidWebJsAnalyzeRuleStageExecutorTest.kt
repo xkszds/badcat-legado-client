@@ -9,6 +9,7 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceWebViewClient
 import app.badcat.engine.SourceWebViewRequest
+import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -191,4 +192,25 @@ class AndroidWebJsAnalyzeRuleStageExecutorTest {
         assertEquals("Alpha", element.asElement()?.text())
         assertEquals("9007199254740993", (values["number"] as LegadoXPathNodeValue).numberWireValue())
     }
+
+
+    @Test
+    fun webJsRestoresCssElementWhenOptionalSelectionSnapshotsAreNull() = runBlocking {
+        val source = BookSource("webjs-css-single", "WebJS CSS single fixture", "https://reader.example/")
+        val payload = """{"__badcatType":"cssElement","html":"<a href='/next'>Link</a>","baseUrl":"https://untrusted.example/","parentHtml":null,"ancestorHtml":[],"nextHtml":null,"prevHtml":null,"siblingsHtml":[],"selectionItems":null,"selectionIndex":null,"selectionParents":null,"selectionAncestors":null,"nodeToken":null}"""
+        val client = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(200, request.preloadedResponse!!.finalUrl, body = payload))
+        }
+        val result = AndroidWebJsAnalyzeRuleStageExecutor(client).evaluate(
+            source, SourceHttpRequest(source.id, source.baseUrl),
+            SourceDocument(source.baseUrl, "<main><a href='/next'>Link</a></main>", "text/html"),
+            SourceAnalyzeRuleContext(), "@webjs:document.querySelector('a')",
+        )
+        assertTrue(result is EngineResult.Success)
+        val element = (result as EngineResult.Success).value as LegadoSourceElement
+        assertEquals("Link", element.text())
+        assertEquals("https://reader.example/next", element.absUrl("href"))
+    }
+
 }

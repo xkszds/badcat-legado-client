@@ -68,7 +68,7 @@ internal object SourceWebViewResultDecoder {
     private fun restoreCssElement(obj: JsonObject, baseUrl: String, sourceHtml: String): LegadoSourceElement {
         val html = bounded(obj.get("html")?.takeUnless { it.isJsonNull }?.asString
             ?: throw IllegalArgumentException("CSS element descriptor has no HTML"))
-        val selection = obj.getAsJsonArray("selectionItems")
+        val selection = obj.array("selectionItems")
         if (selection != null) {
             require(selection.size() in 1..MAX_ITEMS) { "CSS selection context is empty or exceeds the item limit" }
             val items = selection.map { bounded(it.asString) }
@@ -77,10 +77,10 @@ internal object SourceWebViewResultDecoder {
             require(index in items.indices && items[index] == html) {
                 "CSS selection descriptor index does not identify its element"
             }
-            val parents = obj.getAsJsonArray("selectionParents")?.map {
+            val parents = obj.array("selectionParents")?.map {
                 if (it.isJsonNull) null else bounded(it.asString)
             }
-            val ancestors = obj.getAsJsonArray("selectionAncestors")?.map { chain ->
+            val ancestors = obj.array("selectionAncestors")?.map { chain ->
                 require(chain.isJsonArray) { "Malformed CSS ancestor chain" }
                 chain.asJsonArray.map { bounded(it.asString) }
             }
@@ -96,10 +96,10 @@ internal object SourceWebViewResultDecoder {
             )[index]
         }
 
-        val siblings = obj.getAsJsonArray("siblingsHtml")?.map { bounded(it.asString) }.orEmpty()
+        val siblings = obj.array("siblingsHtml")?.map { bounded(it.asString) }.orEmpty()
         require(siblings.size < MAX_ITEMS) { "CSS sibling context exceeds the item limit" }
-        val previous = obj.get("prevHtml")?.takeUnless { it.isJsonNull }?.asString
-        val next = obj.get("nextHtml")?.takeUnless { it.isJsonNull }?.asString
+        val previous = obj.get("prevHtml")?.takeUnless { it.isJsonNull }?.asString?.let(::bounded)
+        val next = obj.get("nextHtml")?.takeUnless { it.isJsonNull }?.asString?.let(::bounded)
         val ordered = siblings.toMutableList()
         val insertAt = when {
             previous != null && ordered.indexOf(previous) >= 0 -> ordered.indexOf(previous) + 1
@@ -107,8 +107,8 @@ internal object SourceWebViewResultDecoder {
             else -> 0
         }
         ordered.add(insertAt, html)
-        val parent = obj.get("parentHtml")?.takeUnless { it.isJsonNull }?.asString
-        val ancestors = obj.getAsJsonArray("ancestorHtml")?.map { bounded(it.asString) }.orEmpty()
+        val parent = obj.get("parentHtml")?.takeUnless { it.isJsonNull }?.asString?.let(::bounded)
+        val ancestors = obj.array("ancestorHtml")?.map { bounded(it.asString) }.orEmpty()
         return LegadoSourceElement.fromSelection(
             items = ordered, baseUri = baseUrl, parentHtml = parent,
             ancestors = ancestors, sourceHtml = sourceHtml,
@@ -189,6 +189,9 @@ internal object SourceWebViewResultDecoder {
             scalarValue = scalar, legacy = legacy,
         ))
     }
+
+    private fun JsonObject.array(name: String) =
+        get(name)?.takeUnless { it.isJsonNull }?.asJsonArray
 
     private fun bounded(value: String): String {
         require(value.length <= MAX_TEXT_CHARS) { "AnalyzeRule WebJS result text exceeds the size limit" }
