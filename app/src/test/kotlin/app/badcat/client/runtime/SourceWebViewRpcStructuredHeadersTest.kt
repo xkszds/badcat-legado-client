@@ -63,7 +63,7 @@ class SourceWebViewRpcStructuredHeadersTest {
     fun structuredHeaderValuesMustRemainStrings() {
         val args = SourceWebViewRpcArgumentCodec.decode(
             JsonParser.parseString(
-                """["https://reader.example/api",{"X-Token":123}]""",
+                """["https://reader.example/api",{"X-Token":123,"X-Enabled":true}]""",
             ),
         )
 
@@ -72,5 +72,6 @@ class SourceWebViewRpcStructuredHeadersTest {
         assertTrue(result is EngineResult.Success)
         val request = (result as EngineResult.Success).value
         assertEquals("123", request.headers["X-Token"])
+        assertEquals("true", request.headers["X-Enabled"])
     }
 }

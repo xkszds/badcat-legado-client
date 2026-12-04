@@ -1504,3 +1504,8 @@ Core CI #47312233206 completed production compilation, contract tests, pinned Rh
 ## 2026-12-04 WebView RPC helper timeout/header parity follow-up
 
 Pinned WebJsExtensions at revision 330e606c4d57e08adc056ff8ab7a4132c784da9 uses a 9000 ms default for ajax, connect, get, head, and post. Its nullable numeric conversions fall back to that default when supplied timeout text is malformed. Its Jsoup get/head/post helpers require a non-null header argument, but malformed header JSON falls back to an empty map. The request factory now follows those distinctions while retaining the host 1–120000 ms safety bound. Added regressions for defaults, malformed timeout/header input and missing required header arguments. Core CI #47313868018 passed before this follow-up; the new change requires its own Core CI. No actual Android WebView IPC/device validation is claimed.
+
+
+## 2026-12-04 WebView structured-header Gson coercion
+
+Core CI #47315597526 retry attempt 2 completed: production Kotlin compilation and contract tests passed, pinned Rhino artifact/source verification passed, and bounded Rhino host tests ran. The app unit suite executed 327 tests (1 failed, 4 skipped). The only failure was SourceWebViewRpcStructuredHeadersTest.structuredHeaderValuesMustRemainStrings: pinned Legado decodes headers through Gson Map<String, String>, whose adapter coerces JSON number/boolean primitives to strings; the local parser had incorrectly rejected non-string primitives. The parser and regression now follow Gson coercion while still rejecting JSON null and structured values. No APK assembly or real WebView IPC/device validation was performed.

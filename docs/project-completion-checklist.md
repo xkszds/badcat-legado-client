@@ -1083,3 +1083,8 @@ Core CI #47312233206 completed production compilation, contract tests, pinned Rh
 - Core CI #47313868018 passed on b083a76fdc43ca44b3bf39c0d6405e463b817367. JUnit artifact 15830765335 reports 324 tests, 0 failures, 0 errors, 4 skipped. This includes production pipeline tests for CSS → Rhino → WebJS, XPath → Rhino → WebJS and JSONPath → Rhino → WebJS. Workflow lint #47313868070 passed.
 - The next audit found request-argument parity gaps against pinned WebJsExtensions: ajaxAwait was using a 15-second default instead of 9 seconds; malformed timeout text failed instead of falling back to the default; malformed Jsoup header JSON failed instead of becoming an empty map; and missing required Jsoup header arguments were accepted. A focused correction and regressions are now pending a fresh CI.
 - Core CI remains a host/contract/Rhino test gate only. It does not run APK assembly, Android WebView Messenger/worker IPC, emulator/device acceptance or live-source probes.
+
+
+## 2026-12-04 Core CI #47315597526 retry result
+
+Retry attempt 2 restored Gradle dependencies successfully and passed contract tests, pinned Rhino artifact verification and extension-source restoration. The bounded Rhino host test step completed its app unit suite: 327 tests, 1 failure, 4 skipped. The only failure exposed Gson Map<String, String> primitive coercion mismatch in WebView Jsoup request headers; fix is prepared in the next commit. No APK assembly or real Android WebView IPC/device acceptance was run.

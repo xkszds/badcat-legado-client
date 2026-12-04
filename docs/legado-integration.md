@@ -710,3 +710,6 @@ Core CI #47312233206 completed production compilation, contract tests, pinned Rh
 ## 2026-12-04 WebView RPC argument fallback parity
 
 The pinned WebJsExtensions converts timeout text with nullable numeric parsing and defaults to 9000 ms when conversion fails. Jsoup get/head/post require a non-null header parameter, but invalid header JSON is treated as an empty map. The WebView RPC request factory now mirrors these argument boundaries while rejecting parsed timeout values outside the host safety range. Regression coverage is added; await CI for this follow-up.
+
+
+WebJsExtensions header decoding uses the pinned Gson Map<String, String> adapter. JSON primitive values (including numeric and boolean values) are coerced to their string form; JSON null and nested objects/arrays remain invalid. Keep this distinct from malformed whole-header JSON, which the Jsoup helpers fall back to an empty map.

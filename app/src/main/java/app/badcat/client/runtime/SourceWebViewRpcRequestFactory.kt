@@ -196,7 +196,8 @@ internal object SourceWebViewRpcRequestFactory {
             require(json.isJsonObject)
             buildMap {
                 json.asJsonObject.entrySet().forEach { (name, value) ->
-                    require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
+                    require(value.isJsonPrimitive && !value.isJsonNull)
+                    // Gson Map<String, String> coerces JSON number/boolean primitives to strings.
                     put(name, value.asString)
                 }
             }

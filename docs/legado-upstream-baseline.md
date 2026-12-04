@@ -431,3 +431,8 @@ Core CI #47312233206 completed production compilation, contract tests, pinned Rh
 ## 2026-12-04 WebJsExtensions timeout and header argument details
 
 At pinned revision 330e606c4d57e08adc056ff8ab7a4132c784da9, the WebJsExtensions helpers use a 9000 ms default for ajax/connect/get/head/post. The async dispatcher converts timeout strings with toLongOrNull() / toIntOrNull(); invalid numeric text therefore becomes null and uses the default. The Jsoup get/head/post helpers require a non-null header argument, but parse it with fromJsonObject<Map<String, String>>().getOrNull() ?: emptyMap(), so malformed JSON yields an empty header map. Keep this distinct from AnalyzeUrl connect's optional headerMapF replacement semantics.
+
+
+## 2026-12-04 structured header primitive coercion
+
+The pinned WebJsExtensions parses Jsoup helper headers through Gson Map<String, String>. Gson coerces primitive number/boolean values to strings (for example 123 to "123", true to "true"); null and nested JSON values are not valid string header values. The local RPC header parser now mirrors that primitive coercion and has regression coverage. This is distinct from malformed header JSON, which the upstream Jsoup helper falls back to an empty map.
