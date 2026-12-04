@@ -835,3 +835,8 @@ The host now mirrors the WebView branch for sources with no login form. It resol
 ## 2026-12-04 legacy login WebView host compile correction
 
 Core CI #4846 exposed a production Kotlin compile error in the safe-URL predicate: the resolved OkHttp `HttpUrl` was passed directly to a String-based validator. The call now validates its canonical string form. The same correction batch fixes HTTP token underscore acceptance, cookie-name CR/LF validation (without rejecting ordinary `r`/`n` characters), and moves default User-Agent resolution fully onto the main-thread WebView setup. Regression tests cover these boundaries. A fresh Core CI is required; no real WebView/Messenger/device validation is implied.
+
+
+## 2026-12-04 legacy login CookieManager session boundary
+
+Android CookieManager is process-global. To prevent two legacy login screens from concurrently clearing/reseeding the same browser cookie store, SourceLegacyLoginActivity is declared singleTask. A new login intent reuses the existing Activity, stops the old page, cancels its source-load coroutine, clears the previous navigation/check state, validates the requested source and reloads its session. The source CookieJar remains the durable per-source owner; this Activity serialization protects only the shared transient WebView CookieManager. Core CI #4847 passed before this follow-up; a new Core CI and Android source-switch/device verification are required.

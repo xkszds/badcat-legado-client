@@ -1214,3 +1214,10 @@ Still unsupported: legacy login page, RSS/sort routes (no RSS source/article mod
 ## 2026-12-04 legacy login WebView CI failure and source correction
 
 Core CI #4846 for `1571f44ff77d7470a7d0125271a85d5f9124867f` failed at production Kotlin compilation: `SourceLoginRoutePolicy.kt:51:33` supplied an OkHttp `HttpUrl` to a String-only predicate. Contract tests and pinned Rhino dependency/source verification passed; bounded Rhino host tests did not execute, and no APK was assembled. The correction converts the resolved URL to its canonical string before validation, accepts underscore in HTTP header token names, validates cookie-name CR/LF characters without excluding ordinary `r`/`n`, and removes a default User-Agent lookup from the IO dispatcher. Regression tests cover the header/cookie cases. The new commit must pass Core CI before this WebView increment advances; legacy RowUi, full callback parity, real WebView IPC and device acceptance remain open.
+
+
+## 2026-12-04 legacy WebView CookieManager session serialization
+
+- [x] Core CI #4847 passed on `b5474d9308c7f7a926643cf2e76768c8f3874b3b`: production compile, contract tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload.
+- [x] Legacy login WebView Activity is now singleTask because Android CookieManager is process-global. Reopening login for another source reuses the Activity, stops the old page, cancels any in-flight source-load job, resets navigation/check state and loads the new source session. This prevents two legacy login Activities from concurrently clearing/reseeding the same CookieManager.
+- [ ] Verify source-switch and back-stack behavior on Android API 28+ devices/emulators. Real WebView/Messenger IPC acceptance remains open; current Core CI does not assemble an APK.

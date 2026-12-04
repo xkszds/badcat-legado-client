@@ -30,6 +30,8 @@ import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -53,12 +55,34 @@ class SourceLegacyLoginActivity : Activity() {
     private var cookieEnabled = true
     private var checking = false
     private var pendingCrossOriginUrl: String? = null
+    private var sourceLoadJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         buildUi()
         if (sourceId.isBlank()) status.text = "缺少书源标识" else loadSource()
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        sourceLoadJob?.cancel()
+        if (::webView.isInitialized) webView.stopLoading()
+        sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
+        initialUrl = ""
+        currentUrl = ""
+        requestHeaders = emptyMap()
+        pendingCrossOriginUrl = null
+        checking = false
+        cookieEnabled = true
+        if (sourceId.isBlank()) {
+            status.text = "缺少书源标识"
+            finish()
+        } else {
+            status.text = "正在切换书源登录会话…"
+            loadSource()
+        }
     }
 
     private fun buildUi() {
@@ -180,7 +204,8 @@ class SourceLegacyLoginActivity : Activity() {
     }
 
     private fun loadSource() {
-        scope.launch {
+        sourceLoadJob?.cancel()
+        sourceLoadJob = scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { FileBookSourceCatalog(applicationContext).all() }
                 source = when (result) {
@@ -196,7 +221,9 @@ class SourceLegacyLoginActivity : Activity() {
                 cookieEnabled = source.enabledCookieJar != false
                 requestHeaders = withContext(Dispatchers.IO) { resolveRequestHeaders(source) }
                 status.text = "正在准备 ${source.name} 的登录会话…"
+                coroutineContext.ensureActive()
                 resetCookiesAndLoad()
+                coroutineContext.ensureActive()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -277,6 +304,7 @@ class SourceLegacyLoginActivity : Activity() {
     }
 
     override fun onDestroy() {
+        sourceLoadJob?.cancel()
         if (::webView.isInitialized) {
             if (currentUrl.isNotBlank()) syncCookies(currentUrl)
             webView.stopLoading(); webView.webChromeClient = null; webView.webViewClient = WebViewClient(); webView.destroy()

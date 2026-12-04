@@ -1637,3 +1637,10 @@ Pinned upstream audit confirmed that `SourceLoginActivity` selects `WebViewLogin
 - Core CI #4846 (run `47357759121`, commit `1571f44ff77d7470a7d0125271a85d5f9124867f`) passed contract tests and pinned Rhino artifact/source verification, then failed during `:app:compileDebugKotlin`: `SourceLoginRoutePolicy.kt:51:33` passed an OkHttp `HttpUrl` to a predicate accepting `String`. Bounded Rhino host tests did not run; no unit-test report or APK was produced.
 - Corrected the predicate conversion, accepted underscore in valid HTTP header token names, fixed cookie-name CR/LF validation so ordinary letters `r` and `n` remain legal, and removed the off-main-thread default User-Agent lookup (the WebView User-Agent is set on the main thread before loading).
 - Added regression coverage for underscore header names and cookie names containing ordinary letters. Await one fresh Core CI on the correction commit. No actual Android WebView/Messenger IPC/device acceptance is claimed.
+
+
+## 2026-12-04 legacy login WebView session serialization
+
+Core CI #4847 passed for commit `b5474d9308c7f7a926643cf2e76768c8f3874b3b`: production Kotlin compilation, contract tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload all succeeded. The workflow does not assemble an APK or exercise actual Android WebView/Messenger IPC.
+
+A follow-up review identified that Android CookieManager is process-global: multiple legacy login Activity instances could clear or reseed each other's browser cookies when switching sources. The legacy login Activity is now singleTask and handles a new source intent by stopping the previous page, cancelling its in-flight source load, resetting per-session navigation state, and loading only the newly selected source. This serializes the shared CookieManager lifecycle instead of allowing concurrent legacy login sessions to interfere. Await the next Core CI; this is not device acceptance.
