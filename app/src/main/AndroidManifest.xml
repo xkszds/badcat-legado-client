@@ -51,6 +51,7 @@
         <activity android:name=".SourceLoginUiV2Activity" android:exported="false" />
         <activity android:name=".SourceSearchActivity" android:exported="false" />
         <activity android:name=".SourceBookActivity" android:exported="false" />
+        <activity android:name=".SourceExploreActivity" android:exported="false" />
         <activity android:name=".SourceChapterActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

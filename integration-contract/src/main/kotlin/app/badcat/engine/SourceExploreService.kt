@@ -14,9 +14,10 @@ class SourceExploreService(
         exploreRuleUrl: String? = source.exploreUrl,
         page: Int? = null,
         keyword: String = "",
+        allowDisabledExplore: Boolean = false,
     ): EngineResult<List<BookCandidate>> {
         MainJsSourceGuard.failure(source, "explore", scriptRuntimeAvailable = scriptRuntime != null)?.let { return it }
-        if (!source.enabled || !source.enabledExplore) {
+        if (!source.enabled || (!source.enabledExplore && !allowDisabledExplore)) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Explore is disabled for source '${source.id}'",
