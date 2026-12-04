@@ -322,7 +322,14 @@ internal class SourceWebViewJavaBridge(
 
     private fun getZipStringContentInternal(urlOrHex: String, path: String, charsetName: String?): String {
         require(urlOrHex.isNotBlank()) { "ZIP URL or hexadecimal input is empty" }
-        val bytes = if (urlOrHex.startsWith("http://", true) || urlOrHex.startsWith("https://", true)) {
+        // Pinned Legado uses isAbsUrl() before constructing AnalyzeUrl. Base64 data
+        // URIs are absolute inputs too, and downloadFile already handles them through
+        // the bounded source-aware transport.
+        val bytes = if (
+            urlOrHex.startsWith("http://", true) ||
+            urlOrHex.startsWith("https://", true) ||
+            urlOrHex.startsWith("data:", true)
+        ) {
             val storedPath = syncRpcRequest("downloadFile", listOf(urlOrHex))
             fileReadBytesHandler(storedPath)
         } else {
