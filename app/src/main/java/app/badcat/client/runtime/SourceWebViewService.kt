@@ -356,6 +356,7 @@ class SourceWebViewService : Service() {
                 },
                 toastHandler = { message, isLong -> showSourceToast(job, message, isLong) },
                 upConfigHandler = { config -> sendUpConfig(job, config) },
+                hostActionHandler = { eventType, arguments -> sendHostAction(job, eventType, arguments) },
             ),
             "java",
         )
@@ -631,6 +632,29 @@ class SourceWebViewService : Service() {
                         putString(SourceWebViewIpc.EXTRA_REQUEST_ID, job.request.requestId)
                         putString(SourceWebViewIpc.EXTRA_EVENT_TYPE, SourceWebViewHostEventPolicy.UP_CONFIG)
                         putString(SourceWebViewIpc.EXTRA_EVENT_VALUE, config)
+                    }
+                })
+            }
+        }
+    }
+    /** UI actions cross IPC as bounded primitive arguments, never Android objects or Intents. */
+    private fun sendHostAction(job: Job, eventType: String, arguments: List<String?>) {
+        require(SourceWebViewHostEventPolicy.isValidAction(eventType, arguments)) {
+            "Invalid or unsupported Legado WebView UI action"
+        }
+        val encoded = gson.toJson(arguments)
+        require(encoded.length <= SourceWebViewHostEventPolicy.MAX_ACTION_PAYLOAD_CHARS) {
+            "Legado WebView UI action exceeds the payload limit"
+        }
+        main.post {
+            if (active !== job) return@post
+            val target = job.replyTo ?: return@post
+            runCatching {
+                target.send(Message.obtain(null, SourceWebViewIpc.RPC_HOST_EVENT).apply {
+                    data = Bundle().apply {
+                        putString(SourceWebViewIpc.EXTRA_REQUEST_ID, job.request.requestId)
+                        putString(SourceWebViewIpc.EXTRA_EVENT_TYPE, eventType)
+                        putString(SourceWebViewIpc.EXTRA_EVENT_VALUE, encoded)
                     }
                 })
             }

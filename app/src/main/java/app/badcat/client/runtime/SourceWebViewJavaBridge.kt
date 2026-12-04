@@ -22,6 +22,7 @@ internal class SourceWebViewJavaBridge(
     private val analyzeRuleContext: SourceWebViewAnalyzeRuleContext? = null,
     private val toastHandler: (String?, Boolean) -> Unit = { _, _ -> },
     private val upConfigHandler: (String) -> Unit = {},
+    private val hostActionHandler: (String, List<String?>) -> Unit = { _, _ -> },
 ) {
     private var lastForwardedConfig: String? = null
     private val delegate = RhinoSafeSourceJavaExtensions(
@@ -75,6 +76,32 @@ internal class SourceWebViewJavaBridge(
         if (config == lastForwardedConfig) return
         lastForwardedConfig = config
         upConfigHandler(config)
+    }
+
+    /** Pinned RssJsExtensions UI actions are forwarded to the foreground owner. */
+    @JavascriptInterface
+    @JvmOverloads
+    fun searchBook(key: String, searchScope: String? = null) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.SEARCH_BOOK, listOf(key, searchScope))
+
+    @JavascriptInterface
+    fun addBook(bookUrl: String) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.ADD_BOOK, listOf(bookUrl))
+
+    @JavascriptInterface
+    fun showPhoto(src: String) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.SHOW_PHOTO, listOf(src))
+
+    @JavascriptInterface
+    @JvmOverloads
+    fun open(name: String, url: String? = null, title: String? = null, origin: String? = null) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.OPEN, listOf(name, url, title, origin))
+
+    private fun dispatchHostAction(eventType: String, arguments: List<String?>) {
+        require(SourceWebViewHostEventPolicy.isValidAction(eventType, arguments)) {
+            "Invalid or unsupported Legado WebView UI action"
+        }
+        hostActionHandler(eventType, arguments)
     }
 
     /** Synchronous AnalyzeRule element APIs stay in this isolated WebView request context. */

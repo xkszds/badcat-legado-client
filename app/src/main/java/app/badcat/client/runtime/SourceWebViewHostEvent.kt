@@ -1,38 +1,117 @@
 package app.badcat.client.runtime
 
+import com.google.gson.JsonParser
+
 /** Foreground consumer for UI events emitted by a background source WebView. */
 fun interface SourceWebViewHostEventListener {
     /** Invoked on the foreground main looper. */
     fun onUpConfig(sourceId: String, config: String)
+
+    fun onSearchBook(sourceId: String, key: String, searchScope: String?) {
+        throw UnsupportedOperationException("当前页面未接入书源搜索")
+    }
+    fun onAddBook(sourceId: String, bookUrl: String) {
+        throw UnsupportedOperationException("当前页面未接入加入书架")
+    }
+    fun onShowPhoto(sourceId: String, src: String) {
+        throw UnsupportedOperationException("当前页面未接入图片预览")
+    }
+    fun onOpen(sourceId: String, name: String, url: String?, title: String?, origin: String?) {
+        throw UnsupportedOperationException("当前页面未接入书源页面跳转")
+    }
 }
 
-/** Validation shared by the foreground Messenger receiver and host contract tests. */
+/** Bounded, request-scoped actions emitted by the isolated WebView process. */
 internal object SourceWebViewHostEventPolicy {
     const val UP_CONFIG = "upConfig"
+    const val SEARCH_BOOK = "searchBook"
+    const val ADD_BOOK = "addBook"
+    const val SHOW_PHOTO = "showPhoto"
+    const val OPEN = "open"
     const val MAX_CONFIG_CHARS = 64 * 1024
+    const val MAX_ACTION_FIELD_CHARS = 8 * 1024
+    const val MAX_ACTION_PAYLOAD_CHARS = 32 * 1024
+    private val allowedOpenRoutes = setOf("login", "sort", "rss", "search", "explore")
 
-    fun shouldDeliver(activeRequestId: String, eventRequestId: String, eventType: String, value: String): Boolean =
-        activeRequestId.isNotBlank() && activeRequestId == eventRequestId &&
-            eventType == UP_CONFIG && value.length <= MAX_CONFIG_CHARS
+    fun shouldDeliver(activeRequestId: String, eventRequestId: String, eventType: String, value: String): Boolean {
+        if (activeRequestId.isBlank() || activeRequestId != eventRequestId) return false
+        return when (eventType) {
+            UP_CONFIG -> value.length <= MAX_CONFIG_CHARS
+            SEARCH_BOOK, ADD_BOOK, SHOW_PHOTO, OPEN -> decodeAction(eventType, value) != null
+            else -> false
+        }
+    }
+
+    fun isValidAction(eventType: String, arguments: List<String?>): Boolean {
+        if (arguments.size > 4 || arguments.any { (it?.length ?: 0) > MAX_ACTION_FIELD_CHARS }) return false
+        return when (eventType) {
+            SEARCH_BOOK -> arguments.size == 2 && !arguments[0].isNullOrBlank()
+            ADD_BOOK, SHOW_PHOTO -> arguments.size == 1 && !arguments[0].isNullOrBlank()
+            OPEN -> arguments.size == 4 && arguments[0] in allowedOpenRoutes &&
+                (arguments[0] != "explore" || !arguments[1].isNullOrBlank())
+            else -> false
+        }
+    }
+
+    fun decodeAction(eventType: String, encodedArguments: String): List<String?>? {
+        if (encodedArguments.length > MAX_ACTION_PAYLOAD_CHARS) return null
+        val json = runCatching { JsonParser.parseString(encodedArguments) }.getOrNull() ?: return null
+        if (!json.isJsonArray || json.asJsonArray.size() > 4) return null
+        val values = json.asJsonArray.map { value ->
+            when {
+                value.isJsonNull -> null
+                value.isJsonPrimitive && value.asJsonPrimitive.isString -> value.asString
+                else -> return null
+            }
+        }
+        return values.takeIf { isValidAction(eventType, it) }
+    }
 }
 
-
-/**
- * Never silently discard a valid host event when a screen has not registered
- * a consumer. The caller is responsible for presenting the returned feedback
- * on the main looper; a null result means the consumer accepted the event.
- */
+/** Missing consumers and consumer exceptions are surfaced instead of silently pretending success. */
 internal object SourceWebViewHostEventDelivery {
-    const val NO_CONSUMER_MESSAGE = "当前页面暂不支持书源界面配置"
-    const val CONSUMER_FAILED_MESSAGE = "书源界面配置处理失败"
+    const val NO_CONFIG_CONSUMER_MESSAGE = "当前页面暂不支持书源界面配置"
+    const val CONFIG_CONSUMER_FAILED_MESSAGE = "书源界面配置处理失败"
 
-    fun deliverUpConfig(
+    fun deliverUpConfig(listener: SourceWebViewHostEventListener?, sourceId: String, config: String): String? {
+        if (listener == null) return NO_CONFIG_CONSUMER_MESSAGE
+        return runCatching { listener.onUpConfig(sourceId, config) }
+            .fold(onSuccess = { null }, onFailure = { CONFIG_CONSUMER_FAILED_MESSAGE })
+    }
+
+    fun deliverAction(
         listener: SourceWebViewHostEventListener?,
         sourceId: String,
-        config: String,
+        eventType: String,
+        arguments: List<String?>,
     ): String? {
-        if (listener == null) return NO_CONSUMER_MESSAGE
-        return runCatching { listener.onUpConfig(sourceId, config) }
-            .fold(onSuccess = { null }, onFailure = { CONSUMER_FAILED_MESSAGE })
+        if (!SourceWebViewHostEventPolicy.isValidAction(eventType, arguments)) {
+            return "书源请求的界面操作参数无效"
+        }
+        if (listener == null) return unsupportedMessage(eventType)
+        return runCatching {
+            when (eventType) {
+                SourceWebViewHostEventPolicy.SEARCH_BOOK ->
+                    listener.onSearchBook(sourceId, arguments[0]!!, arguments[1])
+                SourceWebViewHostEventPolicy.ADD_BOOK ->
+                    listener.onAddBook(sourceId, arguments[0]!!)
+                SourceWebViewHostEventPolicy.SHOW_PHOTO ->
+                    listener.onShowPhoto(sourceId, arguments[0]!!)
+                SourceWebViewHostEventPolicy.OPEN ->
+                    listener.onOpen(sourceId, arguments[0]!!, arguments[1], arguments[2], arguments[3])
+                else -> error("Unsupported source WebView host event")
+            }
+        }.fold(onSuccess = { null }, onFailure = { unsupportedMessage(eventType, failed = true) })
+    }
+
+    private fun unsupportedMessage(eventType: String, failed: Boolean = false): String {
+        val subject = when (eventType) {
+            SourceWebViewHostEventPolicy.SEARCH_BOOK -> "书源搜索"
+            SourceWebViewHostEventPolicy.ADD_BOOK -> "加入书架"
+            SourceWebViewHostEventPolicy.SHOW_PHOTO -> "图片预览"
+            SourceWebViewHostEventPolicy.OPEN -> "书源页面跳转"
+            else -> "书源界面操作"
+        }
+        return if (failed) "$subject处理失败" else "当前页面暂不支持$subject"
     }
 }

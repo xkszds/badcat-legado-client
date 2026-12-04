@@ -151,10 +151,16 @@ class AndroidSourceWebViewClient(
                             val eventType = message.data.getString(SourceWebViewIpc.EXTRA_EVENT_TYPE).orEmpty()
                             val value = message.data.getString(SourceWebViewIpc.EXTRA_EVENT_VALUE).orEmpty()
                             if (SourceWebViewHostEventPolicy.shouldDeliver(payload.requestId, requestId, eventType, value)) {
-                                SourceWebViewHostEventDelivery.deliverUpConfig(hostEventListener, http.sourceId, value)
-                                    ?.let { feedback ->
-                                        Toast.makeText(appContext, feedback, Toast.LENGTH_LONG).show()
-                                    }
+                                val feedback = if (eventType == SourceWebViewHostEventPolicy.UP_CONFIG) {
+                                    SourceWebViewHostEventDelivery.deliverUpConfig(hostEventListener, http.sourceId, value)
+                                } else {
+                                    val arguments = SourceWebViewHostEventPolicy.decodeAction(eventType, value)
+                                    if (arguments == null) "书源请求的界面操作参数无效"
+                                    else SourceWebViewHostEventDelivery.deliverAction(
+                                        hostEventListener, http.sourceId, eventType, arguments,
+                                    )
+                                }
+                                feedback?.let { Toast.makeText(appContext, it, Toast.LENGTH_LONG).show() }
                             }
                             true
                         } else if (message.what == SourceWebViewIpc.RPC_REQUEST && continuation.isActive) {

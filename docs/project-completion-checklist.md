@@ -1114,3 +1114,10 @@ Core CI [#47320417259](https://github.com/xkszds/badcat-legado-client/actions/ru
 ## 2026-12-04 WebView host-event failure feedback
 
 A valid `upConfig` event with no foreground listener was previously dropped without feedback. The Android foreground client now reports that the current screen cannot apply source UI configuration; listener exceptions also produce explicit failure feedback. This does not implement a consumer or persist/apply the configuration. The regression tests cover absent, successful and failing listeners. The remaining pinned RssJsExtensions UI actions (`searchBook`, `addBook`, `showPhoto`, `open`) are still not wired to app navigation/UI. No real WebView IPC or device validation is claimed.
+## 2026-12-04 WebView inherited UI host-action bridge increment
+
+- The JavaScript bridge now exposes pinned RssJsExtensions methods searchBook(key, searchScope?), addBook(bookUrl), showPhoto(src), and open(name, url?, title?, origin?).
+- Calls are sent over request-correlated foreground Messenger events using bounded primitive string/null arguments. open route names are allowlisted to login, sort, rss, search, and explore; invalid routes, malformed values, oversized fields and stale request IDs are rejected.
+- Missing or failing foreground consumers produce an explicit Toast instead of silent no-op behavior.
+- Not complete: app screens have not yet registered actual consumers. The four host APIs are now exposed and safely transported, but they do not yet launch search, add-book/photo dialogs, or the open destinations. upConfig still has no UI consumer. Real Android Messenger/WebView delivery remains blocked by the current validation gate.
+- Parent commit de0fba8 Core CI #47322030012 / run #4824 passed the existing contract tests, pinned Rhino artifact/source checks and bounded Rhino host tests. This does not validate the new increment; no APK assembly or device IPC test occurred. Require fresh Core CI before accepting this change.

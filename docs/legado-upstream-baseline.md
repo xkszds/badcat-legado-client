@@ -441,3 +441,12 @@ The pinned WebJsExtensions parses Jsoup helper headers through Gson Map<String, 
 ## 2026-12-04 WebView getString unescape overload parity
 
 The pinned `RssJsExtensions` exposes both `getString(rule, content, isUrl)` and the distinct `getString(rule, unescape)` overload. The WebView bridge previously treated a Boolean second argument as content text, which could return a misparsed result. The native AnalyzeRule adapter now honors the Boolean as the final HTML4-unescape switch, and the JS facade routes Boolean arguments separately while preserving the current request's capture-reference context. Contract tests cover enabled and disabled entity decoding. Await Core CI; this remains host-level validation, not Android WebView IPC/device acceptance.
+## 2026-12-04 inherited RssJsExtensions UI method contract
+
+The pinned upstream source file is app/src/main/java/io/legado/app/ui/rss/read/RssJsExtensions.kt at revision 330e606c4d57e08adc056ff8ab7a4132c784da9. Its JavaScript-exposed methods are:
+- searchBook(key: String, searchScope: String? = null)
+- addBook(bookUrl: String)
+- showPhoto(src: String)
+- open(name: String, url: String? = null, title: String? = null, origin: String? = null)
+
+open dispatches only the named routes login, sort, rss, search, and explore. The app-side WebView bridge now forwards these actions through request-correlated, bounded host events and validates route names and payloads. The app has not yet implemented foreground consumers for these actions; the event layer therefore reports unsupported behavior rather than silently claiming success. This is not full RssJsExtensions parity.

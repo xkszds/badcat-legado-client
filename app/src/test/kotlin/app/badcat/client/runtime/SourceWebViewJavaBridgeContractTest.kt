@@ -63,6 +63,83 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun pinnedRssUiActionsAreForwardedWithExactArguments() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            hostActionHandler = { type, args -> calls += type to args },
+        )
+
+        bridge.searchBook("cat novel")
+        bridge.searchBook("cat novel", "source-A")
+        bridge.addBook("https://books.example.test/book/1")
+        bridge.showPhoto("https://img.example.test/cover.jpg")
+        bridge.open("explore", "https://books.example.test/explore", "玄幻", "source-A")
+
+        assertEquals(
+            listOf(
+                SourceWebViewHostEventPolicy.SEARCH_BOOK to listOf("cat novel", null),
+                SourceWebViewHostEventPolicy.SEARCH_BOOK to listOf("cat novel", "source-A"),
+                SourceWebViewHostEventPolicy.ADD_BOOK to listOf("https://books.example.test/book/1"),
+                SourceWebViewHostEventPolicy.SHOW_PHOTO to listOf("https://img.example.test/cover.jpg"),
+                SourceWebViewHostEventPolicy.OPEN to listOf("explore", "https://books.example.test/explore", "玄幻", "source-A"),
+            ),
+            calls,
+        )
+    }
+
+    @Test
+    fun pinnedRssUiActionsRejectUnknownRoutesAndUnboundedArguments() {
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+        )
+        assertFailsWith<IllegalArgumentException> { bridge.open("intent", "evil://launch") }
+        assertFailsWith<IllegalArgumentException> { bridge.open("explore") }
+        assertFailsWith<IllegalArgumentException> { bridge.searchBook(" ") }
+        assertFailsWith<IllegalArgumentException> {
+            bridge.showPhoto("x".repeat(SourceWebViewHostEventPolicy.MAX_ACTION_FIELD_CHARS + 1))
+        }
+    }
+
+    @Test
+    fun hostEventPolicyAndDeliveryValidateAndDispatchRssUiActions() {
+        val encoded = """["cat novel","source-A"]"""
+        assertTrue(SourceWebViewHostEventPolicy.shouldDeliver(
+            "request-1", "request-1", SourceWebViewHostEventPolicy.SEARCH_BOOK, encoded,
+        ))
+        assertEquals(false, SourceWebViewHostEventPolicy.shouldDeliver(
+            "request-2", "request-1", SourceWebViewHostEventPolicy.SEARCH_BOOK, encoded,
+        ))
+        assertEquals(false, SourceWebViewHostEventPolicy.shouldDeliver(
+            "request-1", "request-1", SourceWebViewHostEventPolicy.OPEN, """["intent",null,null,null]""",
+        ))
+
+        assertEquals(
+            "当前页面暂不支持书源搜索",
+            SourceWebViewHostEventDelivery.deliverAction(
+                null, "source-A", SourceWebViewHostEventPolicy.SEARCH_BOOK, listOf("cat novel", null),
+            ),
+        )
+        var received: List<String?>? = null
+        val listener = object : SourceWebViewHostEventListener {
+            override fun onUpConfig(sourceId: String, config: String) = Unit
+            override fun onSearchBook(sourceId: String, key: String, searchScope: String?) {
+                received = listOf(sourceId, key, searchScope)
+            }
+        }
+        assertEquals(
+            null,
+            SourceWebViewHostEventDelivery.deliverAction(
+                listener, "source-A", SourceWebViewHostEventPolicy.SEARCH_BOOK, listOf("cat novel", null),
+            ),
+        )
+        assertEquals(listOf("source-A", "cat novel", null), received)
+    }
+    @Test
     fun asyncRequestRejectsMalformedOrOversizedParameters() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-A",

@@ -741,3 +741,12 @@ Core CI [#47320417259](https://github.com/xkszds/badcat-legado-client/actions/ru
 ## 2026-12-04 WebView upConfig foreground-event failure visibility
 
 The foreground Messenger receiver previously accepted a valid request-correlated `upConfig` event but silently discarded it when no screen had registered a `SourceWebViewHostEventListener`, and swallowed consumer exceptions. Delivery now returns an explicit unsupported/failed status and the Android client presents a foreground Toast instead of implying the configuration was applied. The event is still not applied on screens without a consumer; this is an honest failure path, not full `upConfig` UI integration. Regression tests cover missing, successful and throwing consumers. SearchBook/addBook/showPhoto/open remain unimplemented host UI actions, and real Android Messenger/WebView delivery remains outside the current CI gate.
+## 2026-12-04 WebView inherited RssJsExtensions UI-action bridge
+
+Compared with the pinned RssJsExtensions.kt at revision 330e606c4d57e08adc056ff8ab7a4132c784da9, the Java bridge now exposes the exact JavaScript-facing signatures for searchBook(key, searchScope?), addBook(bookUrl), showPhoto(src), and open(name, url?, title?, origin?). These calls are sent from the isolated WebView process to the foreground process as request-ID-scoped Messenger host events containing only bounded string/null arguments; no Android object or arbitrary Intent crosses IPC.
+
+The event policy validates argument counts and sizes and allowlists the upstream open routes (login, sort, rss, search, explore). Unknown routes, malformed payloads, stale request IDs and unsupported event types are rejected. The foreground dispatcher reports a visible unsupported/failure Toast if no page consumer is registered or a consumer throws.
+
+Important limitation: this increment implements bridge exposure, safe event transport and explicit failure reporting only. The existing app screens still do not register consumers for these actions, so search navigation, add-to-bookshelf dialog, photo dialog, and the five open routes are not yet executed by the host UI. upConfig also still has no consumer. Actual Android Messenger/WebView delivery remains outside the current Core CI gate.
+
+Core CI #47322030012 (run #4824) passed the existing contract tests, pinned Rhino artifact/source restoration and bounded Rhino host tests on parent commit de0fba8; it does not validate this new change and did not assemble an APK. A fresh Core CI is required for this event-bridge increment.
