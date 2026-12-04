@@ -1346,3 +1346,10 @@ Added bounded ZIP extraction and archive-folder text aggregation to the source-p
 - [x] Core CI #4869 (run 47413325215, commit `6609c61f7f3f7360b273b7b4fbbc76b98c54ac3b`) passed contract tests, production compile, app unit tests, pinned Rhino verification, bounded Rhino host tests and report upload. Workflow lint #686 passed. This workflow did not assemble an APK or test Android WebView/Messenger IPC/device behavior.
 - [x] Pinned `getZipByteArrayContent()` uses `isAbsUrl()` before `AnalyzeUrl`; Base64 `data:` URI is therefore routed as URL input, not hex. The local ZIP text helper now forwards `data:` through the existing bounded source-aware `downloadFile` RPC and same-source private binary store, with a bridge regression test.
 - [ ] The follow-up data-URI routing change still awaits Core CI and lint. RAR/7z native support, broader AnalyzeUrl scheme semantics, real WebView JS dispatch, Messenger IPC and API 28+ device acceptance remain open.
+
+
+## 2026-12-05 WebView archive follow-up
+
+- Core CI #4874 and Workflow lint #691 passed for HEAD 7cfed8b5e222f9f0b522922e51392dbc7fe2d83e. Core CI validates contract/host tests and Kotlin compilation only; it did not assemble an APK or validate real WebView/Messenger IPC.
+- ZIP bridge support remains partial and bounded, including Base64 data: URL dispatch and ZIP text extraction.
+- RAR/7z extraction and text readers remain open. Native dependency review is incomplete (bzip2 and zstd license retrieval, per-file source review and published AAR ABI contents still need verification); do not enable these formats yet.
