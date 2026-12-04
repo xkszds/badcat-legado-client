@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceRuleMode
 import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.SourceDocument
