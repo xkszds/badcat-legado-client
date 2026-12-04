@@ -147,11 +147,19 @@ class SourceWebViewService : Service() {
             ))
             return
         }
+        val sourceRegex = child.sourceRegex?.takeIf { it.isNotBlank() }
         val overrideUrlRegex = child.overrideUrlRegex?.takeIf { it.isNotBlank() }
+        if (sourceRegex != null && overrideUrlRegex != null) {
+            sendBatchResult(parentRequestId, childRequestId, Response(
+                false, errorCode = "INVALID_SOURCE", errorMessage = "Nested batch WebView cannot combine sourceRegex and overrideUrlRegex",
+            ))
+            return
+        }
         if (child.method !in setOf("GET", "POST") ||
             (child.method == "POST" && child.preloadedHtml == null) ||
             child.delayMillis !in 0L..MAX_DELAY_MILLIS ||
             (child.preloadedHtml?.toByteArray(Charsets.UTF_8)?.size ?: 0) > MAX_HTML_BYTES ||
+            (sourceRegex != null && (child.method != "GET" || sourceRegex.length > MAX_SOURCE_REGEX_CHARS || runCatching { Regex(sourceRegex) }.isFailure)) ||
             (overrideUrlRegex != null && (child.method != "GET" || runCatching {
                 SourceWebViewOverrideUrlPolicy.compile(overrideUrlRegex)
             }.isFailure))
@@ -164,14 +172,21 @@ class SourceWebViewService : Service() {
         val navigationUrl = child.preloadedBaseUrl?.takeIf { child.preloadedHtml != null } ?: child.url
         startNestedWebView(
             parent = parent,
-            functionName = if (overrideUrlRegex != null) "batchWebViewOverrideUrl" else "batchWebView",
-            params = if (overrideUrlRegex != null) {
-                listOf(
+            functionName = when {
+                sourceRegex != null -> "batchWebViewGetSource"
+                overrideUrlRegex != null -> "batchWebViewOverrideUrl"
+                else -> "batchWebView"
+            },
+            params = when {
+                sourceRegex != null -> listOf(
+                    child.preloadedHtml, navigationUrl, child.javaScript, sourceRegex,
+                    child.cacheFirst.toString(), child.delayMillis.toString(),
+                )
+                overrideUrlRegex != null -> listOf(
                     child.preloadedHtml, navigationUrl, child.javaScript, overrideUrlRegex,
                     child.cacheFirst.toString(), child.delayMillis.toString(),
                 )
-            } else {
-                listOf(child.preloadedHtml, navigationUrl, child.javaScript, "false", child.delayMillis.toString())
+                else -> listOf(child.preloadedHtml, navigationUrl, child.javaScript, child.cacheFirst.toString(), child.delayMillis.toString())
             },
             callbackId = childRequestId,
             navigationRequest = child,
@@ -482,7 +497,7 @@ class SourceWebViewService : Service() {
         val html = params.getOrNull(0)
         val url = params.getOrNull(1)?.takeIf { it.isNotBlank() }
         val script = params.getOrNull(2)?.takeIf { it.isNotBlank() }
-        val sourceRegex = if (functionName == "webViewGetSourceAwait") {
+        val sourceRegex = if (functionName == "webViewGetSourceAwait" || functionName == "batchWebViewGetSource") {
             params.getOrNull(3)?.takeIf { it.isNotBlank() }
                 ?: run {
                     failNested("webViewGetSourceAwait requires sourceRegex")
@@ -499,11 +514,11 @@ class SourceWebViewService : Service() {
                 }
         } else null
         val cacheFirst = when (functionName) {
-            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait", "batchWebViewOverrideUrl" -> params.getOrNull(4).toBoolean()
+            "webViewGetSourceAwait", "batchWebViewGetSource", "webViewGetOverrideUrlAwait", "batchWebViewOverrideUrl" -> params.getOrNull(4).toBoolean()
             else -> params.getOrNull(3).toBoolean()
         }
         val requestedDelay = when (functionName) {
-            "webViewGetSourceAwait", "webViewGetOverrideUrlAwait", "batchWebViewOverrideUrl" -> params.getOrNull(5)?.toLongOrNull() ?: 0L
+            "webViewGetSourceAwait", "batchWebViewGetSource", "webViewGetOverrideUrlAwait", "batchWebViewOverrideUrl" -> params.getOrNull(5)?.toLongOrNull() ?: 0L
             "batchWebView" -> params.getOrNull(4)?.toLongOrNull() ?: 0L
             else -> 0L
         }
@@ -1465,6 +1480,7 @@ class SourceWebViewService : Service() {
         val javaScript: String? = null,
         val initialResultJson: String? = null,
         val delayMillis: Long = 0L,
+        val sourceRegex: String? = null,
         val overrideUrlRegex: String? = null,
         val cacheFirst: Boolean = false,
         val preloadedHtml: String? = null,

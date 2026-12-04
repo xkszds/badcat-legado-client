@@ -60,6 +60,37 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun synchronousBackstageWebViewOverloadsPreservePinnedArgumentsAndDefaults() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "web-source-A",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { name, args ->
+                calls += name to args
+                "matched-resource"
+            },
+        )
+
+        assertEquals("matched-resource", bridge.webView("<html/>", "https://start.example.test", "return 1"))
+        bridge.webView(null, "https://start.example.test", null, true)
+        assertEquals("matched-resource", bridge.webViewGetSource(null, "https://start.example.test", null, "https://cdn\\.example\\.test/.*"))
+        bridge.webViewGetSource("<html/>", "https://start.example.test", "window.run()", "https://cdn\\.example\\.test/.*", true)
+        bridge.webViewGetSource(null, "https://start.example.test", null, "https://cdn\\.example\\.test/.*", false, 350L)
+
+        assertEquals(
+            listOf(
+                "webView" to listOf("<html/>", "https://start.example.test", "return 1", "false"),
+                "webView" to listOf(null, "https://start.example.test", null, "true"),
+                "webViewGetSource" to listOf(null, "https://start.example.test", null, "https://cdn\\.example\\.test/.*", "false", "0"),
+                "webViewGetSource" to listOf("<html/>", "https://start.example.test", "window.run()", "https://cdn\\.example\\.test/.*", "true", "0"),
+                "webViewGetSource" to listOf(null, "https://start.example.test", null, "https://cdn\\.example\\.test/.*", "false", "350"),
+            ),
+            calls,
+        )
+    }
+
+    @Test
     fun hostEventPolicyRejectsStaleRequestsUnknownEventsAndOversizedConfig() {
         assertTrue(SourceWebViewHostEventPolicy.shouldDeliver("request-1", "request-1", "upConfig", "{}"))
         assertEquals(false, SourceWebViewHostEventPolicy.shouldDeliver("request-2", "request-1", "upConfig", "{}"))

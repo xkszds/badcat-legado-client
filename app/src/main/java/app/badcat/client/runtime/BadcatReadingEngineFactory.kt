@@ -227,20 +227,36 @@ class BadcatReadingEngineFactory(
         chapterReplacement: CatalogLegadoBookTextReplacement,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
-        if (functionName == "webViewGetOverrideUrl") {
-            val regex = arg(3)?.takeIf { it.isNotBlank() }
-                ?: return EngineResult.Failure(
-                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
-                    "webViewGetOverrideUrl requires overrideUrlRegex",
-                )
+        if (functionName in setOf("webView", "webViewGetSource", "webViewGetOverrideUrl")) {
             val html = arg(0)
-            val url = arg(1)?.takeIf { it.isNotBlank() } ?: template.url
-            if (html.isNullOrEmpty() && arg(1).isNullOrBlank()) {
+            val suppliedUrl = arg(1)?.takeIf { it.isNotBlank() }
+            val url = suppliedUrl ?: template.url.ifBlank { source.baseUrl }
+            if (html.isNullOrEmpty() && suppliedUrl == null) {
                 return EngineResult.Failure(
                     app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
-                    "webViewGetOverrideUrl requires HTML or URL",
+                    "$functionName requires HTML or URL",
                 )
             }
+            val sourceRegex = if (functionName == "webViewGetSource") {
+                arg(3)?.takeIf { it.isNotBlank() }
+                    ?: return EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                        "webViewGetSource requires sourceRegex",
+                    )
+            } else null
+            val overrideUrlRegex = if (functionName == "webViewGetOverrideUrl") {
+                arg(3)?.takeIf { it.isNotBlank() }
+                    ?: return EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                        "webViewGetOverrideUrl requires overrideUrlRegex",
+                    )
+            } else null
+            val cacheFirst = when (functionName) {
+                "webView" -> arg(3).toBoolean()
+                else -> arg(4).toBoolean()
+            }
+            val delayMillis = if (functionName == "webView") 0L else (arg(5)?.toLongOrNull() ?: 0L)
+                .coerceIn(0L, 30_000L)
             val request = template.copy(url = url, method = "GET", body = null)
             val preloaded = html?.let {
                 app.badcat.engine.SourceHttpResponse(
@@ -256,12 +272,13 @@ class BadcatReadingEngineFactory(
                 app.badcat.engine.SourceWebViewRequest(
                     httpRequest = request,
                     javaScript = arg(2),
-                    delayMillis = (arg(5)?.toLongOrNull() ?: 0L).coerceIn(0L, 30_000L),
+                    delayMillis = delayMillis,
                     preloadedResponse = preloaded,
                     source = source,
                     ruleContext = ruleContext,
-                    overrideUrlRegex = regex,
-                    cacheFirst = arg(4).toBoolean(),
+                    sourceRegex = sourceRegex,
+                    overrideUrlRegex = overrideUrlRegex,
+                    cacheFirst = cacheFirst,
                 ),
             )) {
                 is EngineResult.Success -> EngineResult.Success(result.value.body)

@@ -372,6 +372,33 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun ajaxTestAllJson(urlListJson: String, timeout: Int, skipRateLimit: Boolean): String =
         syncRpcRequest("ajaxTestAll", listOf(urlListJson, timeout.toString(), skipRateLimit.toString()))
 
+    /** Pinned JsExtensions synchronous BackstageWebView rendering ABI. */
+    @JavascriptInterface
+    fun webView(html: String?, url: String?, js: String?): String =
+        webView(html, url, js, false)
+
+    @JavascriptInterface
+    fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String = syncRpcRequest(
+        "webView", listOf(html, url, js, cacheFirst.toString()),
+    )
+
+    @JavascriptInterface
+    fun webViewGetSource(
+        html: String?, url: String?, js: String?, sourceRegex: String,
+    ): String? = webViewGetSource(html, url, js, sourceRegex, false, 0L)
+
+    @JavascriptInterface
+    fun webViewGetSource(
+        html: String?, url: String?, js: String?, sourceRegex: String, cacheFirst: Boolean,
+    ): String? = webViewGetSource(html, url, js, sourceRegex, cacheFirst, 0L)
+
+    @JavascriptInterface
+    fun webViewGetSource(
+        html: String?, url: String?, js: String?, sourceRegex: String, cacheFirst: Boolean, delayTime: Long,
+    ): String? = syncRpcRequest(
+        "webViewGetSource", listOf(html, url, js, sourceRegex, cacheFirst.toString(), delayTime.toString()),
+    ).takeIf { it.isNotEmpty() }
+
     /** Pinned JsExtensions synchronous BackstageWebView URL interception ABI. */
     @JavascriptInterface
     fun webViewGetOverrideUrl(html: String?, url: String?, js: String?, overrideUrlRegex: String): String? =

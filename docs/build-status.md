@@ -1854,3 +1854,9 @@ Core CI #4885 (run 47417273543, HEAD `9ff1770afd3b571d0d0529a8778263f9eb9dbb43`)
 - Core CI #4936 (run ID 47442311487, commit `85cc308c29b3fd940ea1aff66db0ca86d49fdf62`) passed all 536 integration-contract tests, restored and verified the pinned Rhino artifact, restored the pinned Rhino extension sources, and compiled the app production Kotlin/Java sources.
 - App unit tests ran 418 tests with 1 failure and 4 skipped. The failure was a stale source-string assertion in `SourceWebViewScriptInjectionTest.ruleModeExposesPromiseBasedHttpAwaitMethodsAndCorrelatedCallbacks`: it still expected the pre-refactor `raw.code = () => item.code`, `Number(item.requestBodyLength)`, and `urlFacade` identifiers. The runtime implementation compiled; the assertions now target the new `makeRawResponse` facade identifiers.
 - The bounded Rhino host tests were skipped because the app unit-test task failed. Workflow lint #753 (run ID 47442311531) passed. No APK was assembled.
+
+## 2026-12-05 Core CI #4937 — response metadata and facade correction validated
+
+- Core CI #4937 (run [#47442754718](https://github.com/xkszds/badcat-legado-client/actions/runs/47442754718), HEAD `fccfcd4d0bf5e76f9451b4b571db9d806078d382`) passed integration-contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact checksum/source restoration, bounded Rhino host tests and report upload.
+- Workflow lint #754 (run [#47442754712](https://github.com/xkszds/badcat-legado-client/actions/runs/47442754712)) passed on the same HEAD.
+- This validates the bounded host/unit-test path only. The historical `assemble-debug` job name does not mean APK assembly; no APK, emulator, Android WebView JavaScript-interface/Messenger IPC or API 28+ device acceptance was produced.

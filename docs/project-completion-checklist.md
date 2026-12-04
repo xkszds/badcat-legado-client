@@ -1425,3 +1425,10 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Core CI #4935 (run ID 47441968023, commit `ac38fe393c767224b3c112985f515d2a3de9a18b`) compiled the integration-contract production and test Kotlin sources, then ran 536 contract tests with one failure in the newly added local redirect fixture.
 - The fixture emitted literal backslash-r/backslash-n text instead of HTTP CRLF delimiters, so the local server response was malformed and the transport returned a network failure before the assertions. This is a test-fixture defect, not a production metadata implementation failure. The fixture is corrected to emit actual CRLF; rerun on the next commit.
 - Workflow lint #752 passed. No app test suite, APK or Android WebView/Messenger/device validation ran after the contract test failure.
+
+## 2026-12-05 WebView raw-response metadata validation and next helper ABI increment
+
+- [x] Core CI #4937 (run [#47442754718](https://github.com/xkszds/badcat-legado-client/actions/runs/47442754718)) passed the response-chain metadata/facade increment on HEAD `fccfcd4d0bf5e76f9451b4b571db9d806078d382`; Workflow lint #754 (run [#47442754712](https://github.com/xkszds/badcat-legado-client/actions/runs/47442754712)) passed.
+- [x] Batch StrResponse raw metadata now preserves bounded network/cache/prior-response snapshots, actual final-hop Request metadata and timestamps. It remains a read-only snapshot, not a live OkHttp ResponseBody/socket.
+- [ ] Add synchronous inherited `webView()` and `webViewGetSource()` helper ABI through the active nested WebView channel, including source-URL regex capture, cache-first and delay options. Current host implementation and regression coverage are pending Core CI.
+- [ ] Real Android WebView JavaScript dispatch, Messenger IPC, API 28+ runtime and physical-device acceptance remain open; #4937 did not assemble an APK.
