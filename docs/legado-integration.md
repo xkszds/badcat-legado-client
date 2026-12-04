@@ -660,3 +660,8 @@ The isolated service's SourceWebViewAnalyzeRuleContext receives a javascriptEval
 ## 2026-12-04 JavaScript interpolation callback error semantics
 
 The WebView AnalyzeRule adapter intentionally propagates exceptions raised by the pinned Rhino callback instead of substituting a local JavaScript engine or silently returning a fallback value. The callback runs on the Android JavaScript-interface worker thread, performs a bounded synchronous RPC to the foreground AnalyzeRule Rhino host, and surfaces RPC timeout, interruption, unavailable channel, failed host result, or oversized result as an explicit failure. The request-scoped pending latch is completed on result delivery or request cancellation; late responses after timeout are ignored by the removed pending callback entry. This behavior is currently covered by host-context tests only, not Android thread/IPC instrumentation.
+
+
+## 2026-12-04 WebView {{JavaScript}} interpolation fixture correction
+
+Core CI #4803 verified that the callback receives the expression and typed previous-result JSON, and that the callback failure/missing-host tests compile and run. One fixture expected `Title` after applying `##Book: ##Title` to `Book: Novel`; the replacement contract changes only the matched prefix, so the correct output is `TitleNovel`. The assertion is corrected. This does not yet validate the actual Android Messenger/Rhino/WebView roundtrip; the next Core CI must pass before moving to RPC lifecycle tests.

@@ -1446,3 +1446,11 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 ## 2026-12-04 Core CI #4802 — JavaScript interpolation test compile failure
 
 Run [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/47304720853) for c64b024ffd93638d50949289ac90ab06c437f915 failed at :app:compileDebugUnitTestKotlin, line 444 of SourceWebViewAnalyzeRuleContextTest.kt. Kotlin could not infer a common assertion type between List<String> and MutableList<String?>. Contract tests passed; pinned Rhino artifact restore, verification and extension-source restore passed; the bounded Rhino host tests did not run. No JUnit report was produced. The failure is confined to the test assertion's generic type; the expected list is now explicitly List<String?> and callback exception propagation is additionally covered. Fresh CI is required.
+
+
+## 2026-12-04 Core CI #4803 — interpolation fixture expectation correction
+
+- Core CI [#4803](https://github.com/xkszds/badcat-legado-client/actions/runs/47305178927) for `b5f2b2fdab861140eeba3ec80b7910502c828ba8` completed with failure in the bounded Rhino host test step. Contract tests, pinned Rhino artifact restore/integrity verification and extension-source restore all passed.
+- Inspected JUnit artifact `badcat-unit-test-reports` (artifact ID `15825897787`): 304 tests, 1 failure, 0 errors, 4 skipped. The only failure was `javascriptInterpolationReceivesExpressionAndTypedPreviousCaptureJson`: expected `Title`, actual `TitleNovel`.
+- The fixture's suffix `##Book: ##Title` replaces only the matched `Book: ` prefix; it correctly retains the following `Novel` text. This is a test expectation defect, not an RPC callback or parser failure. Corrected expectation is `TitleNovel`.
+- No APK assembly, emulator, Android WebView Messenger/worker roundtrip, live-source probe or device acceptance was performed. Fresh Core CI is required for the corrected assertion.

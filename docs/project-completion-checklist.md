@@ -1026,3 +1026,9 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 ## 2026-12-04 #4802 JavaScript interpolation test compile correction
 
 Core CI [#4802](https://github.com/xkszds/badcat-legado-client/actions/runs/47304720853) reached Kotlin unit-test compilation after the contract tests, pinned Rhino artifact verification and extension source restore all passed. It failed before executing the bounded Rhino host tests because the new assertion compared List<String> to MutableList<String?> at SourceWebViewAnalyzeRuleContextTest.kt:444. This is a test type-inference defect, not a production WebView/Rhino failure. The expected list is now explicitly nullable-typed. A further regression asserts that a Rhino callback exception propagates and is not silently replaced by fallback output. Await fresh CI before treating these tests as passed.
+
+
+## 2026-12-04 WebView interpolation callback follow-up
+
+- Core CI #4803 ran 304 app tests: 1 failure, 0 errors, 4 skipped. The only failure was an incorrect replacement-fixture expectation (`Title` vs the correct `TitleNovel`); contract tests and pinned Rhino dependency verification passed.
+- The assertion is corrected on the next commit. The synchronous Rhino callback path remains unverified on a real Android WebView/Messenger process; no APK/device validation is authorized by the current stage gate.

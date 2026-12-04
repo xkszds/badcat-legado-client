@@ -422,7 +422,7 @@ class SourceWebViewAnalyzeRuleContextTest {
             },
         )
 
-        assertEquals("Title", context.getString("{{ book.title }}", listOf("whole", null, "A\"B")))
+        assertEquals("TitleNovel", context.getString("{{ book.title }}", listOf("whole", null, "A\"B")))
         assertEquals("book.title", receivedExpression)
         assertEquals("""["whole",null,"A\"B"]""", receivedPreviousResult)
     }
