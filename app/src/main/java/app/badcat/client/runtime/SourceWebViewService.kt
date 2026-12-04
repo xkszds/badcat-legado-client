@@ -712,6 +712,8 @@ class SourceWebViewService : Service() {
         val maxParameterChars = when {
             isRhinoInterpolation -> MAX_SYNC_RHINO_PARAM_CHARS
             functionName == "downloadFileHex" -> MAX_SYNC_HEX_FILE_PARAM_CHARS
+            functionName == "downloadFile" && params.firstOrNull()?.startsWith("data:") == true ->
+                MAX_SYNC_DATA_URI_CHARS
             isFileHelper -> MAX_SYNC_FILE_URL_CHARS
             else -> MAX_SYNC_NETWORK_PARAM_CHARS
         }
@@ -1277,6 +1279,7 @@ class SourceWebViewService : Service() {
         const val MAX_SYNC_NETWORK_PARAM_CHARS = 2 * 1024 * 1024
         const val MAX_SYNC_FILE_URL_CHARS = 8 * 1024
         const val MAX_SYNC_HEX_FILE_PARAM_CHARS = 512 * 1024
+        const val MAX_SYNC_DATA_URI_CHARS = 512 * 1024 + 1024
         const val MAX_SYNC_RHINO_RPC_MILLIS = 16_000L
         const val MAX_SYNC_NETWORK_RPC_MILLIS = 120_000L
         const val MAX_QUEUED_REQUESTS = 16

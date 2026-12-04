@@ -52,6 +52,44 @@ class SourceWebViewDownloadPolicyTest {
     }
 
     @Test
+    fun decodesBase64DataUriAndIgnoresDefaultBase64Whitespace() {
+        val bytes = SourceWebViewDownloadPolicy.decodeBase64DataUri(
+            "data:application/octet-stream;base64,AAEC\n/w==",
+        )
+        assertEquals(listOf(0x00, 0x01, 0x02, 0xFF), bytes?.map { it.toInt() and 0xFF })
+    }
+
+    @Test
+    fun dataUriTypeOptionOverridesExtFallbackLikeAnalyzeUrl() {
+        val url = """data:image/png;base64,iVBORw0KGgo=, {"type":"png"}"""
+        assertEquals("png", SourceWebViewDownloadPolicy.dataUriFileExtension(url))
+        assertEquals("ext", SourceWebViewDownloadPolicy.dataUriFileExtension("data:image/png;base64,iVBORw0KGgo="))
+    }
+
+    @Test
+    fun dataUriDecoderRejectsNonBase64MalformedAndOversizedValues() {
+        assertTrue(SourceWebViewDownloadPolicy.decodeBase64DataUri("https://reader.example/file") == null)
+        assertTrue(runCatching {
+            SourceWebViewDownloadPolicy.decodeBase64DataUri("data:text/plain,hello")
+        }.isFailure)
+        assertTrue(runCatching {
+            SourceWebViewDownloadPolicy.decodeBase64DataUri("data:text/plain;base64,@@@")
+        }.isFailure)
+        assertTrue(runCatching {
+            SourceWebViewDownloadPolicy.decodeBase64DataUri(
+                "data:text/plain;base64,QUJD",
+                maxEncodedChars = 3,
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            SourceWebViewDownloadPolicy.decodeBase64DataUri(
+                "data:text/plain;base64,QUJD",
+                maxBytes = 2,
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun decodesHexFileBytesAndRejectsMalformedOrOversizedInput() {
         assertEquals(listOf(0x00, 0xAB, 0xFF), SourceWebViewDownloadPolicy.decodeHexContent("00abff").map { it.toInt() and 0xFF })
         assertTrue(runCatching { SourceWebViewDownloadPolicy.decodeHexContent("0") }.isFailure)

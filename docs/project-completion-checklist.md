@@ -1320,7 +1320,9 @@ At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait`
 - Added the inherited synchronous `downloadFile(url)`, deprecated `downloadFile(hex,url)`, `cacheFile(url[,saveTime])`, `importScript(path)`, `readTxtFile(path[,charset])`, and `deleteFile(path)` entry points to the WebView Java bridge.
 - Network-backed synchronous helpers use the existing request-correlated foreground RPC and its bounded worker-thread wait; local reads/deletes remain inside the source-hashed private download directory. No broad external-cache path access was added.
 - Script cache now supports upstream `saveTime` seconds, including zero/no-expiry and immediate-expiry behavior, while reading legacy plain-text cache files. Added bridge ABI, hex input and TTL tests.
-- Archive helpers (`unzipFile`, `un7zFile`, `unrarFile`, archive content readers), base64 data-URI download, and real Android WebView/Messenger IPC/device validation remain open. Hex input is capped at 512 KiB of characters over IPC; synchronous script results are capped at 512 KiB.
+- Base64 data-URI download is now supported for pinned `data:...;base64,` inputs, including the trailing URL-option `type` override. Encoded payloads are capped at 512 KiB and decoded bytes at 384 KiB to keep synchronous Messenger/Binder requests bounded; non-Base64 data URLs remain unsupported.
+- Archive helpers (`unzipFile`, `un7zFile`, `unrarFile`, archive content readers) and real Android WebView/Messenger IPC/device validation remain open. Hex input is capped at 512 KiB of characters over IPC; synchronous script results are capped at 512 KiB.
+- Core CI #4866 (run 47408065512, commit `e7bdf7c58161880cacc7569ce4d14c46f4ab40b0`) passed integration-contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and report upload. Workflow lint #682 (run 47408065634) also passed. This workflow did not assemble an APK or validate Android WebView/Messenger IPC or a physical device.
 
 
 ## 2026-12-05 Core CI #4865 — bridge test generic annotation correction

@@ -541,9 +541,14 @@ Pinned `JsExtensions.downloadFile(url)` creates `AnalyzeUrl(url, source, corouti
 
 ## 2026-12-05 synchronous JsExtensions file ABI comparison
 
-Pinned JsExtensions exposes synchronous `downloadFile(url)`, deprecated `downloadFile(content,url)`, `cacheFile(url[,saveTime])`, `importScript(path)`, `readTxtFile(path[,charset])`, and `deleteFile(path)`. The WebView bridge now exposes these signatures. `downloadFile`/network `importScript`/cacheFile run through the request-correlated foreground transport; local read/delete operate only on the source-private download namespace. `cacheFile` saveTime is measured in seconds and zero means no expiry, matching CacheManager. The upstream archive helpers and base64 data-URI path remain open. The broader upstream getFile() external-cache-parent mapping is deliberately not copied because it would widen cross-source file access.
+Pinned JsExtensions exposes synchronous `downloadFile(url)`, deprecated `downloadFile(content,url)`, `cacheFile(url[,saveTime])`, `importScript(path)`, `readTxtFile(path[,charset])`, and `deleteFile(path)`. The WebView bridge now exposes these signatures. `downloadFile`/network `importScript`/cacheFile run through the request-correlated foreground transport; local read/delete operate only on the source-private download namespace. `cacheFile` saveTime is measured in seconds and zero means no expiry, matching CacheManager. Base64 data-URI download is supported for the pinned Base64 form with bounded payload size and URL-option type handling. The upstream ZIP/7z/RAR archive helpers and archive text readers remain open. The broader upstream getFile() external-cache-parent mapping is deliberately not copied because it would widen cross-source file access.
 
 
 ## 2026-12-05 Core CI #4865 test typing correction
 
 The synchronous file helper implementation compiled as production Kotlin, and integration-contract tests passed. Core CI #4865 stopped at app unit-test compilation because the expected RPC call list in the new bridge contract test lacked an explicit nullable generic type. The test now uses `List<Pair<String, List<String?>>>`; production behavior is unchanged. A fresh Core CI run is required.
+
+
+## 2026-12-05 Base64 AnalyzeUrl data URI compatibility
+
+Pinned Legado `AnalyzeUrl.getByteArrayIfDataUri()` accepts `data:...;base64,...` and returns decoded bytes through `getInputStreamAwait()`; non-Base64 data URLs are not decoded by that method. The WebView sync/async downloadFile dispatch now handles this form before HTTP URL resolution, uses the source-private download store, and honors the trailing AnalyzeUrl URL-option `type` override. The decoder tolerates Base64 whitespace, rejects malformed payloads and caps encoded input at 512 KiB / decoded data at 384 KiB to keep synchronous Messenger/Binder requests bounded. The default suffix remains `ext`, matching pinned `UrlUtil.getSuffix()` for data URLs. ZIP/7z/RAR archive helpers remain open. Await fresh Core CI and Workflow lint; no Android WebView IPC or device test is claimed.

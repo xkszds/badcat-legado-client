@@ -230,6 +230,34 @@ class BadcatReadingEngineFactory(
         if (functionName == "downloadFileAwait" || functionName == "downloadFile") {
             val rawUrl = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "WebView download URL is missing")
+            if (rawUrl.startsWith("data:")) {
+                val bytes = try {
+                    SourceWebViewDownloadPolicy.decodeBase64DataUri(rawUrl)
+                        ?: return EngineResult.Failure(
+                            app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                            "Invalid WebView Base64 data URI",
+                        )
+                } catch (error: Exception) {
+                    return EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                        error.message ?: "Invalid WebView Base64 data URI",
+                        error,
+                    )
+                }
+                val extension = SourceWebViewDownloadPolicy.dataUriFileExtension(rawUrl)
+                return runCatching {
+                    webViewDownloadStore.write(source.id, rawUrl, extension, bytes)
+                }.fold(
+                    onSuccess = { EngineResult.Success(it) },
+                    onFailure = {
+                        EngineResult.Failure(
+                            app.badcat.engine.EngineErrorCode.NETWORK,
+                            it.message ?: "Unable to save WebView data URI",
+                            it,
+                        )
+                    },
+                )
+            }
             val resolved = when (val result = SourceWebViewDownloadPolicy.resolve(source.baseUrl, rawUrl)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
