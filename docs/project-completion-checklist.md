@@ -1474,3 +1474,10 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Re-read all six required project instruction/baseline files at HEAD ffdd14afa68d75b50717285500aa09902baad07c before continuing.
 - Core CI #4946 failed at app unit-test compilation only: SourceWebViewJavaBridgeContractTest.kt:68 had a Kotlin nested generic inference error. Production Kotlin compilation and earlier contract/Rhino artifact restore steps succeeded; bounded Rhino host tests did not run. The fixture is corrected with an explicit nullable generic type; wait for a new CI.
 - Current WebView scope remains partial: non-blocking startBrowser is present; startBrowserAwait must still implement the three pinned overloads, UI result/URL/body return, cancel/timeout/parent teardown, and the refetchAfterSuccess ordinary HTTP refetch path. Do not claim it complete until these behaviors and tests exist.
+
+
+## 2026-12-05 Core CI #4947 regression-test correction
+
+- Core CI #4947 passed production Kotlin compilation and the pinned Rhino restore/checksum steps, but failed 1 of 424 app unit tests: the regex-literal interpolation test expected the JavaScript evaluator output to be returned directly as extracted text. Upstream AnalyzeRule first evaluates the interpolation and then parses its returned string as the active rule, so the test fixture was wrong.
+- Corrected the fixture to return p@text, asserting extracted page text Result and the exact expression /foo/.test('foo') received by the JavaScript evaluator. This preserves the intended regression: a single leading slash is not an XPath/nested-rule prefix.
+- Rhino host tests did not run; fresh Core CI required. No APK or device test is claimed.

@@ -1027,3 +1027,8 @@ Pinned `SourceRule.isRule()` uses `@`, `$.`, `$[`, and `//` prefixes. The local 
 ## 2026-12-05 Core CI #4946 follow-up — verification-code bridge test typing
 
 Core CI #4946 reached successful production Kotlin compilation but failed app unit-test compilation because the expected RPC-call assertion inferred a non-null nested list where the recorded calls use nullable string arguments. The fixture now declares the expected value as List<Pair<String, List<String?>>>. This changes test typing only. A fresh CI run is required; startBrowserAwait remains unimplemented, and no Android WebView/Messenger/device behavior is claimed.
+
+
+## 2026-12-05 AnalyzeRule regex-literal regression fixture correction
+
+Core CI #4947 compiled production sources but failed one app unit test because its JavaScript stub returned true, while the fixture incorrectly expected that intermediate string to be the final extracted text. Pinned AnalyzeRule evaluates {{...}} and then parses the resulting string as a selector. The fixture now returns p@text and asserts the selected page text plus the exact JavaScript expression. This is a test expectation correction, not a production behavior change. Await fresh CI.

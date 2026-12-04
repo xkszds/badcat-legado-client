@@ -461,11 +461,12 @@ class SourceWebViewAnalyzeRuleContextTest {
             baseUrl = baseUrl,
             javascriptEvaluator = { expression, _ ->
                 receivedExpression = expression
-                "true"
+                "p@text"
             },
         )
 
-        assertEquals("true", context.getString("{{/foo/.test('foo')}}"))
+        // The interpolation is JavaScript, but its returned string is then parsed as an AnalyzeRule selector.
+        assertEquals("Result", context.getString("{{/foo/.test('foo')}}"))
         assertEquals("/foo/.test('foo')", receivedExpression)
     }
 

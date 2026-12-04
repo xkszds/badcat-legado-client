@@ -1905,3 +1905,10 @@ Removed an unsupported local rule classification: pinned upstream treats `@`, `$
 
 - Core CI #4946 (run #47448117447, HEAD ffdd14afa68d75b50717285500aa09902baad07c) passed contract tests, production Kotlin compilation, pinned Rhino artifact verification and extension-source restoration. It failed while compiling app unit tests at SourceWebViewJavaBridgeContractTest.kt:68: Kotlin could not infer the generic type for the expected nullable RPC argument list. The bounded Rhino host tests consequently did not run. This is a test-source typing failure, not a production Kotlin compile failure; no APK or device test was produced.
 - The expected RPC calls now declare List<Pair<String, List<String?>>> explicitly. Await a fresh Core CI and lint before treating the verification-code/startBrowser increment as validated.
+
+
+## 2026-12-05 Core CI #4947 — AnalyzeRule interpolation regression expectation
+
+- Core CI #4947 (run #47449021372, HEAD ba08d41cdbb5b2109c3eea7d33dd5702e80a7bdd) passed integration-contract tests, production Kotlin compilation, app test compilation and pinned Rhino artifact/source restoration. The app unit suite ran 424 tests: 1 failed and 4 skipped. The failing test was SourceWebViewAnalyzeRuleContextTest.javascriptRegexLiteralInterpolationIsNotMisclassifiedAsNestedXPathRule.
+- The production classifier already dispatches /foo/.test(...) to the JavaScript evaluator. The test evaluator returned the literal string true, which is subsequently interpreted as the selector expression by AnalyzeRule; expecting that string as final extracted content was incorrect. The fixture now returns p@text and asserts the resulting page text while still asserting the exact JavaScript expression received.
+- Bounded Rhino host tests did not run because the app unit suite failed. Workflow lint run #47449020446 passed. No APK was assembled and no Android WebView/Messenger/device validation occurred. A fresh Core CI is required.

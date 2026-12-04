@@ -622,3 +622,8 @@ At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `SourceRule.isRule
 ## 2026-12-05 Core CI #4946 test typing failure
 
 The pinned getVerificationCode(imageUrl) bridge contract compiled in production, but Core CI #4946 failed compiling its app unit-test assertion because Kotlin could not infer the nested nullable list type. The expected RPC call fixture now explicitly uses List<Pair<String, List<String?>>>. This does not alter the upstream ABI or production behavior. The next Core CI must validate the correction.
+
+
+## 2026-12-05 AnalyzeRule regex-literal test expectation correction
+
+The local nested-rule classifier matches pinned SourceRule.isRule() prefixes. Core CI #4947 exposed a bad regression expectation: a JavaScript interpolation result is fed back into selector parsing, not returned as final text. The test now uses a selector-valued JS result (p@text) and checks both the captured expression and final text. This does not change the pinned upstream behavior or production implementation; fresh CI is required.
