@@ -1,9 +1,11 @@
 package app.badcat.client
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Build
@@ -17,15 +19,19 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.runtime.SourceWebViewHostEventListener
+import app.badcat.client.runtime.resolveSourceLoginTargetId
 import app.badcat.engine.BookCandidate
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoLoginUiV2
 import app.badcat.engine.ReadingEngine
 import app.badcat.engine.SourceSearchPlanner
 import app.badcat.engine.SourceSearchOperationKind
@@ -104,12 +110,116 @@ class SourceSearchActivity : Activity() {
     private var restoredSearchState = false
     private val renderedResultKeys = mutableSetOf<String>()
     private var failureSummaryView: TextView? = null
+    private var photoDialog: Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         appliedDarkMode = darkMode
         BadcatTheme.applyWindow(this)
-        engine = BadcatReadingEngineFactory(applicationContext).create()
+        val hostEventListener = object : SourceWebViewHostEventListener {
+            override fun onUpConfig(sourceId: String, config: String) {
+                throw UnsupportedOperationException("当前搜索页暂不支持书源界面配置")
+            }
+
+            override fun onShowPhoto(eventSourceId: String, src: String) {
+                requireKnownSearchSource(eventSourceId)
+                val photoUrl = CoverUrlPolicy.resolveAbsoluteHttpUrl(src)
+                    ?: throw IllegalArgumentException("图片地址必须是安全的绝对 HTTP(S) 地址")
+                photoDialog?.dismiss()
+                val preview = ImageView(this@SourceSearchActivity).apply {
+                    contentDescription = "书源图片预览，点击关闭"
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setBackgroundColor(Color.BLACK)
+                    setOnClickListener { photoDialog?.dismiss() }
+                }
+                val dialog = Dialog(
+                    this@SourceSearchActivity,
+                    android.R.style.Theme_Black_NoTitleBar_Fullscreen,
+                )
+                dialog.setContentView(preview, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ))
+                dialog.setOnDismissListener {
+                    if (photoDialog === dialog) photoDialog = null
+                }
+                photoDialog = dialog
+                dialog.show()
+                dialog.window?.apply {
+                    setBackgroundDrawable(ColorDrawable(Color.BLACK))
+                    setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                }
+                BookCoverLoader.load(preview, photoUrl.toExternalForm(), eventSourceId, showPlaceholder = false)
+            }
+
+            override fun onAddBook(eventSourceId: String, bookUrl: String) {
+                requireKnownSearchSource(eventSourceId)
+                val candidate = SourceWebViewSearchRoutePolicy.findVisibleBook(
+                    eventSourceId,
+                    bookUrl,
+                    lastDisplayedResults,
+                ) ?: throw IllegalArgumentException("加入书架请求不属于当前搜索结果")
+                val added = FavoriteBooks.add(
+                    this@SourceSearchActivity,
+                    candidate.sourceId,
+                    candidate.bookUrl,
+                    candidate.name,
+                    candidate.coverUrl,
+                    candidate.status,
+                )
+                android.widget.Toast.makeText(
+                    this@SourceSearchActivity,
+                    if (added) "已加入收藏" else "这本小说已经收藏",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+
+            override fun onSearchBook(eventSourceId: String, key: String, searchScope: String?) {
+                requireKnownSearchSource(eventSourceId)
+                startActivity(Intent(this@SourceSearchActivity, SourceSearchActivity::class.java).apply {
+                    putExtra(EXTRA_INITIAL_QUERY, key)
+                    putExtra(EXTRA_SEARCH_SCOPE, searchScope)
+                    putExtra(EXTRA_FOCUS_SEARCH, false)
+                })
+            }
+
+            override fun onOpen(
+                eventSourceId: String,
+                name: String,
+                url: String?,
+                title: String?,
+                origin: String?,
+            ) {
+                requireKnownSearchSource(eventSourceId)
+                when (name) {
+                    "search" -> {
+                        val keyword = title?.takeIf { it.isNotBlank() }
+                            ?: throw IllegalArgumentException("书源搜索跳转缺少搜索关键词")
+                        startActivity(Intent(this@SourceSearchActivity, SourceSearchActivity::class.java).apply {
+                            putExtra(EXTRA_INITIAL_QUERY, keyword)
+                            putExtra(EXTRA_SEARCH_SCOPE, SourceWebViewSearchRoutePolicy.scopeForOpenOrigin(origin))
+                            putExtra(EXTRA_FOCUS_SEARCH, false)
+                        })
+                    }
+                    "login" -> openLoginUiV2(eventSourceId, origin)
+                    "explore" -> {
+                        val exploreUrl = url?.takeIf { it.isNotBlank() }
+                            ?: throw IllegalArgumentException("书源探索跳转缺少探索 URL")
+                        startActivity(Intent(this@SourceSearchActivity, SourceExploreActivity::class.java).apply {
+                            putExtra(SourceExploreActivity.EXTRA_CURRENT_SOURCE_ID, eventSourceId)
+                            putExtra(SourceExploreActivity.EXTRA_ORIGIN, origin)
+                            putExtra(SourceExploreActivity.EXTRA_EXPLORE_URL, exploreUrl)
+                            putExtra(SourceExploreActivity.EXTRA_EXPLORE_NAME, title)
+                        })
+                    }
+                    else -> throw UnsupportedOperationException("当前搜索页暂不支持书源页面：$name")
+                }
+            }
+        }
+        engine = BadcatReadingEngineFactory(
+            applicationContext,
+            webViewHostEventListener = hostEventListener,
+        ).create()
         contentType = intent.getStringExtra(EXTRA_CONTENT_TYPE)
             ?.takeIf { it in listOf("小说", "漫画", "综合") } ?: "小说"
         status = TextView(this).apply {
@@ -159,6 +269,54 @@ class SourceSearchActivity : Activity() {
             keywordInput.post {
                 val inputManager = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
                 inputManager.showSoftInput(keywordInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+    }
+
+    private fun requireKnownSearchSource(eventSourceId: String) {
+        if (!SourceWebViewSearchRoutePolicy.isKnownSource(
+                eventSourceId,
+                allEnabledSources.map { it.id }.toSet(),
+            )
+        ) {
+            throw IllegalArgumentException("书源界面操作与当前已启用书源不匹配")
+        }
+    }
+
+    private fun openLoginUiV2(currentSourceId: String, origin: String?) {
+        val targetSourceId = resolveSourceLoginTargetId(currentSourceId, origin)
+            ?: throw IllegalArgumentException("缺少当前书源标识")
+        worker.execute {
+            val result = runBlocking { FileBookSourceCatalog(applicationContext).all() }
+            postToUi {
+                when (result) {
+                    is EngineResult.Failure -> android.widget.Toast.makeText(
+                        this,
+                        "读取登录书源失败：${result.message}",
+                        android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                    is EngineResult.Success -> {
+                        val target = result.value.firstOrNull { it.id == targetSourceId }
+                        when {
+                            target == null -> android.widget.Toast.makeText(
+                                this, "未找到指定书源", android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                            !LegadoLoginUiV2.isV2(target.loginUi) -> android.widget.Toast.makeText(
+                                this,
+                                "此书源未声明 Login UI v2；传统登录页暂未接入",
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                            target.loginUrl.isNullOrBlank() -> android.widget.Toast.makeText(
+                                this, "此书源未配置 Login UI v2 登录脚本", android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                            else -> startActivity(
+                                Intent(this, SourceLoginUiV2Activity::class.java).apply {
+                                    putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, target.id)
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -880,6 +1038,8 @@ class SourceSearchActivity : Activity() {
 
     override fun onDestroy() {
         screenDestroyed = true
+        photoDialog?.dismiss()
+        photoDialog = null
         searchGeneration++
         activeSearch?.cancel(true)
         mainHandler.removeCallbacksAndMessages(null)
