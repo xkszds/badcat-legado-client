@@ -410,7 +410,7 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
             (css as EngineResult.Success<*>).value,
         )
         assertIs<EngineResult.Success<*>>(cssResult)
-        assertEquals("AlphaBeta", (cssResult as EngineResult.Success<*>).value)
+        assertEquals("Alpha:Beta", (cssResult as EngineResult.Success<*>).value)
 
         val xpath = host.evaluate(LegadoSourceRuleMode.XPATH, "//div[@class='card']", null)
         assertIs<EngineResult.Success<*>>(xpath)
@@ -420,7 +420,7 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
             (xpath as EngineResult.Success<*>).value,
         )
         assertIs<EngineResult.Success<*>>(xpathResult)
-        assertEquals("AlphaBeta", (xpathResult as EngineResult.Success<*>).value)
+        assertEquals("Alpha:Beta", (xpathResult as EngineResult.Success<*>).value)
         runtime.clearSourceState(source.id)
     }
 
