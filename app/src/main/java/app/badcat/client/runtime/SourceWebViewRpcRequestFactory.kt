@@ -40,7 +40,7 @@ internal object SourceWebViewRpcRequestFactory {
             return EngineResult.Success(value)
         }
 
-        if (functionName == "ajaxAwait" || functionName == "connectAwait") {
+        if (functionName == "ajaxAwait" || functionName == "ajaxAllAwait" || functionName == "connectAwait") {
             val url = arg(0)?.takeIf { it.isNotBlank() }
                 ?: return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
@@ -82,17 +82,23 @@ internal object SourceWebViewRpcRequestFactory {
                 is EngineResult.Failure -> return created
                 is EngineResult.Success -> created.value
             }
-            val timeoutIndex = if (functionName == "ajaxAwait") 1 else 2
-            val defaultTimeout = 9_000L
-            val effectiveTimeout = when (
-                val parsed = timeout(
-                    timeoutIndex,
-                    request.timeoutMillis ?: defaultTimeout,
-                    parseAsInt = functionName == "connectAwait",
-                )
-            ) {
-                is EngineResult.Failure -> return parsed
-                is EngineResult.Success -> parsed.value
+            val effectiveTimeout = if (functionName == "ajaxAllAwait") {
+                // Pinned JsExtensions.ajaxAll constructs AnalyzeUrl without an explicit
+                // callTimeout; preserve only URL-option timeout settings from the request.
+                request.timeoutMillis
+            } else {
+                val timeoutIndex = if (functionName == "ajaxAwait") 1 else 2
+                val defaultTimeout = 9_000L
+                when (
+                    val parsed = timeout(
+                        timeoutIndex,
+                        request.timeoutMillis ?: defaultTimeout,
+                        parseAsInt = functionName == "connectAwait",
+                    )
+                ) {
+                    is EngineResult.Failure -> return parsed
+                    is EngineResult.Success -> parsed.value
+                }
             }
             val automaticLoginHeaders = if (explicitHeaders != null) {
                 emptyMap()
