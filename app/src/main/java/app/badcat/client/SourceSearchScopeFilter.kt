@@ -9,6 +9,8 @@ import app.badcat.engine.BookSource
  * scope falls back to all enabled sources, matching SearchScope's fallback.
  */
 internal object SourceSearchScopeFilter {
+    private val GROUP_SEPARATOR = Regex("[,;，；]")
+
     fun apply(sources: List<BookSource>, rawScope: String?): List<BookSource> {
         val scope = rawScope?.trim().orEmpty()
         if (scope.isEmpty()) return sources
@@ -25,7 +27,7 @@ internal object SourceSearchScopeFilter {
             if (requestedGroups.isEmpty()) emptyList()
             else sources.filter { source ->
                 source.group.orEmpty()
-                    .split(',')
+                    .split(GROUP_SEPARATOR)
                     .asSequence()
                     .map(String::trim)
                     .any { it in requestedGroups }
