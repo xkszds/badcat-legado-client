@@ -572,3 +572,8 @@ At pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9, synchronous `
 ## 2026-12-05 synchronous importScript data-URI regression test correction
 
 Core CI #4885 confirmed the bridge production source compiled and the integration contract suite passed, but app unit-test compilation failed on nullable generic inference in the new `importScript(data:)` RPC assertion. The expected call list now has an explicit `List<Pair<String, List<String?>>>` type. Await a new Core CI before claiming validation; no APK or real WebView/Messenger/device test was performed by #4885.
+
+
+## 2026-12-05 WebView override-URL capture — host adapter boundary
+
+Pinned BackstageWebView semantics intercept a main-frame navigation whose complete target URL matches `overrideUrlRegex`, stop that navigation, and return the URL. The local WebView service now implements this inside its source-isolated nested-WebView lifecycle and exposes `webViewGetOverrideUrlAwait(...)` as a Promise adapter with a bounded full-match regex policy. It does not yet expose the exact synchronous upstream `webViewGetOverrideUrl(...)` ABI; do not mark that overload as complete. Core CI #4897 and Workflow lint #714 passed on HEAD `88bda40874093d05ef9b602600f8ee9fd26f2f15`; these host tests do not validate Android WebView callbacks, JavaScript-interface dispatch, Messenger IPC or device behavior. The remaining WebView helper audit includes `ajaxAll`, `ajaxTestAll`, synchronous webView overloads and verification-code UI integration.
