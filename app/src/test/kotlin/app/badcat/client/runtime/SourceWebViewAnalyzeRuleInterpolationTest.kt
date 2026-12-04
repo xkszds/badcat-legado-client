@@ -45,6 +45,53 @@ class SourceWebViewAnalyzeRuleInterpolationTest {
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun restoresUpstreamBookChapterAndChapterListBindings() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://interpolation-context.example/source",
+            name = "Context fixture",
+            baseUrl = "https://interpolation-context.example/",
+        )
+        val context = SourceAnalyzeRuleContext(
+            key = "chapter",
+            page = 3,
+            book = mapOf("name" to "Novel", "author" to "Writer", "bookUrl" to "https://book.example/"),
+            chapter = mapOf("title" to "Chapter 9", "url" to "https://book.example/9"),
+            chapters = listOf(
+                mapOf("title" to "Chapter 9", "url" to "https://book.example/9"),
+                mapOf("title" to "Chapter 10", "url" to "https://book.example/10"),
+            ),
+            nextChapterUrl = "https://book.example/10",
+            fromBookInfo = true,
+        )
+        val script = SourceWebViewAnalyzeRuleInterpolation.build(
+            expression = "book.name + '|' + book.author + '|' + chapter.title + '|' + chapters.length + '|' + chapters[1].title + '|' + title + '|' + nextChapterUrl + '|' + fromBookInfo",
+            previousResultJson = "null",
+            bookJson = com.google.gson.Gson().toJson(context.book),
+            chapterJson = com.google.gson.Gson().toJson(context.chapter),
+            chaptersJson = com.google.gson.Gson().toJson(context.chapters),
+        )
+        val result = runtime.evaluateAnalyzeRule(
+            source = source,
+            script = script,
+            bindings = mapOf(
+                "baseUrl" to source.baseUrl,
+                "result" to "<html>document</html>",
+                "src" to "<html>document</html>",
+                "nextChapterUrl" to context.nextChapterUrl!!,
+                "fromBookInfo" to context.fromBookInfo.toString(),
+            ),
+            context = context,
+        )
+        assertEquals(
+            "Novel|Writer|Chapter 9|2|Chapter 10|Chapter 9|https://book.example/10|true",
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun restoresTypedPreviousResultAndPropagatesExpressionErrors() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()

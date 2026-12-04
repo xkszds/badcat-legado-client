@@ -858,3 +858,10 @@ Core CI #4851 (run `47391404310`) passed for commit `a5d9de2cb65b818e067f0d1b6f0
 
 A follow-up read-only audit found that `WebChromeClient.onReceivedTitle()` could overwrite a main-frame network/HTTP/TLS failure already displayed by `WebViewClient`. The next small correction gates title updates while a failure is active and adds a state regression test. This preserves the actionable failure message; it does not alter the navigation/check success decision.
 
+
+
+## 2026-12-05 WebView AnalyzeRule interpolation context parity increment
+
+Pinned AnalyzeRule.evalJS() at Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9 binds book, chapter, chapters, title, nextChapterUrl and fromBookInfo alongside the previous result. The WebView {{JavaScript}} RPC already evaluates the expression in the pinned Rhino host, but the previous adapter restored only result and omitted the request's book/chapter objects.
+
+The interpolation script now reconstructs bounded JSON property objects for book, chapter and chapters, and derives title from chapter.title as upstream does. The additional context is capped at 64 KiB. A Rhino host regression test covers book fields, chapter fields, chapter-list indexing, title, nextChapterUrl and fromBookInfo. This is property-level context compatibility only; it does not recreate every upstream model method or prove Android WebView/Messenger IPC/device behavior. Await Core CI for this increment.

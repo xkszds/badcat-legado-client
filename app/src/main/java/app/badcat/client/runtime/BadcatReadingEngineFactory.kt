@@ -446,6 +446,9 @@ class BadcatReadingEngineFactory(
             val rhinoScript = SourceWebViewAnalyzeRuleInterpolation.build(
                 expression = expression,
                 previousResultJson = previousResultJson,
+                bookJson = com.google.gson.Gson().toJson(ruleContext.book),
+                chapterJson = com.google.gson.Gson().toJson(ruleContext.chapter),
+                chaptersJson = com.google.gson.Gson().toJson(ruleContext.chapters),
             )
             val bindings = buildMap {
                 put("baseUrl", document.finalUrl)
