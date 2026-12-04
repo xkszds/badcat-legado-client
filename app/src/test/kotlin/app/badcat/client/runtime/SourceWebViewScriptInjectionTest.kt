@@ -105,6 +105,17 @@ class SourceWebViewScriptInjectionTest {
     }
 
     @Test
+    fun overrideUrlRegexUsesFullMatchAndRejectsInvalidOrOversizedPatterns() {
+        val regex = SourceWebViewOverrideUrlPolicy.compile("https://redirect\\.example/.*")
+        assertTrue(SourceWebViewOverrideUrlPolicy.matches(regex, "https://redirect.example/book/1"))
+        assertEquals(false, SourceWebViewOverrideUrlPolicy.matches(regex, "https://other.example/redirect.example/book"))
+        assertFailsWith<IllegalArgumentException> { SourceWebViewOverrideUrlPolicy.compile("[") }
+        assertFailsWith<IllegalArgumentException> {
+            SourceWebViewOverrideUrlPolicy.compile("x".repeat(SourceWebViewOverrideUrlPolicy.MAX_PATTERN_CHARS + 1))
+        }
+    }
+
+    @Test
     fun retriesCanReuseTheWrapperWithoutRedeclaringGlobalLexicalBindings() {
         val first = SourceWebViewScriptInjection.wrap("1 + 1", ruleMode = true)
         val second = SourceWebViewScriptInjection.wrap("2 + 2", ruleMode = true)
