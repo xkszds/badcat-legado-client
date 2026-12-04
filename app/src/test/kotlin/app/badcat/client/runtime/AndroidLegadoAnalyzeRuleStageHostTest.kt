@@ -424,4 +424,86 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
         runtime.clearSourceState(source.id)
     }
 
+
+
+    @Test
+    fun productionPipelineCarriesCssThroughRhinoIntoTerminalWebJs() = runBlocking {
+        val source = BookSource("ordered-webview", "Ordered WebView fixture", "https://reader.example/")
+        val request = SourceHttpRequest(source.id, source.baseUrl)
+        val context = SourceAnalyzeRuleContext(key = "keyword", page = 2)
+        val document = SourceDocument(
+            source.baseUrl,
+            """<main><div class="card"><span>Alpha</span></div><div class="card"><span>Beta</span></div></main>""",
+            "text/html",
+        )
+        var rhinoInput: Any? = null
+        var webViewRequest: SourceWebViewRequest? = null
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("wrong-runtime")
+
+            override suspend fun evaluateAnalyzeRule(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+                context: SourceAnalyzeRuleContext,
+            ): EngineResult<String> = EngineResult.Success("wrong-rhino-entry")
+
+            override suspend fun evaluateAnalyzeRuleWithResult(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+                context: SourceAnalyzeRuleContext,
+                result: Any?,
+            ): EngineResult<String> {
+                rhinoInput = result
+                val nodes = result as? List<*> ?: error("CSS collection was flattened before Rhino")
+                val first = nodes.firstOrNull() as? LegadoSourceElement
+                    ?: error("Rhino did not receive a native CSS element")
+                return EngineResult.Success("rhino:${first.text()}")
+            }
+        }
+        val webView = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                webViewRequest = request
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.preloadedResponse!!.finalUrl,
+                        body = "\"webjs-final\"",
+                        contentType = "application/json",
+                    ),
+                )
+            }
+        }
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = document.url,
+            body = document.body,
+            contentType = document.contentType,
+            request = request,
+            analyzeRuleContext = context,
+        )
+        val result = AndroidLegadoAnalyzeRuleStageExecutor(runtime, webView).evaluate(
+            source = source,
+            response = response,
+            document = document,
+            rule = """div.card<js>result.get(0).text()</js>@webjs:document.title""",
+            initialValue = null,
+        )
+
+        assertTrue(result is EngineResult.Success)
+        assertEquals("webjs-final", (result as EngineResult.Success).value)
+        val receivedNodes = rhinoInput as? List<*>
+        assertEquals(2, receivedNodes?.size)
+        assertTrue(receivedNodes?.all { it is LegadoSourceElement } == true)
+        val webRequest = webViewRequest ?: error("Terminal WebJS stage was not dispatched")
+        assertEquals("document.title", webRequest.javaScript)
+        assertEquals("\"rhino:Alpha\"", webRequest.initialResultJson)
+        assertEquals(document.body, webRequest.preloadedResponse?.body)
+    }
+
 }

@@ -1007,3 +1007,10 @@ A temporary WebView-side `eval()` expansion for `{{JavaScript}}` was removed. It
 - Core CI [#4797](https://github.com/xkszds/badcat-legado-client/actions/runs/47301217772) passed for `93baa924`: contract tests and bounded Rhino host test workflow succeeded; uploaded JUnit reports show 292 app tests, 0 failures, 0 errors and 4 skipped.
 - This run validates the bounded host/unit-test path only. It does not perform APK assembly, Android WebView IPC/device validation, live book-source probes or end-to-end device acceptance.
 - Follow-up review found nullable optional fields in a single CSS WebView descriptor (`selectionItems`, parent and ancestor snapshots) must be treated as absent arrays. A regression and null-safe decoder correction are queued for the next Core CI; full WebView core remains incomplete.
+
+## 2026-12-04 WebJS typed return handback — Core CI #4798
+
+- Core CI [#4798](https://github.com/xkszds/badcat-legado-client/actions/runs/47301601487) passed for `3cb592900805ee5725f71da9d296a643975d2e45`: contract tests, pinned Rhino artifact/source verification and bounded Rhino host tests all succeeded. The uploaded JUnit report contains 293 tests, 0 failures, 0 errors and 4 skipped.
+- This validates the bounded decoder path for CSS collections/elements, XPath typed nodes/scalars and nullable CSS selection snapshots. It does not validate a real Android WebView JavaScript-interface worker/IPC round trip.
+- Added a production-pipeline regression for CSS selector → pinned Rhino native-element stage → terminal WebJS. It checks that Rhino receives native Jsoup-backed CSS elements and that the terminal WebJS receives the Rhino output as its typed initial result. This test is pending the next Core CI.
+- The next CI remains restricted to contract tests and bounded Rhino host tests. Do not run APK assembly/upload, emulator/device acceptance or live book-source probes until the WebView-core gate is explicitly lifted.
