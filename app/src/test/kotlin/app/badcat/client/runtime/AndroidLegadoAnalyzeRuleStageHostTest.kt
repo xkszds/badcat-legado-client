@@ -4,6 +4,7 @@ import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.LegadoSourceElement
+import app.badcat.engine.LegadoRuleElementValue
 import app.badcat.engine.LegadoSourceRuleMode
 import app.badcat.engine.SourceAnalyzeRuleContext
 import app.badcat.engine.SourceDocument
@@ -129,6 +130,43 @@ class AndroidLegadoAnalyzeRuleStageHostTest {
         val links = (second as EngineResult.Success<*>).value as List<*>
         assertEquals(2, links.size)
         assertEquals(listOf("/book/1", "/book/2"), links.map { (it as LegadoSourceElement).attr("href") })
+    }
+
+    @Test
+    fun regexStageConsumesPreviousCssNodesInsteadOfOriginalDocument() = runBlocking {
+        val source = BookSource("source-A", "Source A", "https://reader.example/")
+        val html = """<main><section class="card"><a href="/book/1">First</a></section><section class="card"><a href="/book/2">Second</a></section><a href="/decoy">Decoy</a></main>"""
+        val host = AndroidLegadoAnalyzeRuleStageHost(
+            source,
+            SourceHttpRequest(source.id, source.baseUrl),
+            SourceDocument(source.baseUrl, html, "text/html"),
+            SourceAnalyzeRuleContext(),
+            object : SourceScriptRuntime {
+                override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>) =
+                    EngineResult.Success("")
+                override suspend fun evaluateAnalyzeRule(
+                    source: BookSource,
+                    script: String,
+                    bindings: Map<String, String>,
+                    context: SourceAnalyzeRuleContext,
+                ) = EngineResult.Success("")
+            },
+            AndroidWebJsAnalyzeRuleStageExecutor(object : SourceWebViewClient {
+                override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> =
+                    error("WebView is not used by regex stages")
+            }),
+        )
+
+        val first = host.evaluate(LegadoSourceRuleMode.DEFAULT, "section.card", null)
+        assertIs<EngineResult.Success<*>>(first)
+        val selected = (first as EngineResult.Success<*>).value
+        val second = host.evaluate(LegadoSourceRuleMode.REGEX, """href="([^"]+)"""", selected)
+
+        assertIs<EngineResult.Success<*>>(second)
+        val captures = (second as EngineResult.Success<*>).value as List<*>
+        assertEquals(listOf("/book/1", "/book/2"), captures.map {
+            (it as LegadoRuleElementValue.RegexCapture).groups.getOrNull(1)
+        })
     }
 
     @Test

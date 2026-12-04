@@ -235,15 +235,52 @@ internal class AndroidLegadoAnalyzeRuleStageHost(
     }
 
     private fun evaluateRegex(expression: String, input: Any?): EngineResult<Any?> {
-        val text = input as? String ?: document.body
         val regex = expression.removePrefix("@regex:").removePrefix(":").trim()
-        return when (val result = app.badcat.engine.LegadoRegexElementEvaluator.evaluateGroups(text, regex)) {
-            is EngineResult.Failure -> result
-            is EngineResult.Success -> EngineResult.Success(
-                result.value.map { groups ->
+        val texts = regexInputTexts(input) ?: return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "This typed AnalyzeRule value cannot be consumed by a regex stage",
+        )
+        val captures = ArrayList<LegadoRuleElementValue.RegexCapture>()
+        for (text in texts) {
+            when (val result = app.badcat.engine.LegadoRegexElementEvaluator.evaluateGroups(text, regex)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> captures += result.value.map { groups ->
                     LegadoRuleElementValue.RegexCapture(groups.firstOrNull().orEmpty(), groups)
-                },
-            )
+                }
+            }
+        }
+        return EngineResult.Success(captures)
+    }
+
+    /**
+     * Regex stages consume the immediately preceding stage result. Never fall
+     * back to the original response body when a typed result was supplied:
+     * doing so silently changes the meaning of an ordered AnalyzeRule chain.
+     */
+    private fun regexInputTexts(input: Any?): List<String>? {
+        val gson = com.google.gson.Gson()
+        fun render(value: Any?): String? = when (value) {
+            null -> "null"
+            is String -> value
+            is LegadoSourceElement -> value.toString()
+            is LegadoXPathNodeValue -> value.asString()
+            is LegadoRuleElementValue.CssElement -> value.html
+            is LegadoRuleElementValue.XPathNode -> LegadoXPathNodeValue(value).asString()
+            is LegadoRuleElementValue.JsonValue -> gson.toJson(value.value)
+            is LegadoRuleElementValue.RegexCapture -> value.groups.firstOrNull().orEmpty()
+            is LegadoRuleExpressionDispatcher.CollectionElement -> when (val typed = value.typedValue) {
+                null -> value.value
+                else -> render(typed)
+            }
+            is Number, is Boolean -> value.toString()
+            is Map<*, *>, is Iterable<*>, is Array<*> -> gson.toJson(value)
+            else -> null
+        }
+        return when (input) {
+            null -> listOf(document.body)
+            is LegadoSourceElementList -> input.map(LegadoSourceElement::toString)
+            is List<*> -> input.map { render(it) ?: return null }
+            else -> listOf(render(input) ?: return null)
         }
     }
 
