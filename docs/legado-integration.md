@@ -947,3 +947,10 @@ A read-only audit after Core CI #4868 found skipped ZIP entries and directory-en
 ## 2026-12-05 ZIP text helper Base64 data-URI parity
 
 Pinned `JsExtensions.getZipByteArrayContent()` tests `isAbsUrl()` before passing the input to `AnalyzeUrl`; therefore a Base64 `data:` URI is an absolute URL input, not hexadecimal text. The bridge now routes `data:` ZIP inputs through the same bounded `downloadFile` RPC and source-private byte store used for HTTP(S), reusing the existing Base64 payload limits and decoder. Hexadecimal inputs remain strictly validated. A bridge regression verifies the data-URI dispatch. This closes only the input-classification gap; it does not imply support for every scheme accepted by upstream `isAbsUrl()`.
+
+
+## 2026-12-05 WebView archive bridge status
+
+- ZIP support is a bounded partial implementation: unzipFile / unArchiveFile, getTxtInFolder, and both getZipStringContent(url, path) overloads are wired through the current source-private namespace. Base64 data: URI ZIP input is forwarded through the source-aware download RPC. Core CI #4874 passed on the exact implementation commit, but that workflow did not build an APK or exercise Android WebView/Messenger IPC.
+- Pinned upstream also exposes un7zFile, unrarFile, get7zStringContent (two overloads), and getRarStringContent (two overloads). These remain unsupported. Do not add stubs that imply archive compatibility.
+- The candidate native wrapper's submodule/license/ABI audit is incomplete; see docs/licensing.md. RAR/7z must remain fail-closed until the native dependency is approved and safe extraction has bounded entry counts, expanded bytes, paths, file types and output storage.
