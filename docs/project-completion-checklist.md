@@ -1147,7 +1147,7 @@ The inherited WebView host-action transport increment at e918482 failed producti
 - [x] `addBook(bookUrl)`: detail-page only; exact active source and exact current book URL required.
 - [x] `searchBook(key, searchScope)` and `open("search", ...)`: detail-page only; existing search Activity and upstream source/group scope fallback.
 - [x] `showPhoto(src)`: detail-page only; exact active source, absolute credential-free HTTP(S) URL, full-screen tap-to-dismiss preview, bounded image size/dimensions/redirects, source-scoped Cookie lookup per redirect.
-- [ ] `open("login")`: supported login UI v2 routing and lifecycle integration.
+- [x] `open("login")`: detail-page only; resolves the upstream `origin` source key (blank means current source) and opens the existing Login UI v2 Activity only. Legacy login pages remain unsupported.
 - [ ] `open("explore")`: preserve and implement the upstream custom explore URL contract.
 - [ ] `open("sort")`, `open("rss")`, and `upConfig`: implement only after the corresponding destination/model contracts are established.
 - [ ] Validate real WebView/Messenger IPC and device behavior after the current stage gate is explicitly lifted.

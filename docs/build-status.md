@@ -1558,3 +1558,8 @@ Core CI run [#4828](https://github.com/xkszds/badcat-legado-client/actions/runs/
 ## 2026-12-04 WebView showPhoto detail-page consumer
 
 Added a source-scoped `showPhoto(src)` foreground consumer to SourceBookActivity. It rejects source-ID mismatches and anything except an absolute credential-free HTTP(S) URL, then opens a full-screen black ImageView preview dismissed by tapping the image. Reused BookCoverLoader for both the preview and book covers; the loader now optionally reads cookies from the active source's SharedPreferencesSourceCookieJar for each redirect target, relying on the jar's domain/path/secure matching to prevent cross-host cookie leakage. Existing 2 MiB byte cap, 8,000-pixel dimension cap, five-redirect limit and HTTPS-downgrade rejection remain in force. Added URL-policy regression coverage. Await Core CI for this commit. This is not evidence of actual Android WebView/Messenger IPC or device acceptance.
+
+
+## 2026-12-04 WebView open(login) bounded Login UI v2 route
+
+Added a detail-page `open("login")` consumer. Blank `origin` selects the active source; a nonblank origin is trimmed and resolved as an exact catalog source ID. Only sources with a declared Login UI v2 descriptor and a nonblank login script launch the existing SourceLoginUiV2Activity. Legacy loginUrl WebView pages, RSS login sources and missing-source cases fail explicitly rather than being routed to an incompatible screen. Added pure origin-resolution regressions. Also moved the image loader's application-context capture outside its worker closure so the asynchronous task no longer strongly retains the ImageView through its Context. Await Core CI; no real WebView/Messenger IPC or device validation is claimed.

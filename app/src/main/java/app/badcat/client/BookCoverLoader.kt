@@ -29,9 +29,10 @@ object BookCoverLoader {
         if (!CoverUrlPolicy.isSafe(initialUrl)) return
         target.tag = rawUrl
         val reference = WeakReference(target)
+        val appContext = target.context.applicationContext
         worker.execute {
             val sourceCookieJar = sourceId?.takeIf { it.isNotBlank() }?.let {
-                SharedPreferencesSourceCookieJar(target.context.applicationContext, it)
+                SharedPreferencesSourceCookieJar(appContext, it)
             }
             var currentUrl = initialUrl
             var redirects = 0

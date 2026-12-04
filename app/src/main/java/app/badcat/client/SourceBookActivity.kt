@@ -20,6 +20,7 @@ import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.SourceWebViewHostEventListener
 import app.badcat.client.runtime.SourceWebViewHostEventPolicy
 import app.badcat.engine.BookChapter
+import app.badcat.engine.LegadoLoginUiV2
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
@@ -149,17 +150,20 @@ class SourceBookActivity : Activity() {
                 if (eventSourceId != sourceId) {
                     throw IllegalArgumentException("书源页面跳转请求与当前详情页书源不匹配")
                 }
-                if (name != "search") {
-                    throw UnsupportedOperationException("当前客户端尚未接入书源页面：$name")
+                when (name) {
+                    "search" -> {
+                        val keyword = title?.takeIf { it.isNotBlank() }
+                            ?: throw IllegalArgumentException("书源搜索跳转缺少搜索关键词")
+                        val searchScope = origin?.takeIf { it.isNotBlank() }?.let { "::$it" }
+                        startActivity(Intent(this@SourceBookActivity, SourceSearchActivity::class.java).apply {
+                            putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, keyword)
+                            putExtra(SourceSearchActivity.EXTRA_SEARCH_SCOPE, searchScope)
+                            putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, false)
+                        })
+                    }
+                    "login" -> openLoginUiV2(origin)
+                    else -> throw UnsupportedOperationException("当前客户端尚未接入书源页面：$name")
                 }
-                val keyword = title?.takeIf { it.isNotBlank() }
-                    ?: throw IllegalArgumentException("书源搜索跳转缺少搜索关键词")
-                val searchScope = origin?.takeIf { it.isNotBlank() }?.let { "::$it" }
-                startActivity(Intent(this@SourceBookActivity, SourceSearchActivity::class.java).apply {
-                    putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, keyword)
-                    putExtra(SourceSearchActivity.EXTRA_SEARCH_SCOPE, searchScope)
-                    putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, false)
-                })
             }
         }
         val engineFactory = BadcatReadingEngineFactory(
@@ -424,6 +428,53 @@ class SourceBookActivity : Activity() {
                 }
                 BadcatTheme.applyTree(this@SourceBookActivity, window.decorView)
             }
+        }
+    }
+
+    private fun openLoginUiV2(origin: String?) {
+        val targetSourceId = resolveSourceLoginTargetId(sourceId, origin)
+        if (targetSourceId == null) {
+            android.widget.Toast.makeText(this, "缺少当前书源标识", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val appContext = applicationContext
+        runCatching {
+            worker.execute {
+                val result = runBlocking { FileBookSourceCatalog(appContext).all() }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    when (result) {
+                        is EngineResult.Failure -> android.widget.Toast.makeText(
+                            this,
+                            "读取登录书源失败：${result.message}",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                        is EngineResult.Success -> {
+                            val target = result.value.firstOrNull { it.id == targetSourceId }
+                            when {
+                                target == null -> android.widget.Toast.makeText(
+                                    this, "未找到指定书源", android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                                !LegadoLoginUiV2.isV2(target.loginUi) -> android.widget.Toast.makeText(
+                                    this,
+                                    "此书源未声明 Login UI v2；传统登录页暂未接入",
+                                    android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                                target.loginUrl.isNullOrBlank() -> android.widget.Toast.makeText(
+                                    this, "此书源未配置 Login UI v2 登录脚本", android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                                else -> startActivity(
+                                    Intent(this, SourceLoginUiV2Activity::class.java).apply {
+                                        putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, target.id)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }.onFailure {
+            android.widget.Toast.makeText(this, "当前页面已关闭，无法打开登录界面", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
