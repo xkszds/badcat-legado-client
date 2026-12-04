@@ -1321,3 +1321,8 @@ At pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `ajaxAwait`
 - Network-backed synchronous helpers use the existing request-correlated foreground RPC and its bounded worker-thread wait; local reads/deletes remain inside the source-hashed private download directory. No broad external-cache path access was added.
 - Script cache now supports upstream `saveTime` seconds, including zero/no-expiry and immediate-expiry behavior, while reading legacy plain-text cache files. Added bridge ABI, hex input and TTL tests.
 - Archive helpers (`unzipFile`, `un7zFile`, `unrarFile`, archive content readers), base64 data-URI download, and real Android WebView/Messenger IPC/device validation remain open. Hex input is capped at 512 KiB of characters over IPC; synchronous script results are capped at 512 KiB.
+
+
+## 2026-12-05 Core CI #4865 — bridge test generic annotation correction
+
+Core CI #4865 (run 47407573553, commit 8e311a704245ba8bb1875225f329f2774aa1728e) passed integration-contract tests, production Kotlin compilation, Rhino artifact checksum/source restoration, then failed while compiling the new app unit test at `SourceWebViewJavaBridgeContractTest.kt:243`. Kotlin could not infer the nullable element type for the expected list of RPC argument pairs. Corrected the test's expected value to an explicit `List<Pair<String, List<String?>>>`. No production code change was required. Fresh Core CI and Workflow lint are required.

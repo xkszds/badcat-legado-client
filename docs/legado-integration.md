@@ -923,9 +923,14 @@ Core CI #4862 reached app unit tests after production compilation and contract/R
 
 Pinned `JsExtensions.downloadFile(url)` creates `AnalyzeUrl` with its zero-retry default; `importScript(path)` routes network URLs through `cacheFile()` and then the same download method. The local WebView download/import path now uses a dedicated zero-retry default while retaining explicit URL-option retry counts within the existing bounded parser/transport policy. Download file suffix selection now mirrors `UrlUtil.getSuffix()`: strip custom URL options, query and fragment; accept only 1–5 alphanumeric characters; fall back to `ext`. Explicit safe `type` still wins. Regression tests cover the policy.
 
-The current WebView bridge remains incomplete for inherited synchronous file APIs: `downloadFile`, `readTxtFile`, `importScript`, `cacheFile`, `deleteFile` and archive helpers are not all exposed; async Await helpers are not a substitute for their synchronous JavaScript ABI. Base64 data-URI download support is also open. Keep file access source-isolated rather than copying upstream's broader external-cache path mapping.
+At the time of this audit, the WebView bridge exposed only async Await file helpers; the subsequent synchronous file helper increment below fills the core download/read/import/cache/delete signatures. Archive helpers and base64 data-URI download remain open. Keep file access source-isolated rather than copying upstream's broader external-cache path mapping.
 
 
 ## 2026-12-05 WebView synchronous file helper ABI increment
 
 The local WebView bridge now exposes the pinned inherited synchronous file helpers `downloadFile(url)`, deprecated `downloadFile(hex,url)`, `cacheFile(url[,saveTime])`, `importScript(path)`, `readTxtFile(path[,charset])`, and `deleteFile(path)`. URL downloads and script imports use the request-correlated foreground RPC; source-private reads and deletes execute against the same app-private hashed directory from the dedicated WebView process. Cache saveTime is represented in the source script cache, including expiry and legacy plain-text cache compatibility. The bridge preserves the source-private path boundary and does not copy upstream's wider external-cache parent-directory access. Hex input is capped at 512 KiB of characters and synchronous script text at 512 KiB for IPC safety. Archive helpers and base64 data-URI download remain unsupported.
+
+
+## 2026-12-05 Core CI #4865 test compilation correction
+
+The first CI for the synchronous file helper increment reached app unit-test compilation but failed at the new RPC-argument assertion because Kotlin could not infer the nullable generic element type. The test now declares `List<Pair<String, List<String?>>>` explicitly. Production Kotlin compilation and integration-contract tests had already passed; this correction changes only test typing. Await fresh Core CI.

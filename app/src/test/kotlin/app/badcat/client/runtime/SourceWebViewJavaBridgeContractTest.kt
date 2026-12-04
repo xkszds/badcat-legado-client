@@ -241,7 +241,7 @@ class SourceWebViewJavaBridgeContractTest {
         assertEquals("read:/source-file/item.bin:", bridge.importScript("/source-file/item.bin"))
 
         assertEquals(
-            listOf(
+            listOf<Pair<String, List<String?>>>(
                 "downloadFile" to listOf("https://example.test/a.bin"),
                 "downloadFileHex" to listOf("aabb", "https://example.test/a.bin"),
                 "cacheFile" to listOf("https://example.test/a.js"),

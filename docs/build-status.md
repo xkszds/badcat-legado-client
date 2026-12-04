@@ -1743,3 +1743,8 @@ Pinned `JsExtensions.downloadFile()` creates `AnalyzeUrl` with zero default retr
 ## 2026-12-05 WebView synchronous file helpers — pending Core CI
 
 Added synchronous Java bridge entry points for downloadFile, downloadFile(hex,url), cacheFile(url,saveTime), importScript, readTxtFile(path,charset), and deleteFile. Network operations are dispatched through the existing request-correlated foreground RPC; source-private file reads/deletes stay in the hashed app-private download namespace. Source script cache now supports saveTime expiry and backward-compatible reading of older plain-text entries. Regression coverage checks Java overload exposure, exact RPC arguments, local file callbacks, bounded hex decoding and TTL behavior. Await Core CI and Workflow lint. Archive helpers, data-URI downloads, Android WebView/Messenger IPC and device acceptance remain open; no APK build is claimed.
+
+
+## 2026-12-05 Core CI #4865 — test compilation failure and correction
+
+Core CI #4865 (run 47407573553, commit 8e311a704245ba8bb1875225f329f2774aa1728e) passed integration-contract tests and production Kotlin compilation, then failed at `:app:compileDebugUnitTestKotlin` because Kotlin could not infer the nullable generic type in the new synchronous file bridge test's expected RPC call list. The assertion now explicitly declares `List<Pair<String, List<String?>>>`. This is a test-only correction; no production code was changed. Fresh Core CI and Workflow lint are required. The job did not complete the bounded Rhino host test step and did not assemble an APK.
