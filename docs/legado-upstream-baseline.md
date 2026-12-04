@@ -562,3 +562,8 @@ Pinned Legado JsExtensions unzipFile() and unArchiveFile() delegate to archive e
 ## 2026-12-05 WebView archive helper ABI delta
 
 At pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9, the inherited JsExtensions archive surface includes unzipFile, un7zFile, unrarFile, unArchiveFile, getTxtInFolder, getZipStringContent (2- and 3-argument forms), getRarStringContent (2- and 3-argument forms), and get7zStringContent (2- and 3-argument forms). The local bridge implements the ZIP subset only. RAR/7z remain fail-closed pending native dependency license and ABI review; see docs/licensing.md. Do not mark archive compatibility complete based on ZIP tests.
+
+
+## 2026-12-05 WebView synchronous importScript data-URI compatibility
+
+At pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9, synchronous `JsExtensions.importScript(path)` distinguishes absolute URL inputs from local file paths. The local bridge previously recognized HTTP(S) only and incorrectly sent Base64 `data:` URLs to `readTxtFile()` as if they were local paths. It now routes `data:` through the existing bounded source-aware `downloadFile` RPC, then reads the returned opaque source-private path with the shared text decoder. A bridge regression covers RPC dispatch and source-private read. Non-Base64 data URLs and other upstream absolute schemes remain unsupported unless separately verified.
