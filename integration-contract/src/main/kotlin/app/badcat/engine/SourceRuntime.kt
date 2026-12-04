@@ -255,6 +255,21 @@ interface SourceScriptRuntime {
     ): EngineResult<String> = evaluate(source, script, bindings)
 
     /**
+     * Evaluate a JavaScript stage with the previous parser result kept as a native
+     * host value. Implementations that cannot safely expose native values fail closed.
+     */
+    suspend fun evaluateAnalyzeRuleWithResult(
+        source: BookSource,
+        script: String,
+        bindings: Map<String, String> = emptyMap(),
+        context: SourceAnalyzeRuleContext,
+        result: Any?,
+    ): EngineResult<String> = EngineResult.Failure(
+        EngineErrorCode.UNSUPPORTED_RULE,
+        "This JavaScript host cannot accept a native AnalyzeRule result",
+    )
+
+    /**
      * Initialize source-scoped JavaScript libraries before any stage parses rules.
      * Hosts without a persistent script environment may keep the no-op default.
      */
