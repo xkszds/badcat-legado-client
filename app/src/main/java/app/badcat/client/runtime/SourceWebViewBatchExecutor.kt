@@ -214,11 +214,14 @@ internal object SourceWebViewBatchExecutor {
             successful = response.statusCode in 200..299,
             callTime = (System.currentTimeMillis() - startedAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             requestMethod = response.request?.method ?: template.method,
-            requestHeaders = (response.request?.headers ?: template.headers).mapValues { (_, value) -> listOf(value) },
-            requestBodyLength = response.request?.body?.toByteArray(Charsets.UTF_8)?.size?.toLong()
-                ?: template.body?.toByteArray(Charsets.UTF_8)?.size?.toLong(),
-            requestBodyContentType = (response.request?.headers ?: template.headers)
-                .entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value,
+            requestHeaders = ((response.request ?: template).let { request ->
+                request.headers + request.automaticLoginHeaders
+            }).mapValues { (_, value) -> listOf(value) },
+            requestBodyLength = (response.request?.body ?: template.body)
+                ?.toByteArray(Charsets.UTF_8)?.size?.toLong(),
+            requestBodyContentType = ((response.request ?: template).let { request ->
+                request.headers + request.automaticLoginHeaders
+            }).entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value,
         )
     }
 
