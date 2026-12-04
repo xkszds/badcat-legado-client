@@ -281,7 +281,7 @@ internal class SourceWebViewJavaBridge(
 
     /** Pinned WebJsExtensions synchronous network methods use the foreground source transport. */
     @JavascriptInterface fun ajax(url: String): String = syncRpcRequest("ajax", listOf(url))
-    @JavascriptInterface fun ajax(url: String, callTimeout: Long): String =
+    @JavascriptInterface fun ajax(url: String, callTimeout: Int): String =
         syncRpcRequest("ajax", listOf(url, callTimeout.toString()))
     @JavascriptInterface fun connect(url: String): String = syncRpcRequest("connect", listOf(url))
     @JavascriptInterface fun connect(url: String, header: String?): String =

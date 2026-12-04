@@ -892,3 +892,8 @@ Core CI #4855 (`47395601864`, commit `92a90c8f26e03169d75abe1c7eb57607439b81b6`)
 ## 2026-12-05 WebView Java time-format overload parity
 
 Pinned Legado `JsExtensions` exposes `timeFormat(Long)` and `timeFormatUTC(Long, String, Int)`. The safe helper already had numeric timestamp formatting, but the Android `@JavascriptInterface` bridge exposed only String timestamp overloads. Added the upstream Long overloads while retaining the existing String overloads for compatibility, with regression coverage for epoch-zero formatting and equivalence between overloads. This is a focused Java bridge signature correction; await Core CI and do not infer real Android WebView JavaScript overload dispatch or device acceptance from host tests.
+
+
+## 2026-12-05 WebView ajax timeout signature correction
+
+The pinned `WebJsExtensions.ajax` overload accepts `callTimeout: Int` (default 9000 ms). The Android JavaScript bridge now exposes the matching `Int` parameter rather than a local `Long` variant; the forwarded RPC value remains decimal milliseconds and is still bounded by the existing host timeout policy. A JVM contract test checks the exposed parameter type and forwarding. This does not verify Android WebView's JavaScript-to-Java overload dispatch or device behavior.

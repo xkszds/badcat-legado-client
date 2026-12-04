@@ -507,3 +507,8 @@ The pinned upstream `sort` and `rss` branches remain unsupported because the cli
 ## 2026-12-05 WebView Java time-format overload parity
 
 Pinned Legado `JsExtensions` exposes `timeFormat(Long)` and `timeFormatUTC(Long, String, Int)`. The safe helper already had numeric timestamp formatting, but the Android `@JavascriptInterface` bridge exposed only String timestamp overloads. Added the upstream Long overloads while retaining the existing String overloads for compatibility, with regression coverage for epoch-zero formatting and equivalence between overloads. This is a focused Java bridge signature correction; await Core CI and do not infer real Android WebView JavaScript overload dispatch or device acceptance from host tests.
+
+
+## 2026-12-05 WebView synchronous ajax signature parity
+
+At pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9`, `WebJsExtensions.ajax(url, callTimeout: Int = 9000)` uses an integer millisecond timeout. The host bridge now mirrors the two-argument `Int` signature rather than exposing `Long`; a JVM contract test guards the reflected method type and verifies timeout forwarding. This is API-signature parity only, not validation of actual Android WebView JavaScript dispatch.
