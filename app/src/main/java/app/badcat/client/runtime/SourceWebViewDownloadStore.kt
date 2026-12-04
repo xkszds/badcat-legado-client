@@ -32,6 +32,59 @@ internal class SourceWebViewDownloadStore(context: Context) {
     }
 
     @Synchronized
+    fun unzip(sourceId: String, relativePath: String): String {
+        val archive = resolveFile(sourceId, relativePath)
+        require(archive.isFile && archive.length() <= MAX_FILE_BYTES) {
+            "Archive is missing or exceeds the 8 MiB input limit"
+        }
+        val sourceKey = digest(sourceId)
+        val archiveKey = digest(relativePath)
+        val archiveRoot = File(File(root, sourceKey), "archives").canonicalFile
+        check(archiveRoot.mkdirs() || archiveRoot.isDirectory)
+        val destination = File(archiveRoot, archiveKey).canonicalFile
+        require(destination.toPath().startsWith(archiveRoot.toPath())) { "Invalid archive destination" }
+        destination.deleteRecursively()
+        try {
+            SourceWebViewArchivePolicy.extractZip(archive, destination)
+        } catch (error: Throwable) {
+            destination.deleteRecursively()
+            throw error
+        }
+        return "/$sourceKey/archives/$archiveKey"
+    }
+
+    @Synchronized
+    fun readTxtInFolder(sourceId: String, relativePath: String): String {
+        val sourceKey = digest(sourceId)
+        require(relativePath.matches(Regex("/$sourceKey/archives/[a-f0-9]{64}"))) {
+            "Folder path is outside this source's private archive namespace"
+        }
+        val sourceRoot = File(root, sourceKey).canonicalFile
+        val folder = File(sourceRoot, relativePath.removePrefix("/$sourceKey/")).canonicalFile
+        require(folder.toPath().startsWith(sourceRoot.toPath()) && folder.isDirectory) {
+            "Archive folder does not exist"
+        }
+        try {
+            val children = folder.listFiles()?.filter { it.isFile }?.sortedBy { it.name }.orEmpty()
+            require(children.size <= SourceWebViewArchivePolicy.MAX_ENTRIES) {
+                "Archive folder contains too many files"
+            }
+            val result = StringBuilder()
+            children.forEachIndexed { index, file ->
+                require(file.length() <= MAX_FILE_BYTES) { "Archive text file exceeds the 8 MiB limit" }
+                if (index > 0) result.append('\n')
+                result.append(SourceWebViewTextDecoder.decode(file.readBytes()))
+                require(result.length <= SourceWebViewArchivePolicy.MAX_FOLDER_TEXT_CHARS) {
+                    "Archive folder text exceeds the output limit"
+                }
+            }
+            return result.toString()
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Synchronized
     fun read(sourceId: String, relativePath: String, charsetName: String? = null): String {
         val file = resolveFile(sourceId, relativePath)
         if (!file.isFile || file.length() > MAX_FILE_BYTES) return ""

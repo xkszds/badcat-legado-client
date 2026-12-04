@@ -552,3 +552,8 @@ The synchronous file helper implementation compiled as production Kotlin, and in
 ## 2026-12-05 Base64 AnalyzeUrl data URI compatibility
 
 Pinned Legado `AnalyzeUrl.getByteArrayIfDataUri()` accepts `data:...;base64,...` and returns decoded bytes through `getInputStreamAwait()`; non-Base64 data URLs are not decoded by that method. The WebView sync/async downloadFile dispatch now handles this form before HTTP URL resolution, uses the source-private download store, and honors the trailing AnalyzeUrl URL-option `type` override. The decoder tolerates Base64 whitespace, rejects malformed payloads and caps encoded input at 512 KiB / decoded data at 384 KiB to keep synchronous Messenger/Binder requests bounded. The default suffix remains `ext`, matching pinned `UrlUtil.getSuffix()` for data URLs. ZIP/7z/RAR archive helpers remain open. Await fresh Core CI and Workflow lint; no Android WebView IPC or device test is claimed.
+
+
+## 2026-12-05 WebView ZIP archive helpers — partial implementation
+
+Pinned Legado JsExtensions unzipFile() and unArchiveFile() delegate to archive extraction and return an extraction-folder path; getTxtInFolder() reads direct regular files and deletes that folder. The local implementation now returns an opaque source-scoped archive alias, extracts ZIP entries with strict path and expansion limits, aggregates direct child text files using the existing ICU-based decoder, and removes the temporary extraction folder after reading. This intentionally does not copy upstream's broader external-cache path mapping. un7zFile and unrarFile remain fail-closed; the upstream native library has not yet passed complete ABI and bundled-license verification. Await Core CI; no Android WebView/Messenger IPC/device acceptance is claimed.

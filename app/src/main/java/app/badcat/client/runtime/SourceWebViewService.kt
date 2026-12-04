@@ -363,6 +363,12 @@ class SourceWebViewService : Service() {
                 fileDeleteHandler = { path ->
                     sourceDownloadStore.delete(sourceId, path)
                 },
+                archiveUnzipHandler = { path ->
+                    sourceDownloadStore.unzip(sourceId, path)
+                },
+                folderTextHandler = { path ->
+                    sourceDownloadStore.readTxtInFolder(sourceId, path)
+                },
                 toastHandler = { message, isLong -> showSourceToast(job, message, isLong) },
                 upConfigHandler = { config -> sendUpConfig(job, config) },
                 hostActionHandler = { eventType, arguments -> sendHostAction(job, eventType, arguments) },

@@ -1752,3 +1752,8 @@ Core CI #4866 (run 47408065512, commit `e7bdf7c58161880cacc7569ce4d14c46f4ab40b0
 ## 2026-12-05 Core CI #4865 — test compilation failure and correction
 
 Core CI #4865 (run 47407573553, commit 8e311a704245ba8bb1875225f329f2774aa1728e) passed integration-contract tests and production Kotlin compilation, then failed at `:app:compileDebugUnitTestKotlin` because Kotlin could not infer the nullable generic type in the new synchronous file bridge test's expected RPC call list. The assertion now explicitly declares `List<Pair<String, List<String?>>>`. This is a test-only correction; no production code was changed. Fresh Core CI and Workflow lint are required. The job did not complete the bounded Rhino host test step and did not assemble an APK.
+
+
+## 2026-12-05 WebView ZIP extraction increment — pending CI
+
+Added source-private ZIP extraction and getTxtInFolder callbacks with path traversal rejection and 8 MiB per-entry / 32 MiB total expanded-data caps. RAR/7z remain disabled pending native dependency provenance and ABI verification. No native dependency or APK assembly was added. Fresh Core CI and lint are required.

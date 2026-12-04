@@ -934,3 +934,8 @@ The local WebView bridge now exposes the pinned inherited synchronous file helpe
 ## 2026-12-05 Core CI #4865 test compilation correction
 
 The first CI for the synchronous file helper increment reached app unit-test compilation but failed at the new RPC-argument assertion because Kotlin could not infer the nullable generic element type. The test now declares `List<Pair<String, List<String?>>>` explicitly. Production Kotlin compilation and integration-contract tests had already passed; this correction changes only test typing. Await fresh Core CI.
+
+
+## 2026-12-05 WebView ZIP helper compatibility increment — pending CI
+
+The pinned Legado Java bridge exposes unzipFile/unArchiveFile and getTxtInFolder over its download-file namespace. The local bridge now provides bounded ZIP extraction and direct-child text aggregation inside the hashed source-private namespace. RAR/7z helper calls remain explicitly unsupported until the pinned native archive library's ABI and bundled dependency notices are audited. This is a partial archive compatibility increment, not full ZIP/RAR/7z parity. Await fresh Core CI.

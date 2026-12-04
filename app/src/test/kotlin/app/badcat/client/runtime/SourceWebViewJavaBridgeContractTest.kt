@@ -259,6 +259,27 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun zipArchiveHelpersUseSourcePrivateCallbacksAndFailClosedForNativeFormats() {
+        val calls = mutableListOf<String>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "archive-source",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            archiveUnzipHandler = { calls += "unzip:$it"; "/opaque/archive/folder" },
+            folderTextHandler = { calls += "folder:$it"; "chapter text" },
+        )
+        assertEquals("/opaque/archive/folder", bridge.unzipFile("/source/archive.zip"))
+        assertEquals("/opaque/archive/folder", bridge.unArchiveFile("/source/archive.zip"))
+        assertEquals("chapter text", bridge.getTxtInFolder("/opaque/archive/folder"))
+        assertEquals(
+            listOf("unzip:/source/archive.zip", "unzip:/source/archive.zip", "folder:/opaque/archive/folder"),
+            calls,
+        )
+        assertFailsWith<UnsupportedOperationException> { bridge.un7zFile("/source/archive.7z") }
+        assertFailsWith<UnsupportedOperationException> { bridge.unrarFile("/source/archive.rar") }
+    }
+
+    @Test
     fun base64AndEncodeUriOverloadsMatchPinnedLegadoSemantics() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "web-source-encoding",

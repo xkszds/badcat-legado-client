@@ -25,6 +25,12 @@ internal class SourceWebViewJavaBridge(
     private val fileDeleteHandler: (String) -> Boolean = {
         throw UnsupportedOperationException("WebView source-private file deletion is unavailable")
     },
+    private val archiveUnzipHandler: (String) -> String = {
+        throw UnsupportedOperationException("WebView ZIP extraction is unavailable")
+    },
+    private val folderTextHandler: (String) -> String = {
+        throw UnsupportedOperationException("WebView archive-folder reads are unavailable")
+    },
     private val analyzeRuleContext: SourceWebViewAnalyzeRuleContext? = null,
     private val toastHandler: (String?, Boolean) -> Unit = { _, _ -> },
     private val upConfigHandler: (String) -> Unit = {},
@@ -298,6 +304,17 @@ internal class SourceWebViewJavaBridge(
     @JavascriptInterface fun readTxtFile(path: String, charsetName: String): String =
         fileReadHandler(path, charsetName)
     @JavascriptInterface fun deleteFile(path: String): Boolean = fileDeleteHandler(path)
+
+    /** ZIP extraction stays inside the current source's private download namespace. */
+    @JavascriptInterface fun unzipFile(zipPath: String): String = archiveUnzipHandler(zipPath)
+    @JavascriptInterface fun unArchiveFile(zipPath: String): String = archiveUnzipHandler(zipPath)
+    @JavascriptInterface fun getTxtInFolder(path: String): String = folderTextHandler(path)
+
+    /** Native RAR/7z support remains fail-closed pending ABI and license verification. */
+    @JavascriptInterface fun un7zFile(zipPath: String): String =
+        throw UnsupportedOperationException("7z archive support is not enabled")
+    @JavascriptInterface fun unrarFile(zipPath: String): String =
+        throw UnsupportedOperationException("RAR archive support is not enabled")
     @JavascriptInterface fun importScript(path: String): String {
         val result = if (path.startsWith("http")) {
             syncRpcRequest("importScript", listOf(path))
