@@ -107,6 +107,7 @@ class SourceWebViewBatchExecutorTest {
             source(), template(), client, """["/ok",42]""", skipRateLimit = true,
         )
         assertIs<EngineResult.Failure>(invalidItem)
+        Unit
     }
 
     @Test
