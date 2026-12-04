@@ -1568,3 +1568,8 @@ Added a detail-page `open("login")` consumer. Blank `origin` selects the active 
 ## 2026-12-04 Core CI #4834 — Login UI v2 route import correction
 
 Core CI #4834 for `c66a624e622864bf70b05f5139afbd3860abebdb` passed contract tests, pinned Rhino artifact verification and extension-source restoration, then failed app Kotlin compilation at `SourceBookActivity.kt:435`: `resolveSourceLoginTargetId` was declared in the runtime package but its top-level function import was missing. No app unit tests ran and no APK was assembled. Added the missing import; this is a compile wiring correction, and a fresh Core CI is required before the Login UI v2 route is considered validated.
+
+
+## 2026-12-04 Core CI #4835 — stale base-tree regression correction
+
+Core CI #4835 for `25103ed132ca1e423cbb94e3428977dd97aa83cb` passed contract tests and pinned Rhino artifact/source restoration, then failed app Kotlin compilation because `resolveSourceLoginTargetId` was absent from the compiled source tree. The prior corrective commit was accidentally created from the older `bc97e319` tree rather than the immediate `c66a624e` tree, so it unintentionally dropped the helper, its new regression test and adjacent Login UI v2 documentation. The apparent unresolved import and unresolved call were both consequences of that stale-tree omission; the import itself was present. Rebuilt the correction on top of the complete `c66a624e` tree while retaining the import fix and CI history. No app unit tests ran and no APK was assembled in #4835; a fresh Core CI is required.
