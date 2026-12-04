@@ -164,6 +164,14 @@ class SharedPreferencesSourceCookieJar(
         }
     }
 
+    /** Returns this source's cookie snapshot, including in-process session cookies. */
+    fun allCookies(): List<Cookie> = synchronized(lock) {
+        reloadLocked()
+        removeExpiredLocked(System.currentTimeMillis())
+        persistLocked()
+        cookies.values.toList()
+    }
+
     /** Adds or updates one Set-Cookie value for this source and URL. */
     fun setCookie(url: String, cookieHeader: String) {
         saveCookieHeader(url, cookieHeader, replaceApplicable = false)

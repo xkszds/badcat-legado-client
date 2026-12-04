@@ -625,27 +625,18 @@ class SourceCatalogActivity : Activity() {
     }
 
     private fun openLoginUiV2(currentSourceId: String, origin: String?) {
-        val targetSourceId = resolveSourceLoginTargetId(currentSourceId, origin)
-        if (targetSourceId == null) {
+        val targetId = resolveSourceLoginTargetId(currentSourceId, origin)
+        if (targetId == null) {
             message.text = "缺少当前书源标识，无法打开登录界面"
             return
         }
         scope.launch {
             when (val result = withContext(Dispatchers.IO) { catalog.all() }) {
-                is app.badcat.engine.EngineResult.Failure ->
-                    message.text = "读取登录书源失败：${result.message}"
+                is app.badcat.engine.EngineResult.Failure -> message.text = "读取登录书源失败：${result.message}"
                 is app.badcat.engine.EngineResult.Success -> {
-                    val target = result.value.firstOrNull { it.id == targetSourceId }
-                    when {
-                        target == null -> message.text = "未找到指定登录书源"
-                        !LegadoLoginUiV2.isV2(target.loginUi) ->
-                            message.text = "此书源未声明 Login UI v2；传统登录页暂未接入"
-                        target.loginUrl.isNullOrBlank() ->
-                            message.text = "此书源未配置 Login UI v2 登录脚本"
-                        else -> startActivity(Intent(this@SourceCatalogActivity, SourceLoginUiV2Activity::class.java).apply {
-                            putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, target.id)
-                        })
-                    }
+                    val target = result.value.firstOrNull { it.id == targetId }
+                    if (target == null) message.text = "未找到指定书源"
+                    else launchSourceLoginRoute(this@SourceCatalogActivity, target)
                 }
             }
         }

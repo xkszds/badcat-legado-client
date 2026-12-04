@@ -1201,3 +1201,11 @@ Still unsupported: legacy login page, RSS/sort routes (no RSS source/article mod
 - It validates every callback against the exact source selected for the probe. searchBook preserves the raw supplied scope; open(search) maps a trimmed origin to the upstream single-source scope; custom open(explore) forwards the exact supplied URL; and open(login) opens only the existing Login UI v2 form after resolving the requested source.
 - Unsupported actions (upConfig, showPhoto, addBook, RSS/sort and legacy login) remain fail-closed on this utility screen. No arbitrary URL is resolved into a book and no cross-source event is accepted.
 - Added pure policy regressions for source identity, origin-scope normalization and explicit custom explore URLs. Await current-head Core CI; no actual Android WebView/Messenger IPC or device behavior is claimed.
+
+
+## 2026-12-04 legacy login WebView core increment — pending CI
+
+- [x] Pinned upstream `SourceLoginActivity`, `BaseSource.hasLoginForm()`, and `WebViewLoginFragment` were audited: no login form selects WebView; configured login forms select the native dialog. Login UI v2 remains native; legacy dynamic RowUi remains a separate unsupported branch.
+- [x] Added the bounded legacy WebView branch for sources without a login form: source-key-relative loginUrl resolution, static/inline-JS source header evaluation plus saved login headers, source CookieJar import/export including in-process session cookies, and cookie cleanup at browser-session boundaries.
+- [x] Added regression tests for branch selection, unsafe URLs, cross-origin credential-header stripping and Cookie attribute seeding.
+- [ ] Full legacy RowUi rendering, the complete SourceLoginJsExtensions callback surface, and real Android WebView/Messenger/device acceptance remain open. Core CI is required; this is not full login compatibility.

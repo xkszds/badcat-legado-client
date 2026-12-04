@@ -443,49 +443,24 @@ class SourceBookActivity : Activity() {
     }
 
     private fun openLoginUiV2(origin: String?) {
-        val targetSourceId = resolveSourceLoginTargetId(sourceId, origin)
-        if (targetSourceId == null) {
+        val targetId = resolveSourceLoginTargetId(sourceId, origin)
+        if (targetId == null) {
             android.widget.Toast.makeText(this, "缺少当前书源标识", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
-        val appContext = applicationContext
-        runCatching {
-            worker.execute {
-                val result = runBlocking { FileBookSourceCatalog(appContext).all() }
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    when (result) {
-                        is EngineResult.Failure -> android.widget.Toast.makeText(
-                            this,
-                            "读取登录书源失败：${result.message}",
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
-                        is EngineResult.Success -> {
-                            val target = result.value.firstOrNull { it.id == targetSourceId }
-                            when {
-                                target == null -> android.widget.Toast.makeText(
-                                    this, "未找到指定书源", android.widget.Toast.LENGTH_SHORT,
-                                ).show()
-                                !LegadoLoginUiV2.isV2(target.loginUi) -> android.widget.Toast.makeText(
-                                    this,
-                                    "此书源未声明 Login UI v2；传统登录页暂未接入",
-                                    android.widget.Toast.LENGTH_LONG,
-                                ).show()
-                                target.loginUrl.isNullOrBlank() -> android.widget.Toast.makeText(
-                                    this, "此书源未配置 Login UI v2 登录脚本", android.widget.Toast.LENGTH_LONG,
-                                ).show()
-                                else -> startActivity(
-                                    Intent(this, SourceLoginUiV2Activity::class.java).apply {
-                                        putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, target.id)
-                                    },
-                                )
-                            }
-                        }
+        worker.execute {
+            val result = runBlocking { FileBookSourceCatalog(applicationContext).all() }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                when (result) {
+                    is EngineResult.Failure -> android.widget.Toast.makeText(this, "读取登录书源失败：${result.message}", android.widget.Toast.LENGTH_LONG).show()
+                    is EngineResult.Success -> {
+                        val target = result.value.firstOrNull { it.id == targetId }
+                        if (target == null) android.widget.Toast.makeText(this, "未找到指定书源", android.widget.Toast.LENGTH_SHORT).show()
+                        else launchSourceLoginRoute(this, target)
                     }
                 }
             }
-        }.onFailure {
-            android.widget.Toast.makeText(this, "当前页面已关闭，无法打开登录界面", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 

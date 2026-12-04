@@ -1625,3 +1625,8 @@ SourceExploreActivity now receives the request-scoped host listener. It supports
 ## 2026-12-04 Source-catalog manual Explore host callbacks — pending Core CI
 
 The source-catalog utility's manual promptExplore path now passes a request-scoped SourceWebViewHostEventListener into its ReadingEngine. It validates the emitting source ID and supports searchBook, open(search), custom-URL open(explore), and Login UI v2 open(login). The raw searchBook scope is retained; open(search) trims the origin before encoding the upstream ::sourceId scope; custom explore URL text is forwarded unchanged. Legacy login, RSS/sort, upConfig, photo preview and addBook remain explicitly unsupported on this utility screen. Added pure policy tests for source matching, origin normalization and custom URL presence. Await a fresh Core CI. This is host-side routing only; no APK assembly or real WebView/Messenger IPC/device acceptance is claimed.
+
+
+## 2026-12-04 legacy login WebView host — pending Core CI
+
+Pinned upstream audit confirmed that `SourceLoginActivity` selects `WebViewLoginFragment` only when `BaseSource.hasLoginForm()` is false; configured login forms are handled separately by `SourceLoginDialog` (including Login UI v2). The new route follows that split, evaluates static or inline-JS source headers, merges saved login headers, imports/exports source-scoped cookies, strips source credentials on cross-origin top-level navigation, and rejects unsafe schemes and TLS errors. No JavaScript bridge is injected into the login page. Legacy dynamic RowUi and full `SourceLoginJsExtensions` parity remain open. Await Core CI; no real WebView/Messenger/device acceptance is claimed.

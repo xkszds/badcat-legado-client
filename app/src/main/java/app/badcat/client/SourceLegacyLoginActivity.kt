@@ -1,0 +1,299 @@
+package app.badcat.client
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.graphics.Bitmap
+import android.net.http.SslError
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import app.badcat.client.runtime.RhinoSourceLoginExtensions
+import app.badcat.client.runtime.RhinoSourceScriptRuntime
+import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
+import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineResult
+import com.google.gson.JsonParser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** Legacy WebView login page host; native RowUi and Login UI v2 remain separate routes. */
+class SourceLegacyLoginActivity : Activity() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val cookies by lazy { CookieManager.getInstance() }
+    private lateinit var sourceId: String
+    private lateinit var source: BookSource
+    private lateinit var webView: WebView
+    private lateinit var status: TextView
+    private lateinit var progress: ProgressBar
+    private var initialUrl = ""
+    private var currentUrl = ""
+    private var requestHeaders: Map<String, String> = emptyMap()
+    private var cookieEnabled = true
+    private var checking = false
+    private var pendingCrossOriginUrl: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
+        buildUi()
+        if (sourceId.isBlank()) status.text = "缺少书源标识" else loadSource()
+    }
+
+    private fun buildUi() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(android.graphics.Color.WHITE)
+        }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+        }
+        bar.addView(Button(this).apply { text = "返回"; setOnClickListener { finish() } })
+        bar.addView(TextView(this).apply {
+            text = "书源登录"; textSize = 18f; setPadding(dp(8), 0, dp(8), 0)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(Button(this).apply {
+            text = "检查登录"
+            setOnClickListener {
+                if (initialUrl.isNotBlank()) {
+                    checking = true
+                    status.text = "正在重新加载登录页并同步 Cookie…"
+                    webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
+                }
+            }
+        })
+        root.addView(bar)
+        status = TextView(this).apply {
+            text = "正在读取书源…"; textSize = 12f
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+        }
+        root.addView(status)
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; visibility = View.GONE
+        }
+        root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)))
+        webView = WebView(this)
+        root.addView(webView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(root)
+        configureWebView()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configureWebView() {
+        cookies.setAcceptCookie(true)
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            allowFileAccess = false
+            allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
+            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            setSupportMultipleWindows(false)
+            safeBrowsingEnabled = true
+        }
+        cookies.setAcceptThirdPartyCookies(webView, false)
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                url?.let { currentUrl = it; syncCookies(it) }
+                status.text = "正在加载登录页面…"
+            }
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                url?.let { syncCookies(it) }
+                status.text = "登录页面已加载。完成登录后点击“检查登录”。"
+                if (checking) { checking = false; finish() }
+            }
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                if (request.isForMainFrame) guardNavigation(view, request.url.toString()) else false
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = guardNavigation(view, url)
+            @SuppressLint("WebViewClientOnReceivedSslError")
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                handler?.cancel()
+                checking = false
+                status.text = "登录页面 TLS 证书验证失败，已阻止连接。"
+            }
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    checking = false
+                    status.text = "登录页面加载失败：${error?.description ?: "网络错误"}"
+                }
+            }
+            override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, response: android.webkit.WebResourceResponse?) {
+                super.onReceivedHttpError(view, request, response)
+                if (request?.isForMainFrame == true) status.text = "登录页面返回 HTTP ${response?.statusCode ?: "错误"}"
+            }
+        }
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, value: Int) {
+                progress.progress = value
+                progress.visibility = if (value in 1..99) View.VISIBLE else View.GONE
+            }
+            override fun onReceivedTitle(view: WebView?, title: String?) {
+                super.onReceivedTitle(view, title)
+                if (!title.isNullOrBlank()) status.text = title.take(160)
+            }
+        }
+        webView.setDownloadListener { _, _, _, _, _ -> status.text = "此登录页面的文件下载功能暂未接入" }
+    }
+
+    private fun guardNavigation(view: WebView, rawUrl: String): Boolean {
+        if (!SourceLoginRoutePolicy.isCredentialFreeHttpUrl(rawUrl)) {
+            status.text = "已阻止非 HTTP(S) 或包含凭据的登录页面跳转"
+            return true
+        }
+        if (SourceLoginRoutePolicy.sameOrigin(initialUrl, rawUrl)) return false
+        if (pendingCrossOriginUrl == rawUrl) { pendingCrossOriginUrl = null; return false }
+        pendingCrossOriginUrl = rawUrl
+        view.stopLoading()
+        view.loadUrl(rawUrl, SourceLoginRoutePolicy.headersForNavigation(initialUrl, rawUrl, requestHeaders)
+            .filterKeys { !it.equals("User-Agent", true) })
+        return true
+    }
+
+    private fun loadSource() {
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { FileBookSourceCatalog(applicationContext).all() }
+                source = when (result) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value.firstOrNull { it.id == sourceId }
+                        ?: throw IllegalStateException("未找到指定书源")
+                }
+                val route = SourceLoginRoutePolicy.resolve(source)
+                initialUrl = (route as? SourceLoginRoute.LegacyWebView)?.url
+                    ?: throw IllegalStateException((route as? SourceLoginRoute.Unsupported)?.message ?: "此书源不是旧版 WebView 登录")
+                val requestedUrl = intent.getStringExtra(EXTRA_LOGIN_URL)
+                require(requestedUrl == null || requestedUrl == initialUrl) { "登录地址与当前书源配置不一致，请重新打开登录页" }
+                cookieEnabled = source.enabledCookieJar != false
+                requestHeaders = withContext(Dispatchers.IO) { resolveRequestHeaders(source) }
+                status.text = "正在准备 ${source.name} 的登录会话…"
+                resetCookiesAndLoad()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                status.text = "登录页面初始化失败：${error.message ?: "未知错误"}"
+            }
+        }
+    }
+
+    private suspend fun resolveRequestHeaders(source: BookSource): Map<String, String> {
+        val sessions = SharedPreferencesSourceLoginSessionStore(applicationContext)
+        val runtime = RhinoSourceScriptRuntime(
+            sourceLoginSessionStore = sessions,
+            sourceCookieReader = { id, url -> SharedPreferencesSourceCookieJar(applicationContext, id).getCookie(url) },
+            sourceCookieRemover = { id, url -> SharedPreferencesSourceCookieJar(applicationContext, id).removeForUrl(url) },
+            sourceCookieWriter = { id, url, value -> SharedPreferencesSourceCookieJar(applicationContext, id).setCookie(url, value) },
+            sourceCookieReplacer = { id, url, value -> SharedPreferencesSourceCookieJar(applicationContext, id).replaceCookie(url, value) },
+        )
+        val raw = source.header?.trim().orEmpty()
+        val script = Regex("^<js>([\\s\\S]*)</js>$", RegexOption.IGNORE_CASE).matchEntire(raw)?.groupValues?.get(1)
+        val resolved = if (script == null) raw else when (val result = runtime.evaluate(source, script)) {
+            is EngineResult.Failure -> throw IllegalStateException("执行书源登录请求头脚本失败：${result.message}", result.cause)
+            is EngineResult.Success -> result.value
+        }
+        val headers = linkedMapOf<String, String>()
+        if (resolved.isNotBlank()) {
+            val json = JsonParser.parseString(resolved)
+            require(json.isJsonObject) { "书源 header 必须返回 JSON 对象" }
+            json.asJsonObject.entrySet().forEach { (name, value) ->
+                require(value.isJsonPrimitive && !value.isJsonNull) { "书源 header 值必须是字符串、数字或布尔值" }
+                headers[name] = value.asString
+            }
+        }
+        if (headers.keys.none { it.equals("User-Agent", true) }) {
+            headers["User-Agent"] = android.webkit.WebSettings.getDefaultUserAgent(this)
+        }
+        headers.putAll(RhinoSourceLoginExtensions(source.id, sessions).getLoginHeaderMap())
+        return SourceLoginRoutePolicy.validateHeaders(headers)
+    }
+
+    private suspend fun resetCookiesAndLoad() {
+        withContext(Dispatchers.Main.immediate) {
+            suspendCancellableCoroutine<Unit> { c -> cookies.removeAllCookies { if (c.isActive) c.resume(Unit) } }
+            val prefs = getSharedPreferences(WEBVIEW_PREFS, MODE_PRIVATE)
+            if (prefs.getString(LAST_SOURCE_KEY, null) != sourceId) WebStorage.getInstance().deleteAllData()
+            prefs.edit().putString(LAST_SOURCE_KEY, sourceId).apply()
+            webView.clearCache(true); webView.clearFormData(); webView.clearHistory()
+        }
+        if (cookieEnabled) {
+            val seeds = withContext(Dispatchers.IO) {
+                SharedPreferencesSourceCookieJar(applicationContext, sourceId).allCookies()
+                    .mapNotNull(SourceLoginRoutePolicy::cookieSeed)
+            }
+            for ((url, value) in seeds) withContext(Dispatchers.Main.immediate) {
+                suspendCancellableCoroutine<Unit> { c ->
+                    cookies.setCookie(url, value) { ok ->
+                        if (!c.isActive) return@setCookie
+                        if (ok) c.resume(Unit) else c.resumeWithException(IllegalStateException("恢复书源 Cookie 失败"))
+                    }
+                }
+            }
+        }
+        withContext(Dispatchers.Main.immediate) {
+            cookies.flush()
+            webView.settings.userAgentString = requestHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                ?: android.webkit.WebSettings.getDefaultUserAgent(this@SourceLegacyLoginActivity)
+            webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
+            status.text = "正在加载 ${source.name} 的登录页面…"
+        }
+    }
+
+    private fun syncCookies(url: String) {
+        if (!cookieEnabled || !SourceLoginRoutePolicy.isCredentialFreeHttpUrl(url)) return
+        val header = runCatching { cookies.getCookie(url).orEmpty() }.getOrDefault("")
+        runCatching { SharedPreferencesSourceCookieJar(applicationContext, sourceId).mergeWebViewCookies(url, header) }
+            .onFailure { status.text = "同步书源 Cookie 失败：${it.message ?: "存储错误"}" }
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized && currentUrl.isNotBlank()) syncCookies(currentUrl)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) {
+            if (currentUrl.isNotBlank()) syncCookies(currentUrl)
+            webView.stopLoading(); webView.webChromeClient = null; webView.webViewClient = WebViewClient(); webView.destroy()
+        }
+        runCatching { cookies.removeAllCookies(null); cookies.flush() }
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    companion object {
+        const val EXTRA_SOURCE_ID = "legacy_login_source_id"
+        const val EXTRA_LOGIN_URL = "legacy_login_url"
+        private const val WEBVIEW_PREFS = "badcat_legacy_login_webview"
+        private const val LAST_SOURCE_KEY = "last_source_id"
+    }
+}

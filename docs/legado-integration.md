@@ -820,3 +820,13 @@ Still unsupported: legacy login WebView, RSS/sort routes, and upConfig. The RSS 
 ## 2026-12-04 SourceCatalogActivity manual Explore host callbacks
 
 The source-catalog utility also executes the selected source's explore rule, so it now attaches a request-scoped host listener instead of silently losing UI callbacks. The listener requires the event source ID to equal the source selected for the manual exploration. It routes searchBook to SourceSearchActivity while preserving its original scope, maps open(search) origin to the pinned single-source scope, forwards the exact custom URL for open(explore), and opens only Login UI v2 for open(login) after loading and checking the exact target BookSource. Unknown routes and unsupported upConfig, showPhoto, and addBook callbacks fail visibly through the existing host-event delivery path. Added focused pure-policy tests. This does not add legacy login WebView, RSS/sort models, or real Android WebView/Messenger IPC validation.
+
+
+## 2026-12-04 pinned legacy login WebView contract and host
+
+Upstream evidence at pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9`:
+- `SourceLoginActivity.initView` selects `WebViewLoginFragment` only when `BaseSource.hasLoginForm()` is false; otherwise it opens `SourceLoginDialog`.
+- `WebViewLoginFragment` resolves `loginUrl` against the source key, loads it with `source.getHeaderMap(true)`, synchronizes CookieManager cookies into the source CookieStore on page start/finish, and its check action reloads the login URL before closing.
+- Legacy RowUi and Login UI v2 belong to the native dialog branch; `SourceLoginJsExtensions` callbacks are not injected into the WebView login page.
+
+The host now mirrors the WebView branch for sources with no login form. It resolves a safe HTTP(S) URL, evaluates static/inline-JS request headers and saved login headers, imports/merges cookies through the source-isolated CookieJar, and drops source-specific headers on cross-origin main-frame navigation. TLS failures are rejected. Legacy RowUi, full callback parity, and actual Android WebView/Messenger/device acceptance remain incomplete; current Core CI is contract/host testing only.
