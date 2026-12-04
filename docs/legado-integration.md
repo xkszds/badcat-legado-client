@@ -959,3 +959,8 @@ Pinned `JsExtensions.getZipByteArrayContent()` tests `isAbsUrl()` before passing
 ## 2026-12-05 WebView synchronous importScript Base64 data-URI parity
 
 Pinned AnalyzeUrl recognizes Base64 `data:` URLs as absolute inputs. The synchronous Java bridge previously routed only HTTP(S) `importScript()` inputs through the foreground import RPC and treated `data:` as a local file path. It now sends Base64 data URIs through the existing bounded `downloadFile` RPC, then decodes the returned source-private file with the normal text decoder. The regression test verifies both dispatch and same-source read. This does not expand support to non-Base64 data URLs or arbitrary schemes.
+
+
+## 2026-12-05 synchronous importScript Base64 data-URI test follow-up
+
+The first Core CI for the synchronous `importScript(data:...;base64,...)` routing change passed production Kotlin compilation but exposed a Kotlin nullable-generic inference error in the regression assertion, not in production code. The test now explicitly types the expected recorded RPC calls as `List<Pair<String, List<String?>>>`. A fresh Core CI is required; until it passes, this bridge behavior remains implementation-pending-validation. Non-Base64 data URLs and arbitrary absolute schemes remain outside the supported subset.
