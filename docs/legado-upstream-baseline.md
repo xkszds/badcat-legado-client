@@ -567,3 +567,8 @@ At pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9, the inherited
 ## 2026-12-05 WebView synchronous importScript data-URI compatibility
 
 At pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9, synchronous `JsExtensions.importScript(path)` distinguishes absolute URL inputs from local file paths. The local bridge previously recognized HTTP(S) only and incorrectly sent Base64 `data:` URLs to `readTxtFile()` as if they were local paths. It now routes `data:` through the existing bounded source-aware `downloadFile` RPC, then reads the returned opaque source-private path with the shared text decoder. A bridge regression covers RPC dispatch and source-private read. Non-Base64 data URLs and other upstream absolute schemes remain unsupported unless separately verified.
+
+
+## 2026-12-05 synchronous importScript data-URI regression test correction
+
+Core CI #4885 confirmed the bridge production source compiled and the integration contract suite passed, but app unit-test compilation failed on nullable generic inference in the new `importScript(data:)` RPC assertion. The expected call list now has an explicit `List<Pair<String, List<String?>>>` type. Await a new Core CI before claiming validation; no APK or real WebView/Messenger/device test was performed by #4885.
