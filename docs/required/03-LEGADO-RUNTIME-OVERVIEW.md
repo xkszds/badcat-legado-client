@@ -1373,3 +1373,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - #26 / Run ID `47565744661` / SHA `1d037a777ee8e14f05a5418dbf4cf88a8cbfba78`: contract tests and Rhino dependency check succeeded; restricted tests failed at app test-compilation prerequisite. Compiler log showed Rhino scope/type mismatches, stale bridge return-type mismatches and unresolved upstream app symbols. This is a historical failure on an older SHA; subsequent commits changed affected sources.
 - Current HEAD `193bf9492d6eb154787efbf10b7a4f3357e9f04f` has no attached workflow run. Neither historical result transfers to current HEAD. No new CI was started.
 
+### 2026-12-06 — WEBVIEW-CORE-018-FRAME-CAPABILITY-001 registered
+
+- Start HEAD: `b4b6b4660dd180f5015f421b31828a0d8a5ff224`.
+- Android addJavascriptInterface is frame-wide; randomized names and main-frame preload activation alone do not prevent cross-origin iframe calls.
+- Registered a capability-token gate for every annotated native bridge method while preserving the synchronous page-facing Legado API through injected wrappers. Scope, allowed files and acceptance are in task-r3-platform-webview-js-api-017.md.
+- No code/tests/CI changed in this registration. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
