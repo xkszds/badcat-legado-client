@@ -14,6 +14,7 @@ import android.widget.Switch
 import android.widget.TextView
 import app.badcat.client.runtime.LegadoSourceLoginUiV2Service
 import app.badcat.client.runtime.RhinoSourceScriptRuntime
+import app.badcat.client.runtime.AndroidSourceWebViewHost
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
