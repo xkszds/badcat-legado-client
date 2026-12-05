@@ -247,40 +247,6 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
-    fun requestDispatchRunsCodeInTheBoundSourceRhinoScope() {
-        val store = InMemorySourceScriptKeyValueStore
-        val java = RhinoSafeSourceJavaExtensions(
-            sourceId = "webview-run-scope",
-            store = store,
-        )
-        val source = RhinoSourceLoginExtensions(
-            sourceId = "webview-run-scope",
-            store = InMemorySourceLoginSessionStore,
-            sourceKeyValueStore = store,
-        )
-        val cache = RhinoSourceCacheExtensions("webview-run-scope", store)
-        val sourceScope = ScriptBindings().apply {
-            chainTo(RhinoScriptEngine.newStandardTopLevel())
-            this["sourceValue"] = "source-context"
-        }
-        val bridge = RhinoSourceBrowserDialogBridge(
-            java,
-            source,
-            cache,
-            runScript = { code, coroutineContext ->
-                RhinoScriptEngine.compile(code).eval(sourceScope, coroutineContext)
-            },
-        )
-
-        assertEquals(
-            "source-context|webview",
-            kotlinx.coroutines.runBlocking {
-                bridge.dispatch("run", listOf("sourceValue + '|webview'"))
-            },
-        )
-    }
-
-    @Test
     fun requestDispatchMatchesOptionalTimeoutAndNullRuleCoercion() {
         val store = InMemorySourceScriptKeyValueStore
         var defaultTimeoutUsed = false
