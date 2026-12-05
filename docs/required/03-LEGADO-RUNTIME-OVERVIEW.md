@@ -1360,3 +1360,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - about:/data:/blob: now require external confirmation instead of silently loading without preload. Standard HTTP(S), redirects, cookies and GET/POST flows remain.
 - PRELOAD-COMPAT-001 source review is complete; validation still pending. Code snapshot before this docs update: 8a450ffa05b1c82a7b44f167c9b7fd316e9ef9e5.
 
+### 2026-12-06 — AnalyzeRule facade and timeout parity
+
+- The safe AnalyzeRule facade now exposes pinned getString/getStringList overload semantics, including Boolean unescape, explicit content and three-argument URL resolution. Previously returned facades share current content.
+- timeFormatUTC already used pinned SimpleTimeZone/SimpleDateFormat semantics; tests now cover offset and invalid-pattern behavior.
+- ajaxAwait preserves nullable Long timeout/default transport behavior; synchronous ajax errors flow through the upstream-style error string instead of being rejected by an outer guard.
+- Added ABI and regression assertions. Validation remains pending; no CI/build/device run. Code snapshot before this docs update: f56f4ae6f1b17f1a740da79d2cf6d344bc8879f7.
