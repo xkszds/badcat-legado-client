@@ -332,6 +332,10 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         java.setContent("<main>third</main>", "https://example.com/third/")
         assertEquals("<main>third</main>", facade.content())
         assertEquals("title:<main>third</main>", facade.getString("title"))
+
+        facade.setContent("<main>fourth</main>")
+        assertEquals("<main>fourth</main>", facade.content())
+        assertEquals("title:<main>fourth</main>", facade.getString("title"))
     }
 
     @Test
