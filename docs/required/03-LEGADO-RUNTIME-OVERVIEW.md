@@ -759,3 +759,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Parser unit tests are present but unexecuted. Exact-HEAD workflows were queued; no build/test/device pass is claimed.
 - **Remaining WebView blockers:** (1) replace current document-start/late fallback preload behavior with the pinned main-frame GET HTML response interception semantics, preserving POST bypass, non-HTML/attachment bypass, redirect and Set-Cookie behavior; (2) add the pinned JS_INJECTION bridge behavior required by pages using java/source/cache callbacks; (3) implement and trace the imperative SourceCallBack custom-button caller so bookType and customButtonKey are real end-to-end values, not optional test bindings; (4) implement upstream image-folder selection and API 28 embedded-image saving; (5) complete bottom-sheet height/full-screen/config differential including behavior-driven height modes; (6) run API 28 and API 35 dialog instrumentation, JVM tests and exact-HEAD Android build, inspect logs/JUnit/artifacts, and perform real source login/import verification.
 - **Status: IN PROGRESS / NOT ACCEPTED.** The phrase “WebView core complete” is not authorized until every blocker and acceptance gate above has evidence.
+
+
+## 2026-12-05 — CI supersession handling
+
+- Android debug build, HtmlUnit SlotMap API 28 PoC and pinned Room/model persistence workflows now use separate branch-scoped concurrency groups with `cancel-in-progress: true`. A newer push supersedes only the older queued/running run of the same workflow and branch; independent validation workflows are not cross-cancelled.
+- This is cancellation policy only. Latest exact-HEAD workflows must still complete and their logs/JUnit/APK must be inspected; cancelled older snapshots are not validation evidence.

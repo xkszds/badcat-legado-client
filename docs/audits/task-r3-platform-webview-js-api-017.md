@@ -42,6 +42,9 @@
 - app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt
 - app/src/main/java/app/badcat/client/SourceBrowserActivity.kt
 - app/src/main/java/app/badcat/client/SourceCatalogActivity.kt (verified book-source online-import receiver; no Legado UI is reused)
+- .github/workflows/android-build.yml
+- .github/workflows/pinned-htmlunit-slotmap-api28-compatibility-poc.yml
+- .github/workflows/pinned-upstream-room-model-persistence-contract.yml
 - New Badcat-owned browser dialog/window and URL-confirmation host classes under app/src/main/java/app/badcat/client/
 - app/src/main/AndroidManifest.xml only if required
 - Focused unit and Android instrumentation tests under corresponding runtime test directories
@@ -216,3 +219,10 @@
 - Added `SourceBookImportUriTest` with three test cases covering the pinned Legado/Yuedu book-source routes, unsupported routes, missing/duplicate src and unsafe URLs. These tests are authored but have not been executed.
 - **Exact-HEAD CI:** Android debug build #5066 / run `47517804171`, HtmlUnit SlotMap API 28 PoC #384 / run `47517804176`, and pinned Room/model persistence #398 / run `47517804181` were queued for this code snapshot. They are not pass evidence. API 28/35 bottom-sheet dialog instrumentation has not been demonstrated.
 - **Status remains IN PROGRESS / NOT ACCEPTED.**
+
+
+## 2026-12-05 — superseded CI cancellation policy
+
+- The master workflow requires queued/in-progress runs for an older branch snapshot to be cancelled only after a newer commit for the same validation purpose exists. The three WebView-adjacent workflows were using commit-specific concurrency groups with `cancel-in-progress: false`, so superseded queued runs could accumulate.
+- Changed each workflow to a branch-scoped, workflow-specific concurrency group with `cancel-in-progress: true`. This cancels only older runs of the same workflow on this branch when a newer push arrives; independent workflows remain separate. The Android workflow's explicit duplicate-cancellation job remains as an additional cleanup check.
+- This change does not cancel historical completed runs and does not treat cancellation as pass/fail. The latest HEAD's newly triggered runs remain the only current validation candidates.

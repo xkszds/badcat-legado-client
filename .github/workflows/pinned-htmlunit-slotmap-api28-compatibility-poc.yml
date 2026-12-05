@@ -6,8 +6,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: htmlunit-slotmap-api28-poc-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # This workflow validates one source-compatibility PoC; newer branch HEAD supersedes older queued runs.
+  group: htmlunit-slotmap-api28-poc-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

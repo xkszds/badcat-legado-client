@@ -12,8 +12,10 @@ on:
 # replaces older pending commits instead of preserving their verification.
 # Runner-capacity queuing remains visible as queued jobs on each run.
 concurrency:
-  group: badcat-android-build-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Keep only the newest validation snapshot for this workflow on this branch.
+  # A later push supersedes the older queued/running snapshot for the same purpose.
+  group: badcat-android-build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   actions: write

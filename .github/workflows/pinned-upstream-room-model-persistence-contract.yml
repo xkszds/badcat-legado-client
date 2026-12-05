@@ -6,8 +6,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: pinned-upstream-room-model-persistence-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # This workflow validates one persistence contract snapshot; keep only the latest branch commit.
+  group: pinned-upstream-room-model-persistence-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
