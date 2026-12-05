@@ -1351,5 +1351,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added explicit JavaScript bridge overloads for facade getStringList/setContent and shared current-content state across earlier facade instances.
 - Corrected connect to return the upstream response string, setContent to accept Any?/Object, setRedirectUrl to URL?, and head JSON to the pinned OkHttp namesAndValues layout.
 - Added config duplicate-forwarding behavior and focused regression/ABI assertions. No tests/CI/build/device validation run.
-- Code snapshot before this docs update: 7e84d462a2662961e62ba65727b0ae8739c83095. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+- Code snapshot before this docs update: 015537ccf19f4bb9efb16e3e51e7d73329713f72. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
