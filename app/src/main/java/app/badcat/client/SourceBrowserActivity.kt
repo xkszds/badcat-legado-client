@@ -118,6 +118,7 @@ class SourceBrowserActivity : Activity() {
                         .getOrDefault("")
                     if (cookies.isNotBlank()) {
                         runCatching {
+                            CookieManager.getInstance().flush()
                             SharedPreferencesSourceCookieJar(applicationContext).setCookie(url, cookies)
                         }
                     }
@@ -170,14 +171,23 @@ class SourceBrowserActivity : Activity() {
                     !name.equals("User-Agent", true) &&
                         !name.equals("Cookie", true) &&
                         !name.equals("Host", true) &&
-                        !name.equals("Content-Length", true)
+                        !name.equals("Content-Length", true) &&
+                        !name.equals("Connection", true) &&
+                        !name.equals("Proxy-Connection", true) &&
+                        !name.startsWith("Proxy-", true) &&
+                        !name.startsWith("Sec-WebSocket-", true)
                 }
                 webView.loadUrl(currentUrl, headers)
             }
         }
         CookieManager.getInstance().setAcceptCookie(true)
         if (cookieHeader.isNotBlank()) {
-            CookieManager.getInstance().setCookie(currentUrl, cookieHeader) { runOnUiThread(load) }
+            CookieManager.getInstance().setCookie(currentUrl, cookieHeader) {
+                runOnUiThread {
+                    runCatching { CookieManager.getInstance().flush() }
+                    load()
+                }
+            }
         } else {
             load()
         }
@@ -232,6 +242,7 @@ class SourceBrowserActivity : Activity() {
     private fun statusAndFinish(message: String) {
         setContentView(TextView(this).apply { text = message; setPadding(dp(24), dp(24), dp(24), dp(24)) })
         resultKey?.let { SourceWebViewInteractionCoordinator.failBrowser(it, IllegalArgumentException(message)) }
+        finish()
     }
 
     override fun onDestroy() {
@@ -243,6 +254,10 @@ class SourceBrowserActivity : Activity() {
         }
         if (::webView.isInitialized) {
             runCatching { webView.stopLoading() }
+            runCatching { webView.webChromeClient = null }
+            runCatching { webView.webViewClient = WebViewClient() }
+            runCatching { (webView.parent as? ViewGroup)?.removeView(webView) }
+            runCatching { webView.removeAllViews() }
             runCatching { webView.destroy() }
         }
         super.onDestroy()
