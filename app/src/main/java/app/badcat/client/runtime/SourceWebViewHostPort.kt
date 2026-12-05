@@ -49,10 +49,10 @@ data class SourceWebViewRequest(
         require(html == null || html.length <= 4 * 1024 * 1024) {
             "WebView HTML exceeds the configured limit"
         }
-        require(sourceRegex == null || runCatching { Regex(sourceRegex) }.isSuccess) {
+        require(sourceRegex?.let { pattern -> runCatching { Regex(pattern) }.isSuccess } ?: true) {
             "WebView sourceRegex is invalid"
         }
-        require(overrideUrlRegex == null || runCatching { Regex(overrideUrlRegex) }.isSuccess) {
+        require(overrideUrlRegex?.let { pattern -> runCatching { Regex(pattern) }.isSuccess } ?: true) {
             "WebView overrideUrlRegex is invalid"
         }
     }
