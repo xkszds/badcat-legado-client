@@ -55,8 +55,8 @@ class RhinoSafeSourceJavaExtensions(
     private val sourceId: String,
     private val store: SourceScriptKeyValueStore,
     private val cookieReader: (String) -> String = { "" },
-    private val ajaxRequest: (String) -> String = { throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
-    private val ajaxRequestWithTimeout: (String, Long) -> String = { url, timeout ->
+    private val ajaxRequest: (String) -> String? = { throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
+    private val ajaxRequestWithTimeout: (String, Long) -> String? = { url, timeout ->
         require(timeout == 9000L) { "Per-call ajax timeout is not connected to the source HTTP transport" }
         ajaxRequest(url)
     },
@@ -1210,13 +1210,13 @@ class RhinoSafeSourceJavaExtensions(
         timestamp.toLongOrNull()?.let { timeFormat(it) }.orEmpty()
 
     /** Matches the original JsExtensions contract: sh is a raw millisecond offset. */
-    fun timeFormatUTC(timestamp: Number, format: String, sh: Int): String =
+    fun timeFormatUTC(timestamp: Number, format: String, sh: Int): String? =
         SimpleDateFormat(format, Locale.getDefault()).run {
             timeZone = SimpleTimeZone(sh, "UTC")
             format(Date(timestamp.toLong()))
         }
 
-    fun timeFormatUTC(timestamp: String, format: String, sh: Int): String =
+    fun timeFormatUTC(timestamp: String, format: String, sh: Int): String? =
         timestamp.toLongOrNull()?.let { timeFormatUTC(it, format, sh) }.orEmpty()
 
     /** Mirrors Hutool HexUtil.decodeHex: malformed and whitespace-padded input throws. */
@@ -1322,13 +1322,13 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Synchronous compatibility bridge; the host enforces transport bounds. */
     /** URL/options overload; Legado returns a stack trace string rather than throwing request failures into Rhino. */
-    fun ajax(urlAndOptions: String): String = ajax(urlAndOptions as Any?)
+    fun ajax(urlAndOptions: String): String? = ajax(urlAndOptions as Any?)
 
     /** Upstream accepts either a URL string or a list whose first item is the URL. */
-    fun ajax(url: Any?): String = ajax(url, null)
+    fun ajax(url: Any?): String? = ajax(url, null)
 
     /** Same source AnalyzeUrl transport with the optional upstream per-call timeout. */
-    fun ajax(url: Any?, callTimeout: Long?): String = runCatching {
+    fun ajax(url: Any?, callTimeout: Long?): String? = runCatching {
         rateLimit(false)
         val value = when (url) {
             is List<*> -> url.firstOrNull()?.toString().orEmpty()
@@ -2502,7 +2502,8 @@ class RhinoSourceAnalyzeRuleFacade internal constructor(
     @JavascriptInterface
     fun getStringList(rule: String?, isUrl: Boolean = false): String {
         ensureActive()
-        return com.google.gson.Gson().toJson(java.getStringList(rule.orEmpty(), content, isUrl))
+        if (rule.isNullOrEmpty()) return "null"
+        return com.google.gson.Gson().toJson(java.getStringList(rule, content, isUrl))
     }
 
     @JavascriptInterface
