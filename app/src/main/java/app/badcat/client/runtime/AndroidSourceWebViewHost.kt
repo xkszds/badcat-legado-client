@@ -92,6 +92,40 @@ class AndroidSourceWebViewHost(
             mainHandler.post { destroy() }
         }
 
+        fun evaluate(script: String) {
+            if (finished.get() || !continuation.isActive) return
+            webView.evaluateJavascript(script) { raw ->
+                if (finished.get() || !continuation.isActive) return@evaluateJavascript
+                val value = runCatching {
+                    val parsed = JSONTokener(raw ?: "null").nextValue()
+                    when (parsed) {
+                        null, org.json.JSONObject.NULL -> null
+                        is String -> parsed
+                        else -> parsed.toString()
+                    }
+                }.getOrNull()
+                if (!value.isNullOrEmpty()) {
+                    finish(
+                        SourceWebViewResponse(
+                            requestedUrl = request.url,
+                            finalUrl = currentUrl,
+                            body = value,
+                            redirected = redirected,
+                        ),
+                    )
+                } else if (retryCount++ < MAX_JS_RETRIES) {
+                    val interval = RETRY_INTERVALS.getOrElse(retryCount - 1) { RETRY_INTERVALS.last() }
+                    mainHandler.postAtTime(
+                        { evaluate(script) },
+                        webView,
+                        android.os.SystemClock.uptimeMillis() + interval,
+                    )
+                } else {
+                    fail(IllegalStateException("WebView JavaScript result timed out"))
+                }
+            }
+        }
+
         try {
             val settings = webView.settings
             settings.javaScriptEnabled = true
@@ -315,39 +349,6 @@ class AndroidSourceWebViewHost(
             fail(error)
         }
 
-        fun evaluate(script: String) {
-            if (finished.get() || !continuation.isActive) return
-            webView.evaluateJavascript(script) { raw ->
-                if (finished.get() || !continuation.isActive) return@evaluateJavascript
-                val value = runCatching {
-                    val parsed = JSONTokener(raw ?: "null").nextValue()
-                    when (parsed) {
-                        null, org.json.JSONObject.NULL -> null
-                        is String -> parsed
-                        else -> parsed.toString()
-                    }
-                }.getOrNull()
-                if (!value.isNullOrEmpty()) {
-                    finish(
-                        SourceWebViewResponse(
-                            requestedUrl = request.url,
-                            finalUrl = currentUrl,
-                            body = value,
-                            redirected = redirected,
-                        ),
-                    )
-                } else if (retryCount++ < MAX_JS_RETRIES) {
-                    val interval = RETRY_INTERVALS.getOrElse(retryCount - 1) { RETRY_INTERVALS.last() }
-                    mainHandler.postAtTime(
-                        { evaluate(script) },
-                        webView,
-                        android.os.SystemClock.uptimeMillis() + interval,
-                    )
-                } else {
-                    fail(IllegalStateException("WebView JavaScript result timed out"))
-                }
-            }
-        }
     }
 
     private companion object {
