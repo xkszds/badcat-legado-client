@@ -149,7 +149,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         withContext(Dispatchers.IO) { appDb.bookSourceDao.getBookSource(it) }
                     }
                     if (scopedSource != null) SearchActivity.start(activity, scopedSource, query)
-                    else SearchActivity.start(activity, query)
+                    else SearchActivity.start(activity, query, null)
                 }
                 "login" -> {
                     if (activity is SourceLoginActivity) {
