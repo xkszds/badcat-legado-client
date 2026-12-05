@@ -716,3 +716,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 8
 
 - Login browser request metadata now includes source display name/type and reads optional `bookType/customButtonKey` from the active evaluation bindings. The login caller's end-to-end propagation remains to be verified.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 9
+
+- Added AndroidX WebKit document-start injection for preload bootstrap when supported, retaining a page-start fallback for older WebView providers. Provider compatibility and actual execution ordering remain unverified pending API 28/35 instrumentation.

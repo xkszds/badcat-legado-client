@@ -11,6 +11,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import android.widget.FrameLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceBrowserDialogHostPort
@@ -95,6 +97,17 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         config?.webViewInitialScale?.let(webView::setInitialScale)
         config?.webViewCacheMode?.let { webView.settings.cacheMode = it }
         config?.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = it }
+        val preloadScript = request.preloadJs?.takeIf(String::isNotEmpty)?.let { preload ->
+            "(function(){if(!document.querySelector('script[data-badcat-preload]')){" +
+                "var s=document.createElement('script');s.dataset.badcatPreload='1';" +
+                "s.src='$PRELOAD_URL';s.async=false;" +
+                "(document.head||document.documentElement).appendChild(s);}})();"
+        }
+        val documentStartPreload = preloadScript != null &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        if (documentStartPreload) {
+            WebViewCompat.addDocumentStartJavaScript(webView, preloadScript!!, setOf("*"))
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                 !app.badcat.client.runtime.isAllowedSourceWebUrl(url)
@@ -107,12 +120,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 // Network pages receive the preload through the dedicated virtual
                 // resource on the first page lifecycle callback. HTML input is
                 // rewritten below so its parser requests the resource normally.
-                if (request.preloadJs.isNullOrEmpty().not()) {
+                if (!documentStartPreload && preloadScript != null) {
                     view.evaluateJavascript(
-                        "(function(){if(!document.querySelector('script[data-badcat-preload]')){" +
-                            "var s=document.createElement('script');s.dataset.badcatPreload='1';" +
-                            "s.src='https://badcat.invalid/__badcat_source_preload__.js';" +
-                            "(document.head||document.documentElement).appendChild(s);}})();",
+                        preloadScript,
                         null,
                     )
                 }

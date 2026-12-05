@@ -155,3 +155,10 @@
 
 - Login browser requests now carry the actual Badcat source display name and source type. The bridge consumes optional `bookType` and `customButtonKey` evaluation bindings instead of hardcoding both fields; absent bookType retains the ordinary text-book default 0.
 - This preserves the typed request context when the login caller supplies it. The Login UI v2 caller still needs a traced end-to-end proof that it supplies pinned imperative login metadata.
+
+
+## 2026-12-05 — implementation slice 9: document-start preload
+
+- Added AndroidX WebKit document-start script support. When the installed WebView provider supports `DOCUMENT_START_SCRIPT`, the host registers a document-start bootstrap that loads the isolated virtual preload resource before page scripts. The page-start injection remains a compatibility fallback for older providers.
+- The virtual preload resource is still scoped to the individual dialog and served with JavaScript MIME type and no-store caching.
+- This narrows the timing gap for GET and POST navigations without proxying or rewriting the page response. Provider-dependent behavior still requires API 28/35 instrumentation and a fallback test.
