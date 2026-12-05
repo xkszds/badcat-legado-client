@@ -47,6 +47,52 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun absentAndPresentEmptyHttpBodiesRemainDistinguishable() = runBlocking {
+        ServerSocket(0).use { server ->
+            server.soTimeout = 5_000
+            val worker = thread {
+                repeat(2) { index ->
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val reader = socket.getInputStream().bufferedReader(StandardCharsets.UTF_8)
+                        while (reader.readLine()?.isNotEmpty() == true) Unit
+                        val response = if (index == 0) {
+                            "HTTP/1.1 204 No Content\\r\\nConnection: close\\r\\n\\r\\n"
+                        } else {
+                            "HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        }
+                        socket.getOutputStream().apply {
+                            write(response.toByteArray(StandardCharsets.US_ASCII))
+                            flush()
+                        }
+                    }
+                }
+            }
+            val client = OkHttpSourceRequestClient()
+            val absent = (client.execute(
+                SourceHttpRequest(
+                    sourceId = "absent-body-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/no-content",
+                    useCookieJar = false,
+                ),
+            ) as EngineResult.Success).value
+            val empty = (client.execute(
+                SourceHttpRequest(
+                    sourceId = "empty-body-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/empty",
+                    useCookieJar = false,
+                ),
+            ) as EngineResult.Success).value
+            worker.join(5_000)
+            assertTrue(!worker.isAlive, "HTTP fixture server should finish")
+            assertEquals("", absent.body)
+            assertEquals(false, absent.bodyPresent)
+            assertEquals("", empty.body)
+            assertEquals(true, empty.bodyPresent)
+        }
+    }
+
+    @Test
     fun explicitCookieHeaderMergesWithCookieStoreOnEveryRedirectExchange() = runBlocking {
         ServerSocket(0).use { server ->
             server.soTimeout = 5_000
