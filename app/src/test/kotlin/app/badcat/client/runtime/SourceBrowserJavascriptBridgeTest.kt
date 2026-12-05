@@ -570,4 +570,15 @@ class SourceBrowserJavascriptBridgeTest {
 
         assertEquals(listOf(1_234L, null), observedTimeouts)
     }
+
+    @Test
+    fun basicScriptExposesOrientationAndCloseHelpersForEveryNavigation() {
+        val names = SourceBrowserBridgeNames.create()
+        val script = names.basicScript()
+
+        assertTrue(script.contains("window[\\\"${names.basic}\\\"]"))
+        assertTrue(script.contains("nativeBasic.lockOrientation(String(orientation))"))
+        assertTrue(script.contains("nativeBasic.lockOrientation('unlock')"))
+        assertTrue(script.contains("nativeBasic.onCloseRequested()"))
+    }
 }
