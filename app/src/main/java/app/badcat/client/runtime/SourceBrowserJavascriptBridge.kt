@@ -11,6 +11,16 @@ import kotlinx.coroutines.launch
  */
 interface SourceBrowserDialogBridge {
     suspend fun dispatch(functionName: String, params: List<String?>): String
+    fun toast(message: String?)
+    fun longToast(message: String?)
+    fun log(message: String?): String
+    fun ajax(url: String): String
+    fun connect(url: String, header: String?, callTimeout: Int?): String
+    fun get(url: String, header: String, timeout: Int?): String
+    fun post(url: String, body: String, header: String, timeout: Int?): String
+    fun head(url: String, header: String, timeout: Int?): String
+    fun getStringList(rule: String?, content: String?, isUrl: Boolean): Array<String>
+    fun getString(rule: String?, content: String?, isUrl: Boolean): String
     fun sourceDescriptorJson(): String
     fun sourceTag(): String
     fun sourceKey(): String
@@ -121,6 +131,22 @@ class RhinoSourceBrowserDialogBridge(
         }
     }
 
+    override fun toast(message: String?) = java.toast(message)
+    override fun longToast(message: String?) = java.longToast(message)
+    override fun log(message: String?): String = java.log(message)
+    override fun ajax(url: String): String = java.ajax(url)
+    override fun connect(url: String, header: String?, callTimeout: Int?): String =
+        java.connect(url, header?.let(java::parseJsRequestHeaders), callTimeout?.toLong()).toString()
+    override fun get(url: String, header: String, timeout: Int?): String =
+        java.get(url, java.parseJsRequestHeaders(header), timeout).body()
+    override fun post(url: String, body: String, header: String, timeout: Int?): String =
+        java.post(url, body, java.parseJsRequestHeaders(header), timeout).body()
+    override fun head(url: String, header: String, timeout: Int?): String =
+        Gson().toJson(java.head(url, java.parseJsRequestHeaders(header), timeout).headers())
+    override fun getStringList(rule: String?, content: String?, isUrl: Boolean): Array<String> =
+        java.getStringList(rule.orEmpty(), content, isUrl)
+    override fun getString(rule: String?, content: String?, isUrl: Boolean): String =
+        java.getString(rule.orEmpty(), content, isUrl)
     override fun sourceDescriptorJson(): String = Gson().toJson(java.getSource())
     override fun sourceTag(): String = java.getTag()
     override fun sourceKey(): String = source.getKey()
@@ -225,7 +251,6 @@ data class SourceBrowserBridgeNames(
 /** Android WebView adapters expose only the explicitly declared methods above. */
 class SourceBrowserJavaJavascriptInterface(
     private val bridge: SourceBrowserDialogBridge,
-    private val bridgeJava: RhinoSafeSourceJavaExtensions,
     private val cache: SourceBrowserCacheJavascriptInterface,
     private val webView: android.webkit.WebView,
     private val names: SourceBrowserBridgeNames,
@@ -233,32 +258,32 @@ class SourceBrowserJavaJavascriptInterface(
     private val mainHandler: android.os.Handler,
     private val active: java.util.concurrent.atomic.AtomicBoolean,
 ) {
-    @JavascriptInterface fun toast(message: String?) { bridgeJava.toast(message) }
-    @JavascriptInterface fun longToast(message: String?) { bridgeJava.longToast(message) }
-    @JavascriptInterface fun log(message: String?): String = bridgeJava.log(message)
+    @JavascriptInterface fun toast(message: String?) { bridge.toast(message) }
+    @JavascriptInterface fun longToast(message: String?) { bridge.longToast(message) }
+    @JavascriptInterface fun log(message: String?): String = bridge.log(message)
     @JavascriptInterface @JvmOverloads
     fun ajax(url: String, callTimeout: Int = 9000): String {
         require(callTimeout == 9000) { "Per-call ajax timeout is not supported by the source HTTP host" }
-        return bridgeJava.ajax(url)
+        return bridge.ajax(url)
     }
     @JavascriptInterface @JvmOverloads
     fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String =
-        bridgeJava.connect(url, header?.let(bridgeJava::parseJsRequestHeaders), callTimeout?.toLong()).toString()
+        bridge.connect(url, header, callTimeout)
     @JavascriptInterface @JvmOverloads
     fun get(url: String, header: String, timeout: Int? = 9000): String =
-        bridgeJava.get(url, bridgeJava.parseJsRequestHeaders(header), timeout).body()
+        bridge.get(url, header, timeout)
     @JavascriptInterface @JvmOverloads
     fun post(url: String, body: String, header: String, timeout: Int? = 9000): String =
-        bridgeJava.post(url, body, bridgeJava.parseJsRequestHeaders(header), timeout).body()
+        bridge.post(url, body, header, timeout)
     @JavascriptInterface @JvmOverloads
     fun head(url: String, header: String, timeout: Int? = 9000): String =
-        Gson().toJson(bridgeJava.head(url, bridgeJava.parseJsRequestHeaders(header), timeout).headers())
+        bridge.head(url, header, timeout)
     @JavascriptInterface @JvmOverloads
     fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): Array<String> =
-        bridgeJava.getStringList(rule.orEmpty(), content, isUrl)
+        bridge.getStringList(rule, content, isUrl)
     @JavascriptInterface @JvmOverloads
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String =
-        bridgeJava.getString(rule.orEmpty(), content, isUrl)
+        bridge.getString(rule, content, isUrl)
     @JavascriptInterface
     fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
         val requestId = id ?: return
