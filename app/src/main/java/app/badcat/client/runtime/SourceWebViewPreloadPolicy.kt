@@ -45,9 +45,11 @@ fun shouldInjectSourcePreload(contentType: String?, contentDisposition: String?)
 /** Insert a redirect target base URL so relative resources resolve against the final response URL. */
 fun insertSourceBaseTag(html: String, finalUrl: String): String {
     if (html.contains("<base", ignoreCase = true)) return html
-    val head = Regex("(?is)<head(?:\\s[^>]*)?>").find(html) ?: return html
     val escapedUrl = finalUrl.replace("&", "&amp;").replace("\"", "%22")
-    return html.replaceRange(head.range.last + 1, head.range.last + 1, "<base href=\"$escapedUrl\">")
+    val baseTag = "<base href=\"$escapedUrl\">"
+    val head = Regex("(?is)<head(?:\\s[^>]*)?>").find(html)
+        ?: return baseTag + html
+    return html.replaceRange(head.range.last + 1, head.range.last + 1, baseTag)
 }
 
 /** Read response bytes with a hard cap even when the server omits Content-Length. */

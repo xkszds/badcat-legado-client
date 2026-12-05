@@ -61,6 +61,14 @@ class SourceWebViewPreloadPolicyTest {
     }
 
     @Test
+    fun redirectBaseTagIsPrefixedForHeadlessHtml() {
+        assertEquals(
+            "<base href=\"https://final.example/path/\"><div>content</div>",
+            insertSourceBaseTag("<div>content</div>", "https://final.example/path/"),
+        )
+    }
+
+    @Test
     fun responseHeadersDropOnlyMetadataInvalidatedByHtmlTransformation() {
         val headers = mapOf(
             "Content-Type" to "text/html; charset=utf-8",
