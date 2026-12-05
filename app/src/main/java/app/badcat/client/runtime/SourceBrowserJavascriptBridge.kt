@@ -220,6 +220,7 @@ class RhinoSourceBrowserDialogBridge(
                 "message" to value.message(),
                 "url" to value.url(),
                 "callTime" to value.callTime(),
+                "charset" to value.charset(),
                 "headers" to value.headers(),
             ),
         )
@@ -384,6 +385,58 @@ data class SourceBrowserBridgeNames(
                   try { response = JSON.parse(value); } catch (_) { return value; }
                   if (!response || response.__badcatResponse !== true) return value;
                   const headers = response.headers || {};
+                  const header = name => {
+                    const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === String(name).toLowerCase());
+                    return entry ? (Array.isArray(entry[1]) ? (entry[1][0] || '') : String(entry[1])) : '';
+                  };
+                  const wrapNode = node => {
+                    if (!node) return null;
+                    const parentNodes = () => {
+                      const values = [];
+                      let current = node.parentElement;
+                      while (current) { values.push(current); current = current.parentElement; }
+                      return wrapNodes(values);
+                    };
+                    return {
+                      text: () => (node.textContent || '').trim(),
+                      ownText: () => Array.from(node.childNodes || []).filter(child => child.nodeType === 3).map(child => child.textContent).join('').trim(),
+                      html: () => node.innerHTML !== undefined ? node.innerHTML : (node.outerHTML || ''),
+                      attr: name => node.getAttribute ? (node.getAttribute(name) || '') : '',
+                      hasAttr: name => !!(node.hasAttribute && node.hasAttribute(name)),
+                      val: () => node.value !== undefined ? String(node.value) : '',
+                      data: () => node.data !== undefined ? String(node.data) : (node.textContent || ''),
+                      select: selector => wrapNodes(Array.from(node.querySelectorAll ? node.querySelectorAll(selector) : [])),
+                      selectFirst: selector => wrapNode(node.querySelector ? node.querySelector(selector) : null),
+                      first: () => wrapNode(node),
+                      last: () => wrapNode(node),
+                      parent: () => wrapNode(node.parentElement),
+                      parents: parentNodes,
+                      next: () => wrapNode(node.nextElementSibling),
+                      prev: () => wrapNode(node.previousElementSibling),
+                      siblings: () => wrapNodes(Array.from(node.parentElement ? node.parentElement.children : []).filter(item => item !== node)),
+                      size: () => 1,
+                      getLength: () => 1,
+                      get: index => index === 0 ? wrapNode(node) : null,
+                      toArray: () => [wrapNode(node)],
+                      children: () => wrapNodes(Array.from(node.children || [])),
+                      tagName: () => (node.tagName || '').toLowerCase(),
+                      className: () => String(node.className || ''),
+                      id: () => String(node.id || ''),
+                      hasClass: name => !!(node.classList && node.classList.contains(name)),
+                      absUrl: name => { try { return new URL(node.getAttribute(name) || '', response.url).href; } catch (_) { return ''; } },
+                      toString: () => node.outerHTML || (node.documentElement && node.documentElement.outerHTML) || ''
+                    };
+                  };
+                  const wrapNodes = nodes => ({
+                    size: () => nodes.length,
+                    getLength: () => nodes.length,
+                    get: index => wrapNode(nodes[index]),
+                    first: () => wrapNode(nodes[0]),
+                    last: () => wrapNode(nodes[nodes.length - 1]),
+                    toArray: () => nodes.map(wrapNode),
+                    [Symbol.iterator]: function* () { for (const node of nodes) yield wrapNode(node); }
+                  });
+                  const parse = () => new DOMParser().parseFromString(response.body, 'text/html');
                   return {
                     body: () => response.body,
                     code: () => response.code,
@@ -391,8 +444,19 @@ data class SourceBrowserBridgeNames(
                     message: () => response.message,
                     url: () => response.url,
                     callTime: () => response.callTime,
+                    charset: () => response.charset || 'UTF-8',
                     isSuccessful: () => response.code >= 200 && response.code < 300,
-                    headers: name => name ? ((Object.entries(headers).find(([key]) => key.toLowerCase() === String(name).toLowerCase()) || [null, []])[1][0] || '') : headers,
+                    header,
+                    headers: name => name ? header(name) : headers,
+                    raw: () => ({
+                      request: () => ({ url: () => response.url }),
+                      code: () => response.code,
+                      message: () => response.message,
+                      headers: () => headers,
+                      isSuccessful: () => response.code >= 200 && response.code < 300
+                    }),
+                    parse: () => wrapNode(parse()),
+                    select: selector => wrapNodes(Array.from(parse().querySelectorAll(selector))),
                     toString: () => 'HTTP ' + response.code + ' ' + response.message + ' ' + response.url
                   };
                 };
