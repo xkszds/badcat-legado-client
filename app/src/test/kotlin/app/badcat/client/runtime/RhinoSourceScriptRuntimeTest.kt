@@ -4,8 +4,11 @@ import app.badcat.engine.BookSource
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpResponse
+import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
@@ -13,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
+import kotlin.coroutines.cancellation.CancellationException
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import io.legado.app.help.crypto.AsymmetricCrypto
@@ -50,6 +54,111 @@ class RhinoSourceScriptRuntimeTest {
             "Example book|Author|two|Chapter two|2|$.content|2|book-key",
             value.toString(),
         )
+    }
+
+    @Test
+    fun dynamicSourceHeaderRulesEvaluateInTheSourceScopeAndNormalizeRhinoObjects() = runBlocking {
+        val objectScope = ScriptBindings().apply {
+            chainTo(RhinoScriptEngine.newStandardTopLevel())
+        }
+        val javaApi = RhinoScriptEngine.evalSuspend(
+            "({ getHeaderValue: function() { return 'api-value'; } })",
+            objectScope,
+        )
+        val sourceApi = RhinoScriptEngine.evalSuspend(
+            "({ getKey: function() { return 'source-key'; } })",
+            objectScope,
+        )
+        val headerScope = createSourceWebViewHeaderScope(
+            java = javaApi,
+            source = sourceApi,
+            cache = Any(),
+            cookie = Any(),
+            sourceKey = "source-key",
+        )
+
+        val headers = resolveSourceWebViewHeaderObject(
+            "<js>({ Authorization: 'Bearer ' + source.getKey(), " +
+                "'X-Api': sourceApi.getHeaderValue(), 'X-Base': baseUrl, 'X-Number': 7 })</js>",
+            headerScope,
+            currentCoroutineContext(),
+        )
+
+        assertEquals(
+            mapOf(
+                "Authorization" to "Bearer source-key",
+                "X-Api" to "api-value",
+                "X-Base" to "source-key",
+            ),
+            headers,
+        )
+    }
+
+    @Test
+    fun atJsAndStaticSourceHeaderFormsAreBothSupported() = runBlocking {
+        val scope = createSourceWebViewHeaderScope(
+            java = Any(),
+            source = Any(),
+            cache = Any(),
+            cookie = Any(),
+            sourceKey = "https://source.example/",
+        )
+
+        assertEquals(
+            mapOf("X-Mode" to "dynamic", "X-Base" to "https://source.example/"),
+            resolveSourceWebViewHeaderObject(
+                "@js:JSON.stringify({ 'X-Mode': 'dynamic', 'X-Base': baseUrl })",
+                scope,
+                currentCoroutineContext(),
+            ),
+        )
+        assertEquals(
+            mapOf("X-Static" to "yes"),
+            resolveSourceWebViewHeaderObject(
+                """{"X-Static":"yes"}""",
+                scope,
+                currentCoroutineContext(),
+            ),
+        )
+    }
+
+    @Test
+    fun invalidSourceHeaderRuleFallsBackToEmptyAndCancellationIsNotSwallowed() = runBlocking {
+        val scope = createSourceWebViewHeaderScope(
+            java = Any(),
+            source = Any(),
+            cache = Any(),
+            cookie = Any(),
+            sourceKey = "source-key",
+        )
+        assertTrue(
+            resolveSourceWebViewHeaderObject(
+                "<js>throw new Error('invalid header rule')</js>",
+                scope,
+                currentCoroutineContext(),
+            ).isEmpty(),
+        )
+
+        val cancelledJob = Job().apply { cancel() }
+        val failure = runCatching {
+            resolveSourceWebViewHeaderObject(
+                "<js>({ 'X-Header': 'value' })</js>",
+                scope,
+                cancelledJob,
+            )
+        }.exceptionOrNull()
+        assertTrue("Header rule evaluation must propagate cancellation", failure is CancellationException)
+    }
+
+    @Test
+    fun sourceHeaderAndLoginHeaderMergeCaseInsensitivelyWithLoginPrecedence() {
+        val merged = mergeWebViewHeaders(
+            base = linkedMapOf("Authorization" to "source", "X-Source" to "one"),
+            overlay = linkedMapOf("authorization" to "login", "Cookie" to "sid=login"),
+        )
+        assertEquals("login", merged.entries.single { it.key.equals("authorization", true) }.value)
+        assertEquals("one", merged["X-Source"])
+        assertEquals("sid=login", merged["Cookie"])
     }
 
     @Test
