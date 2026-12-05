@@ -827,3 +827,15 @@
 - **Behavior implemented:** a basic-only script captures the randomized native basic interface and exposes `screen.orientation.lock/unlock` and `window.close`. The browser host evaluates it on every page start while the bridge remains active, matching pinned `basicJs` lifecycle for GET, POST and data navigations. The existing full GET preload and Promise bridge remain unchanged.
 - **Regression coverage:** generated script references the randomized basic name and both orientation and close callbacks.
 - **Validation:** test authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 source WebView session-cookie reset preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-SESSION-COOKIE-RESET-001`; status `REGISTERED`.
+- **Start HEAD:** `8babdaefedf59bea460c80ef6468b4add5592a86`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `CookieStore.setWebCookie` and `CookieManager.setWebCookie` call `CookieManager.removeSessionCookies(null)` before seeding the source's stored Cookie header at origin root. Badcat currently seeds only when the header is nonblank and does not clear old WebView session cookies. The WebView CookieJar also reads the current process CookieManager, so stale session cookies can be sent into a new source WebView session when the new source has no matching stored cookie.
+- **Goal:** add an ordered clear-session-then-seed helper and use it only at new source WebView session boundaries: background extraction WebView, interactive browser dialog initial navigation, and standalone SourceBrowserActivity initial navigation. Clearing must happen even when the new source Cookie header is empty.
+- **Preserve active photo behavior:** do not clear the process CookieManager when `showPhoto` opens inside an existing source session; it must retain that active session's cookies. This task does not introduce per-source CookieManager partitioning.
+- **Allowed files:** `app/src/main/java/app/badcat/client/runtime/SourceWebViewCookieHeader.kt`; `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt`; `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; `app/src/main/java/app/badcat/client/SourceBrowserActivity.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** clear completes before any cookie seed or WebView navigation; blank Cookie header still clears old session cookies; nonblank header seeds after clear; failures preserve existing fail-closed/fallback policy; photo preview does not clear; fake-port tests prove operation order.
+- **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
