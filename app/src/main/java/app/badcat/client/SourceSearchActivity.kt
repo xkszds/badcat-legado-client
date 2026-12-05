@@ -321,13 +321,13 @@ class SourceSearchActivity : Activity() {
                         sourcesLoaded = true
                         val loadedSources = result.value.filter { it.enabled }
                         allEnabledSources = if (exploreUrlOverride != null) {
-                            val requestedSource = sourceScope?.let { scope ->
-                                loadedSources.firstOrNull { it.id == scope }
-                            }
-                            val fallbackSource = exploreFallbackSourceId?.let { id ->
-                                loadedSources.firstOrNull { it.id == id }
-                            }
-                            listOfNotNull(requestedSource ?: fallbackSource)
+                            listOfNotNull(
+                                resolveExplicitExploreSource(
+                                    loadedSources,
+                                    originSourceId = sourceScope,
+                                    fallbackSourceId = exploreFallbackSourceId,
+                                ),
+                            )
                         } else {
                             sourceScope?.let { scope ->
                                 loadedSources.filter {
@@ -443,11 +443,7 @@ class SourceSearchActivity : Activity() {
             listOfNotNull(enabledSources.getOrNull(selectedSourcePosition - 1))
         }
         val operations = if (exploreUrlOverride != null && exploreOnly) {
-            selectedSources.asSequence()
-                .filter { it.sourceType == 0 }
-                .distinctBy { it.id }
-                .map { SourceSearchOperation(it, SourceSearchOperationKind.EXPLORE) }
-                .toList()
+            explicitExploreOperations(selectedSources)
         } else {
             SourceSearchPlanner.plan(
                 selectedSources,
@@ -963,3 +959,25 @@ class SourceSearchActivity : Activity() {
     }
 
 }
+
+/** Resolve the pinned open("explore") source: requested origin first, current source fallback second. */
+internal fun resolveExplicitExploreSource(
+    enabledSources: List<BookSource>,
+    originSourceId: String?,
+    fallbackSourceId: String?,
+): BookSource? =
+    originSourceId?.takeIf(String::isNotBlank)?.let { origin ->
+        enabledSources.firstOrNull { it.id == origin }
+    } ?: fallbackSourceId?.takeIf(String::isNotBlank)?.let { fallback ->
+        enabledSources.firstOrNull { it.id == fallback }
+    }
+
+/** An explicit open("explore", url, ...) is a single-source route, not aggregate discovery. */
+internal fun explicitExploreOperations(
+    sources: List<BookSource>,
+): List<SourceSearchOperation> =
+    sources.asSequence()
+        .filter { it.enabled && it.sourceType == 0 }
+        .distinctBy { it.id }
+        .map { SourceSearchOperation(it, SourceSearchOperationKind.EXPLORE) }
+        .toList()
