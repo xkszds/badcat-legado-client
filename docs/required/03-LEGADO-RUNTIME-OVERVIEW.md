@@ -1388,3 +1388,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Updated Java ABI checks to account for the hidden capability parameter while preserving the original page-facing Legado arities through the injected Proxy.
 - Production implementation was not changed in this slice. Tests remain unrun; WebView core remains IN PROGRESS / NOT ACCEPTED pending completion of the full review and the three master-approved exact-HEAD validations.
 - Detailed evidence: `docs/audits/task-r3-platform-webview-js-api-017.md`.
+
+### 2026-12-06 — WebView frame capability and TLS policy review
+
+- Source-level review confirms all annotated Java/source/cache/basic bridge methods validate a per-dialog capability token; host wiring shares the token across interfaces, keeps source capabilities disabled until preload is served, and disables/removes interfaces on teardown. The token stays in injected-script closures and is not assigned to page globals/DOM attributes.
+- Negative tests now cover wrong-token rejection before side effects, valid-token operation, and teardown rejection; tests remain unrun and cross-origin iframe behavior remains unverified on a device.
+- Pinned Legado JsExtensions.get/head/post uses SSLHelper.unsafeSSLSocketFactory; Badcat intentionally retains platform TLS certificate validation in the shared OkHttp source transport. This can reject legacy sources with invalid certificates. Keep strict TLS rather than globally weakening certificate checks; exact upstream TLS parity is a documented security divergence. A future compatibility option, if needed, must be per-source opt-in.
+- Detailed source evidence and disposition: docs/audits/task-r3-platform-webview-js-api-017.md. WebView core remains IN PROGRESS / NOT ACCEPTED.
