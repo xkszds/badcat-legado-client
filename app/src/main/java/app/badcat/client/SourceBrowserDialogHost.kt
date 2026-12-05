@@ -573,7 +573,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             originalWindowSize = null
         }
         val bridgeNames = request.bridge?.let { SourceBrowserBridgeNames.create() }
-        val bridgeActive = AtomicBoolean(true)
+        // Native source capabilities stay disabled until the preload script is actually served.
+        val bridgeActive = AtomicBoolean(false)
+        val basicActive = AtomicBoolean(true)
         val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val bridgeCache = request.bridge?.let { SourceBrowserCacheJavascriptInterface(it, bridgeActive) }
         if (request.bridge != null && bridgeNames != null && bridgeCache != null) {
@@ -614,7 +616,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                             }
                         }
                     },
-                    active = bridgeActive,
+                    active = basicActive,
                 ),
                 bridgeNames.basic,
             )
@@ -763,11 +765,14 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 val names = bridgeNames ?: return
-                if (!bridgeActive.get()) return
+                if (!basicActive.get()) return
                 view?.evaluateJavascript(names.basicScript(), null)
             }
 
             override fun shouldInterceptRequest(view: WebView, webRequest: WebResourceRequest): WebResourceResponse? {
+                // A new main-frame document has no bridge until its preload script is served.
+                // This also fails closed for POST and interception/body-limit fallbacks.
+                if (webRequest.isForMainFrame) bridgeActive.set(false)
                 val virtualUrl = preloadUrl
                 if (virtualUrl != null) {
                     if (shouldResetSourcePreloadInjection(webRequest.isForMainFrame, virtualUrl)) {
@@ -788,9 +793,13 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                                 visitedCookieBaselines,
                                 request,
                             )?.let { return it }
+                            // Null means the body could not be safely transformed; allow
+                            // normal loading but keep every native source capability disabled.
+                            bridgeActive.set(false)
                         }
                         SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT -> {
                             if (jsInjected.compareAndSet(false, true)) {
+                                bridgeActive.set(true)
                                 val wrapped = "(() => {" + "\n" + preloadScript.orEmpty() + "\n" + "})();"
                                 return WebResourceResponse(
                                     "text/javascript",
@@ -828,6 +837,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 }
             }
             bridgeActive.set(false)
+            basicActive.set(false)
             bridgeScope.cancel()
             bridgeNames?.let { names ->
                 webView.removeJavascriptInterface(names.java)
@@ -850,6 +860,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     activePreloadCalls.clear()
                     leaveCustomView(notifyWebChrome = true)
                     bridgeActive.set(false)
+                    basicActive.set(false)
                     bridgeScope.cancel()
                     bridgeNames?.let { names ->
                         webView.removeJavascriptInterface(names.java)
