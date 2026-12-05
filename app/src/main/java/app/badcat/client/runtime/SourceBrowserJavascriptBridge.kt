@@ -108,11 +108,11 @@ class RhinoSourceBrowserDialogBridge(
     private val java: RhinoSafeSourceJavaExtensions,
     private val source: RhinoSourceLoginExtensions,
     private val cache: RhinoSourceCacheExtensions,
-    private val evaluateScript: suspend (String) -> Any?,
     private val uiHost: SourceBrowserDialogHostPort? = null,
     private val sourceId: String = "",
     private val sourceKey: String = "",
     private val bookType: Int = 0,
+    private val evaluateScript: suspend (String) -> Any?,
 ) : SourceBrowserDialogBridge {
     private fun requireUiHost(): SourceBrowserDialogHostPort =
         uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")

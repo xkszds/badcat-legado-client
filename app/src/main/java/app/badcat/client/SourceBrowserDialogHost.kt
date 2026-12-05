@@ -124,7 +124,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 "search" -> SearchActivity.start(activity, title)
                 "login" -> activity.startActivity(
                     android.content.Intent(activity, SourceLoginUiV2Activity::class.java)
-                        .putExtra("sourceId", sourceId),
+                        .putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, sourceId),
                 )
                 else -> throw UnsupportedOperationException(
                     "Inherited WebView open('$name') requires the native RSS/explore route provider",
