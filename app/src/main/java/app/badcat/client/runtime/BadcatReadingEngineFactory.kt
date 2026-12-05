@@ -44,6 +44,7 @@ class BadcatReadingEngineFactory(
     private val scriptRuntime: SourceScriptRuntime? = null,
     private val bookTextReplacement: BookTextReplacement = BookTextReplacement { text -> text },
     private val loginSessionStore: SourceLoginSessionStore = SharedPreferencesSourceLoginSessionStore(context.applicationContext),
+    private val blockSourceNavigation: Boolean = false,
 ) {
     private val catalog = FileBookSourceCatalog(context.applicationContext) { sourceId ->
         HostSourceLifecycleCoordinator.invalidateSource(sourceId)
@@ -67,6 +68,9 @@ class BadcatReadingEngineFactory(
                 cookieReader = { _, url -> sourceCookieStore.getCookie(url) },
                 cookieWriter = { _, url, cookie -> sourceCookieStore.setCookie(url, cookie) },
             ),
+            sourceUiNavigationAllowed = { _, coroutineContext ->
+                !shouldSuppressSourceNavigation(blockSourceNavigation, coroutineContext)
+            },
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
             sourceFileCacheStore = FileSourceScriptCacheStore(context.applicationContext),
             sourceFileRoot = context.externalCacheDir ?: context.cacheDir,
