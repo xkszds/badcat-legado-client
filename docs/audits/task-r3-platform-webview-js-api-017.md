@@ -1147,3 +1147,10 @@
 - about:/data:/blob: no longer load silently in the source WebView; they go through external confirmation. Normal HTTP(S) pages, redirects, cookies and standard GET/POST flows retain the pinned behavior.
 - PRELOAD-COMPAT-001 code review is complete with the above low-frequency boundary documented; test/build validation remains pending.
 
+### WEBVIEW-CORE-018 timeFormatUTC semantic correction amendment
+
+- **Finding:** pinned JsExtensions.timeFormatUTC uses SimpleTimeZone(sh, "UTC") and SimpleDateFormat(format, Locale.getDefault()). The local implementation currently interprets sh as hours through ZoneOffset.ofHours and uses DateTimeFormatter, which changes offset units, pattern semantics and invalid-pattern exception behavior.
+- **Goal:** match the pinned raw offset in milliseconds, SimpleDateFormat pattern syntax, default locale, UTC zone ID and exception propagation.
+- **Allowed files:** existing RhinoSafeSourceJavaExtensions.kt; existing RhinoSafeSourceJavaExtensionsCompatTest.kt; this audit.
+- **Acceptance:** non-zero raw offsets match SimpleTimeZone semantics; common SimpleDateFormat patterns match upstream; invalid patterns propagate the same IllegalArgumentException rather than being converted to null.
+
