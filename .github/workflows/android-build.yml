@@ -7,15 +7,12 @@ on:
     branches: [ main, fix/favorites-search-ui, integration/legado-upstream-runtime ]
   workflow_dispatch:
 
-# Give every pushed commit an independent concurrency group. GitHub Actions
-# keeps at most one pending run per group, so a branch-only group silently
-# replaces older pending commits instead of preserving their verification.
-# Runner-capacity queuing remains visible as queued jobs on each run.
+# Each run must start its own cleanup job. Do not serialize this workflow
+# by branch: that would block the newest run behind the older run it must cancel.
+# The first job below verifies ancestry and cancels only superseded same-branch runs.
 concurrency:
-  # Keep only the newest validation snapshot for this workflow on this branch.
-  # A later push supersedes the older queued/running snapshot for the same purpose.
-  group: badcat-android-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: badcat-android-build-run-${{ github.run_id }}
+  cancel-in-progress: false
 
 permissions:
   actions: write
@@ -91,29 +88,63 @@ jobs:
           )
           failures = []
           accepted = 0
+          confirmed = 0
           already_terminal = 0
           for run_id, run in candidates.items():
+              old_sha = run.get("head_sha", "")
               try:
+                  compare_url = (
+                      f"https://api.github.com/repos/{repo}/compare/"
+                      f"{urllib.parse.quote(old_sha, safe='')}..."
+                      f"{urllib.parse.quote(current_sha, safe='')}"
+                  )
+                  _, compare_body = request(compare_url)
+                  comparison = json.loads(compare_body)
+                  merge_base = comparison.get("merge_base_commit", {}).get("sha")
+                  if comparison.get("status") not in ("ahead", "identical") or merge_base != old_sha:
+                      print(
+                          f"CANCEL_SKIPPED_NOT_ANCESTOR id={run_id} old_sha={old_sha} "
+                          f"current_sha={current_sha} status={comparison.get('status')} "
+                          f"merge_base={merge_base}"
+                      )
+                      continue
+
                   status, body = request(f"{base}/{run_id}/cancel", method="POST")
                   if status == 409:
                       already_terminal += 1
-                      print(
-                          f"CANCEL_SKIPPED_ALREADY_TERMINAL id={run_id} "
-                          f"workflow={run.get('name')} sha={run.get('head_sha')} "
-                          f"detail={body.decode('utf-8', 'replace')}"
-                      )
-                  else:
-                      accepted += 1
-                      print(
-                          f"CANCEL_ACCEPTED id={run_id} workflow={run.get('name')} "
-                          f"sha={run.get('head_sha')} http={status}"
-                      )
+                      print(f"CANCEL_SKIPPED_ALREADY_TERMINAL id={run_id} sha={old_sha}")
+                      continue
+                  accepted += 1
+                  cancelled = False
+                  for _ in range(30):
+                      time.sleep(2)
+                      _, state_body = request(f"{base}/{run_id}")
+                      state = json.loads(state_body)
+                      if state.get("status") == "completed" and state.get("conclusion") == "cancelled":
+                          cancelled = True
+                          confirmed += 1
+                          print(
+                              f"CANCEL_CONFIRMED id={run_id} workflow={run.get('name')} "
+                              f"old_sha={old_sha} current_sha={current_sha}"
+                          )
+                          break
+                      if state.get("status") == "completed":
+                          print(
+                              f"CANCEL_RACE_TERMINAL id={run_id} status=completed "
+                              f"conclusion={state.get('conclusion')}"
+                          )
+                          cancelled = True
+                          already_terminal += 1
+                          break
+                  if not cancelled:
+                      failures.append((run_id, "cancellation not confirmed"))
+                      print(f"CANCEL_UNCONFIRMED id={run_id} old_sha={old_sha}")
               except Exception as error:
                   failures.append((run_id, str(error)))
                   print(f"CANCEL_FAILED id={run_id} workflow={run.get('name')} error={error}")
-              time.sleep(0.12)
 
           print(f"CANCEL_ACCEPTED_TOTAL={accepted}")
+          print(f"CANCEL_CONFIRMED_TOTAL={confirmed}")
           print(f"CANCEL_ALREADY_TERMINAL_TOTAL={already_terminal}")
           print(f"CANCEL_FAILED_TOTAL={len(failures)}")
           if failures:

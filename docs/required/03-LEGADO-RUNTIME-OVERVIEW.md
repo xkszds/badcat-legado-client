@@ -778,3 +778,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added Android-free preload decision/MIME/HTML-insertion helpers and focused JVM tests.
 - **Remaining:** full pinned `JS_INJECTION` JavaScript API and its Java/source/cache interfaces; real API 28/35 interception and provider tests; imperative login custom-button caller; image-folder picker and API 28 data-image save; remaining Config/external URL differential; exact-HEAD CI.
 - **Status: IN PROGRESS / NOT ACCEPTED.** This slice is code, not a validation result.
+
+
+### 2026-12-05 — Android CI duplicate-cleanup deadlock fix
+
+- Android debug build concurrency is now unique per run so the cleanup job is not blocked behind the old run it must cancel. Cleanup verifies old SHA ancestry and confirms terminal cancellation before the build proceeds.
+- Current WebView preload slice still awaits exact-HEAD Android debug, Room/model and HtmlUnit API 28 PoC results. No pass is inferred from queued/running jobs.

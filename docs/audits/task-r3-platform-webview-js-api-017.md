@@ -253,3 +253,10 @@
 - The upstream MIME policy is represented by pure helpers: unknown content type, `text/html`, and `application/xhtml+xml` are eligible; attachment and other MIME types bypass injection. The virtual script is served once per main-document navigation. Supplied inline HTML retains upstream head insertion/fallback behavior.
 - Added JVM tests for method/frame/data URL decisions, MIME and attachment handling, and script insertion.
 - **Not yet proven:** this first slice does not yet include upstream `JS_INJECTION` bridge functions or the randomized `java/source/cache` JavascriptInterface objects; WebView response interception must still be exercised on API 28/35. Exact-HEAD CI is pending. Task remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-05 — CI runner deadlock correction
+
+- The Android build workflow had branch-scoped concurrency while its first job was responsible for cancelling superseded runs. This serialized the new cleanup run behind the old Android build, preventing the cleanup job from starting.
+- Changed Android build concurrency to a unique run ID so every new push can start its cleanup job. The cleanup now checks that each old run's SHA is an ancestor of the current SHA, requests cancellation only for same-branch/same-workflow queued or running runs, and polls until the cancellation is confirmed.
+- This workflow change is a CI orchestration fix, not WebView feature validation. It deliberately keeps the three-scope CI plan limited to Android debug build, Room/model contract, and HtmlUnit API 28 PoC.
