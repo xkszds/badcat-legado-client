@@ -1422,3 +1422,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - getReadBookConfig now emits only the pinned ReadTipConfig fields backed by Badcat settings; unsupported reader typography/layout properties are omitted instead of returning unrelated Badcat-only keys or invented defaults.
 - Added focused contract tests. Tests remain unrun. Full Legado ReadBookConfig parity remains partial because Badcat does not implement the same reader style model.
 - Detailed evidence: docs/audits/task-r3-platform-webview-js-api-017.md.
+
+- Reader-config contract tests additionally verify the serialized JSON contains only the supported pinned tip-field names; unsupported style fields remain omitted.
