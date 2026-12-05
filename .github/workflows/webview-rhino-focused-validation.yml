@@ -180,6 +180,7 @@ jobs:
             --tests app.badcat.client.runtime.SourceBrowserDialogConfigTest \
             --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
             --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \
+            --tests app.badcat.client.runtime.SourceWebViewCookieHeaderTest \
             --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
 
       - name: Upload focused Rhino and contract test reports
