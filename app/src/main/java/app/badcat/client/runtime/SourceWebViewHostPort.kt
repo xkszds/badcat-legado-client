@@ -88,6 +88,9 @@ data class SourceVerificationCodeRequest(
     val sourceId: String,
     val sourceName: String,
     val imageUrl: String,
+    val headers: Map<String, String> = emptyMap(),
+    val cookieHeader: String = "",
+    val userAgent: String = "",
 )
 
 fun isAllowedSourceWebUrl(value: String): Boolean {
