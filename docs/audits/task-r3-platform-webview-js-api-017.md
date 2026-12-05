@@ -1008,3 +1008,10 @@
 - **Acceptance:** all pinned request operation names are either implemented with the same scoped semantics or explicitly blocked by a documented host dependency; run executes only inside the active source's restricted Rhino scope and never exposes a Rhino engine/scope object; ajaxAwait preserves upstream null-to-"null" coercion; invalid optional timeout strings fall back to null; getStringAwait null rule returns ""; HTTP headers use upstream parse-or-empty behavior; failures reject with equivalent messages/causes; dialog teardown/cancellation prevents later evaluation.
 - **Validation:** source/caller review and focused tests first. No CI/build/device validation until the complete WebView batch review is finished. Overall WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### Selector ABI source correction — supersedes the removal claim above
+
+- The exact pinned WebJsExtensions.kt at SHA 330e606c4d57e08adc056ff8ab7a4132c784da9 explicitly annotates getStringList(rule, mContent, isUrl) at lines 209–212 and getString(ruleStr, mContent, isUrl) at lines 213–216. These are subclass declarations and therefore part of the WebView Java API, even though the similarly named helpers in RssJsExtensions are not annotated.
+- The prior statement in this audit that the three-argument selector methods were unannotated was incorrect because it did not account for the overriding subclass declarations. The temporary removal was reversed.
+- Current code restores @JavascriptInterface on both three-argument methods; the exact ABI map includes getStringList arity 3 and getString arities 2 and 3. The typed facade remains separately available.
+- This correction supersedes the selector-removal claims in the previous review entry. Tests are authored but remain unrun.
+
