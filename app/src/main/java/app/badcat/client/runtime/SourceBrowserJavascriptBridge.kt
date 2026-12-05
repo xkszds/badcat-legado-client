@@ -578,13 +578,15 @@ class SourceBrowserJavaJavascriptInterface(
         return bridge.getString(rule, unescape)
     }
     @JavascriptInterface @JvmOverloads
-    fun setContent(content: String, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
+    fun setContent(content: String, baseUrl: String? = null): String {
         ensureActive()
-        return bridge.setContent(content, baseUrl)
+        bridge.setContent(content, baseUrl)
+        return content
     }
-    @JavascriptInterface fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
+    @JavascriptInterface fun setBaseUrl(baseUrl: String?): String? {
         ensureActive()
-        return bridge.setBaseUrl(baseUrl)
+        bridge.setBaseUrl(baseUrl)
+        return baseUrl
     }
     @JavascriptInterface fun setRedirectUrl(url: String): String? {
         ensureActive()
