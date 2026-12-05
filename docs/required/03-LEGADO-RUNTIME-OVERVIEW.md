@@ -1424,3 +1424,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Detailed evidence: docs/audits/task-r3-platform-webview-js-api-017.md.
 
 - Reader-config contract tests additionally verify the serialized JSON contains only the supported pinned tip-field names; unsupported style fields remain omitted.
+
+### 2026-12-06 — WEBVIEW-CORE-018-REQUEST-HEADERS-001 registered
+
+- Start HEAD: `1949318d269e448b38f056097df5b3d21aad7ac1`.
+- Pinned upstream filters internal `CookieJar` and `proxy` options from WebView request headers. Badcat's background WebView, interactive dialog initial load and source-photo context currently do not consistently filter these options.
+- Registered one shared pure header-filter helper and focused tests. Allowed files and acceptance are in task-r3-platform-webview-js-api-017.md. No production code changed in this registration.
+
