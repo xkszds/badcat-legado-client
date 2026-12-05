@@ -2500,9 +2500,9 @@ class RhinoSourceAnalyzeRuleFacade internal constructor(
     }
 
     @JavascriptInterface
-    fun getStringList(rule: String?, isUrl: Boolean = false): List<String> {
+    fun getStringList(rule: String?, isUrl: Boolean = false): String {
         ensureActive()
-        return java.getStringList(rule.orEmpty(), content, isUrl).toList()
+        return com.google.gson.Gson().toJson(java.getStringList(rule.orEmpty(), content, isUrl))
     }
 
     @JavascriptInterface
