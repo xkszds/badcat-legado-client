@@ -82,6 +82,102 @@ class RhinoSourceWebViewExtensionsTest {
         assertEquals(0L, request.delayMillis)
     }
 
+
+    @Test
+    fun startBrowserForwardsSourceIdentityAndHtmlToHost() {
+        var captured: SourceBrowserRequest? = null
+        val extension = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-webview",
+            sourceTag = "测试书源",
+            store = InMemorySourceScriptKeyValueStore,
+            sourceType = 2,
+            webViewUserAgent = "Badcat-Test-UA",
+            evaluationCoroutineContext = EmptyCoroutineContext,
+            browserLauncher = { captured = it },
+        )
+
+        extension.startBrowser(
+            "https://reader.example/verify",
+            "验证页面",
+            "<html>challenge</html>",
+        )
+
+        val request = requireNotNull(captured)
+        assertEquals("source-webview", request.sourceId)
+        assertEquals("测试书源", request.sourceName)
+        assertEquals(2, request.sourceType)
+        assertEquals("https://reader.example/verify", request.url)
+        assertEquals("<html>challenge</html>", request.html)
+        assertEquals("Badcat-Test-UA", request.userAgent)
+    }
+
+    @Test
+    fun startBrowserAwaitRefetchesThroughInjectedSourceTransport() {
+        var browserRequest: SourceBrowserRequest? = null
+        var refetchedUrl: String? = null
+        val extension = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-webview",
+            sourceTag = "测试书源",
+            store = InMemorySourceScriptKeyValueStore,
+            evaluationCoroutineContext = EmptyCoroutineContext,
+            browserAwaiter = { request ->
+                browserRequest = request
+                SourceBrowserResult.Refetch()
+            },
+            browserRefetcher = { url ->
+                refetchedUrl = url
+                SourceWebViewResponse(url, "https://reader.example/final", "fresh-body", true)
+            },
+        )
+
+        val response = extension.startBrowserAwait(
+            "https://reader.example/start",
+            "验证页面",
+            true,
+            null,
+        )
+
+        assertEquals("https://reader.example/start", browserRequest?.url)
+        assertTrue(browserRequest?.refetchAfterSuccess == true)
+        assertEquals("https://reader.example/start", refetchedUrl)
+        assertEquals("https://reader.example/final", response.url)
+        assertEquals("fresh-body", response.body)
+    }
+
+    @Test
+    fun imageCaptchaReturnsTheUserEnteredValue() {
+        var requested: SourceVerificationCodeRequest? = null
+        val extension = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-webview",
+            sourceTag = "测试书源",
+            store = InMemorySourceScriptKeyValueStore,
+            evaluationCoroutineContext = EmptyCoroutineContext,
+            verificationCodeRequester = { request ->
+                requested = request
+                "8K2P"
+            },
+        )
+
+        assertEquals("8K2P", extension.getVerificationCode("https://reader.example/captcha.png"))
+        assertEquals("https://reader.example/captcha.png", requested?.imageUrl)
+        assertEquals("source-webview", requested?.sourceId)
+    }
+
+    @Test
+    fun startBrowserRespectsTheInjectedSourceUiGate() {
+        var launched = false
+        val extension = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-webview",
+            store = InMemorySourceScriptKeyValueStore,
+            evaluationCoroutineContext = EmptyCoroutineContext,
+            sourceUiNavigationAllowed = { false },
+            browserLauncher = { launched = true },
+        )
+
+        extension.startBrowser("https://reader.example/verify", "验证")
+        assertFalse(launched)
+    }
+
     @Test
     fun sourceWebViewRequestRejectsUnsafeSchemesAndUnboundedInputs() {
         val unsafeUrl = runCatching {
