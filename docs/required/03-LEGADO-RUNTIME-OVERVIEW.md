@@ -995,3 +995,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 固定上游 RSS `open("rss")` / `open("sort")` 路由在当前 host 仍明确不支持；项目尚无原生 RSS 阅读/分类 UI provider，不能把搜索页或普通网页伪装成等价功能。
 - 浮动视频播放 `isFloat=true` 仍无 provider；普通播放仅转交外部播放器。
 - 这些是未完成的继承 UI 功能，不得记为兼容通过；当前仍 NOT ACCEPTED。
+
+
+## 2026-12-06 — WebView focused validation selection and remaining host gaps
+
+- Focused manual workflow now includes `SourceLoginSessionTest` and `SourceWebViewInteractionCoordinatorTest` in addition to the registered Rhino/WebView bridge suites. This is test-selection coverage only; neither suite has yet been run on the final exact HEAD.
+- Re-audit confirms `open("rss")` / `open("sort")` and floating video playback (`isFloat=true`) are still explicitly unsupported by the current Badcat host. These remain genuine WebView inherited-API blockers, not completed features.
+- Workflow remains `workflow_dispatch` only; no CI was started. WebView remains IN PROGRESS / NOT ACCEPTED.
