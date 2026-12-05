@@ -670,3 +670,15 @@
 - **Regression coverage:** deep nested login path/query/fragment; non-default port; lowercase and uppercase `@js:`; invalid, javascript and file URLs.
 - **Validation:** tests are authored but not run. No CI/build/device validation started. The regression test is in the already-authorized `SourceWebViewCookieHeaderTest` suite.
 - **Status:** IMPLEMENTED_PENDING_VALIDATION. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD authorized validation and remaining source review.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 explicit explore URL route correction preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-EXPLORE-ROUTE-URL-001`; status `REGISTERED`.
+- **Start HEAD:** `30373e673e0bb06de1388e03768c902b485b3ec8`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `RssJsExtensions.open("explore", url, title, origin)` resolves the target BookSource (origin or current source) and launches the discovery list using the exact supplied `url` and title. Badcat's current `SourceBrowserDialogHost.open("explore")` ignores `url`, routes to generic aggregate discovery, and the current `ReadingEngine.explore` only uses the source's configured `exploreUrl`. A source script opening a category/custom explore URL therefore shows the wrong results.
+- **Goal:** preserve the supplied URL and title through the Badcat search/discovery screen and execute that URL with the selected BookSource's `ruleExplore`, requested page, and existing bounded source transport. Keep the existing Badcat screen; do not import Legado Explore UI.
+- **Allowed files:** `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; `app/src/main/java/app/badcat/client/SourceSearchActivity.kt`; `integration-contract/src/main/kotlin/app/badcat/engine/ReadingEngine.kt`; `integration-contract/src/main/kotlin/app/badcat/engine/SourceReadingEngine.kt`; `integration-contract/src/main/kotlin/app/badcat/engine/SourceExploreService.kt`; `integration-contract/src/test/kotlin/app/badcat/engine/SourceExploreServiceTest.kt`; `integration-contract/src/test/kotlin/app/badcat/engine/SourceReadingEngineTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** explicit URL and origin/current-source identity reach the Badcat screen; the engine uses the supplied URL rather than the configured default `exploreUrl`; page and `ruleExplore` are preserved; explicit `open("explore")` does not get rejected solely because `enabledExplore` is false (the pinned explicit route does not gate on that flag); blank URL preserves upstream no-op; ordinary aggregate discovery behavior remains unchanged.
+- **Exclusions:** no Legado UI, no RSS/video/TTS features, no changes to general search/planner behavior, no broad reading-engine redesign.
+- **Validation:** only the previously authorized integration-contract tests and restricted Rhino/WebView focused JVM workflow; no CI until the entire WebView batch has been reviewed.
