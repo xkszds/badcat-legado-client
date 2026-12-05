@@ -33,6 +33,14 @@ class SourceBrowserApiAbiTest {
             it.name == "setBaseUrl" && it.parameterCount == 1
         }.returnType)
         val facadeType = RhinoSourceAnalyzeRuleFacade::class.java
+        assertEquals(
+            setOf(1, 2),
+            facadeType.methods.filter { it.name == "getStringList" }.map { it.parameterCount }.toSet(),
+        )
+        assertEquals(
+            setOf(1, 2),
+            facadeType.methods.filter { it.name == "setContent" }.map { it.parameterCount }.toSet(),
+        )
         assertTrue(facadeType.methods
             .filter { it.name in setOf("content", "getString", "getStringList", "getElement", "getElements", "setBaseUrl", "setContent") }
             .all { it.isAnnotationPresent(JavascriptInterface::class.java) })
