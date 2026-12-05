@@ -182,7 +182,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("return (...args) => { target[property](...args); return proxy; };"))
         assertTrue(!script.contains("return (...args) => { target[property](...args); return javaApi; }"))
         assertTrue(!script.contains("property === 'setRedirectUrl'"))
-        assertTrue(script.contains("nativeJava.request(name, params(args), id)"))
+        assertTrue(script.contains("nativeJava.request(capability, name, params(args), id)"))
         assertTrue(script.contains("nativeCache.getFromMemory(id)"))
         assertTrue(script.contains("nativeCache.deleteMemory(id)"))
         assertTrue(script.contains("window[names.result] = function(id, success)"))
@@ -660,10 +660,10 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals("{\"account\":\"a\"}", first.loginInfo())
         assertEquals(null, second.loginInfo())
         first.login()
-        val nativeSource = SourceBrowserSourceJavascriptInterface(first)
+        val nativeSource = SourceBrowserSourceJavascriptInterface(first, "source-A-capability")
         assertEquals("source-A", first.sourceKey())
-        assertEquals("stored", nativeSource.get("custom"))
-        assertTrue(nativeSource.putLoginInfo("""{"account":"a"}"""))
+        assertEquals("stored", nativeSource.get("source-A-capability", "custom"))
+        assertTrue(nativeSource.putLoginInfo("source-A-capability", """{"account":"a"}"""))
     }
     @Test
     fun sourceAndJavaExposeSourceScopedCookiesAndConfirmedOpenUrl() {
@@ -687,14 +687,14 @@ class SourceBrowserJavascriptBridgeTest {
             source,
             RhinoSourceCacheExtensions("browser-source", store),
         )
-        val sourceInterface = SourceBrowserSourceJavascriptInterface(bridge)
+        val sourceInterface = SourceBrowserSourceJavascriptInterface(bridge, "browser-capability")
 
         assertEquals("sid=abc; theme=dark", bridge.getCookie("https://login.example/"))
         assertEquals("dark", bridge.getCookie("https://login.example/", "theme"))
         assertTrue(SourceBrowserJavaJavascriptInterface::class.java.declaredMethods.any { it.name == "getCookie" })
         assertTrue(SourceBrowserJavaJavascriptInterface::class.java.declaredMethods.any { it.name == "openUrl" })
-        assertEquals("abc", sourceInterface.getCookie("https://login.example/", "sid"))
-        sourceInterface.openUrl("https://example.com/import", "text/html")
+        assertEquals("abc", sourceInterface.getCookie("browser-capability", "https://login.example/", "sid"))
+        sourceInterface.openUrl("browser-capability", "https://example.com/import", "text/html")
         assertEquals(1, opened.size)
         assertEquals("https://example.com/import", opened.single().uri)
         assertEquals("text/html", opened.single().mimeType)
@@ -797,26 +797,33 @@ class SourceBrowserJavascriptBridgeTest {
     fun sourceCacheAndBasicInterfacesRejectLateCallsAfterDialogDismissal() {
         val bridge = bridge("source-lifecycle")
         val active = AtomicBoolean(true)
-        val source = SourceBrowserSourceJavascriptInterface(bridge, active)
-        val cache = SourceBrowserCacheJavascriptInterface(bridge, active)
+        val capability = "lifecycle-capability"
+        val source = SourceBrowserSourceJavascriptInterface(bridge, capability, active)
+        val cache = SourceBrowserCacheJavascriptInterface(bridge, capability, active)
         var closeCount = 0
         var orientationCount = 0
         val basic = SourceBrowserBasicJavascriptInterface(
             close = { closeCount++ },
             orientation = { orientationCount++ },
+            capability = capability,
             active = active,
         )
 
-        source.put("before-close", "kept")
-        cache.put("before-close", "kept", 0)
+        source.put(capability, "before-close", "kept")
+        cache.put(capability, "before-close", "kept", 0)
         active.set(false)
 
-        assertTrue(runCatching { source.put("after-close", "blocked") }.isFailure)
-        assertTrue(runCatching { source.putLoginInfo("{\"late\":true}") }.isFailure)
-        assertTrue(runCatching { cache.put("after-close", "blocked", 0) }.isFailure)
-        assertTrue(runCatching { cache.delete("before-close") }.isFailure)
-        basic.lockOrientation("landscape")
-        basic.onCloseRequested()
+        assertTrue(runCatching { source.put("wrong-capability", "after-close", "blocked") }.isFailure)
+        assertTrue(runCatching { source.put(capability, "after-close", "blocked") }.isFailure)
+        assertTrue(runCatching { source.putLoginInfo(capability, "{\"late\":true}") }.isFailure)
+        assertTrue(runCatching { cache.put("wrong-capability", "after-close", "blocked", 0) }.isFailure)
+        assertTrue(runCatching { cache.put(capability, "after-close", "blocked", 0) }.isFailure)
+        assertTrue(runCatching { cache.delete("wrong-capability", "before-close") }.isFailure)
+        assertTrue(runCatching { cache.delete(capability, "before-close") }.isFailure)
+        assertTrue(runCatching { basic.lockOrientation("wrong-capability", "landscape") }.isFailure)
+        assertTrue(runCatching { basic.onCloseRequested("wrong-capability") }.isFailure)
+        assertTrue(runCatching { basic.lockOrientation(capability, "landscape") }.isFailure)
+        assertTrue(runCatching { basic.onCloseRequested(capability) }.isFailure)
 
         assertEquals("kept", bridge.sourceGet("before-close"))
         assertEquals("", bridge.sourceGet("after-close"))
@@ -921,8 +928,8 @@ class SourceBrowserJavascriptBridgeTest {
         val script = names.basicScript()
 
         assertTrue(script.contains("window[\\\"${names.basic}\\\"]"))
-        assertTrue(script.contains("nativeBasic.lockOrientation(String(orientation))"))
-        assertTrue(script.contains("nativeBasic.lockOrientation('unlock')"))
-        assertTrue(script.contains("nativeBasic.onCloseRequested()"))
+        assertTrue(script.contains("nativeBasic.lockOrientation(\"${names.capability}\", String(orientation))"))
+        assertTrue(script.contains("nativeBasic.lockOrientation(\"${names.capability}\", 'unlock')"))
+        assertTrue(script.contains("nativeBasic.onCloseRequested(\"${names.capability}\")"))
     }
 }
