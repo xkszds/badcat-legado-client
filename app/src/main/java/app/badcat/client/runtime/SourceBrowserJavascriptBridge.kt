@@ -79,10 +79,7 @@ class RhinoSourceBrowserDialogBridge(
                     raw.toLongOrNull()?.also { require(it > 0L) { "ajaxAwait timeout must be positive" } }
                         ?: throw IllegalArgumentException("ajaxAwait timeout must be an integer")
                 }
-                // Pinned JsExtensions.ajax(url, callTimeout) returns the response body,
-                // or the transport error text. connect() uses the same source request
-                // pipeline and preserves that body/error contract while accepting timeout.
-                java.connect(required(0, "URL"), null, timeout).body()
+                java.ajax(required(0, "URL"), timeout)
             }
             "connectAwait" -> java.connect(
                 required(0, "URL"),
@@ -140,7 +137,7 @@ class RhinoSourceBrowserDialogBridge(
     override fun log(message: String?): String = java.log(message)
     override fun ajax(url: String, callTimeout: Int): String {
         require(callTimeout > 0) { "ajax callTimeout must be positive" }
-        return java.connect(url, null, callTimeout.toLong()).body()
+        return java.ajax(url, callTimeout.toLong())
     }
     override fun connect(url: String, header: String?, callTimeout: Int?): String =
         java.connect(url, header?.let(java::parseJsRequestHeaders), callTimeout?.toLong()).toString()
