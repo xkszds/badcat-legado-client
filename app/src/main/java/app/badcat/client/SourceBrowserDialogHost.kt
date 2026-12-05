@@ -118,8 +118,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 }
             }
 
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                if (request.url.toString() == PRELOAD_URL && !request.isForMainFrame) {
+            override fun shouldInterceptRequest(view: WebView, webRequest: WebResourceRequest): WebResourceResponse? {
+                if (webRequest.url.toString() == PRELOAD_URL && !webRequest.isForMainFrame) {
                     val bytes = request.preloadJs?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
                     return WebResourceResponse(
                         "application/javascript",
@@ -156,7 +156,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         }
         dialog.show()
         dialog.window?.let { window ->
-            window.setDimAmount(config?.backgroundDimAmount ?: 0.32f)
+            window.setDimAmount(if (config?.shouldDimBackground == false) 0f else config?.backgroundDimAmount ?: 0.32f)
             if (config?.hardwareAccelerated == true) {
                 window.setFlags(
                     android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
@@ -179,8 +179,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         config?.hideFriction?.let { behavior.setHideFriction(it) }
         config?.state?.let { behavior.state = it }
         val display = activity.resources.displayMetrics
-        val width = config?.widthPercentage?.takeIf { it > 0f }?.let { (display.widthPixels * it).toInt() }
-            ?: config?.maxWidth?.takeIf { it > 0 }
+        val widthCandidate = config?.widthPercentage?.takeIf { it > 0f }?.let { (display.widthPixels * it).toInt() }
+            ?: ViewGroup.LayoutParams.MATCH_PARENT
+        val width = if (config?.maxWidth != null && config.maxWidth > 0) {
+            if (widthCandidate > 0) minOf(widthCandidate, config.maxWidth) else config.maxWidth
+        } else widthCandidate
         val height = config?.expandedHeight?.takeIf { it > 0 }
             ?: config?.expandedHeightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
             ?: config?.heightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
@@ -189,7 +192,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 in 1..16_384 -> config.dialogHeight
                 else -> ViewGroup.LayoutParams.MATCH_PARENT
             }
-        val boundedHeight = if (config?.maxHeight != null && config.maxHeight > 0 && height > 0) minOf(height, config.maxHeight) else height
+        val boundedHeight = if (config?.maxHeight != null && config.maxHeight > 0) {
+            if (height > 0) minOf(height, config.maxHeight) else minOf(display.heightPixels, config.maxHeight)
+        } else height
         dialog.window?.setLayout(width ?: ViewGroup.LayoutParams.MATCH_PARENT, boundedHeight)
         if (request.html != null) {
             val html = withPreload(request.html, request.preloadJs != null)

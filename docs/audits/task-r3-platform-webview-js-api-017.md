@@ -142,3 +142,10 @@
 ## 2026-12-05 — source review correction
 
 - Source review found and corrected the missing import for the typed URL-confirmation request in the new dialog host. The earlier pushed snapshot may fail compilation; its CI result must not be applied to the corrected HEAD.
+
+
+## 2026-12-05 — source review correction 2
+
+- Fixed a shadowed WebResourceRequest variable in preload interception so the intercepted virtual resource reads the active dialog's preload JavaScript.
+- Applied `shouldDimBackground=false` and enforce maxWidth/maxHeight as actual caps, including MATCH_PARENT dimensions.
+- Exact-HEAD compile is still pending; earlier pushed snapshots with this issue must not be used as validation evidence.
