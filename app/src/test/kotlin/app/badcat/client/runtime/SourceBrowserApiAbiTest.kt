@@ -24,10 +24,10 @@ class SourceBrowserApiAbiTest {
     @Test
     fun fluentRuleContextBridgePreservesJavascriptChainSemantics() {
         val type = SourceBrowserJavaJavascriptInterface::class.java
-        assertEquals(String::class.java, type.methods.single {
+        assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
             it.name == "setContent" && it.parameterTypes.contentEquals(arrayOf(String::class.java))
         }.returnType)
-        assertEquals(String::class.java, type.methods.single {
+        assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
             it.name == "setBaseUrl" && it.parameterCount == 1
         }.returnType)
         assertEquals(String::class.java, type.methods.single {

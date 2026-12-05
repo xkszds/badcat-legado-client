@@ -553,7 +553,7 @@ class RhinoSourceScriptRuntime(
                     },
                     contentWriter = { content -> currentRuleContent = content },
                     currentContentReader = { currentRuleContent },
-                    baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
+                    baseUrlWriter = { baseUrl -> if (baseUrl != null) currentRuleBaseUrl = baseUrl },
                     baseUrlReader = { currentRuleBaseUrl },
                     redirectUrlReader = { currentRuleRedirectUrl },
                     redirectUrlWriter = { url -> currentRuleRedirectUrl = url },

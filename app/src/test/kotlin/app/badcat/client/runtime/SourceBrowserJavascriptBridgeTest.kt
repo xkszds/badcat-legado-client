@@ -65,6 +65,17 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun sourceNavigationContextCarriesTheActiveEvaluationJob() {
+        val job = kotlinx.coroutines.Job()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "navigation-context",
+            store = InMemorySourceScriptKeyValueStore,
+            evaluationCoroutineContext = job,
+        )
+        assertEquals(job, java.getSourceNavigationContext()[kotlinx.coroutines.Job])
+    }
+
+    @Test
     fun javaPutAndGetUseTheSameSourceScopedVariableStore() {
         val bridge = bridge("java-variable-source")
         assertEquals("token-value", bridge.put("token", "token-value"))

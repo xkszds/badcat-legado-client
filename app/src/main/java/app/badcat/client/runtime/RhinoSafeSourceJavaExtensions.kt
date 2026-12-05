@@ -234,8 +234,8 @@ class RhinoSafeSourceJavaExtensions(
         throw IllegalStateException("java.cacheContent can only be called in a batch content rule")
     }
 
-    /** Matches the pinned JsExtensions default when no navigation coroutine is attached. */
-    fun getSourceNavigationContext(): CoroutineContext = EmptyCoroutineContext
+    /** Preserve the active source-evaluation Job so WebView-hosted work cancels with navigation. */
+    fun getSourceNavigationContext(): CoroutineContext = evaluationCoroutineContext
 
     /** Legado source metadata helpers; expose a read-only map rather than the Android entity. */
     fun getTag(): String = sourceTag
@@ -351,8 +351,8 @@ class RhinoSafeSourceJavaExtensions(
 
     /** AnalyzeRule.setBaseUrl mutates and returns the same rule context. */
     fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
-        if (!baseUrl.isNullOrBlank()) {
-            app.badcat.engine.WebUrlResolver.resolve(baseUrl, baseUrl)
+        if (baseUrl != null) {
+            if (baseUrl.isNotBlank()) app.badcat.engine.WebUrlResolver.resolve(baseUrl, baseUrl)
             baseUrlWriter(baseUrl)
         }
         return RhinoSourceAnalyzeRuleFacade(this, currentContentReader())
@@ -2464,7 +2464,7 @@ private fun legadoChineseNumberToInt(value: String): Int {
  */
 class RhinoSourceAnalyzeRuleFacade internal constructor(
     private val java: RhinoSafeSourceJavaExtensions,
-    private val content: String,
+    private var content: String,
 ) {
     @JavascriptInterface
     fun getString(rule: String?): String = java.getString(rule.orEmpty(), content)
@@ -2486,12 +2486,16 @@ class RhinoSourceAnalyzeRuleFacade internal constructor(
         java.getElements(rule, content)
 
     @JavascriptInterface
-    fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
+    fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
         java.setBaseUrl(baseUrl)
+        return this
+    }
 
     @JavascriptInterface
-    fun setContent(content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade =
-        java.setContent(content, baseUrl)
+    fun setContent(content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
+        this.content = java.setContent(content, baseUrl).content()
+        return this
+    }
 
     @JavascriptInterface
     fun content(): String = content
