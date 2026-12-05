@@ -209,4 +209,17 @@ class SourceBrowserApiContractTest {
         assertEquals("default-agent", context.userAgent)
         assertEquals("", context.cookieHeader)
     }
+
+    @Test
+    fun sourcePhotoRequestContextRejectsOversizedUserAgent() {
+        val source = BookSource(
+            id = "photo-source",
+            name = "Photo source",
+            baseUrl = "https://reader.example/",
+            header = """{"User-Agent":"${"x".repeat(2_049)}"}""",
+        )
+        val context = sourcePhotoRequestContext(source, "", null, "default-agent")
+
+        assertEquals("default-agent", context.userAgent)
+    }
 }
