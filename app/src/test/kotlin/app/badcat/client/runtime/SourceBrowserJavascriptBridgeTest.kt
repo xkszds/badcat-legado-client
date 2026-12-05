@@ -175,6 +175,12 @@ class SourceBrowserJavascriptBridgeTest {
         val bridge = RhinoSourceBrowserDialogBridge(java, source, cache) { error("not used") }
 
         assertEquals(null, bridge.ajax("https://example.com/empty", 9000))
+        assertEquals(
+            null,
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("ajaxAwait", listOf("https://example.com/empty", "9000"))
+            },
+        )
     }
 
     @Test
