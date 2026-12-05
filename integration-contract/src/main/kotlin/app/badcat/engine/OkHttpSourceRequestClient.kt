@@ -295,6 +295,7 @@ class OkHttpSourceRequestClient(
             contentType = responseBody?.contentType()?.toString(),
             statusMessage = response.message,
             bodyBytes = bytes,
+            bodyPresent = responseBody != null,
         )
     }
 
