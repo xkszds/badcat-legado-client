@@ -54,3 +54,16 @@ class SourceWebViewPreloadPolicyTest {
     }
 
 }
+    @Test
+    fun classifiesInternalExternalAndUnsafeNavigationSchemes() {
+        assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("https://example.org/login"))
+        assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("about:blank"))
+        assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("data:text/html;charset=utf-8,hello"))
+        assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("blob:https://example.org/abc"))
+        assertEquals(SourceWebViewNavigationAction.BLOCK, sourceWebViewNavigationAction("javascript:alert(1)"))
+        assertEquals(SourceWebViewNavigationAction.BLOCK, sourceWebViewNavigationAction("file:///etc/passwd"))
+        assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("mailto:help@example.org"))
+        assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("intent://example.org/#Intent;scheme=https;end"))
+        assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("legado://import/bookSource?src=https%3A%2F%2Fexample.org%2Fsource.json"))
+        assertEquals(SourceWebViewNavigationAction.BLOCK, sourceWebViewNavigationAction("not a url"))
+    }

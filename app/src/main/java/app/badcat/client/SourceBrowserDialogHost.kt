@@ -31,7 +31,10 @@ import app.badcat.client.runtime.SourceBrowserCacheJavascriptInterface
 import app.badcat.client.runtime.SourceBrowserBasicJavascriptInterface
 import app.badcat.client.runtime.SourceOpenUrlRequest
 import app.badcat.client.runtime.SourceWebViewPreloadAction
+import app.badcat.client.runtime.SourceWebViewNavigationAction
 import app.badcat.client.runtime.sourceWebViewPreloadAction
+import app.badcat.client.runtime.sourceWebViewNavigationAction
+import app.badcat.client.runtime.shouldResetSourcePreloadInjection
 import app.badcat.client.runtime.shouldInjectSourcePreload
 import app.badcat.client.runtime.insertSourcePreloadTag
 import app.badcat.client.runtime.sourceBookImportUrl
@@ -83,10 +86,29 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                                 .setData(android.net.Uri.parse(request.uri))
                             runCatching { activity.startActivity(intent) }
                         } else {
-                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
-                            if (request.mimeType != null) intent.setDataAndType(android.net.Uri.parse(request.uri), request.mimeType)
-                            else intent.data = android.net.Uri.parse(request.uri)
-                            runCatching { activity.startActivity(intent) }
+                            val intent = if (request.uri.startsWith("intent:", ignoreCase = true)) {
+                                runCatching {
+                                    android.content.Intent.parseUri(request.uri, android.content.Intent.URI_INTENT_SCHEME)
+                                }.getOrNull()?.apply {
+                                    component = null
+                                    selector = null
+                                    action = android.content.Intent.ACTION_VIEW
+                                    addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                                    flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                    request.mimeType?.let { type = it }
+                                }
+                            } else {
+                                android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                                    if (request.mimeType != null) setDataAndType(android.net.Uri.parse(request.uri), request.mimeType)
+                                    else data = android.net.Uri.parse(request.uri)
+                                }
+                            }
+                            if (intent == null) {
+                                Toast.makeText(activity, "无法解析外部链接", Toast.LENGTH_SHORT).show()
+                            } else {
+                                runCatching { activity.startActivity(intent) }
+                                    .onFailure { Toast.makeText(activity, "没有可打开此链接的应用", Toast.LENGTH_SHORT).show() }
+                            }
                         }
                         d0.dismiss()
                     }.create()
@@ -201,12 +223,36 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             "https://" + token.take(8) + ".com/" + token.drop(8).take(12) + ".js"
         }
         val jsInjected = AtomicBoolean(false)
+        fun handleMainFrameNavigation(url: String): Boolean = when (sourceWebViewNavigationAction(url)) {
+            SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW -> false
+            SourceWebViewNavigationAction.BLOCK -> true
+            SourceWebViewNavigationAction.CONFIRM_EXTERNAL -> {
+                val openRequest = runCatching {
+                    SourceOpenUrlRequest(
+                        sourceId = request.sourceId,
+                        sourceKey = request.sourceKey,
+                        sourceName = request.sourceName,
+                        sourceType = request.sourceType,
+                        uri = url,
+                    )
+                }.getOrNull() ?: return@when true
+                bridgeScope.launch {
+                    if (bridgeActive.get() && dialog.isShowing) confirmOpenUrl(openRequest)
+                }
+                true
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
-                !app.badcat.client.runtime.isAllowedSourceWebUrl(url)
+                handleMainFrameNavigation(url)
 
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                !app.badcat.client.runtime.isAllowedSourceWebUrl(request.url.toString())
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url.toString()
+                if (!request.isForMainFrame) {
+                    return sourceWebViewNavigationAction(url) != SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW
+                }
+                return handleMainFrameNavigation(url)
+            }
 
             override fun shouldInterceptRequest(view: WebView, webRequest: WebResourceRequest): WebResourceResponse? {
                 val virtualUrl = preloadUrl

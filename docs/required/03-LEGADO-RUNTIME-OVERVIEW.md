@@ -892,3 +892,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Run 47533112057 passed contract tests and fixed-version Rhino dependency verification, but the restricted host/WebView test command failed before execution because the workflow passed a literal backslash as a Gradle task. This is a workflow formatting error; no restricted host test result is claimed for af055898.
 - Fixed the shell continuation and expanded the preload state regression to cover GET, POST and data:text/html main-frame navigation. New exact-HEAD focused CI pending.
+
+## 2026-12-05 — WebView navigation handoff
+
+- Run 47533325837 passed contract tests and fixed Rhino dependency verification but failed app Kotlin compilation because the new preload-reset helper import was missing. The restricted host tests did not execute.
+- Fixed the import and connected top-level non-HTTP navigation to the existing user-confirmation flow. Valid Legado/Yuedu book-source import URIs route to SourceCatalogActivity; intent:// links are parsed only after confirmation; javascript/file/content/chrome schemes are blocked; about/data/blob remain in WebView.
+- Added navigation-scheme policy tests. New exact-HEAD focused CI pending.

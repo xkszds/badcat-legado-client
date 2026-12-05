@@ -409,3 +409,10 @@
 - Run 47533112057 reached the restricted host/WebView test step but Gradle rejected a literal backslash task argument. The new test command had two trailing backslashes instead of one shell line-continuation character; no restricted host tests executed on af055898.
 - Contract tests and fixed-version Rhino dependency verification passed on that SHA. The failure is a workflow command-formatting error, not a test assertion or source compile failure.
 - Corrected the line continuation and strengthened the preload regression to assert GET interception, POST/data HTML pass-through, and reset on all three main-frame paths. New exact-HEAD focused run pending; do not count the restricted host test as passed until it runs.
+
+## 2026-12-05 — WEBVIEW-JSBRIDGE-016 navigation handoff
+
+- Run 47533325837 passed contract tests and fixed-version Rhino dependency verification but the restricted host step failed at app Kotlin compilation because SourceBrowserDialogHost omitted the import for shouldResetSourcePreloadInjection. The preload reset test did not execute on 5e81fed7; this is a compile/import issue, not a failed assertion.
+- Corrected the missing import and extended the navigation policy: HTTP(S), about/data/blob remain in WebView; javascript/file/content/chrome schemes are blocked; other schemes require explicit confirmation. Top-level external clicks now reuse confirmOpenUrl, while subframe external navigation is blocked without prompting.
+- Confirmed SourceCatalogActivity handles ACTION_VIEW intent data and calls sourceBookImportUrl before importing. Confirmed import routes remain limited to the two validated Legado/Yuedu book-source JSON forms. intent:// links now use Intent.parseUri only after confirmation and have explicit component/selector removed.
+- Added scheme-classification regression tests. New exact-HEAD focused CI pending; restricted host validation for the preload reset fix has not passed yet.

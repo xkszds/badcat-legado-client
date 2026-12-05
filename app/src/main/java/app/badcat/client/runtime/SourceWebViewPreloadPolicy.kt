@@ -52,3 +52,16 @@ fun insertSourcePreloadTag(html: String, preloadUrl: String): String {
 /** Upstream clears jsInjected on every main-frame request, including POST and data: HTML pass-through. */
 fun shouldResetSourcePreloadInjection(isMainFrame: Boolean, preloadUrl: String?): Boolean =
     isMainFrame && !preloadUrl.isNullOrBlank()
+
+enum class SourceWebViewNavigationAction { ALLOW_IN_WEBVIEW, CONFIRM_EXTERNAL, BLOCK }
+
+/** Classify top-level navigations without treating executable/local schemes as external app links. */
+fun sourceWebViewNavigationAction(value: String): SourceWebViewNavigationAction {
+    val scheme = runCatching { java.net.URI(value).scheme?.lowercase() }.getOrNull() ?: return SourceWebViewNavigationAction.BLOCK
+    return when (scheme) {
+        "http", "https" -> if (isAllowedSourceWebUrl(value)) SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW else SourceWebViewNavigationAction.BLOCK
+        "about", "data", "blob" -> SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW
+        "javascript", "file", "content", "chrome", "chrome-extension" -> SourceWebViewNavigationAction.BLOCK
+        else -> SourceWebViewNavigationAction.CONFIRM_EXTERNAL
+    }
+}
