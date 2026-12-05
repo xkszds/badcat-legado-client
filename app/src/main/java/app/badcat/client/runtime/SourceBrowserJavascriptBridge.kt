@@ -436,7 +436,7 @@ data class SourceBrowserBridgeNames(
                     toArray: () => nodes.map(wrapNode),
                     [Symbol.iterator]: function* () { for (const node of nodes) yield wrapNode(node); }
                   });
-                  const parse = () => new DOMParser().parseFromString(response.body, 'text/html');
+                  const parse = () => new DOMParser().parseFromString(response.body, 'text/html').body;
                   return {
                     body: () => response.body,
                     code: () => response.code,
