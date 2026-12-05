@@ -527,7 +527,6 @@ class RhinoSourceScriptRuntime(
                 // Nested WebView/header/login callbacks use a child scope below.
                 var currentRuleScope: ScriptBindings = scope
                 var requestBindingSnapshots: Map<String, ScriptScopeBindingSnapshot>? = null
-                var contextBindingSnapshots: Map<String, ScriptScopeBindingSnapshot>? = null
                 // Common, low-risk Legado helpers are exposed through a
                 // source-scoped bridge. This shadows Rhino's package namespace;
                 // untrusted rules still cannot reach java.lang or Android APIs.
@@ -981,26 +980,8 @@ class RhinoSourceScriptRuntime(
                 scope["cache"] = requireNotNull(cacheBridge)
                 val result = try {
                     withTimeout(timeoutMillis) {
-                        val requestBindingNames = (bindings.keys - setOf("bookJson", "chapterJson")) +
-                            setOf("result", "src", "baseUrl", "redirectUrl", "key", "page", "rule")
-                        requestBindingSnapshots = snapshotScriptScopeBindings(scope, requestBindingNames)
-                        bindings.forEach { (name, value) ->
-                            if (name == "bookJson" || name == "chapterJson") return@forEach
-                            // AnalyzeUrl binds page as a number, not a string.
-                            scope[name] = if (name == "page") value.toIntOrNull() ?: value else value
-                        }
-                        scope["result"] = bindings["result"]
-                        scope["src"] = currentRuleContent
-                        scope["baseUrl"] = currentRuleBaseUrl
-                        scope["redirectUrl"] = currentRuleRedirectUrl
-                        scope["key"] = currentRuleKey
-                        scope["page"] = currentRulePageBinding
-                        scope["rule"] = bindings["rule"].orEmpty()
-
-                        // Initialize persistent source libraries before temporarily
-                        // overlaying AnalyzeRule Book/Chapter objects.
-                        // A tightly scoped compatibility shim exposes only the crypto classes
-                        // required by legacy source rules; it does not restore general Packages access.
+                        // Initialize the persistent source scope before applying per-request
+                        // AnalyzeRule bindings. jsLib/mainJs declarations must remain persistent.
                         RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
                         // jsLib declarations are installed once per source/library version.
                         // Re-evaluating top-level let/const declarations on every request
@@ -1015,10 +996,25 @@ class RhinoSourceScriptRuntime(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                             sourceMainJsHashes[source.id] = mainJsHash
                         }
-                        val contextBindingNames = setOf(
-                            "book", "chapter", "title", "chapters", "nextChapterUrl", "fromBookInfo", "rssArticle",
-                        )
-                        contextBindingSnapshots = snapshotScriptScopeBindings(scope, contextBindingNames)
+                        val requestBindingNames = (bindings.keys - setOf("bookJson", "chapterJson")) +
+                            setOf(
+                                "result", "src", "baseUrl", "redirectUrl", "key", "page", "rule",
+                                "book", "chapter", "title", "chapters", "nextChapterUrl",
+                                "fromBookInfo", "rssArticle",
+                            )
+                        requestBindingSnapshots = snapshotScriptScopeBindings(scope, requestBindingNames)
+                        bindings.forEach { (name, value) ->
+                            if (name == "bookJson" || name == "chapterJson") return@forEach
+                            // AnalyzeUrl binds page as a number, not a string.
+                            scope[name] = if (name == "page") value.toIntOrNull() ?: value else value
+                        }
+                        scope["result"] = bindings["result"]
+                        scope["src"] = currentRuleContent
+                        scope["baseUrl"] = currentRuleBaseUrl
+                        scope["redirectUrl"] = currentRuleRedirectUrl
+                        scope["key"] = currentRuleKey
+                        scope["page"] = currentRulePageBinding
+                        scope["rule"] = bindings["rule"].orEmpty()
                         bindWebViewContextObjects(scope, bindings["bookJson"], bindings["chapterJson"])
                         currentRuleScope = ScriptBindings().apply {
                             chainTo(
@@ -1036,7 +1032,6 @@ class RhinoSourceScriptRuntime(
                     }
                 } finally {
                     currentRuleScope = scope
-                    contextBindingSnapshots?.let { restoreScriptScopeBindings(scope, it) }
                     requestBindingSnapshots?.let { restoreScriptScopeBindings(scope, it) }
                 }
                 when (result) {
