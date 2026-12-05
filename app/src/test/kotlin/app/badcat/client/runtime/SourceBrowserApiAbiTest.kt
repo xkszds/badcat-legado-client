@@ -35,13 +35,30 @@ class SourceBrowserApiAbiTest {
         }.returnType)
         val facadeType = RhinoSourceAnalyzeRuleFacade::class.java
         assertEquals(
-            setOf(1, 2),
+            setOf(1, 2, 3),
             facadeType.methods.filter { it.name == "getStringList" }.map { it.parameterCount }.toSet(),
         )
         assertEquals(
             setOf(1, 2),
             facadeType.methods.filter { it.name == "setContent" }.map { it.parameterCount }.toSet(),
         )
+        assertEquals(
+            setOf(1, 2, 3),
+            facadeType.methods.filter { it.name == "getString" }.map { it.parameterCount }.toSet(),
+        )
+        val twoArgGetString = facadeType.methods.filter { it.name == "getString" && it.parameterCount == 2 }
+        assertEquals(2, twoArgGetString.size)
+        assertTrue(twoArgGetString.any { it.parameterTypes[1] == Boolean::class.javaPrimitiveType })
+        assertTrue(twoArgGetString.any { it.parameterTypes[1] == Any::class.java })
+        val threeArgGetString = facadeType.methods.single { it.name == "getString" && it.parameterCount == 3 }
+        assertEquals(Any::class.java, threeArgGetString.parameterTypes[1])
+        assertEquals(Boolean::class.javaPrimitiveType, threeArgGetString.parameterTypes[2])
+        assertEquals(Any::class.java, facadeType.methods.single {
+            it.name == "getStringList" && it.parameterCount == 2
+        }.parameterTypes[1])
+        assertEquals(Any::class.java, facadeType.methods.single {
+            it.name == "getStringList" && it.parameterCount == 3
+        }.parameterTypes[1])
         assertTrue(facadeType.methods
             .filter { it.name in setOf("content", "getString", "getStringList", "getElement", "getElements", "setBaseUrl", "setContent") }
             .all { it.isAnnotationPresent(JavascriptInterface::class.java) })
