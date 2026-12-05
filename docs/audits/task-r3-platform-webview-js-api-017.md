@@ -588,3 +588,10 @@
 - 固定上游 `RssJsExtensions.open` 明确支持 `sort` 和 `rss` 两条路由；当前 Badcat host 对这两项仍显式抛出 `UnsupportedOperationException`。仓库当前没有可复用的原生 `RssSortActivity` / `ReadRssActivity`，因此不能用搜索页或普通 WebView 冒充 RSS 阅读/分类页面。此项仍是继承 API 的真实功能缺口，需先实现并登记相应 RSS UI/provider 后才能称为兼容。
 - `openVideoPlayer(..., isFloat=true)` 当前显式拒绝浮动播放；非浮动模式只交给系统外部播放器。浮动播放 provider 未实现，仍不具备完整上游兼容性。
 - 上述能力不得用 no-op 或假成功补齐；当前仍为 NOT ACCEPTED。此记录是差分结果，不扩展本轮验证范围，也不启动 CI。
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 focused validation selection correction
+
+- Added the already-registered `SourceLoginSessionTest` and `SourceWebViewInteractionCoordinatorTest` suites to `.github/workflows/webview-rhino-focused-validation.yml`; these cover source login header/Cookie/domain behavior and browser await single-flight, cancellation/retry and interactive UI serialization.
+- No production code changed in this correction. The workflow remains `workflow_dispatch` only; no CI was triggered. These suites and the three authorized validation categories remain pending on one final exact HEAD.
+- Code re-audit also confirms unresolved host parity blockers remain: `SourceBrowserDialogHost.open("rss"/"sort")` still throws `UnsupportedOperationException`, and `openVideoPlayer(isFloat=true)` still throws. These are not accepted compatibility behaviors and must remain explicitly open until real Badcat host providers are implemented and tested.
