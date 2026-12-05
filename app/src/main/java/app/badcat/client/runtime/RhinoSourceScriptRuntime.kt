@@ -204,6 +204,10 @@ class RhinoSourceScriptRuntime(
         throw UnsupportedOperationException("cookie.replaceCookie is not connected to the source cookie jar")
     },
     private val sourceAjax: (source: BookSource, baseUrl: String, urlAndOptions: String) -> String = { _, _, _ -> throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
+    private val sourceAjaxWithTimeout: (source: BookSource, baseUrl: String, urlAndOptions: String, callTimeoutMillis: Long) -> String = { source, baseUrl, raw, timeout ->
+        require(timeout == 9000L) { "Per-call ajax timeout is not connected to the source HTTP transport" }
+        sourceAjax(source, baseUrl, raw)
+    },
     private val sourceGet: (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ -> throw UnsupportedOperationException("java.get is not connected to the source HTTP transport") },
     private val sourceHttpRequest: (source: BookSource, baseUrl: String, method: String, url: String, body: String?, headers: Map<String, String>) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers ->
         if (method.equals("GET", true) && body == null) sourceGet(source, baseUrl, url, headers)
@@ -336,11 +340,10 @@ class RhinoSourceScriptRuntime(
                     toastPresenter = toastPresenter,
                     cookieReader = { url -> sourceCookieReader(source.id, url) },
                     ajaxRequest = { raw ->
-                        sourceAjax(
-                            source,
-                            currentRuleBaseUrl,
-                            raw,
-                        )
+                        sourceAjax(source, currentRuleBaseUrl, raw)
+                    },
+                    ajaxRequestWithTimeout = { raw, timeout ->
+                        sourceAjaxWithTimeout(source, currentRuleBaseUrl, raw, timeout)
                     },
                     httpGet = { url, headers ->
                         sourceGet(
