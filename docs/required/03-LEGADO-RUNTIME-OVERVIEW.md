@@ -954,3 +954,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - `getString(rule, unescape)` 改用与上游一致的 Apache Commons HTML4 unescape。
 - Cookie 异步导航 seed 回调增加 teardown guard。
 - 验证尚未运行；状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — WebView core 最终复核准备验证
+
+- RSS startHtml 静态/JS 路由、阅读历史记录、外链确认已补齐；Room 查询/写入在 IO，界面跳转在 Main。
+- `java.get(url)` facade 补齐常用 response/DOM 查询链；解析基于 DOMParser，仍不宣称完整 Jsoup 等价。
+- 专用 workflow 仅执行三类授权验证：integration-contract 契约、固定 Rhino 工件/解析版本、受限 Rhino host + WebView bridge 定向 JVM 测试。没有生产 APK 构建、全量 Debug Build 或设备矩阵。
+- 尚未运行验证；保持 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
