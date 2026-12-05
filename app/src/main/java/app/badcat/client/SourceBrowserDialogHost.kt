@@ -149,32 +149,97 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         require(src.isNotBlank() && src.length < 64 * 1024 && app.badcat.client.runtime.isAllowedSourceWebUrl(src)) {
             "Photo URL must be a valid HTTP(S) URL"
         }
-        withContext(Dispatchers.Main.immediate) {
-            val activity = BadcatApplication.currentResumedActivity()
+        val activity = withContext(Dispatchers.Main.immediate) {
+            BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot show photo: no resumed Badcat Activity")
-            val photoView = WebView(activity).apply {
+        }
+        val sourceAndSession = withContext(Dispatchers.IO) {
+            val source = if (sourceId.isNotBlank()) {
+                when (val result = BadcatReadingEngineFactory(activity.applicationContext).create().sources()) {
+                    is EngineResult.Success -> result.value.firstOrNull { it.id == sourceId || it.id == sourceKey }
+                    is EngineResult.Failure -> null
+                }
+            } else {
+                null
+            }
+            val cookieJar = SharedPreferencesSourceCookieJar(activity.applicationContext)
+            val loginSessions = SharedPreferencesSourceLoginSessionStore(activity.applicationContext)
+            Triple(
+                source,
+                source?.let { cookieJar.getCookie(src) }.orEmpty(),
+                source?.let { loginSessions.getLoginHeader(it.id) },
+            )
+        }
+        val defaultUserAgent = withContext(Dispatchers.Main.immediate) {
+            WebSettings.getDefaultUserAgent(activity)
+        }
+        val requestContext = sourceAndSession.first?.let { source ->
+            sourcePhotoRequestContext(
+                source = source,
+                cookieJarHeader = sourceAndSession.second,
+                storedLoginHeader = sourceAndSession.third,
+                defaultUserAgent = defaultUserAgent,
+            )
+        } ?: SourcePhotoRequestContext(
+            headers = emptyMap(),
+            cookieHeader = "",
+            userAgent = defaultUserAgent,
+        )
+        withContext(Dispatchers.Main.immediate) {
+            val activeActivity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot show photo: no resumed Badcat Activity")
+            val photoView = WebView(activeActivity).apply {
                 settings.javaScriptEnabled = false
                 settings.domStorageEnabled = false
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
+                settings.userAgentString = requestContext.userAgent
                 webViewClient = WebViewClient()
-                loadUrl(src)
             }
-            val dialog = android.app.AlertDialog.Builder(activity)
+            val dialog = android.app.AlertDialog.Builder(activeActivity)
                 .setTitle("图片预览")
                 .setView(photoView)
                 .setPositiveButton("关闭", null)
                 .create()
             dialog.setOnDismissListener {
                 photoView.stopLoading()
+                photoView.webChromeClient = null
+                photoView.webViewClient = WebViewClient()
+                (photoView.parent as? ViewGroup)?.removeView(photoView)
                 photoView.removeAllViews()
                 photoView.destroy()
             }
             dialog.show()
             dialog.window?.setLayout(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                (activity.resources.displayMetrics.heightPixels * 0.78f).toInt(),
+                (activeActivity.resources.displayMetrics.heightPixels * 0.78f).toInt(),
             )
+            val loadPhoto = {
+                if (dialog.isShowing && !activeActivity.isFinishing && !activeActivity.isDestroyed) {
+                    photoView.loadUrl(src, requestContext.headers)
+                }
+            }
+            CookieManager.getInstance().setAcceptCookie(true)
+            if (requestContext.cookieHeader.isNotBlank()) {
+                setSourceWebViewCookies(
+                    manager = CookieManager.getInstance(),
+                    url = src,
+                    cookieHeader = requestContext.cookieHeader,
+                    onComplete = loadPhoto,
+                    onFailure = { error ->
+                        if (dialog.isShowing) {
+                            Toast.makeText(
+                                activeActivity,
+                                "图片 Cookie 同步失败：${error.message.orEmpty()}",
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            loadPhoto()
+                        }
+                    },
+                )
+            } else {
+                loadPhoto()
+            }
         }
     }
 
