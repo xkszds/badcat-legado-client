@@ -43,58 +43,6 @@ import kotlin.coroutines.cancellation.CancellationException
  * Android Context, WebView and process APIs remain unavailable.
  */
 
-internal fun createWebViewRunScope(
-    java: Any,
-    source: Any,
-    cache: Any,
-    cookie: Any,
-    baseUrl: String,
-    result: String = "",
-    key: String = "",
-    page: Int = 1,
-    rule: String = "",
-    bookJson: String? = null,
-    chapterJson: String? = null,
-): ScriptBindings = ScriptBindings().apply {
-        chainTo(RhinoScriptEngine.newStandardTopLevel())
-        this["java"] = java
-        this["source"] = source
-        this["cache"] = cache
-        this["cookie"] = cookie
-        this["baseUrl"] = baseUrl
-        this["result"] = result
-        this["key"] = key
-        this["page"] = page
-        this["rule"] = rule
-        bookJson?.let { json -> safeJsonObject(json)?.let { this["book"] = it } }
-        chapterJson?.let { json -> safeJsonObject(json)?.let { this["chapter"] = it } }
-    }
-
-private fun safeJsonObject(json: String): NativeObject? = runCatching {
-    val parsed = JsonParser.parseString(json)
-    require(parsed.isJsonObject) { "Rule context snapshot must be a JSON object" }
-    fun convert(value: JsonElement): Any? = when {
-        value.isJsonNull -> null
-        value.isJsonObject -> NativeObject().apply {
-            parentScope = null
-            prototype = null
-            value.asJsonObject.entrySet().forEach { (key, nested) ->
-                put(key, this, convert(nested))
-            }
-        }
-        value.isJsonArray -> NativeObject().apply {
-            parentScope = null
-            prototype = null
-            put("length", this, value.asJsonArray.size())
-            value.asJsonArray.forEachIndexed { index, nested -> put(index.toString(), this, convert(nested)) }
-        }
-        value.asJsonPrimitive.isBoolean -> value.asBoolean
-        value.asJsonPrimitive.isNumber -> value.asNumber
-        else -> value.asString
-    }
-    convert(parsed).let { it as? NativeObject }
-}.getOrNull()
-
 /** Preserve the current AnalyzeRule keyword/page when Java selector helpers re-enter the rule parser. */
 internal fun sourceRuleDocument(url: String, body: String, key: String, page: Int): SourceDocument =
     SourceDocument(url = url, body = body, key = key, page = page)
