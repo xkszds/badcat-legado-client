@@ -1341,9 +1341,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Pinned WebJsExtensions selector declarations and return types are rechecked: connect String, setContent Any?, head namesAndValues JSON, setRedirectUrl URL?, getStringList(3), getString(2,3). One-argument get remains source key/value access; HTTP GET uses the two-/three-argument overloads.
 - request dispatch now uses the active source-scoped child bindings for run in both runtime entry paths. window.run is retained for pinned compatibility; native request remains hidden behind the injected proxy. ajaxAwait null stringification, null-rule getStringAwait, invalid-header fallback, and async head JSON shape are aligned.
-- java.ajax now preserves non-2xx response bodies and original transport causes; no forced 15-second default remains. The production response model still cannot distinguish an absent body from an empty body.
+- java.ajax now preserves non-2xx response bodies and original transport causes; no forced 15-second default remains. SourceHttpResponse now distinguishes absent and empty entities with bodyPresent; ajax and Rhino StrResponse preserve null while Jsoup get/post return empty strings.
 - Source bridge activation is fail-closed for uninstrumented main-frame documents: POST/pass-through and failed interception remain viewable but native source capabilities stay inactive until the preload script is served. Basic close/orientation setup is separately active and deletes its own randomized interface.
-- Regression tests have been authored for these contracts, but no tests/CI/build/device validation has run. Cross-origin iframe isolation for Android addJavascriptInterface remains an explicit security boundary; WEBVIEW-CORE-018 stays IN PROGRESS / NOT ACCEPTED.
+- Regression tests have been authored for these contracts, but no tests/CI/build/device validation has run. Cross-origin iframe isolation for Android addJavascriptInterface remains an explicit security boundary. Pinned JsExtensions get/head/post use an unsafe TLS socket factory, while the local source transport retains platform certificate validation as a deliberate security hardening; this can reject legacy sources with invalid certificates. WEBVIEW-CORE-018 stays IN PROGRESS / NOT ACCEPTED.
 
 ### 2026-12-06 — WebView ABI return adapters and facade state
 
@@ -1351,7 +1351,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added explicit JavaScript bridge overloads for facade getStringList/setContent and shared current-content state across earlier facade instances.
 - Corrected connect to return the upstream response string, setContent to accept Any?/Object, setRedirectUrl to URL?, and head JSON to the pinned OkHttp namesAndValues layout.
 - Added config duplicate-forwarding behavior and focused regression/ABI assertions. No tests/CI/build/device validation run.
-- Code snapshot before this docs update: 27a4df87142240ccd1625c87e31929c532cd2719. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+- Code snapshot before this docs update: 6155bafbedffda4f277dc5787895c8d41de044c7. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
 ### 2026-12-06 — WebView preload fallback review disposition
 
