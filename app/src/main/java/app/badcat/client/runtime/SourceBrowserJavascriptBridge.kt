@@ -156,7 +156,7 @@ class RhinoSourceBrowserDialogBridge(
                 required(0, "error url null"),
                 headers(1, required = true),
                 p(2)?.toIntOrNull(),
-            ).body()
+            ).body().orEmpty()
             "headAwait" -> Gson().toJson(
                 mapOf(
                     "namesAndValues" to java.head(
@@ -206,9 +206,9 @@ class RhinoSourceBrowserDialogBridge(
     override fun connect(url: String, header: String?, callTimeout: Int?): String =
         java.connect(url, parseWebViewHeaders(header), callTimeout?.toLong()).toString()
     override fun get(url: String, header: String, timeout: Int?): String =
-        java.get(url, parseWebViewHeaders(header), timeout).body()
+        java.get(url, parseWebViewHeaders(header), timeout).body().orEmpty()
     override fun post(url: String, body: String, header: String, timeout: Int?): String =
-        java.post(url, body, parseWebViewHeaders(header), timeout).body()
+        java.post(url, body, parseWebViewHeaders(header), timeout).body().orEmpty()
     override fun head(url: String, header: String, timeout: Int?): String =
         Gson().toJson(
             mapOf("namesAndValues" to java.head(url, parseWebViewHeaders(header), timeout).headersNamesAndValues()),
