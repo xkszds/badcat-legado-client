@@ -1236,3 +1236,9 @@
 - **Allowed files:** existing app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt; this audit; docs/required/03-LEGADO-RUNTIME-OVERVIEW.md. Production code remains read-only unless the focused test exposes a concrete normal-use defect.
 - **Acceptance:** fake source WebView executor receives source identity, HTML/URL/JavaScript, cacheFirst, sourceRegex and delayMillis exactly from the pinned request positional arguments; dispatch returns the executor response body; invalid or unsupported requests fail through the existing bounded SourceWebViewRequest validation.
 - **Validation:** code/test review first; no CI until the full WebView review batch is complete. Thereafter only the three master-approved validation categories on exact HEAD.
+
+### WEBVIEW-CORE-018-REQUEST-DISPATCH-001 — WebView extraction regression implementation result
+
+- Added a fake source WebView executor test for webViewAwait and webViewGetSourceAwait. It verifies source ID, HTML, URL, JavaScript, cacheFirst, sourceRegex, delayMillis and response-body return semantics.
+- Added a boundary assertion that delayMillis=60001 is rejected by the existing SourceWebViewRequest validation before reaching the executor.
+- No production code changed. Test is authored and source-reviewed but not run; no CI/build/device validation started. Request-dispatch validation remains pending the full review and the three master-approved exact-HEAD checks.
