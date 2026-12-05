@@ -9,6 +9,7 @@ import app.badcat.client.resolveExplicitExploreSource
 import app.badcat.client.explicitExploreOperations
 import app.badcat.client.resolveBookSourceLoginTarget
 import app.badcat.client.classifyBookSourceLoginRoute
+import app.badcat.client.mergeSourceRequestCookieHeaders
 import app.badcat.client.SourceLoginRouteKind
 import app.badcat.engine.BookSource
 import app.badcat.engine.SourceSearchOperationKind
