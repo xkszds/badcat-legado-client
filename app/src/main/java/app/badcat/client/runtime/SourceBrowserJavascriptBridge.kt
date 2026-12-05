@@ -260,6 +260,10 @@ class SourceBrowserJavaJavascriptInterface(
     private val mainHandler: android.os.Handler,
     private val active: java.util.concurrent.atomic.AtomicBoolean,
 ) {
+    @JavascriptInterface fun upConfig(config: String) {
+        require(config.length <= 64 * 1024) { "Browser config exceeds 64 KiB" }
+        throw UnsupportedOperationException("WebView dynamic upConfig is not connected to the live bottom-sheet host")
+    }
     @JavascriptInterface fun toast(message: String?) { bridge.toast(message) }
     @JavascriptInterface fun longToast(message: String?) { bridge.longToast(message) }
     @JavascriptInterface fun log(message: String?): String = bridge.log(message)
