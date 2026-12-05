@@ -1476,3 +1476,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Background `AndroidSourceWebViewHost` no longer calls `SslErrorHandler.proceed()` for active requests. It always cancels the certificate error and fails the active extraction. `SourceBrowserActivity` already cancelled; other checked WebView entry points rely on Android's default rejection.
 - Production source scan found no remaining WebView `SslErrorHandler.proceed()` calls. No self-signed test fixture was added; actual invalid-certificate behavior remains pending Android validation. No tests/build/CI/device run. Code snapshot: `a190248a774693010bed0270269443ebab280a84`. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+
+### 2026-12-06 — WebView empty JavaScript result correction
+
+- `AndroidSourceWebViewHost` now distinguishes JavaScript `null`/undefined from a valid empty string. Empty-string results complete immediately, matching pinned BackstageWebView; only null/undecodable values retry.
+- Added API instrumentation coverage for HTML input with JavaScript `''`. Test remains unrun; no build/CI/device validation started. Overall WebView remains IN PROGRESS / NOT ACCEPTED.
