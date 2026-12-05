@@ -235,9 +235,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         sourceType = request.sourceType,
                         uri = url,
                     )
-                }.getOrNull() ?: return@when true
-                bridgeScope.launch {
-                    if (bridgeActive.get() && dialog.isShowing) confirmOpenUrl(openRequest)
+                }.getOrNull()
+                if (openRequest != null) {
+                    bridgeScope.launch {
+                        if (bridgeActive.get() && dialog.isShowing) confirmOpenUrl(openRequest)
+                    }
                 }
                 true
             }

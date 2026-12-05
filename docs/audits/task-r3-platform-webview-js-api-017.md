@@ -416,3 +416,8 @@
 - Corrected the missing import and extended the navigation policy: HTTP(S), about/data/blob remain in WebView; javascript/file/content/chrome schemes are blocked; other schemes require explicit confirmation. Top-level external clicks now reuse confirmOpenUrl, while subframe external navigation is blocked without prompting.
 - Confirmed SourceCatalogActivity handles ACTION_VIEW intent data and calls sourceBookImportUrl before importing. Confirmed import routes remain limited to the two validated Legado/Yuedu book-source JSON forms. intent:// links now use Intent.parseUri only after confirmation and have explicit component/selector removed.
 - Added scheme-classification regression tests. New exact-HEAD focused CI pending; restricted host validation for the preload reset fix has not passed yet.
+
+## 2026-12-05 — navigation policy control-flow correction
+
+- The external-navigation change in ae4cd17f introduced an invalid Kotlin return label in an expression-bodied when branch. It is corrected by treating an invalid SourceOpenUrlRequest as a blocked navigation without launching the confirmation coroutine.
+- ae4cd17f is superseded and must not be counted as a validation result. The corrected exact-HEAD run will cover the preload reset import, navigation classification and confirmation handoff together.

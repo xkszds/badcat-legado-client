@@ -898,3 +898,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Run 47533325837 passed contract tests and fixed Rhino dependency verification but failed app Kotlin compilation because the new preload-reset helper import was missing. The restricted host tests did not execute.
 - Fixed the import and connected top-level non-HTTP navigation to the existing user-confirmation flow. Valid Legado/Yuedu book-source import URIs route to SourceCatalogActivity; intent:// links are parsed only after confirmation; javascript/file/content/chrome schemes are blocked; about/data/blob remain in WebView.
 - Added navigation-scheme policy tests. New exact-HEAD focused CI pending.
+
+## 2026-12-05 — navigation policy control-flow correction
+
+- Corrected an invalid Kotlin return label in the external-navigation policy. Invalid external URL requests now remain blocked; valid ones launch the confirmation flow. The intermediate ae4cd17f commit is superseded and is not acceptance evidence.
+- The next exact-HEAD focused run covers the complete preload-reset and navigation policy changes.
