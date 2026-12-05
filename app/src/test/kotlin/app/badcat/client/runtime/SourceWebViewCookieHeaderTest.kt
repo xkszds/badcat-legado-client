@@ -165,4 +165,27 @@ class SourceWebViewCookieHeaderTest {
     fun oversizedCookieHeaderIsRejected() {
         parseSourceWebViewCookiePairs("x=" + "a".repeat(16_384))
     }
+
+    @Test
+    fun webViewCookieImportUsesThePinnedOriginRootForDeepPageUrls() {
+        assertEquals(
+            "https://example.com",
+            sourceWebViewCookieBaseUrl("https://example.com/login/deep/page?next=%2Freader#form"),
+        )
+        assertEquals(
+            "http://example.com:8080",
+            sourceWebViewCookieBaseUrl("http://example.com:8080/account/login?from=reader"),
+        )
+        assertEquals(
+            "https://example.com",
+            sourceWebViewCookieBaseUrl("https://example.com/login@js:'data:text/html'"),
+        )
+    }
+
+    @Test
+    fun webViewCookieImportRejectsNonHttpAndMalformedUrls() {
+        assertEquals(null, sourceWebViewCookieBaseUrl("javascript:alert(1)"))
+        assertEquals(null, sourceWebViewCookieBaseUrl("file:///tmp/login.html"))
+        assertEquals(null, sourceWebViewCookieBaseUrl("not a URL"))
+    }
 }
