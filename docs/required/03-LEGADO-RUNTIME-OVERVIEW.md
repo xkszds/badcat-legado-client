@@ -1510,3 +1510,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - RUN-CONTEXT-003 code/test snapshot is `4f9577e423490844fc070704043e2379c38075f9`; duplicate service coverage was consolidated into the stronger exact-schema test. The current code review confirms persistent source-scope semantics, temporary Book/Chapter context overlay/restoration, and active child scope for nested WebView/header/login callbacks.
 - No exact-current-HEAD workflow run exists. Tests remain authored but unrun; no CI/build/device validation started. RUN-CONTEXT-003 is implemented pending validation; WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — WebView final source review checkpoint
+
+- Rechecked the current WebView production entry points: all explicit SSL-error handlers cancel; no production `SslErrorHandler.proceed()` remains. This is an intentional security divergence from pinned BackstageWebView's active-request `proceed()` behavior.
+- Rechecked all 94 annotated native bridge methods: each requires the per-dialog capability first, and the Java/source/cache/basic interfaces use the shared constant-time validator. Cross-origin iframe behavior remains source-reviewed but not device-verified.
+- Rechecked the five WebView request-header paths and the focused workflow selection. The new chapter-context tests are included through `:integration-contract:test` and `RhinoSourceScriptRuntimeTest`; the workflow remains manual-only.
+- No further high-priority ordinary BookSource WebView/login/extraction defect was found in this pass. Known boundaries remain: partial reader typography config, `customButtonKey` duplicate-dialog suppression, native floating video/RSS and old declarative login-form UI, image folder-picker/API 28 data-image save, plus unverified device-level TLS/iframe behavior. These are not claimed as complete parity.
+- No tests/build/CI/device validation has run. Current code review snapshot: `6fa0800261f82d1f7ca37afb2e0c31782e7198b4`; WebView core remains IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED.
