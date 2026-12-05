@@ -382,9 +382,9 @@ class SourceBrowserJavascriptBridgeTest {
             redirectUrlReader = { redirectUrl },
             redirectUrlWriter = { redirectUrl = it },
         )
-        assertEquals("https://example.com/login/index.html", java.setRedirectUrl("https://example.com/login/index.html"))
+        assertEquals(java.net.URL("https://example.com/login/index.html"), java.setRedirectUrl("https://example.com/login/index.html"))
         assertEquals("https://example.com/chapter/1", java.getString("url", null, true))
-        assertEquals(redirectUrl, java.setRedirectUrl("data:text/html,ignored"))
+        assertEquals(java.net.URL(redirectUrl), java.setRedirectUrl("data:text/html,ignored"))
     }
 
     @Test
@@ -409,9 +409,9 @@ class SourceBrowserJavascriptBridgeTest {
             redirectUrlReader = { redirect },
             redirectUrlWriter = { redirect = it },
         )
-        assertEquals(redirect, java.setRedirectUrl("not a valid URL"))
-        assertEquals(redirect, java.setRedirectUrl("data:text/html,hello"))
-        assertEquals("https://example.com/next", java.setRedirectUrl("https://example.com/next"))
+        assertEquals(java.net.URL(redirect), java.setRedirectUrl("not a valid URL"))
+        assertEquals(java.net.URL(redirect), java.setRedirectUrl("data:text/html,hello"))
+        assertEquals(java.net.URL("https://example.com/next"), java.setRedirectUrl("https://example.com/next"))
         assertEquals("https://example.com/next", redirect)
     }
 
