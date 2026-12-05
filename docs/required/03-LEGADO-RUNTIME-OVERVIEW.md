@@ -1094,3 +1094,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Current behavior is intentionally narrower: for a BookSource context with no resolvable upstream `RssSource`, `rss` and `sort` return before Activity lookup, matching the pinned `RssJsExtensions.open` no-RssSource branch. This is not RSS feature compatibility. Do not report RSS UI as implemented.
 - `setRedirectUrl`, `searchBook`, `addBook`, `showPhoto`, and the BookSource `search/login/explore` routes are present in the current source; the stale earlier blocker note must not be read as saying these current implementations are absent.
 - `WebChromeClient.onShowCustomView/onHideCustomView` handles fullscreen custom WebView content only. It is not equivalent to the separate upstream `openVideoPlayer(isFloat=true)` media player, which remains unsupported/outside this BookSource WebView slice.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 legacy WebView login route correction preregistration
+
+- Registered `WEBVIEW-CORE-018-LOGIN-ROUTE-LEGACY-WEBVIEW-001` from HEAD `fbb98655b5c52c80f85a695cb98c33ec356971ee`.
+- Pinned `open("login")` routes v2/login forms to SourceLoginActivity and legacy URL login to WebViewLoginFragment. Badcat currently always launches its Login UI v2 Activity, so non-v2 URL login sources are rejected.
+- The registered fix preserves the existing V2 flow and reuses Badcat's existing SourceBrowserActivity for legacy WebView login URLs, carrying the source's header/login-header, cookie jar and user agent. Legacy declarative login forms are explicitly not part of this WebView slice and must not be misrouted.
+- Allowed files: existing `SourceBrowserDialogHost.kt`, existing `SourceBrowserApiContractTest.kt`, this overview and the WebView audit. No CI until all WebView work is complete.
+- No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
