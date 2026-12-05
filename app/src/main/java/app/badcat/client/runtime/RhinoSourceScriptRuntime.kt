@@ -53,6 +53,7 @@ internal fun createWebViewRunScope(
     result: String = "",
     key: String = "",
     page: Int = 1,
+    rule: String = "",
     bookJson: String? = null,
     chapterJson: String? = null,
 ): ScriptBindings = ScriptBindings().apply {
@@ -65,6 +66,7 @@ internal fun createWebViewRunScope(
         this["result"] = result
         this["key"] = key
         this["page"] = page
+        this["rule"] = rule
         bookJson?.let { json -> safeJsonObject(json, this)?.let { this["book"] = it } }
         chapterJson?.let { json -> safeJsonObject(json, this)?.let { this["chapter"] = it } }
     }
@@ -583,6 +585,7 @@ class RhinoSourceScriptRuntime(
                             result = currentRuleContent,
                             key = currentRuleKey,
                             page = currentRulePage,
+                            rule = bindings["rule"].orEmpty(),
                             bookJson = bindings["book"],
                             chapterJson = bindings["chapter"],
                         )

@@ -341,13 +341,14 @@ class SourceBrowserJavascriptBridgeTest {
             result = "current result",
             key = "keyword",
             page = 3,
+            rule = "chapter rule",
         )
         val result = RhinoScriptEngine.eval(
-            "typeof book + '|' + typeof chapter + '|' + result + '|' + key + '|' + page + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
+            "typeof book + '|' + typeof chapter + '|' + result + '|' + key + '|' + page + '|' + rule + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
             scope,
         )
         assertEquals(
-            "undefined|undefined|current result|keyword|3|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
+            "undefined|undefined|current result|keyword|3|chapter rule|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
             result,
         )
     }
