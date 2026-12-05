@@ -623,3 +623,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Required behavior:** run the exact test class with Gradle instrumentation runner arguments on both API levels; preserve the existing provider probe and RuleAnalyzer instrumentation; collect connected Android test XML/HTML reports and emulator diagnostics; fail the job when the host test fails.
 - **Acceptance:** API 28 and API 35 each report all tests in `AndroidSourceWebViewHostInstrumentedTest` passing on the exact workflow SHA; report files and device/provider versions are uploaded; no test is silently skipped.
 - **Exclusions:** no production source edits, no UI redesign, no broad Legado compatibility claim, no replacement of host tests with provider-only probes, no unrelated workflow cleanup.
+
+
+### R3-PLATFORM-WEBVIEW-IMPLEMENT-014 — follow-up status (2026-12-05)
+
+- New code fixes: the WebView extraction timeout now includes waiting for the shared WebView mutex; a regression test covers a request expiring while queued. Cookie header parsing now rejects malformed/invalid pairs and more than 128 cookies; asynchronous CookieManager.setCookie rejection is propagated instead of silently loading without the requested source session.
+- Instrumentation workflow: API 28 and API 35 emulator steps now run the exact AndroidSourceWebViewHostInstrumentedTest class via :app:connectedDebugAndroidTest, in addition to the existing provider probes. API 28/35 host instrumentation has not yet been verified passing.
+- Latest known exact run before cookie follow-up: Android debug build #5028 / 47508273593 on SHA 938c0f3a2ae041fe9b5a630e8ecbed4fe47120f0; it had passed contract tests, authentic model tests, JS API inventory, dependency closure and Rhino artifact verification, then was compiling the G2d source group when last inspected. It is superseded by later cookie follow-up commits and is not evidence for the current HEAD.
+- Current latest code SHA at follow-up: 1d9990135e362ad400eafb84048bad6fd29b4ef3 before this documentation/test-only commit. Android debug build #5033 / 47508627048 was in progress; Room/model #365 / 47508627133 queued; HtmlUnit #351 / 47508627043 in progress. Recheck exact HEAD and final jobs before claiming results.
+- Open compatibility blockers: pinned JsExtensions.openUrl and all showBrowser overloads are absent from Badcat RhinoSafeSourceJavaExtensions; pinned SourceLoginJsExtensions.showBrowser is not wired; BottomWebViewDialog preload-JS and JSON config/bottom-sheet behavior has no equivalent in the current browser Activity. These are not marked complete.
+- Stale CI cancellation: no cancellation action is exposed by the connected GitHub integration. Do not claim stale runs cancelled; preserve the explicit BLOCKED status in Task 014 audit.

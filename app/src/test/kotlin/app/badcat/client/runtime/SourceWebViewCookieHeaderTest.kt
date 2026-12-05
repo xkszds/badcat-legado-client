@@ -8,14 +8,28 @@ class SourceWebViewCookieHeaderTest {
     fun splitsCookiePairsAndPreservesAdditionalEqualsInValues() {
         assertEquals(
             listOf("session=abc", "token=part=two==", "theme=dark"),
-            parseSourceWebViewCookiePairs("session=abc; malformed; token=part=two==; theme=dark"),
+            parseSourceWebViewCookiePairs("session=abc; token=part=two==; theme=dark"),
         )
     }
 
     @Test
-    fun blankOrMalformedCookieHeaderProducesNoCookieWrites() {
+    fun blankCookieHeaderProducesNoCookieWrites() {
         assertEquals(emptyList<String>(), parseSourceWebViewCookiePairs(""))
-        assertEquals(emptyList<String>(), parseSourceWebViewCookiePairs("malformed; also-malformed"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun malformedCookiePairIsRejectedInsteadOfSilentlyDropped() {
+        parseSourceWebViewCookiePairs("session=abc; malformed; theme=dark")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invalidCookieNameIsRejected() {
+        parseSourceWebViewCookiePairs("bad name=value")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun cookieHeaderWithTooManyPairsIsRejected() {
+        parseSourceWebViewCookiePairs((1..129).joinToString(";") { "c$it=v" })
     }
 
     @Test(expected = IllegalArgumentException::class)
