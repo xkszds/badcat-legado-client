@@ -332,6 +332,7 @@ class SourceBrowserJavascriptBridgeTest {
                 evaluateScript: suspend (String) -> Any?,
             ) {
                 uiCalls += listOf("open", sourceId, sourceKey, bookType, name, url, title, origin)
+                uiCalls += listOf("startHtml", evaluateScript("return '<main>start</main>'"))
             }
             override suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {
                 openedVideo = listOf(sourceKey, url, title, isFloat)
@@ -353,7 +354,7 @@ class SourceBrowserJavascriptBridgeTest {
             uiHost = host,
             sourceId = "host-source",
             sourceKey = "source-key",
-        ) { error("not used") }
+        ) { code -> "evaluated:$code" }
 
         assertEquals("reader-config", bridge.getReadBookConfig())
         assertEquals("2", bridge.getThemeMode())
@@ -368,6 +369,7 @@ class SourceBrowserJavascriptBridgeTest {
                 listOf("add", "host-source", "https://example.com/book/1"),
                 listOf("photo", "host-source", "source-key", "https://example.com/cover.jpg"),
                 listOf("open", "host-source", "source-key", 0, "rss", "https://example.com/rss/1", "RSS title", "rss-origin"),
+                listOf("startHtml", "evaluated:return '<main>start</main>'"),
             ),
             uiCalls,
         )
