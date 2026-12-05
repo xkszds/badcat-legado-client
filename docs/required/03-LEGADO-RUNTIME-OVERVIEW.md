@@ -1220,3 +1220,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added explicitly annotated Badcat-owned element/list wrapper objects for `getElement/getElements`, including safe text/HTML/attribute/selection/navigation/list operations. Nested results and arrays remain wrapped; raw unannotated parser objects no longer cross the JavaScript bridge.
 - The returned AnalyzeRule facade and nested wrappers inherit the dialog's active guard; saved references now reject calls after bridge teardown.
 - Implementation/test snapshot: `b9d6dbb192bbeb18f9ac87d93ac99dd58223b091`. Tests not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+- **JavaScript string-list return amendment:** registered a correction for `java.getStringList` and returned AnalyzeRule `getStringList`: raw Java `List` return values are not native JS arrays through the Android Java Bridge. The existing Gson dependency will serialize at the native boundary and the injected Proxy will decode to JS arrays while preserving null/empty. Scope stays within existing bridge/facade/ABI tests. Audit amendment: `621bd696ea1d8892a4ef43f9e5679fed3f79975f`.
