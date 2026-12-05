@@ -21,6 +21,49 @@ interface SourceBrowserDialogBridge {
     fun head(url: String, header: String, timeout: Int?): String
     fun getStringList(rule: String?, content: String?, isUrl: Boolean): Array<String>
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
+    fun cacheContent(chapter: String?, content: String): Boolean
+    fun importScript(path: String): String
+    fun cacheFile(url: String, saveTime: Int): String
+    fun downloadFile(url: String): String
+    fun downloadFile(content: String, url: String): String
+    fun base64Decode(value: String?): String
+    fun base64Decode(value: String?, charset: String): String
+    fun base64Decode(value: String, flags: Int): String
+    fun base64Encode(value: String): String?
+    fun base64Encode(value: String, flags: Int): String?
+    fun hexDecodeToString(value: String): String?
+    fun hexEncodeToString(value: String): String?
+    fun timeFormatUTC(time: Long, format: String, sh: Int): String
+    fun timeFormat(time: Long): String
+    fun encodeURI(value: String): String
+    fun encodeURI(value: String, charset: String): String
+    fun htmlFormat(value: String): String
+    fun htmlFormat(value: String, redirectUrl: String): String
+    fun t2s(value: String): String
+    fun s2t(value: String): String
+    fun getWebViewUA(): String
+    fun readTxtFile(path: String): String
+    fun readTxtFile(path: String, charsetName: String): String
+    fun deleteFile(path: String): Boolean
+    fun unzipFile(path: String): String
+    fun un7zFile(path: String): String
+    fun unrarFile(path: String): String
+    fun unArchiveFile(path: String): String
+    fun getTxtInFolder(path: String): String
+    fun getZipStringContent(url: String, path: String): String
+    fun getZipStringContent(url: String, path: String, charsetName: String): String
+    fun getRarStringContent(url: String, path: String): String
+    fun getRarStringContent(url: String, path: String, charsetName: String): String
+    fun get7zStringContent(url: String, path: String): String
+    fun get7zStringContent(url: String, path: String, charsetName: String): String
+    fun toNumChapter(value: String?): String?
+    fun androidId(): String
+    fun randomUUID(): String
+    fun openVideoPlayer(url: String, title: String)
+    fun openVideoPlayer(url: String, title: String, isFloat: Boolean)
+    fun getReadBookConfig(): String
+    fun getThemeMode(): String
+    fun getThemeConfig(): String
     fun sourceDescriptorJson(): String
     fun sourceTag(): String
     fun sourceKey(): String
@@ -154,6 +197,49 @@ class RhinoSourceBrowserDialogBridge(
         java.getStringList(rule.orEmpty(), content, isUrl)
     override fun getString(rule: String?, content: String?, isUrl: Boolean): String =
         java.getString(rule.orEmpty(), content, isUrl)
+    override fun cacheContent(chapter: String?, content: String): Boolean = java.cacheContent(chapter, content)
+    override fun importScript(path: String): String = java.importScript(path)
+    override fun cacheFile(url: String, saveTime: Int): String = java.cacheFile(url, saveTime)
+    override fun downloadFile(url: String): String = java.downloadFile(url)
+    override fun downloadFile(content: String, url: String): String = java.downloadFile(content, url)
+    override fun base64Decode(value: String?): String = java.base64Decode(value.orEmpty())
+    override fun base64Decode(value: String?, charset: String): String = java.base64Decode(value.orEmpty(), charset)
+    override fun base64Decode(value: String, flags: Int): String = java.base64Decode(value, flags)
+    override fun base64Encode(value: String): String? = java.base64Encode(value)
+    override fun base64Encode(value: String, flags: Int): String? = java.base64Encode(value, flags)
+    override fun hexDecodeToString(value: String): String? = java.hexDecodeToString(value)
+    override fun hexEncodeToString(value: String): String? = java.hexEncodeToString(value)
+    override fun timeFormatUTC(time: Long, format: String, sh: Int): String = java.timeFormatUTC(time, format, sh)
+    override fun timeFormat(time: Long): String = java.timeFormat(time)
+    override fun encodeURI(value: String): String = java.encodeURI(value)
+    override fun encodeURI(value: String, charset: String): String = java.encodeURI(value, charset)
+    override fun htmlFormat(value: String): String = java.htmlFormat(value)
+    override fun htmlFormat(value: String, redirectUrl: String): String = java.htmlFormat(value, redirectUrl)
+    override fun t2s(value: String): String = java.t2s(value)
+    override fun s2t(value: String): String = java.s2t(value)
+    override fun getWebViewUA(): String = java.getWebViewUA()
+    override fun readTxtFile(path: String): String = java.readTxtFile(path)
+    override fun readTxtFile(path: String, charsetName: String): String = java.readTxtFile(path, charsetName)
+    override fun deleteFile(path: String): Boolean = java.deleteFile(path)
+    override fun unzipFile(path: String): String = java.unzipFile(path)
+    override fun un7zFile(path: String): String = java.un7zFile(path)
+    override fun unrarFile(path: String): String = java.unrarFile(path)
+    override fun unArchiveFile(path: String): String = java.unArchiveFile(path)
+    override fun getTxtInFolder(path: String): String = java.getTxtInFolder(path)
+    override fun getZipStringContent(url: String, path: String): String = java.getZipStringContent(url, path)
+    override fun getZipStringContent(url: String, path: String, charsetName: String): String = java.getZipStringContent(url, path, charsetName)
+    override fun getRarStringContent(url: String, path: String): String = java.getRarStringContent(url, path)
+    override fun getRarStringContent(url: String, path: String, charsetName: String): String = java.getRarStringContent(url, path, charsetName)
+    override fun get7zStringContent(url: String, path: String): String = java.get7zStringContent(url, path)
+    override fun get7zStringContent(url: String, path: String, charsetName: String): String = java.get7zStringContent(url, path, charsetName)
+    override fun toNumChapter(value: String?): String? = java.toNumChapter(value)
+    override fun androidId(): String = java.androidId()
+    override fun randomUUID(): String = java.randomUUID()
+    override fun openVideoPlayer(url: String, title: String) = throw UnsupportedOperationException("Pinned java.openVideoPlayer is not connected to a Badcat video host")
+    override fun openVideoPlayer(url: String, title: String, isFloat: Boolean) = throw UnsupportedOperationException("Pinned java.openVideoPlayer is not connected to a Badcat video host")
+    override fun getReadBookConfig(): String = throw UnsupportedOperationException("Pinned java.getReadBookConfig has no Badcat reader-config provider")
+    override fun getThemeMode(): String = throw UnsupportedOperationException("Pinned java.getThemeMode has no Badcat theme provider")
+    override fun getThemeConfig(): String = throw UnsupportedOperationException("Pinned java.getThemeConfig has no Badcat theme-config provider")
     override fun sourceDescriptorJson(): String = Gson().toJson(java.getSource())
     override fun sourceTag(): String = java.getTag()
     override fun sourceKey(): String = source.getKey()
@@ -322,6 +408,49 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
     @JavascriptInterface fun openUrl(url: String) { ensureActive(); bridge.openUrl(url, null) }
     @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
+    @JavascriptInterface fun cacheContent(chapter: String?, content: String): Boolean { ensureActive(); return bridge.cacheContent(chapter, content) }
+    @JavascriptInterface fun importScript(path: String): String { ensureActive(); return bridge.importScript(path) }
+    @JavascriptInterface @JvmOverloads fun cacheFile(url: String, saveTime: Int = 0): String { ensureActive(); return bridge.cacheFile(url, saveTime) }
+    @JavascriptInterface fun downloadFile(url: String): String { ensureActive(); return bridge.downloadFile(url) }
+    @JavascriptInterface fun downloadFile(content: String, url: String): String { ensureActive(); return bridge.downloadFile(content, url) }
+    @JavascriptInterface fun base64Decode(value: String?): String { ensureActive(); return bridge.base64Decode(value) }
+    @JavascriptInterface fun base64Decode(value: String?, charset: String): String { ensureActive(); return bridge.base64Decode(value, charset) }
+    @JavascriptInterface fun base64Decode(value: String, flags: Int): String { ensureActive(); return bridge.base64Decode(value, flags) }
+    @JavascriptInterface fun base64Encode(value: String): String? { ensureActive(); return bridge.base64Encode(value) }
+    @JavascriptInterface fun base64Encode(value: String, flags: Int): String? { ensureActive(); return bridge.base64Encode(value, flags) }
+    @JavascriptInterface fun hexDecodeToString(value: String): String? { ensureActive(); return bridge.hexDecodeToString(value) }
+    @JavascriptInterface fun hexEncodeToString(value: String): String? { ensureActive(); return bridge.hexEncodeToString(value) }
+    @JavascriptInterface fun timeFormatUTC(time: Long, format: String, sh: Int): String { ensureActive(); return bridge.timeFormatUTC(time, format, sh) }
+    @JavascriptInterface fun timeFormat(time: Long): String { ensureActive(); return bridge.timeFormat(time) }
+    @JavascriptInterface fun encodeURI(value: String): String { ensureActive(); return bridge.encodeURI(value) }
+    @JavascriptInterface fun encodeURI(value: String, charset: String): String { ensureActive(); return bridge.encodeURI(value, charset) }
+    @JavascriptInterface fun htmlFormat(value: String): String { ensureActive(); return bridge.htmlFormat(value) }
+    @JavascriptInterface fun htmlFormat(value: String, redirectUrl: String): String { ensureActive(); return bridge.htmlFormat(value, redirectUrl) }
+    @JavascriptInterface fun t2s(value: String): String { ensureActive(); return bridge.t2s(value) }
+    @JavascriptInterface fun s2t(value: String): String { ensureActive(); return bridge.s2t(value) }
+    @JavascriptInterface fun getWebViewUA(): String { ensureActive(); return bridge.getWebViewUA() }
+    @JavascriptInterface fun readTxtFile(path: String): String { ensureActive(); return bridge.readTxtFile(path) }
+    @JavascriptInterface fun readTxtFile(path: String, charsetName: String): String { ensureActive(); return bridge.readTxtFile(path, charsetName) }
+    @JavascriptInterface fun deleteFile(path: String): Boolean { ensureActive(); return bridge.deleteFile(path) }
+    @JavascriptInterface fun unzipFile(path: String): String { ensureActive(); return bridge.unzipFile(path) }
+    @JavascriptInterface fun un7zFile(path: String): String { ensureActive(); return bridge.un7zFile(path) }
+    @JavascriptInterface fun unrarFile(path: String): String { ensureActive(); return bridge.unrarFile(path) }
+    @JavascriptInterface fun unArchiveFile(path: String): String { ensureActive(); return bridge.unArchiveFile(path) }
+    @JavascriptInterface fun getTxtInFolder(path: String): String { ensureActive(); return bridge.getTxtInFolder(path) }
+    @JavascriptInterface fun getZipStringContent(url: String, path: String): String { ensureActive(); return bridge.getZipStringContent(url, path) }
+    @JavascriptInterface fun getZipStringContent(url: String, path: String, charsetName: String): String { ensureActive(); return bridge.getZipStringContent(url, path, charsetName) }
+    @JavascriptInterface fun getRarStringContent(url: String, path: String): String { ensureActive(); return bridge.getRarStringContent(url, path) }
+    @JavascriptInterface fun getRarStringContent(url: String, path: String, charsetName: String): String { ensureActive(); return bridge.getRarStringContent(url, path, charsetName) }
+    @JavascriptInterface fun get7zStringContent(url: String, path: String): String { ensureActive(); return bridge.get7zStringContent(url, path) }
+    @JavascriptInterface fun get7zStringContent(url: String, path: String, charsetName: String): String { ensureActive(); return bridge.get7zStringContent(url, path, charsetName) }
+    @JavascriptInterface fun toNumChapter(value: String?): String? { ensureActive(); return bridge.toNumChapter(value) }
+    @JavascriptInterface fun androidId(): String { ensureActive(); return bridge.androidId() }
+    @JavascriptInterface fun randomUUID(): String { ensureActive(); return bridge.randomUUID() }
+    @JavascriptInterface fun openVideoPlayer(url: String, title: String) { ensureActive(); bridge.openVideoPlayer(url, title) }
+    @JavascriptInterface fun openVideoPlayer(url: String, title: String, isFloat: Boolean) { ensureActive(); bridge.openVideoPlayer(url, title, isFloat) }
+    @JavascriptInterface fun getReadBookConfig(): String { ensureActive(); return bridge.getReadBookConfig() }
+    @JavascriptInterface fun getThemeMode(): String { ensureActive(); return bridge.getThemeMode() }
+    @JavascriptInterface fun getThemeConfig(): String { ensureActive(); return bridge.getThemeConfig() }
     @JavascriptInterface
     fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
         val requestId = id ?: return

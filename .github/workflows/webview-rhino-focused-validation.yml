@@ -177,6 +177,8 @@ jobs:
             --tests app.badcat.client.runtime.RhinoSourceWebViewExtensionsTest \
             --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
             --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
             --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest
 
       - name: Upload focused Rhino and contract test reports

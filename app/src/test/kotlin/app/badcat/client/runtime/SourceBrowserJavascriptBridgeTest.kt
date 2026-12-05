@@ -186,4 +186,18 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals(0, closeCount)
     }
 
+    @Test
+    fun inheritedJsExtensionHelpersDelegateToTheSourceScopedRuntime() {
+        val bridge = bridge("api-source")
+        assertEquals("SGVsbG8=", bridge.base64Encode("Hello"))
+        assertEquals("Hello", bridge.base64Decode("SGVsbG8="))
+        assertEquals("6869", bridge.hexEncodeToString("hi"))
+        assertEquals("hi", bridge.hexDecodeToString("6869"))
+        assertEquals("繁体中文", bridge.t2s("繁體中文"))
+        assertEquals("第10章", bridge.toNumChapter("第十章"))
+        assertTrue(bridge.randomUUID().matches(Regex("^[0-9a-fA-F-]{36}$")))
+        val unsupported = runCatching { bridge.getThemeMode() }.exceptionOrNull()
+        assertTrue(unsupported is UnsupportedOperationException)
+    }
+
 }

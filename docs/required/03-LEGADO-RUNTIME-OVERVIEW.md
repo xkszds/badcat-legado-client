@@ -856,3 +856,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Updated the per-dialog gate to be shared by Java/source/cache/basic interfaces. Closed Java/source/cache calls now fail closed, orientation/close callbacks are ignored after closure, and async dispatch checks the gate before executing. Added a targeted JVM regression test for late source/login/cache mutations and basic callbacks.
 - No changes to unrelated WebView APIs or data ownership. Validation remains strictly limited to contract tests, fixed-version Rhino dependency verification and restricted Rhino host/bridge tests.
 - Exact-HEAD CI is pending; this change does not mark WebView accepted.
+
+
+## 2026-12-05 — WebView inherited JsExtensions API coverage
+
+- Pinned WebJsExtensions inherits the annotated JsExtensions JavaScript surface. The previous Badcat bridge exposed only its local network/cookie/string subset, omitting inherited source-page helpers for Base64/hex, time/URI/HTML formatting, Chinese conversion, import/cache/download, WebView UA, file/archive reads, chapter-title conversion, UUID and Android ID.
+- Added source-scoped delegation for inherited helpers backed by RhinoSafeSourceJavaExtensions, retaining the per-dialog active gate. Added explicit UnsupportedOperationException for pinned video playback and reader/theme config APIs that have no genuine Badcat host provider; no fake values are returned. Batch-only cacheContent keeps its explicit no-context failure.
+- Added WebView API ABI/contract tests to the focused workflow. Only the three user-authorized validation categories remain enabled. Exact-HEAD CI is pending; this is partial API coverage, not WebView acceptance.

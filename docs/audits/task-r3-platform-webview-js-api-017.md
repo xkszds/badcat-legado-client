@@ -367,3 +367,12 @@
 - Scope: only WEBVIEW-JSBRIDGE-016 source/cache/basic bridge lifecycle. No unrelated runtime, UI, persistence or API surface changes.
 - Validation: run only the three user-authorized checks on the resulting exact HEAD: contract tests, fixed-version Rhino dependency verification, and restricted Rhino host/bridge tests. No production build, full Android build, device matrix, Room/model, HtmlUnit PoC, broad suite or real-source scan.
 - Status: implementation slice recorded; exact-HEAD focused CI pending. Overall WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-05 — WEBVIEW-JSBRIDGE-016 inherited JsExtensions API expansion
+
+- Pinned-source differential: WebJsExtensions inherits JsExtensions. Its WebView JavascriptInterface surface therefore includes annotated inherited methods for cacheContent, openVideoPlayer, importScript/cacheFile/downloadFile, Base64/hex, time/URI/HTML formatting, Chinese conversion, WebView UA, local/archive file operations, chapter-title conversion, UUID/Android ID and reader/theme config, in addition to explicit network methods. The prior Badcat adapter exposed only the smaller WebJsExtensions-local subset, leaving ordinary source-page calls such as Base64 helpers, importScript and file helpers absent.
+- Added source-scoped delegation for inherited methods already backed by RhinoSafeSourceJavaExtensions, including importScript/cacheFile/downloadFile, Base64/hex, time/URI/HTML, Chinese conversion, WebView UA, file/archive reads, chapter conversion, UUID and Android ID. Existing source isolation and active-dialog gate apply to each method.
+- Pinned methods without a real Badcat host provider remain explicit blockers: openVideoPlayer and the read-book/theme config getters throw UnsupportedOperationException instead of being absent or returning fabricated values. cacheContent retains the runtime's explicit batch-content-only failure when no batch context exists.
+- Added ABI inventory coverage for inherited JavascriptInterface method names/overload arities and runtime delegation checks. Added WebView ABI and browser API contract tests to the restricted focused CI job.
+- Validation boundary unchanged: contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView tests only. Exact-HEAD CI pending; WebView core remains IN PROGRESS / NOT ACCEPTED.
