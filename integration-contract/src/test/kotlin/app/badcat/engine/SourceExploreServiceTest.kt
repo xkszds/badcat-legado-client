@@ -148,4 +148,22 @@ class SourceExploreServiceTest {
         assertEquals(listOf("Explore Novel"), books.map { it.name })
     }
 
+
+    @Test
+    fun explicitExploreUrlCanRunWhenTheSourceExploreToggleIsDisabled() = runBlocking {
+        val client = FixtureClient()
+        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            SourceExploreService(gateway(client)).explore(
+                source(enabledExplore = false),
+                exploreRuleUrl = "/custom/category?page={{page}}",
+                page = 4,
+                allowWhenExploreDisabled = true,
+            ),
+        )
+        assertEquals(listOf("Explore Novel"), result.value.map { it.name })
+        assertEquals(
+            listOf("https://reader.example/custom/category?page=4"),
+            client.requests.map { it.url },
+        )
+    }
 }
