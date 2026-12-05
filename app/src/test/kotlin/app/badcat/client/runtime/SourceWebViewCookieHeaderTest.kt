@@ -8,6 +8,46 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class SourceWebViewCookieHeaderTest {
     @Test
+    fun concurrentCookieCallbacksKeepTheFirstBaselineForEachUrl() {
+        val baselines = java.util.concurrent.ConcurrentHashMap<String, Triple<String, String, Long>>()
+        val sourceReads = java.util.concurrent.atomic.AtomicInteger()
+        val webViewReads = java.util.concurrent.atomic.AtomicInteger()
+        val start = java.util.concurrent.CountDownLatch(1)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val first = pool.submit<Triple<String, String, Long>> {
+                start.await()
+                recordSourceWebViewCookieBaseline(
+                    baselines,
+                    "https://example.com/",
+                    { sourceReads.incrementAndGet(); "sid=source" },
+                    { webViewReads.incrementAndGet(); "sid=webview-first" },
+                    { 1L },
+                )
+            }
+            val second = pool.submit<Triple<String, String, Long>> {
+                start.await()
+                recordSourceWebViewCookieBaseline(
+                    baselines,
+                    "https://example.com/",
+                    { sourceReads.incrementAndGet(); "sid=source-later" },
+                    { webViewReads.incrementAndGet(); "sid=webview-later" },
+                    { 2L },
+                )
+            }
+            start.countDown()
+            val firstResult = first.get()
+            val secondResult = second.get()
+            assertEquals(firstResult, secondResult)
+            assertEquals(1, sourceReads.get())
+            assertEquals(1, webViewReads.get())
+            assertEquals(firstResult, baselines["https://example.com/"])
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
     fun splitsCookiePairsAndPreservesAdditionalEqualsInValues() {
         assertEquals(
             listOf("session=abc", "token=part=two==", "theme=dark"),
