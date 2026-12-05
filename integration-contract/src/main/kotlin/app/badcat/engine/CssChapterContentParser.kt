@@ -53,8 +53,7 @@ class CssChapterContentParser {
                     ruleName = key,
                     scriptRuntime = scriptRuntime,
                     page = page,
-                    bookJson = bookJson,
-                    chapterJson = chapterJson,
+                    extraBindings = chapterContextBindings,
                 )) {
                     is EngineResult.Failure -> return expanded
                     is EngineResult.Success -> expanded.value
