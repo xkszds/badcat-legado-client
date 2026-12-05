@@ -38,6 +38,22 @@ class BadcatSourceHttpGatewayFactory(
                 is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
             }
         },
+        sourceAjaxWithTimeout = { source, baseUrl, raw, timeout ->
+            require(timeout in 1L..120_000L) { "java.ajax timeout must be between 1ms and 120000ms" }
+            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, raw)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val baseRequest = when (val result = SourceRequestFactory.create(source, resolved)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val request = baseRequest.copy(timeoutMillis = timeout, retryCount = baseRequest.retryCount.coerceAtMost(3))
+            when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
+                is EngineResult.Success -> response.value.body
+                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+            }
+        },
         sourceHttpRequestWithTimeout = { source, baseUrl, method, url, body, headers, timeout ->
             val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, url)) {
                 is EngineResult.Success -> result.value
