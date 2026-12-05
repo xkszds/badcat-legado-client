@@ -804,6 +804,12 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                                 return WebResourceResponse(
                                     "text/javascript",
                                     "utf-8",
+                                    200,
+                                    "OK",
+                                    mapOf(
+                                        "Cache-Control" to "no-store, no-cache, must-revalidate",
+                                        "Pragma" to "no-cache",
+                                    ),
                                     ByteArrayInputStream(wrapped.toByteArray(Charsets.UTF_8)),
                                 )
                             }
