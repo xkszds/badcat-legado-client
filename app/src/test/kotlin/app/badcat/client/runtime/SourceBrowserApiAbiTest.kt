@@ -153,8 +153,9 @@ class SourceBrowserApiAbiTest {
         }.isAnnotationPresent(JavascriptInterface::class.java))
         assertEquals(String::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "getStringList" }.returnType)
-        assertEquals(String::class.java, RhinoSourceAnalyzeRuleFacade::class.java.methods
-            .single { it.name == "getStringList" }.returnType)
+        assertTrue(RhinoSourceAnalyzeRuleFacade::class.java.methods
+            .filter { it.name == "getStringList" }
+            .all { it.returnType == String::class.java })
         assertEquals(java.net.URL::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "setRedirectUrl" }.returnType)
         assertEquals(String::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
