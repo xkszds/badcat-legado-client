@@ -170,7 +170,7 @@ class SourceBrowserJavascriptBridgeTest {
         val javaApiStart = script.indexOf("const javaApi = new Proxy(nativeJava")
         val javaApiEnd = script.indexOf("window.java = javaApi", javaApiStart)
         assertTrue(javaApiStart >= 0 && javaApiEnd > javaApiStart)
-        assertTrue(!script.substring(javaApiStart, javaApiEnd).contains("property === 'getStringList'"))
+        assertTrue(script.substring(javaApiStart, javaApiEnd).contains("property === 'getStringList'"))
         assertTrue(script.contains("JSON.parse(value)"))
         assertTrue(script.contains("Array.isArray(parsed)"))
         assertTrue(script.contains("const decodeIndexArray = (target, value, wrap)"))
@@ -283,6 +283,54 @@ class SourceBrowserJavascriptBridgeTest {
     fun internalRunDispatchUsesOnlyTheActiveRestrictedSourceScope() {
         val store = InMemorySourceScriptKeyValueStore
         val java = RhinoSafeSourceJavaExtensions(sourceId = "webview-run-scope", store = store)
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-run-scope",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("webview-run-scope", store)
+        val sourceScope = ScriptBindings().apply {
+            chainTo(RhinoScriptEngine.newStandardTopLevel())
+            this["sourceValue"] = "source-context"
+        }
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            cache,
+            runScript = { code, coroutineContext ->
+                RhinoScriptEngine.compile(code).eval(sourceScope, coroutineContext)
+            },
+        )
+
+        assertEquals(
+            "source-context|webview",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("run", listOf("sourceValue + '|webview'"))
+            },
+        )
+    }
+
+    @Test
+    fun configForwarderSendsDistinctPayloadsOnly() {
+        val forwarded = mutableListOf<String>()
+        val forwarder = SourceBrowserConfigForwarder { forwarded += it }
+
+        forwarder.forward("config-a", active = true)
+        forwarder.forward("config-a", active = true)
+        forwarder.forward("config-b", active = true)
+        forwarder.forward("closed", active = false)
+        forwarder.forward("x".repeat(64 * 1024 + 1), active = true)
+
+        assertEquals(listOf("config-a", "config-b"), forwarded)
+    }
+
+    @Test
+    fun requestDispatchRunsCodeInTheBoundSourceRhinoScope() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "webview-run-scope",
+            store = store,
+        )
         val source = RhinoSourceLoginExtensions(
             sourceId = "webview-run-scope",
             store = InMemorySourceLoginSessionStore,
