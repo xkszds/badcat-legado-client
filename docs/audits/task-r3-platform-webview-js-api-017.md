@@ -807,3 +807,14 @@
 - **Behavior implemented:** only `setContent` and `setBaseUrl` remain chainable through the injected `javaApi` Proxy. `setRedirectUrl` now falls through to the native Java bridge method and returns the serialized resolved URL value instead of the proxy object.
 - **Regression coverage:** injected script assertions verify the chainable pair and that `setRedirectUrl` is no longer in that branch.
 - **Validation:** test authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 basic JS page-start lifecycle preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-BASIC-JS-PAGE-START-001`; status `REGISTERED`.
+- **Start HEAD:** `b1029a1e99b53b7e2391becc2fafb15275516f84`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `BottomWebViewDialog.CustomWebViewClient.onPageStarted` evaluates `basicJs` on every page navigation. Badcat currently injects the full Java/source/cache/basic proxy only through the intercepted GET main-document preload and has no `onPageStarted` basic-script injection. POST/data navigations therefore miss the upstream `window.close` and `screen.orientation.lock/unlock` helpers.
+- **Goal:** add an idempotent basic-only script that captures the randomized native basic interface and evaluate it on each page start while the bridge is active. Keep the existing full preload injection unchanged.
+- **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** page-start callback injects the basic script for GET/POST/data navigation; script exposes orientation lock/unlock and window.close using the randomized native basic interface; full GET preload remains unchanged and can safely reinitialize the same helpers.
+- **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
