@@ -193,9 +193,20 @@ class SourceBrowserActivity : Activity() {
         }
         CookieManager.getInstance().setAcceptCookie(true)
         if (cookieHeader.isNotBlank()) {
-            setSourceWebViewCookies(CookieManager.getInstance(), currentUrl, cookieHeader) {
-                load()
-            }
+            setSourceWebViewCookies(
+                manager = CookieManager.getInstance(),
+                url = currentUrl,
+                cookieHeader = cookieHeader,
+                onComplete = { if (!isFinishing && !isDestroyed) load() },
+                onFailure = { error ->
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            status.text = "Cookie 同步失败：${error.message.orEmpty()}"
+                            resultKey?.let { SourceWebViewInteractionCoordinator.failBrowser(it, error) }
+                        }
+                    }
+                },
+            )
         } else {
             load()
         }
