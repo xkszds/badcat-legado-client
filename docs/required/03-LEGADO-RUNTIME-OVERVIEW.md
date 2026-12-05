@@ -1366,3 +1366,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - timeFormatUTC already used pinned SimpleTimeZone/SimpleDateFormat semantics; tests now cover offset and invalid-pattern behavior.
 - ajaxAwait preserves nullable Long timeout/default transport behavior; synchronous ajax errors flow through the upstream-style error string instead of being rejected by an outer guard.
 - Added ABI and regression assertions. Validation remains pending; no CI/build/device run. Code snapshot before this docs update: f56f4ae6f1b17f1a740da79d2cf6d344bc8879f7.
+
+### 2026-12-06 — WebView focused CI evidence #25/#26
+
+- #25 / Run ID `47560006827` / SHA `02bbdabb68fc67cac3bbfa4fab3b34545b1d613c`: contract tests, Rhino dependency/artifact check, and restricted Rhino/WebView tests all succeeded on that exact SHA.
+- #26 / Run ID `47565744661` / SHA `1d037a777ee8e14f05a5418dbf4cf88a8cbfba78`: contract tests and Rhino dependency check succeeded; restricted tests failed at app test-compilation prerequisite. Compiler log showed Rhino scope/type mismatches, stale bridge return-type mismatches and unresolved upstream app symbols. This is a historical failure on an older SHA; subsequent commits changed affected sources.
+- Current HEAD `193bf9492d6eb154787efbf10b7a4f3357e9f04f` has no attached workflow run. Neither historical result transfers to current HEAD. No new CI was started.
+
