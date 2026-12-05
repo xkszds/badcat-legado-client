@@ -2471,44 +2471,138 @@ private fun legadoChineseNumberToInt(value: String): Int {
 
 /**
  * Typed, source-scoped AnalyzeRule continuation returned by setContent/setBaseUrl.
- * It exposes selector operations and URL-context mutators only; no Android
- * entity, Rhino scope, or unrestricted reflection crosses this boundary.
+ * It exposes only explicitly annotated selector operations and URL-context mutators.
  */
 class RhinoSourceAnalyzeRuleFacade internal constructor(
     private val java: RhinoSafeSourceJavaExtensions,
     private var content: String,
 ) {
-    @JavascriptInterface
-    fun getString(rule: String?): String = java.getString(rule.orEmpty(), content)
+    private var activeGuard: () -> Unit = {}
+
+    /** Attach the lifetime of the owning WebView bridge without exposing the host itself. */
+    internal fun guardedBy(guard: () -> Unit): RhinoSourceAnalyzeRuleFacade {
+        activeGuard = guard
+        return this
+    }
+
+    private fun ensureActive() = activeGuard()
 
     @JavascriptInterface
-    fun getString(rule: String?, isUrl: Boolean): String =
-        java.getString(rule.orEmpty(), content, isUrl)
+    fun getString(rule: String?): String {
+        ensureActive()
+        return java.getString(rule.orEmpty(), content)
+    }
 
     @JavascriptInterface
-    fun getStringList(rule: String?, isUrl: Boolean = false): List<String> =
-        java.getStringList(rule.orEmpty(), content, isUrl).toList()
+    fun getString(rule: String?, isUrl: Boolean): String {
+        ensureActive()
+        return java.getString(rule.orEmpty(), content, isUrl)
+    }
 
     @JavascriptInterface
-    fun getElement(rule: String): LegadoSourceElement =
-        java.getElement(rule, content)
+    fun getStringList(rule: String?, isUrl: Boolean = false): List<String> {
+        ensureActive()
+        return java.getStringList(rule.orEmpty(), content, isUrl).toList()
+    }
 
     @JavascriptInterface
-    fun getElements(rule: String): LegadoSourceElementList =
-        java.getElements(rule, content)
+    fun getElement(rule: String): RhinoSourceElementJavascriptFacade {
+        ensureActive()
+        return RhinoSourceElementJavascriptFacade(java.getElement(rule, content), activeGuard)
+    }
+
+    @JavascriptInterface
+    fun getElements(rule: String): RhinoSourceElementListJavascriptFacade {
+        ensureActive()
+        return RhinoSourceElementListJavascriptFacade(java.getElements(rule, content), activeGuard)
+    }
 
     @JavascriptInterface
     fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
+        ensureActive()
         java.setBaseUrl(baseUrl)
         return this
     }
 
     @JavascriptInterface
     fun setContent(content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
+        ensureActive()
         this.content = java.setContent(content, baseUrl).content()
         return this
     }
 
     @JavascriptInterface
-    fun content(): String = content
+    fun content(): String {
+        ensureActive()
+        return content
+    }
+}
+
+/** JavaScript-safe wrapper for one parsed element; nested results stay wrapped and guarded. */
+class RhinoSourceElementJavascriptFacade internal constructor(
+    private val element: LegadoSourceElement,
+    private val activeGuard: () -> Unit,
+) {
+    private fun ensureActive() = activeGuard()
+    private fun wrap(value: LegadoSourceElement?): RhinoSourceElementJavascriptFacade? =
+        value?.let { RhinoSourceElementJavascriptFacade(it, activeGuard) }
+    private fun wrapList(value: LegadoSourceElementList): RhinoSourceElementListJavascriptFacade =
+        RhinoSourceElementListJavascriptFacade(value, activeGuard)
+
+    @JavascriptInterface fun text(): String { ensureActive(); return element.text() }
+    @JavascriptInterface fun ownText(): String { ensureActive(); return element.ownText() }
+    @JavascriptInterface fun html(): String { ensureActive(); return element.html() }
+    @JavascriptInterface fun attr(name: String): String { ensureActive(); return element.attr(name) }
+    @JavascriptInterface fun hasAttr(name: String): Boolean { ensureActive(); return element.hasAttr(name) }
+    @JavascriptInterface fun `val`(): String { ensureActive(); return element.`val`() }
+    @JavascriptInterface fun data(): String { ensureActive(); return element.data() }
+    @JavascriptInterface fun select(selector: String): RhinoSourceElementJavascriptFacade {
+        ensureActive()
+        return RhinoSourceElementJavascriptFacade(element.select(selector), activeGuard)
+    }
+    @JavascriptInterface fun selectFirst(selector: String): RhinoSourceElementJavascriptFacade? {
+        ensureActive()
+        return wrap(element.selectFirst(selector))
+    }
+    @JavascriptInterface fun first(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(element.first()) }
+    @JavascriptInterface fun last(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(element.last()) }
+    @JavascriptInterface fun parent(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(element.parent()) }
+    @JavascriptInterface fun parents(): RhinoSourceElementListJavascriptFacade { ensureActive(); return wrapList(element.parents()) }
+    @JavascriptInterface fun next(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(element.next()) }
+    @JavascriptInterface fun prev(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(element.prev()) }
+    @JavascriptInterface fun siblings(): RhinoSourceElementListJavascriptFacade { ensureActive(); return wrapList(element.siblings()) }
+    @JavascriptInterface fun size(): Int { ensureActive(); return element.size() }
+    @JavascriptInterface fun getLength(): Int { ensureActive(); return element.getLength() }
+    @JavascriptInterface fun get(index: Int): RhinoSourceElementJavascriptFacade { ensureActive(); return RhinoSourceElementJavascriptFacade(element.get(index), activeGuard) }
+    @JavascriptInterface fun toArray(): Array<RhinoSourceElementJavascriptFacade> {
+        ensureActive()
+        return element.toArray().map { RhinoSourceElementJavascriptFacade(it, activeGuard) }.toTypedArray()
+    }
+    @JavascriptInterface fun tagName(): String { ensureActive(); return element.tagName() }
+    @JavascriptInterface fun className(): String { ensureActive(); return element.className() }
+    @JavascriptInterface fun id(): String { ensureActive(); return element.id() }
+    @JavascriptInterface fun hasClass(name: String): Boolean { ensureActive(); return element.hasClass(name) }
+    @JavascriptInterface fun absUrl(attribute: String): String { ensureActive(); return element.absUrl(attribute) }
+    @JavascriptInterface fun children(): RhinoSourceElementListJavascriptFacade { ensureActive(); return wrapList(element.children()) }
+    @JavascriptInterface override fun toString(): String { ensureActive(); return element.toString() }
+}
+
+/** JavaScript-safe ordered collection wrapper for parsed elements. */
+class RhinoSourceElementListJavascriptFacade internal constructor(
+    private val elements: LegadoSourceElementList,
+    private val activeGuard: () -> Unit,
+) {
+    private fun ensureActive() = activeGuard()
+    private fun wrap(value: LegadoSourceElement?): RhinoSourceElementJavascriptFacade? =
+        value?.let { RhinoSourceElementJavascriptFacade(it, activeGuard) }
+
+    @JavascriptInterface fun size(): Int { ensureActive(); return elements.size }
+    @JavascriptInterface fun getLength(): Int { ensureActive(); return elements.getLength() }
+    @JavascriptInterface fun get(index: Int): RhinoSourceElementJavascriptFacade { ensureActive(); return RhinoSourceElementJavascriptFacade(elements[index], activeGuard) }
+    @JavascriptInterface fun first(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(elements.first()) }
+    @JavascriptInterface fun last(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(elements.last()) }
+    @JavascriptInterface fun toArray(): Array<RhinoSourceElementJavascriptFacade> {
+        ensureActive()
+        return elements.map { RhinoSourceElementJavascriptFacade(it, activeGuard) }.toTypedArray()
+    }
 }
