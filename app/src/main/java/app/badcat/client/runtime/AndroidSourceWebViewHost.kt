@@ -35,6 +35,14 @@ import kotlin.coroutines.resumeWithException
  * success, error, timeout or caller cancellation. No JavaScript interface is
  * installed, so source page JS cannot call back into the Android host.
  */
+internal suspend fun <T> withSourceWebViewLock(
+    mutex: Mutex,
+    timeoutMillis: Long,
+    block: suspend () -> T,
+): T = withTimeout(timeoutMillis) {
+    mutex.withLock { block() }
+}
+
 class AndroidSourceWebViewHost(
     context: Context,
     private val cookieReader: (sourceId: String, url: String) -> String = { _, _ -> "" },
@@ -143,11 +151,9 @@ class AndroidSourceWebViewHost(
         require(!Looper.getMainLooper().isCurrentThread) {
             "WebView extraction must be called from a background thread"
         }
-        return webViewMutex.withLock {
-            withTimeout(request.timeoutMillis) {
-                withContext(Dispatchers.Main.immediate) {
-                    executeOnMain(request)
-                }
+        return withSourceWebViewLock(webViewMutex, request.timeoutMillis) {
+            withContext(Dispatchers.Main.immediate) {
+                executeOnMain(request)
             }
         }
     }
