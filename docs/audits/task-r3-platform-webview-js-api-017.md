@@ -162,3 +162,9 @@
 - Added AndroidX WebKit document-start script support. When the installed WebView provider supports `DOCUMENT_START_SCRIPT`, the host registers a document-start bootstrap that loads the isolated virtual preload resource before page scripts. The page-start injection remains a compatibility fallback for older providers.
 - The virtual preload resource is still scoped to the individual dialog and served with JavaScript MIME type and no-store caching.
 - This narrows the timing gap for GET and POST navigations without proxying or rewriting the page response. Provider-dependent behavior still requires API 28/35 instrumentation and a fallback test.
+
+
+## 2026-12-05 — implementation slice 10: WebView navigation hardening
+
+- Disabled file/content access and file-origin universal access, blocked mixed content, enabled platform Safe Browsing, and corrected navigation handling so safe HTTP(S) subframes are not all rejected while unsafe schemes remain blocked.
+- No instrumentation has yet verified these defaults against real source login pages; compatibility and security tests remain pending.

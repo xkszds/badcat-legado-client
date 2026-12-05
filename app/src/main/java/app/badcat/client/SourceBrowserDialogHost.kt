@@ -93,6 +93,12 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val webView = WebView(activity)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
+        webView.settings.allowFileAccess = false
+        webView.settings.allowContentAccess = false
+        webView.settings.allowFileAccessFromFileURLs = false
+        webView.settings.allowUniversalAccessFromFileURLs = false
+        webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        webView.settings.safeBrowsingEnabled = true
         webView.settings.userAgentString = request.userAgent.ifBlank { webView.settings.userAgentString }
         config?.webViewInitialScale?.let(webView::setInitialScale)
         config?.webViewCacheMode?.let { webView.settings.cacheMode = it }
@@ -113,7 +119,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 !app.badcat.client.runtime.isAllowedSourceWebUrl(url)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                !request.isForMainFrame || !app.badcat.client.runtime.isAllowedSourceWebUrl(request.url.toString())
+                !app.badcat.client.runtime.isAllowedSourceWebUrl(request.url.toString())
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
