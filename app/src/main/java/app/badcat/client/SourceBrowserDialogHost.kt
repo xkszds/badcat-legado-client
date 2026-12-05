@@ -66,6 +66,7 @@ import app.badcat.client.runtime.insertSourcePreloadTag
 import app.badcat.client.runtime.insertSourceBaseTag
 import app.badcat.client.runtime.sourceWebViewResponseHeaders
 import app.badcat.client.runtime.readBoundedSourceWebViewBody
+import app.badcat.client.runtime.mergeSourceWebViewCookieHeaders
 import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -352,7 +353,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val fullScreenActive = AtomicBoolean(false)
         val cookieManager = CookieManager.getInstance()
         val activePreloadCalls = ConcurrentHashMap.newKeySet<okhttp3.Call>()
-        val visitedCookieBaselines = LinkedHashMap<String, Triple<String, String, Long>>()
+        val visitedCookieBaselines = ConcurrentHashMap<String, Triple<String, String, Long>>()
         fun requestCookieSnapshot(url: String): String = request.cookieSnapshot?.invoke(url).orEmpty()
         fun recordCookieBaseline(url: String) {
             if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return
@@ -584,7 +585,12 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         scriptAlreadyInjected = jsInjected.get(),
                     )) {
                         SourceWebViewPreloadAction.INTERCEPT_MAIN_DOCUMENT -> {
-                            interceptMainDocument(webRequest, virtualUrl, activePreloadCalls)?.let { return it }
+                            interceptMainDocument(
+                                webRequest,
+                                virtualUrl,
+                                activePreloadCalls,
+                                visitedCookieBaselines,
+                            )?.let { return it }
                         }
                         SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT -> {
                             if (jsInjected.compareAndSet(false, true)) {
@@ -1036,14 +1042,22 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         webRequest: WebResourceRequest,
         preloadUrl: String,
         activeCalls: MutableSet<okhttp3.Call>,
+        cookieBaselines: Map<String, Triple<String, String, Long>>,
     ): WebResourceResponse? = runCatching {
         val url = webRequest.url.toString()
         val requestBuilder = Request.Builder().url(url)
-        CookieManager.getInstance().getCookie(url)?.takeIf(String::isNotBlank)?.let {
-            requestBuilder.addHeader("Cookie", it)
-        }
+        val sourceCookieHeader = cookieBaselines[url]?.let { baseline ->
+            mergeSourceWebViewCookieHeaders(
+                baseline.first,
+                baseline.second,
+                CookieManager.getInstance().getCookie(url).orEmpty(),
+            )
+        } ?: request.cookieSnapshot?.invoke(url).orEmpty()
+        sourceCookieHeader.takeIf(String::isNotBlank)?.let { requestBuilder.header("Cookie", it) }
         webRequest.requestHeaders.forEach { (name, value) ->
-            runCatching { requestBuilder.addHeader(name, value) }
+            if (!name.equals("Cookie", ignoreCase = true)) {
+                runCatching { requestBuilder.addHeader(name, value) }
+            }
         }
         requestBuilder.method(webRequest.method, null)
         val call = preloadHttpClient.newCall(requestBuilder.build())

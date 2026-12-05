@@ -44,6 +44,18 @@ class SourceWebViewCookieHeaderTest {
     }
 
     @Test
+    fun mergeSourceCookieHeaderExcludesUnchangedProcessCookiesAndKeepsSourceValues() {
+        assertEquals(
+            "sid=new; stable=source; fresh=created",
+            mergeSourceWebViewCookieHeaders(
+                sourceBefore = "sid=old; stable=source",
+                webViewBefore = "sid=old; stable=source; thirdParty=untouched",
+                webViewAfter = "sid=new; stable=source; thirdParty=untouched; fresh=created",
+            ),
+        )
+    }
+
+    @Test
     fun cookieDeltaDoesNotImportUnchangedProcessCookies() {
         val delta = diffSourceWebViewCookieHeaders(
             sourceBefore = "sid=source",

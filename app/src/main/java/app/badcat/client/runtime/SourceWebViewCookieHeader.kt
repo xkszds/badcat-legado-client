@@ -31,6 +31,26 @@ internal fun diffSourceWebViewCookieHeaders(
     return SourceWebViewCookieDelta(upserts, removed)
 }
 
+/** Merge only this dialog's WebView cookie changes into the source's existing jar. */
+internal fun mergeSourceWebViewCookieHeaders(
+    sourceBefore: String,
+    webViewBefore: String,
+    webViewAfter: String,
+): String {
+    fun pairs(value: String): LinkedHashMap<String, String> =
+        LinkedHashMap<String, String>().apply {
+            parseSourceWebViewCookiePairs(value).forEach { pair ->
+                val separator = pair.indexOf('=')
+                put(pair.substring(0, separator), pair.substring(separator + 1))
+            }
+        }
+    val merged = pairs(sourceBefore)
+    val delta = diffSourceWebViewCookieHeaders(sourceBefore, webViewBefore, webViewAfter)
+    delta.removedKeys.forEach(merged::remove)
+    merged.putAll(delta.upserts)
+    return merged.entries.joinToString("; ") { (name, value) -> "$name=$value" }
+}
+
 internal fun parseSourceWebViewCookiePairs(header: String): List<String> {
     require(header.length <= 16_384) { "WebView cookie header is too large" }
     val pairs = header.split(';')
