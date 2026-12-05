@@ -258,18 +258,7 @@ class AndroidSourceWebViewHost(
                 ?: request.userAgent.takeIf(String::isNotBlank)
                 ?: WebSettings.getDefaultUserAgent(appContext)
 
-            val safeHeaders = request.headers.entries
-                .filterNot { (name, _) ->
-                    name.equals("User-Agent", true) ||
-                        name.equals("Cookie", true) ||
-                        name.equals("Host", true) ||
-                        name.equals("Content-Length", true) ||
-                        name.equals("Connection", true) ||
-                        name.equals("Proxy-Connection", true) ||
-                        name.startsWith("Proxy-", true) ||
-                        name.startsWith("Sec-WebSocket-", true)
-                }
-                .associate { it.key to it.value }
+            val safeHeaders = sourceWebViewAdditionalHeaders(request.headers)
 
             webView.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
