@@ -63,7 +63,10 @@ class SourceWebViewCookieHeaderTest {
                 "Sec-WebSocket-Key" to "key",
             ),
         )
-        assertEquals(mapOf("X-Source-Token" to "keep"), filtered)
+        assertEquals(
+            linkedMapOf("X-Source-Token" to "keep", "Cookie" to "sid=source"),
+            filtered,
+        )
     }
 
     @Test
