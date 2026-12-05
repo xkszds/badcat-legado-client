@@ -1258,3 +1258,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Acceptance:** generated exact annotated method/overload matrix against the pinned sources; no unannotated upstream methods accidentally counted as upstream WebView API; preserve nullable/default/return/error semantics; contract tests assert exact annotated ABI and distinguish facade-only methods; review all callers before narrowing/removing any local bridge surface.
 - **Exclusions:** no CI/build/device run until the current full WebView review batch is complete; no unrelated runtime/reader/UI/data changes; no claim of WebView completion from reflection-only coverage.
 - **Validation policy:** source and reflection contract review first; after batch review, only authorized contract tests, production build, Rhino file check and fixed upstream source check. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+### WEBVIEW-CORE-018-SYNC-JAVA-ABI-002 result
+
+- Compared inherited `WebJsExtensions → RssJsExtensions → JsExtensions` annotated methods at fixed upstream SHA with Badcat's WebView bridge.
+- Corrected the accidental exposure of the unannotated three-argument `getStringList` and `getString` helpers. Only pinned `getString(rule, unescape)` remains an annotated WebView selector helper; the typed AnalyzeRule facade retains its own selector/list surface.
+- Updated ABI tests to assert both the expected annotated arity and non-exposure of the unannotated overloads. Code/test HEAD: `1395e6b2de7d8669e21af62602c18b6f82f45d69`.
+- Tests/build/CI not run; exact ABI test is pending. Continue nullability/return semantics and full request/caller review. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
