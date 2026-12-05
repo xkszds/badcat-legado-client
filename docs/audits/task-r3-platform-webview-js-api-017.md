@@ -1124,3 +1124,10 @@
 - Required verification remains limited to the three categories in 00-MASTER-WORKFLOW.md: contract tests; fixed Rhino dependency identity check; restricted Rhino host tests. Do not start independent production builds or the paused broad suites.
 - WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the remaining frame-isolation and production absent-body boundaries are resolved or explicitly accepted, and the permitted tests pass on exact HEAD.
 
+### Correction — top-level getStringList is part of the pinned WebView ABI
+
+- The preceding top-level Proxy correction incorrectly stated that WebJsExtensions does not expose getStringList. Direct inspection of pinned WebJsExtensions.kt shows it overrides getStringList(rule, mContent, isUrl) with @JavascriptInterface, and likewise overrides the three-argument getString overload with @JavascriptInterface.
+- Therefore the JavaScript Proxy must decode the local JSON-string adapter for top-level java.getStringList as well as for the returned AnalyzeRule facade. The removal of the top-level getStringList Proxy branch was incorrect and is being reversed.
+- The separate removal of the unreachable __badcatResponse envelope conversion remains valid: one-argument RssJsExtensions.get(key) returns the stored string, and connect now returns the upstream String.
+- This correction supersedes the statement that top-level getStringList is not exposed; the exact ABI test already asserts its three-argument annotation.
+
