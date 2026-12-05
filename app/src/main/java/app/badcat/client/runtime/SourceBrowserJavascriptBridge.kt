@@ -612,7 +612,7 @@ class SourceBrowserJavaJavascriptInterface(
     }
     @JavascriptInterface fun setBaseUrl(token: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
         ensureActive(token)
-        return bridge.setBaseUrl(baseUrl).guardedBy(::ensureActive)
+        return bridge.setBaseUrl(baseUrl).guardedBy(::ensureOpen)
     }
     @JavascriptInterface fun setRedirectUrl(token: String, url: String): URL? {
         ensureActive(token)
