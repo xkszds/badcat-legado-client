@@ -1463,3 +1463,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Dynamic `<js>` / `@js:` request-header rules now evaluate in a child scope chained to the active source Rhino scope, preserving access to source-loaded jsLib functions and active bindings. `baseUrl` remains the BookSource key, matching pinned `BaseSource.evalJS`.
 - Added regression coverage proving a header rule can call a function declared in the parent source scope. Test remains unrun; no CI/build/device validation started. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — Dynamic WebView header resolver clarification
+
+- The resolver is synchronous by design to match pinned BaseSource.getHeaderMap(true) / evalJS. It executes with Rhino's current evaluation CoroutineContext so cancellation/instruction limits still apply; this corrects the earlier “suspend resolver” wording.
+- The client module does not bundle the app-only JsSourceEngine helper, so the local normalizer mirrors its behavior using Rhino unwrap, NativeJSON.stringify for Scriptable results and Gson fallback. JSON primitive header values are coerced to strings.
+- Added an integration regression test proving evaluated source header values reach the WebView host through java.webView. Tests remain unrun; no CI/build/device validation.
+- Code snapshot: `e8b4c03b6397ba2079e64c2e6a44b45b2a776953`. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
