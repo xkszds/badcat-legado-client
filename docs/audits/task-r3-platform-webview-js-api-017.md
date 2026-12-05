@@ -721,3 +721,13 @@
 - **Acceptance:** pure source-resolution and login-route classification tests; v2 sources still open `SourceLoginUiV2Activity`; legacy WebView sources open `SourceBrowserActivity` with source headers/cookies/UA and safe absolute login URL; no-login sources show the expected message; old non-v2 declarative login-form sources are not misrouted to WebView or V2 and remain an explicit separate limitation.
 - **Exclusions:** no new login product screen, no legacy login-form UI implementation, no RSS/video/TTS UI, no changes to login session storage format.
 - **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow and registered contract tests; no CI until the complete WebView batch is reviewed.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-LOGIN-ROUTE-LEGACY-WEBVIEW-001 implementation result
+
+- **Implementation/test HEAD:** `91eaa596630df58ae0d7ce59dc3ba41bec3bd8ae`.
+- **Commits:** audit preregistration `aa41c01251334923d087f0a04e82600e95be1268`; overview preregistration `14857ef53d7f0fe71602953da4072d9ceee2e073`; login route selection and legacy WebView host `2cdec504611e794f585b603a2184e2a417ddfb2a`; same-login reentry behavior `84d50a011cdfdb5f37d01512d189b906e7b98ebe`; route resolution/classification tests `1602e0993c95582277ab1e23bbbeb36e9b8af362`; bounded login header parsing `91eaa596630df58ae0d7ce59dc3ba41bec3bd8ae`.
+- **Behavior implemented:** `open("login")` now resolves blank origin to the current BookSource and nonblank origin by exact source ID. Login UI v2 still opens the existing `SourceLoginUiV2Activity`. Legacy URL login with no legacy form resolves `loginUrl` safely against `baseUrl` and opens the existing `SourceBrowserActivity` through typed `AndroidSourceWebViewHost.openBrowser`, carrying source headers, stored login headers, source Cookie jar and User-Agent. The existing WebView browser writes cookies back to the source jar.
+- **Explicit boundary:** old non-v2 declarative login forms are classified separately and show a clear unsupported message; they are not misrouted to V2 or treated as WebView URLs. Full legacy form-dialog UI remains a separate login UI compatibility gap, not a WebView implementation claim.
+- **Regression coverage:** current-source/explicit-origin/stale-origin resolution; V2, legacy WebView, legacy form and no-login classification. Header input is bounded to 128 safe names/values and 8 KiB per value.
+- **Validation:** tests are authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation and remaining source review.
