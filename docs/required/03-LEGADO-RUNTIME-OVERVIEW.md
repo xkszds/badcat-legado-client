@@ -581,7 +581,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 ## R3-PLATFORM-WEBVIEW-IMPLEMENT-014 — Android WebView 核心与书源交互浏览器实现
 
-- **Status:** REGISTERED / IN PROGRESS；本任务只实现 WebView/浏览器/验证码平台宿主切片，不提升 Stage-0/Stage-1 总门禁，不宣称完整 Legado 兼容。
+- **Status:** CORE IMPLEMENTATION MOSTLY COMPLETE / EXACT CODE-SHA CI QUEUED / NOT ACCEPTED；本任务只实现 WebView/浏览器/验证码平台宿主切片，不提升 Stage-0/Stage-1 总门禁，不宣称完整 Legado 兼容。
 - **Registration HEAD:** `8570c33866ba55f47531e74ad354323f92736bb3`；branch `integration/legado-upstream-runtime`；fixed upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 - **Goal:** 在不搬运 Legado UI、不暴露 Android 对象给 Rhino 的前提下，补齐 pinned WebView extraction、source browser、browser-await/refetch 与 image-CAPTCHA 的 typed HostPort；保留 `startBrowserAwait` 的 pinned `StrResponse` 返回 ABI；完成大部分实现与 focused tests 后才启动 GitHub Actions CI。
 - **Upstream contract / dependency:** 复用 R3-S0-PLATFORM-WEBVIEW-VERIFY-005 与 `docs/audits/task-r3-s0-webview-verification-host-port-005.md` 的静态证据。覆盖 `webView`、`webViewGetSource`、`webViewGetOverrideUrl` 全部 overload；`startBrowser`、`startBrowserAwait`、`getVerificationCode`；并核对 `showBrowser` / `openUrl` 的 source caller，避免遗漏活跃入口。
@@ -592,3 +592,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Exclusions:** no broad Legado source import, no Legado Activity/dialog reuse, no Reader/UI redesign, no database/schema migration, no unrelated HTTP/Jsoup ABI changes, no Stage-1 promotion, no CI until most implementation and focused tests are ready.
 - **Risks / stop conditions:** no safe source-specific CookieManager ownership; unbounded WebView resource use; inability to preserve redirect/refetch semantics; dynamic JS bridge widening; UI lock deadlock; branch/pin drift; any need to expand beyond allowlist. Stop and record evidence rather than adding permissive fallbacks.
 - **Delivery gate:** implementation may be marked “核心大部分完成” only when typed HostPort, extraction, browser wait/refetch and CAPTCHA path are wired and focused tests exist. Then run exact-HEAD GitHub Actions; CI/build/test results are recorded separately and cannot promote full compatibility.
+
+- **Implementation snapshot:** `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`；后续 `4b5a6b0`、`a635ebf` 仅更新审计文档，未改动生产代码/测试代码。
+- **Implemented:** typed extraction HostPort；WebView URL/HTML、JS、cache-first、delay、sourceRegex/override URL capture、redirect metadata、timeout/cancel/release；browser-await response/refetch；same-source/type/origin single-flight；browser/CAPTCHA serialized UI and result keys；source identity/type/header/UA/cookie transfer；context-scoped source UI suppression；pinned `StrResponse` return ABI。
+- **Focused tests added:** unit tests for overloads, response ABI, redirect, CAPTCHA context, suppression, single-flight, retry-on-cancel and UI serialization; Android instrumentation for actual HTML/JS extraction, cookie sync, resource capture, override navigation and cancellation. **No test/build result is claimed yet.**
+- **Current code-snapshot CI:** `Android debug build #5010 / 47460871998`; `Pinned upstream Room and model persistence contracts #342 / 47460872041`; `HtmlUnit SlotMap API 28 compatibility source PoC #328 / 47460871984`; all triggered on code SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`, queued at last check.
+- **Stale CI cancellation:** latest queue audit found 144 queued/in-progress runs on superseded SHAs (49 HtmlUnit, 47 Room/model, 48 Android debug). Cancellation is **BLOCKED**: GitHub connector has no Actions write/cancel operation; authorized Ubuntu VM has no `gh` and no `GH_TOKEN`/`GITHUB_TOKEN`. No run is claimed cancelled. Exact run IDs/SHA/status evidence is in `docs/audits/task-r3-platform-webview-implementation-014.md`.
+- **Next:** inspect the three current code-snapshot workflows and their exact jobs/logs/artifacts; keep the task NOT ACCEPTED until Android instrumentation and focused unit tests actually pass. Do not treat stale-run cancellation as completed.
