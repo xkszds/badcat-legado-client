@@ -308,9 +308,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val display = activity.resources.displayMetrics
         val widthCandidate = config?.widthPercentage?.takeIf { it > 0f }?.let { (display.widthPixels * it).toInt() }
             ?: ViewGroup.LayoutParams.MATCH_PARENT
-        val width = if (config?.maxWidth != null && config.maxWidth > 0) {
-            if (widthCandidate > 0) minOf(widthCandidate, config.maxWidth) else config.maxWidth
-        } else widthCandidate
+        val maxWidth = config?.maxWidth?.takeIf { it > 0 }
+        val width = maxWidth?.let { if (widthCandidate > 0) minOf(widthCandidate, it) else it }
+            ?: widthCandidate
         val heightCandidate = config?.expandedHeight?.takeIf { it > 0 }
             ?: config?.expandedHeightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
             ?: config?.heightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
@@ -318,25 +318,25 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 -2 -> ViewGroup.LayoutParams.WRAP_CONTENT
                 in 1..16_384 -> configuredHeight
                 else -> ViewGroup.LayoutParams.MATCH_PARENT
-            }
-        val height: Int = heightCandidate ?: ViewGroup.LayoutParams.MATCH_PARENT
+            } ?: ViewGroup.LayoutParams.MATCH_PARENT
+        val height: Int = heightCandidate
         val maxHeight = config?.maxHeight?.takeIf { it > 0 }
         val boundedHeight: Int = maxHeight?.let {
             if (height > 0) minOf(height, it) else minOf(display.heightPixels, it)
         } ?: height
-        dialog.window?.setLayout(width ?: ViewGroup.LayoutParams.MATCH_PARENT, boundedHeight)
+        dialog.window?.setLayout(width, boundedHeight)
 
         // Keep the upstream responsive breakpoint behavior while bounding the sheet to the host window.
         config?.responsiveBreakpoint?.let { breakpoint ->
             val screenWidth = display.widthPixels
             if (screenWidth < breakpoint) {
-                if (config.peekHeight == null) behavior.peekHeight = 300
-                if ((config.widthPercentage ?: 0f) > 0.8f) {
+                if (config?.peekHeight == null) behavior.peekHeight = 300
+                if ((config?.widthPercentage ?: 0f) > 0.8f) {
                     behavior.maxWidth = (screenWidth * 0.9f).toInt()
                 }
             } else {
-                if (config.peekHeight == null) behavior.peekHeight = 400
-                val percentage = config.widthPercentage
+                if (config?.peekHeight == null) behavior.peekHeight = 400
+                val percentage = config?.widthPercentage
                 if (percentage != null && percentage > 0f && percentage < 0.6f) {
                     val sheet = dialog.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)
                     sheet?.layoutParams?.let { params ->
@@ -466,7 +466,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 -2 -> ViewGroup.LayoutParams.WRAP_CONTENT
                 in 1..16_384 -> configuredHeight
                 else -> ViewGroup.LayoutParams.MATCH_PARENT
-            }
+            } ?: ViewGroup.LayoutParams.MATCH_PARENT
         val maxHeight = mergedConfig.maxHeight?.takeIf { it > 0 }
         val computedHeight = maxHeight?.let {
             if (heightCandidate > 0) minOf(heightCandidate, it) else minOf(display.heightPixels, it)
