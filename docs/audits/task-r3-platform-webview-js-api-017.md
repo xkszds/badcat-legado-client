@@ -1167,3 +1167,11 @@
 - **Allowed files:** existing RhinoSafeSourceJavaExtensions.kt; existing RhinoSafeSourceJavaExtensionsCompatTest.kt; existing SourceBrowserApiAbiTest.kt; existing SourceBrowserJavascriptBridgeTest.kt; this audit.
 - **Acceptance:** reflection confirms the overloads and parameter types; Boolean second argument selects unescape semantics, content second argument selects explicit content; URL resolution is available only on the three-argument overload; returned arrays are decoded by the Proxy.
 
+### WEBVIEW-CORE-018 AnalyzeRule facade overload implementation result
+
+- Replaced the facade's incorrect `(rule, Boolean isUrl)` two-argument overloads with pinned AnalyzeRule semantics: getString(rule), getString(rule, unescape:Boolean), getString(rule, content:Any?), getString(rule, content:Any?, isUrl:Boolean); getStringList(rule), getStringList(rule, content:Any?), getStringList(rule, content:Any?, isUrl:Boolean).
+- One-argument and null-content paths read current shared facade content. Boolean getString performs HTML unescaping; URL resolution is only applied by the three-argument overload.
+- Added reflection assertions for overload arities/parameter types and compatibility tests for unescaping, explicit content, URL extraction and list selectors. All methods remain lifecycle-guarded and @JavascriptInterface-annotated.
+- timeFormatUTC source was re-read and already matches pinned SimpleTimeZone(rawOffsetMillis, UTC) + SimpleDateFormat semantics; added tests for positive/negative raw offsets and invalid-pattern exception propagation. No production change required.
+- ajaxAwait dispatch passes nullable Long timeout through the inherited ajax path (null retains default transport timeout); direct synchronous java.ajax uses the Int default. Removed an outer validation that bypassed upstream stack-trace-string error handling; added a zero-timeout regression test.
+- Validation: source/test review only; no tests/build/CI/device validation run. Code snapshot before this docs update: f56f4ae6f1b17f1a740da79d2cf6d344bc8879f7. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
