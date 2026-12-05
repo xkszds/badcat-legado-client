@@ -1140,3 +1140,10 @@
 - Added focused tests for scoped run dispatch, config de-duplication, facade state/overloads, top-level Proxy decoding, connect response string and head header JSON. Tests remain authored but unrun.
 - **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 015537ccf19f4bb9efb16e3e51e7d73329713f72. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### PRELOAD-COMPAT-001 residual boundary disposition
+
+- Reviewed the remaining pass-through cases. POST main-document navigation is intentionally not intercepted because Android does not expose the request body through shouldInterceptRequest; pinned BottomWebViewDialog also passes POST through. This preserves ordinary login/form submissions and is not a local regression.
+- The 8 MiB main-document cap and OkHttp interception-failure fallback can leave a very large or failed-interception HTML navigation on WebView's normal loader without the preload wrapper. These are low-frequency boundary cases; increasing the cap or failing closed would risk memory spikes or breaking pages that WebView can load when OkHttp cannot. Per the project rule to prioritize bugs affecting normal use, no change is made in this batch.
+- about:/data:/blob: no longer load silently in the source WebView; they go through external confirmation. Normal HTTP(S) pages, redirects, cookies and standard GET/POST flows retain the pinned behavior.
+- PRELOAD-COMPAT-001 code review is complete with the above low-frequency boundary documented; test/build validation remains pending.
+
