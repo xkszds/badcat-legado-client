@@ -247,7 +247,21 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             if (continuation.isActive) continuation.resume(Unit)
         }
         continuation.invokeOnCancellation {
-            main.post { if (dialog.isShowing) dialog.dismiss() else webView.destroy() }
+            main.post {
+                if (dialog.isShowing) {
+                    dialog.dismiss()
+                } else {
+                    bridgeActive.set(false)
+                    bridgeScope.cancel()
+                    bridgeNames?.let { names ->
+                        webView.removeJavascriptInterface(names.java)
+                        webView.removeJavascriptInterface(names.source)
+                        webView.removeJavascriptInterface(names.cache)
+                        webView.removeJavascriptInterface(names.basic)
+                    }
+                    webView.destroy()
+                }
+            }
         }
         CookieManager.getInstance().setAcceptCookie(true)
         dialog.show()
