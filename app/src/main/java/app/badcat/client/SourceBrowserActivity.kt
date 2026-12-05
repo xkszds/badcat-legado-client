@@ -192,11 +192,8 @@ class SourceBrowserActivity : Activity() {
         }
         CookieManager.getInstance().setAcceptCookie(true)
         if (cookieHeader.isNotBlank()) {
-            CookieManager.getInstance().setCookie(currentUrl, cookieHeader) {
-                runOnUiThread {
-                    runCatching { CookieManager.getInstance().flush() }
-                    load()
-                }
+            setSourceWebViewCookies(CookieManager.getInstance(), currentUrl, cookieHeader) {
+                load()
             }
         } else {
             load()

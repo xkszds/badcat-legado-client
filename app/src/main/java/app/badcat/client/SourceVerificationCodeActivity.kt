@@ -99,11 +99,8 @@ class SourceVerificationCodeActivity : Activity() {
                 !name.startsWith("Sec-WebSocket-", true)
         }
         if (cookieHeader.isNotBlank()) {
-            CookieManager.getInstance().setCookie(imageUrl, cookieHeader) {
-                runOnUiThread {
-                    runCatching { CookieManager.getInstance().flush() }
-                    image.loadUrl(imageUrl, safeHeaders)
-                }
+            setSourceWebViewCookies(CookieManager.getInstance(), imageUrl, cookieHeader) {
+                image.loadUrl(imageUrl, safeHeaders)
             }
         } else {
             image.loadUrl(imageUrl, safeHeaders)

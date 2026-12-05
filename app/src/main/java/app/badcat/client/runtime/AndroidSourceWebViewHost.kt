@@ -94,7 +94,12 @@ class AndroidSourceWebViewHost(
                             .putExtra(SourceVerificationCodeActivity.EXTRA_SOURCE_ID, request.sourceId)
                             .putExtra(SourceVerificationCodeActivity.EXTRA_SOURCE_TYPE, request.sourceType)
                             .putExtra(SourceVerificationCodeActivity.EXTRA_HEADERS, org.json.JSONObject(request.headers).toString())
-                            .putExtra(SourceVerificationCodeActivity.EXTRA_COOKIE, request.cookieHeader)
+                            .putExtra(
+                                SourceVerificationCodeActivity.EXTRA_COOKIE,
+                                request.cookieHeader.ifBlank {
+                                    runCatching { cookieReader(request.sourceId, request.imageUrl) }.getOrDefault("")
+                                },
+                            )
                             .putExtra(SourceVerificationCodeActivity.EXTRA_USER_AGENT, request.userAgent)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
@@ -126,7 +131,10 @@ class AndroidSourceWebViewHost(
             .putExtra(SourceBrowserActivity.EXTRA_SOURCE_TYPE, request.sourceType)
             .putExtra(SourceBrowserActivity.EXTRA_HTML, request.html)
             .putExtra(SourceBrowserActivity.EXTRA_HEADERS, org.json.JSONObject(request.headers).toString())
-            .putExtra(SourceBrowserActivity.EXTRA_COOKIE, request.cookieHeader)
+            .putExtra(
+                SourceBrowserActivity.EXTRA_COOKIE,
+                request.cookieHeader.ifBlank { runCatching { cookieReader(request.sourceId, request.url) }.getOrDefault("") },
+            )
             .putExtra(SourceBrowserActivity.EXTRA_USER_AGENT, request.userAgent)
             .putExtra(SourceBrowserActivity.EXTRA_REFETCH, request.refetchAfterSuccess)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
