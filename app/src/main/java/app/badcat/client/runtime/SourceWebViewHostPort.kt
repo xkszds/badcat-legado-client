@@ -200,7 +200,7 @@ data class SourceOpenUrlRequest(val sourceId:String,val sourceKey:String,val sou
 interface SourceBrowserDialogHostPort {
     suspend fun showBrowserDialog(request: SourceBrowserDialogRequest)
     suspend fun confirmOpenUrl(request: SourceOpenUrlRequest)
-    suspend fun searchBook(sourceId: String, key: String, searchScope: String?) {
+    suspend fun searchBook(sourceId: String, bookType: Int, key: String, searchScope: String?) {
         throw UnsupportedOperationException("Book search UI host is not connected")
     }
     suspend fun addBook(sourceId: String, bookUrl: String) {
