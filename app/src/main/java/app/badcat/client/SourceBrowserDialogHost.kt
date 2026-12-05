@@ -760,6 +760,13 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 return true
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                val names = bridgeNames ?: return
+                if (!bridgeActive.get()) return
+                view?.evaluateJavascript(names.basicScript(), null)
+            }
+
             override fun shouldInterceptRequest(view: WebView, webRequest: WebResourceRequest): WebResourceResponse? {
                 val virtualUrl = preloadUrl
                 if (virtualUrl != null) {
