@@ -55,6 +55,37 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun ajaxAwaitAndSynchronousAjaxPassTheRequestedTimeoutToTheSourceTransport() {
+        val store = InMemorySourceScriptKeyValueStore
+        val observedTimeouts = mutableListOf<Long?>()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "timeout-source",
+            store = store,
+            httpRequestWithTimeout = { _, url, _, _, timeout ->
+                observedTimeouts += timeout
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "timeout=\${timeout ?: "default"}",
+                )
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "timeout-source",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("timeout-source", store)
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache) { error("not used") }
+
+        assertEquals("timeout=1234", kotlinx.coroutines.runBlocking {
+            bridge.dispatch("ajaxAwait", listOf("https://example.com/a", "1234"))
+        })
+        assertEquals("timeout=4321", bridge.ajax("https://example.com/b", 4321))
+        assertEquals(listOf(1234L, 4321L), observedTimeouts)
+    }
+
+    @Test
     fun sourceAndCacheCapabilitiesRemainSourceScoped() {
         val first = bridge("source-A")
         val second = bridge("source-B")
