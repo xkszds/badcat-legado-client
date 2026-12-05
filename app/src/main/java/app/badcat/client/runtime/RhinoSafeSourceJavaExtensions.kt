@@ -54,6 +54,10 @@ class RhinoSafeSourceJavaExtensions(
     private val store: SourceScriptKeyValueStore,
     private val cookieReader: (String) -> String = { "" },
     private val ajaxRequest: (String) -> String = { throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
+    private val ajaxRequestWithTimeout: (String, Long) -> String = { url, timeout ->
+        require(timeout == 9000L) { "Per-call ajax timeout is not connected to the source HTTP transport" }
+        ajaxRequest(url)
+    },
     private val httpGet: (String, Map<String, String>) -> SourceHttpResponse = { _, _ -> throw UnsupportedOperationException("java.get HTTP transport is unavailable") },
     private val httpRequest: (String, String, String?, Map<String, String>) -> SourceHttpResponse = { method, url, body, headers ->
         if (method.equals("GET", true) && body == null) httpGet(url, headers)
@@ -1271,7 +1275,10 @@ class RhinoSafeSourceJavaExtensions(
     fun ajax(urlAndOptions: String): String = ajax(urlAndOptions as Any?)
 
     /** Upstream accepts either a URL string or a list whose first item is the URL. */
-    fun ajax(url: Any?): String = runCatching {
+    fun ajax(url: Any?): String = ajax(url, null)
+
+    /** Same source AnalyzeUrl transport with the optional upstream per-call timeout. */
+    fun ajax(url: Any?, callTimeout: Long?): String = runCatching {
         rateLimit(false)
         val value = when (url) {
             is List<*> -> url.firstOrNull()?.toString().orEmpty()
@@ -1285,7 +1292,12 @@ class RhinoSafeSourceJavaExtensions(
         require(value.length <= MAX_AJAX_URL_CHARS) {
             "java.ajax URL exceeds the per-URL character limit"
         }
-        ajaxRequest(value)
+        if (callTimeout == null) {
+            ajaxRequest(value)
+        } else {
+            require(callTimeout > 0L) { "java.ajax callTimeout must be positive" }
+            ajaxRequestWithTimeout(value, callTimeout)
+        }
     }.getOrElse { error ->
         error.stackTraceToString().ifEmpty { error.localizedMessage ?: "noErrorMsg" }
     }
