@@ -5,6 +5,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicReference
+import app.badcat.client.resolveExplicitExploreSource
+import app.badcat.client.explicitExploreOperations
+import app.badcat.engine.BookSource
+import app.badcat.engine.SourceSearchOperationKind
 
 class SourceBrowserApiContractTest {
     @Test
@@ -85,5 +89,30 @@ class SourceBrowserApiContractTest {
         assertTrue(!isBookSourceRssOnlyRoute("search"))
         assertTrue(!isBookSourceRssOnlyRoute("login"))
         assertTrue(!isBookSourceRssOnlyRoute("explore"))
+    }
+
+    @Test
+    fun explicitExploreUsesResolvedOriginAndFallsBackToCurrentSource() {
+        val origin = BookSource(id = "origin", name = "Origin", baseUrl = "https://origin.example/")
+        val current = BookSource(id = "current", name = "Current", baseUrl = "https://current.example/")
+        val sources = listOf(origin, current)
+
+        assertEquals("origin", resolveExplicitExploreSource(sources, "origin", "current")?.id)
+        assertEquals("current", resolveExplicitExploreSource(sources, "stale-origin", "current")?.id)
+        assertNull(resolveExplicitExploreSource(sources, "stale-origin", null))
+    }
+
+    @Test
+    fun explicitExploreOperationIsLimitedToEnabledNovelSources() {
+        val sources = listOf(
+            BookSource(id = "novel", name = "Novel", baseUrl = "https://novel.example/"),
+            BookSource(id = "comic", name = "Comic", baseUrl = "https://comic.example/", sourceType = 1),
+            BookSource(id = "disabled", name = "Disabled", baseUrl = "https://disabled.example/", enabled = false),
+        )
+
+        val operations = explicitExploreOperations(sources)
+
+        assertEquals(listOf("novel"), operations.map { it.source.id })
+        assertTrue(operations.all { it.kind == SourceSearchOperationKind.EXPLORE })
     }
 }
