@@ -405,6 +405,7 @@ class SourceBrowserJavascriptBridgeTest {
             uiHost = host,
             sourceId = "host-source",
             sourceKey = "source-key",
+            bookType = 1,
         ) { code -> "evaluated:$code" }
 
         assertEquals("reader-config", bridge.getReadBookConfig())
@@ -416,7 +417,7 @@ class SourceBrowserJavascriptBridgeTest {
         bridge.open("rss", "https://example.com/rss/1", "RSS title", "rss-origin")
         assertEquals(
             listOf(
-                listOf("search", "host-source", 0, "keyword", "scope"),
+                listOf("search", "host-source", 1, "keyword", "scope"),
                 listOf("add", "host-source", "https://example.com/book/1"),
                 listOf("photo", "host-source", "source-key", "https://example.com/cover.jpg"),
                 listOf("open", "host-source", "source-key", 0, "rss", "https://example.com/rss/1", "RSS title", "rss-origin"),
