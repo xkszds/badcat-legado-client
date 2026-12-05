@@ -410,7 +410,7 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
     @JavascriptInterface fun openUrl(url: String) { ensureActive(); bridge.openUrl(url, null) }
     @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
-    @JavascriptInterface fun cacheContent(chapter: String?, content: String): Boolean { ensureActive(); return bridge.cacheContent(chapter, content) }
+    @JavascriptInterface fun cacheContent(chapter: Any?, content: String): Boolean { ensureActive(); return bridge.cacheContent(chapter, content) }
     @JavascriptInterface fun importScript(path: String): String { ensureActive(); return bridge.importScript(path) }
     @JavascriptInterface fun cacheFile(url: String): String { ensureActive(); return bridge.cacheFile(url) }
     @JavascriptInterface fun cacheFile(url: String, saveTime: Int): String { ensureActive(); return bridge.cacheFile(url, saveTime) }

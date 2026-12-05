@@ -201,7 +201,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(unsupported is UnsupportedOperationException)
     }
 
-}
+
     @Test
     fun webViewRunScopeDoesNotExposeSourceRuleBindings() {
         val scope = createWebViewRunScope(
@@ -220,3 +220,5 @@ class SourceBrowserJavascriptBridgeTest {
             result,
         )
     }
+
+}

@@ -870,3 +870,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - WebView run(code) previously reused the full persistent source-rule Rhino scope. It now runs in a fresh per-dialog ScriptBindings scope containing only java/source/cache/cookie/baseUrl; book/chapter/result and sourceApi bindings are not inherited. Callback invocation uses the callback function's own scope.
 - Aligned WebView ABI details: getStringList returns a List shape; cacheContent accepts Any?; cacheFile overloads are explicit annotated methods. Expanded ABI checks to cover the full pinned Java WebView method inventory.
 - Added a regression test for run-scope isolation. Only the three user-authorized validation categories remain enabled. The new exact-HEAD CI is pending; WebView remains IN PROGRESS / NOT ACCEPTED.
+
+## 2026-12-05 — WebView follow-up correction
+
+- a843c40 focused validation passed all three authorized types. Follow-up commit 855c7bf3 introduced the isolated run-scope change and ABI alignment; its test placement and cacheContent parameter type are corrected in the next commit. Do not treat 855c7bf3 as accepted.
+- Exact-HEAD focused validation is pending on the corrected commit. Scope remains contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView bridge tests only.

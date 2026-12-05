@@ -384,3 +384,9 @@
 - ABI correction: align the pinned getStringList return shape with List and cacheContent chapter argument with Any; expose cacheFile as two explicit annotated overloads rather than relying on generated default overloads. The ABI test now inventories the complete pinned WebView Java method names/arity and checks key parameter/return types.
 - Added a regression test proving the isolated run scope cannot see book, chapter, result or sourceApi while retaining the five explicitly supplied bridge bindings.
 - Validation boundary remains exactly the three authorized categories. New exact-HEAD focused CI pending. Overall WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+## 2026-12-05 — follow-up ABI and regression-test placement
+
+- The a843c40 focused CI completed successfully across all three permitted validation types. A subsequent source-scope isolation change is now being checked on its own exact HEAD.
+- Follow-up aligns the exposed cacheContent first parameter to the pinned Any? ABI and keeps the run-scope isolation regression inside its test class. The previous intermediate commit 855c7bf3 is superseded; its validation result is not used as acceptance evidence.
+- New exact-HEAD focused CI is pending. No additional validation category is enabled.
