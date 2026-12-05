@@ -86,6 +86,22 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun setRedirectUrlUpdatesTheUrlBaseUsedByUrlExtraction() {
+        val store = InMemorySourceScriptKeyValueStore
+        var redirectUrl = "https://example.com/old/page"
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "redirect-context-source",
+            store = store,
+            ruleStringReader = { "../chapter/1" },
+            redirectUrlReader = { redirectUrl },
+            redirectUrlWriter = { redirectUrl = it },
+        )
+        assertEquals("https://example.com/login/index.html", java.setRedirectUrl("https://example.com/login/index.html"))
+        assertEquals("https://example.com/chapter/1", java.getString("url", null, true))
+        assertEquals(redirectUrl, java.setRedirectUrl("data:text/html,ignored"))
+    }
+
+    @Test
     fun inheritedRuleContextMutatorsUpdateTheLiveSourceParserState() {
         val store = InMemorySourceScriptKeyValueStore
         var currentContent = ""

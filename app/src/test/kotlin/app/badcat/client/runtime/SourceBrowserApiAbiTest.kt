@@ -47,6 +47,7 @@ class SourceBrowserApiAbiTest {
             "getString" to setOf(2, 3),
             "setContent" to setOf(1, 2),
             "setBaseUrl" to setOf(1),
+            "setRedirectUrl" to setOf(1),
             "searchBook" to setOf(1, 2),
             "addBook" to setOf(1),
             "showPhoto" to setOf(1),

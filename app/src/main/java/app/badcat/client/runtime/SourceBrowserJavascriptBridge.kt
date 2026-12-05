@@ -22,6 +22,7 @@ interface SourceBrowserDialogBridge {
     fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String>?
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
     fun getString(rule: String?, unescape: Boolean): String
+    fun setRedirectUrl(url: String): String?
     fun setContent(content: String, baseUrl: String?): String
     fun setBaseUrl(baseUrl: String?): String?
     fun cacheContent(chapter: Any?, content: String): Boolean
@@ -213,6 +214,7 @@ class RhinoSourceBrowserDialogBridge(
         java.getString(rule.orEmpty(), content, isUrl)
     override fun getString(rule: String?, unescape: Boolean): String =
         java.getString(rule.orEmpty(), unescape)
+    override fun setRedirectUrl(url: String): String? = java.setRedirectUrl(url)
     override fun setContent(content: String, baseUrl: String?): String = java.setContent(content, baseUrl)
     override fun setBaseUrl(baseUrl: String?): String? = java.setBaseUrl(baseUrl)
     override fun cacheContent(chapter: Any?, content: String): Boolean = java.cacheContent(chapter, content)
@@ -448,6 +450,10 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun setBaseUrl(baseUrl: String?): String? {
         ensureActive()
         return bridge.setBaseUrl(baseUrl)
+    }
+    @JavascriptInterface fun setRedirectUrl(url: String): String? {
+        ensureActive()
+        return bridge.setRedirectUrl(url)
     }
     @JavascriptInterface fun getCookie(tag: String): String { ensureActive(); return bridge.getCookie(tag) }
     @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }

@@ -83,6 +83,8 @@ class RhinoSafeSourceJavaExtensions(
     private val ruleElementsReaderWithContent: (String, String) -> LegadoSourceElementList = { rule, _ -> ruleElementsReader(rule) },
     private val contentWriter: (String) -> Unit = {},
     private val baseUrlWriter: (String?) -> Unit = {},
+    private val redirectUrlReader: () -> String? = { null },
+    private val redirectUrlWriter: (String) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val fileRoot: java.io.File? = null,
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
@@ -251,16 +253,22 @@ class RhinoSafeSourceJavaExtensions(
         } else value
     }
 
-    /** Legado AnalyzeRule overload: optionally fetch mContent as a URL before applying the selector. */
+    /** Legado AnalyzeRule overload: resolve extracted links against the last redirect URL. */
     fun getString(rule: String, content: Any?, isUrl: Boolean): String {
-        if (content == null) return ruleStringReader(rule)
-        val value = content.toString()
-        val actualContent = if (isUrl) {
-            requireHttpUrlLength(value)
-            rateLimit(false)
-            httpGet(value, emptyMap()).body
-        } else value
-        return ruleStringReaderWithContent(rule, actualContent)
+        val selected = if (content == null) ruleStringReader(rule)
+        else ruleStringReaderWithContent(rule, content.toString())
+        if (!isUrl) return selected
+        val base = redirectUrlReader()?.takeIf(String::isNotBlank)
+            ?: throw IllegalStateException("URL extraction requires a current redirect URL")
+        return if (selected.isBlank()) base else app.badcat.engine.WebUrlResolver.resolve(base, selected)
+    }
+
+    /** Pinned AnalyzeRule redirect URL mutator, constrained to safe HTTP(S) URLs. */
+    fun setRedirectUrl(url: String): String? {
+        if (url.startsWith("data:", ignoreCase = true)) return redirectUrlReader()
+        val safeUrl = app.badcat.engine.WebUrlResolver.resolve(url, url)
+        redirectUrlWriter(safeUrl)
+        return safeUrl
     }
 
     /** Legado's list selector helper, returned as a Java-compatible mutable list. */
@@ -271,14 +279,14 @@ class RhinoSafeSourceJavaExtensions(
 
     /** List equivalent of the three-argument AnalyzeRule overload. */
     fun getStringList(rule: String, content: Any?, isUrl: Boolean): Array<String> {
-        if (content == null) return ruleStringListReader(rule).toTypedArray()
-        val value = content.toString()
-        val actualContent = if (isUrl) {
-            requireHttpUrlLength(value)
-            rateLimit(false)
-            httpGet(value, emptyMap()).body
-        } else value
-        return ruleStringListReaderWithContent(rule, actualContent).toTypedArray()
+        val selected = if (content == null) ruleStringListReader(rule)
+        else ruleStringListReaderWithContent(rule, content.toString())
+        if (!isUrl) return selected.toTypedArray()
+        val base = redirectUrlReader()?.takeIf(String::isNotBlank)
+            ?: throw IllegalStateException("URL extraction requires a current redirect URL")
+        return selected.map { value ->
+            if (value.isBlank()) base else app.badcat.engine.WebUrlResolver.resolve(base, value)
+        }.toTypedArray()
     }
 
     /** Legado's element selector helper, exposing only safe text/HTML/attribute methods. */

@@ -320,6 +320,7 @@ class RhinoSourceScriptRuntime(
                 // untrusted rules still cannot reach java.lang or Android APIs.
                 var currentRuleContent = bindings["result"].orEmpty()
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
+                var currentRuleRedirectUrl = bindings["redirectUrl"]?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
                 val currentRuleKey = bindings["key"].orEmpty()
                 val currentRulePage = bindings["page"]?.toIntOrNull() ?: 1
                 fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
@@ -506,6 +507,8 @@ class RhinoSourceScriptRuntime(
                     },
                     contentWriter = { content -> currentRuleContent = content },
                     baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
+                    redirectUrlReader = { currentRuleRedirectUrl },
+                    redirectUrlWriter = { url -> currentRuleRedirectUrl = url },
                     fileStore = sourceFileCacheStore,
                     fileRoot = sourceFileRoot?.let { ensureSourcePhysicalCacheDirectory(it, source.id) },
                     webViewUserAgent = webViewUserAgent,
