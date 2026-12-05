@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.webkit.JavascriptInterface
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.launch
 
 /**
  * Narrow, source-bound capability passed to one browser dialog.
@@ -157,7 +158,7 @@ data class SourceBrowserBridgeNames(
         fun create(): SourceBrowserBridgeNames {
             val token = java.util.UUID.randomUUID().toString().replace("-", "")
             fun name(offset: Int) = "b" + token.substring(offset, offset + 12)
-            return SourceBrowserBridgeNames(name(0), name(12), name(24), name(8), name(20))
+            return SourceBrowserBridgeNames(name(0), name(6), name(12), name(18), name(24))
         }
     }
 
@@ -176,7 +177,136 @@ data class SourceBrowserBridgeNames(
               nativeJava.request(name, params(args), id);
             });
           }
-          window.$result = function(id, success) {
+          window.${' {
+            const callback = callbacks[id];
+            if (!callback) return;
+            const value = nativeCache.getFromMemory(id);
+            nativeCache.deleteMemory(id);
+            (success ? callback.resolve : callback.reject)(value);
+            delete callbacks[id];
+          };
+          window.java = nativeJava;
+          window.source = nativeSource;
+          window.cache = nativeCache;
+          window.run = code => invoke('run', [String(code)]);
+          window.ajaxAwait = (...args) => invoke('ajaxAwait', args);
+          window.connectAwait = (...args) => invoke('connectAwait', args);
+          window.getAwait = (...args) => invoke('getAwait', args);
+          window.headAwait = (...args) => invoke('headAwait', args);
+          window.postAwait = (...args) => invoke('postAwait', args);
+          window.webViewAwait = (...args) => invoke('webViewAwait', args);
+          window.webViewGetSourceAwait = (...args) => invoke('webViewGetSourceAwait', args);
+          window.decryptStrAwait = (...args) => invoke('decryptStrAwait', args);
+          window.encryptBase64Await = (...args) => invoke('encryptBase64Await', args);
+          window.encryptHexAwait = (...args) => invoke('encryptHexAwait', args);
+          window.createSignHexAwait = (...args) => invoke('createSignHexAwait', args);
+          window.downloadFileAwait = url => invoke('downloadFileAwait', [String(url)]);
+          window.readTxtFileAwait = path => invoke('readTxtFileAwait', [String(path)]);
+          window.importScriptAwait = path => invoke('importScriptAwait', [String(path)]);
+          window.getStringAwait = (...args) => invoke('getStringAwait', args);
+          if (window.screen && window.screen.orientation) {
+            window.screen.orientation.lock = orientation => new Promise(resolve => {
+              window[names.basic].lockOrientation(String(orientation)); resolve();
+            });
+            window.screen.orientation.unlock = () => new Promise(resolve => {
+              window[names.basic].lockOrientation('unlock'); resolve();
+            });
+          }
+          window.close = () => window[names.basic].onCloseRequested();
+        })();
+    """.trimIndent()
+}
+
+/** Android WebView adapters expose only the explicitly declared methods above. */
+class SourceBrowserJavaJavascriptInterface(
+    private val bridge: SourceBrowserDialogBridge,
+    private val cache: SourceBrowserCacheJavascriptInterface,
+    private val webView: android.webkit.WebView,
+    private val names: SourceBrowserBridgeNames,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val mainHandler: android.os.Handler,
+    private val active: java.util.concurrent.atomic.AtomicBoolean,
+) {
+    @JavascriptInterface
+    fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
+        val requestId = id ?: return
+        if (!active.get() || !requestId.matches(Regex("^[A-Za-z0-9_-]{1,128}$")) ||
+            functionName.length > 64 || (jsParam?.size ?: 0) > 6
+        ) return
+        val params = jsParam?.toList().orEmpty()
+        if (params.any { it != null && it.length > 256 * 1024 }) return
+        scope.launchRequest(functionName, params, requestId, bridge, cache, webView, names, mainHandler, active)
+    }
+}
+
+private fun kotlinx.coroutines.CoroutineScope.launchRequest(
+    functionName: String,
+    params: List<String?>,
+    id: String,
+    bridge: SourceBrowserDialogBridge,
+    cache: SourceBrowserCacheJavascriptInterface,
+    webView: android.webkit.WebView,
+    names: SourceBrowserBridgeNames,
+    mainHandler: android.os.Handler,
+    active: java.util.concurrent.atomic.AtomicBoolean,
+) {
+    launch {
+        val success: Boolean
+        val value: String
+        try {
+            value = bridge.dispatch(functionName, params)
+            success = true
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            value = error.localizedMessage ?: error.javaClass.simpleName
+            success = false
+        }
+        if (!active.get()) return@launch
+        runCatching { cache.putMemory(id, value) }
+        mainHandler.post {
+            if (active.get()) {
+                val quotedId = org.json.JSONObject.quote(id)
+                webView.evaluateJavascript("window.${names.result}($quotedId,$success);", null)
+            }
+        }
+    }
+}
+
+class SourceBrowserSourceJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
+    @JavascriptInterface fun getSource(): String = bridge.sourceDescriptorJson()
+    @JavascriptInterface fun getTag(): String = bridge.sourceTag()
+    @JavascriptInterface fun getKey(): String = bridge.sourceKey()
+    @JavascriptInterface fun getVariable(): String = bridge.sourceVariable()
+    @JavascriptInterface fun setVariable(value: String?): String = bridge.setSourceVariable(value)
+    @JavascriptInterface fun getLoginHeader(): String = bridge.loginHeader()
+    @JavascriptInterface fun getLoginHeaderMap(): String = bridge.loginHeaderMapJson()
+    @JavascriptInterface fun putLoginHeader(value: String): String = bridge.putLoginHeader(value)
+    @JavascriptInterface fun removeLoginHeader() = bridge.removeLoginHeader()
+    @JavascriptInterface fun getLoginInfo(): String = bridge.loginInfo()
+    @JavascriptInterface fun getLoginInfoMap(): String = bridge.loginInfoMapJson()
+    @JavascriptInterface fun putLoginInfo(value: String): String = bridge.putLoginInfo(value)
+    @JavascriptInterface fun removeLoginInfo() = bridge.removeLoginInfo()
+}
+
+class SourceBrowserCacheJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
+    @JavascriptInterface fun getFromMemory(key: String): String? = bridge.cacheGetFromMemory(key)
+    @JavascriptInterface fun putMemory(key: String, value: String): String = bridge.cachePutMemory(key, value)
+    @JavascriptInterface fun deleteMemory(key: String) = bridge.cacheDeleteMemory(key)
+    @JavascriptInterface fun get(key: String): String? = bridge.cacheGet(key)
+    @JavascriptInterface @JvmOverloads fun put(key: String, value: String, saveTime: Int = 0): String = bridge.cachePut(key, value, saveTime)
+    @JavascriptInterface fun delete(key: String) = bridge.cacheDelete(key)
+    @JavascriptInterface fun getFile(key: String): String? = bridge.cacheGetFile(key)
+    @JavascriptInterface @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0): String = bridge.cachePutFile(key, value, saveTime)
+}
+
+class SourceBrowserBasicJavascriptInterface(
+    private val close: () -> Unit,
+    private val orientation: (String) -> Unit,
+) {
+    @JavascriptInterface fun lockOrientation(value: String) = orientation(value)
+    @JavascriptInterface fun onCloseRequested() = close()
+}
+}result = function(id, success) {
             const callback = callbacks[id];
             if (!callback) return;
             const value = nativeCache.getFromMemory(id);
