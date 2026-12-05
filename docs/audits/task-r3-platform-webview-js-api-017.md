@@ -760,3 +760,10 @@
 - **Behavior implemented:** existing photo dialog now resolves the active BookSource on IO, merges source headers with stored login headers (login header wins), merges Cookie-jar pairs with the effective Cookie header without persisting the temporary merge, applies a bounded source User-Agent, seeds CookieManager at origin root before loading the image with filtered request headers, and tears down WebView on dismiss. If source metadata cannot be resolved, the public-image fallback has no source Cookie/header context.
 - **Regression coverage:** source/login header precedence; Cookie pair merge by name; User-Agent selection/default and oversized-value fallback. The test is in the existing authorized `SourceBrowserApiContractTest`.
 - **Validation:** tests are authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation and remaining source review.
+
+
+### Metadata lookup lifecycle correction before validation
+
+- Static review found that the new login/photo metadata lookup used `BadcatReadingEngineFactory.create().sources()`, which unnecessarily constructed and registered a complete Rhino runtime only to read the source catalog. Replaced both lookups with `FileBookSourceCatalog.all()` on IO, preventing a runtime-registration/resource leak on repeated login/photo opens.
+- Correction commit: `1c5cc4b503e005caab0ccffc7cdda5323c46dec7`.
+- **Current source snapshot:** `1c5cc4b503e005caab0ccffc7cdda5323c46dec7`. Tests remain unrun; no CI/build/device validation started.
