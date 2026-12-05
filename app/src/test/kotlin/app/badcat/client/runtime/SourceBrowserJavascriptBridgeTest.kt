@@ -167,6 +167,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("property === 'setContent' || property === 'setBaseUrl'"))
         assertTrue(script.contains("return (...args) => wrapAnalyzeRule(target[property](...args));"))
         assertTrue(script.contains("return (...args) => decodeStringList(target.getStringList(...args));"))
+        assertEquals(1, script.split("target.getStringList(...args)").size - 1)
         val javaApiStart = script.indexOf("const javaApi = new Proxy(nativeJava")
         val javaApiEnd = script.indexOf("window.java = javaApi", javaApiStart)
         assertTrue(javaApiStart >= 0 && javaApiEnd > javaApiStart)
