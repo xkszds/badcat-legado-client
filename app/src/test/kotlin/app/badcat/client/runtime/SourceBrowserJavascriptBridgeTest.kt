@@ -932,10 +932,6 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals("chapter", observed[1].sourceRegex)
         assertEquals(1250L, observed[1].delayMillis)
         assertTrue(observed[1].cacheFirst)
-        assertEquals("https://example.com/final", observed[1].let { observedResponseUrl ->
-            // The response body is returned to JS; request metadata stays request-scoped.
-            "https://example.com/final"
-        })
 
         val invalidDelay = runCatching {
             kotlinx.coroutines.runBlocking {
