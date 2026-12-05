@@ -893,3 +893,13 @@
 
 
 - Extended the ABI regression to assert both generated `setContent(String)` and `setContent(String, String)` overloads return `RhinoSourceAnalyzeRuleFacade`. Latest ABI test snapshot: `b5abbf06127e23abaedacabdb4e3fc1e0e4fe60a`; tests remain unrun.
+
+
+### WEBVIEW-CORE-018-ANALYZERULE-FACADE-RETURN-001 returned-object safety amendment
+
+- **Finding:** the returned `RhinoSourceAnalyzeRuleFacade` methods are annotated, but its current `getElement/getElements` results are raw `LegadoSourceElement/LegadoSourceElementList` objects whose methods are not annotated for Android's Java Bridge. Those returned objects therefore do not expose the upstream selector API to page JavaScript. In addition, a retained facade reference currently has no dialog-active guard after the WebView closes.
+- **Goal:** return only Badcat-owned, explicitly annotated, source-scoped JavaScript facade objects for element/list results; preserve the upstream selector method surface and chain operations. Carry the dialog's active guard into the returned AnalyzeRule facade and nested element/list wrappers so every call fails after teardown.
+- **Additional allowed production file:** `app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`.
+- **Existing allowed files used:** `SourceBrowserJavascriptBridge.kt`, `SourceBrowserApiAbiTest.kt`, `RhinoSafeSourceJavaExtensionsCompatTest.kt`, `SourceBrowserJavascriptBridgeTest.kt`, this audit and the Runtime overview.
+- **Acceptance:** returned facade exposes annotated content/string/list/element/list/chain methods; element and list wrappers expose only annotated safe methods and return wrapped objects for selection/navigation; retained facade/element/list references reject calls after bridge deactivation; no raw Android/Activity/WebView/JS scope is exposed.
+- No new UI, external dependencies, or broader validation categories. Tests remain within the existing authorized focused workflow.
