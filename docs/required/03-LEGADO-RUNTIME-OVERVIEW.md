@@ -1313,3 +1313,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Remaining boundaries:** current SourceScriptRuntime callers have not been verified to supply real book/chapter snapshots; only explicit JSON bindings populate those context objects. Production SourceHttpResponse.body is still non-nullable, so absent HTTP body parity remains unproven.
 - Current code/test snapshot: d36050caf1c75beaccedcbd6e1ec88fcdb88f271. No tests/CI/build/device run. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### 2026-12-06 — WEBVIEW-CORE-018-PRELOAD-COMPAT-001 registered
+
+- Start HEAD: bdcee77344fe9555a4ca4fc7e8f76f80a51d40df. Fixed upstream SHA unchanged.
+- Scope: source-browser preload injection, headless/malformed HTML, CSP response headers, navigation schemes that bypass injection, redirect/base handling, MIME/attachment rules, and teardown.
+- Initial source comparison found headless HTML receives no preload script locally, transformed responses preserve CSP headers unlike pinned upstream, and top-level about/data/blob schemes bypass the preload path.
+- Allowed files and acceptance are registered in task-r3-platform-webview-js-api-017.md. No tests/CI/build/device validation started.
+
