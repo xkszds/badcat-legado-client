@@ -174,3 +174,13 @@
 
 - Added callback-level JVM tests for source.showBrowser request mapping, nullable MIME and HTML/preload/config preservation, openUrl's explicit-confirmation callback, source-navigation suppression and login bookType/customButtonKey propagation.
 - Removed an unused host import. Tests are authored but not executed; exact-HEAD compilation remains a required gate.
+
+
+## 2026-12-05 — current implementation snapshot
+
+- **Latest implementation HEAD:** `d95c90ecb4881f171d0bc70a2a57aade03e1b38a` (the following test-only commit adds callback contract tests; latest branch HEAD after that commit is recorded below).
+- **Latest branch HEAD at audit update:** `58b301d4de32f818c2973e975b240cd7cc90b1cc`.
+- **Implemented in code:** weak resumed-Activity host; Material BottomSheetDialog with WebView; source cookie/header/UA forwarding; HTTP(S)-only browser navigation; Java `openUrl` overloads with explicit source-attributed confirmation; four Java `showBrowser` overloads; login `source.showBrowser` overloads and optional bookType/customButtonKey context; AndroidX document-start preload bootstrap with provider fallback; selected BottomSheet Config application; cancellation/dismissal WebView cleanup; URL/request validation; JVM ABI and callback contract tests authored.
+- **Current exact-HEAD validation:** no workflow run was found for `58b301d4de32f818c2973e975b240cd7cc90b1cc`; no Gradle build, JVM test or API 28/35 instrumentation result is claimed. Earlier run #5044 / 47516518912 was cancelled during SDK installation and was for an older snapshot; it is not validation for this HEAD.
+- **Remaining blockers:** `legado://`/`yuedu://` import handoff is fail-closed pending a verified Badcat receiver; actual login action propagation of bookType/customButtonKey needs end-to-end proof; network document preload ordering/fallback requires provider instrumentation; POST/non-HTML response semantics; several Config fields (responsive sizing, expanded corners, image long-press and remaining scroll behavior) are not yet fully applied; openUrl exact external URL/MIME behavior needs upstream differential tests; compile/test/API 28/35 acceptance.
+- **Status:** IN PROGRESS / NOT ACCEPTED. Do not publish as complete WebView core or complete Legado compatibility.
