@@ -14,29 +14,35 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
 import android.webkit.ConsoleMessage
-import androidx.fragment.app.FragmentActivity
-import io.legado.app.ui.association.AddToBookshelfDialog
-import io.legado.app.ui.book.search.SearchActivity
-import io.legado.app.ui.login.SourceLoginActivity
-import io.legado.app.ui.login.createSourceLoginRoute
-import io.legado.app.ui.login.resolveLoginSource
-import io.legado.app.ui.widget.dialog.PhotoDialog
-import io.legado.app.help.source.SourceHelp
-import io.legado.app.help.source.getSourceType
-import io.legado.app.help.config.AppConfig
-import io.legado.app.help.config.ReadBookConfig
-import io.legado.app.help.config.ThemeConfig
-import io.legado.app.model.VideoPlay
-import io.legado.app.utils.GSON
-import io.legado.app.data.appDb
-import io.legado.app.data.entities.RssReadRecord
-import io.legado.app.constant.AppLog
-import io.legado.app.exception.NoStackTraceException
-import io.legado.app.ui.book.explore.ExploreShowActivity
-import io.legado.app.ui.rss.article.RssSortActivity
-import io.legado.app.ui.rss.read.ReadRssActivity
-import io.legado.app.utils.showDialogFragment
-import io.legado.app.utils.toastOnUi
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import app.badcat.client.runtime.SourceBrowserDialogHostPort
+import app.badcat.client.runtime.SourceBrowserDialogRequest
+import app.badcat.client.runtime.SourceBrowserDialogConfig
+import app.badcat.client.runtime.SourceBrowserBridgeNames
+import app.badcat.client.runtime.SourceBrowserJavaJavascriptInterface
+import app.badcat.client.runtime.SourceBrowserSourceJavascriptInterface
+import app.badcat.client.runtime.SourceBrowserCacheJavascriptInterface
+import app.badcat.client.runtime.SourceBrowserBasicJavascriptInterface
+import app.badcat.client.runtime.SourceOpenUrlRequest
+import app.badcat.client.runtime.SourceWebViewPreloadAction
+import app.badcat.client.runtime.SourceWebViewNavigationAction
+import app.badcat.client.runtime.sourceWebViewPreloadAction
+import app.badcat.client.runtime.sourceWebViewNavigationAction
+import app.badcat.client.runtime.shouldResetSourcePreloadInjection
+import app.badcat.client.runtime.shouldInjectSourcePreload
+import app.badcat.client.runtime.insertSourcePreloadTag
+import app.badcat.client.runtime.insertSourceBaseTag
+import app.badcat.client.runtime.sourceWebViewResponseHeaders
+import app.badcat.client.runtime.readBoundedSourceWebViewBody
+import app.badcat.client.runtime.mergeSourceWebViewCookieHeaders
+import app.badcat.client.runtime.setSourceWebViewCookies
+import app.badcat.client.runtime.sourceBookImportUrl
+import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineResult
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.net.Uri
@@ -104,29 +110,80 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot open book search: no resumed Badcat Activity")
-            SearchActivity.start(activity, key, searchScope)
+            activity.startActivity(Intent(activity, SourceSearchActivity::class.java).apply {
+                putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, key)
+                putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, "小说")
+                putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, true)
+                searchScope?.takeIf(String::isNotBlank)?.let {
+                    putExtra(SourceSearchActivity.EXTRA_SOURCE_SCOPE, it)
+                }
+            })
         }
     }
 
     override suspend fun addBook(sourceId: String, bookUrl: String) {
+        require(sourceId.isNotBlank()) { "Source ID is required to add a book" }
         require(bookUrl.isNotBlank() && bookUrl.length < 64 * 1024) { "Book URL is invalid" }
-        withContext(Dispatchers.Main.immediate) {
-            val activity = BadcatApplication.currentResumedActivity()
+        val activity = withContext(Dispatchers.Main.immediate) {
+            BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot add book: no resumed Badcat Activity")
-            val fragmentActivity = activity as? FragmentActivity
-                ?: throw IllegalStateException("Cannot add book: current Activity does not host fragments")
-            fragmentActivity.showDialogFragment(AddToBookshelfDialog(bookUrl))
+        }
+        val detail = when (val result = withContext(Dispatchers.IO) {
+            BadcatReadingEngineFactory(activity.applicationContext).create().bookDetail(sourceId, bookUrl)
+        }) {
+            is EngineResult.Success -> result.value
+            is EngineResult.Failure -> throw IllegalStateException(
+                "Cannot add book from source '$sourceId': ${result.message}",
+                result.cause,
+            )
+        }
+        withContext(Dispatchers.Main.immediate) {
+            val added = FavoriteBooks.add(
+                activity,
+                detail.sourceId,
+                detail.bookUrl,
+                detail.name,
+                detail.coverUrl,
+                detail.status,
+            )
+            Toast.makeText(
+                activity,
+                if (added) "已加入小说收藏" else "这本小说已经收藏",
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
     override suspend fun showPhoto(sourceId: String, sourceKey: String, src: String) {
-        require(src.isNotBlank() && src.length < 64 * 1024) { "Photo URL is invalid" }
+        require(src.isNotBlank() && src.length < 64 * 1024 && app.badcat.client.runtime.isAllowedSourceWebUrl(src)) {
+            "Photo URL must be a valid HTTP(S) URL"
+        }
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot show photo: no resumed Badcat Activity")
-            val fragmentActivity = activity as? FragmentActivity
-                ?: throw IllegalStateException("Cannot show photo: current Activity does not host fragments")
-            fragmentActivity.showDialogFragment(PhotoDialog(src, sourceKey))
+            val photoView = WebView(activity).apply {
+                settings.javaScriptEnabled = false
+                settings.domStorageEnabled = false
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                webViewClient = WebViewClient()
+                loadUrl(src)
+            }
+            val dialog = android.app.AlertDialog.Builder(activity)
+                .setTitle("图片预览")
+                .setView(photoView)
+                .setPositiveButton("关闭", null)
+                .create()
+            dialog.setOnDismissListener {
+                photoView.stopLoading()
+                photoView.removeAllViews()
+                photoView.destroy()
+            }
+            dialog.show()
+            dialog.window?.setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (activity.resources.displayMetrics.heightPixels * 0.78f).toInt(),
+            )
         }
     }
 
@@ -146,135 +203,46 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             when (name.lowercase()) {
                 "search" -> {
                     val query = title ?: return@withContext
-                    val scopedSource = origin?.let {
-                        withContext(Dispatchers.IO) { appDb.bookSourceDao.getBookSource(it) }
+                    val contentType = when (bookType) {
+                        1 -> "漫画"
+                        2 -> "综合"
+                        else -> "小说"
                     }
-                    if (scopedSource != null) SearchActivity.start(activity, scopedSource, query)
-                    else SearchActivity.start(activity, query, null)
+                    activity.startActivity(Intent(activity, SourceSearchActivity::class.java).apply {
+                        putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, query)
+                        putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, contentType)
+                        putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, true)
+                        origin?.takeIf(String::isNotBlank)?.let {
+                            putExtra(SourceSearchActivity.EXTRA_SOURCE_SCOPE, it)
+                        }
+                    })
                 }
                 "login" -> {
-                    if (activity is SourceLoginActivity) {
-                        activity.toastOnUi("已在登录界面")
+                    if (activity is SourceLoginUiV2Activity) {
+                        Toast.makeText(activity, "已在登录界面", Toast.LENGTH_SHORT).show()
                         return@withContext
                     }
-                    val currentSource = withContext(Dispatchers.IO) {
-                        appDb.bookSourceDao.getBookSource(sourceKey) ?: appDb.rssSourceDao.getByKey(sourceKey)
-                    } ?: throw IllegalArgumentException("Current source was not found")
-                    val targetSource = withContext(Dispatchers.IO) {
-                        resolveLoginSource(
-                            origin = origin,
-                            currentSource = currentSource,
-                            findBookSource = { appDb.bookSourceDao.getBookSource(it) },
-                            findRssSource = { appDb.rssSourceDao.getByKey(it) },
-                        )
-                    } ?: throw IllegalArgumentException("Login source was not found")
-                    require(targetSource.hasLogin()) { "The requested source has no login rule" }
-                    val route = createSourceLoginRoute(targetSource, currentSource, bookType)
-                        ?: throw UnsupportedOperationException("Login route is not supported for this source type")
-                    activity.startActivity(
-                        android.content.Intent(activity, SourceLoginActivity::class.java).apply {
-                            putExtra("type", route.type)
-                            putExtra("key", route.key)
-                            route.bookType?.let { putExtra("bookType", it) }
-                        },
-                    )
-                }
-                "sort" -> {
-                    val rssSource = withContext(Dispatchers.IO) {
-                        appDb.rssSourceDao.getByKey(origin ?: sourceKey)
-                    } ?: throw IllegalArgumentException("RSS source was not found")
-                    val sortUrl = when {
-                        url.isNullOrBlank() -> null
-                        runCatching { org.json.JSONObject(url); true }.getOrDefault(false) -> url
-                        title != null -> org.json.JSONObject().put(title, url).toString()
-                        else -> url
-                    }
-                    RssSortActivity.start(activity, sortUrl, rssSource.sourceUrl)
-                }
-                "rss" -> {
-                    val rssSource = withContext(Dispatchers.IO) {
-                        appDb.rssSourceDao.getByKey(origin ?: sourceKey)
-                    } ?: throw IllegalArgumentException("RSS source was not found")
-                    val rssTitle = title ?: rssSource.sourceName
-                    val singleTop = rssSource.sourceUrl == sourceKey
-                    if (url.isNullOrBlank()) {
-                        if (rssSource.singleUrl) {
-                            if (
-                                rssSource.sourceUrl.startsWith("http://", true) ||
-                                rssSource.sourceUrl.startsWith("https://", true)
-                            ) {
-                                ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle)
-                            } else {
-                                confirmOpenUrl(
-                                    SourceOpenUrlRequest(
-                                        sourceId,
-                                        sourceKey,
-                                        rssSource.sourceName,
-                                        rssSource.getSourceType(),
-                                        rssSource.sourceUrl,
-                                        null,
-                                    ),
-                                )
-                            }
-                        } else {
-                            val startHtml = rssSource.startHtml?.let { configuredHtml ->
-                                when {
-                                    configuredHtml.startsWith("@js:") ->
-                                        withContext(Dispatchers.IO) {
-                                            evaluateScript(configuredHtml.substring(4)).toString()
-                                        }
-                                    configuredHtml.startsWith("<js>") -> {
-                                        val end = configuredHtml.lastIndexOf("<")
-                                        require(end > 4) { "RSS startHtml JavaScript block is malformed" }
-                                        withContext(Dispatchers.IO) {
-                                            evaluateScript(configuredHtml.substring(4, end)).toString()
-                                        }
-                                    }
-                                    else -> configuredHtml
-                                }
-                            }
-                            if (startHtml.isNullOrBlank()) {
-                                RssSortActivity.start(activity, null, rssSource.sourceUrl)
-                            } else {
-                                ReadRssActivity.start(
-                                    activity,
-                                    singleTop,
-                                    rssSource.sourceUrl,
-                                    rssTitle,
-                                    startHtml = startHtml,
-                                )
-                            }
-                        }
-                    } else {
-                        val readRecord = withContext(Dispatchers.IO) {
-                            appDb.rssStarDao.get(rssSource.sourceUrl, url)?.toRecord()
-                                ?: appDb.rssArticleDao.getByLink(rssSource.sourceUrl, url)?.toRecord()
-                                ?: RssReadRecord(
-                                    record = url,
-                                    title = rssTitle,
-                                    origin = rssSource.sourceUrl,
-                                    readTime = System.currentTimeMillis(),
-                                )
-                        }
-                        if (AppConfig.enableRssReadRecord) {
-                            withContext(Dispatchers.IO) { appDb.rssReadRecordDao.insertRecord(readRecord) }
-                        }
-                        ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle, url)
-                    }
+                    val targetSourceId = origin?.takeIf(String::isNotBlank) ?: sourceKey
+                    require(targetSourceId.isNotBlank()) { "Login source ID is required" }
+                    activity.startActivity(Intent(activity, SourceLoginUiV2Activity::class.java).apply {
+                        putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, targetSourceId)
+                    })
                 }
                 "explore" -> {
-                    require(!url.isNullOrBlank()) { "Explore URL is required" }
-                    val bookSource = withContext(Dispatchers.IO) {
-                        appDb.bookSourceDao.getBookSource(origin ?: sourceKey)
-                    } ?: throw IllegalArgumentException("Book source for explore was not found")
-                    activity.startActivity(
-                        android.content.Intent(activity, ExploreShowActivity::class.java)
-                            .putExtra("exploreName", title)
-                            .putExtra("sourceUrl", bookSource.bookSourceUrl)
-                            .putExtra("exploreUrl", url),
-                    )
+                    activity.startActivity(Intent(activity, SourceSearchActivity::class.java).apply {
+                        putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, title.orEmpty())
+                        putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, "综合")
+                        putExtra(SourceSearchActivity.EXTRA_EXPLORE_ONLY, true)
+                        putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, !title.isNullOrBlank())
+                        origin?.takeIf(String::isNotBlank)?.let {
+                            putExtra(SourceSearchActivity.EXTRA_SOURCE_SCOPE, it)
+                        }
+                    })
                 }
-                else -> throw UnsupportedOperationException("Unsupported inherited WebView open route '$name'")
+                "rss", "sort" -> throw UnsupportedOperationException(
+                    "RSS navigation is not implemented by this Badcat host; no RSS reader/sort screen is available",
+                )
+                else -> throw UnsupportedOperationException("Unsupported Badcat source route '$name'")
             }
         }
     }
@@ -283,25 +251,60 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         require(url.isNotBlank() && url.length < 64 * 1024 && app.badcat.client.runtime.isAllowedSourceWebUrl(url)) {
             "Video URL must be a valid HTTP(S) URL"
         }
-        val source = withContext(Dispatchers.IO) { SourceHelp.getSource(sourceKey) }
-            ?: throw IllegalArgumentException("Video source was not found")
+        if (isFloat == true) {
+            throw UnsupportedOperationException("Floating video playback is not available in this Badcat host")
+        }
         withContext(Dispatchers.Main.immediate) {
-            SourceHelp.openVideoPlayer(source, url, title, isFloat ?: VideoPlay.defaultFloatWindow)
+            val activity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot open video player: no resumed Badcat Activity")
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.parse(url), "video/*")
+            }
+            try {
+                activity.startActivity(Intent.createChooser(viewIntent, title.ifBlank { "播放视频" }))
+            } catch (error: Exception) {
+                throw IllegalStateException("No external video player can open this URL", error)
+            }
         }
     }
 
     override suspend fun getReadBookConfig(): String = withContext(Dispatchers.Main.immediate) {
-        GSON.toJson(ReadBookConfig.durConfig)
+        val activity = BadcatApplication.currentResumedActivity()
+            ?: throw IllegalStateException("Cannot read reader config: no resumed Badcat Activity")
+        val preferences = activity.getSharedPreferences(ReaderSettingsActivity.PREFS, Context.MODE_PRIVATE)
+        org.json.JSONObject()
+            .put("volumePageTurn", preferences.getBoolean(ReaderSettingsActivity.KEY_VOLUME_PAGE, true))
+            .put("lockMinutes", preferences.getInt(ReaderSettingsActivity.KEY_LOCK_MINUTES, 0))
+            .put("showProgress", preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true))
+            .put("progressMode", preferences.getString(ReaderSettingsActivity.KEY_PROGRESS_MODE, "percent"))
+            .put("showTime", preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_TIME, true))
+            .put("showBattery", preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_BATTERY, true))
+            .put("keepStatusBar", preferences.getBoolean(ReaderSettingsActivity.KEY_STATUS_BAR, true))
+            .toString()
     }
 
     override suspend fun getThemeMode(): String = withContext(Dispatchers.Main.immediate) {
-        AppConfig.themeMode ?: "0"
+        val activity = BadcatApplication.currentResumedActivity()
+            ?: throw IllegalStateException("Cannot read theme mode: no resumed Badcat Activity")
+        if (BadcatTheme.isDark(activity)) "dark" else "light"
     }
 
     override suspend fun getThemeConfig(): String = withContext(Dispatchers.Main.immediate) {
         val activity = BadcatApplication.currentResumedActivity()
             ?: throw IllegalStateException("Cannot read theme config: no resumed Badcat Activity")
-        GSON.toJson(ThemeConfig.getDurConfig(activity.applicationContext))
+        val palette = BadcatTheme.palette(activity)
+        fun color(value: Int) = "#%06X".format(java.util.Locale.ROOT, value and 0xFFFFFF)
+        org.json.JSONObject()
+            .put("page", color(palette.page))
+            .put("surface", color(palette.surface))
+            .put("raised", color(palette.raised))
+            .put("text", color(palette.text))
+            .put("muted", color(palette.muted))
+            .put("divider", color(palette.divider))
+            .put("accent", color(palette.accent))
+            .put("field", color(palette.field))
+            .put("fieldStroke", color(palette.fieldStroke))
+            .toString()
     }
 
     override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) {
