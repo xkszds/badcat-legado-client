@@ -1,0 +1,74 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SourceBrowserJavascriptBridgeTest {
+    private fun bridge(sourceId: String): RhinoSourceBrowserDialogBridge {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = sourceId,
+            store = store,
+            ruleStringReader = { "selected:$it" },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions(sourceId, store)
+        return RhinoSourceBrowserDialogBridge(java, source, cache) { code ->
+            if (code == "return-value") "evaluated" else error("unexpected script")
+        }
+    }
+
+    @Test
+    fun bridgeNamesAreRandomizedPerDialogAndScriptInstallsPromiseCallbacks() {
+        val first = SourceBrowserBridgeNames.create()
+        val second = SourceBrowserBridgeNames.create()
+        assertNotEquals(first.java, second.java)
+        assertNotEquals(first.source, first.cache)
+        assertNotEquals(first.basic, first.result)
+        val script = first.injectionScript()
+        assertTrue(script.contains("nativeJava.request(name, params(args), id)"))
+        assertTrue(script.contains("nativeCache.getFromMemory(id)"))
+        assertTrue(script.contains("nativeCache.deleteMemory(id)"))
+        assertTrue(script.contains("window[names.result] = function(id, success)"))
+        assertTrue(script.contains("window.close"))
+    }
+
+    @Test
+    fun asyncDispatchUsesTheSourceScopedRuntimeImplementations() {
+        val bridge = bridge("source-A")
+        assertEquals("evaluated", kotlinx.coroutines.runBlocking {
+            bridge.dispatch("run", listOf("return-value"))
+        })
+        assertEquals("selected:rule", kotlinx.coroutines.runBlocking {
+            bridge.dispatch("getStringAwait", listOf("rule", null, null))
+        })
+    }
+
+    @Test
+    fun sourceAndCacheCapabilitiesRemainSourceScoped() {
+        val first = bridge("source-A")
+        val second = bridge("source-B")
+        first.setSourceVariable("session-A")
+        first.cachePutMemory("result", "A")
+        assertEquals("session-A", first.sourceVariable())
+        assertEquals("", second.sourceVariable())
+        assertEquals("A", first.cacheGetFromMemory("result"))
+        assertEquals(null, second.cacheGetFromMemory("result"))
+        assertNotNull(first.sourceDescriptorJson())
+    }
+
+    @Test
+    fun unsupportedPinnedOperationsFailExplicitly() {
+        val error = runCatching {
+            kotlinx.coroutines.runBlocking { bridge("source-A").dispatch("notImplementedAwait", emptyList()) }
+        }.exceptionOrNull()
+        assertTrue(error is UnsupportedOperationException)
+    }
+}
