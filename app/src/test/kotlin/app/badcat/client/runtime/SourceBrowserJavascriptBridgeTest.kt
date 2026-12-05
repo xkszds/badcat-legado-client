@@ -103,7 +103,7 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
-    fun javaConnectReturnsSafeStrResponseAndRawRequestFacades() {
+    fun javaConnectReturnsPinnedResponseString() {
         val store = InMemorySourceScriptKeyValueStore
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "connect-response-facade",
@@ -130,13 +130,10 @@ class SourceBrowserJavascriptBridgeTest {
             RhinoSourceCacheExtensions("connect-response-facade", store),
         )
 
-        val response = bridge.connect("https://example.com/api", "{}", null)
-        assertEquals("{\\"statusCode\\":200}", response.body())
-        assertEquals(201, response.code())
-        assertEquals("Created", response.message())
-        assertEquals(23, response.callTime())
-        assertEquals("token-2", response.headers().get("x-session"))
-        assertEquals("https://example.com/api", response.raw().request().url())
+        assertEquals(
+            "Response{protocol=http/1.1, code=201, message=Created, url=https://example.com/api}",
+            bridge.connect("https://example.com/api", "{}", null),
+        )
     }
 
     @Test
@@ -340,6 +337,38 @@ class SourceBrowserJavascriptBridgeTest {
             kotlinx.coroutines.runBlocking {
                 bridge.dispatch("getStringAwait", listOf(null, "<main/>"))
             },
+        )
+    }
+
+    @Test
+    fun headSerializesHeadersUsingPinnedOkHttpNamesAndValuesShape() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "head-header-json",
+            store = store,
+            httpRequestNoRedirectWithTimeout = { _, url, _, _, _ ->
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    headers = mapOf("X-Session" to listOf("token-1", "token-2")),
+                    body = "",
+                )
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "head-header-json",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("head-header-json", store),
+        )
+
+        assertEquals(
+            """{"namesAndValues":["X-Session","token-1","X-Session","token-2"]}""",
+            bridge.head("https://example.com/", "{}", null),
         )
     }
 
