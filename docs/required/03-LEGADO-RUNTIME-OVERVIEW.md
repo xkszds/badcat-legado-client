@@ -1086,3 +1086,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added `ReadingEngine.exploreAtUrl` and a `SourceReadingEngine` implementation that sends the exact URL through the existing bounded `SourceExploreService` and `ruleExplore` parser, including page template expansion. The explicit upstream route bypasses only `enabledExplore`; source enabled-state and request safety checks remain.
 - Added tests for service behavior with `enabledExplore=false`, exact engine URL/page/rule routing, and pure UI source-resolution/operation selection. Existing focused workflow already includes the app contract suite and integration-contract module tests.
 - Implementation/test snapshot: `0808f2eb2d3efcfd09156dfd5725734c8150f56d`. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED; tests and CI have not run.
+
+
+## 2026-12-06 — Historical WebView/RSS status reconciliation
+
+- The earlier historical notes at lines 927, 942, 950 and 961 describing an implemented RSS UI provider / complete `open("rss")` route are **not current implementation evidence** and are superseded by the exact current source review. The current branch contains no RSS source model/DAO or RSS reader/sort Activity/provider; the current BookSource-scoped `SourceBrowserDialogHost` does not implement those product screens.
+- Current behavior is intentionally narrower: for a BookSource context with no resolvable upstream `RssSource`, `rss` and `sort` return before Activity lookup, matching the pinned `RssJsExtensions.open` no-RssSource branch. This is not RSS feature compatibility. Do not report RSS UI as implemented.
+- `setRedirectUrl`, `searchBook`, `addBook`, `showPhoto`, and the BookSource `search/login/explore` routes are present in the current source; the stale earlier blocker note must not be read as saying these current implementations are absent.
+- `WebChromeClient.onShowCustomView/onHideCustomView` handles fullscreen custom WebView content only. It is not equivalent to the separate upstream `openVideoPlayer(isFloat=true)` media player, which remains unsupported/outside this BookSource WebView slice.
