@@ -155,7 +155,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         ByteArrayInputStream(bytes),
                     )
                 }
-                return super.shouldInterceptRequest(view, request)
+                return super.shouldInterceptRequest(view, webRequest)
             }
         }
         root.addView(title, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 48), Gravity.TOP))
@@ -175,10 +175,6 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             main.post { if (dialog.isShowing) dialog.dismiss() else webView.destroy() }
         }
         CookieManager.getInstance().setAcceptCookie(true)
-        if (request.cookieHeader.isNotBlank()) {
-            CookieManager.getInstance().setCookie(request.url, request.cookieHeader)
-            CookieManager.getInstance().flush()
-        }
         dialog.show()
         dialog.window?.let { window ->
             window.setDimAmount(if (config?.shouldDimBackground == false) 0f else config?.backgroundDimAmount ?: 0.32f)
@@ -295,11 +291,23 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 saveImage(activity, url, disposition)
             }
         }
-        if (request.html != null) {
-            val html = withPreload(request.html, request.preloadJs != null)
-            webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", null)
+        val loadInitialPage = {
+            if (!continuation.isCancelled && dialog.isShowing) {
+                if (request.html != null) {
+                    val html = withPreload(request.html, request.preloadJs != null)
+                    webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", null)
+                } else {
+                    webView.loadUrl(request.url, request.headers)
+                }
+            }
+        }
+        if (request.cookieHeader.isNotBlank()) {
+            CookieManager.getInstance().setCookie(request.url, request.cookieHeader) {
+                CookieManager.getInstance().flush()
+                main.post { loadInitialPage() }
+            }
         } else {
-            webView.loadUrl(request.url, request.headers)
+            loadInitialPage()
         }
     }
 
