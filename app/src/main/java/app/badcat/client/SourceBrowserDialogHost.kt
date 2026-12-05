@@ -191,8 +191,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     RssSortActivity.start(activity, sortUrl, rssSource.sourceUrl)
                 }
                 "rss" -> {
-                    val rssSource = appDb.rssSourceDao.getByKey(origin ?: sourceKey)
-                        ?: throw IllegalArgumentException("RSS source was not found")
+                    val rssSource = withContext(Dispatchers.IO) {
+                        appDb.rssSourceDao.getByKey(origin ?: sourceKey)
+                    } ?: throw IllegalArgumentException("RSS source was not found")
                     val rssTitle = title ?: rssSource.sourceName
                     val singleTop = rssSource.sourceUrl == sourceKey
                     if (url.isNullOrBlank()) {
