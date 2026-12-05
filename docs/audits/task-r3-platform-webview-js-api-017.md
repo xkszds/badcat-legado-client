@@ -767,3 +767,14 @@
 - Static review found that the new login/photo metadata lookup used `BadcatReadingEngineFactory.create().sources()`, which unnecessarily constructed and registered a complete Rhino runtime only to read the source catalog. Replaced both lookups with `FileBookSourceCatalog.all()` on IO, preventing a runtime-registration/resource leak on repeated login/photo opens.
 - Correction commit: `1c5cc4b503e005caab0ccffc7cdda5323c46dec7`.
 - **Current source snapshot:** `1c5cc4b503e005caab0ccffc7cdda5323c46dec7`. Tests remain unrun; no CI/build/device validation started.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 connectAwait timeout ABI correction preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-CONNECT-AWAIT-TIMEOUT-INT-001`; status `REGISTERED`.
+- **Start HEAD:** `c2d13701d578c2eadfdea98ef470ae0dcefeab37`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `WebJsExtensions.request("connectAwait")` parses the timeout with `toIntOrNull()` before calling `connect`. Badcat currently parses this argument with `toLongOrNull()`, allowing values outside the pinned Int range and changing fallback/default behavior.
+- **Goal:** parse the timeout using the pinned Int range, then widen to Long only at the internal transport boundary.
+- **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** valid Int timeout reaches the transport unchanged; a value outside Int range is treated as absent exactly as upstream; no other async dispatch behavior changes.
+- **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
