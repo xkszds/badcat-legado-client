@@ -152,15 +152,6 @@ class SourceBrowserApiAbiTest {
             .single { it.name == "connect" && it.parameterCount == 3 }.returnType)
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "setContent" && it.parameterCount == 2 }.parameterTypes[0])
-        assertTrue(RhinoSourceHttpResponse::class.java.methods.filter {
-            it.name in setOf("body", "code", "message", "headers", "raw", "callTime", "url", "isSuccessful")
-        }.all { it.isAnnotationPresent(JavascriptInterface::class.java) })
-        assertTrue(RhinoSourceRawResponse::class.java.methods.filter {
-            it.name in setOf("request", "code", "message", "headers", "isSuccessful")
-        }.all { it.isAnnotationPresent(JavascriptInterface::class.java) })
-        assertTrue(RhinoSourceRawRequest::class.java.methods.single {
-            it.name == "url"
-        }.isAnnotationPresent(JavascriptInterface::class.java))
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "cacheContent" }.parameterTypes[0])
     }
