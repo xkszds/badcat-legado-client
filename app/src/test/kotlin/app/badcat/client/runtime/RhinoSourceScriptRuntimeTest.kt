@@ -2051,7 +2051,7 @@ text + re.test('aa}}')"""
         val runtime = RhinoSourceScriptRuntime()
         val result = runtime.evaluate(
             source,
-            """java.setContent('<a href="../chapter/2">chapter</a>', 'https://reader.example/book/1').getString('a@href', true)""",
+            """java.setContent('<a href="../chapter/2">chapter</a>', 'https://reader.example/book/1').getElement('a').absUrl('href')""",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("setContent must return a chainable AnalyzeRule facade: $result", result is EngineResult.Success)
