@@ -61,13 +61,9 @@ class SourceBrowserJavascriptBridgeTest {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "timeout-source",
             store = store,
-            httpRequestWithTimeout = { _, url, _, _, timeout ->
+            ajaxRequestWithTimeout = { _, timeout ->
                 observedTimeouts += timeout
-                app.badcat.engine.SourceHttpResponse(
-                    statusCode = 200,
-                    finalUrl = url,
-                    body = timeout?.let { "timeout=$it" } ?: "timeout=default",
-                )
+                "timeout=$timeout"
             },
         )
         val source = RhinoSourceLoginExtensions(
