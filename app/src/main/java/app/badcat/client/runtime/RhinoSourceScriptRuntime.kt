@@ -298,9 +298,9 @@ internal suspend fun createWebViewRunScope(
     cache: Any?,
     cookie: Any?,
     baseUrl: String,
-    result: String,
+    content: String,
     key: String,
-    page: Int,
+    page: Any?,
     rule: String,
     bookJson: String?,
     chapterJson: String?,
@@ -315,22 +315,37 @@ internal suspend fun createWebViewRunScope(
     scope["cache"] = cache
     scope["cookie"] = cookie
     scope["baseUrl"] = baseUrl
-    scope["result"] = result
-    scope["src"] = result
+    // WebJsExtensions.run calls AnalyzeRule.evalJS(code) without a result argument:
+    // result is null, while src is the current AnalyzeRule content.
+    scope["result"] = null
+    scope["src"] = content
     scope["key"] = key
     scope["page"] = page
     scope["rule"] = rule
 
     val bookElement = parseWebViewContextObject(bookJson)
     val chapterElement = parseWebViewContextObject(chapterJson)
-    scope["book"] = bookElement?.let { evaluateWebViewContextJson(it, scope) }
-    scope["chapter"] = chapterElement?.let { evaluateWebViewContextJson(it, scope) }
-    scope["title"] = chapterElement?.asJsonObject?.get("title")
+    if (bookElement != null) {
+        scope["book"] = evaluateWebViewContextJson(bookElement, scope)
+    } else if (parentScope?.get("book") == null) {
+        scope["book"] = null
+    }
+    if (chapterElement != null) {
+        scope["chapter"] = evaluateWebViewContextJson(chapterElement, scope)
+    } else if (parentScope?.get("chapter") == null) {
+        scope["chapter"] = null
+    }
+    val chapterTitle = chapterElement?.asJsonObject?.get("title")
         ?.takeIf { it.isJsonPrimitive && !it.isJsonNull }?.asString
-    scope["chapters"] = null
-    scope["nextChapterUrl"] = null
-    scope["fromBookInfo"] = false
-    scope["rssArticle"] = null
+    if (chapterTitle != null) {
+        scope["title"] = chapterTitle
+    } else if (parentScope?.get("title") == null) {
+        scope["title"] = null
+    }
+    if (parentScope?.get("chapters") == null) scope["chapters"] = null
+    if (parentScope?.get("nextChapterUrl") == null) scope["nextChapterUrl"] = null
+    if (parentScope?.get("fromBookInfo") == null) scope["fromBookInfo"] = false
+    if (parentScope?.get("rssArticle") == null) scope["rssArticle"] = null
     return scope
 }
 
@@ -488,7 +503,8 @@ class RhinoSourceScriptRuntime(
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
                 var currentRuleRedirectUrl = bindings["redirectUrl"]?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
                 val currentRuleKey = bindings["key"].orEmpty()
-                val currentRulePage = bindings["page"]?.toIntOrNull() ?: 1
+                val currentRulePageBinding: Any = bindings["page"]?.let { it.toIntOrNull() ?: it } ?: 1
+                val currentRulePage = currentRulePageBinding as? Int ?: 1
                 fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
                     val headerScope = createSourceWebViewHeaderScope(
                         java = scope["java"],
@@ -745,9 +761,9 @@ class RhinoSourceScriptRuntime(
                                         cache = requireNotNull(cacheBridge),
                                         cookie = requireNotNull(cookieBridge),
                                         baseUrl = currentRuleBaseUrl,
-                                        result = currentRuleContent,
+                                        content = currentRuleContent,
                                         key = currentRuleKey,
-                                        page = currentRulePage,
+                                        page = currentRulePageBinding,
                                         rule = bindings["rule"].orEmpty(),
                                         bookJson = bindings["bookJson"],
                                         chapterJson = bindings["chapterJson"],
@@ -879,9 +895,9 @@ class RhinoSourceScriptRuntime(
                                         cache = requireNotNull(cacheBridge),
                                         cookie = requireNotNull(cookieBridge),
                                         baseUrl = currentRuleBaseUrl,
-                                        result = currentRuleContent,
+                                        content = currentRuleContent,
                                         key = currentRuleKey,
-                                        page = currentRulePage,
+                                        page = currentRulePageBinding,
                                         rule = bindings["rule"].orEmpty(),
                                         bookJson = bindings["bookJson"],
                                         chapterJson = bindings["chapterJson"],
