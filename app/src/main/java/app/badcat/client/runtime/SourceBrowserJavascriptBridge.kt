@@ -101,11 +101,11 @@ class RhinoSourceBrowserDialogBridge(
                 headers(2, required = true),
                 p(3)?.toIntOrNull(),
             ).body()
-            "webViewAwait" -> java.webView(p(0), p(1), p(2), p(3).toBoolean()).orEmpty()
+            "webViewAwait" -> java.webView(p(0), p(1), p(2), p(3).toBoolean()).toString()
             "webViewGetSourceAwait" -> java.webViewGetSource(
                 p(0), p(1), p(2), required(3, "sourceRegex"),
                 p(4).toBoolean(), p(5)?.toLongOrNull() ?: 0L,
-            ).orEmpty()
+            ).toString()
             "decryptStrAwait" -> java.createSymmetricCrypto(
                 required(0, "transformation"), required(1, "key"), p(2),
             ).decryptStr(required(3, "data"))
@@ -123,7 +123,7 @@ class RhinoSourceBrowserDialogBridge(
             "readTxtFileAwait" -> java.readTxtFile(required(0, "path"))
             "importScriptAwait" -> java.importScript(required(0, "path"))
             "getStringAwait" -> java.getString(
-                required(0, "rule"), p(1), p(2).toBoolean(),
+                required(0, "rule"), p(1), false,
             )
             else -> throw UnsupportedOperationException(
                 "Pinned WebView Java operation '$functionName' is not backed by this host",
@@ -287,12 +287,19 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface
     fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
         val requestId = id ?: return
-        if (!active.get() || !requestId.matches(Regex("^[A-Za-z0-9_-]{1,128}$")) ||
-            functionName.length > 64 || (jsParam?.size ?: 0) > 6
+        if (!active.get() || requestId.length !in 1..128 ||
+            !requestId.matches(Regex("^[A-Za-z0-9_-]+$"))
         ) return
         val params = jsParam?.toList().orEmpty()
-        if (params.any { it != null && it.length > 256 * 1024 }) return
-        scope.launchRequest(functionName, params, requestId, bridge, cache, webView, names, mainHandler, active)
+        val validationError = when {
+            functionName.length !in 1..64 -> "Invalid WebView Java function name"
+            params.size > 6 -> "Too many WebView Java parameters"
+            params.any { it != null && it.length > 256 * 1024 } -> "WebView Java parameter exceeds the size limit"
+            else -> null
+        }
+        scope.launchRequest(
+            functionName, params, requestId, bridge, cache, webView, names, mainHandler, active, validationError,
+        )
     }
 }
 
@@ -306,16 +313,28 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
     names: SourceBrowserBridgeNames,
     mainHandler: android.os.Handler,
     active: java.util.concurrent.atomic.AtomicBoolean,
+    validationError: String? = null,
 ) {
     launch {
-        val (success, value) = try {
-            true to bridge.dispatch(functionName, params)
-        } catch (error: Throwable) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            false to (error.localizedMessage ?: error.javaClass.simpleName)
+        var success = validationError == null
+        var value = validationError.orEmpty()
+        if (success) {
+            try {
+                value = bridge.dispatch(functionName, params)
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                success = false
+                value = error.localizedMessage ?: error.javaClass.simpleName
+            }
         }
         if (!active.get()) return@launch
-        runCatching { cache.putMemory(id, value) }
+        try {
+            cache.putMemory(id, value)
+        } catch (cacheError: Throwable) {
+            success = false
+            value = cacheError.localizedMessage ?: "WebView result cache failed"
+            runCatching { cache.putMemory(id, value) }
+        }
         mainHandler.post {
             if (active.get()) {
                 val quotedId = org.json.JSONObject.quote(id)
