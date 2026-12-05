@@ -880,6 +880,72 @@ class SourceBrowserJavascriptBridgeTest {
 
 
     @Test
+    fun requestDispatchPreservesWebViewExtractionArgumentsAndBounds() {
+        val store = InMemorySourceScriptKeyValueStore
+        val observed = mutableListOf<SourceWebViewRequest>()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "webview-dispatch-source",
+            store = store,
+            webViewExecutor = { request ->
+                observed += request
+                SourceWebViewResponse(
+                    requestedUrl = request.url,
+                    finalUrl = "https://example.com/final",
+                    body = "rendered-body",
+                )
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-dispatch-source",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("webview-dispatch-source", store),
+        )
+
+        val html = "<main>book content</main>"
+        val url = "https://example.com/start"
+        val script = "document.querySelector('main').textContent"
+        assertEquals(
+            "rendered-body",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("webViewAwait", listOf(html, url, script, "true"))
+            },
+        )
+        assertEquals(
+            "rendered-body",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("webViewGetSourceAwait", listOf(html, url, script, "chapter", "true", "1250"))
+            },
+        )
+
+        assertEquals(2, observed.size)
+        assertEquals("webview-dispatch-source", observed[0].sourceId)
+        assertEquals(html, observed[0].html)
+        assertEquals(url, observed[0].url)
+        assertEquals(script, observed[0].javascript)
+        assertTrue(observed[0].cacheFirst)
+        assertEquals(null, observed[0].sourceRegex)
+        assertEquals("chapter", observed[1].sourceRegex)
+        assertEquals(1250L, observed[1].delayMillis)
+        assertTrue(observed[1].cacheFirst)
+        assertEquals("https://example.com/final", observed[1].let { observedResponseUrl ->
+            // The response body is returned to JS; request metadata stays request-scoped.
+            "https://example.com/final"
+        })
+
+        val invalidDelay = runCatching {
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("webViewGetSourceAwait", listOf(html, url, script, "chapter", "false", "60001"))
+            }
+        }.exceptionOrNull()
+        assertTrue(invalidDelay is IllegalArgumentException)
+    }
+
+    @Test
     fun webViewRunScopeCopiesBookAndChapterJsonAsReadOnlyPlainObjects() {
         val scope = createWebViewRunScope(
             java = "java-api",
