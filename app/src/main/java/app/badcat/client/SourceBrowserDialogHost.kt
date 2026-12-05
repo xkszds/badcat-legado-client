@@ -140,20 +140,24 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 ?: throw IllegalStateException("Cannot open '$name': no resumed Badcat Activity")
             when (name.lowercase()) {
                 "search" -> {
-                    val scopedSource = origin?.let { appDb.bookSourceDao.getBookSource(it) }
+                    val scopedSource = origin?.let {
+                        withContext(Dispatchers.IO) { appDb.bookSourceDao.getBookSource(it) }
+                    }
                     if (scopedSource != null) SearchActivity.start(activity, scopedSource, title)
                     else SearchActivity.start(activity, title)
                 }
                 "login" -> {
-                    val currentSource = appDb.bookSourceDao.getBookSource(sourceKey)
-                        ?: appDb.rssSourceDao.getByKey(sourceKey)
-                        ?: throw IllegalArgumentException("Current source was not found")
-                    val targetSource = resolveLoginSource(
-                        origin = origin,
-                        currentSource = currentSource,
-                        findBookSource = { appDb.bookSourceDao.getBookSource(it) },
-                        findRssSource = { appDb.rssSourceDao.getByKey(it) },
-                    ) ?: throw IllegalArgumentException("Login source was not found")
+                    val currentSource = withContext(Dispatchers.IO) {
+                        appDb.bookSourceDao.getBookSource(sourceKey) ?: appDb.rssSourceDao.getByKey(sourceKey)
+                    } ?: throw IllegalArgumentException("Current source was not found")
+                    val targetSource = withContext(Dispatchers.IO) {
+                        resolveLoginSource(
+                            origin = origin,
+                            currentSource = currentSource,
+                            findBookSource = { appDb.bookSourceDao.getBookSource(it) },
+                            findRssSource = { appDb.rssSourceDao.getByKey(it) },
+                        )
+                    } ?: throw IllegalArgumentException("Login source was not found")
                     require(targetSource.hasLogin()) { "The requested source has no login rule" }
                     val route = createSourceLoginRoute(targetSource, currentSource, bookType)
                         ?: throw UnsupportedOperationException("Login route is not supported for this source type")
@@ -166,8 +170,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     )
                 }
                 "sort" -> {
-                    val rssSource = appDb.rssSourceDao.getByKey(origin ?: sourceKey)
-                        ?: throw IllegalArgumentException("RSS source was not found")
+                    val rssSource = withContext(Dispatchers.IO) {
+                        appDb.rssSourceDao.getByKey(origin ?: sourceKey)
+                    } ?: throw IllegalArgumentException("RSS source was not found")
                     val sortUrl = when {
                         url.isNullOrBlank() -> null
                         runCatching { org.json.JSONObject(url).length() > 0 }.getOrDefault(false) -> url
@@ -206,8 +211,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 }
                 "explore" -> {
                     require(!url.isNullOrBlank()) { "Explore URL is required" }
-                    val bookSource = appDb.bookSourceDao.getBookSource(origin ?: sourceKey)
-                        ?: throw IllegalArgumentException("Book source for explore was not found")
+                    val bookSource = withContext(Dispatchers.IO) {
+                        appDb.bookSourceDao.getBookSource(origin ?: sourceKey)
+                    } ?: throw IllegalArgumentException("Book source for explore was not found")
                     activity.startActivity(
                         android.content.Intent(activity, ExploreShowActivity::class.java)
                             .putExtra("exploreName", title)
@@ -224,9 +230,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         require(url.isNotBlank() && url.length < 64 * 1024 && app.badcat.client.runtime.isAllowedSourceWebUrl(url)) {
             "Video URL must be a valid HTTP(S) URL"
         }
+        val source = withContext(Dispatchers.IO) { SourceHelp.getSource(sourceKey) }
+            ?: throw IllegalArgumentException("Video source was not found")
         withContext(Dispatchers.Main.immediate) {
-            val source = SourceHelp.getSource(sourceKey)
-                ?: throw IllegalArgumentException("Video source was not found")
             SourceHelp.openVideoPlayer(source, url, title, isFloat ?: VideoPlay.defaultFloatWindow)
         }
     }
