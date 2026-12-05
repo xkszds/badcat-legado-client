@@ -27,6 +27,22 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
     }
 
     @Test
+    fun inheritedRefreshMethodsDispatchTheirCorrespondingHostEvents() {
+        val events = mutableListOf<String>()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "refresh-events",
+            store = InMemorySourceScriptKeyValueStore,
+            refreshBookInfoAction = { events += "book-info" },
+            refreshBookTocAction = { events += "book-toc" },
+            refreshContentAction = { events += "content" },
+        )
+        java.refreshBookInfo()
+        java.refreshBookToc()
+        java.refreshContent()
+        assertEquals(listOf("book-info", "book-toc", "content"), events)
+    }
+
+    @Test
     fun sourceNavigationContextMatchesPinnedUpstreamDefault() {
         assertEquals(kotlin.coroutines.EmptyCoroutineContext, extensions.getSourceNavigationContext())
     }

@@ -1,6 +1,8 @@
 package app.badcat.client.runtime
 
 import io.legado.app.help.http.StrResponse
+import io.legado.app.constant.EventBus
+import io.legado.app.utils.postEvent
 
 import android.webkit.JavascriptInterface
 import android.util.Base64 as AndroidBase64
@@ -114,6 +116,9 @@ class RhinoSafeSourceJavaExtensions(
     private val rateLimit: (Boolean) -> Unit = {},
     private val sourceTag: String = sourceId,
     private val bookType: Int = 0,
+    private val refreshBookInfoAction: () -> Unit = { postEvent(EventBus.REFRESH_BOOK_INFO, true) },
+    private val refreshBookTocAction: () -> Unit = { postEvent(EventBus.REFRESH_BOOK_TOC, true) },
+    private val refreshContentAction: () -> Unit = { postEvent(EventBus.REFRESH_BOOK_CONTENT, true) },
     private val androidIdProvider: () -> String = { throw UnsupportedOperationException("java.androidId is not connected to the Android host") },
     private val toastPresenter: (String, Boolean) -> Unit = { _, _ -> throw UnsupportedOperationException("java.toast is not connected to the Android host") },
     private val sourceDescriptor: Map<String, Any?> = emptyMap(),
@@ -221,6 +226,13 @@ class RhinoSafeSourceJavaExtensions(
         errorQueryTTF: QueryTTF?,
         correctQueryTTF: QueryTTF?,
     ): String = replaceFont(text, errorQueryTTF, correctQueryTTF, false)
+
+    /** Match JsExtensions event-bus refresh actions; never silently no-op. */
+    fun refreshBookInfo() = refreshBookInfoAction()
+
+    fun refreshBookToc() = refreshBookTocAction()
+
+    fun refreshContent() = refreshContentAction()
 
     /** Matches the pinned JsExtensions default outside a contentBatch execution. */
     fun getBatchContext(): Any? = null
