@@ -875,3 +875,11 @@
 - **Behavior implemented:** native `setContent` and `setBaseUrl` now return the source-scoped `RhinoSourceAnalyzeRuleFacade` instead of discarding it and returning the input string/base URL. The injected `javaApi` Proxy returns that facade object directly; `setRedirectUrl` remains a URL-string result. The facade exposes content, selector string/list, element/list and chaining mutators.
 - **Regression coverage authored:** Proxy return behavior; facade content and selector methods; URL extraction; element/list methods; identity-preserving `setBaseUrl` and `setContent` chaining.
 - **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending the full WebView batch review and exact-HEAD restricted validation.
+
+
+### WEBVIEW-CORE-018-ANALYZERULE-FACADE-RETURN-001 scope amendment
+
+- The existing `SourceBrowserApiAbiTest.kt` contains a historical assertion/comment that the WebView Java bridge returns only primitives/Strings and therefore encodes the previous workaround (return input String + Proxy returns `javaApi`). Chromium's Java Bridge contract explicitly supports Java objects returned from Java methods as JavaScript proxy objects, so the upstream live AnalyzeRule facade can be returned safely when its exposed methods are explicitly annotated.
+- **Additional allowed file:** `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiAbiTest.kt`.
+- **Additional acceptance:** update the ABI contract to assert that `setContent` and `setBaseUrl` return the annotated `RhinoSourceAnalyzeRuleFacade`, while `setRedirectUrl` remains `String`; retain exact method arity and all other Java bridge return contracts.
+- No production scope expansion; no new interface methods or unrestricted object exposure.
