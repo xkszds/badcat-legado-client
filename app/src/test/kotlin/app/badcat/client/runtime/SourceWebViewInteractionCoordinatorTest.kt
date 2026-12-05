@@ -65,7 +65,7 @@ class SourceWebViewInteractionCoordinatorTest {
                 launches.incrementAndGet()
                 entered.complete(Unit)
                 release.await()
-                SourceBrowserResult.Response(source.url, "<html>verified</html>")
+                SourceBrowserResult.Response(source.url, "<html>verified</html>", "session=verified; Path=/; HttpOnly")
             }
         }
         entered.await()
@@ -83,7 +83,9 @@ class SourceWebViewInteractionCoordinatorTest {
         release.complete(Unit)
 
         assertTrue(owner.await() is SourceBrowserResult.Response)
-        assertTrue(follower.await() is SourceBrowserResult.Refetch)
+        val followerResult = follower.await()
+        assertTrue(followerResult is SourceBrowserResult.Refetch)
+        assertEquals("session=verified; Path=/; HttpOnly", (followerResult as SourceBrowserResult.Refetch).cookieHeader)
         assertEquals(1, launches.get())
     }
 
