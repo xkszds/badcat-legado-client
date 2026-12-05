@@ -23,6 +23,7 @@ import app.badcat.engine.SourceTocService
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRequestFactory
+import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoUrlResolver
 import app.badcat.engine.WebUrlResolver
 import app.badcat.engine.EngineResult
@@ -39,6 +40,16 @@ import kotlin.coroutines.CoroutineContext
  * the chapter pipeline; original Badcat WebView injection and AdMark state are
  * exposed through a separate coordinator created by this same factory.
  */
+private const val MAX_SOURCE_AJAX_RESPONSE_CHARS = 8 * 1024 * 1024
+
+/** Pinned AnalyzeUrl.ajax returns the response body even for non-2xx HTTP status codes. */
+internal fun sourceAjaxResponseBody(response: SourceHttpResponse): String {
+    require(response.body.length <= MAX_SOURCE_AJAX_RESPONSE_CHARS) {
+        "java.ajax response exceeds the size limit"
+    }
+    return response.body
+}
+
 class BadcatReadingEngineFactory(
     private val context: Context,
     private val requestClient: SourceRequestClient? = null,
@@ -129,13 +140,7 @@ class BadcatReadingEngineFactory(
                 when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)
                     is EngineResult.Success -> {
-                        require(result.value.statusCode in 200..299) {
-                            "java.ajax returned HTTP ${result.value.statusCode}"
-                        }
-                        require(result.value.body.length <= 8 * 1024 * 1024) {
-                            "java.ajax response exceeds the size limit"
-                        }
-                        result.value.body
+                        sourceAjaxResponseBody(result.value)
                     }
                 }
             },
@@ -154,9 +159,7 @@ class BadcatReadingEngineFactory(
                 }
                 when (val response = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
                     is EngineResult.Success -> {
-                        require(response.value.statusCode in 200..299) { "java.ajax returned HTTP ${response.value.statusCode}" }
-                        require(response.value.body.length <= 8 * 1024 * 1024) { "java.ajax response exceeds the size limit" }
-                        response.value.body
+                        sourceAjaxResponseBody(response.value)
                     }
                     is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
                 }
