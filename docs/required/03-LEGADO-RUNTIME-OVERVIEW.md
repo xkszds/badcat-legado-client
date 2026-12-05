@@ -1229,3 +1229,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Native `java.getStringList` and the returned AnalyzeRule facade now serialize list results as JSON strings. The injected Proxy decodes them to native JavaScript arrays, preserving null and empty-list values. Typed internal host contracts remain Kotlin lists.
 - ABI and generated-script/facade regression tests updated. Implementation/test snapshot: `87e1187e6cc3128a5937045b15d70508bad34c0e`. Tests not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+- **Element `.toArray()` bridge correction registered:** Java arrays are not a supported Java-to-JavaScript return type in Android's Java Bridge. The annotated element/list wrappers will return bounded JSON index strings; the injected JS Proxy will map indices through guarded `get(index)` calls to native JS arrays of wrapped elements. No new files or validation categories.
