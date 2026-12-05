@@ -209,7 +209,16 @@ interface SourceBrowserDialogHostPort {
     suspend fun showPhoto(sourceId: String, sourceKey: String, src: String) {
         throw UnsupportedOperationException("Photo dialog UI host is not connected")
     }
-    suspend fun open(sourceId: String, sourceKey: String, bookType: Int, name: String, url: String?, title: String?, origin: String?) {
+    suspend fun open(
+        sourceId: String,
+        sourceKey: String,
+        bookType: Int,
+        name: String,
+        url: String?,
+        title: String?,
+        origin: String?,
+        evaluateScript: suspend (String) -> Any?,
+    ) {
         throw UnsupportedOperationException("Inherited WebView open('$name') UI host is not connected")
     }
     suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {

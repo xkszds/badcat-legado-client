@@ -302,7 +302,9 @@ class RhinoSourceBrowserDialogBridge(
         kotlinx.coroutines.runBlocking { requireUiHost().showPhoto(sourceId, sourceKey, src) }
     }
     override fun open(name: String, url: String?, title: String?, origin: String?) {
-        kotlinx.coroutines.runBlocking { requireUiHost().open(sourceId, sourceKey, bookType, name, url, title, origin) }
+        kotlinx.coroutines.runBlocking {
+            requireUiHost().open(sourceId, sourceKey, bookType, name, url, title, origin, evaluateScript)
+        }
     }
     override fun login() = source.login()
     override fun loginHeader(): String? = source.getLoginHeaderOrNull()

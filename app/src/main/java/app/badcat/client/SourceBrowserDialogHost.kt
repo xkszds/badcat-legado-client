@@ -29,12 +29,14 @@ import io.legado.app.help.config.ThemeConfig
 import io.legado.app.model.VideoPlay
 import io.legado.app.utils.GSON
 import io.legado.app.data.appDb
+import io.legado.app.data.entities.RssReadRecord
 import io.legado.app.constant.AppLog
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.ui.book.explore.ExploreShowActivity
 import io.legado.app.ui.rss.article.RssSortActivity
 import io.legado.app.ui.rss.read.ReadRssActivity
 import io.legado.app.utils.showDialogFragment
+import io.legado.app.utils.toastOnUi
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.net.Uri
@@ -135,6 +137,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         url: String?,
         title: String?,
         origin: String?,
+        evaluateScript: suspend (String) -> Any?,
     ) {
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
@@ -148,6 +151,10 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     else SearchActivity.start(activity, title)
                 }
                 "login" -> {
+                    if (activity is SourceLoginActivity) {
+                        activity.toastOnUi("已在登录界面")
+                        return@withContext
+                    }
                     val currentSource = withContext(Dispatchers.IO) {
                         appDb.bookSourceDao.getBookSource(sourceKey) ?: appDb.rssSourceDao.getByKey(sourceKey)
                     } ?: throw IllegalArgumentException("Current source was not found")
@@ -204,9 +211,48 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                                 )
                             }
                         } else {
-                            RssSortActivity.start(activity, null, rssSource.sourceUrl)
+                            val startHtml = rssSource.startHtml?.let { configuredHtml ->
+                                when {
+                                    configuredHtml.startsWith("@js:") ->
+                                        withContext(Dispatchers.IO) {
+                                            evaluateScript(configuredHtml.substring(4)).toString()
+                                        }
+                                    configuredHtml.startsWith("<js>") -> {
+                                        val end = configuredHtml.lastIndexOf("<")
+                                        require(end > 4) { "RSS startHtml JavaScript block is malformed" }
+                                        withContext(Dispatchers.IO) {
+                                            evaluateScript(configuredHtml.substring(4, end)).toString()
+                                        }
+                                    }
+                                    else -> configuredHtml
+                                }
+                            }
+                            if (startHtml.isNullOrBlank()) {
+                                RssSortActivity.start(activity, null, rssSource.sourceUrl)
+                            } else {
+                                ReadRssActivity.start(
+                                    activity,
+                                    singleTop,
+                                    rssSource.sourceUrl,
+                                    rssTitle,
+                                    startHtml = startHtml,
+                                )
+                            }
                         }
                     } else {
+                        val readRecord = withContext(Dispatchers.IO) {
+                            appDb.rssStarDao.get(rssSource.sourceUrl, url)?.toRecord()
+                                ?: appDb.rssArticleDao.getByLink(rssSource.sourceUrl, url)?.toRecord()
+                                ?: RssReadRecord(
+                                    record = url,
+                                    title = rssTitle,
+                                    origin = rssSource.sourceUrl,
+                                    readTime = System.currentTimeMillis(),
+                                )
+                        }
+                        if (AppConfig.enableRssReadRecord) {
+                            withContext(Dispatchers.IO) { appDb.rssReadRecordDao.insertRecord(readRecord) }
+                        }
                         ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle, url)
                     }
                 }

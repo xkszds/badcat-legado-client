@@ -321,7 +321,16 @@ class SourceBrowserJavascriptBridgeTest {
             override suspend fun showPhoto(sourceId: String, sourceKey: String, src: String) {
                 uiCalls += listOf("photo", sourceId, sourceKey, src)
             }
-            override suspend fun open(sourceId: String, sourceKey: String, bookType: Int, name: String, url: String?, title: String?, origin: String?) {
+            override suspend fun open(
+                sourceId: String,
+                sourceKey: String,
+                bookType: Int,
+                name: String,
+                url: String?,
+                title: String?,
+                origin: String?,
+                evaluateScript: suspend (String) -> Any?,
+            ) {
                 uiCalls += listOf("open", sourceId, sourceKey, bookType, name, url, title, origin)
             }
             override suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {
