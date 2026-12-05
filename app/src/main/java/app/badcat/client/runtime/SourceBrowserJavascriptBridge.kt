@@ -28,6 +28,7 @@ interface SourceBrowserDialogBridge {
     fun cachePutMemory(key: String, value: String): String
     fun cacheDeleteMemory(key: String)
     fun cacheGet(key: String): String?
+    fun cacheGet(key: String, onlyDisk: Boolean): String?
     fun cachePut(key: String, value: String, saveTime: Int): String
     fun cacheDelete(key: String)
     fun cacheGetFile(key: String): String?
@@ -137,7 +138,9 @@ class RhinoSourceBrowserDialogBridge(
         return value
     }
     override fun cacheDeleteMemory(key: String) = cache.deleteMemory(key)
-    override fun cacheGet(key: String): String? = cache.get(key)
+    override fun cacheGet(key: String): String? = cache.getFromMemory(key)?.toString() ?: cache.get(key)
+    override fun cacheGet(key: String, onlyDisk: Boolean): String? =
+        if (onlyDisk) cache.get(key) else cache.getFromMemory(key)?.toString() ?: cache.get(key)
     override fun cachePut(key: String, value: String, saveTime: Int): String =
         cache.put(key, value, saveTime)
     override fun cacheDelete(key: String) = cache.delete(key)
@@ -157,7 +160,7 @@ data class SourceBrowserBridgeNames(
     companion object {
         fun create(): SourceBrowserBridgeNames {
             val token = java.util.UUID.randomUUID().toString().replace("-", "")
-            fun name(offset: Int) = "b" + token.substring(offset, offset + 12)
+            fun name(offset: Int) = "b" + token.substring(offset, offset + 6)
             return SourceBrowserBridgeNames(name(0), name(6), name(12), name(18), name(24))
         }
     }
@@ -293,6 +296,7 @@ class SourceBrowserCacheJavascriptInterface(private val bridge: SourceBrowserDia
     @JavascriptInterface fun putMemory(key: String, value: String): String = bridge.cachePutMemory(key, value)
     @JavascriptInterface fun deleteMemory(key: String) = bridge.cacheDeleteMemory(key)
     @JavascriptInterface fun get(key: String): String? = bridge.cacheGet(key)
+    @JavascriptInterface fun get(key: String, onlyDisk: Boolean): String? = bridge.cacheGet(key, onlyDisk)
     @JavascriptInterface @JvmOverloads fun put(key: String, value: String, saveTime: Int = 0): String = bridge.cachePut(key, value, saveTime)
     @JavascriptInterface fun delete(key: String) = bridge.cacheDelete(key)
     @JavascriptInterface fun getFile(key: String): String? = bridge.cacheGetFile(key)
