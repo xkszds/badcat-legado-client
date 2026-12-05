@@ -13,6 +13,23 @@ internal data class SourceWebViewCookieDelta(
     val removedKeys: Set<String>,
 )
 
+/**
+ * Capture one stable source/WebView cookie baseline per URL.
+ * WebView may issue concurrent main-frame/resource callbacks; synchronize on
+ * the shared map so a later callback cannot replace the session's first snapshot.
+ */
+internal fun recordSourceWebViewCookieBaseline(
+    baselines: MutableMap<String, Triple<String, String, Long>>,
+    url: String,
+    sourceSnapshot: () -> String,
+    webViewSnapshot: () -> String,
+    timestamp: () -> Long = System::currentTimeMillis,
+): Triple<String, String, Long> = synchronized(baselines) {
+    baselines[url] ?: Triple(sourceSnapshot(), webViewSnapshot(), timestamp()).also {
+        baselines[url] = it
+    }
+}
+
 /** Only persist values changed by this WebView session; preserve unrelated process cookies. */
 internal fun diffSourceWebViewCookieHeaders(
     sourceBefore: String,
