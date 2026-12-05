@@ -481,7 +481,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
     ) {
         val behavior = dialog.behavior
         update.isHideable?.let { behavior.isHideable = it }
-        update.isDraggable?.let { behavior.isDraggable = it }
+        mergedConfig.isDraggable?.let { behavior.isDraggable = it }
         update.isDraggableOnNestedScroll?.let { behavior.isDraggableOnNestedScroll = it }
         update.isGestureInsetBottomIgnored?.let { behavior.isGestureInsetBottomIgnored = it }
         update.setUpdateImportantForAccessibilityOnSiblings?.let {
@@ -581,7 +581,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         update.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = false }
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            if (update.scrollNoDraggable ?: true) {
+            if (mergedConfig.scrollNoDraggable ?: true) {
                 webView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
                     behavior.isDraggable = scrollY == 0
                 }
@@ -590,7 +590,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 update.isDraggable?.let { behavior.isDraggable = it }
             }
         }
-        if (update.longClickSaveImg == true) {
+        if (mergedConfig.longClickSaveImg == true) {
             webView.setOnLongClickListener {
                 val hit = webView.hitTestResult
                 if (hit.type == WebView.HitTestResult.IMAGE_TYPE ||
@@ -608,7 +608,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             webView.setDownloadListener { url, _, disposition, _, _ ->
                 saveImage(activity, url, disposition)
             }
-        } else if (update.longClickSaveImg == false) {
+        } else if (mergedConfig.longClickSaveImg == false) {
             webView.setOnLongClickListener(null)
             webView.setDownloadListener(null)
         }

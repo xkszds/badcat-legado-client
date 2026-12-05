@@ -912,3 +912,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ## 2026-12-05 — navigation coroutine import correction
 
 - Added the missing kotlinx.coroutines.launch import required by the external-navigation confirmation coroutine. The intermediate 7b0a1d8b commit is superseded; the next exact-HEAD focused run is the validation candidate.
+
+### 2026-12-06 — WebView partial upConfig interaction-state fix
+
+- Fixed scrollNoDraggable and longClickSaveImg persistence across partial upConfig updates by applying merged dialog configuration rather than the latest partial payload/default.
+- Added a targeted merge regression test. Exact-HEAD focused validation is pending; scope remains only contract tests, fixed Rhino dependency verification and restricted Rhino host/bridge tests. WebView remains IN PROGRESS / NOT ACCEPTED.

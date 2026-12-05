@@ -89,6 +89,26 @@ class SourceBrowserDialogConfigTest {
     }
 
     @Test
+    fun partialUpConfigRetainsScrollAndImageSavingOptionsUntilExplicitlyChanged() {
+        val initial = requireNotNull(
+            SourceBrowserDialogConfig.parse("""{"scrollNoDraggable":false,"longClickSaveImg":false}"""),
+        )
+        val unrelatedUpdate = requireNotNull(
+            SourceBrowserDialogConfig.parse("""{"backgroundDimAmount":0.4}"""),
+        )
+        val retained = initial.mergedWith(unrelatedUpdate)
+        assertEquals(false, retained.scrollNoDraggable)
+        assertEquals(false, retained.longClickSaveImg)
+
+        val enableUpdate = requireNotNull(
+            SourceBrowserDialogConfig.parse("""{"scrollNoDraggable":true,"longClickSaveImg":true}"""),
+        )
+        val enabled = retained.mergedWith(enableUpdate)
+        assertEquals(true, enabled.scrollNoDraggable)
+        assertEquals(true, enabled.longClickSaveImg)
+    }
+
+    @Test
     fun rejectsInvalidJsonAndNonObjectRoots() {
         assertTrue(runCatching { SourceBrowserDialogConfig.parse("{") }.isFailure)
         assertTrue(runCatching { SourceBrowserDialogConfig.parse("[]") }.isFailure)

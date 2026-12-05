@@ -431,3 +431,11 @@
 
 - The intermediate 7b0a1d8b commit moved the scheme-classification test into its class and fixed intent MIME handling, but the new host confirmation callback also requires the kotlinx.coroutines.launch import. Added before accepting the navigation change.
 - 7b0a1d8b is superseded and is not acceptance evidence. The next exact-HEAD focused run validates the corrected import, scheme policy and preload reset together.
+
+## 2026-12-06 — WEBVIEW-JSBRIDGE-016 partial upConfig interaction-state correction
+
+- Source comparison confirmed initial longClickSaveImg and scrollNoDraggable settings were applied, but later partial upConfig calls did not consistently use the merged state. An unrelated update could restore the default scroll-drag listener after the source had disabled it; setting longClickSaveImg=false did not remove an already-installed long-click/download listener.
+- Corrected the host to use the merged scrollNoDraggable and isDraggable values on each partial update, and to apply merged longClickSaveImg true/false state so handlers are enabled or removed consistently.
+- Added a config merge regression test proving unrelated updates retain both false values and explicit true updates re-enable them.
+- Validation: only the three authorized categories are to run on the resulting exact HEAD: contract tests, fixed-version Rhino dependency verification and restricted Rhino host/bridge tests. No other build, device matrix, broad suite or source scan.
+- Status: source/test change committed for exact-HEAD focused validation; WebView core remains IN PROGRESS / NOT ACCEPTED.
