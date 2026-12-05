@@ -188,9 +188,14 @@ data class SourceBrowserDialogRequest(
     }
 }
 
+data class SourceOpenUrlRequest(val sourceId:String,val sourceKey:String,val sourceName:String,val sourceType:Int,val uri:String,val mimeType:String?=null) {
+ init { require(sourceId.isNotBlank() && sourceKey.isNotBlank()); require(uri.length < 64*1024); require(mimeType==null || mimeType.length<=256) }
+}
+
 /** Activity/window-backed implementation; callers never receive Android UI objects. */
 interface SourceBrowserDialogHostPort {
     suspend fun showBrowserDialog(request: SourceBrowserDialogRequest)
+    suspend fun confirmOpenUrl(request: SourceOpenUrlRequest)
 }
 
 fun isAllowedSourceWebUrl(value: String): Boolean {

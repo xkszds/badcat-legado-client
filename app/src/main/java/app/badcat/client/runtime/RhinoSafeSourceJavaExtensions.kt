@@ -90,6 +90,8 @@ class RhinoSafeSourceJavaExtensions(
     private val browserLauncher: suspend (SourceBrowserRequest) -> Unit = {
         throw UnsupportedOperationException("source browser host is not connected")
     },
+    private val browserDialogLauncher: suspend (SourceBrowserDialogRequest) -> Unit = { throw UnsupportedOperationException("source browser dialog host is not connected") },
+    private val openUrlConfirmer: suspend (SourceOpenUrlRequest) -> Unit = { throw UnsupportedOperationException("source URL confirmation host is not connected") },
     private val browserAwaiter: suspend (SourceBrowserRequest) -> SourceBrowserResult = {
         throw UnsupportedOperationException("source browser verification host is not connected")
     },
@@ -1426,6 +1428,36 @@ class RhinoSafeSourceJavaExtensions(
     )
 
 
+
+    fun openUrl(url: String) = openUrl(url, null)
+    fun openUrl(url: String, mimeType: String?) {
+        require(url.length < 64 * 1024) { "openUrl parameter url too long" }
+        require(mimeType == null || mimeType.length <= 256)
+        require(!url.startsWith("legado:", true) && !url.startsWith("yuedu:", true)) {
+            "Badcat online-import receiver is not registered; refusing unsafe scheme handoff"
+        }
+        require(isAllowedSourceWebUrl(url)) { "openUrl requires HTTP(S)" }
+        if (!sourceUiNavigationAllowed()) return
+        runBlocking(evaluationCoroutineContext) {
+            openUrlConfirmer(SourceOpenUrlRequest(sourceId, sourceId, sourceTag, sourceType, url, mimeType))
+        }
+    }
+
+    fun showBrowser(url: String) = showBrowser(url, null, null, null)
+    fun showBrowser(url: String, html: String?) = showBrowser(url, html, null, null)
+    fun showBrowser(url: String, html: String?, preloadJs: String?) = showBrowser(url, html, preloadJs, null)
+    fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) {
+        require(url.length < 64 * 1024) { "showBrowser parameter url too long" }
+        require(isAllowedSourceWebUrl(url)) { "showBrowser URL must use HTTP(S)" }
+        if (!sourceUiNavigationAllowed()) return
+        runBlocking(evaluationCoroutineContext) {
+            browserDialogLauncher(SourceBrowserDialogRequest(
+                sourceId=sourceId, sourceKey=sourceId, sourceName=sourceTag, sourceType=sourceType,
+                bookType=0, url=url, html=html, preloadJs=preloadJs,
+                config=SourceBrowserDialogConfig.parse(config), userAgent=webViewUserAgent,
+            ))
+        }
+    }
 
     fun startBrowser(url: String, title: String) = startBrowser(url, title, null)
 

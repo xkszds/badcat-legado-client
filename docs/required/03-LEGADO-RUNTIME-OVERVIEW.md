@@ -688,3 +688,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added weak foreground Activity tracking in `BadcatApplication` and a Badcat-owned Material BottomSheetDialog WebView host. No Activity/WebView/Context object is passed to Rhino.
 - Added the dialog host to the default Rhino runtime factory graph and Material Components dependency.
 - This is a partial host implementation only. Public Rhino `openUrl` / `showBrowser` overloads and login extension are not yet connected. Preload behavior and Config application still require parity review and API 28/35 tests. Do not mark the task accepted.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 4
+
+- Added Java bridge `openUrl` overloads with explicit source-attributed HTTP(S) confirmation; unsupported import/custom schemes fail closed until the Badcat receiver is verified.
+- Added four Java `showBrowser` overloads connected to the typed bottom-sheet host. Login browser callback and full preload/config parity remain open.

@@ -32,6 +32,32 @@ import kotlin.coroutines.resume
 class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
     private val main = Handler(Looper.getMainLooper())
 
+    override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) {
+        withContext(Dispatchers.Main.immediate) {
+            val activity = BadcatApplication.currentResumedActivity() ?: return@withContext
+            kotlinx.coroutines.suspendCancellableCoroutine<Unit> { continuation ->
+                val message = buildString {
+                    append(request.uri)
+                    request.mimeType?.let { append("\nMIME: ").append(it) }
+                    append("\n书源：").append(request.sourceName)
+                    append("\n来源：").append(request.sourceKey)
+                    append("\n书源类型：").append(request.sourceType)
+                }
+                val dialog = android.app.AlertDialog.Builder(activity).setTitle("打开外部网页").setMessage(message)
+                    .setNegativeButton("取消") { d0, _ -> d0.dismiss() }
+                    .setPositiveButton("继续") { d0, _ ->
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(request.uri))
+                        if (request.mimeType != null) intent.type = request.mimeType
+                        runCatching { activity.startActivity(intent) }
+                        d0.dismiss()
+                    }.create()
+                dialog.setOnDismissListener { if (continuation.isActive) continuation.resume(Unit) }
+                continuation.invokeOnCancellation { main.post { dialog.dismiss() } }
+                dialog.show()
+            }
+        }
+    }
+
     override suspend fun showBrowserDialog(request: SourceBrowserDialogRequest) {
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity() ?: return@withContext

@@ -109,3 +109,10 @@
 - Added Material Components dependency and registered the Application in the manifest. Injected the typed dialog host into `RhinoSourceScriptRuntime` and the default factory graph. The Rhino public methods are not yet wired in this slice.
 - **Validation:** no Gradle build or device test was run in this GitHub-only edit. Do not treat this slice as compiled or accepted.
 - **Known remaining parity gaps:** `openUrl` confirmation/import handoff; four public `showBrowser` overloads; login extension callback carrying bookType/customButtonKey; network-document preload timing/POST and non-HTML preservation; remaining Config fields (responsive sizing, expanded-height semantics, accessibility and long-click image save); API 28/35 instrumentation. Task remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-05 — implementation slice 4: Java bridge
+
+- Added `openUrl(String)` / `openUrl(String, String?)` with size/scheme checks, navigation suppression and source-attributed explicit confirmation for HTTP(S). `legado://` and `yuedu://` remain blocked until a verified Badcat import receiver exists; no unsafe implicit handoff.
+- Added the four `showBrowser` overloads and wired them through the typed bottom-sheet host with source headers, cookies and user agent.
+- **Not accepted:** login bridge context/overloads, exact ABI tests, compile/instrumentation, import receiver, network preload timing and remaining Config behavior still need implementation/verification.
