@@ -866,3 +866,12 @@
 - **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/RhinoSafeSourceJavaExtensionsCompatTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** native setContent/setBaseUrl return the facade object; injected Proxy returns that object rather than javaApi; facade exposes content, selector string/list, element/list, and chaining methods; tests cover the facade methods and generated Proxy behavior; setRedirectUrl still returns its resolved URL value.
 - **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-ANALYZERULE-FACADE-RETURN-001 implementation result
+
+- **Implementation/test snapshot:** `0d8e742d674fb821a4b22cda7bcd4deaf75f3f2e`.
+- **Commits:** overview preregistration `d387284e82d063fbf496861f03b7dfa2c1aec610`; native bridge and injected Proxy correction `421edc1273f09bedc9ce2a2fe3fc296c4130e4f2`; generated-script/bridge contract test `6353534468e7fc8c1c1d7e0a8733bef44a3b1eee`; facade selector/list/element/chaining regression `0d8e742d674fb821a4b22cda7bcd4deaf75f3f2e`.
+- **Behavior implemented:** native `setContent` and `setBaseUrl` now return the source-scoped `RhinoSourceAnalyzeRuleFacade` instead of discarding it and returning the input string/base URL. The injected `javaApi` Proxy returns that facade object directly; `setRedirectUrl` remains a URL-string result. The facade exposes content, selector string/list, element/list and chaining mutators.
+- **Regression coverage authored:** Proxy return behavior; facade content and selector methods; URL extraction; element/list methods; identity-preserving `setBaseUrl` and `setContent` chaining.
+- **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending the full WebView batch review and exact-HEAD restricted validation.
