@@ -1336,3 +1336,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - java.head now serializes headers using the pinned OkHttp namesAndValues JSON layout, preserving repeated values.
 - Tests cover the connect return type, setContent parameter type and head JSON serialization. Tests remain unrun.
 - Code snapshot before this docs update: 067f022291fbab4279a81434a63203b66be15cbc. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — WebView ABI, request, and preload fail-closed review update
+
+- Pinned WebJsExtensions selector declarations and return types are rechecked: connect String, setContent Any?, head namesAndValues JSON, setRedirectUrl URL?, getStringList(3), getString(2,3). One-argument get remains source key/value access; HTTP GET uses the two-/three-argument overloads.
+- request dispatch now uses the active source-scoped child bindings for run in both runtime entry paths. window.run is retained for pinned compatibility; native request remains hidden behind the injected proxy. ajaxAwait null stringification, null-rule getStringAwait, invalid-header fallback, and async head JSON shape are aligned.
+- java.ajax now preserves non-2xx response bodies and original transport causes; no forced 15-second default remains. The production response model still cannot distinguish an absent body from an empty body.
+- Source bridge activation is fail-closed for uninstrumented main-frame documents: POST/pass-through and failed interception remain viewable but native source capabilities stay inactive until the preload script is served. Basic close/orientation setup is separately active and deletes its own randomized interface.
+- Regression tests have been authored for these contracts, but no tests/CI/build/device validation has run. Cross-origin iframe isolation for Android addJavascriptInterface remains an explicit security boundary; WEBVIEW-CORE-018 stays IN PROGRESS / NOT ACCEPTED.
+
