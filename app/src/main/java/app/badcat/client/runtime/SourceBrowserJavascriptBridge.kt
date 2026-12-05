@@ -659,12 +659,12 @@ class SourceBrowserJavaJavascriptInterface(
     }
     @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.put(key, value) }
     @JavascriptInterface fun get(urlOrKey: String): String { ensureActive(); return bridge.get(urlOrKey) }
-    @JavascriptInterface
+    // Pinned RssJsExtensions does not expose this overload through the WebView Java Bridge.
     fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return Gson().toJson(bridge.getStringList(rule, content, isUrl))
     }
-    @JavascriptInterface
+    // Only getString(rule, unescape) is @JavascriptInterface in the pinned upstream.
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return bridge.getString(rule, content, isUrl)
