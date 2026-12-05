@@ -3,6 +3,24 @@ package app.badcat.client.runtime
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+/**
+ * Match Legado NetworkUtils.getBaseUrl: CookieStore's name/value cookies are
+ * installed at the origin root, not at the current page's directory.
+ */
+internal fun sourceWebViewCookieBaseUrl(value: String): String? {
+    val transportUrl = value.substringBefore("@js:", value)
+    val parsed = transportUrl.toHttpUrlOrNull() ?: return null
+    if (parsed.scheme != "http" && parsed.scheme != "https") return null
+    return parsed.newBuilder()
+        .encodedPath("/")
+        .query(null)
+        .fragment(null)
+        .build()
+        .toString()
+        .removeSuffix("/")
+}
 
 /**
  * Apply a Cookie header to WebView's process CookieManager one pair at a time.
@@ -20,6 +38,11 @@ internal fun setSourceWebViewCookies(
     check(Looper.myLooper() == Looper.getMainLooper()) {
         "WebView cookies must be synchronized on the main thread"
     }
+    val baseUrl = sourceWebViewCookieBaseUrl(url)
+    if (baseUrl == null) {
+        onFailure(IllegalArgumentException("WebView cookie URL must be a valid HTTP(S) URL"))
+        return
+    }
     val pairs = try {
         parseSourceWebViewCookiePairs(cookieHeader)
     } catch (error: Throwable) {
@@ -35,7 +58,7 @@ internal fun setSourceWebViewCookies(
             return
         }
         try {
-            manager.setCookie(url, pairs[index]) { accepted ->
+            manager.setCookie(baseUrl, pairs[index]) { accepted ->
                 handler.post {
                     if (accepted) {
                         applyNext(index + 1)
