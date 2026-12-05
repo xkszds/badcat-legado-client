@@ -14,7 +14,7 @@ interface SourceBrowserDialogBridge {
     fun toast(message: String?)
     fun longToast(message: String?)
     fun log(message: String?): String
-    fun ajax(url: String, callTimeout: Int): String
+    fun ajax(url: String, callTimeout: Int): String?
     fun connect(url: String, header: String?, callTimeout: Int?): String
     fun get(url: String, header: String, timeout: Int?): String
     fun post(url: String, body: String, header: String, timeout: Int?): String
@@ -40,7 +40,7 @@ interface SourceBrowserDialogBridge {
     fun base64Encode(value: String, flags: Int): String?
     fun hexDecodeToString(value: String): String?
     fun hexEncodeToString(value: String): String?
-    fun timeFormatUTC(time: Long, format: String, sh: Int): String
+    fun timeFormatUTC(time: Long, format: String, sh: Int): String?
     fun timeFormat(time: Long): String
     fun encodeURI(value: String): String
     fun encodeURI(value: String, charset: String): String
@@ -198,7 +198,7 @@ class RhinoSourceBrowserDialogBridge(
     override fun toast(message: String?) = java.toast(message)
     override fun longToast(message: String?) = java.longToast(message)
     override fun log(message: String?): String = java.log(message)
-    override fun ajax(url: String, callTimeout: Int): String {
+    override fun ajax(url: String, callTimeout: Int): String? {
         require(callTimeout > 0) { "ajax callTimeout must be positive" }
         return java.ajax(url, callTimeout.toLong())
     }
@@ -250,7 +250,7 @@ class RhinoSourceBrowserDialogBridge(
     override fun base64Encode(value: String, flags: Int): String? = java.base64Encode(value, flags)
     override fun hexDecodeToString(value: String): String? = java.hexDecodeToString(value)
     override fun hexEncodeToString(value: String): String? = java.hexEncodeToString(value)
-    override fun timeFormatUTC(time: Long, format: String, sh: Int): String = java.timeFormatUTC(time, format, sh)
+    override fun timeFormatUTC(time: Long, format: String, sh: Int): String? = java.timeFormatUTC(time, format, sh)
     override fun timeFormat(time: Long): String = java.timeFormat(time)
     override fun encodeURI(value: String): String = java.encodeURI(value)
     override fun encodeURI(value: String, charset: String): String = java.encodeURI(value, charset)
@@ -633,7 +633,7 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun longToast(message: String?) { ensureActive(); bridge.longToast(message) }
     @JavascriptInterface fun log(message: String?): String { ensureActive(); return bridge.log(message) }
     @JavascriptInterface @JvmOverloads
-    fun ajax(url: String, callTimeout: Int = 9000): String {
+    fun ajax(url: String, callTimeout: Int = 9000): String? {
         ensureActive()
         return bridge.ajax(url, callTimeout)
     }
@@ -713,7 +713,7 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun base64Encode(value: String, flags: Int): String? { ensureActive(); return bridge.base64Encode(value, flags) }
     @JavascriptInterface fun hexDecodeToString(value: String): String? { ensureActive(); return bridge.hexDecodeToString(value) }
     @JavascriptInterface fun hexEncodeToString(value: String): String? { ensureActive(); return bridge.hexEncodeToString(value) }
-    @JavascriptInterface fun timeFormatUTC(time: Long, format: String, sh: Int): String { ensureActive(); return bridge.timeFormatUTC(time, format, sh) }
+    @JavascriptInterface fun timeFormatUTC(time: Long, format: String, sh: Int): String? { ensureActive(); return bridge.timeFormatUTC(time, format, sh) }
     @JavascriptInterface fun timeFormat(time: Long): String { ensureActive(); return bridge.timeFormat(time) }
     @JavascriptInterface fun encodeURI(value: String): String { ensureActive(); return bridge.encodeURI(value) }
     @JavascriptInterface fun encodeURI(value: String, charset: String): String { ensureActive(); return bridge.encodeURI(value, charset) }
