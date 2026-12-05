@@ -114,7 +114,6 @@ class RhinoSourceBrowserDialogBridge(
     private val sourceId: String = "",
     private val sourceKey: String = "",
     private val bookType: Int = 0,
-    private val evaluateScript: suspend (String) -> Any?,
 ) : SourceBrowserDialogBridge {
     private fun requireUiHost(): SourceBrowserDialogHostPort =
         uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")
@@ -136,7 +135,6 @@ class RhinoSourceBrowserDialogBridge(
             }
         }
         return when (functionName) {
-            "run" -> evaluateScript(required(0, "JavaScript")).toString()
             "ajaxAwait" -> {
                 val timeout = p(1)?.takeIf(String::isNotBlank)?.let { raw ->
                     raw.toLongOrNull()?.also { require(it > 0L) { "ajaxAwait timeout must be positive" } }
@@ -580,7 +578,6 @@ data class SourceBrowserBridgeNames(
           window.java = javaApi;
           window.source = nativeSource;
           window.cache = nativeCache;
-          window.run = code => invoke('run', [String(code)]);
           window.ajaxAwait = (...args) => invoke('ajaxAwait', args);
           window.connectAwait = (...args) => invoke('connectAwait', args);
           window.getAwait = (...args) => invoke('getAwait', args);
