@@ -73,6 +73,25 @@ class SourceWebViewCookieHeaderTest {
     }
 
     @Test
+    fun cookieSyncedNavigationReplayDropsCookieAndBrowserManagedHeaders() {
+        val filtered = sourceWebViewNavigationReplayHeaders(
+            linkedMapOf(
+                "X-First" to "one",
+                "User-Agent" to "browser-agent",
+                "CookieJar" to "internal",
+                "proxy" to "http://proxy.example",
+                "Cookie" to "sid=already-synced",
+                "Host" to "example.org",
+                "Connection" to "keep-alive",
+                "Proxy-Authorization" to "secret",
+                "Sec-WebSocket-Key" to "key",
+                "X-Second" to "two",
+            ),
+        )
+        assertEquals(linkedMapOf("X-First" to "one", "X-Second" to "two"), filtered)
+    }
+
+    @Test
     fun webViewAdditionalHeaderFilteringPreservesCustomHeaderOrder() {
         val filtered = sourceWebViewAdditionalHeaders(
             linkedMapOf(
