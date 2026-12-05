@@ -79,7 +79,7 @@ class RhinoSourceScriptRuntimeTest {
 
         val headers = resolveSourceWebViewHeaderObject(
             "<js>({ Authorization: 'Bearer ' + source.getKey(), " +
-                "'X-Api': sourceApi.getHeaderValue(), 'X-Base': baseUrl, 'X-Number': 7 })</js>",
+                "'X-Api': sourceApi.getHeaderValue(), 'X-Base': baseUrl, 'X-Number': 7, 'X-Enabled': true })</js>",
             headerScope,
             currentCoroutineContext(),
         )
@@ -89,6 +89,8 @@ class RhinoSourceScriptRuntimeTest {
                 "Authorization" to "Bearer source-key",
                 "X-Api" to "api-value",
                 "X-Base" to "source-key",
+                "X-Number" to "7",
+                "X-Enabled" to "true",
             ),
             headers,
         )
