@@ -266,8 +266,9 @@ class SourceBrowserJavaJavascriptInterface(
     private val configUpdater: (String) -> Unit,
 ) {
     @JavascriptInterface fun upConfig(config: String) {
-        require(config.length <= 64 * 1024) { "Browser config exceeds 64 KiB" }
-        configUpdater(config)
+        if (!active.get() || config.length > 64 * 1024) return
+        // Upstream logs malformed config and keeps the current dialog alive.
+        runCatching { configUpdater(config) }
     }
     @JavascriptInterface fun toast(message: String?) { bridge.toast(message) }
     @JavascriptInterface fun longToast(message: String?) { bridge.longToast(message) }
