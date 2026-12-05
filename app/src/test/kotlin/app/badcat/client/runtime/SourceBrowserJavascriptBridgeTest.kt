@@ -152,6 +152,19 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun absoluteUrlExtractionDoesNotRequireAnExistingRedirectBase() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "absolute-url-context",
+            store = InMemorySourceScriptKeyValueStore,
+            ruleStringReader = { "https://cdn.example.com/chapter/1" },
+        )
+        assertEquals(
+            "https://cdn.example.com/chapter/1",
+            java.getString("url", null, true),
+        )
+    }
+
+    @Test
     fun emptyUrlExtractionFallsBackToBaseUrlRatherThanRedirectUrl() {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "empty-url-context",
