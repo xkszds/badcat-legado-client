@@ -184,7 +184,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     } ?: throw IllegalArgumentException("RSS source was not found")
                     val sortUrl = when {
                         url.isNullOrBlank() -> null
-                        runCatching { org.json.JSONObject(url).length() > 0 }.getOrDefault(false) -> url
+                        runCatching { org.json.JSONObject(url); true }.getOrDefault(false) -> url
                         title != null -> org.json.JSONObject().put(title, url).toString()
                         else -> url
                     }
