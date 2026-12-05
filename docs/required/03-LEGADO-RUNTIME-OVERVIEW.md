@@ -1353,3 +1353,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added config duplicate-forwarding behavior and focused regression/ABI assertions. No tests/CI/build/device validation run.
 - Code snapshot before this docs update: 015537ccf19f4bb9efb16e3e51e7d73329713f72. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### 2026-12-06 — WebView preload fallback review disposition
+
+- POST form navigations intentionally pass through because the WebView interception API does not provide the POST body; pinned Legado does the same.
+- The 8 MiB document cap and network-interception fallback remain for rare large-page/network-difference cases. They are documented and deferred under the normal-use-only bug priority rather than risking memory spikes or breaking WebView fallback.
+- about:/data:/blob: now require external confirmation instead of silently loading without preload. Standard HTTP(S), redirects, cookies and GET/POST flows remain.
+- PRELOAD-COMPAT-001 source review is complete; validation still pending. Code snapshot before this docs update: 8a450ffa05b1c82a7b44f167c9b7fd316e9ef9e5.
+
