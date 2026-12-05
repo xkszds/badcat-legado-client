@@ -1073,3 +1073,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The registered correction keeps the existing Badcat search/discovery screen and adds a typed explicit-URL engine path through `SourceExploreService` using `ruleExplore`; it does not import Legado UI. It also preserves the pinned explicit-route behavior when `enabledExplore` is false.
 - Allowed paths are the existing WebView host/search screen, engine interface/adapter/explore service, the two existing integration-contract test files, and these two tracking documents. No CI until the whole WebView batch is complete.
 - No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+- Scope clarification for `WEBVIEW-CORE-018-EXPLORE-ROUTE-URL-001`: resolve `origin` when it matches an enabled BookSource; otherwise fall back to the current source identity passed by the WebView bridge. A blank explicit URL is an upstream no-op. Only the `enabledExplore` gate is bypassed for this explicit JS route; disabled sources and unsafe URLs remain rejected.
