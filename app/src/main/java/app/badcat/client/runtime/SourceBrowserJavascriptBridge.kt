@@ -295,7 +295,7 @@ class RhinoSourceBrowserDialogBridge(
     override fun getCookie(tag: String, key: String?): String = java.getCookie(tag, key)
     override fun openUrl(url: String, mimeType: String?) = java.openUrl(url, mimeType)
     override fun searchBook(key: String, searchScope: String?) {
-        kotlinx.coroutines.runBlocking { requireUiHost().searchBook(sourceId, key, searchScope) }
+        kotlinx.coroutines.runBlocking { requireUiHost().searchBook(sourceId, bookType, key, searchScope) }
     }
     override fun addBook(bookUrl: String) {
         kotlinx.coroutines.runBlocking { requireUiHost().addBook(sourceId, bookUrl) }
