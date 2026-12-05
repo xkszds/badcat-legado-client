@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
+import app.badcat.client.runtime.WebViewCookiePersistencePolicy
 import app.badcat.client.runtime.isAllowedSourceWebUrl
 import org.json.JSONObject
 
