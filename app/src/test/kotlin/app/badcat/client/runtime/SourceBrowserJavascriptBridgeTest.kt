@@ -18,6 +18,7 @@ class SourceBrowserJavascriptBridgeTest {
             sourceId = sourceId,
             store = InMemorySourceLoginSessionStore,
             sourceKeyValueStore = store,
+            loginInvoker = { },
         )
         val cache = RhinoSourceCacheExtensions(sourceId, store)
         return RhinoSourceBrowserDialogBridge(java, source, cache) { code ->
@@ -55,7 +56,7 @@ class SourceBrowserJavascriptBridgeTest {
     fun sourceAndCacheCapabilitiesRemainSourceScoped() {
         val first = bridge("source-A")
         val second = bridge("source-B")
-        first.setSourceVariable("session-A")
+        first.putVariable("session-A")
         first.cachePutMemory("result", "A")
         assertEquals("session-A", first.sourceVariable())
         assertEquals("", second.sourceVariable())
@@ -64,6 +65,18 @@ class SourceBrowserJavascriptBridgeTest {
         assertNotNull(first.sourceDescriptorJson())
     }
 
+    @Test
+    fun sourceLoginAndLegacyKeyValueMethodsAreBackedByTheSameSourceStore() {
+        val first = bridge("source-A")
+        val second = bridge("source-B")
+        assertEquals("stored", first.sourcePut("custom", "stored"))
+        assertEquals("stored", first.sourceGet("custom"))
+        assertEquals("", second.sourceGet("custom"))
+        assertTrue(first.putLoginInfo("{\"account\":\"a\"}"))
+        assertEquals("{\"account\":\"a\"}", first.loginInfo())
+        assertEquals(null, second.loginInfo())
+        first.login()
+    }
     @Test
     fun unsupportedPinnedOperationsFailExplicitly() {
         val error = runCatching {
