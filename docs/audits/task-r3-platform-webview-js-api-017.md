@@ -1312,3 +1312,11 @@
 - Additional caller review found `SourceBrowserActivity` (the openBrowser/awaitBrowser verification/refetch flow) has its own duplicate header filter. It also strips explicit Cookie while failing to strip CookieJar/proxy.
 - Add `app/src/main/java/app/badcat/client/SourceBrowserActivity.kt` to the allowed files and replace that filter with the shared helper, preserving explicit Cookie and removing internal options.
 
+### WEBVIEW-CORE-018-REQUEST-HEADERS-001 implementation review result
+
+- Added the pure `sourceWebViewAdditionalHeaders` filter. It removes `User-Agent`, `CookieJar`, `proxy`, Host/Content-Length/Connection, Proxy-* and Sec-WebSocket-* transport fields case-insensitively, while preserving explicit `Cookie` and unrelated custom headers in insertion order.
+- Applied the shared filter to background extraction (`AndroidSourceWebViewHost`), interactive bottom-sheet initial navigation (`SourceBrowserDialogHost`), legacy openBrowser/awaitBrowser navigation (`SourceBrowserActivity`), and CAPTCHA image WebView (`SourceVerificationCodeActivity`).
+- Source-photo context uses the same filter, then removes explicit Cookie from the separate additional-header map only after merging it into the CookieManager cookie header. This prevents duplicate cookie delivery while preserving upstream behavior.
+- Regression tests cover case-insensitive CookieJar/proxy removal, User-Agent and transport filtering, explicit Cookie preservation, custom header ordering, and source-photo Cookie merging.
+- **Validation:** static source review confirms all five production paths use the shared policy. Tests are authored but unrun; no CI/build/device validation started. Current code snapshot: `9d57fddbf7f73cd10c14d273de799a25cbc7627a`. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
