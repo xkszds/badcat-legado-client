@@ -113,6 +113,40 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun webViewRunContextJsonRetainsSizeDepthAndNodeLimits() = runBlocking {
+        suspend fun createScope(bookJson: String) = createWebViewRunScope(
+            java = Any(),
+            source = Any(),
+            cache = Any(),
+            cookie = Any(),
+            baseUrl = "https://reader.example/chapter/1",
+            content = "chapter content",
+            key = "book-key",
+            page = 1,
+            rule = "",
+            bookJson = bookJson,
+            chapterJson = null,
+        )
+
+        val oversized = """{"payload":"${"x".repeat(256 * 1024)}"}"""
+        assertTrue(
+            "Book context must reject JSON beyond the size limit",
+            runCatching { createScope(oversized) }.exceptionOrNull() is IllegalArgumentException,
+        )
+
+        val deeplyNested = """{"value":${"[".repeat(34)}0${"]".repeat(34)}}"""
+        assertTrue(
+            "Book context must reject JSON beyond the depth limit",
+            runCatching { createScope(deeplyNested) }.exceptionOrNull() is IllegalArgumentException,
+        )
+
+        val tooManyNodes = """{"values":[${(0..10_000).joinToString(",")}] }"""
+        assertTrue(
+            "Book context must reject JSON beyond the node limit",
+            runCatching { createScope(tooManyNodes) }.exceptionOrNull() is IllegalArgumentException,
+        )
+    }
+    @Test
     fun dynamicSourceHeaderRulesEvaluateInTheSourceScopeAndNormalizeRhinoObjects() = runBlocking {
         val objectScope = ScriptBindings().apply {
             chainTo(RhinoScriptEngine.newStandardTopLevel())
