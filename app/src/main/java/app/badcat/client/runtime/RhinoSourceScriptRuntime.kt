@@ -15,6 +15,10 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.script.ScriptBindings
+import com.google.gson.JsonElement
+import com.google.gson.JsonParser
+import org.htmlunit.corejs.javascript.NativeObject
+import org.htmlunit.corejs.javascript.Scriptable
 import com.script.rhino.RhinoScriptEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -49,6 +53,8 @@ internal fun createWebViewRunScope(
     result: String = "",
     key: String = "",
     page: Int = 1,
+    bookJson: String? = null,
+    chapterJson: String? = null,
 ): ScriptBindings = ScriptBindings().apply {
         chainTo(RhinoScriptEngine.newStandardTopLevel())
         this["java"] = java
@@ -59,7 +65,35 @@ internal fun createWebViewRunScope(
         this["result"] = result
         this["key"] = key
         this["page"] = page
+        bookJson?.let { json -> safeJsonObject(json, this)?.let { this["book"] = it } }
+        chapterJson?.let { json -> safeJsonObject(json, this)?.let { this["chapter"] = it } }
     }
+
+private fun safeJsonObject(json: String, scope: Scriptable): NativeObject? = runCatching {
+    val parsed = JsonParser.parseString(json)
+    require(parsed.isJsonObject) { "Rule context snapshot must be a JSON object" }
+    fun convert(value: JsonElement): Any? = when {
+        value.isJsonNull -> null
+        value.isJsonObject -> NativeObject().apply {
+            parentScope = scope
+            prototype = null
+            value.asJsonObject.entrySet().forEach { (key, nested) ->
+                put(key, this, convert(nested))
+            }
+        }
+        value.isJsonArray -> NativeObject().apply {
+            parentScope = scope
+            prototype = null
+            put("length", this, value.asJsonArray.size())
+            value.asJsonArray.forEachIndexed { index, nested -> put(index.toString(), this, convert(nested)) }
+        }
+        value.asJsonPrimitive.isBoolean -> value.asBoolean
+        value.asJsonPrimitive.isNumber -> value.asNumber
+        else -> value.asString
+    }
+    convert(parsed).let { it as? NativeObject }
+}.getOrNull()
+
 /** Preserve the current AnalyzeRule keyword/page when Java selector helpers re-enter the rule parser. */
 internal fun sourceRuleDocument(url: String, body: String, key: String, page: Int): SourceDocument =
     SourceDocument(url = url, body = body, key = key, page = page)
@@ -549,6 +583,8 @@ class RhinoSourceScriptRuntime(
                             result = currentRuleContent,
                             key = currentRuleKey,
                             page = currentRulePage,
+                            bookJson = bindings["book"],
+                            chapterJson = bindings["chapter"],
                         )
                         dialogHost.showBrowserDialog(request.copy(
                             headers = headers,
