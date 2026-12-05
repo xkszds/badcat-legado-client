@@ -10,7 +10,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * installed at the origin root, not at the current page's directory.
  */
 internal fun sourceWebViewCookieBaseUrl(value: String): String? {
-    val transportUrl = value.substringBefore("@js:", value)
+    val jsIndex = value.indexOf("@js:", ignoreCase = true)
+    val transportUrl = if (jsIndex >= 0) value.substring(0, jsIndex) else value
     val parsed = transportUrl.toHttpUrlOrNull() ?: return null
     if (parsed.scheme != "http" && parsed.scheme != "https") return null
     return parsed.newBuilder()
