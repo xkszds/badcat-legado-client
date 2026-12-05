@@ -412,12 +412,11 @@ class AndroidSourceWebViewHost(
                     handler: SslErrorHandler?,
                     error: SslError?,
                 ) {
-                    // Match the pinned ownership rule: proceed only while this
-                    // request still owns the active WebView; stale callbacks fail closed.
-                    if (view != null && !finished.get() && continuation.isActive) {
-                        handler?.proceed()
-                    } else {
-                        handler?.cancel()
+                    // Keep Android WebView on platform certificate validation.
+                    // An active request is not permission to accept an invalid TLS certificate.
+                    handler?.cancel()
+                    if (!finished.get() && continuation.isActive) {
+                        fail(SecurityException("WebView TLS certificate validation failed"))
                     }
                 }
             }
