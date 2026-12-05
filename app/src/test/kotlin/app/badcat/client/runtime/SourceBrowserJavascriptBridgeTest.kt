@@ -111,6 +111,49 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(nativeSource.putLoginInfo("""{"account":"a"}"""))
     }
     @Test
+    fun sourceAndJavaExposeSourceScopedCookiesAndConfirmedOpenUrl() {
+        val store = InMemorySourceScriptKeyValueStore
+        val opened = mutableListOf<SourceOpenUrlRequest>()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "browser-source",
+            store = store,
+            cookieReader = { url ->
+                if (url == "https://login.example/") "sid=abc; theme=dark" else ""
+            },
+            openUrlConfirmer = { request -> opened += request },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "browser-source",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("browser-source", store),
+        ) { error("not used") }
+        val javaInterface = SourceBrowserJavaJavascriptInterface(
+            bridge,
+            SourceBrowserCacheJavascriptInterface(bridge),
+            android.webkit.WebView(androidx.test.core.app.ApplicationProvider.getApplicationContext()),
+            SourceBrowserBridgeNames.create(),
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO),
+            android.os.Handler(android.os.Looper.getMainLooper()),
+            java.util.concurrent.atomic.AtomicBoolean(true),
+            {},
+        )
+        val sourceInterface = SourceBrowserSourceJavascriptInterface(bridge)
+
+        assertEquals("sid=abc; theme=dark", javaInterface.getCookie("https://login.example/"))
+        assertEquals("dark", javaInterface.getCookie("https://login.example/", "theme"))
+        assertEquals("abc", sourceInterface.getCookie("https://login.example/", "sid"))
+        sourceInterface.openUrl("https://example.com/import", "text/html")
+        assertEquals(1, opened.size)
+        assertEquals("https://example.com/import", opened.single().url)
+        assertEquals("text/html", opened.single().mimeType)
+    }
+
+    @Test
     fun unsupportedPinnedOperationsFailExplicitly() {
         val error = runCatching {
             kotlinx.coroutines.runBlocking { bridge("source-A").dispatch("notImplementedAwait", emptyList()) }
