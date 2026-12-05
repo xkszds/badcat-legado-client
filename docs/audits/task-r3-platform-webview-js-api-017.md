@@ -883,3 +883,10 @@
 - **Additional allowed file:** `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiAbiTest.kt`.
 - **Additional acceptance:** update the ABI contract to assert that `setContent` and `setBaseUrl` return the annotated `RhinoSourceAnalyzeRuleFacade`, while `setRedirectUrl` remains `String`; retain exact method arity and all other Java bridge return contracts.
 - No production scope expansion; no new interface methods or unrestricted object exposure.
+
+
+### AnalyzeRule facade ABI guard correction
+
+- Updated the existing `SourceBrowserApiAbiTest` to assert Java Bridge object returns for `setContent` and `setBaseUrl`, and that the returned facade exposes only its explicitly annotated selector/content methods. `setRedirectUrl` remains a String return. The injected Proxy assertion now verifies direct facade return instead of the obsolete `javaApi` substitution.
+- Test commit/current code-test snapshot: `014a02f7559cd2f6fef19b50b94980d27e9c8609`.
+- Tests remain unrun; no CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
