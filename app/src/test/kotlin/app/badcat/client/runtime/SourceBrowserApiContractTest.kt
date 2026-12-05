@@ -7,6 +7,9 @@ import org.junit.Test
 import java.util.concurrent.atomic.AtomicReference
 import app.badcat.client.resolveExplicitExploreSource
 import app.badcat.client.explicitExploreOperations
+import app.badcat.client.resolveBookSourceLoginTarget
+import app.badcat.client.classifyBookSourceLoginRoute
+import app.badcat.client.SourceLoginRouteKind
 import app.badcat.engine.BookSource
 import app.badcat.engine.SourceSearchOperationKind
 
@@ -114,5 +117,51 @@ class SourceBrowserApiContractTest {
 
         assertEquals(listOf("novel"), operations.map { it.source.id })
         assertTrue(operations.all { it.kind == SourceSearchOperationKind.EXPLORE })
+    }
+
+    @Test
+    fun loginRouteResolvesCurrentSourceOrExactOriginLikePinnedLegado() {
+        val current = BookSource(id = "current", name = "Current", baseUrl = "https://current.example/")
+        val other = BookSource(id = "other", name = "Other", baseUrl = "https://other.example/")
+        val sources = listOf(current, other)
+
+        assertEquals("current", resolveBookSourceLoginTarget(sources, "current", null)?.id)
+        assertEquals("current", resolveBookSourceLoginTarget(sources, "current", "current")?.id)
+        assertEquals("other", resolveBookSourceLoginTarget(sources, "current", "other")?.id)
+        assertNull(resolveBookSourceLoginTarget(sources, "current", "missing"))
+    }
+
+    @Test
+    fun loginRouteSelectsV2LegacyWebViewLegacyFormAndUnavailableSources() {
+        assertEquals(
+            SourceLoginRouteKind.LOGIN_UI_V2,
+            classifyBookSourceLoginRoute(
+                BookSource(
+                    id = "v2",
+                    name = "V2",
+                    baseUrl = "https://v2.example/",
+                    loginUi = """{"version":2}""",
+                    loginUrl = "function login() {}",
+                ),
+            ),
+        )
+        assertEquals(
+            SourceLoginRouteKind.LEGACY_WEB_VIEW,
+            classifyBookSourceLoginRoute(
+                BookSource(id = "web", name = "Web", baseUrl = "https://web.example/", loginUrl = "/login"),
+            ),
+        )
+        assertEquals(
+            SourceLoginRouteKind.LEGACY_FORM,
+            classifyBookSourceLoginRoute(
+                BookSource(id = "form", name = "Form", baseUrl = "https://form.example/", loginUi = """[{"name":"user"}]"""),
+            ),
+        )
+        assertEquals(
+            SourceLoginRouteKind.UNAVAILABLE,
+            classifyBookSourceLoginRoute(
+                BookSource(id = "none", name = "None", baseUrl = "https://none.example/"),
+            ),
+        )
     }
 }
