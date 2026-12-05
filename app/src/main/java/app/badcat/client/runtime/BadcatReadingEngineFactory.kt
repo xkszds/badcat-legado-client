@@ -133,7 +133,8 @@ class BadcatReadingEngineFactory(
                 val request = when (val created = SourceRequestFactory.create(source, resolved)) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value.copy(
-                        timeoutMillis = (created.value.timeoutMillis ?: 15_000L).coerceAtMost(30_000L),
+                        // Leave an unspecified timeout unset so the source transport uses its 60s upstream-compatible default.
+                        timeoutMillis = created.value.timeoutMillis,
                         retryCount = created.value.retryCount.coerceAtMost(3),
                     )
                 }
