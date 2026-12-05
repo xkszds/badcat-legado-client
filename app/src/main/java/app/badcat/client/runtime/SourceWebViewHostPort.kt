@@ -56,6 +56,38 @@ data class SourceWebViewResponse(
     val finalUrl: String?,
     val body: String,
     val redirected: Boolean = false,
+) {
+    /** StrResponse-compatible URL projection used by source scripts. */
+    val url: String get() = finalUrl ?: requestedUrl.orEmpty()
+}
+
+data class SourceBrowserRequest(
+    val sourceId: String,
+    val sourceName: String,
+    val sourceType: Int,
+    val url: String,
+    val title: String,
+    val html: String? = null,
+    val headers: Map<String, String> = emptyMap(),
+    val cookieHeader: String = "",
+    val userAgent: String,
+    val refetchAfterSuccess: Boolean = true,
+)
+
+sealed interface SourceBrowserResult {
+    data class Response(
+        val url: String,
+        val body: String,
+        val cookieHeader: String = "",
+    ) : SourceBrowserResult
+
+    data class Refetch(val cookieHeader: String = "") : SourceBrowserResult
+}
+
+data class SourceVerificationCodeRequest(
+    val sourceId: String,
+    val sourceName: String,
+    val imageUrl: String,
 )
 
 fun isAllowedSourceWebUrl(value: String): Boolean {
@@ -65,6 +97,9 @@ fun isAllowedSourceWebUrl(value: String): Boolean {
 }
 
 /** Narrow platform boundary; Rhino receives only the resulting string. */
-fun interface SourceWebViewHostPort {
+interface SourceWebViewHostPort {
     suspend fun execute(request: SourceWebViewRequest): SourceWebViewResponse
+    suspend fun openBrowser(request: SourceBrowserRequest)
+    suspend fun awaitBrowser(request: SourceBrowserRequest): SourceBrowserResult
+    suspend fun requestVerificationCode(request: SourceVerificationCodeRequest): String
 }
