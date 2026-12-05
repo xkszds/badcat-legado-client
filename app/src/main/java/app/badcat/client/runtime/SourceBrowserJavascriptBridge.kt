@@ -394,10 +394,36 @@ data class SourceBrowserBridgeNames(
             (success ? callback.resolve : callback.reject)(value);
             delete callbacks[id];
           };
+          const decodeStringList = value => {
+            if (typeof value !== 'string') return value;
+            try {
+              const parsed = JSON.parse(value);
+              return parsed === null || Array.isArray(parsed) ? parsed : value;
+            } catch (_) { return value; }
+          };
+          const wrapAnalyzeRule = facade => {
+            let proxy;
+            proxy = new Proxy(facade, {
+              get(target, property) {
+                if (property === 'getStringList') {
+                  return (...args) => decodeStringList(target.getStringList(...args));
+                }
+                if (property === 'setContent' || property === 'setBaseUrl') {
+                  return (...args) => { target[property](...args); return proxy; };
+                }
+                const value = target[property];
+                return typeof value === 'function' ? value.bind(target) : value;
+              }
+            });
+            return proxy;
+          };
           const javaApi = new Proxy(nativeJava, {
             get(target, property) {
               if (property === 'setContent' || property === 'setBaseUrl') {
-                return (...args) => target[property](...args);
+                return (...args) => wrapAnalyzeRule(target[property](...args));
+              }
+              if (property === 'getStringList') {
+                return (...args) => decodeStringList(target.getStringList(...args));
               }
               if (property === 'get') {
                 return (...args) => {
@@ -581,9 +607,9 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.put(key, value) }
     @JavascriptInterface fun get(urlOrKey: String): String { ensureActive(); return bridge.get(urlOrKey) }
     @JavascriptInterface
-    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): List<String>? {
+    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
-        return bridge.getStringList(rule, content, isUrl)
+        return Gson().toJson(bridge.getStringList(rule, content, isUrl))
     }
     @JavascriptInterface
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
