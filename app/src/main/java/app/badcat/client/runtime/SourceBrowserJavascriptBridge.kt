@@ -303,7 +303,7 @@ class RhinoSourceBrowserDialogBridge(
     }
     override fun open(name: String, url: String?, title: String?, origin: String?) {
         kotlinx.coroutines.runBlocking {
-            requireUiHost().open(sourceId, sourceKey, bookType, name, url, title, origin, evaluateScript)
+            requireUiHost().open(sourceId, sourceKey, bookType, name, url, title, origin)
         }
     }
     override fun login() = source.login()
@@ -656,14 +656,12 @@ class SourceBrowserJavaJavascriptInterface(
     }
     @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.put(key, value) }
     @JavascriptInterface fun get(urlOrKey: String): String { ensureActive(); return bridge.get(urlOrKey) }
-    // WebJsExtensions explicitly exposes the three-argument selector overload to WebView JS.
-    @JavascriptInterface
+    // Pinned RssJsExtensions keeps this selector overload off the WebView Java Bridge.
     fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return Gson().toJson(bridge.getStringList(rule, content, isUrl))
     }
-    // WebJsExtensions explicitly exposes the three-argument selector overload to WebView JS.
-    @JavascriptInterface
+    // Pinned RssJsExtensions keeps this selector overload off the WebView Java Bridge.
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return bridge.getString(rule, content, isUrl)
