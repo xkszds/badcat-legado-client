@@ -815,7 +815,7 @@ class SourceBrowserJavascriptBridgeTest {
         // Invalid capabilities must be rejected while the dialog is active,
         // before source/cache mutations or native UI callbacks can run.
         assertTrue(runCatching { source.put("wrong-capability", "after-close", "blocked") }.isFailure)
-        assertTrue(runCatching { source.putLoginInfo("wrong-capability", "{\\"late\\":true}") }.isFailure)
+        assertTrue(runCatching { source.putLoginInfo("wrong-capability", """{"late":true}""") }.isFailure)
         assertTrue(runCatching { cache.put("wrong-capability", "after-close", "blocked", 0) }.isFailure)
         assertTrue(runCatching { cache.delete("wrong-capability", "before-close") }.isFailure)
         assertTrue(runCatching { basic.lockOrientation("wrong-capability", "landscape") }.isFailure)
@@ -829,7 +829,7 @@ class SourceBrowserJavascriptBridgeTest {
 
         active.set(false)
         assertTrue(runCatching { source.put(capability, "after-close", "blocked") }.isFailure)
-        assertTrue(runCatching { source.putLoginInfo(capability, "{\\"late\\":true}") }.isFailure)
+        assertTrue(runCatching { source.putLoginInfo(capability, """{"late":true}""") }.isFailure)
         assertTrue(runCatching { cache.put(capability, "after-close", "blocked", 0) }.isFailure)
         assertTrue(runCatching { cache.delete(capability, "before-close") }.isFailure)
         assertTrue(runCatching { basic.lockOrientation(capability, "portrait") }.isFailure)
