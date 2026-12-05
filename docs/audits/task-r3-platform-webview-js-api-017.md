@@ -1154,3 +1154,9 @@
 - **Allowed files:** existing RhinoSafeSourceJavaExtensions.kt; existing RhinoSafeSourceJavaExtensionsCompatTest.kt; this audit.
 - **Acceptance:** non-zero raw offsets match SimpleTimeZone semantics; common SimpleDateFormat patterns match upstream; invalid patterns propagate the same IllegalArgumentException rather than being converted to null.
 
+### Correction — timeFormatUTC implementation already matches pinned upstream
+
+- Re-reading the current branch at 255fc2a53cb6db6851427b3a246810a98b7d7b02 shows the implementation already uses SimpleTimeZone(sh, "UTC"), SimpleDateFormat(format, Locale.getDefault()) and Date(timestamp), matching pinned JsExtensions exactly. The preceding amendment's claim that the local implementation uses ZoneOffset/DateTimeFormatter was stale and is withdrawn.
+- No production code change is required for timeFormatUTC. A focused regression test will be added for raw millisecond offset, SimpleDateFormat pattern behavior and invalid-pattern exception propagation.
+- The annotated WebView bridge signature remains Long/String/Int -> nullable String, matching upstream.
+
