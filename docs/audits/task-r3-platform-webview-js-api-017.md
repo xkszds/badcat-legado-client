@@ -855,3 +855,14 @@
 
 - Extended the fake-port tests to prove that an asynchronous clear callback must complete before seeding/navigation, and that a synchronous clear failure prevents both seeding and navigation.
 - Test commit/current code-test snapshot: `6d27bf497c4a0975985d9b1e4be4398070a92bb6`. Tests remain unrun; no CI started.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 AnalyzeRule facade return compatibility preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-ANALYZERULE-FACADE-RETURN-001`; status `REGISTERED`.
+- **Start HEAD:** `7b7043d25f0715d9cdc9d530601cb35b8111d1b9`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `RssJsExtensions.setContent` and `setBaseUrl` return the live `AnalyzeRule` facade, which exposes `getString`, `getStringList`, `getElement`, `getElements`, and further URL/content mutators. Badcat's typed `SourceBrowserDialogBridge` already returns `RhinoSourceAnalyzeRuleFacade`, but `SourceBrowserJavaJavascriptInterface` currently discards that object and returns a String; the injected Proxy substitutes `javaApi`, which does not expose the full AnalyzeRule facade methods.
+- **Goal:** return the typed `RhinoSourceAnalyzeRuleFacade` from the native JavaScript interface for `setContent` and `setBaseUrl`, and let the Proxy return the native facade object. Preserve `setRedirectUrl` as a URL-string result.
+- **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/RhinoSafeSourceJavaExtensionsCompatTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** native setContent/setBaseUrl return the facade object; injected Proxy returns that object rather than javaApi; facade exposes content, selector string/list, element/list, and chaining methods; tests cover the facade methods and generated Proxy behavior; setRedirectUrl still returns its resolved URL value.
+- **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
