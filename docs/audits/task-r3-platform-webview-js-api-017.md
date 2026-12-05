@@ -1267,3 +1267,13 @@
 - **TLS disposition unchanged:** retain platform certificate validation; do not globally copy pinned Legado's trust-all TLS behavior. Invalid/self-signed certificates may therefore fail where upstream succeeds; exact TLS parity requires a future explicit per-source opt-in.
 - WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the three master-approved exact-HEAD validation categories and device/security review are complete.
 
+
+### WEBVIEW-CORE-018 — inherited reader/theme config getter contract correction
+
+- **Status:** REGISTERED. This corrects an older audit statement: the production host no longer throws for reader/theme getters; it currently returns a Badcat-specific JSON shape that does not match the pinned Legado schema.
+- **Pinned evidence:** JsExtensions.getReadBookConfig serializes ReadBookConfig.durConfig; getThemeMode returns the documented string enum (0 system, 1 light, 2 dark, 3 EInk); getThemeConfig serializes ThemeConfig.Config with keys themeName, isNightTheme, primaryColor, accentColor, backgroundColor, bottomBackground, transparentNavBar, backgroundImgPath and backgroundImgBlur.
+- **Finding:** Badcat getThemeMode currently returns "light"/"dark"; getThemeConfig returns unrelated page/surface/raised/text keys; getReadBookConfig returns Badcat-only keys (lockMinutes/showProgress/etc.) instead of pinned ReadBookConfig property names. This is a real JS contract mismatch.
+- **Goal:** return pinned theme-mode values for the two supported Badcat modes; serialize getThemeConfig using the exact pinned ThemeConfig.Config keys with actual Badcat palette values; for getReadBookConfig, expose only values that have a real Badcat setting and exact pinned property names (tipHeaderLeft/time, tipHeaderRight/battery, tipFooterRight/page/totalProgress); do not fabricate unavailable Legado reader typography/layout fields. Document the remaining partial ReadBookConfig limitation.
+- **Allowed files:** existing app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt; new pure helper app/src/main/java/app/badcat/client/runtime/SourceBrowserHostConfigCompat.kt; existing app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiContractTest.kt; this audit; docs/required/03-LEGADO-RUNTIME-OVERVIEW.md.
+- **Acceptance:** tests assert exact JSON key names, enum values and color formatting; no Badcat-only key names leak into the pinned API; unsupported reader style fields are omitted rather than filled with invented values. Production code remains limited to these getters.
+- **Validation:** only the three master-approved exact-HEAD checks after full WebView review; no CI yet.
