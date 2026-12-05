@@ -50,6 +50,11 @@ class SourceCatalogActivity : Activity() {
             sourceCookieReader = { _, url -> cookies.getCookie(url) },
             sourceCookieRemover = { _, url -> cookies.removeCookie(url) },
             sourceCookieClearer = { sourceId -> cookies.clearDomain(sourceId) },
+            sourceWebViewHost = AndroidSourceWebViewHost(
+                applicationContext,
+                cookieReader = { _, url -> cookies.getCookie(url) },
+                cookieWriter = { _, url, cookie -> cookies.setCookie(url, cookie) },
+            ),
         )
     }
     private val loginCheckService by lazy {
