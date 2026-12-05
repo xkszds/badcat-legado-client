@@ -1,0 +1,96 @@
+name: Cancel duplicate CI runs
+
+on:
+  push:
+    branches:
+      - integration/legado-upstream-runtime
+    paths:
+      - .github/workflows/cancel-duplicate-ci.yml
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel-duplicates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Cancel superseded queued and running workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_BRANCH: ${{ github.ref_name }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          repo = os.environ["GH_REPOSITORY"]
+          branch = os.environ["GH_BRANCH"]
+          current = int(os.environ["CURRENT_RUN_ID"])
+          token = os.environ["GH_TOKEN"]
+          base = f"https://api.github.com/repos/{repo}/actions/runs"
+
+          def request(url, method="GET"):
+              req = urllib.request.Request(
+                  url,
+                  method=method,
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {token}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "badcat-ci-deduplicator",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return response.status, response.read()
+              except urllib.error.HTTPError as error:
+                  body = error.read().decode("utf-8", "replace")
+                  raise RuntimeError(f"GitHub API {error.code}: {body}") from error
+
+          candidates = {}
+          for page in range(1, 11):
+              query = urllib.parse.urlencode({
+                  "branch": branch,
+                  "per_page": 100,
+                  "page": page,
+              })
+              status, body = request(f"{base}?{query}")
+              payload = json.loads(body)
+              runs = payload.get("workflow_runs", [])
+              if not runs:
+                  break
+              for run in runs:
+                  if run["id"] != current and run.get("status") in ("queued", "in_progress"):
+                      candidates[run["id"]] = run
+              if len(runs) < 100:
+                  break
+
+          print(f"Branch: {branch}")
+          print(f"Current cleanup run: {current}")
+          print(f"Other queued/in-progress runs found: {len(candidates)}")
+
+          cancelled = 0
+          failures = []
+          for run_id, run in candidates.items():
+              try:
+                  status, _ = request(f"{base}/{run_id}/cancel", method="POST")
+                  cancelled += 1
+                  print(f"CANCELLED {run_id} [{run.get('name')}] HTTP {status}")
+              except Exception as error:
+                  failures.append((run_id, str(error)))
+                  print(f"FAILED {run_id}: {error}")
+              time.sleep(0.15)
+
+          print(f"Cancellation requests accepted: {cancelled}")
+          print(f"Cancellation failures: {len(failures)}")
+          if failures:
+              raise SystemExit(1)
+          PY
