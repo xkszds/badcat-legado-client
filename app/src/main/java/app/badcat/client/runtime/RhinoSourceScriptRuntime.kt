@@ -9,6 +9,7 @@ import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.SourceHttpResponse
+import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
@@ -17,8 +18,12 @@ import com.google.gson.JsonPrimitive
 import com.script.ScriptBindings
 import com.script.SharedGlobalStateHandle
 import com.google.gson.JsonParser
+import com.script.rhino.RhinoContext
+import org.htmlunit.corejs.javascript.Context
+import org.htmlunit.corejs.javascript.NativeJSON
 import org.htmlunit.corejs.javascript.NativeObject
 import org.htmlunit.corejs.javascript.Scriptable
+import org.htmlunit.corejs.javascript.ScriptableObject
 import com.script.rhino.RhinoScriptEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -172,8 +177,96 @@ private fun JsonElement.toSourceDescriptorValue(): Any? = when {
     else -> null
 }
 
-private fun parseWebViewHeaderObject(raw: String?): Map<String, String> {
-    if (raw.isNullOrBlank()) return emptyMap()
+private const val MAX_WEBVIEW_HEADER_RULE_CHARS = 256 * 1024
+private val WEBVIEW_HEADER_INLINE_JS = Regex("(?is)^<js>(.*?)</js>$|^@js:([\\s\\S]*)$")
+
+internal fun createSourceWebViewHeaderScope(
+    java: Any?,
+    source: Any?,
+    cache: Any?,
+    cookie: Any?,
+    sourceKey: String,
+    sharedGlobalState: SharedGlobalStateHandle? = null,
+): ScriptBindings {
+    val scope = ScriptBindings().apply {
+        chainTo(RhinoScriptEngine.newStandardTopLevel(), sharedGlobalState)
+    }
+    scope["java"] = java
+    scope["source"] = source
+    scope["sourceApi"] = java
+    scope["baseUrl"] = sourceKey
+    scope["cache"] = cache
+    scope["cookie"] = cookie
+    return scope
+}
+
+internal fun resolveSourceWebViewHeaderObject(
+    raw: String?,
+    scope: ScriptBindings,
+    coroutineContext: CoroutineContext,
+): Map<String, String> {
+    if (raw.isNullOrBlank() || raw.length > MAX_WEBVIEW_HEADER_RULE_CHARS) return emptyMap()
+    val trimmed = raw.trim()
+    val match = WEBVIEW_HEADER_INLINE_JS.matchEntire(trimmed)
+    val normalized = if (match == null) {
+        trimmed
+    } else {
+        val js = match.groups[1]?.value ?: match.groups[2]?.value ?: return emptyMap()
+        try {
+            val value = RhinoScriptEngine.eval(js, scope, coroutineContext)
+            normalizeWebViewHeaderJsResult(value, coroutineContext).orEmpty()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return emptyMap()
+        }
+    }
+    if (normalized.length > MAX_WEBVIEW_HEADER_RULE_CHARS) return emptyMap()
+    return parseWebViewHeaderObject(normalized)
+}
+
+/** Mirrors pinned JsSourceEngine.normalizeJsResult for source-header JS return values. */
+private fun normalizeWebViewHeaderJsResult(
+    result: Any?,
+    coroutineContext: CoroutineContext,
+): String? {
+    val value = RhinoScriptEngine.unwrapReturnValue(result)
+    return when {
+        value == null -> null
+        value is String -> value
+        value is CharSequence -> value.toString()
+        value is Scriptable -> stringifyWebViewHeaderScriptable(value, coroutineContext) ?: Gson().toJson(value)
+        else -> Gson().toJson(value)
+    }
+}
+
+private fun stringifyWebViewHeaderScriptable(
+    value: Scriptable,
+    coroutineContext: CoroutineContext,
+): String? {
+    val topScope = value.parentScope?.let { ScriptableObject.getTopLevelScope(it) } ?: return null
+    val cx = Context.enter() as RhinoContext
+    val previousCoroutineContext = cx.coroutineContext
+    val previousAllowScriptRun = cx.allowScriptRun
+    if (coroutineContext[kotlinx.coroutines.Job] != null) {
+        cx.coroutineContext = coroutineContext
+    }
+    cx.allowScriptRun = true
+    cx.recursiveCount++
+    try {
+        cx.checkRecursive()
+        val raw = NativeJSON.stringify(cx, topScope, value, null, null)
+        return RhinoScriptEngine.unwrapReturnValue(raw) as? String
+    } finally {
+        cx.recursiveCount--
+        cx.allowScriptRun = previousAllowScriptRun
+        cx.coroutineContext = previousCoroutineContext
+        Context.exit()
+    }
+}
+
+internal fun parseWebViewHeaderObject(raw: String?): Map<String, String> {
+    if (raw.isNullOrBlank() || raw.length > MAX_WEBVIEW_HEADER_RULE_CHARS) return emptyMap()
     return runCatching {
         com.google.gson.JsonParser.parseString(raw).asJsonObject.entrySet().mapNotNull { (key, value) ->
             if (value.isJsonPrimitive && value.asJsonPrimitive.isString) key to value.asString else null
@@ -181,7 +274,7 @@ private fun parseWebViewHeaderObject(raw: String?): Map<String, String> {
     }.getOrDefault(emptyMap())
 }
 
-private fun mergeWebViewHeaders(
+internal fun mergeWebViewHeaders(
     base: Map<String, String>,
     overlay: Map<String, String>,
 ): Map<String, String> = LinkedHashMap<String, String>().apply {
@@ -396,7 +489,19 @@ class RhinoSourceScriptRuntime(
                 val currentRuleKey = bindings["key"].orEmpty()
                 val currentRulePage = bindings["page"]?.toIntOrNull() ?: 1
                 fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
-                    val sourceHeaders = parseWebViewHeaderObject(source.header)
+                    val headerScope = createSourceWebViewHeaderScope(
+                        java = scope["java"],
+                        source = scope["source"],
+                        cache = scope["cache"],
+                        cookie = scope["cookie"],
+                        sourceKey = source.id,
+                        sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
+                    )
+                    val sourceHeaders = resolveSourceWebViewHeaderObject(
+                        source.header,
+                        headerScope,
+                        evaluationCoroutineContext,
+                    )
                     val loginHeaders = if (shouldAttachSourceLoginHeader(source.id, targetUrl)) {
                         parseWebViewHeaderObject(sourceLoginSessionStore.getLoginHeader(source.id))
                     } else {
