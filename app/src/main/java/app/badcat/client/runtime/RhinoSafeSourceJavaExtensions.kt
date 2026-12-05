@@ -82,6 +82,7 @@ class RhinoSafeSourceJavaExtensions(
     private val ruleElementsReader: (String) -> LegadoSourceElementList = { LegadoSourceElementList(emptyList()) },
     private val ruleElementsReaderWithContent: (String, String) -> LegadoSourceElementList = { rule, _ -> ruleElementsReader(rule) },
     private val contentWriter: (String) -> Unit = {},
+    private val currentContentReader: () -> String = { "" },
     private val baseUrlWriter: (String?) -> Unit = {},
     private val baseUrlReader: () -> String? = { null },
     private val redirectUrlReader: () -> String? = { null },
@@ -333,28 +334,25 @@ class RhinoSafeSourceJavaExtensions(
     /** Explicit variable API for values written by java.put/putString. */
     fun getVariable(key: String): String = getStoredString(key)
 
-    fun setContent(content: String): String {
-        require(content.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
-        contentWriter(content)
-        return content
-    }
+    fun setContent(content: String): RhinoSourceAnalyzeRuleFacade =
+        setContent(content as Any?, null)
 
-    /** Legado overload also changes the base URL used for subsequent relative-link resolution. */
-    fun setContent(content: Any?, baseUrl: String?): String {
+    /** Legado returns its live AnalyzeRule so callers can continue chaining rule operations. */
+    fun setContent(content: Any?, baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
         val value = content?.toString().orEmpty()
         require(value.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
         contentWriter(value)
         setBaseUrl(baseUrl)
-        return value
+        return RhinoSourceAnalyzeRuleFacade(this, value)
     }
 
-    /** Update the live source-rule base URL used by later selectors and relative links. */
-    fun setBaseUrl(baseUrl: String?): String? {
+    /** AnalyzeRule.setBaseUrl mutates and returns the same rule context. */
+    fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
         if (!baseUrl.isNullOrBlank()) {
             app.badcat.engine.WebUrlResolver.resolve(baseUrl, baseUrl)
             baseUrlWriter(baseUrl)
         }
-        return baseUrl
+        return RhinoSourceAnalyzeRuleFacade(this, currentContentReader())
     }
 
     /**
@@ -2453,4 +2451,45 @@ private fun legadoChineseNumberToInt(value: String): Int {
         }
         result + temporary + billion
     }.getOrDefault(-1)
+}
+
+
+/**
+ * Typed, source-scoped AnalyzeRule continuation returned by setContent/setBaseUrl.
+ * It exposes selector operations and URL-context mutators only; no Android
+ * entity, Rhino scope, or unrestricted reflection crosses this boundary.
+ */
+class RhinoSourceAnalyzeRuleFacade internal constructor(
+    private val java: RhinoSafeSourceJavaExtensions,
+    private val content: String,
+) {
+    @JavascriptInterface
+    fun getString(rule: String?): String = java.getString(rule.orEmpty(), content)
+
+    @JavascriptInterface
+    fun getString(rule: String?, isUrl: Boolean): String =
+        java.getString(rule.orEmpty(), content, isUrl)
+
+    @JavascriptInterface
+    fun getStringList(rule: String?, isUrl: Boolean = false): List<String> =
+        java.getStringList(rule.orEmpty(), content, isUrl).toList()
+
+    @JavascriptInterface
+    fun getElement(rule: String): LegadoSourceElement =
+        java.getElement(rule, content)
+
+    @JavascriptInterface
+    fun getElements(rule: String): LegadoSourceElementList =
+        java.getElements(rule, content)
+
+    @JavascriptInterface
+    fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
+        java.setBaseUrl(baseUrl)
+
+    @JavascriptInterface
+    fun setContent(content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade =
+        java.setContent(content, baseUrl)
+
+    @JavascriptInterface
+    fun content(): String = content
 }

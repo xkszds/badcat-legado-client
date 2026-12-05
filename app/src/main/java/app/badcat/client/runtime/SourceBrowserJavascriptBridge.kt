@@ -25,8 +25,8 @@ interface SourceBrowserDialogBridge {
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
     fun getString(rule: String?, unescape: Boolean): String
     fun setRedirectUrl(url: String): String?
-    fun setContent(content: String, baseUrl: String?): String
-    fun setBaseUrl(baseUrl: String?): String?
+    fun setContent(content: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade
+    fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade
     fun cacheContent(chapter: Any?, content: String): Boolean
     fun importScript(path: String): String
     fun cacheFile(url: String): String
@@ -233,8 +233,10 @@ class RhinoSourceBrowserDialogBridge(
     override fun getString(rule: String?, unescape: Boolean): String =
         java.getString(rule.orEmpty(), unescape)
     override fun setRedirectUrl(url: String): String? = java.setRedirectUrl(url)
-    override fun setContent(content: String, baseUrl: String?): String = java.setContent(content, baseUrl)
-    override fun setBaseUrl(baseUrl: String?): String? = java.setBaseUrl(baseUrl)
+    override fun setContent(content: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
+        java.setContent(content, baseUrl)
+    override fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
+        java.setBaseUrl(baseUrl)
     override fun cacheContent(chapter: Any?, content: String): Boolean = java.cacheContent(chapter, content)
     override fun importScript(path: String): String = java.importScript(path)
     override fun cacheFile(url: String): String = java.cacheFile(url)

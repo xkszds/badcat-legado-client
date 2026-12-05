@@ -2042,6 +2042,24 @@ text + re.test('aa}}')"""
 
 
     @Test
+    fun setContentAndSetBaseUrlReturnAChainableAnalyzeRuleFacade() = runBlocking {
+        val source = BookSource(
+            bookSourceUrl = "https://chainable.example/",
+            bookSourceName = "Chainable AnalyzeRule",
+            ruleExplore = "{}",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            """java.setContent('<a href="../chapter/2">chapter</a>', 'https://reader.example/book/1').getString('a@href', true)""",
+            mapOf("baseUrl" to source.baseUrl),
+        )
+        assertTrue("setContent must return a chainable AnalyzeRule facade: $result", result is EngineResult.Success)
+        assertEquals("https://reader.example/chapter/2", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun supportsSourceScopedLegadoTextDownloadReadAndDelete() = runBlocking {
         val store = InMemorySourceScriptFileCacheStore
         val source = BookSource(

@@ -552,6 +552,7 @@ class RhinoSourceScriptRuntime(
                         }.getOrDefault(LegadoSourceElementList(emptyList()))
                     },
                     contentWriter = { content -> currentRuleContent = content },
+                    currentContentReader = { currentRuleContent },
                     baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
                     baseUrlReader = { currentRuleBaseUrl },
                     redirectUrlReader = { currentRuleRedirectUrl },
