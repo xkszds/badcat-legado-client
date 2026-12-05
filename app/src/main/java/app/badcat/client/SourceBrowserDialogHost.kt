@@ -82,14 +82,19 @@ import kotlin.coroutines.resumeWithException
 class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
     private val main = Handler(Looper.getMainLooper())
 
-    override suspend fun searchBook(sourceId: String, key: String, searchScope: String?) {
+    override suspend fun searchBook(sourceId: String, bookType: Int, key: String, searchScope: String?) {
         require(key.isNotBlank()) { "Book search key must not be blank" }
+        val contentType = when (bookType) {
+            1 -> "漫画"
+            2 -> "综合"
+            else -> "小说"
+        }
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot open book search: no resumed Badcat Activity")
             activity.startActivity(Intent(activity, SourceSearchActivity::class.java).apply {
                 putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, key)
-                putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, "小说")
+                putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, contentType)
                 putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, true)
                 searchScope?.takeIf(String::isNotBlank)?.let {
                     putExtra(SourceSearchActivity.EXTRA_SOURCE_SCOPE, it)
