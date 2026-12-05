@@ -660,3 +660,13 @@
 - **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewCookieSync.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** a pure origin-normalization helper strips path/query/fragment, preserves scheme/host/non-default port and rejects invalid/non-HTTP URLs; `setSourceWebViewCookies` uses that origin for every pair; JVM tests cover deep paths, query, ports and invalid URL. Do not add cookie partitioning or change global CookieManager cleanup semantics in this slice.
 - **Validation:** only the previously authorized three-category focused WebView workflow after the entire WebView batch is complete. No CI is started for this intermediate fix.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-WEBVIEW-COOKIE-ROOT-SCOPE-001 implementation result
+
+- **Implementation/test HEAD:** `71ddd07388fa02d24475e0ae301b05439e3942ac`.
+- **Commits:** audit preregistration `df324f424301f36b0d3b14c9b5d585a575610a8b`; overview preregistration `6a1b5c99eea0b637e2f0d86090ad1e4b409419ad`; origin-root helper and CookieManager wiring `b46bb4718e782e31e54d05bf38dd374f64ad452e`; case-insensitive pinned `@js:` URL parsing `d0d0ed949e185bc49cdc5c9384377ffee0fe53a2`; regression tests `a1b6f51cd85f04385ccd68cace1153ae6cce159a` and `71ddd07388fa02d24475e0ae301b05439e3942ac`.
+- **Code change:** `sourceWebViewCookieBaseUrl` now strips the optional case-insensitive `@js:` wrapper, normalizes HTTP(S) to origin root, preserves host and non-default port, and removes page path/query/fragment. `setSourceWebViewCookies` now calls Android CookieManager with this normalized base URL instead of the full page URL. It does not clear process-wide cookies or introduce source partitioning.
+- **Regression coverage:** deep nested login path/query/fragment; non-default port; lowercase and uppercase `@js:`; invalid, javascript and file URLs.
+- **Validation:** tests are authored but not run. No CI/build/device validation started. The regression test is in the already-authorized `SourceWebViewCookieHeaderTest` suite.
+- **Status:** IMPLEMENTED_PENDING_VALIDATION. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD authorized validation and remaining source review.
