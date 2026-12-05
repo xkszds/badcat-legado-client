@@ -766,7 +766,24 @@ class RhinoSourceScriptRuntime(
                                     require(code.length <= MAX_SCRIPT_CHARS) {
                                         "WebView run script exceeds the source script size limit"
                                     }
-                                    RhinoScriptEngine.compile(code).eval(scope, runCoroutineContext)
+                                    val runScope = createWebViewRunScope(
+                                        java = requireNotNull(javaBridge),
+                                        source = requireNotNull(sourceBridge),
+                                        cache = requireNotNull(cacheBridge),
+                                        cookie = requireNotNull(cookieBridge),
+                                        baseUrl = currentRuleBaseUrl,
+                                        result = currentRuleContent,
+                                        key = currentRuleKey,
+                                        page = currentRulePage,
+                                        rule = bindings["rule"].orEmpty(),
+                                        bookJson = bindings["bookJson"],
+                                        chapterJson = bindings["chapterJson"],
+                                        parentScope = scope,
+                                        sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
+                                            GLOBAL_KEY_PREFIX + source.id,
+                                        ),
+                                    )
+                                    RhinoScriptEngine.compile(code).eval(runScope, runCoroutineContext)
                                 },
                             ),
                         ))
