@@ -1187,3 +1187,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Implementation/test snapshot: `b3348229a440e0c976fd12d2154d49f8adf6b5f6`. Tests not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
 - Extended the Cookie reset fake-port suite to cover asynchronous clear completion and fail-closed behavior when clear throws. Latest test snapshot: `6d27bf497c4a0975985d9b1e4be4398070a92bb6`; still unrun.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 AnalyzeRule facade return compatibility
+
+- Registered task slice `WEBVIEW-CORE-018-ANALYZERULE-FACADE-RETURN-001` in `docs/audits/task-r3-platform-webview-js-api-017.md` from start HEAD `7b7043d25f0715d9cdc9d530601cb35b8111d1b9`.
+- Confirmed current bridge defect: the typed source-scoped `RhinoSourceAnalyzeRuleFacade` exists and exposes selector/URL continuation methods, but Android's `@JavascriptInterface` methods currently discard it and return the original content/base URL; injected JS then returns `javaApi` rather than the live facade. This breaks chained AnalyzeRule calls after `setContent`/`setBaseUrl`.
+- Allowed scope remains the existing bridge, its focused JVM tests, the facade compatibility test, this overview and the task audit. No UI/runtime architecture expansion; no CI until the WebView batch review is complete.
+- Status: REGISTERED; implementation not started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
