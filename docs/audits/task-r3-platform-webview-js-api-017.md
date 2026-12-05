@@ -682,3 +682,9 @@
 - **Acceptance:** explicit URL and origin/current-source identity reach the Badcat screen; the engine uses the supplied URL rather than the configured default `exploreUrl`; page and `ruleExplore` are preserved; explicit `open("explore")` does not get rejected solely because `enabledExplore` is false (the pinned explicit route does not gate on that flag); blank URL preserves upstream no-op; ordinary aggregate discovery behavior remains unchanged.
 - **Exclusions:** no Legado UI, no RSS/video/TTS features, no changes to general search/planner behavior, no broad reading-engine redesign.
 - **Validation:** only the previously authorized integration-contract tests and restricted Rhino/WebView focused JVM workflow; no CI until the entire WebView batch has been reviewed.
+
+
+### Scope clarification — explicit explore source fallback
+
+- The route must match upstream source resolution exactly: if `origin` resolves to a BookSource, use it; otherwise fall back to the current BookSource (`sourceKey`). The UI therefore receives both requested origin and current-source fallback identity. It must not silently show an empty result solely because an optional origin key was stale.
+- The supplied `url` is mandatory for this explicit route; blank remains a no-op. The explicit route may bypass only the `enabledExplore` gate, not source enabled state or URL/request safety.
