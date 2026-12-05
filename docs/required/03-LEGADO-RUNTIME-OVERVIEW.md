@@ -1471,3 +1471,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added an integration regression test proving evaluated source header values reach the WebView host through java.webView. Tests remain unrun; no CI/build/device validation.
 - Code snapshot: `e8b4c03b6397ba2079e64c2e6a44b45b2a776953`. WebView core remains IN PROGRESS / NOT ACCEPTED.
 
+
+### 2026-12-06 — WebView invalid TLS certificate rejection
+
+- Background `AndroidSourceWebViewHost` no longer calls `SslErrorHandler.proceed()` for active requests. It always cancels the certificate error and fails the active extraction. `SourceBrowserActivity` already cancelled; other checked WebView entry points rely on Android's default rejection.
+- Production source scan found no remaining WebView `SslErrorHandler.proceed()` calls. No self-signed test fixture was added; actual invalid-certificate behavior remains pending Android validation. No tests/build/CI/device run. Code snapshot: `a190248a774693010bed0270269443ebab280a84`. WebView core remains IN PROGRESS / NOT ACCEPTED.
