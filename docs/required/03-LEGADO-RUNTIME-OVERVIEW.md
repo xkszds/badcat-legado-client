@@ -1405,3 +1405,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - SourceBrowserCacheJavascriptInterface now uses the shared MessageDigest.isEqual capability verifier, matching the Java/source/basic interfaces. Re-read confirms no direct token String equality remains in the native bridge.
 - Existing negative tests cover invalid token, valid token and teardown behavior; tests remain unrun. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — WebView frame capability source audit snapshot
+
+- Code snapshot: `81ee7d7994ae4505c1d6b2ee375f0dff91c512fe`.
+- All 94 annotated Java/source/cache/basic native interface methods now require a per-dialog capability as their first argument and validate it with a constant-time comparison plus the dialog active flag.
+- The host supplies one shared capability to all four interfaces. Injected main-frame wrappers add it to synchronous methods, Promise dispatch, result-cache access and basic close/orientation calls. The token stays in script closures and is not published as a window property or DOM attribute.
+- Returned AnalyzeRule/element/list objects keep their separate lifecycle guards; the token is only required for the top-level native interfaces.
+- Static source audit and regression tests are authored; no current-HEAD CI, tests, build or device validation has run. Cross-origin iframe behavior remains device-unverified; same-origin scripts remain trusted.
+- Strict platform TLS validation is retained as a deliberate security divergence from pinned Legado's trust-all TLS methods. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
