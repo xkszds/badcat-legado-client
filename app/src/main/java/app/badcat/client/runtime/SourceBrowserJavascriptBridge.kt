@@ -14,7 +14,7 @@ interface SourceBrowserDialogBridge {
     fun toast(message: String?)
     fun longToast(message: String?)
     fun log(message: String?): String
-    fun ajax(url: String): String
+    fun ajax(url: String, callTimeout: Int): String
     fun connect(url: String, header: String?, callTimeout: Int?): String
     fun get(url: String, header: String, timeout: Int?): String
     fun post(url: String, body: String, header: String, timeout: Int?): String
@@ -75,10 +75,14 @@ class RhinoSourceBrowserDialogBridge(
         return when (functionName) {
             "run" -> evaluateScript(required(0, "JavaScript")).toString()
             "ajaxAwait" -> {
-                require(p(1).isNullOrBlank()) {
-                    "ajaxAwait per-call timeout is not connected to this source transport"
+                val timeout = p(1)?.takeIf(String::isNotBlank)?.let { raw ->
+                    raw.toLongOrNull()?.also { require(it > 0L) { "ajaxAwait timeout must be positive" } }
+                        ?: throw IllegalArgumentException("ajaxAwait timeout must be an integer")
                 }
-                java.ajax(required(0, "URL"))
+                // Pinned JsExtensions.ajax(url, callTimeout) returns the response body,
+                // or the transport error text. connect() uses the same source request
+                // pipeline and preserves that body/error contract while accepting timeout.
+                java.connect(required(0, "URL"), null, timeout).body()
             }
             "connectAwait" -> java.connect(
                 required(0, "URL"),
@@ -134,7 +138,10 @@ class RhinoSourceBrowserDialogBridge(
     override fun toast(message: String?) = java.toast(message)
     override fun longToast(message: String?) = java.longToast(message)
     override fun log(message: String?): String = java.log(message)
-    override fun ajax(url: String): String = java.ajax(url)
+    override fun ajax(url: String, callTimeout: Int): String {
+        require(callTimeout > 0) { "ajax callTimeout must be positive" }
+        return java.connect(url, null, callTimeout.toLong()).body()
+    }
     override fun connect(url: String, header: String?, callTimeout: Int?): String =
         java.connect(url, header?.let(java::parseJsRequestHeaders), callTimeout?.toLong()).toString()
     override fun get(url: String, header: String, timeout: Int?): String =
@@ -268,10 +275,8 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun longToast(message: String?) { bridge.longToast(message) }
     @JavascriptInterface fun log(message: String?): String = bridge.log(message)
     @JavascriptInterface @JvmOverloads
-    fun ajax(url: String, callTimeout: Int = 9000): String {
-        require(callTimeout == 9000) { "Per-call ajax timeout is not supported by the source HTTP host" }
-        return bridge.ajax(url)
-    }
+    fun ajax(url: String, callTimeout: Int = 9000): String =
+        bridge.ajax(url, callTimeout)
     @JavascriptInterface @JvmOverloads
     fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String =
         bridge.connect(url, header, callTimeout)
