@@ -308,3 +308,11 @@
 - The Android job's API 28 CookieManager and WebView-provider instrumentation steps completed successfully on provider `com.android.chrome 69.0.3497.100`; API 35 provider instrumentation was still in progress at inspection time. These device steps do not override the unit-test failures.
 - Room/model persistence run `47520082029` remains completed success. HtmlUnit SlotMap PoC `47520082003` remained in progress. The Android run was not yet terminal, so no APK/final workflow result is claimed.
 - **Required next diagnostic:** obtain the JUnit XML/HTML report or full failing test stack traces from the same run, cluster root causes, then fix the shared Rhino/runtime regression before interpreting downstream WebView tests. Do not rerun only the failing tests without first classifying the common cause. Keep next CI scope restricted to Android debug, Room/model, and HtmlUnit API 28 on the resulting exact HEAD.
+
+
+## 2026-12-05 — follow-up status of the first three CI workflows
+
+- Android debug run `47520081977` remains in progress on code SHA `5255418a6565224ab9bfb44e625a58744d4d1c2c`. The Third-category unit suite is terminal failure (416 tests / 96 failures); API 35 WebView provider instrumentation is still in progress; APK assembly/upload have not started. Do not treat this run as a build pass.
+- HtmlUnit SlotMap API 28 PoC run `47520082003` ended `completed/cancelled` on the same SHA. It is not a pass. A subsequent docs-only commit changed branch HEAD and superseded this run; a fresh PoC is required for the next implementation SHA.
+- Room/model run `47520082029` remains completed success on code SHA `5255418a6565224ab9bfb44e625a58744d4d1c2c`; it is independent baseline evidence only.
+- Documentation commits now make the branch HEAD `27f8a55bf26552a603cacaafd3d7214532dac3d8`. The workflow push filters did not create new validation runs for this docs-only HEAD. No validation from SHA `5255418...` transfers to the new docs SHA.
