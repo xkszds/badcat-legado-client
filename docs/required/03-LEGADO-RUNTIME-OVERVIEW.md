@@ -1504,3 +1504,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - WebView `run(code)` now uses `result=null` and `src=current content`, and preserves inherited AnalyzeRule values. Chapter content supplies bounded Book/BookChapter snapshots using only pinned known fields; direct JS, embedded JS, `@put` and `replaceRegex` all receive the same context.
 - Rhino projects those snapshots into native `book`/`chapter` objects for the active evaluation, hides the JSON transport keys, restores request bindings afterward, and uses an active child scope for WebView/header/login callbacks while keeping actual source rule execution on the persistent VarScope. This preserves source `jsLib`/`mainJs` and top-level variable lifetime.
 - Added focused tests for context object access, no leakage, persistent source globals, dynamic WebView headers, exact snapshot schema, all chapter script paths, and JSON size/depth/node bounds. Tests remain unrun; no CI/build/device validation started. RUN-CONTEXT-003 is implemented pending validation; WebView core remains IN PROGRESS / NOT ACCEPTED. Details: `docs/audits/task-r3-platform-webview-js-api-017.md`.
+
+
+### 2026-12-06 — WebView chapter context review snapshot
+
+- RUN-CONTEXT-003 code/test snapshot is `4f9577e423490844fc070704043e2379c38075f9`; duplicate service coverage was consolidated into the stronger exact-schema test. The current code review confirms persistent source-scope semantics, temporary Book/Chapter context overlay/restoration, and active child scope for nested WebView/header/login callbacks.
+- No exact-current-HEAD workflow run exists. Tests remain authored but unrun; no CI/build/device validation started. RUN-CONTEXT-003 is implemented pending validation; WebView core remains IN PROGRESS / NOT ACCEPTED.
