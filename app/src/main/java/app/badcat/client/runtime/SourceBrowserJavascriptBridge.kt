@@ -157,11 +157,15 @@ class RhinoSourceBrowserDialogBridge(
                 headers(1, required = true),
                 p(2)?.toIntOrNull(),
             ).body()
-            "headAwait" -> Gson().toJson(java.head(
-                required(0, "error url null"),
-                headers(1, required = true),
-                p(2)?.toIntOrNull(),
-            ).headers())
+            "headAwait" -> Gson().toJson(
+                mapOf(
+                    "namesAndValues" to java.head(
+                        required(0, "error url null"),
+                        headers(1, required = true),
+                        p(2)?.toIntOrNull(),
+                    ).headersNamesAndValues(),
+                ),
+            )
             "postAwait" -> java.post(
                 required(0, "error url null"),
                 required(1, "error body null"),
