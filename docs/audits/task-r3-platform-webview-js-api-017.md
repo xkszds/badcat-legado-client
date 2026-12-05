@@ -536,3 +536,13 @@
 - Cookie 导航异步 seed 回调在 Dialog teardown 后检查 bridge active 状态，不再向已销毁 WebView 调用 `loadUrl`。
 - 仍未运行验证；本节只记录代码复核，不构成 CI/真机通过结论。
 - 状态继续保持 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — 最终代码复核准备进入唯一授权验证
+
+- **代码复核起点 HEAD：** `eb324f4e94dccb864bd2413d05803e35004bbafe`。
+- RSS 的 startHtml/阅读历史补齐后，已将 RSS source 查询、文章/收藏查找、阅读记录写入、登录源解析、视频源查找统一移至 IO；Activity 启动回 Main。
+- JavaScript response facade 补齐 StrResponse 常用别名（getBody/getCode/getUrl/getCallTime/getRaw）、raw/parse/select/DOM element 常用选择操作；其解析器为 WebView DOMParser，不宣称完全等价于 Jsoup。
+- 专用 workflow 的任务集合已核对：仅 integration-contract 契约测试、固定 Rhino 版本/工件验证、受限 Rhino host + WebView bridge 定向 JVM 测试；不含生产 APK 构建、完整 Debug Build、设备矩阵或全量测试。
+- 代码审查阶段未发现重复 import；尚未执行验证。后续只有在最终代码复核通过后才触发上述唯一工作流。
+- 状态：IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
