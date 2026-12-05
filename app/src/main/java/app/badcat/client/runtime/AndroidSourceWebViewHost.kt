@@ -89,6 +89,9 @@ class AndroidSourceWebViewHost(
                         .putExtra(SourceVerificationCodeActivity.EXTRA_RESULT_KEY, ticket.key)
                         .putExtra(SourceVerificationCodeActivity.EXTRA_IMAGE_URL, request.imageUrl)
                         .putExtra(SourceVerificationCodeActivity.EXTRA_SOURCE_NAME, request.sourceName)
+                        .putExtra(SourceVerificationCodeActivity.EXTRA_HEADERS, org.json.JSONObject(request.headers).toString())
+                        .putExtra(SourceVerificationCodeActivity.EXTRA_COOKIE, request.cookieHeader)
+                        .putExtra(SourceVerificationCodeActivity.EXTRA_USER_AGENT, request.userAgent)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }
