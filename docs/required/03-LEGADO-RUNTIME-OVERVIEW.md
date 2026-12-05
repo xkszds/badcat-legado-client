@@ -1164,3 +1164,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Registered `WEBVIEW-CORE-018-BASIC-JS-PAGE-START-001` from HEAD `b1029a1e99b53b7e2391becc2fafb15275516f84`.
 - Pinned WebView evaluates `basicJs` in `onPageStarted`; Badcat currently only injects the bridge through the intercepted GET document. The registered fix adds the upstream basic helpers on every page start so POST/data navigations still have `window.close` and orientation lock/unlock.
 - No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 basic JS page-start lifecycle implementation
+
+- Added a basic-only script that captures the randomized native basic interface and installs orientation lock/unlock plus `window.close`. `SourceBrowserDialogHost` now evaluates it from `onPageStarted` for every navigation while the bridge is active, matching pinned lifecycle on POST/data pages as well as GET.
+- Added a focused generated-script contract test. Implementation/test snapshot: `c44d9e46ec7e8e25c678fb032a9ec3234f96e8d7`. Test not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
