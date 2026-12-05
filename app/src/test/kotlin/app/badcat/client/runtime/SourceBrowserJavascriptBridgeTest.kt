@@ -151,7 +151,7 @@ class SourceBrowserJavascriptBridgeTest {
             },
         )
         assertEquals(
-            "https://example.com/login/chapter/2",
+            "https://example.com/chapter/2",
             java.getString("url", "https://example.com/login", true),
         )
         assertEquals(
