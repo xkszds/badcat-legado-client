@@ -1345,3 +1345,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Source bridge activation is fail-closed for uninstrumented main-frame documents: POST/pass-through and failed interception remain viewable but native source capabilities stay inactive until the preload script is served. Basic close/orientation setup is separately active and deletes its own randomized interface.
 - Regression tests have been authored for these contracts, but no tests/CI/build/device validation has run. Cross-origin iframe isolation for Android addJavascriptInterface remains an explicit security boundary; WEBVIEW-CORE-018 stays IN PROGRESS / NOT ACCEPTED.
 
+### 2026-12-06 — WebView ABI return adapters and facade state
+
+- Confirmed pinned WebJsExtensions exposes top-level getStringList; its JSON-string adapter is decoded by the injected Proxy both on java and on the returned AnalyzeRule facade. The raw request dispatcher remains hidden.
+- Added explicit JavaScript bridge overloads for facade getStringList/setContent and shared current-content state across earlier facade instances.
+- Corrected connect to return the upstream response string, setContent to accept Any?/Object, setRedirectUrl to URL?, and head JSON to the pinned OkHttp namesAndValues layout.
+- Added config duplicate-forwarding behavior and focused regression/ABI assertions. No tests/CI/build/device validation run.
+- Code snapshot before this docs update: 7e84d462a2662961e62ba65727b0ae8739c83095. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
