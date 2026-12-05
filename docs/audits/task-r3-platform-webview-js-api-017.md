@@ -504,3 +504,24 @@
 - **CI 防提前触发：** 本登记提交起，专用 workflow 暂时仅保留 `workflow_dispatch`；全部代码与测试批次完成并复核后，再手动 dispatch 一次最终 exact-HEAD 验证。期间不因中间提交自动启动 CI。
 - **验收门槛：** 所有阻断项逐项有真实实现或明确不可实现的宿主依赖证据；不得将“显式报错”写成兼容通过。三类验证须在同一个最终 exact HEAD 全部通过，之后回写审计并复核；否则仍为 IN PROGRESS / NOT ACCEPTED。
 - **当前状态：** REGISTERED；尚未修改生产代码；未启动 CI。
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 实施记录（等待整批验证）
+
+- **当前代码 HEAD（文档提交前）：** `c5f842cc498370e55529b4c7ed0864111e37b522`；固定 Legado 基准仍为 `330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- **已实现：**
+  1. JavaScript API/ABI：加入 `getString(rule, unescape)`、`setRedirectUrl` 与实时 redirect/base URL 状态；修正 `isUrl` 提取的绝对 URL 解析与空值回退；加入 `java.put/get`。`java.get(url)` 的响应在 JS 侧包装为 StrResponse 兼容 facade（body/code/header/raw/parse/select 等）；`setContent/setBaseUrl/setRedirectUrl` 通过 JS facade 保持链式调用。
+  2. RSS/页面宿主能力：`searchBook/addBook/showPhoto/open` 接入真实 Activity/Fragment 路由；`open` 支持 search/login/sort/rss/explore，并把数据库查询移到 IO；视频播放、阅读配置、主题模式/主题配置接入 Legado/Badcat 实际 provider。未知 route 与缺少宿主时明确失败。
+  3. WebChromeClient：实现默认视频海报、custom view 全屏容器、窗口尺寸/BottomSheet 状态、方向、屏幕常亮恢复、`window.close`；ConsoleMessage 遵循 `AppConfig.recordLog` 并写入 AppLog。
+  4. Cookie：打开时导入 source Cookie；GET 主框架导航前按 source jar seed；记录本 Dialog 的 Cookie baseline，关闭/取消时只回写变化的键并删除本次会话中确实消失的原有键；preload 主文档请求用 source jar + 当前 WebView session delta 组装 Cookie，避免直接带入未变化的进程级 Cookie。
+  5. Preload：保留 HTTP status/reason/headers、最终 redirect URL（通过 base href）、MIME/charset 与 Set-Cookie 目标 URL；非 HTML/附件返回原始响应；过滤被转换 body 失效的头；响应体上限 8 MiB；Dialog 关闭时取消活动 OkHttp preload call；POST/data:text/html 绕过保持；HTML load history URL 使用原 URL。
+  6. Dialog/规则上下文/config：Activity 不可用时显式失败；关闭时撤销 JS bridge、取消协程/预加载并释放 WebView；run scope 仍隔离，只提供 result/key/page/rule 与可用时的 book/chapter JSON plain-object 快照；响应式 partial upConfig 使用合并后的 breakpoint/width/peekHeight。
+  7. 回归测试：补充 API ABI、链式调用 facade、getString 解码/redirect URL、java.put/get、run scope 安全快照、typed host provider、Cookie delta、preload headers/base URL/体积上限、responsive merge 测试。
+- **验证状态：** 上述测试均已编写并加入专用 workflow，但本记录时点尚未运行；没有任何 CI 通过结论。workflow 只允许 `workflow_dispatch`，并只执行登记的三类验证。
+- **兼容边界/风险记录：**
+  - Android `CookieManager` 仍是进程级共享存储，WebView 子资源继续由系统 CookieManager 发送；这是固定上游 WebView 的共享 CookieManager 模型。主文档 preload 已改用 source jar + 本会话 delta；同域 Cookie 的共享语义仍遵循上游域级 CookieStore，不宣称新增 per-source WebView Cookie partition。
+  - `book/chapter` 只有调用方实际提供 JSON binding 时才会注入为只含数据属性的 Rhino plain object；没有 binding 时保持 undefined，不伪造对象。
+  - `java.get(url)` 的 parse/select facade 使用浏览器 DOMParser，覆盖常用 text/html/attr/selection 链，但不是 Jsoup 的全部边界行为；需要通过固定契约测试确认现有覆盖范围。
+  - Android WebChromeClient/窗口旋转/系统 CookieManager 生命周期没有真机验证；本任务明确禁止设备矩阵，不能把 JVM 定向测试描述为设备运行验证。
+  - WebView dialog 没有 batch cache-content 上下文；`cacheContent` 在非 batch 情况明确失败，符合上游对无 batch context 的失败语义，不伪造成功。
+- **当前状态：** IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。仍须完成整批代码复核、三类授权验证在同一个最终 exact HEAD 全部通过、再回写结果；在此之前不得宣称 WebView 核心已补齐。

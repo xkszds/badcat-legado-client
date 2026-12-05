@@ -935,3 +935,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 唯一允许验证：integration-contract 契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主/JS ABI/source-cache/WebView 定向 JVM 测试。生产编译、完整 Android Debug Build、设备矩阵、PoC、全量套件和真实书源扫描继续暂停。
 - 为避免整批实现前的中间提交触发 CI，专用 workflow 暂改为仅 workflow_dispatch；全部实现与定向测试完成后再手动提交一次最终 exact-HEAD 验证。
 - 状态：REGISTERED / IN PROGRESS / NOT ACCEPTED；尚未修改生产代码，尚未启动 CI。
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 整批实施进度
+
+- 代码批次已覆盖继承 API/ABI、Rss UI 宿主 provider、WebChromeClient 全屏媒体、Cookie 会话差异回写、preload HTTP 响应保真与限额/取消、Dialog 生命周期、隔离 Rhino 安全上下文和 responsive partial upConfig。
+- 增加对应定向回归测试；专用 workflow 保持仅手动触发，并补入 SourceWebViewCookieHeaderTest。
+- 固定上游 SHA：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 验证尚未运行；当前不代表已通过 CI 或设备验证。唯一允许验证仍为 integration-contract 契约测试、固定 Rhino 依赖验证、受限 Rhino 宿主/JS ABI/source-cache/WebView JVM 定向测试。
+- 已知兼容边界：Android CookieManager 为进程级共享模型，沿用上游域级 CookieStore；book/chapter 只从调用方提供的 JSON binding 安全注入；java.get 的 DOMParser facade 覆盖常用操作但不等于完整 Jsoup；WebChromeClient 与系统 Cookie 生命周期没有设备验证。
+- 状态：IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。不得提前宣称 WebView 核心完成。
