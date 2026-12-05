@@ -1201,3 +1201,12 @@
 - **Security note:** the capability is kept only in the main-frame injected closure and is never attached to a DOM attribute/global property. Cross-origin frames cannot read the parent closure under the same-origin policy. This is defense against cross-origin iframe access, not protection against arbitrary same-origin page scripts.
 - **Validation:** code/test review first. No CI until the whole WebView review batch is complete; afterward only the three verification categories in the master workflow are allowed.
 
+
+
+### WEBVIEW-CORE-018-FRAME-CAPABILITY-001 — native-interface negative-test alignment amendment
+
+- **Status:** IN_PROGRESS. **Review snapshot:** SourceBrowserJavascriptBridge.kt blob `86973e30527b934d46f5032b76fd9f1ecc9f9315`; SourceBrowserJavascriptBridgeTest.kt blob `d97c6cd011e533363c69656b47c428b9ab1aaf49`.
+- **Finding:** production bridge interfaces now require the per-dialog capability on source, cache and basic methods, and the injected Proxy supplies it. Existing JVM tests still instantiate the old constructor shapes and invoke methods without the token; the generated-script assertion also expects the obsolete `nativeJava.request(name,...)` call instead of `nativeJava.request(capability,...)`. The current tests therefore do not validate the implemented frame-capability contract and include stale ABI expectations.
+- **Allowed files (within the existing FRAME-CAPABILITY-001 allowlist):** `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiAbiTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. Production bridge code is not to be changed unless the updated negative tests expose a concrete defect.
+- **Goal/acceptance:** update all interface tests to use a matching capability; verify missing and wrong capabilities reject before source-store/cache/UI side effects for source, cache and basic interfaces; verify valid capability continues to work; verify closed interfaces reject even a correct capability; update JS injection assertions for capability-bearing request/cache/basic calls; update ABI reflection expectations for the capability argument while preserving the page-facing proxy API.
+- **Validation:** after source/test review, only the three master-approved WebView checks may be run on the resulting exact HEAD: contract tests, fixed Rhino dependency identity check, and restricted Rhino host tests. No broad suites or production build.
