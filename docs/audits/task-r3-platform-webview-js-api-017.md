@@ -1336,3 +1336,14 @@
 - Replaced the cookie-synchronized main-frame GET replay's one-off Cookie-only filter with the shared projection. Ordinary site headers and insertion order are retained; User-Agent, CookieJar, proxy and browser-managed transport headers are not replayed as extra headers.
 - Added `cookieSyncedNavigationReplayDropsCookieAndBrowserManagedHeaders` regression coverage.
 - **Validation:** source and diff re-review only; test authored but not run. No CI/build/device validation started. Current code HEAD: `cec55a80c5e3098585b8cca510fe0f22ecc9b49a`. This closes the additional caller gap at source-review level only; WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+### WEBVIEW-CORE-018-REQUEST-HEADERS-002 dynamic BookSource header rule preregistration
+
+- **Status:** REGISTERED. **Start HEAD:** `f3c665eac96926405f7236aadb5dd0ddaec592d1`. Fixed upstream remains LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
+- **Pinned behavior:** `BaseSource.getHeaderMap(true)` extracts an entire `<js>...</js>` or `@js:...` header rule, evaluates it in the active AnalyzeRule scope, normalizes Rhino object/array/string results through `JsSourceEngine.normalizeJsResult`, parses the resulting JSON string map, then overlays the stored login header.
+- **Finding:** local `sourceWebViewHeaders` currently calls `parseWebViewHeaderObject(source.header)` directly. A dynamic source.header rule is treated as invalid JSON and silently becomes an empty header map, so WebView extraction/login flows lose computed authentication and anti-bot headers.
+- **Goal:** evaluate only the exact pinned inline-JS forms in the active source Rhino scope, preserve coroutine cancellation, normalize the result with the pinned JsSourceEngine helper, parse only string-valued JSON headers, then merge stored login headers with the existing case-insensitive overlay semantics. Static JSON behavior remains unchanged.
+- **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/RhinoSourceScriptRuntimeTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** tests cover `<js>` and `@js:` rules returning JSON strings and Rhino objects, dynamic values reading active source bindings, stored login-header overlay precedence, malformed/throwing header rules falling back to no source header without swallowing cancellation. All WebView/header call sites use the suspend resolver.
+- **Validation:** source/test review only until the complete WebView review batch is closed; afterward only the three master-approved exact-HEAD verification categories.
+
