@@ -419,7 +419,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
 
             override fun onCloseWindow(window: WebView?) {
-                if (window === webView) dialog.dismiss()
+                dialog.dismiss()
             }
 
             override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {

@@ -379,7 +379,7 @@ data class SourceBrowserBridgeNames(
               if (property === 'get') {
                 return (...args) => {
                   const value = target.get(...args);
-                  if (typeof value !== 'string') return value;
+                  if (args.length !== 1 || typeof value !== 'string') return value;
                   let response;
                   try { response = JSON.parse(value); } catch (_) { return value; }
                   if (!response || response.__badcatResponse !== true) return value;

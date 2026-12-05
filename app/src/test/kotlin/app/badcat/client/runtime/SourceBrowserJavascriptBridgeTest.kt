@@ -209,6 +209,45 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun inheritedUiAndThemeOperationsUseTheConnectedTypedHost() {
+        val store = InMemorySourceScriptKeyValueStore
+        var openedVideo: List<Any?>? = null
+        val host = object : SourceBrowserDialogHostPort {
+            override suspend fun showBrowserDialog(request: SourceBrowserDialogRequest) = Unit
+            override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) = Unit
+            override suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {
+                openedVideo = listOf(sourceKey, url, title, isFloat)
+            }
+            override suspend fun getReadBookConfig() = "reader-config"
+            override suspend fun getThemeMode() = "2"
+            override suspend fun getThemeConfig() = "theme-config"
+        }
+        val java = RhinoSafeSourceJavaExtensions(sourceId = "host-source", store = store)
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "host-source",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("host-source", store),
+            uiHost = host,
+            sourceId = "host-source",
+            sourceKey = "source-key",
+        ) { error("not used") }
+
+        assertEquals("reader-config", bridge.getReadBookConfig())
+        assertEquals("2", bridge.getThemeMode())
+        assertEquals("theme-config", bridge.getThemeConfig())
+        bridge.openVideoPlayer("https://example.com/video.m3u8", "title", true)
+        assertEquals(
+            listOf("source-key", "https://example.com/video.m3u8", "title", true),
+            openedVideo,
+        )
+    }
+
+    @Test
     fun inheritedRssUiMethodsFailExplicitlyWhenNoNativeUiHostIsConnected() {
         val bridge = bridge("source-A")
         assertTrue(runCatching { bridge.searchBook("book", null) }.exceptionOrNull() is UnsupportedOperationException)
