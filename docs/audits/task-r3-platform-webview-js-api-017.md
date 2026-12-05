@@ -942,3 +942,12 @@
 - **Behavior implemented:** AnalyzeRule facade calls now wrap returned element and element-list objects in JavaScript Proxies. Their `toArray()` methods parse the native JSON index list and retrieve each item through the explicitly annotated, lifecycle-guarded `get(index)` method. Nested element/list results are recursively wrapped; list iteration yields wrapped elements. No Java arrays or raw parser objects cross the Android Java Bridge.
 - **Regression coverage authored:** generated-script assertions cover index decoding, array reconstruction, nested facade element/list wrapping and iterator adaptation.
 - **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 pinned source-object API parity review
+
+- **Reviewed implementation HEAD:** `64018a1941ec6d6779491e5074116147ed20bdb7`; fixed upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Compared the pinned `BaseSource` annotated JavaScript methods with `SourceBrowserSourceJavascriptInterface`: login, login-header/info reads, login-info write/removal, source variable read/write, source key-value put/get, cookie reads and confirmed URL opening are present. `putLoginHeader` and `removeLoginHeader` are deliberately not added to the WebView JS surface because the pinned BaseSource declarations do not annotate them with `@JavascriptInterface`; the runtime's internal source session still supports these operations.
+- Compared pinned `RssJsExtensions` annotated methods with `SourceBrowserJavaJavascriptInterface`: `put/get`, `searchBook`, `addBook`, `showPhoto`, `open`, AnalyzeRule `setContent/setBaseUrl/setRedirectUrl`, and the annotated `getString(rule, unescape)` overload are represented. Non-annotated RssJsExtensions selector overloads are supplied by the returned typed AnalyzeRule facade instead of being exposed as raw Java collections.
+- **Result:** no missing annotated BaseSource/RssJsExtensions method was found in this focused source-object parity pass. This is source inspection only, not runtime verification; no test/CI run was started. Do not infer that unannotated upstream methods are WebView JS APIs.
+- **Remaining WebView review:** continue auditing WebJsExtensions inherited synchronous helper ABI, request argument/return semantics, navigation injection and teardown. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
