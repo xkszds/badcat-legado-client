@@ -5,13 +5,38 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
 
 class SourceWebViewInteractionCoordinatorTest {
+    @Test
+    fun extractionTimeoutIncludesTimeWaitingForTheWebViewMutex() = runBlocking {
+        val mutex = Mutex()
+        mutex.lock()
+        val entered = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        val timedOut = async {
+            try {
+                withSourceWebViewLock(mutex, 50L) {
+                    entered.set(true)
+                }
+                false
+            } catch (_: TimeoutCancellationException) {
+                true
+            }
+        }
+
+        assertTrue(timedOut.await())
+        assertFalse(entered.get())
+        mutex.unlock()
+    }
+
     private fun request(
         sourceId: String,
         url: String = "https://reader.example/challenge",
