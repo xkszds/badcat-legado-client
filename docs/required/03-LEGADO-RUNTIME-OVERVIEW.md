@@ -975,3 +975,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 登录 WebView 的受限 Rhino run scope 补齐与普通书源 WebView 一致的 `rule`、`book`、`chapter` JSON 快照；对象使用无原型 Rhino NativeObject 转换，不扩张 Android/Java 反射权限。
 - 新增 JVM 测试验证嵌套 book 属性、数组、chapter、rule/page/key 上下文。
 - 尚未执行授权 CI；状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — 历史 WebView 定向验证失败归档
+
+- 历史 run `47565744661`（SHA `1d037a777ee8e14f05a5418dbf4cf88a8cbfba78`）在定向测试编译前置阶段失败，原因为 JS facade 的 `setBaseUrl` 返回类型错误；后续实现已改为返回传入的 URL 字符串，fluent 语义由 JS Proxy 维持。
+- 该结果不代表当前 HEAD；当前代码与新增测试仍待同一 exact HEAD 的三类授权验证。
