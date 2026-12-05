@@ -1048,3 +1048,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Historical evidence: run `47560006827` succeeded on exact SHA `02bbdabb68fc67cac3bbfa4fab3b34545b1d613c`; that SHA is 120 commits behind the current code/test snapshot and is not current acceptance evidence. Run `47565744661` failed on older SHA `1d037a777ee8e14f05a5418dbf4cf88a8cbfba78`; it is also not current evidence.
 - Current exact-head check found no `workflow_dispatch` run for the current snapshot and no active run to cancel. No test or CI was started in this review. The available GitHub integration in this session can inspect Actions but does not expose a workflow-dispatch operation, so the final exact-head run is still pending.
 - **Status:** IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED. No APK, device, or full Legado compatibility acceptance is claimed.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 WebView Cookie root-scope correction preregistration
+
+- Registered `WEBVIEW-CORE-018-WEBVIEW-COOKIE-ROOT-SCOPE-001` from HEAD `e6f510ec31b402de9742d7b46ce300a390bab5fe`.
+- Pinned Legado `CookieManager.applyToWebView` normalizes to `NetworkUtils.getBaseUrl(url)` (scheme + authority) before calling Android CookieManager. Badcat currently passes the full page URL, which can cause Android's default cookie path to restrict login cookies to a deep directory.
+- Allowed changes are limited to `AndroidSourceWebViewCookieSync.kt`, `SourceWebViewCookieHeaderTest.kt`, this overview and the WebView audit. The fix must preserve scheme/host/non-default port, remove path/query/fragment, and reject invalid URLs.
+- No implementation/test/CI has run for this slice yet. Only the existing three-category focused workflow is authorized after the complete WebView batch; WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
