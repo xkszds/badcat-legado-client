@@ -225,8 +225,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             "Video URL must be a valid HTTP(S) URL"
         }
         withContext(Dispatchers.Main.immediate) {
-            val source = appDb.bookSourceDao.getBookSource(sourceKey)
-                ?: appDb.rssSourceDao.getByKey(sourceKey)
+            val source = SourceHelp.getSource(sourceKey)
                 ?: throw IllegalArgumentException("Video source was not found")
             SourceHelp.openVideoPlayer(source, url, title, isFloat ?: VideoPlay.defaultFloatWindow)
         }
