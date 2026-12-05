@@ -16,6 +16,7 @@ object LegadoEmbeddedRuleTemplate {
         key: String = "",
         page: Int = 1,
         resolveJsonPathUrlTemplates: Boolean = true,
+        extraBindings: Map<String, String> = emptyMap(),
     ): EngineResult<String> {
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
@@ -43,7 +44,7 @@ object LegadoEmbeddedRuleTemplate {
             ): EngineResult<Any?> = when (val evaluated = scriptRuntime.evaluate(
                 source = source,
                 script = script,
-                bindings = mapOf(
+                bindings = extraBindings + mapOf(
                     "result" to result,
                     "baseUrl" to baseUrl,
                     "sourceUrl" to source.id,
