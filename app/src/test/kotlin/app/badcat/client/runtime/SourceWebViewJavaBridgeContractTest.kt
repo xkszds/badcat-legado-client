@@ -9,6 +9,22 @@ import app.badcat.engine.LegadoSourceElementList
 
 class SourceWebViewJavaBridgeContractTest {
     @Test
+    fun getTagReturnsTheCurrentPinnedBookSourceDisplayName() {
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "https://source.example.test/",
+            sourceTag = "测试书源",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+        )
+
+        assertEquals("测试书源", bridge.getTag())
+        assertTrue(bridge.javaClass.methods.any { method ->
+            method.name == "getTag" && method.parameterCount == 0 &&
+                method.isAnnotationPresent(android.webkit.JavascriptInterface::class.java)
+        })
+    }
+
+    @Test
     fun asyncRequestForwardsFunctionParametersAndCallbackId() {
         var forwarded: Triple<String, List<String?>, String>? = null
         val bridge = SourceWebViewJavaBridge(

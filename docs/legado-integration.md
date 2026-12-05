@@ -1058,3 +1058,8 @@ The reader chapter-content engine and the source-catalog exploration host now re
 - The `singleTask` browser Activity now registers itself only while its request-correlated continuation remains pending, with a second state check to close the cancellation race between `startActivity()` and Activity creation / `onNewIntent()`. Host tests cover cancellation-before-registration, cancellation-during-registration and duplicate callback IDs.
 - Browser completion validation now follows pinned Legado: an absent final URL falls back to the requested URL; only an empty HTML body is rejected, while whitespace-only HTML is accepted. URL scheme/credential and 128 KiB body limits remain enforced.
 - Regression tests cover terminal cancellation delivery, Activity registration races and browser result parity. These changes are not yet committed or CI-validated; Android WebView JavaScript-interface dispatch, Messenger IPC timing and API 28+ device behavior remain open.
+
+
+## WebView JavaScript bridge: getTag()
+
+The bridge exposes the pinned `BaseSource.getTag()` getter as a zero-argument JavaScript interface and returns the current book-source display name. It uses the existing request-correlated `sourceTag` field (falling back to the source identifier only when the display name is absent); it does not return the source key or expose the full source model. Regression coverage checks both the value and the `@JavascriptInterface` annotation. Android WebView runtime dispatch still requires device validation.

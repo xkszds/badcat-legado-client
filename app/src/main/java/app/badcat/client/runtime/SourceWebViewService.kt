@@ -429,6 +429,7 @@ class SourceWebViewService : Service() {
         view.addJavascriptInterface(
             SourceWebViewJavaBridge(
                 sourceId = sourceId,
+                sourceTag = job.request.sourceTag.ifBlank { sourceId },
                 keyValueStore = keyValueStore,
                 userAgent = WebSettings.getDefaultUserAgent(this),
                 analyzeRuleContext = analyzeRuleContext,

@@ -1935,3 +1935,9 @@ The next local increment now passes `BookSource.sourceType` through the foregrou
 - The `singleTask` browser Activity now registers itself only while its request-correlated continuation remains pending, with a second state check to close the cancellation race between `startActivity()` and Activity creation / `onNewIntent()`. Host tests cover cancellation-before-registration, cancellation-during-registration and duplicate callback IDs.
 - Browser completion validation now follows pinned Legado: an absent final URL falls back to the requested URL; only an empty HTML body is rejected, while whitespace-only HTML is accepted. URL scheme/credential and 128 KiB body limits remain enforced.
 - Regression tests cover terminal cancellation delivery, Activity registration races and browser result parity. These changes are not yet committed or CI-validated; Android WebView JavaScript-interface dispatch, Messenger IPC timing and API 28+ device behavior remain open.
+
+
+## 2026-12-05 WebView bridge getTag() source-name parity — pending CI
+
+- Added the pinned Legado `BaseSource.getTag()` JavaScript bridge method. It returns the current request's source display name (the existing request payload already carries `sourceTag`), not the source URL/key. The value is passed into the isolated WebView bridge and exposed as a zero-argument `@JavascriptInterface` method.
+- Added a contract test for the returned display name and JavaScript-interface annotation. This is a narrow ABI compatibility increment; it does not expose the underlying source object or widen the bridge's Android object surface. Await fresh Core CI and Workflow lint; Android WebView dispatch/device validation remains separate.

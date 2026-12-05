@@ -12,6 +12,7 @@ import android.webkit.JavascriptInterface
  */
 internal class SourceWebViewJavaBridge(
     sourceId: String,
+    private val sourceTag: String = sourceId,
     keyValueStore: SourceScriptKeyValueStore,
     userAgent: String,
     cookieReader: (String) -> String = { "" },
@@ -46,6 +47,9 @@ internal class SourceWebViewJavaBridge(
         webViewUserAgent = userAgent,
         cookieReader = cookieReader,
     )
+
+    /** Pinned Legado BaseSource.getTag(): the current book-source display name. */
+    @JavascriptInterface fun getTag(): String = sourceTag
 
     @JavascriptInterface fun urlEncode(value: String): String = delegate.urlEncode(value)
     @JavascriptInterface fun urlDecode(value: String): String = delegate.urlDecode(value)
