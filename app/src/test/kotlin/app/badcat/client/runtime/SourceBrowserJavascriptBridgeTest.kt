@@ -160,10 +160,6 @@ class SourceBrowserJavascriptBridgeTest {
     @Test
     fun asyncDispatchUsesTheSourceScopedRuntimeImplementations() {
         val bridge = bridge("source-A")
-        val runFailure = runCatching {
-            kotlinx.coroutines.runBlocking { bridge.dispatch("run", listOf("return-value")) }
-        }.exceptionOrNull()
-        assertTrue(runFailure is UnsupportedOperationException)
         assertEquals("selected:rule &amp; value", kotlinx.coroutines.runBlocking {
             bridge.dispatch("getStringAwait", listOf("rule", null, null))
         })
@@ -242,6 +238,37 @@ class SourceBrowserJavascriptBridgeTest {
             "null",
             kotlinx.coroutines.runBlocking {
                 bridge.dispatch("ajaxAwait", listOf("https://example.com/empty", "9000"))
+            },
+        )
+    }
+
+    @Test
+    fun internalRunDispatchUsesOnlyTheActiveRestrictedSourceScope() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(sourceId = "webview-run-scope", store = store)
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-run-scope",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("webview-run-scope", store)
+        val sourceScope = ScriptBindings().apply {
+            chainTo(RhinoScriptEngine.newStandardTopLevel())
+            this["sourceValue"] = "source-context"
+        }
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            cache,
+            runScript = { code, coroutineContext ->
+                RhinoScriptEngine.compile(code).eval(sourceScope, coroutineContext)
+            },
+        )
+
+        assertEquals(
+            "source-context|webview",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("run", listOf("sourceValue + '|webview'"))
             },
         )
     }
