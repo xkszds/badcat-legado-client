@@ -50,6 +50,7 @@ import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.AndroidSourceWebViewHost
 import app.badcat.client.runtime.SourceBrowserRequest
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
+import app.badcat.client.runtime.sourceWebViewAdditionalHeaders
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
@@ -1005,7 +1006,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     val html = withPreload(request.html, preloadUrl)
                     webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", request.url)
                 } else {
-                    webView.loadUrl(request.url, request.headers)
+                    webView.loadUrl(request.url, sourceWebViewAdditionalHeaders(request.headers))
                 }
             }
         }
@@ -1444,15 +1445,6 @@ internal fun sourcePhotoRequestContext(
     val userAgent = mergedHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
         ?.takeIf { it.isNotBlank() && it.length <= 2_048 && it.none { char -> char == '\\r' || char == '\\n' } }
         ?: defaultUserAgent
-    val requestHeaders = mergedHeaders.filterKeys { name ->
-        !name.equals("User-Agent", true) &&
-            !name.equals("Cookie", true) &&
-            !name.equals("Host", true) &&
-            !name.equals("Content-Length", true) &&
-            !name.equals("Connection", true) &&
-            !name.equals("Proxy-Connection", true) &&
-            !name.startsWith("Proxy-", true) &&
-            !name.startsWith("Sec-WebSocket-", true)
-    }
+    val requestHeaders = sourceWebViewAdditionalHeaders(mergedHeaders)
     return SourcePhotoRequestContext(requestHeaders, cookieHeader, userAgent)
 }
