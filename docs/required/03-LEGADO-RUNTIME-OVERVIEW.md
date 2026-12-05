@@ -1447,3 +1447,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added focused unit tests for header filtering, explicit Cookie preservation, custom-header order and source-photo cookie projection. Tests remain unrun; no CI/build/device validation started.
 - Code snapshot: `9d57fddbf7f73cd10c14d273de799a25cbc7627a`. WebView core remains IN PROGRESS / NOT ACCEPTED.
 
+
+### 2026-12-06 — WebView request-header replay follow-up
+
+- Rechecked the five request-header paths and found the cookie-synchronized main-frame navigation replay in `SourceBrowserDialogHost` still used a Cookie-only filter. It now uses the shared WebView header policy and removes Cookie only after CookieManager synchronization.
+- Added a focused regression test for browser-managed headers and custom-header ordering. Test remains unrun; no CI/build/device validation started. Exact code snapshot: `cec55a80c5e3098585b8cca510fe0f22ecc9b49a`. WebView core remains IN PROGRESS / NOT ACCEPTED.
