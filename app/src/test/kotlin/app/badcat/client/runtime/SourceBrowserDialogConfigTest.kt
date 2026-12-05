@@ -72,6 +72,23 @@ class SourceBrowserDialogConfigTest {
     }
 
     @Test
+    fun partialUpConfigMergePreservesExistingValuesAndOverlaysOnlyProvidedFields() {
+        val initial = requireNotNull(
+            SourceBrowserDialogConfig.parse("""{"state":6,"peekHeight":420,"isDraggable":false,"widthPercentage":0.8}"""),
+        )
+        val update = requireNotNull(
+            SourceBrowserDialogConfig.parse("""{"state":3,"maxHeight":900,"isDraggable":true}"""),
+        )
+        val merged = initial.mergedWith(update)
+
+        assertEquals(3, merged.state)
+        assertEquals(420, merged.peekHeight)
+        assertEquals(true, merged.isDraggable)
+        assertEquals(0.8f, merged.widthPercentage)
+        assertEquals(900, merged.maxHeight)
+    }
+
+    @Test
     fun rejectsInvalidJsonAndNonObjectRoots() {
         assertTrue(runCatching { SourceBrowserDialogConfig.parse("{") }.isFailure)
         assertTrue(runCatching { SourceBrowserDialogConfig.parse("[]") }.isFailure)
