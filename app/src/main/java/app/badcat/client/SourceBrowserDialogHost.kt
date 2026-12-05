@@ -49,6 +49,8 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.help.source.getSourceType
 import io.legado.app.ui.rss.article.RssSortActivity
 import io.legado.app.ui.rss.read.ReadRssActivity
+import io.legado.app.help.source.SourceHelp
+import io.legado.app.model.VideoPlay
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.content.ContentValues
@@ -313,20 +315,17 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         require(url.isNotBlank() && url.length < 64 * 1024 && app.badcat.client.runtime.isAllowedSourceWebUrl(url)) {
             "Video URL must be a valid HTTP(S) URL"
         }
-        if (isFloat == true) {
-            throw UnsupportedOperationException("Floating video playback is not available in this Badcat host")
-        }
+        val source = withContext(Dispatchers.IO) { SourceHelp.getSource(sourceKey) }
+            ?: throw IllegalArgumentException("Video source was not found")
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot open video player: no resumed Badcat Activity")
-            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(Uri.parse(url), "video/*")
-            }
-            try {
-                activity.startActivity(Intent.createChooser(viewIntent, title.ifBlank { "播放视频" }))
-            } catch (error: Exception) {
-                throw IllegalStateException("No external video player can open this URL", error)
-            }
+            SourceHelp.openVideoPlayer(
+                source,
+                url,
+                title,
+                isFloat ?: VideoPlay.defaultFloatWindow,
+            )
         }
     }
 
