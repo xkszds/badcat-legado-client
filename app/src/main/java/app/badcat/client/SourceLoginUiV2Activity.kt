@@ -37,14 +37,19 @@ import org.json.JSONObject
 class SourceLoginUiV2Activity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val loginSessions by lazy { SharedPreferencesSourceLoginSessionStore(applicationContext) }
+    private val sourceCookies by lazy { SharedPreferencesSourceCookieJar(applicationContext) }
     private val service by lazy {
         LegadoSourceLoginUiV2Service(
             RhinoSourceScriptRuntime(
                 sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
                 sourceLoginSessionStore = loginSessions,
-                sourceCookieReader = { _, url ->
-                    SharedPreferencesSourceCookieJar(applicationContext).getCookie(url)
-                },
+                sourceCookieReader = { _, url -> sourceCookies.getCookie(url) },
+                sourceCookieWriter = { _, url, cookie -> sourceCookies.setCookie(url, cookie) },
+                sourceWebViewHost = AndroidSourceWebViewHost(
+                    applicationContext,
+                    cookieReader = { _, url -> sourceCookies.getCookie(url) },
+                    cookieWriter = { _, url, cookie -> sourceCookies.setCookie(url, cookie) },
+                ),
             ),
         )
     }
