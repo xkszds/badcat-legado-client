@@ -28,6 +28,7 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import app.badcat.engine.SourceSearchPlanner
+import app.badcat.engine.SourceSearchOperation
 import app.badcat.engine.SourceSearchOperationKind
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -56,6 +57,9 @@ class SourceSearchActivity : Activity() {
         const val EXTRA_FOCUS_SEARCH = "focus_search"
         const val EXTRA_SOURCE_SCOPE = "source_scope"
         const val EXTRA_EXPLORE_ONLY = "explore_only"
+        const val EXTRA_EXPLORE_URL = "explore_url"
+        const val EXTRA_EXPLORE_TITLE = "explore_title"
+        const val EXTRA_EXPLORE_FALLBACK_SOURCE_ID = "explore_fallback_source_id"
         private const val SEARCH_HISTORY_PREFS = "badcat_search_history"
         private const val SEARCH_HISTORY_KEY = "queries_v1"
         private const val MAX_SEARCH_HISTORY = 20
@@ -94,6 +98,9 @@ class SourceSearchActivity : Activity() {
     private var contentType = "小说"
     private var sourceScope: String? = null
     private var exploreOnly = false
+    private var exploreUrlOverride: String? = null
+    private var exploreTitle: String? = null
+    private var exploreFallbackSourceId: String? = null
     private var allEnabledSources: List<BookSource> = emptyList()
     private var enabledSources: List<BookSource> = emptyList()
     private var activeSearch: Future<*>? = null
@@ -111,6 +118,12 @@ class SourceSearchActivity : Activity() {
         BadcatTheme.applyWindow(this)
         engine = BadcatReadingEngineFactory(applicationContext).create()
         exploreOnly = intent.getBooleanExtra(EXTRA_EXPLORE_ONLY, false)
+        exploreUrlOverride = intent.getStringExtra(EXTRA_EXPLORE_URL)
+            ?.takeIf(String::isNotBlank)
+            ?.also { require(it.length < 64 * 1024) { "Explore URL is too long" } }
+        exploreTitle = intent.getStringExtra(EXTRA_EXPLORE_TITLE)?.takeIf(String::isNotBlank)
+        exploreFallbackSourceId = intent.getStringExtra(EXTRA_EXPLORE_FALLBACK_SOURCE_ID)
+            ?.takeIf(String::isNotBlank)
         sourceScope = intent.getStringExtra(EXTRA_SOURCE_SCOPE)?.takeIf(String::isNotBlank)
         contentType = intent.getStringExtra(EXTRA_CONTENT_TYPE)
             ?.takeIf { it in listOf("小说", "漫画", "综合") } ?: if (exploreOnly) "综合" else "小说"
@@ -306,15 +319,31 @@ class SourceSearchActivity : Activity() {
                 when (result) {
                     is EngineResult.Success -> {
                         sourcesLoaded = true
-                        allEnabledSources = result.value.filter { it.enabled }.let { sources ->
+                        val loadedSources = result.value.filter { it.enabled }
+                        allEnabledSources = if (exploreUrlOverride != null) {
+                            val requestedSource = sourceScope?.let { scope ->
+                                loadedSources.firstOrNull {
+                                    it.id == scope || it.name.equals(scope, true) || it.group.equals(scope, true)
+                                }
+                            }
+                            val fallbackSource = exploreFallbackSourceId?.let { id ->
+                                loadedSources.firstOrNull { it.id == id }
+                            }
+                            listOfNotNull(requestedSource ?: fallbackSource)
+                        } else {
                             sourceScope?.let { scope ->
-                                sources.filter { it.id == scope || it.name.equals(scope, true) || it.group.equals(scope, true) }
-                            } ?: sources
+                                loadedSources.filter {
+                                    it.id == scope || it.name.equals(scope, true) || it.group.equals(scope, true)
+                                }
+                            } ?: loadedSources
                         }
                         enabledSources = allEnabledSources.filter {
                             it.sourceType == 0 && (
                                 !it.searchUrl.isNullOrBlank() ||
-                                    (exploreOnly && it.enabledExplore && !it.exploreUrl.isNullOrBlank())
+                                    (exploreOnly && (
+                                        exploreUrlOverride != null ||
+                                            (it.enabledExplore && !it.exploreUrl.isNullOrBlank())
+                                        ))
                                 )
                         }
                         renderSourceTabs()
@@ -324,12 +353,16 @@ class SourceSearchActivity : Activity() {
                         status.text = ""
                         status.visibility = View.GONE
                         searchButton.isEnabled = true
-                        val availableOperations = SourceSearchPlanner.plan(
-                            allEnabledSources,
-                            includeExplore = contentType == "综合" || exploreOnly,
-                        ).let { operations ->
-                            if (exploreOnly) operations.filter { it.kind == SourceSearchOperationKind.EXPLORE }
-                            else operations
+                        val availableOperations = if (exploreUrlOverride != null) {
+                            allEnabledSources.filter { it.sourceType == 0 }
+                        } else {
+                            SourceSearchPlanner.plan(
+                                allEnabledSources,
+                                includeExplore = contentType == "综合" || exploreOnly,
+                            ).let { operations ->
+                                if (exploreOnly) operations.filter { it.kind == SourceSearchOperationKind.EXPLORE }
+                                else operations
+                            }
                         }
                         if (!restoredSearchState &&
                             (keywordInput.text.toString().isNotBlank() || exploreOnly) &&
@@ -411,12 +444,20 @@ class SourceSearchActivity : Activity() {
         } else {
             listOfNotNull(enabledSources.getOrNull(selectedSourcePosition - 1))
         }
-        val operations = SourceSearchPlanner.plan(
-            selectedSources,
-            includeExplore = contentType == "综合" || exploreOnly,
-        ).let { planned ->
-            if (exploreOnly) planned.filter { it.kind == SourceSearchOperationKind.EXPLORE }
-            else planned
+        val operations = if (exploreUrlOverride != null && exploreOnly) {
+            selectedSources.asSequence()
+                .filter { it.sourceType == 0 }
+                .distinctBy { it.id }
+                .map { SourceSearchOperation(it, SourceSearchOperationKind.EXPLORE) }
+                .toList()
+        } else {
+            SourceSearchPlanner.plan(
+                selectedSources,
+                includeExplore = contentType == "综合" || exploreOnly,
+            ).let { planned ->
+                if (exploreOnly) planned.filter { it.kind == SourceSearchOperationKind.EXPLORE }
+                else planned
+            }
         }
         if (operations.isEmpty()) {
             status.visibility = View.VISIBLE
@@ -449,7 +490,7 @@ class SourceSearchActivity : Activity() {
         status.visibility = View.VISIBLE
         searchButton.isEnabled = false
         status.text = (when {
-            exploreOnly -> "正在发现"
+            exploreOnly -> exploreTitle?.let { "正在发现：$it" } ?: "正在发现"
             contentType == "综合" -> "正在综合搜索（搜索+发现）"
             else -> "正在搜索"
         }) +
@@ -475,7 +516,14 @@ class SourceSearchActivity : Activity() {
                                     withTimeout(SOURCE_SEARCH_TIMEOUT_MS) {
                                         when (operation.kind) {
                                             SourceSearchOperationKind.SEARCH -> engine.searchPage(source.id, query, requestedPage)
-                                            SourceSearchOperationKind.EXPLORE -> engine.explore(source.id, query, requestedPage)
+                                            SourceSearchOperationKind.EXPLORE -> {
+                                                val explicitUrl = exploreUrlOverride
+                                                if (explicitUrl != null) {
+                                                    engine.exploreAtUrl(source.id, explicitUrl, requestedPage)
+                                                } else {
+                                                    engine.explore(source.id, query, requestedPage)
+                                                }
+                                            }
                                         }
                                     }
                                 } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
@@ -530,7 +578,9 @@ class SourceSearchActivity : Activity() {
             postToUi {
                 if (generation == searchGeneration) {
                     activeSearch = null
-                    searchButton.isEnabled = if (contentType == "综合" || exploreOnly) {
+                    searchButton.isEnabled = if (exploreUrlOverride != null) {
+                        enabledSources.isNotEmpty()
+                    } else if (contentType == "综合" || exploreOnly) {
                         SourceSearchPlanner.plan(allEnabledSources, includeExplore = true)
                             .let { operations -> if (exploreOnly) operations.any { it.kind == SourceSearchOperationKind.EXPLORE } else operations.isNotEmpty() }
                     } else {
@@ -541,6 +591,7 @@ class SourceSearchActivity : Activity() {
                     appendSearchSnapshot(requestedPage, unique, failureSnapshot, complete = true)
                     status.text = (if (exploreOnly) "第 " + requestedPage + " 页 · 已发现 " else "第 " + requestedPage + " 页 · 已检索 ") +
                         operations.size + " 个入口 · 找到 " + unique.size + " 本" +
+                        (exploreTitle?.let { " · $it" } ?: "") +
                         if (failureSnapshot.isNotEmpty()) " · " + failureSnapshot.size + " 个书源失败" else ""
                     BadcatTheme.applyTree(this@SourceSearchActivity, rootView)
                 }
@@ -562,8 +613,12 @@ class SourceSearchActivity : Activity() {
                 historyPanel.removeViewAt(index)
             }
         }
-        val available = SourceSearchPlanner.plan(allEnabledSources, includeExplore = true)
-            .let { operations -> if (exploreOnly) operations.any { it.kind == SourceSearchOperationKind.EXPLORE } else operations.isNotEmpty() }
+        val available = if (exploreUrlOverride != null) {
+            enabledSources.isNotEmpty()
+        } else {
+            SourceSearchPlanner.plan(allEnabledSources, includeExplore = true)
+                .let { operations -> if (exploreOnly) operations.any { it.kind == SourceSearchOperationKind.EXPLORE } else operations.isNotEmpty() }
+        }
         if (available) return
         historyPanel.addView(TextView(this).apply {
             tag = "source_setup_hint"
