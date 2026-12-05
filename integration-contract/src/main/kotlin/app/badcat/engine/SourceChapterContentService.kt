@@ -58,6 +58,8 @@ class SourceChapterContentService(
                 "bookUrl" to bookUrl,
                 "origin" to source.baseUrl.ifBlank { source.id },
                 "originName" to source.name,
+                "sourceId" to source.id,
+                "sourceName" to source.name,
                 "name" to bookName,
             ),
         )
