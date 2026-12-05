@@ -173,7 +173,8 @@ class BadcatReadingEngineFactory(
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value.copy(
-                        timeoutMillis = 15_000L,
+                        // Preserve source/URL timeout options; otherwise use the pinned 60s base client.
+                        timeoutMillis = created.value.timeoutMillis,
                         followRedirects = true,
                         retryCount = maxOf(created.value.retryCount, 1),
                     )
