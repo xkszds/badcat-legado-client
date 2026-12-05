@@ -4,7 +4,7 @@
 - Branch: `integration/legado-upstream-runtime`
 - Current production-code snapshot SHA: `ed2b1067881b987960a08cd224001f8a1e4f4b85`
 - Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`
-- Status: **CORE IMPLEMENTED / FOCUSED TESTS ADDED / EXACT-HEAD CI QUEUED / NOT ACCEPTED**
+- Status: **CORE IMPLEMENTATION MOSTLY COMPLETE / EXACT CODE-SHA CI QUEUED / NOT ACCEPTED**
 - Scope: WebView extraction, source browser, browser-await/refetch, image CAPTCHA, response ABI and lifecycle only. Stage-0/Stage-1 and full Legado compatibility remain unchanged.
 
 ## Implementation delivered
@@ -47,16 +47,24 @@
 ## GitHub Actions queue audit
 
 Snapshot time: 2026-12-05 (UTC).
-The branch was queried newest-first across pages 1–3, 100 records per page:
-- 300 recent run records scanned; 152 queued/in-progress runs were present.
-- All 149 pending runs are stale relative to production-code snapshot `ed2b1067881b987960a08cd224001f8a1e4f4b85`; no run for this snapshot was visible yet at audit time.
-- Stale runs by workflow: Pinned upstream Room and model persistence contracts: 49; Android debug build: 50; HtmlUnit SlotMap API 28 compatibility source PoC: 50.
+- Production code snapshot: `ed2b1067881b987960a08cd224001f8a1e4f4b85`.
+- Exact CI trigger commit: `36684b84b3e167346d0d766a4363c69070931344` (documentation-only commit; production/test files are unchanged from the code snapshot).
+- Queried newest-first across pages 1–5, 100 records per page; 500 run records inspected.
+- 156 runs were queued/in progress at this snapshot: 153 stale runs on superseded SHAs and 3 current-code-snapshot runs.
+- Stale runs by workflow: Pinned upstream Room and model persistence contracts: 51; Android debug build: 52; HtmlUnit SlotMap API 28 compatibility source PoC: 50.
+
+Current code-snapshot CI:
+- Pinned upstream Room and model persistence contracts: run #346, ID `47461463191`, SHA `36684b84b3e167346d0d766a4363c69070931344`, status `queued`
+- HtmlUnit SlotMap API 28 compatibility source PoC: run #332, ID `47461463233`, SHA `36684b84b3e167346d0d766a4363c69070931344`, status `queued`
+- Android debug build: run #5014, ID `47461463263`, SHA `36684b84b3e167346d0d766a4363c69070931344`, status `queued`
 
 ### Stale runs — cancellation blocked
 
-The 149 pending runs below are superseded and should be cancelled, but **none has been cancelled**. The GitHub connector available in this session exposes Actions reads but no Actions cancel/write operation. The authorized Ubuntu VM `VM-0-5-ubuntu` was checked: `gh` is not installed and neither `GH_TOKEN` nor `GITHUB_TOKEN` is present. Per `docs/required/00-MASTER-WORKFLOW.md`, this is recorded as **BLOCKED**, not as cancelled. No unauthenticated POST or fabricated cancellation result was attempted.
+The 153 pending runs below are superseded and should be cancelled, but **none has been cancelled**. The GitHub connector available in this session exposes Actions reads but no Actions cancel/write operation. The authorized Ubuntu VM `VM-0-5-ubuntu` was checked: `gh` is not installed and neither `GH_TOKEN` nor `GITHUB_TOKEN` is present. Per `docs/required/00-MASTER-WORKFLOW.md`, this is recorded as **BLOCKED**, not as cancelled. No unauthenticated POST or fabricated cancellation result was attempted.
 
-### Pinned upstream Room and model persistence contracts — 49 stale pending runs
+### Pinned upstream Room and model persistence contracts — 51 stale pending runs
+  - run #345 / ID `47461449540` / old SHA `cda0f0322453186afcff2fb708233a4505b6115f` / status `queued`
+  - run #344 / ID `47461369093` / old SHA `ed2b1067881b987960a08cd224001f8a1e4f4b85` / status `queued`
   - run #343 / ID `47461279017` / old SHA `0f1cf603c678ae03d63bb83f83272bbcd5c46cde` / status `queued`
   - run #342 / ID `47460872041` / old SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48` / status `queued`
   - run #341 / ID `47460853507` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
@@ -107,7 +115,9 @@ The 149 pending runs below are superseded and should be cancelled, but **none ha
   - run #296 / ID `47459826968` / old SHA `fb97781dfc8954a2c80bdf4752e116e527f0b215` / status `in_progress`
   - run #295 / ID `47459821941` / old SHA `77e8d1cbdf414a472d3d8df736c48caae77bd5fc` / status `in_progress`
 
-### Android debug build — 50 stale pending runs
+### Android debug build — 52 stale pending runs
+  - run #5013 / ID `47461449580` / old SHA `cda0f0322453186afcff2fb708233a4505b6115f` / status `queued`
+  - run #5012 / ID `47461369089` / old SHA `ed2b1067881b987960a08cd224001f8a1e4f4b85` / status `queued`
   - run #5011 / ID `47461278970` / old SHA `0f1cf603c678ae03d63bb83f83272bbcd5c46cde` / status `queued`
   - run #5010 / ID `47460871998` / old SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48` / status `queued`
   - run #5009 / ID `47460853519` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
@@ -160,6 +170,8 @@ The 149 pending runs below are superseded and should be cancelled, but **none ha
   - run #4962 / ID `47459796339` / old SHA `fdc510e8909c7f28bdafb050cb53e87564ef7a35` / status `in_progress`
 
 ### HtmlUnit SlotMap API 28 compatibility source PoC — 50 stale pending runs
+  - run #331 / ID `47461449548` / old SHA `cda0f0322453186afcff2fb708233a4505b6115f` / status `queued`
+  - run #330 / ID `47461369191` / old SHA `ed2b1067881b987960a08cd224001f8a1e4f4b85` / status `queued`
   - run #329 / ID `47461278958` / old SHA `0f1cf603c678ae03d63bb83f83272bbcd5c46cde` / status `queued`
   - run #328 / ID `47460871984` / old SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48` / status `queued`
   - run #327 / ID `47460853529` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
@@ -200,22 +212,19 @@ The 149 pending runs below are superseded and should be cancelled, but **none ha
   - run #292 / ID `47460039470` / old SHA `45e8b3c46eb0bf68e704583b5b521b3dff44b783` / status `queued`
   - run #291 / ID `47460016647` / old SHA `fcfc506072e45ad6d3bb80ca197dcf13d9a88a41` / status `queued`
   - run #290 / ID `47459999517` / old SHA `dac7b63852b6c77d24422e06e776867c09bf9cfb` / status `queued`
-  - run #289 / ID `47459954924` / old SHA `f18f05c1c59ee61c48196842b4cdb56ceca3c4d2` / status `queued`
-  - run #288 / ID `47459950602` / old SHA `9bb4568f2d9f9b97318ffbd5e7c4047f2412bb78` / status `queued`
+  - run #289 / ID `47459954924` / old SHA `f18f05c1c59ee61c48196842b4cdb56ceca3c4d2` / status `in_progress`
+  - run #288 / ID `47459950602` / old SHA `9bb4568f2d9f9b97318ffbd5e7c4047f2412bb78` / status `in_progress`
   - run #287 / ID `47459943588` / old SHA `74422dfb07cb783c47b20f729f4999e7c6a5c933` / status `in_progress`
   - run #286 / ID `47459924405` / old SHA `5edf1478ebcd2104672bff0b2841e2161c8b9d0b` / status `in_progress`
   - run #285 / ID `47459908061` / old SHA `b0c59bb38ed8a460f87d81366cd4887cbc934da2` / status `in_progress`
   - run #284 / ID `47459883612` / old SHA `685b5fbff544b6412fd607060ff71475b42b3801` / status `in_progress`
-  - run #283 / ID `47459862321` / old SHA `81fec142e1cb97fbff63b1aafb89d6b64308fd6e` / status `in_progress`
-  - run #282 / ID `47459826110` / old SHA `fb97781dfc8954a2c80bdf4752e116e527f0b215` / status `in_progress`
   - run #280 / ID `47459796410` / old SHA `fdc510e8909c7f28bdafb050cb53e87564ef7a35` / status `in_progress`
   - run #279 / ID `47459784382` / old SHA `f1ae65fd2bd894a44a643a1250abbdebbe600564` / status `in_progress`
 
 ## Acceptance and next gate
 
 - Core implementation is mostly complete, not fully verified.
-- Trigger and inspect the three current-code-snapshot workflows after the final consolidated push; inspect exact jobs/steps/logs/artifacts and Android instrumentation output.
-- Production/test code snapshot: `ed2b1067881b987960a08cd224001f8a1e4f4b85`; this final documentation-only commit preserves that code tree and is the exact Actions trigger snapshot.
+- Wait for the three current-code-snapshot workflows; inspect exact jobs/steps/logs/artifacts and Android instrumentation output.
 - If a build or focused test fails, fix only within the registered allowlist, then use one consolidated commit and re-check the queue.
 - Cancellation of stale runs remains blocked until an authorized GitHub Actions write path or authenticated CLI becomes available.
 - No APK is declared release-ready; no full Legado compatibility claim; no Stage-0/Stage-1 promotion.
