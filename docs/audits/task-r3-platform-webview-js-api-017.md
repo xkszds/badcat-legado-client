@@ -933,3 +933,12 @@
 
 - **Returned-array ABI correction:** Chromium Android Java Bridge does not invoke Java methods returning Java arrays (the JS result is `undefined`). The wrapper `toArray()` methods therefore must not return Java arrays directly. They will return bounded JSON index lists as Strings; the injected element/list Proxy maps those indices through the annotated `get(index)` method and exposes a real native JavaScript array of wrapped elements.
 - **Acceptance amendment:** no annotated bridge method returns a Java array; JavaScript `.toArray()` remains a native JS array and nested objects stay wrapped/guarded. Existing allowlist unchanged.
+
+
+### Element/list JavaScript array adapter implementation
+
+- **Implementation/test HEAD:** `4c3e4f7aa5f89154b83404e18e0b491de34f9c86`.
+- **Commits:** native element/list index serialization `11bf662cd5db3434b79d092d6980dd57f1e63ae9`; injected JavaScript adapters `88d1df072aca1fa1f7f77bdafc1d25ca81ade7f3`; generated-script contract coverage `4c3e4f7aa5f89154b83404e18e0b491de34f9c86`.
+- **Behavior implemented:** AnalyzeRule facade calls now wrap returned element and element-list objects in JavaScript Proxies. Their `toArray()` methods parse the native JSON index list and retrieve each item through the explicitly annotated, lifecycle-guarded `get(index)` method. Nested element/list results are recursively wrapped; list iteration yields wrapped elements. No Java arrays or raw parser objects cross the Android Java Bridge.
+- **Regression coverage authored:** generated-script assertions cover index decoding, array reconstruction, nested facade element/list wrapping and iterator adaptation.
+- **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
