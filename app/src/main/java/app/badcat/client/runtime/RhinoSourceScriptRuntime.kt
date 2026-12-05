@@ -218,6 +218,7 @@ class RhinoSourceScriptRuntime(
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceWebViewHost: SourceWebViewHostPort? = null,
+    private val sourceUiNavigationAllowed: (BookSource) -> Boolean = { true },
     private val androidIdProvider: () -> String = { throw UnsupportedOperationException("Android ID provider is not connected") },
     private val toastPresenter: (String, Boolean) -> Unit = { _, _ -> throw UnsupportedOperationException("Toast presenter is not connected") },
     private val sourceRateLimit: (BookSource, Boolean) -> Unit = { source, skip -> LegadoConcurrentRateLimiter.acquire(source.id, source.concurrentRate, skip) },
@@ -306,6 +307,20 @@ class RhinoSourceScriptRuntime(
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
                 val currentRuleKey = bindings["key"].orEmpty()
                 val currentRulePage = bindings["page"]?.toIntOrNull() ?: 1
+                fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
+                    val sourceHeaders = parseWebViewHeaderObject(source.header)
+                    val loginHeaders = if (shouldAttachSourceLoginHeader(source.id, targetUrl)) {
+                        parseWebViewHeaderObject(sourceLoginSessionStore.getLoginHeader(source.id))
+                    } else {
+                        emptyMap()
+                    }
+                    return mergeWebViewHeaders(sourceHeaders, loginHeaders)
+                }
+                fun sourceWebViewCookie(targetUrl: String): String =
+                    if (targetUrl.isNotBlank()) sourceCookieReader(source.id, targetUrl) else ""
+                fun sourceWebViewUserAgent(headers: Map<String, String>): String =
+                    headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                        ?: webViewUserAgent
                 val javaBridge = RhinoSafeSourceJavaExtensions(
                     sourceId = source.id,
                     sourceTag = source.name,
@@ -477,32 +492,60 @@ class RhinoSourceScriptRuntime(
                     fileRoot = sourceFileRoot?.let { ensureSourcePhysicalCacheDirectory(it, source.id) },
                     webViewUserAgent = webViewUserAgent,
                     evaluationCoroutineContext = evaluationCoroutineContext,
+                    sourceType = source.sourceType,
                     webViewExecutor = { request ->
                         val targetUrl = request.url?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
-                        val sourceHeaders = parseWebViewHeaderObject(source.header)
-                        val loginHeaders = if (shouldAttachSourceLoginHeader(source.id, targetUrl)) {
-                            parseWebViewHeaderObject(sourceLoginSessionStore.getLoginHeader(source.id))
-                        } else {
-                            emptyMap()
-                        }
-                        val mergedHeaders = mergeWebViewHeaders(sourceHeaders, loginHeaders)
-                        val cookieHeader = if (targetUrl.isNotBlank()) {
-                            sourceCookieReader(source.id, targetUrl)
-                        } else {
-                            ""
-                        }
+                        val mergedHeaders = sourceWebViewHeaders(targetUrl)
                         val host = sourceWebViewHost
                             ?: throw UnsupportedOperationException("Android source WebView host is not connected")
                         host.execute(
                             request.copy(
                                 headers = mergeWebViewHeaders(mergedHeaders, request.headers),
-                                cookieHeader = cookieHeader,
-                                userAgent = mergedHeaders.entries.firstOrNull {
-                                    it.key.equals("User-Agent", true)
-                                }?.value ?: webViewUserAgent,
+                                cookieHeader = sourceWebViewCookie(targetUrl),
+                                userAgent = sourceWebViewUserAgent(mergedHeaders),
                             ),
                         )
                     },
+                    browserLauncher = { request ->
+                        val headers = sourceWebViewHeaders(request.url)
+                        val host = sourceWebViewHost
+                            ?: throw UnsupportedOperationException("Android source browser host is not connected")
+                        host.openBrowser(
+                            request.copy(
+                                headers = headers,
+                                cookieHeader = sourceWebViewCookie(request.url),
+                                userAgent = sourceWebViewUserAgent(headers),
+                            ),
+                        )
+                    },
+                    browserAwaiter = { request ->
+                        val headers = sourceWebViewHeaders(request.url)
+                        val host = sourceWebViewHost
+                            ?: throw UnsupportedOperationException("Android source browser host is not connected")
+                        host.awaitBrowser(
+                            request.copy(
+                                headers = headers,
+                                cookieHeader = sourceWebViewCookie(request.url),
+                                userAgent = sourceWebViewUserAgent(headers),
+                            ),
+                        )
+                    },
+                    verificationCodeRequester = { request ->
+                        val host = sourceWebViewHost
+                            ?: throw UnsupportedOperationException("Android image CAPTCHA host is not connected")
+                        host.requestVerificationCode(request)
+                    },
+                    browserRefetcher = { url ->
+                        val headers = sourceWebViewHeaders(url)
+                        val response = sourceGet(source, currentRuleBaseUrl, url, headers)
+                        SourceWebViewResponse(
+                            requestedUrl = url,
+                            finalUrl = response.finalUrl,
+                            body = response.body,
+                            redirected = !response.finalUrl.equals(url, true),
+                        )
+                    },
+                    sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source) },
                     functionInvoker = { action -> RhinoScriptEngine.callSourceFunction(action, scope) },
                 )
                 javaExtensions[source.id] = javaBridge
