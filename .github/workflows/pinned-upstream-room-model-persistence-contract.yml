@@ -1,8 +1,6 @@
 name: Pinned upstream Room and model persistence contracts
 
 on:
-  push:
-    branches: [integration/legado-upstream-runtime]
   workflow_dispatch:
 
 concurrency:

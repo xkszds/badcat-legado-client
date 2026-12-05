@@ -1,8 +1,6 @@
 name: HtmlUnit SlotMap API 28 compatibility source PoC
 
 on:
-  push:
-    branches: [integration/legado-upstream-runtime]
   workflow_dispatch:
 
 concurrency:
