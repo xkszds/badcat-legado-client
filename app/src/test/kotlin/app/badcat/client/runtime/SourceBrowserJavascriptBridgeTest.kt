@@ -538,4 +538,35 @@ class SourceBrowserJavascriptBridgeTest {
         )
     }
 
+
+    @Test
+    fun connectAwaitParsesTimeoutUsingThePinnedIntRange() {
+        val store = InMemorySourceScriptKeyValueStore
+        val observedTimeouts = mutableListOf<Long?>()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "connect-timeout-source",
+            store = store,
+            httpRequestWithTimeout = { _, url, _, _, timeout ->
+                observedTimeouts += timeout
+                app.badcat.engine.SourceHttpResponse(200, url, body = "ok")
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "connect-timeout-source",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("connect-timeout-source", store),
+        ) { error("not used") }
+
+        kotlinx.coroutines.runBlocking {
+            bridge.dispatch("connectAwait", listOf("https://example.com/a", "{}", "1234"))
+            bridge.dispatch("connectAwait", listOf("https://example.com/b", "{}", "2147483648"))
+        }
+
+        assertEquals(listOf(1_234L, null), observedTimeouts)
+    }
 }
