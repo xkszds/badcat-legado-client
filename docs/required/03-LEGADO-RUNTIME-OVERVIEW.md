@@ -1202,3 +1202,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Native WebView `setContent`/`setBaseUrl` now return the live source-scoped `RhinoSourceAnalyzeRuleFacade`; the injected Proxy returns that object rather than the original `javaApi` proxy. `setRedirectUrl` remains a resolved URL value.
 - Added generated-script/bridge assertions and facade tests for content, selector string/list, element/list, URL extraction and identity-preserving chaining.
 - Implementation/test snapshot: `0d8e742d674fb821a4b22cda7bcd4deaf75f3f2e`. Tests remain unrun; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+- **AnalyzeRule ABI test-scope amendment:** added the existing `SourceBrowserApiAbiTest.kt` to the registered facade-return task's allowlist. Its old primitive/String-only assertion encoded the previous JS Proxy workaround and must now assert the supported Java-object return contract for `setContent/setBaseUrl`, preserving String return for `setRedirectUrl`. Scope amendment commit: `adc79581b023262bd821123b25f35d8049a5f6b0`.
