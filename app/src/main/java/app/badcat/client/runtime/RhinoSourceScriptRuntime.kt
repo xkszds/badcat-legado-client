@@ -323,7 +323,10 @@ class RhinoSourceScriptRuntime(
                 fun sourceWebViewUserAgent(headers: Map<String, String>): String =
                     headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
                         ?: webViewUserAgent
-                val javaBridge = RhinoSafeSourceJavaExtensions(
+                lateinit var javaBridge: RhinoSafeSourceJavaExtensions
+                lateinit var sourceBridge: RhinoSourceLoginExtensions
+                lateinit var cacheBridge: RhinoSourceCacheExtensions
+                javaBridge = RhinoSafeSourceJavaExtensions(
                     sourceId = source.id,
                     sourceTag = source.name,
                     sourceDescriptor = sourceDescriptor(source),
