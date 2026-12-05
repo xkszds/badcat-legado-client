@@ -1,6 +1,11 @@
 name: WebView Rhino focused validation
 
 on:
+  push:
+    branches:
+      - integration/legado-upstream-runtime
+    paths:
+      - .github/workflows/webview-rhino-focused-validation.yml
   workflow_dispatch:
 
 permissions:
