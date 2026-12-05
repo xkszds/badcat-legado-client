@@ -1,6 +1,5 @@
 package app.badcat.client.runtime
 
-import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +56,7 @@ class AndroidSourceWebViewHostInstrumentedTest {
                     url = "https://reader.example.test/chapter/2",
                     html = "<!doctype html><html><body>cancel fixture</body></html>",
                     javascript = "document.body.innerText",
-                    userAgent = WebView.getDefaultUserAgent(context),
+                    userAgent = android.webkit.WebSettings.getDefaultUserAgent(context),
                     delayMillis = 10_000L,
                     timeoutMillis = 20_000L,
                 ),
