@@ -291,7 +291,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         assertEquals("title:<main>first</main>", facade.getString("title"))
         assertEquals("https://cdn.example.com/<main>first</main>", facade.getString("href", true))
         assertEquals(
-            listOf("links:<main>first</main>", "second:<main>first</main>"),
+            """["links:<main>first</main>","second:<main>first</main>"]""",
             facade.getStringList("links"),
         )
         val element = facade.getElement("item")
