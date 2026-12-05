@@ -1223,3 +1223,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - **JavaScript string-list return amendment:** registered a correction for `java.getStringList` and returned AnalyzeRule `getStringList`: raw Java `List` return values are not native JS arrays through the Android Java Bridge. The existing Gson dependency will serialize at the native boundary and the injected Proxy will decode to JS arrays while preserving null/empty. Scope stays within existing bridge/facade/ABI tests. Audit amendment: `621bd696ea1d8892a4ef43f9e5679fed3f79975f`.
+
+
+### WebView getStringList JavaScript array compatibility
+
+- Native `java.getStringList` and the returned AnalyzeRule facade now serialize list results as JSON strings. The injected Proxy decodes them to native JavaScript arrays, preserving null and empty-list values. Typed internal host contracts remain Kotlin lists.
+- ABI and generated-script/facade regression tests updated. Implementation/test snapshot: `87e1187e6cc3128a5937045b15d70508bad34c0e`. Tests not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
