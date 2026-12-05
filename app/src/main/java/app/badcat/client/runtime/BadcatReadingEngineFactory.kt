@@ -139,6 +139,28 @@ class BadcatReadingEngineFactory(
                     }
                 }
             },
+            sourceAjaxWithTimeout = { source, baseUrl, urlAndOptions, callTimeoutMillis ->
+                require(callTimeoutMillis in 1L..120_000L) { "java.ajax timeout must be between 1ms and 120000ms" }
+                val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
+                    is EngineResult.Success -> result.value
+                    is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                }
+                val request = when (val result = SourceRequestFactory.create(source, resolved)) {
+                    is EngineResult.Success -> result.value.copy(
+                        timeoutMillis = callTimeoutMillis,
+                        retryCount = result.value.retryCount.coerceAtMost(3),
+                    )
+                    is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                }
+                when (val response = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                    is EngineResult.Success -> {
+                        require(response.value.statusCode in 200..299) { "java.ajax returned HTTP ${response.value.statusCode}" }
+                        require(response.value.body.length <= 8 * 1024 * 1024) { "java.ajax response exceeds the size limit" }
+                        response.value.body
+                    }
+                    is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+                }
+            },
             sourceGet = { source, baseUrl, url, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
