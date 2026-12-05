@@ -15,6 +15,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.script.ScriptBindings
+import com.script.SharedGlobalStateHandle
 import com.google.gson.JsonParser
 import org.htmlunit.corejs.javascript.NativeObject
 import org.htmlunit.corejs.javascript.Scriptable
@@ -190,6 +191,83 @@ private fun mergeWebViewHeaders(
     }
     base.forEach { (name, value) -> putHeader(name, value) }
     overlay.forEach { (name, value) -> putHeader(name, value) }
+}
+
+private const val MAX_WEBVIEW_CONTEXT_JSON_CHARS = 256 * 1024
+private const val MAX_WEBVIEW_CONTEXT_JSON_NODES = 10_000
+private const val MAX_WEBVIEW_CONTEXT_JSON_DEPTH = 32
+
+/** Bounded AnalyzeRule-style bindings for WebView run(code); JSON snapshots become Rhino-native objects. */
+internal suspend fun createWebViewRunScope(
+    java: Any?,
+    source: Any?,
+    cache: Any?,
+    cookie: Any?,
+    baseUrl: String,
+    result: String,
+    key: String,
+    page: Int,
+    rule: String,
+    bookJson: String?,
+    chapterJson: String?,
+    parentScope: ScriptBindings? = null,
+    sharedGlobalState: SharedGlobalStateHandle? = null,
+): ScriptBindings {
+    val scope = ScriptBindings().apply {
+        chainTo(parentScope ?: RhinoScriptEngine.newStandardTopLevel(), sharedGlobalState)
+    }
+    scope["java"] = java
+    scope["source"] = source
+    scope["cache"] = cache
+    scope["cookie"] = cookie
+    scope["baseUrl"] = baseUrl
+    scope["result"] = result
+    scope["src"] = result
+    scope["key"] = key
+    scope["page"] = page
+    scope["rule"] = rule
+
+    val bookElement = parseWebViewContextObject(bookJson)
+    val chapterElement = parseWebViewContextObject(chapterJson)
+    scope["book"] = bookElement?.let { evaluateWebViewContextJson(it, scope) }
+    scope["chapter"] = chapterElement?.let { evaluateWebViewContextJson(it, scope) }
+    scope["title"] = chapterElement?.asJsonObject?.get("title")
+        ?.takeIf { it.isJsonPrimitive && !it.isJsonNull }?.asString
+    scope["chapters"] = null
+    scope["nextChapterUrl"] = null
+    scope["fromBookInfo"] = false
+    scope["rssArticle"] = null
+    return scope
+}
+
+private fun parseWebViewContextObject(raw: String?): JsonElement? {
+    if (raw.isNullOrBlank()) return null
+    require(raw.length <= MAX_WEBVIEW_CONTEXT_JSON_CHARS) {
+        "WebView book/chapter context exceeds the JSON size limit"
+    }
+    val parsed = JsonParser.parseString(raw)
+    require(parsed.isJsonObject) { "WebView book/chapter context must be a JSON object" }
+    val budget = intArrayOf(0)
+    fun validate(value: JsonElement, depth: Int) {
+        require(depth <= MAX_WEBVIEW_CONTEXT_JSON_DEPTH) {
+            "WebView book/chapter context exceeds the JSON depth limit"
+        }
+        budget[0]++
+        require(budget[0] <= MAX_WEBVIEW_CONTEXT_JSON_NODES) {
+            "WebView book/chapter context contains too many values"
+        }
+        when {
+            value.isJsonObject -> value.asJsonObject.entrySet().forEach { (_, child) -> validate(child, depth + 1) }
+            value.isJsonArray -> value.asJsonArray.forEach { child -> validate(child, depth + 1) }
+        }
+    }
+    validate(parsed, 0)
+    return parsed
+}
+
+private suspend fun evaluateWebViewContextJson(element: JsonElement, scope: ScriptBindings): Any? {
+    val jsonLiteral = com.google.gson.Gson().toJson(element.toString())
+    return RhinoScriptEngine.compile("JSON.parse($jsonLiteral)").eval(scope, currentCoroutineContext())
 }
 
 class RhinoSourceScriptRuntime(
@@ -554,7 +632,24 @@ class RhinoSourceScriptRuntime(
                                     require(code.length <= MAX_SCRIPT_CHARS) {
                                         "WebView run script exceeds the source script size limit"
                                     }
-                                    RhinoScriptEngine.compile(code).eval(scope, runCoroutineContext)
+                                    val runScope = createWebViewRunScope(
+                                        java = requireNotNull(javaBridge),
+                                        source = requireNotNull(sourceBridge),
+                                        cache = requireNotNull(cacheBridge),
+                                        cookie = requireNotNull(cookieBridge),
+                                        baseUrl = currentRuleBaseUrl,
+                                        result = currentRuleContent,
+                                        key = currentRuleKey,
+                                        page = currentRulePage,
+                                        rule = bindings["rule"].orEmpty(),
+                                        bookJson = bindings["bookJson"],
+                                        chapterJson = bindings["chapterJson"],
+                                        parentScope = scope,
+                                        sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
+                                            GLOBAL_KEY_PREFIX + source.id,
+                                        ),
+                                    )
+                                    RhinoScriptEngine.compile(code).eval(runScope, runCoroutineContext)
                                 },
                             ),
                         ))
