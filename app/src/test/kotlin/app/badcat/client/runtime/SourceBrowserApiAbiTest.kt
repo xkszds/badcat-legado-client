@@ -4,6 +4,7 @@ import android.webkit.JavascriptInterface
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.URL
 
 class SourceBrowserApiAbiTest {
     private fun assertStringOverloads(type: Class<*>, method: String, counts: Set<Int>) {
@@ -54,7 +55,7 @@ class SourceBrowserApiAbiTest {
         assertTrue(RhinoSourceElementListJavascriptFacade::class.java.declaredMethods
             .filter { it.name !in setOf("ensureActive", "wrap") }
             .all { it.isAnnotationPresent(JavascriptInterface::class.java) })
-        assertEquals(String::class.java, type.methods.single {
+        assertEquals(URL::class.java, type.methods.single {
             it.name == "setRedirectUrl" && it.parameterCount == 1
         }.returnType)
         assertEquals(String::class.java, type.methods.single {
