@@ -275,7 +275,9 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
             },
             ruleStringListReaderWithContent = { rule, content -> listOf("$rule:$content", "second:$content") },
             ruleElementReaderWithContent = { rule, content ->
-                app.badcat.engine.LegadoSourceElement("<a data-rule=\"$rule\">$content</a>")
+                app.badcat.engine.LegadoSourceElement(
+                    "<div data-rule=\"$rule\"><span>$content</span></div>",
+                )
             },
             ruleElementsReaderWithContent = { rule, content ->
                 app.badcat.engine.LegadoSourceElementList(
@@ -292,8 +294,14 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
             listOf("links:<main>first</main>", "second:<main>first</main>"),
             facade.getStringList("links"),
         )
-        assertEquals("item", facade.getElement("item").attr("data-rule"))
-        assertEquals("items:<main>first</main>", facade.getElements("items").first()?.text())
+        val element = facade.getElement("item")
+        assertEquals("item", element.attr("data-rule"))
+        assertEquals("<main>first</main>", element.selectFirst("span")?.text())
+        val elements = facade.getElements("items")
+        assertEquals(1, elements.size())
+        assertEquals("items:<main>first</main>", elements.first()?.text())
+        assertEquals("items:<main>first</main>", elements.get(0).text())
+        assertEquals(1, elements.toArray().size)
 
         val sameFacade = facade.setBaseUrl("https://example.com/next/")
         assertEquals(true, sameFacade === facade)
@@ -301,5 +309,47 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         assertEquals(true, updatedFacade === facade)
         assertEquals("<main>second</main>", facade.content())
         assertEquals("title:<main>second</main>", facade.getString("title"))
+    }
+
+    @Test
+    fun analyzeRuleFacadeAndNestedElementReferencesRejectCallsAfterDialogTeardown() {
+        var active = true
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "analyze-rule-facade-lifecycle",
+            store = InMemorySourceScriptKeyValueStore,
+            ruleElementReaderWithContent = { rule, content ->
+                app.badcat.engine.LegadoSourceElement("<div data-rule=\"$rule\">$content</div>")
+            },
+            ruleElementsReaderWithContent = { rule, content ->
+                app.badcat.engine.LegadoSourceElementList(
+                    listOf(app.badcat.engine.LegadoSourceElement("<span>$rule:$content</span>")),
+                )
+            },
+        )
+        val facade = java.setContent("<main>active</main>", "https://example.com/")
+            .guardedBy { check(active) { "WebView bridge is closed" } }
+        val element = facade.getElement("item")
+        val elements = facade.getElements("items")
+
+        active = false
+        assertThrows(IllegalStateException::class.java) { facade.getString("title") }
+        assertThrows(IllegalStateException::class.java) { element.text() }
+        assertThrows(IllegalStateException::class.java) { elements.size() }
+    }
+
+    @Test
+    fun analyzeRuleElementAndListWrappersExposeOnlyAnnotatedSafeMethods() {
+        val elementMethods = RhinoSourceElementJavascriptFacade::class.java.declaredMethods
+            .filter { it.name !in setOf("ensureActive", "wrap", "wrapList") }
+        val listMethods = RhinoSourceElementListJavascriptFacade::class.java.declaredMethods
+            .filter { it.name !in setOf("ensureActive", "wrap") }
+        assertEquals(true, elementMethods.isNotEmpty())
+        assertEquals(true, elementMethods.all {
+            it.isAnnotationPresent(android.webkit.JavascriptInterface::class.java)
+        })
+        assertEquals(true, listMethods.isNotEmpty())
+        assertEquals(true, listMethods.all {
+            it.isAnnotationPresent(android.webkit.JavascriptInterface::class.java)
+        })
     }
 }
