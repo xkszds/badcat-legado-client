@@ -54,6 +54,8 @@ class SourceSearchActivity : Activity() {
         const val EXTRA_INITIAL_QUERY = "initial_query"
         const val EXTRA_CONTENT_TYPE = "content_type"
         const val EXTRA_FOCUS_SEARCH = "focus_search"
+        const val EXTRA_SOURCE_SCOPE = "source_scope"
+        const val EXTRA_EXPLORE_ONLY = "explore_only"
         private const val SEARCH_HISTORY_PREFS = "badcat_search_history"
         private const val SEARCH_HISTORY_KEY = "queries_v1"
         private const val MAX_SEARCH_HISTORY = 20
@@ -90,6 +92,8 @@ class SourceSearchActivity : Activity() {
     private var sourcesLoaded = false
     private var refreshSourcesOnResume = true
     private var contentType = "小说"
+    private var sourceScope: String? = null
+    private var exploreOnly = false
     private var allEnabledSources: List<BookSource> = emptyList()
     private var enabledSources: List<BookSource> = emptyList()
     private var activeSearch: Future<*>? = null
@@ -106,8 +110,10 @@ class SourceSearchActivity : Activity() {
         appliedDarkMode = darkMode
         BadcatTheme.applyWindow(this)
         engine = BadcatReadingEngineFactory(applicationContext).create()
+        exploreOnly = intent.getBooleanExtra(EXTRA_EXPLORE_ONLY, false)
+        sourceScope = intent.getStringExtra(EXTRA_SOURCE_SCOPE)?.takeIf(String::isNotBlank)
         contentType = intent.getStringExtra(EXTRA_CONTENT_TYPE)
-            ?.takeIf { it in listOf("小说", "漫画", "综合") } ?: "小说"
+            ?.takeIf { it in listOf("小说", "漫画", "综合") } ?: if (exploreOnly) "综合" else "小说"
         status = TextView(this).apply {
             textSize = 13f
             setTextColor(muted)
@@ -300,8 +306,17 @@ class SourceSearchActivity : Activity() {
                 when (result) {
                     is EngineResult.Success -> {
                         sourcesLoaded = true
-                        allEnabledSources = result.value.filter { it.enabled }
-                        enabledSources = allEnabledSources.filter { it.sourceType == 0 && !it.searchUrl.isNullOrBlank() }
+                        allEnabledSources = result.value.filter { it.enabled }.let { sources ->
+                            sourceScope?.let { scope ->
+                                sources.filter { it.id == scope || it.name.equals(scope, true) || it.group.equals(scope, true) }
+                            } ?: sources
+                        }
+                        enabledSources = allEnabledSources.filter {
+                            it.sourceType == 0 && (
+                                !it.searchUrl.isNullOrBlank() ||
+                                    (exploreOnly && it.enabledExplore && !it.exploreUrl.isNullOrBlank())
+                                )
+                        }
                         renderSourceTabs()
                         renderSourceSetupHint()
                         BadcatTheme.applyTree(this@SourceSearchActivity, rootView)
@@ -311,8 +326,11 @@ class SourceSearchActivity : Activity() {
                         searchButton.isEnabled = true
                         val availableOperations = SourceSearchPlanner.plan(
                             allEnabledSources,
-                            includeExplore = contentType == "综合",
-                        )
+                            includeExplore = contentType == "综合" || exploreOnly,
+                        ).let { operations ->
+                            if (exploreOnly) operations.filter { it.kind == SourceSearchOperationKind.EXPLORE }
+                            else operations
+                        }
                         if (!restoredSearchState && keywordInput.text.toString().isNotBlank() && availableOperations.isNotEmpty()) {
                             search()
                         }
@@ -362,7 +380,7 @@ class SourceSearchActivity : Activity() {
         if (resetPage) currentPage = 1
         previousPageButton.isEnabled = false
         nextPageButton.isEnabled = false
-        if (contentType == "漫画") {
+        if (contentType == "漫画" && !exploreOnly) {
             historyPanel.visibility = View.GONE
             sourceStripView.visibility = View.GONE
             disclaimerView.visibility = View.GONE
@@ -374,7 +392,7 @@ class SourceSearchActivity : Activity() {
         }
         val requestedPage = currentPage
         val query = keywordInput.text.toString().trim()
-        if (query.isEmpty()) {
+        if (query.isEmpty() && !exploreOnly) {
             status.text = ""
             status.visibility = View.GONE
             historyPanel.visibility = View.VISIBLE
@@ -386,17 +404,24 @@ class SourceSearchActivity : Activity() {
             return
         }
         val selectedSources = if (selectedSourcePosition == 0) {
-            if (contentType == "综合") allEnabledSources else enabledSources
+            if (contentType == "综合" || exploreOnly) allEnabledSources else enabledSources
         } else {
             listOfNotNull(enabledSources.getOrNull(selectedSourcePosition - 1))
         }
         val operations = SourceSearchPlanner.plan(
             selectedSources,
-            includeExplore = contentType == "综合",
-        )
+            includeExplore = contentType == "综合" || exploreOnly,
+        ).let { planned ->
+            if (exploreOnly) planned.filter { it.kind == SourceSearchOperationKind.EXPLORE }
+            else planned
+        }
         if (operations.isEmpty()) {
             status.visibility = View.VISIBLE
-            status.text = if (contentType == "综合") "本机还没有可参与综合搜索的书源" else "本机还没有已启用的小说书源"
+            status.text = when {
+                exploreOnly -> "本机还没有启用发现功能的书源"
+                contentType == "综合" -> "本机还没有可参与综合搜索的书源"
+                else -> "本机还没有已启用的小说书源"
+            }
             results.removeAllViews()
             results.addView(TextView(this).apply {
                 text = "导入并启用 Legado 书源后，才能从真实书源检索小说。"
@@ -420,7 +445,11 @@ class SourceSearchActivity : Activity() {
         paginationView.visibility = View.VISIBLE
         status.visibility = View.VISIBLE
         searchButton.isEnabled = false
-        status.text = (if (contentType == "综合") "正在综合搜索（搜索+发现）" else "正在搜索") +
+        status.text = (when {
+            exploreOnly -> "正在发现"
+            contentType == "综合" -> "正在综合搜索（搜索+发现）"
+            else -> "正在搜索"
+        }) +
             "（第 " + requestedPage + " 页，共 " + operations.size + " 个检索入口）…"
         results.removeAllViews()
         renderedResultKeys.clear()
@@ -498,16 +527,17 @@ class SourceSearchActivity : Activity() {
             postToUi {
                 if (generation == searchGeneration) {
                     activeSearch = null
-                    searchButton.isEnabled = if (contentType == "综合") {
-                        SourceSearchPlanner.plan(allEnabledSources, includeExplore = true).isNotEmpty()
+                    searchButton.isEnabled = if (contentType == "综合" || exploreOnly) {
+                        SourceSearchPlanner.plan(allEnabledSources, includeExplore = true)
+                            .let { operations -> if (exploreOnly) operations.any { it.kind == SourceSearchOperationKind.EXPLORE } else operations.isNotEmpty() }
                     } else {
                         enabledSources.isNotEmpty()
                     }
                     previousPageButton.isEnabled = requestedPage > 1
                     nextPageButton.isEnabled = unique.isNotEmpty()
                     appendSearchSnapshot(requestedPage, unique, failureSnapshot, complete = true)
-                    status.text = "第 " + requestedPage + " 页 · 已检索 " + operations.size +
-                        " 个入口 · 找到 " + unique.size + " 本" +
+                    status.text = (if (exploreOnly) "第 " + requestedPage + " 页 · 已发现 " else "第 " + requestedPage + " 页 · 已检索 ") +
+                        operations.size + " 个入口 · 找到 " + unique.size + " 本" +
                         if (failureSnapshot.isNotEmpty()) " · " + failureSnapshot.size + " 个书源失败" else ""
                     BadcatTheme.applyTree(this@SourceSearchActivity, rootView)
                 }
@@ -529,7 +559,9 @@ class SourceSearchActivity : Activity() {
                 historyPanel.removeViewAt(index)
             }
         }
-        if (SourceSearchPlanner.plan(allEnabledSources, includeExplore = true).isNotEmpty()) return
+        val available = SourceSearchPlanner.plan(allEnabledSources, includeExplore = true)
+            .let { operations -> if (exploreOnly) operations.any { it.kind == SourceSearchOperationKind.EXPLORE } else operations.isNotEmpty() }
+        if (available) return
         historyPanel.addView(TextView(this).apply {
             tag = "source_setup_hint"
             text = "尚未导入可参与搜索的书源"
