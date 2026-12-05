@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
  * Android UI objects and the Rhino scope never cross this interface.
  */
 interface SourceBrowserDialogBridge {
-    suspend fun dispatch(functionName: String, params: List<String?>): String
+    suspend fun dispatch(functionName: String, params: List<String?>): String?
     fun toast(message: String?)
     fun longToast(message: String?)
     fun log(message: String?): String
@@ -92,7 +92,7 @@ interface SourceBrowserDialogBridge {
     fun sourcePut(key: String, value: String): String
     fun sourceGet(key: String): String
     fun cacheGetFromMemory(key: String): String?
-    fun cachePutMemory(key: String, value: String)
+    fun cachePutMemory(key: String, value: String?)
     fun cacheDeleteMemory(key: String)
     fun cacheGet(key: String): String?
     fun cacheGet(key: String, onlyDisk: Boolean): String?
@@ -118,7 +118,7 @@ class RhinoSourceBrowserDialogBridge(
 ) : SourceBrowserDialogBridge {
     private fun requireUiHost(): SourceBrowserDialogHostPort =
         uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")
-    override suspend fun dispatch(functionName: String, params: List<String?>): String {
+    override suspend fun dispatch(functionName: String, params: List<String?>): String? {
         fun p(index: Int): String? = params.getOrNull(index)
         fun required(index: Int, label: String): String =
             p(index) ?: throw IllegalArgumentException("$label is required")
@@ -319,7 +319,7 @@ class RhinoSourceBrowserDialogBridge(
     override fun sourcePut(key: String, value: String): String = source.put(key, value)
     override fun sourceGet(key: String): String = source.get(key)
     override fun cacheGetFromMemory(key: String): String? = cache.getFromMemory(key)?.toString()
-    override fun cachePutMemory(key: String, value: String) {
+    override fun cachePutMemory(key: String, value: String?) {
         cache.putMemory(key, value)
     }
     override fun cacheDeleteMemory(key: String) = cache.deleteMemory(key)
@@ -778,7 +778,7 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
     launch {
         if (!active.get()) return@launch
         var success = validationError == null
-        var value = validationError.orEmpty()
+        var value: String? = validationError.orEmpty()
         if (success) {
             try {
                 value = bridge.dispatch(functionName, params)
@@ -837,7 +837,7 @@ class SourceBrowserCacheJavascriptInterface(
     }
 
     @JavascriptInterface fun getFromMemory(key: String): String? { ensureActive(); return bridge.cacheGetFromMemory(key) }
-    @JavascriptInterface fun putMemory(key: String, value: String) { ensureActive(); bridge.cachePutMemory(key, value) }
+    @JavascriptInterface fun putMemory(key: String, value: String?) { ensureActive(); bridge.cachePutMemory(key, value) }
     @JavascriptInterface fun deleteMemory(key: String) { ensureActive(); bridge.cacheDeleteMemory(key) }
     @JavascriptInterface fun get(key: String): String? { ensureActive(); return bridge.cacheGet(key) }
     @JavascriptInterface fun get(key: String, onlyDisk: Boolean): String? { ensureActive(); return bridge.cacheGet(key, onlyDisk) }
