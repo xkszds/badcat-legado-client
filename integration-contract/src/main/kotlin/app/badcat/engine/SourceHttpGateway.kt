@@ -22,6 +22,7 @@ class SourceHttpGateway(
         defaultRetryCount: Int = 1,
         requestCallTimeoutOverrideMillis: Long? = null,
         automaticLoginHeaders: Map<String, String> = emptyMap(),
+        useWebView: Boolean = true,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -122,7 +123,7 @@ class SourceHttpGateway(
                 ),
             )
         }
-        val response = if (resolved.webView) {
+        val response = if (resolved.webView && useWebView) {
             val adapter = webViewClient ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This URL requires the Legado WebView runtime, but no WebView adapter is installed",

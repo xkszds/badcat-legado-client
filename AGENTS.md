@@ -27,3 +27,11 @@ Track these as separate workstreams and verify each with fixtures and tests:
 9. Android integration: end-to-end search -> detail -> TOC -> chapter content while preserving the existing UI.
 
 Do not mark a workstream complete based only on compilation. Require focused tests and, where possible, an end-to-end fixture. Keep upstream site failures (403/404/429/5xx, TLS validation, timeouts) separate from engine compatibility defects.
+
+
+## WebView core batch workflow
+
+- Treat Legado WebView compatibility as an end-to-end workstream: JavaScript bridge ABI, request-correlated foreground RPC, browser/UI callbacks, source CookieJar synchronization, ordinary HTTP refetch, cancellation, timeout and Activity/service lifecycle must be reviewed together.
+- Accumulate a coherent implementation and its regression tests before creating a GitHub commit and running Core CI/lint. Do not trigger a separate CI run for each small helper or interface addition unless an urgent regression requires it.
+- Keep upstream startBrowserAwait semantics exact: default refetchAfterSuccess=true; when no preloaded HTML is supplied, completion refetches the original URL through ordinary HTTP with WebView disabled; only explicit non-refetch or preloaded-HTML calls return the browser-rendered page.
+- CI/host tests do not establish Android WebView JavaScript-interface dispatch, Messenger IPC, emulator behavior or API 28+ physical-device acceptance. State those gates separately.

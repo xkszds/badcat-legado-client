@@ -45,7 +45,7 @@ class AndroidSourceWebViewClient(
         SourceWebViewCookieBridge(context.applicationContext, id)
     },
     private val automaticLoginHeadersProvider: (String) -> Map<String, String> = { emptyMap() },
-    private val rpcRequestExecutor: (suspend (String, BookSource, SourceHttpRequest, SourceHttpResponse?, SourceAnalyzeRuleContext, String, List<String?>) -> EngineResult<String>)? = null,
+    private val rpcRequestExecutor: (suspend (String, String, BookSource, SourceHttpRequest, SourceHttpResponse?, SourceAnalyzeRuleContext, String, List<String?>) -> EngineResult<String>)? = null,
     private val hostEventListener: SourceWebViewHostEventListener? = null,
 ) : SourceWebViewClient, SourceWebViewBatchClient {
     private val appContext = context.applicationContext
@@ -186,29 +186,56 @@ class AndroidSourceWebViewClient(
                                 val rpcJob = ioScope.launch(start = CoroutineStart.LAZY) {
                                     try {
                                     val source = request.source
-                                    val outcome: EngineResult<String> = if (rpc.functionName == "getVerificationCode") {
-                                        val imageUrl = rpc.params.singleOrNull()?.takeIf { it != null && it.length < 64 * 1024 }
-                                        val listener = hostEventListener
-                                        if (imageUrl == null || listener == null) {
-                                            EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "验证码输入界面不可用或参数无效")
-                                        } else {
-                                            runCatching {
-                                                EngineResult.Success(listener.onGetVerificationCode(http.sourceId, imageUrl))
-                                            }.getOrElse {
-                                                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE,
-                                                    it.localizedMessage ?: "验证码输入已取消或失败", it)
+                                    val outcome: EngineResult<String> = try {
+                                        when (rpc.functionName) {
+                                            "getVerificationCode" -> {
+                                                val imageUrl = rpc.params.singleOrNull()?.takeIf { it != null && it.length < 64 * 1024 }
+                                                val listener = hostEventListener
+                                                if (imageUrl == null || listener == null) {
+                                                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "验证码输入界面不可用或参数无效")
+                                                } else EngineResult.Success(listener.onGetVerificationCode(http.sourceId, imageUrl))
+                                            }
+                                            "startBrowserAwait" -> {
+                                                val values = rpc.params
+                                                val url = values.getOrNull(0)?.takeIf { it.isNotBlank() }
+                                                val title = values.getOrNull(1).orEmpty()
+                                                val refetch = if (values.size < 3) true else values.getOrNull(2)?.toBooleanStrictOrNull()
+                                                val html = values.getOrNull(3)
+                                                val listener = hostEventListener
+                                                if (source == null || rpcRequestExecutor == null || listener == null ||
+                                                    url == null || url.length > 8 * 1024 || values.size !in 2..4 ||
+                                                    refetch == null || title.length > 512 || (html?.length ?: 0) > 64 * 1024
+                                                ) {
+                                                    EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "浏览器验证参数无效或当前页面未接入")
+                                                } else {
+                                                    val browserResult = listener.onStartBrowserAwait(
+                                                        http.sourceId, rpc.callbackId, url, title, refetch, html,
+                                                    )
+                                                    rpcRequestExecutor.invoke(
+                                                        payload.requestId, rpc.callbackId, source, http, preloaded,
+                                                        request.ruleContext, "startBrowserAwaitResult",
+                                                        listOf(url, browserResult.url, browserResult.html, refetch.toString(), (html != null).toString()),
+                                                    )
+                                                }
+                                            }
+                                            else -> {
+                                                if (source == null || rpcRequestExecutor == null) {
+                                                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE,
+                                                        "WebView JavaScript RPC requires an in-process source runtime")
+                                                } else rpcRequestExecutor.invoke(
+                                                    payload.requestId, rpc.callbackId, source, http, preloaded,
+                                                    request.ruleContext, rpc.functionName, rpc.params,
+                                                )
                                             }
                                         }
-                                    } else if (source == null || rpcRequestExecutor == null) {
-                                        EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE,
-                                            "WebView JavaScript RPC requires an in-process source runtime")
-                                    } else {
-                                        runCatching {
-                                            rpcRequestExecutor.invoke(payload.requestId, source, http, preloaded, request.ruleContext, rpc.functionName, rpc.params)
-                                        }.getOrElse {
-                                            EngineResult.Failure(EngineErrorCode.NETWORK,
-                                                it.localizedMessage ?: "WebView JavaScript RPC failed", it)
-                                        }
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Throwable) {
+                                        EngineResult.Failure(
+                                            if (rpc.functionName == "startBrowserAwait") EngineErrorCode.UNSUPPORTED_RULE else EngineErrorCode.NETWORK,
+                                            error.localizedMessage ?: "WebView JavaScript RPC failed",
+                                            error,
+                                        )
                                     }
                                     val response = when (outcome) {
                                         is EngineResult.Success -> RpcResultPayload(

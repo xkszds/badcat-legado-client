@@ -91,6 +91,27 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun browserVerificationRefetchCanForceOrdinaryHttpEvenWhenUrlOptionRequestsWebView() = kotlinx.coroutines.runBlocking {
+        val httpClient = RecordingClient()
+        var webViewCalled = false
+        val webViewClient = object : SourceWebViewClient {
+            override suspend fun execute(request: SourceWebViewRequest): EngineResult<SourceHttpResponse> {
+                webViewCalled = true
+                return EngineResult.Success(SourceHttpResponse(200, request.httpRequest.url, body = "webview"))
+            }
+        }
+        val result = SourceHttpGateway(httpClient, webViewClient = webViewClient).execute(
+            source(),
+            """/challenge,{"webView":true,"webJs":"document.documentElement.outerHTML"}""",
+            useWebView = false,
+        )
+
+        assertEquals("<html>ok</html>", assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.body)
+        assertEquals("https://reader.example/challenge", requireNotNull(httpClient.captured).url)
+        assertEquals(false, webViewCalled)
+    }
+
+    @Test
     fun webViewUrlOptionsFailClosedWhenNoAdapterIsInstalled() = kotlinx.coroutines.runBlocking {
         val httpClient = RecordingClient()
         val result = SourceHttpGateway(httpClient).execute(

@@ -87,6 +87,8 @@ class SourceWebViewScriptInjectionTest {
         assertTrue(wrapped.contains("java.request(name"))
         assertTrue(wrapped.contains("window.run"))
         assertTrue(wrapped.contains("window.ajaxAwait"))
+        assertTrue(wrapped.contains("target.startBrowserAwaitJson"))
+        assertTrue(wrapped.contains("makeStrResponse(JSON.parse(target.startBrowserAwaitJson"))
         assertTrue(wrapped.contains("target.ajaxAllJson"))
         assertTrue(wrapped.contains("target.ajaxTestAllJson"))
         assertTrue(wrapped.contains("makeStrResponse"))

@@ -392,6 +392,14 @@ internal object SourceWebViewScriptInjection {
                 };
                 const java = new Proxy(nativeJava, {
                     get: function(target, key) {
+                        if (key === "startBrowserAwait") return (...args) => {
+                            if (args.length < 2 || args.length > 4) throw new Error("startBrowserAwait expects 2 to 4 arguments");
+                            const url = String(args[0]);
+                            const title = String(args[1]);
+                            const refetch = args.length < 3 ? true : !!args[2];
+                            const html = args.length < 4 || args[3] == null ? null : String(args[3]);
+                            return makeStrResponse(JSON.parse(target.startBrowserAwaitJson(url, title, refetch, html)));
+                        };
                         if (key === "ajaxAll") return (urlList, skipRateLimit) => {
                             const urls = Array.isArray(urlList) ? urlList : Array.from(urlList || []);
                             return JSON.parse(target.ajaxAllJson(JSON.stringify(urls.map(String)), !!skipRateLimit)).map(makeStrResponse);

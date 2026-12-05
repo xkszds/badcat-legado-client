@@ -952,7 +952,8 @@ class SourceWebViewService : Service() {
         val isFileHelper = functionName in setOf("downloadFile", "downloadFileHex", "importScript", "cacheFile")
         val isNestedWebViewHelper = functionName in setOf("webView", "webViewGetSource", "webViewGetOverrideUrl")
         val isVerificationHelper = functionName == "getVerificationCode"
-        require(isRhinoInterpolation || isNetworkHelper || isFileHelper || isNestedWebViewHelper || isVerificationHelper) {
+        val isBrowserAwaitHelper = functionName == "startBrowserAwait"
+        require(isRhinoInterpolation || isNetworkHelper || isFileHelper || isNestedWebViewHelper || isVerificationHelper || isBrowserAwaitHelper) {
             "Unsupported synchronous WebView RPC"
         }
         val maxArguments = when {
@@ -961,6 +962,7 @@ class SourceWebViewService : Service() {
             functionName == "ajaxTestAll" -> 3
             isNestedWebViewHelper -> 6
             isVerificationHelper -> 1
+            isBrowserAwaitHelper -> 4
             functionName == "downloadFileHex" || functionName == "cacheFile" -> 2
             isFileHelper -> 1
             else -> 4
@@ -968,6 +970,7 @@ class SourceWebViewService : Service() {
         val maxParameterChars = when {
             isNestedWebViewHelper -> MAX_SYNC_NESTED_WEBVIEW_PARAM_CHARS
             isVerificationHelper -> MAX_SYNC_VERIFICATION_URL_CHARS
+            isBrowserAwaitHelper -> MAX_SYNC_NESTED_WEBVIEW_PARAM_CHARS
             isRhinoInterpolation || isBatchNetworkHelper -> MAX_SYNC_RHINO_PARAM_CHARS
             functionName == "downloadFileHex" -> MAX_SYNC_HEX_FILE_PARAM_CHARS
             functionName == "downloadFile" && params.firstOrNull()?.startsWith("data:") == true ->
@@ -978,9 +981,9 @@ class SourceWebViewService : Service() {
         require(params.size <= maxArguments && params.all { (it?.length ?: 0) <= maxParameterChars }) {
             "Synchronous WebView RPC arguments exceed the size limit"
         }
-        if (isVerificationHelper) {
-            // The pinned helper waits up to five minutes for manual input. Extend only
-            // this active parent; ordinary page navigation keeps its normal timeout.
+        if (isVerificationHelper || isBrowserAwaitHelper) {
+            // Interactive source verification/browser flows may wait up to five minutes.
+            // Extend only this active parent; ordinary page navigation keeps its normal timeout.
             main.post {
                 if (active === job) {
                     timeout?.let(main::removeCallbacks)
@@ -1005,7 +1008,7 @@ class SourceWebViewService : Service() {
             })
             val waitMillis = when {
                 isRhinoInterpolation -> MAX_SYNC_RHINO_RPC_MILLIS
-                isVerificationHelper -> MAX_VERIFICATION_WAIT_MILLIS
+                isVerificationHelper || isBrowserAwaitHelper -> MAX_VERIFICATION_WAIT_MILLIS
                 else -> MAX_SYNC_NETWORK_RPC_MILLIS
             }
             val outcome = pending.await(waitMillis)

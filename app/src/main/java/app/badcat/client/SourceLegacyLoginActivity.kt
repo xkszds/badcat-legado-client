@@ -22,12 +22,15 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import app.badcat.client.runtime.RhinoSourceLoginExtensions
+import app.badcat.client.runtime.SourceBrowserAwaitCoordinator
+import app.badcat.client.runtime.SourceBrowserAwaitResult
 import app.badcat.client.runtime.RhinoSourceScriptRuntime
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,17 +65,26 @@ class SourceLegacyLoginActivity : Activity() {
     private val pageLoadState = SourceLoginPageLoadState()
     private var pendingCrossOriginUrl: String? = null
     private var sourceLoadJob: Job? = null
+    private var browserAwaitCallbackId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
+        browserAwaitCallbackId = intent.getStringExtra(EXTRA_BROWSER_AWAIT_CALLBACK_ID)
+        browserAwaitCallbackId?.let { activeBrowserAwaitActivities[it] = this }
         buildUi()
         if (sourceId.isBlank()) status.text = "缺少书源标识" else loadSource()
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
+        val previousCallbackId = browserAwaitCallbackId
         super.onNewIntent(intent)
         setIntent(intent)
+        if (previousCallbackId != null && previousCallbackId != intent.getStringExtra(EXTRA_BROWSER_AWAIT_CALLBACK_ID)) {
+            cancelBrowserAwait(previousCallbackId, finishActivity = false)
+        }
+        browserAwaitCallbackId = intent.getStringExtra(EXTRA_BROWSER_AWAIT_CALLBACK_ID)
+        browserAwaitCallbackId?.let { activeBrowserAwaitActivities[it] = this }
         // Persist the outgoing page while its source still owns the process-global CookieManager.
         if (currentUrl.isNotBlank()) syncCookies(currentUrl)
         cookieSessionOwner.deactivate()
@@ -152,13 +164,48 @@ class SourceLegacyLoginActivity : Activity() {
 
     private fun performPrimaryAction() {
         if (browserMode) {
-            finish()
+            completeBrowserAwait()
             return
         }
         if (initialUrl.isNotBlank() && pageLoadState.beginCheck()) {
             syncCookies(currentUrl.ifBlank { initialUrl })
             status.text = "正在重新加载登录页并同步 Cookie…"
             webView.loadUrl(initialUrl, requestHeaders.filterKeys { !it.equals("User-Agent", true) })
+        }
+    }
+
+    private fun completeBrowserAwait() {
+        val callbackId = browserAwaitCallbackId ?: run {
+            finish()
+            return
+        }
+        if (!::webView.isInitialized) return
+        status.text = "正在读取网页结果并同步 Cookie…"
+        val script = "(function(){return JSON.stringify({url:location.href,html:document.documentElement ? document.documentElement.outerHTML : ''});})()"
+        webView.evaluateJavascript(script) { encoded ->
+            try {
+                val jsonText = JsonParser.parseString(encoded ?: "null").takeIf {
+                    it.isJsonPrimitive && it.asJsonPrimitive.isString
+                }?.asString ?: throw IllegalStateException("无法读取浏览器页面结果")
+                val json = JsonParser.parseString(jsonText)
+                require(json.isJsonObject) { "浏览器页面结果格式无效" }
+                val finalUrl = json.asJsonObject.get("url")?.asString.orEmpty()
+                val html = json.asJsonObject.get("html")?.asString.orEmpty()
+                require(SourceLoginRoutePolicy.isCredentialFreeHttpUrl(finalUrl)) {
+                    "浏览器最终地址必须是无凭据的 HTTP(S) 地址"
+                }
+                require(html.isNotBlank()) { "浏览器页面内容为空，不能完成验证" }
+                require(html.toByteArray(Charsets.UTF_8).size <= MAX_BROWSER_AWAIT_HTML_BYTES) {
+                    "浏览器页面内容超过大小限制"
+                }
+                cookies.flush()
+                syncCookies(finalUrl)
+                browserAwaitCallbackId = null
+                completeBrowserAwaitResult(callbackId, SourceBrowserAwaitResult(finalUrl, html))
+                finish()
+            } catch (error: Exception) {
+                status.text = error.message ?: "读取浏览器页面结果失败"
+            }
         }
     }
 
@@ -387,6 +434,8 @@ class SourceLegacyLoginActivity : Activity() {
     }
 
     override fun onDestroy() {
+        browserAwaitCallbackId?.let { cancelBrowserAwait(it, finishActivity = false) }
+        browserAwaitCallbackId = null
         sourceLoadJob?.cancel()
         if (::webView.isInitialized) {
             if (currentUrl.isNotBlank()) syncCookies(currentUrl)
@@ -398,6 +447,14 @@ class SourceLegacyLoginActivity : Activity() {
         super.onDestroy()
     }
 
+    override fun onBackPressed() {
+        if (browserMode) {
+            finish()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     companion object {
         const val EXTRA_SOURCE_ID = "legacy_login_source_id"
@@ -406,6 +463,72 @@ class SourceLegacyLoginActivity : Activity() {
         const val EXTRA_BROWSER_URL = "legacy_login_browser_url"
         const val EXTRA_BROWSER_TITLE = "legacy_login_browser_title"
         const val EXTRA_BROWSER_HTML = "legacy_login_browser_html"
+        const val EXTRA_BROWSER_AWAIT_CALLBACK_ID = "legacy_login_browser_await_callback_id"
+        private const val MAX_BROWSER_AWAIT_HTML_BYTES = 128 * 1024
+        private val activeBrowserAwaitActivities = java.util.concurrent.ConcurrentHashMap<String, SourceLegacyLoginActivity>()
+        private val pendingBrowserAwait = java.util.concurrent.ConcurrentHashMap<String, CancellableContinuation<SourceBrowserAwaitResult>>()
+
+        internal suspend fun awaitBrowserResult(
+            activity: Activity,
+            sourceId: String,
+            callbackId: String,
+            url: String,
+            title: String,
+            refetchAfterSuccess: Boolean,
+            html: String?,
+        ): SourceBrowserAwaitResult {
+            require(callbackId.isNotBlank() && callbackId.length <= 160) { "浏览器验证请求标识无效" }
+            require(SourceLoginRoutePolicy.isCredentialFreeHttpUrl(url)) { "浏览器 URL 必须是无凭据的 HTTP(S) 地址" }
+            require(title.length <= 512 && (html?.length ?: 0) <= 64 * 1024) { "浏览器参数超过大小限制" }
+            val result = SourceBrowserAwaitCoordinator.await(sourceId, url, refetchAfterSuccess, html) {
+                withContext(Dispatchers.Main.immediate) {
+                    suspendCancellableCoroutine { continuation ->
+                        check(!activity.isFinishing && !activity.isDestroyed) { "发起浏览器验证的页面已关闭" }
+                        check(pendingBrowserAwait.putIfAbsent(callbackId, continuation) == null) {
+                            "浏览器验证回调标识重复"
+                        }
+                        continuation.invokeOnCancellation {
+                            pendingBrowserAwait.remove(callbackId, continuation)
+                            activeBrowserAwaitActivities.remove(callbackId)?.let { current ->
+                                current.runOnUiThread { current.finish() }
+                            }
+                        }
+                        if (!continuation.isActive) return@suspendCancellableCoroutine
+                        try {
+                            activity.startActivity(Intent(activity, SourceLegacyLoginActivity::class.java).apply {
+                                putExtra(EXTRA_SOURCE_ID, sourceId)
+                                putExtra(EXTRA_BROWSER_MODE, true)
+                                putExtra(EXTRA_BROWSER_URL, url)
+                                putExtra(EXTRA_BROWSER_TITLE, title)
+                                putExtra(EXTRA_BROWSER_HTML, html)
+                                putExtra(EXTRA_BROWSER_AWAIT_CALLBACK_ID, callbackId)
+                            })
+                        } catch (error: Exception) {
+                            pendingBrowserAwait.remove(callbackId, continuation)
+                            continuation.resumeWithException(error)
+                        }
+                    }
+                }
+            }
+            // A same-origin follower intentionally skips the UI and performs the
+            // pinned ordinary-HTTP refetch in the foreground request executor.
+            return result ?: SourceBrowserAwaitResult(url, "")
+        }
+
+        private fun completeBrowserAwaitResult(callbackId: String, result: SourceBrowserAwaitResult) {
+            activeBrowserAwaitActivities.remove(callbackId)
+            val continuation = pendingBrowserAwait.remove(callbackId) ?: return
+            if (continuation.isActive) continuation.resume(result)
+        }
+
+        private fun cancelBrowserAwait(callbackId: String, finishActivity: Boolean) {
+            val activity = activeBrowserAwaitActivities.remove(callbackId)
+            val continuation = pendingBrowserAwait.remove(callbackId)
+            if (continuation?.isActive == true) {
+                continuation.cancel(CancellationException("用户关闭了书源验证浏览器"))
+            }
+            if (finishActivity) activity?.let { current -> current.runOnUiThread { current.finish() } }
+        }
 
         internal fun launchBrowser(activity: Activity, sourceId: String, url: String, title: String, html: String?) {
             activity.startActivity(Intent(activity, SourceLegacyLoginActivity::class.java).apply {

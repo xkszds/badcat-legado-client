@@ -149,9 +149,10 @@ class BadcatReadingEngineFactory(
             automaticLoginHeadersProvider = { sourceId ->
                 RhinoSourceLoginExtensions(sourceId, loginSessionStore).getLoginHeaderMap()
             },
-            rpcRequestExecutor = { parentRequestId, source, template, handoff, ruleContext, functionName, params ->
+            rpcRequestExecutor = { parentRequestId, callbackId, source, template, handoff, ruleContext, functionName, params ->
                 executeWebViewRpc(
                     parentRequestId,
+                    callbackId,
                     defaultBatchWebViewClient,
                     source,
                     template,
@@ -215,6 +216,7 @@ class BadcatReadingEngineFactory(
 
     private suspend fun executeWebViewRpc(
         parentRequestId: String,
+        callbackId: String,
         batchWebViewClient: app.badcat.engine.SourceWebViewBatchClient,
         source: app.badcat.engine.BookSource,
         template: app.badcat.engine.SourceHttpRequest,
@@ -227,6 +229,93 @@ class BadcatReadingEngineFactory(
         chapterReplacement: CatalogLegadoBookTextReplacement,
     ): EngineResult<String> {
         fun arg(index: Int): String? = params.getOrNull(index)
+        if (functionName == "startBrowserAwaitResult") {
+            val originalUrl = arg(0)?.takeIf { it.isNotBlank() }
+                ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "Browser refetch URL is missing")
+            val resultUrl = arg(1)?.takeIf { it.isNotBlank() } ?: originalUrl
+            val resultHtml = arg(2).orEmpty()
+            val refetchAfterSuccess = arg(3).toBoolean()
+            val hasPreloadedHtml = arg(4).toBoolean()
+            val startedAt = System.currentTimeMillis()
+            val record = if (refetchAfterSuccess && !hasPreloadedHtml) {
+                val gateway = app.badcat.engine.SourceHttpGateway(
+                    client = client,
+                    embeddedScriptEvaluator = SourceWebViewBatchScriptEvaluator(source, scriptRuntime, ruleContext),
+                )
+                val fetched = gateway.execute(
+                    source = source,
+                    ruleUrl = originalUrl,
+                    page = ruleContext.page.coerceAtLeast(1),
+                    key = ruleContext.key,
+                    ruleContext = ruleContext,
+                    defaultRetryCount = 0,
+                    automaticLoginHeaders = template.automaticLoginHeaders,
+                    useWebView = false,
+                )
+                val response = when (fetched) {
+                    is EngineResult.Failure -> return fetched
+                    is EngineResult.Success -> fetched.value
+                }
+                if (response.body.length > 128 * 1024) {
+                    return EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                        "Browser refetch response exceeds the size limit",
+                    )
+                }
+                SourceWebViewBatchExecutor.StrResponseRecord(
+                    body = response.body,
+                    code = response.statusCode,
+                    message = response.statusMessage,
+                    headers = response.headers,
+                    url = response.finalUrl,
+                    protocol = response.protocol,
+                    successful = response.statusCode in 200..299,
+                    callTime = (System.currentTimeMillis() - startedAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    requestMethod = response.actualRequestMethod ?: response.request?.method ?: template.method,
+                    requestHeaders = response.actualRequestHeaders
+                        ?: (response.request?.headers ?: template.headers).mapValues { (_, value) -> listOf(value) },
+                    requestBodyLength = response.actualRequestBodyLength
+                        ?: response.request?.body?.toByteArray(Charsets.UTF_8)?.size?.toLong()
+                        ?: template.body?.toByteArray(Charsets.UTF_8)?.size?.toLong(),
+                    requestBodyContentType = response.actualRequestBodyContentType
+                        ?: (response.request?.headers ?: template.headers)
+                            .entries.firstOrNull { it.key.equals("Content-Type", true) }?.value,
+                    rawResponse = response.rawResponse,
+                )
+            } else {
+                if (resultHtml.toByteArray(Charsets.UTF_8).size > 128 * 1024) {
+                    return EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                        "Browser page HTML exceeds the size limit",
+                    )
+                }
+                SourceWebViewBatchExecutor.StrResponseRecord(
+                    body = resultHtml,
+                    code = 200,
+                    message = "OK",
+                    headers = emptyMap(),
+                    url = resultUrl,
+                    protocol = "HTTP_1_1",
+                    successful = true,
+                    callTime = (System.currentTimeMillis() - startedAt).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    requestMethod = "GET",
+                )
+            }
+            val encoded = runCatching { com.google.gson.Gson().toJson(record) }.getOrElse {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.UNKNOWN,
+                    "Unable to encode browser StrResponse",
+                    it,
+                )
+            }
+            if (encoded.length > 180 * 1024) {
+                return EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "Browser StrResponse exceeds the safe Messenger payload limit",
+                )
+            }
+            return EngineResult.Success(encoded)
+        }
         if (functionName in setOf("webView", "webViewGetSource", "webViewGetOverrideUrl")) {
             val html = arg(0)
             val suppliedUrl = arg(1)?.takeIf { it.isNotBlank() }

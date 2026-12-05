@@ -52,6 +52,36 @@ class SourceWebViewJavaBridgeContractTest {
     }
 
     @Test
+    fun startBrowserAwaitOverloadsUseSynchronousRpcWithPinnedDefaults() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "browser-await-source",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            syncRpcRequest = { name, args ->
+                calls += name to args
+                """{"body":"<html/>","code":200,"message":"OK","headers":{},"url":"https://example.test/final","protocol":"HTTP_1_1","successful":true,"callTime":1}"""
+            },
+        )
+
+        bridge.startBrowserAwaitJson("https://example.test/start", "验证")
+        bridge.startBrowserAwaitJson("https://example.test/start", "验证", false)
+        bridge.startBrowserAwaitJson("https://example.test/start", "验证", false, "<html>seed</html>")
+
+        val expected: List<Pair<String, List<String?>>> = listOf(
+            "startBrowserAwait" to listOf("https://example.test/start", "验证", "true", null),
+            "startBrowserAwait" to listOf("https://example.test/start", "验证", "false", null),
+            "startBrowserAwait" to listOf("https://example.test/start", "验证", "false", "<html>seed</html>"),
+        )
+        assertEquals(expected, calls)
+        assertTrue(bridge.javaClass.methods.any { method ->
+            method.name == "startBrowserAwaitJson" && method.parameterTypes.contentEquals(
+                arrayOf(String::class.java, String::class.java, Boolean::class.javaPrimitiveType!!, String::class.java),
+            )
+        })
+    }
+
+    @Test
     fun synchronousVerificationCodeHelperUsesCorrelatedForegroundRpc() {
         val calls = mutableListOf<Pair<String, List<String?>>>()
         val bridge = SourceWebViewJavaBridge(

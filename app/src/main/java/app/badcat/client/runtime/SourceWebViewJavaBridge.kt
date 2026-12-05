@@ -97,6 +97,28 @@ internal class SourceWebViewJavaBridge(
         return syncRpcRequest("getVerificationCode", listOf(imageUrl))
     }
 
+    /** Pinned JsExtensions.startBrowserAwait overloads return a hydrated StrResponse in the JS facade. */
+    @JavascriptInterface
+    fun startBrowserAwaitJson(url: String, title: String): String =
+        syncRpcRequest("startBrowserAwait", listOf(url, title, "true", null))
+
+    @JavascriptInterface
+    fun startBrowserAwaitJson(url: String, title: String, refetchAfterSuccess: Boolean): String =
+        syncRpcRequest("startBrowserAwait", listOf(url, title, refetchAfterSuccess.toString(), null))
+
+    @JavascriptInterface
+    fun startBrowserAwaitJson(
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+    ): String {
+        require(url.length < 64 * 1024) { "Browser URL is too long" }
+        require(title.length <= 512) { "Browser title is too long" }
+        require((html?.length ?: 0) <= 64 * 1024) { "Preloaded browser HTML is too long" }
+        return syncRpcRequest("startBrowserAwait", listOf(url, title, refetchAfterSuccess.toString(), html))
+    }
+
     /** Pinned JsExtensions.startBrowser is a foreground, non-blocking UI action. */
     @JavascriptInterface fun startBrowser(url: String, title: String) =
         dispatchHostAction(SourceWebViewHostEventPolicy.START_BROWSER, listOf(url, title, null))

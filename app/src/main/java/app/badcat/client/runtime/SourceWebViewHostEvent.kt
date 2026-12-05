@@ -3,6 +3,9 @@ package app.badcat.client.runtime
 import com.google.gson.JsonParser
 import java.net.URI
 
+/** Final URL and rendered HTML returned by the interactive source browser. */
+data class SourceBrowserAwaitResult(val url: String, val html: String)
+
 /** Foreground consumer for UI events emitted by a background source WebView. */
 fun interface SourceWebViewHostEventListener {
     /** Invoked on the foreground main looper. */
@@ -15,6 +18,18 @@ fun interface SourceWebViewHostEventListener {
 
     fun onStartBrowser(sourceId: String, url: String, title: String, html: String?) {
         throw UnsupportedOperationException("当前页面未接入书源内置浏览器")
+    }
+
+    /** Open the source browser and suspend until the user completes or cancels it. */
+    suspend fun onStartBrowserAwait(
+        sourceId: String,
+        callbackId: String,
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+    ): SourceBrowserAwaitResult {
+        throw UnsupportedOperationException("当前页面未接入书源验证浏览器")
     }
 
     fun onSearchBook(sourceId: String, key: String, searchScope: String?) {

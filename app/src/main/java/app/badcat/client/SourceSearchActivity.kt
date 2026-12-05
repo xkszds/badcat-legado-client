@@ -193,6 +193,16 @@ class SourceSearchActivity : Activity() {
                 SourceLegacyLoginActivity.launchBrowser(this@SourceSearchActivity, eventSourceId, url, title, html)
             }
 
+            override suspend fun onStartBrowserAwait(
+                eventSourceId: String, callbackId: String, url: String, title: String,
+                refetchAfterSuccess: Boolean, html: String?,
+            ): app.badcat.client.runtime.SourceBrowserAwaitResult {
+                requireKnownSearchSource(eventSourceId)
+                return SourceLegacyLoginActivity.awaitBrowserResult(
+                    this@SourceSearchActivity, eventSourceId, callbackId, url, title, refetchAfterSuccess, html,
+                )
+            }
+
             override fun onOpen(
                 eventSourceId: String,
                 name: String,
