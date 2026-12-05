@@ -8,12 +8,6 @@ import okhttp3.Response
 import io.legado.app.help.http.StrResponse
 
 /**
- * Typed request for the pinned Legado BackstageWebView extraction path.
- *
- * No Android object crosses this boundary. The host owns WebView creation,
- * UI-thread confinement, cookie synchronization, timeout and destruction.
- */
-/**
  * Removes source-engine options and browser-managed transport headers before
  * passing a BookSource header map to WebView.loadUrl().
  *
@@ -34,6 +28,12 @@ internal fun sourceWebViewAdditionalHeaders(headers: Map<String, String>): Map<S
             !name.startsWith("Sec-WebSocket-", true)
     }
 
+/**
+ * Typed request for the pinned Legado BackstageWebView extraction path.
+ *
+ * No Android object crosses this boundary. The host owns WebView creation,
+ * UI-thread confinement, cookie synchronization, timeout and destruction.
+ */
 data class SourceWebViewRequest(
     val sourceId: String,
     val sourceName: String,
