@@ -139,6 +139,79 @@ class SourceChapterContentServiceTest {
     }
 
     @Test
+    fun chapterScriptRuntimeReceivesOnlyKnownBookAndChapterSnapshots() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/source/",
+            name = "Fixture Source",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"@js:extractContent()"}""",
+        )
+        val bookUrl = "https://reader.example/book/1"
+        val chapterUrl = "https://reader.example/chapter/7"
+        val chapter = BookChapter(
+            index = 7,
+            title = "Known chapter",
+            url = chapterUrl,
+            isVip = true,
+            isPay = false,
+            tag = "updated",
+            baseUrl = "https://reader.example/toc",
+        )
+        var observedBindings: Map<String, String>? = null
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> {
+                observedBindings = bindings.toMap()
+                return EngineResult.Success("<article>Chapter body</article>")
+            }
+        }
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(200, request.url, body = "<article>raw</article>"))
+        }
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            SourceChapterContentService(
+                http = SourceHttpGateway(client),
+                scriptRuntime = runtime,
+            ).load(source, bookUrl, chapter, bookName = "Known book"),
+        ).value
+
+        assertEquals("Chapter body", result.text)
+        val bindings = requireNotNull(observedBindings)
+        val book = com.google.gson.JsonParser.parseString(bindings.getValue("bookJson")).asJsonObject
+        assertEquals(
+            setOf("bookUrl", "origin", "originName", "name"),
+            book.keySet(),
+        )
+        assertEquals(bookUrl, book["bookUrl"].asString)
+        assertEquals("https://reader.example/", book["origin"].asString)
+        assertEquals("Fixture Source", book["originName"].asString)
+        assertEquals("Known book", book["name"].asString)
+
+        val chapterSnapshot = com.google.gson.JsonParser.parseString(bindings.getValue("chapterJson")).asJsonObject
+        assertEquals(
+            setOf("url", "title", "baseUrl", "bookUrl", "index", "isVip", "isPay", "tag"),
+            chapterSnapshot.keySet(),
+        )
+        assertEquals(chapterUrl, chapterSnapshot["url"].asString)
+        assertEquals("Known chapter", chapterSnapshot["title"].asString)
+        assertEquals("https://reader.example/toc", chapterSnapshot["baseUrl"].asString)
+        assertEquals(bookUrl, chapterSnapshot["bookUrl"].asString)
+        assertEquals(7, chapterSnapshot["index"].asInt)
+        assertEquals(true, chapterSnapshot["isVip"].asBoolean)
+        assertEquals(false, chapterSnapshot["isPay"].asBoolean)
+        assertEquals("updated", chapterSnapshot["tag"].asString)
+        assertEquals(false, book.has("author"))
+        assertEquals(false, book.has("coverUrl"))
+        assertEquals(false, book.has("intro"))
+        assertEquals(false, book.has("tocUrl"))
+    }
+
+    @Test
     fun passesBookIdentityAndAcceptsScopedTitleAndBodyReplacement() = runBlocking {
         val source = BookSource(
             id = "fixture",
