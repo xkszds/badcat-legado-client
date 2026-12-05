@@ -1355,3 +1355,8 @@
 - Kept `baseUrl = source.id`, matching pinned `BaseSource.evalJS` (`baseUrl = getKey()`); did not substitute the current page URL. Dynamic result normalization, string-only JSON header parsing, static JSON behavior, login-header overlay, and cancellation propagation remain unchanged.
 - Extended `dynamicSourceHeaderRulesEvaluateInTheSourceScopeAndNormalizeRhinoObjects` with a function declared in the parent source scope and asserted that the dynamic header rule can call it.
 - **Validation:** source and test re-read only. Regression test authored but not run; no CI/build/device validation started. This closes the registered scope-isolation gap at source-review level only. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+### REQUEST-HEADERS-002 acceptance wording clarification
+
+- The preregistration's phrase “suspend resolver” is not the pinned upstream contract: `BaseSource.getHeaderMap(true)` calls synchronous `evalJS`, and `AnalyzeRule` supplies the active coroutine context through `runScriptWithContext`. Badcat's `RhinoScriptEngine.eval(js, scope, coroutineContext)` is the corresponding context-aware synchronous path; it checks cancellation inside Rhino and rethrows the cancellation cause through the Rhino interrupt boundary.
+- Therefore acceptance is: every WebView/header call site uses the context-aware resolver with the active evaluation coroutine context, and cancellation is propagated rather than converted to an empty header map. Do not convert this to `evalSuspend` merely to satisfy the earlier wording, because that would diverge from pinned `BaseSource.evalJS` execution semantics.
