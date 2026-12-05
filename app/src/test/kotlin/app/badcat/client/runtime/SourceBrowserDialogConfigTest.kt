@@ -35,6 +35,23 @@ class SourceBrowserDialogConfigTest {
     }
 
     @Test
+    fun parsesResponsiveAndReadingInteractionOptions() {
+        val config = SourceBrowserDialogConfig.parse(
+            """{"responsiveBreakpoint":720,"expandedCornersRadius":18.5,"scrollNoDraggable":false,"longClickSaveImg":true}""",
+        )
+        assertEquals(720, config?.responsiveBreakpoint)
+        assertEquals(18.5f, config?.expandedCornersRadius)
+        assertEquals(false, config?.scrollNoDraggable)
+        assertEquals(true, config?.longClickSaveImg)
+    }
+
+    @Test
+    fun rejectsUnsafeResponsiveAndCornerOptions() {
+        assertTrue(runCatching { SourceBrowserDialogConfig.parse("""{"responsiveBreakpoint":20000}""") }.isFailure)
+        assertTrue(runCatching { SourceBrowserDialogConfig.parse("""{"expandedCornersRadius":513}""") }.isFailure)
+    }
+
+    @Test
     fun preservesPinnedBottomSheetSentinelsAndPercentageRanges() {
         val config = SourceBrowserDialogConfig.parse(
             """{"peekHeight":-1,"maxWidth":-1,"maxHeight":-1,"widthPercentage":0,"heightPercentage":0,"expandedHeightPercentage":0,"setHalfExpandedRatio":0.001}""",
