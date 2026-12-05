@@ -1056,3 +1056,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Pinned Legado `CookieManager.applyToWebView` normalizes to `NetworkUtils.getBaseUrl(url)` (scheme + authority) before calling Android CookieManager. Badcat currently passes the full page URL, which can cause Android's default cookie path to restrict login cookies to a deep directory.
 - Allowed changes are limited to `AndroidSourceWebViewCookieSync.kt`, `SourceWebViewCookieHeaderTest.kt`, this overview and the WebView audit. The fix must preserve scheme/host/non-default port, remove path/query/fragment, and reject invalid URLs.
 - No implementation/test/CI has run for this slice yet. Only the existing three-category focused workflow is authorized after the complete WebView batch; WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 WebView Cookie origin-root correction implementation
+
+- Fixed the CookieManager import scope to match pinned Legado `NetworkUtils.getBaseUrl` / `CookieManager.applyToWebView`: source CookieStore name/value pairs are now installed against scheme + authority at origin root, not the deep login page path. This prevents Android's default-path rule from silently limiting a source login cookie to `/login/... ` instead of the whole origin.
+- The helper strips the optional `@js:` wrapper case-insensitively, preserves scheme/host/non-default port, and drops path/query/fragment; invalid and non-HTTP URLs fail before CookieManager writes.
+- Implementation/test snapshot: `71ddd07388fa02d24475e0ae301b05439e3942ac`. Commits: preregistration audit `df324f424301f36b0d3b14c9b5d585a575610a8b`; preregistration overview `6a1b5c99eea0b637e2f0d86090ad1e4b409419ad`; implementation `b46bb4718e782e31e54d05bf38dd374f64ad452e`; case-insensitive wrapper handling `d0d0ed949e185bc49cdc5c9384377ffee0fe53a2`; tests `a1b6f51cd85f04385ccd68cace1153ae6cce159a` and `71ddd07388fa02d24475e0ae301b05439e3942ac`.
+- Tests have not run; no CI/build/device validation started. Only the pre-authorized three-category focused workflow remains allowed after all WebView code review is complete. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
