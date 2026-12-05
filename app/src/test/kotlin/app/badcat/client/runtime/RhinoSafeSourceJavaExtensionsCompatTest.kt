@@ -2,6 +2,8 @@ package app.badcat.client.runtime
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNull
+import app.badcat.engine.SourceHttpResponse
 import org.junit.Test
 
 class RhinoSafeSourceJavaExtensionsCompatTest {
@@ -9,6 +11,24 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         sourceId = "https://headers.example/",
         store = InMemorySourceScriptKeyValueStore,
     )
+
+    @Test
+    fun connectResponsePreservesNullBodyForAbsentHttpEntity() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "str-response-null-body",
+            store = InMemorySourceScriptKeyValueStore,
+            httpRequestWithTimeout = { _, url, _, _, _ ->
+                SourceHttpResponse(
+                    statusCode = 204,
+                    finalUrl = url,
+                    body = "",
+                    bodyPresent = false,
+                )
+            },
+        )
+
+        assertNull(java.connect("https://example.com/no-content").body())
+    }
 
     @Test
     fun timeFormatUTCUsesRawMillisecondOffsetAndSimpleDateFormatPatterns() {
