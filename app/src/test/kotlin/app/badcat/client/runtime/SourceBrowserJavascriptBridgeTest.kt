@@ -276,9 +276,22 @@ class SourceBrowserJavascriptBridgeTest {
     fun inheritedUiAndThemeOperationsUseTheConnectedTypedHost() {
         val store = InMemorySourceScriptKeyValueStore
         var openedVideo: List<Any?>? = null
+        val uiCalls = mutableListOf<List<Any?>>()
         val host = object : SourceBrowserDialogHostPort {
             override suspend fun showBrowserDialog(request: SourceBrowserDialogRequest) = Unit
             override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) = Unit
+            override suspend fun searchBook(sourceId: String, key: String, searchScope: String?) {
+                uiCalls += listOf("search", sourceId, key, searchScope)
+            }
+            override suspend fun addBook(sourceId: String, bookUrl: String) {
+                uiCalls += listOf("add", sourceId, bookUrl)
+            }
+            override suspend fun showPhoto(sourceId: String, sourceKey: String, src: String) {
+                uiCalls += listOf("photo", sourceId, sourceKey, src)
+            }
+            override suspend fun open(sourceId: String, sourceKey: String, bookType: Int, name: String, url: String?, title: String?, origin: String?) {
+                uiCalls += listOf("open", sourceId, sourceKey, bookType, name, url, title, origin)
+            }
             override suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {
                 openedVideo = listOf(sourceKey, url, title, isFloat)
             }
@@ -304,6 +317,19 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals("reader-config", bridge.getReadBookConfig())
         assertEquals("2", bridge.getThemeMode())
         assertEquals("theme-config", bridge.getThemeConfig())
+        bridge.searchBook("keyword", "scope")
+        bridge.addBook("https://example.com/book/1")
+        bridge.showPhoto("https://example.com/cover.jpg")
+        bridge.open("rss", "https://example.com/rss/1", "RSS title", "rss-origin")
+        assertEquals(
+            listOf(
+                listOf("search", "host-source", "keyword", "scope"),
+                listOf("add", "host-source", "https://example.com/book/1"),
+                listOf("photo", "host-source", "source-key", "https://example.com/cover.jpg"),
+                listOf("open", "host-source", "source-key", 0, "rss", "https://example.com/rss/1", "RSS title", "rss-origin"),
+            ),
+            uiCalls,
+        )
         bridge.openVideoPlayer("https://example.com/video.m3u8", "title", true)
         assertEquals(
             listOf("source-key", "https://example.com/video.m3u8", "title", true),
