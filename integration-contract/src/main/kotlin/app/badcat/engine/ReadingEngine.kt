@@ -24,6 +24,16 @@ interface ReadingEngine {
         "This reading engine does not support source exploration",
     )
 
+    /** Execute an explicit Legado open("explore", url, ...) route without replacing it by source.exploreUrl. */
+    suspend fun exploreAtUrl(
+        sourceId: String,
+        exploreUrl: String,
+        page: Int = 1,
+    ): EngineResult<List<BookCandidate>> = EngineResult.Failure(
+        EngineErrorCode.UNSUPPORTED_RULE,
+        "This reading engine does not support explicit explore URLs",
+    )
+
     /**
      * Loads one search-result page. Existing engine adapters remain compatible:
      * page one delegates to [search], while unsupported later pages fail closed.
