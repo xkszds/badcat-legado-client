@@ -166,6 +166,7 @@ class RhinoSourceLoginExtensions(
     private val browserDialogLauncher: (suspend (SourceBrowserDialogRequest) -> Unit)? = null,
     private val browserUserAgent: String = "",
     private val evaluationCoroutineContext: CoroutineContext = EmptyCoroutineContext,
+    private val loginInvoker: (suspend () -> Unit)? = null,
 ) {
     /** Pinned login browser entry point; shares the same host as java.showBrowser. */
     fun showBrowser(url: String) = showBrowser(url, null, null, null)
@@ -231,6 +232,30 @@ class RhinoSourceLoginExtensions(
         return normalized.toString()
     }
     fun removeLoginInfo() { store.removeLoginInfo(sourceId) }
+
+    /** Exact BaseSource JavascriptInterface login entry point; executes in this source's Rhino scope. */
+    fun login() {
+        if (!sourceUiNavigationAllowed()) return
+        val action = loginInvoker ?: throw UnsupportedOperationException("source.login is not connected to the source Rhino scope")
+        runBlocking(evaluationCoroutineContext) { action() }
+    }
+
+    /** Preserve BaseSource's nullable raw session values for the WebView Java bridge. */
+    fun getLoginHeaderOrNull(): String? = store.getLoginHeader(sourceId)
+    fun getLoginInfoOrNull(): String? = store.getLoginInfo(sourceId)
+    fun putLoginInfoFromWebView(info: String): Boolean = runCatching { putLoginInfo(info); true }.getOrDefault(false)
+    fun putVariable(variable: String?) { setVariable(variable) }
+    fun put(key: String, value: String): String {
+        require(key.isNotBlank() && key.length <= 1024) { "source storage key is blank or too long" }
+        require(value.length <= MAX_JSON_CHARS) { "source storage value exceeds the size limit" }
+        sourceKeyValueStore.put(sourceId, sourceStorageKey(key), value)
+        return value
+    }
+    fun get(key: String): String {
+        require(key.isNotBlank() && key.length <= 1024) { "source storage key is blank or too long" }
+        return sourceKeyValueStore.get(sourceId, sourceStorageKey(key)).orEmpty()
+    }
+    private fun sourceStorageKey(key: String) = "baseSource:${sourceKey.length}:$sourceKey:$key"
 
     private fun parseStringMap(raw: String, label: String): HashMap<String, String> {
         if (raw.isBlank()) return hashMapOf()
