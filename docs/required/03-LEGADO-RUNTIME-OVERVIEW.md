@@ -1213,3 +1213,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - **AnalyzeRule returned-object safety amendment:** static review found that the new facade's own methods are annotated, but raw element/list objects returned from it are not Java Bridge annotated, and retained facade references lack a teardown guard. Registered an in-scope correction to add Badcat-owned annotated element/list wrappers and propagate the active-session guard through nested results. Added `RhinoSafeSourceJavaExtensions.kt` to the allowed production files; no new UI/dependencies or validation categories. Audit amendment commit: `3074167f0c2ed58f14a8f943c00091679a871804`.
+
+
+### AnalyzeRule nested JavaScript facade and lifecycle guard
+
+- Added explicitly annotated Badcat-owned element/list wrapper objects for `getElement/getElements`, including safe text/HTML/attribute/selection/navigation/list operations. Nested results and arrays remain wrapped; raw unannotated parser objects no longer cross the JavaScript bridge.
+- The returned AnalyzeRule facade and nested wrappers inherit the dialog's active guard; saved references now reject calls after bridge teardown.
+- Implementation/test snapshot: `b9d6dbb192bbeb18f9ac87d93ac99dd58223b091`. Tests not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
