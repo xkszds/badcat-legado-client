@@ -214,14 +214,22 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     })
                 }
                 "explore" -> {
+                    val exploreUrl = url?.takeIf(String::isNotBlank) ?: return@withContext
+                    require(exploreUrl.length < 64 * 1024) { "Explore URL is too long" }
+                    require(sourceKey.isNotBlank()) { "Current BookSource ID is required" }
                     activity.startActivity(Intent(activity, SourceSearchActivity::class.java).apply {
-                        putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, title.orEmpty())
+                        putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, "")
                         putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, "综合")
                         putExtra(SourceSearchActivity.EXTRA_EXPLORE_ONLY, true)
-                        putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, !title.isNullOrBlank())
+                        putExtra(SourceSearchActivity.EXTRA_FOCUS_SEARCH, false)
+                        putExtra(SourceSearchActivity.EXTRA_EXPLORE_URL, exploreUrl)
+                        title?.takeIf(String::isNotBlank)?.let {
+                            putExtra(SourceSearchActivity.EXTRA_EXPLORE_TITLE, it)
+                        }
                         origin?.takeIf(String::isNotBlank)?.let {
                             putExtra(SourceSearchActivity.EXTRA_SOURCE_SCOPE, it)
                         }
+                        putExtra(SourceSearchActivity.EXTRA_EXPLORE_FALLBACK_SOURCE_ID, sourceKey)
                     })
                 }
                 else -> throw UnsupportedOperationException("Unsupported Badcat source route '$name'")
