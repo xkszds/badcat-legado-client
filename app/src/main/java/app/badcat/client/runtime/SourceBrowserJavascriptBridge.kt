@@ -35,14 +35,14 @@ interface SourceBrowserDialogBridge {
     fun sourcePut(key: String, value: String): String
     fun sourceGet(key: String): String
     fun cacheGetFromMemory(key: String): String?
-    fun cachePutMemory(key: String, value: String): String
+    fun cachePutMemory(key: String, value: String)
     fun cacheDeleteMemory(key: String)
     fun cacheGet(key: String): String?
     fun cacheGet(key: String, onlyDisk: Boolean): String?
-    fun cachePut(key: String, value: String, saveTime: Int): String
+    fun cachePut(key: String, value: String, saveTime: Int)
     fun cacheDelete(key: String)
     fun cacheGetFile(key: String): String?
-    fun cachePutFile(key: String, value: String, saveTime: Int): String
+    fun cachePutFile(key: String, value: String, saveTime: Int)
 }
 
 /**
@@ -161,20 +161,21 @@ class RhinoSourceBrowserDialogBridge(
     override fun sourcePut(key: String, value: String): String = source.put(key, value)
     override fun sourceGet(key: String): String = source.get(key)
     override fun cacheGetFromMemory(key: String): String? = cache.getFromMemory(key)?.toString()
-    override fun cachePutMemory(key: String, value: String): String {
+    override fun cachePutMemory(key: String, value: String) {
         cache.putMemory(key, value)
-        return value
     }
     override fun cacheDeleteMemory(key: String) = cache.deleteMemory(key)
     override fun cacheGet(key: String): String? = cache.getFromMemory(key)?.toString() ?: cache.get(key)
     override fun cacheGet(key: String, onlyDisk: Boolean): String? =
         if (onlyDisk) cache.get(key) else cache.getFromMemory(key)?.toString() ?: cache.get(key)
-    override fun cachePut(key: String, value: String, saveTime: Int): String =
+    override fun cachePut(key: String, value: String, saveTime: Int) {
         cache.put(key, value, saveTime)
+    }
     override fun cacheDelete(key: String) = cache.delete(key)
     override fun cacheGetFile(key: String): String? = cache.getFile(key)
-    override fun cachePutFile(key: String, value: String, saveTime: Int): String =
+    override fun cachePutFile(key: String, value: String, saveTime: Int) {
         cache.putFile(key, value, saveTime)
+    }
 }
 
 /** Unique names are generated per dialog, never shared across WebViews. */
@@ -362,14 +363,14 @@ class SourceBrowserSourceJavascriptInterface(private val bridge: SourceBrowserDi
 
 class SourceBrowserCacheJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
     @JavascriptInterface fun getFromMemory(key: String): String? = bridge.cacheGetFromMemory(key)
-    @JavascriptInterface fun putMemory(key: String, value: String): String = bridge.cachePutMemory(key, value)
+    @JavascriptInterface fun putMemory(key: String, value: String) = bridge.cachePutMemory(key, value)
     @JavascriptInterface fun deleteMemory(key: String) = bridge.cacheDeleteMemory(key)
     @JavascriptInterface fun get(key: String): String? = bridge.cacheGet(key)
     @JavascriptInterface fun get(key: String, onlyDisk: Boolean): String? = bridge.cacheGet(key, onlyDisk)
-    @JavascriptInterface @JvmOverloads fun put(key: String, value: String, saveTime: Int = 0): String = bridge.cachePut(key, value, saveTime)
+    @JavascriptInterface @JvmOverloads fun put(key: String, value: String, saveTime: Int = 0) = bridge.cachePut(key, value, saveTime)
     @JavascriptInterface fun delete(key: String) = bridge.cacheDelete(key)
     @JavascriptInterface fun getFile(key: String): String? = bridge.cacheGetFile(key)
-    @JavascriptInterface @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0): String = bridge.cachePutFile(key, value, saveTime)
+    @JavascriptInterface @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0) = bridge.cachePutFile(key, value, saveTime)
 }
 
 class SourceBrowserBasicJavascriptInterface(
