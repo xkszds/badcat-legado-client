@@ -123,6 +123,25 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
     }
 
     @Test
+    fun ajaxPreservesNullableSuccessfulBodiesAndReturnsErrorTextOnFailure() {
+        val emptyBody = RhinoSafeSourceJavaExtensions(
+            sourceId = "ajax-null-body",
+            store = InMemorySourceScriptKeyValueStore,
+            ajaxRequest = { null },
+        )
+        assertEquals(null, emptyBody.ajax("https://example.com/empty"))
+
+        val failedRequest = RhinoSafeSourceJavaExtensions(
+            sourceId = "ajax-error-body",
+            store = InMemorySourceScriptKeyValueStore,
+            ajaxRequest = { throw IllegalStateException("network failed") },
+        )
+        org.junit.Assert.assertTrue(
+            failedRequest.ajax("https://example.com/failure").orEmpty().contains("network failed"),
+        )
+    }
+
+    @Test
     fun legacyHttpGetRejectsOversizedUrlBeforeCallingTransport() {
         var called = false
         val guarded = RhinoSafeSourceJavaExtensions(
@@ -309,6 +328,23 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         assertEquals(true, updatedFacade === facade)
         assertEquals("<main>second</main>", facade.content())
         assertEquals("title:<main>second</main>", facade.getString("title"))
+    }
+
+    @Test
+    fun analyzeRuleStringListPreservesNullForNullOrEmptyRules() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "analyze-rule-null-list",
+            store = InMemorySourceScriptKeyValueStore,
+            ruleStringListReaderWithContent = { rule, _ ->
+                if (rule == "no-match") emptyList() else listOf("matched")
+            },
+        )
+        val facade = java.setContent("<main/>", "https://example.com/")
+
+        assertEquals("null", facade.getStringList(null))
+        assertEquals("null", facade.getStringList(""))
+        assertEquals("[]", facade.getStringList("no-match"))
+        assertEquals("""["matched"]""", facade.getStringList("matches"))
     }
 
     @Test
