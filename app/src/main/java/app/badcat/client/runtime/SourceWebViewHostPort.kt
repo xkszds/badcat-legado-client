@@ -13,6 +13,27 @@ import io.legado.app.help.http.StrResponse
  * No Android object crosses this boundary. The host owns WebView creation,
  * UI-thread confinement, cookie synchronization, timeout and destruction.
  */
+/**
+ * Removes source-engine options and browser-managed transport headers before
+ * passing a BookSource header map to WebView.loadUrl().
+ *
+ * CookieJar and proxy are Legado control fields, not HTTP headers for the site.
+ * User-Agent and Cookie are applied through WebSettings and CookieManager.
+ */
+internal fun sourceWebViewAdditionalHeaders(headers: Map<String, String>): Map<String, String> =
+    headers.filterKeys { name ->
+        !name.equals("User-Agent", true) &&
+            !name.equals("Cookie", true) &&
+            !name.equals("CookieJar", true) &&
+            !name.equals("proxy", true) &&
+            !name.equals("Host", true) &&
+            !name.equals("Content-Length", true) &&
+            !name.equals("Connection", true) &&
+            !name.equals("Proxy-Connection", true) &&
+            !name.startsWith("Proxy-", true) &&
+            !name.startsWith("Sec-WebSocket-", true)
+    }
+
 data class SourceWebViewRequest(
     val sourceId: String,
     val sourceName: String,
