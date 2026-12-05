@@ -4,12 +4,17 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.webkit.CookieManager
+import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
+import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 import app.badcat.client.runtime.isAllowedSourceWebUrl
+import org.json.JSONObject
 
 /** Native Badcat image-CAPTCHA prompt; the entered value is returned to the waiting source script. */
 class SourceVerificationCodeActivity : Activity() {
@@ -42,18 +47,44 @@ class SourceVerificationCodeActivity : Activity() {
             setPadding(0, dp(10), 0, dp(10))
         }
         root.addView(message)
+        val requestHeaders = parseHeaders(intent.getStringExtra(EXTRA_HEADERS))
+        val cookieHeader = intent.getStringExtra(EXTRA_COOKIE).orEmpty()
+        val userAgent = intent.getStringExtra(EXTRA_USER_AGENT).orEmpty()
         val image = WebView(this).apply {
             settings.javaScriptEnabled = false
             settings.domStorageEnabled = false
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.loadsImagesAutomatically = true
-            loadUrl(imageUrl)
+            settings.userAgentString = userAgent.ifBlank {
+                android.webkit.WebSettings.getDefaultUserAgent(this@SourceVerificationCodeActivity)
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                    !isAllowedSourceWebUrl(request.url.toString())
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    val cookies = runCatching { CookieManager.getInstance().getCookie(url).orEmpty() }
+                        .getOrDefault("")
+                    if (cookies.isNotBlank()) {
+                        runCatching { SharedPreferencesSourceCookieJar(applicationContext).setCookie(url, cookies) }
+                    }
+                }
+            }
         }
         root.addView(image, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(180),
         ))
+        CookieManager.getInstance().setAcceptCookie(true)
+        if (cookieHeader.isNotBlank()) {
+            CookieManager.getInstance().setCookie(imageUrl, cookieHeader) {
+                runOnUiThread { image.loadUrl(imageUrl, requestHeaders) }
+            }
+        } else {
+            image.loadUrl(imageUrl, requestHeaders)
+        }
         answer = EditText(this).apply {
             hint = "输入验证码"
             isSingleLine = true
@@ -119,11 +150,22 @@ class SourceVerificationCodeActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun parseHeaders(raw: String?): Map<String, String> = runCatching {
+        val json = JSONObject(raw.orEmpty())
+        json.keys().asSequence().mapNotNull { key ->
+            val value = json.opt(key)
+            if (value is String) key to value else null
+        }.toMap()
+    }.getOrDefault(emptyMap())
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         const val EXTRA_RESULT_KEY = "captcha_result_key"
         const val EXTRA_IMAGE_URL = "captcha_image_url"
         const val EXTRA_SOURCE_NAME = "captcha_source_name"
+        const val EXTRA_HEADERS = "captcha_headers"
+        const val EXTRA_COOKIE = "captcha_cookie"
+        const val EXTRA_USER_AGENT = "captcha_user_agent"
     }
 }
