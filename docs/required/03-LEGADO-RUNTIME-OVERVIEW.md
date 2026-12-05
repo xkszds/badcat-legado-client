@@ -656,3 +656,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Task 017 remains IN PROGRESS / NOT ACCEPTED.** The compiled bridge ABI still lacks pinned openUrl and showBrowser; the login extension is not wired to a browser host; the current browser UI is a full-screen Activity rather than the pinned bottom-sheet dialog. No API parity claim is permitted.
 - **Stale CI cancellation remains BLOCKED.** The new run's own cancel-duplicates job succeeded, but no authorized Actions cancellation path is available; do not claim the historical stale queue was cleared.
 - Next implementation slice: build a Badcat-owned browser-dialog host and typed request/config contracts from the pinned BottomWebViewDialog.Config; add preload-JS injection with safe main-frame resource handling; then connect the exact showBrowser overloads and login context. Implement openUrl separately with explicit confirmation and source attribution, preserving the pinned import-scheme handoff only after the Badcat source-import entry point is verified. Do not reuse Legado UI or silently route to full-screen Activity.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 implementation slice 1 — typed Config contract
+
+- Added a Badcat-owned nullable projection of the pinned BottomWebViewDialog.Config surface and strict JSON primitive decoding. Missing/null values remain null; unknown keys are ignored; malformed roots/types and out-of-range state, dimensions, ratios, cache modes, dim values and scale values fail closed.
+- Added unit tests for null/default semantics, field mapping, unknown fields, malformed JSON, invalid primitive types and safety bounds.
+- This is only the config-contract foundation. It is not yet connected to a browser dialog, does not implement preload JS, and does not close openUrl/showBrowser/login integration. The task remains NOT ACCEPTED.

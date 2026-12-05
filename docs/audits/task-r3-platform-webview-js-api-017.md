@@ -73,3 +73,11 @@
 - Third-category unit suite and Debug APK build completed successfully. Debug APK artifact 15928802209; artifact ZIP SHA-256 e172d6fb57bd7e3f7ff83a1029e7e6e5598aa521612cd092da45ab9bfc8d1dc9.
 - Same-SHA Room/model run 47509658175 and HtmlUnit SlotMap run 47509658210: SUCCESS.
 - This snapshot validates the existing WebView Host baseline only. It does not validate the missing API/dialog/login parity described above.
+
+
+## Implementation slice 1 — typed nullable browser Config
+
+- Added SourceBrowserDialogConfig as a Badcat-owned projection of the pinned Config fields (state/behavior, sizing, accessibility, background, WebView, lifecycle, responsive and reading options).
+- Parser preserves absent/null values as null, ignores unknown keys like upstream Gson decoding, rejects wrong primitive types, non-object roots, payloads above 64 KiB, invalid sheet states, unsupported WebView cache modes and unsafe numeric ranges.
+- Added 8 unit tests covering null/defaults, unknown keys, field mapping, invalid JSON/root, state/dimension/percentage bounds, WebView/visual bounds, wrong primitive types and oversized payloads.
+- This is not yet wired to the browser UI and intentionally does not pretend to deliver bottom-sheet behavior. Remaining implementation: typed request port, Badcat-owned bottom-sheet host, resource-based preload injection, exact JS overloads, login context and openUrl confirmation/import handoff.
