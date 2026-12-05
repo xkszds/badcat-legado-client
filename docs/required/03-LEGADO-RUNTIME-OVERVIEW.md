@@ -1170,3 +1170,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Added a basic-only script that captures the randomized native basic interface and installs orientation lock/unlock plus `window.close`. `SourceBrowserDialogHost` now evaluates it from `onPageStarted` for every navigation while the bridge is active, matching pinned lifecycle on POST/data pages as well as GET.
 - Added a focused generated-script contract test. Implementation/test snapshot: `c44d9e46ec7e8e25c678fb032a9ec3234f96e8d7`. Test not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 source WebView session-cookie reset preregistration
+
+- Registered `WEBVIEW-CORE-018-SESSION-COOKIE-RESET-001` from HEAD `8babdaefedf59bea460c80ef6468b4add5592a86`.
+- Pinned Legado clears WebView session cookies before seeding the current source Cookie header. Badcat currently skips cookie seeding when the header is empty and never clears old session cookies, allowing stale process cookies to leak into a new source WebView session.
+- The registered fix covers new extraction/browser sessions only. The active photo dialog must not clear cookies because it shares the current source session. No CookieManager partitioning is introduced.
+- No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
