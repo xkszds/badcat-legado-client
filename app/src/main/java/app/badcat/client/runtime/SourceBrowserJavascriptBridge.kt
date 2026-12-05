@@ -352,6 +352,24 @@ data class SourceBrowserBridgeNames(
         }
     }
 
+
+    /** Upstream basicJs equivalent, injected on every navigation including POST/data documents. */
+    fun basicScript(): String = """
+        (function() {
+          const nativeBasic = window["$basic"];
+          if (!nativeBasic) return;
+          if (window.screen && window.screen.orientation) {
+            window.screen.orientation.lock = orientation => new Promise(resolve => {
+              nativeBasic.lockOrientation(String(orientation)); resolve();
+            });
+            window.screen.orientation.unlock = () => new Promise(resolve => {
+              nativeBasic.lockOrientation('unlock'); resolve();
+            });
+          }
+          window.close = () => nativeBasic.onCloseRequested();
+        })();
+    """.trimIndent()
+
     fun injectionScript(): String = """
         (() => {
           const names = { java: "$java", source: "$source", cache: "$cache", basic: "$basic", result: "$result" };
