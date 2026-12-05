@@ -201,10 +201,8 @@ class RhinoSourceBrowserDialogBridge(
     override fun toast(message: String?) = java.toast(message)
     override fun longToast(message: String?) = java.longToast(message)
     override fun log(message: String?): String = java.log(message)
-    override fun ajax(url: String, callTimeout: Int): String? {
-        require(callTimeout > 0) { "ajax callTimeout must be positive" }
-        return java.ajax(url, callTimeout.toLong())
-    }
+    override fun ajax(url: String, callTimeout: Int): String? =
+        java.ajax(url, callTimeout.toLong())
     override fun connect(url: String, header: String?, callTimeout: Int?): String =
         java.connect(url, parseWebViewHeaders(header), callTimeout?.toLong()).toString()
     override fun get(url: String, header: String, timeout: Int?): String =
