@@ -179,6 +179,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         origin: String?,
         evaluateScript: suspend (String) -> Any?,
     ) {
+        // The Badcat WebView host is BookSource-scoped. Pinned RssJsExtensions
+        // returns when neither origin nor the active source resolves to RssSource.
+        if (app.badcat.client.runtime.isBookSourceRssOnlyRoute(name)) return
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot open '$name': no resumed Badcat Activity")
