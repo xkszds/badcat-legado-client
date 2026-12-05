@@ -23,6 +23,11 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceBrowserDialogHostPort
 import app.badcat.client.runtime.SourceBrowserDialogRequest
+import app.badcat.client.runtime.SourceBrowserBridgeNames
+import app.badcat.client.runtime.SourceBrowserJavaJavascriptInterface
+import app.badcat.client.runtime.SourceBrowserSourceJavascriptInterface
+import app.badcat.client.runtime.SourceBrowserCacheJavascriptInterface
+import app.badcat.client.runtime.SourceBrowserBasicJavascriptInterface
 import app.badcat.client.runtime.SourceOpenUrlRequest
 import app.badcat.client.runtime.SourceWebViewPreloadAction
 import app.badcat.client.runtime.sourceWebViewPreloadAction
@@ -33,6 +38,9 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -117,6 +125,41 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             setPadding(dp(activity, 16), dp(activity, 8), dp(activity, 16), dp(activity, 8))
         }
         val webView = WebView(activity)
+        val bridgeNames = request.bridge?.let { SourceBrowserBridgeNames.create() }
+        val bridgeActive = AtomicBoolean(true)
+        val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val bridgeCache = request.bridge?.let { SourceBrowserCacheJavascriptInterface(it) }
+        if (request.bridge != null && bridgeNames != null && bridgeCache != null) {
+            webView.addJavascriptInterface(
+                SourceBrowserJavaJavascriptInterface(
+                    request.bridge, bridgeCache, webView, bridgeNames, bridgeScope, main, bridgeActive,
+                ),
+                bridgeNames.java,
+            )
+            webView.addJavascriptInterface(SourceBrowserSourceJavascriptInterface(request.bridge), bridgeNames.source)
+            webView.addJavascriptInterface(bridgeCache, bridgeNames.cache)
+            webView.addJavascriptInterface(
+                SourceBrowserBasicJavascriptInterface(
+                    close = { main.post { if (dialog.isShowing) dialog.dismiss() } },
+                    orientation = { value ->
+                        main.post {
+                            if (dialog.isShowing && dialog.behavior.state == BottomSheetBehavior.STATE_EXPANDED) {
+                                activity.requestedOrientation = when (value) {
+                                    "portrait", "portrait-primary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                    "portrait-secondary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+                                    "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                    "landscape-primary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                                    "landscape-secondary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                                    "any", "unspecified", "unlock" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                    else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                }
+                            }
+                        }
+                    },
+                ),
+                bridgeNames.basic,
+            )
+        }
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.allowFileAccess = false
@@ -136,7 +179,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         config?.webViewCacheMode?.let { webView.settings.cacheMode = it }
         // Pinned Legado deliberately disables WebView nested scrolling whenever this option is present.
         config?.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = false }
-        val preloadUrl = request.preloadJs?.takeIf(String::isNotEmpty)?.let {
+        val preloadScript = buildString {
+            bridgeNames?.let { append(it.injectionScript()).append("\n") }
+            request.preloadJs?.takeIf(String::isNotEmpty)?.let { append(it) }
+        }.takeIf(String::isNotEmpty)
+        val preloadUrl = preloadScript?.let {
             val token = UUID.randomUUID().toString().replace("-", "")
             "https://" + token.take(8) + ".com/" + token.drop(8).take(12) + ".js"
         }
@@ -164,7 +211,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         }
                         SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT -> {
                             if (jsInjected.compareAndSet(false, true)) {
-                                val wrapped = "(() => {" + "\n" + request.preloadJs.orEmpty() + "\n" + "})();"
+                                val wrapped = "(() => {" + "\n" + preloadScript.orEmpty() + "\n" + "})();"
                                 return WebResourceResponse(
                                     "text/javascript",
                                     "utf-8",
@@ -185,6 +232,14 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         dialog.setContentView(root)
         dialog.setCanceledOnTouchOutside(config?.dismissOnTouchOutside ?: true)
         dialog.setOnDismissListener {
+            bridgeActive.set(false)
+            bridgeScope.cancel()
+            bridgeNames?.let { names ->
+                webView.removeJavascriptInterface(names.java)
+                webView.removeJavascriptInterface(names.source)
+                webView.removeJavascriptInterface(names.cache)
+                webView.removeJavascriptInterface(names.basic)
+            }
             webView.stopLoading()
             webView.loadUrl("about:blank")
             webView.removeAllViews()
