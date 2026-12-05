@@ -39,6 +39,8 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("nativeCache.deleteMemory(id)"))
         assertTrue(script.contains("window[names.result] = function(id, success)"))
         assertTrue(script.contains("window.close"))
+        assertTrue(script.contains("window.ajaxAwait"))
+        assertTrue(script.contains("window.getStringAwait"))
     }
 
     @Test
@@ -76,6 +78,10 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals("{\"account\":\"a\"}", first.loginInfo())
         assertEquals(null, second.loginInfo())
         first.login()
+        val nativeSource = SourceBrowserSourceJavascriptInterface(first)
+        assertEquals("source-A", nativeSource.getKey())
+        assertEquals("stored", nativeSource.get("custom"))
+        assertTrue(nativeSource.putLoginInfo("""{"account":"a"}"""))
     }
     @Test
     fun unsupportedPinnedOperationsFailExplicitly() {
