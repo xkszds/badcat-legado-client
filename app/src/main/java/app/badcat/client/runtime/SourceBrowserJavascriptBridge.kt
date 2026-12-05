@@ -483,10 +483,10 @@ data class SourceBrowserBridgeNames(
                 return (...args) => wrapAnalyzeRule(target[property](capability, ...args));
               }
               if (property === 'getStringList') {
-                return (...args) => decodeStringList(target.getStringList(...args));
+                return (...args) => decodeStringList(target.getStringList(capability, ...args));
               }
               const value = target[property];
-              return typeof value === 'function' ? value.bind(target) : value;
+              return typeof value === 'function' ? (...args) => target[property](capability, ...args) : value;
             }
           });
           window.java = javaApi;
