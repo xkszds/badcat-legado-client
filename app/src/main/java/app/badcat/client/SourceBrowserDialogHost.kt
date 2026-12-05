@@ -14,6 +14,9 @@ import android.webkit.WebViewClient
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.net.Uri
+import android.content.ContentValues
+import android.provider.MediaStore
+import android.util.Base64
 import android.os.Environment
 import android.widget.Toast
 import android.graphics.drawable.GradientDrawable
@@ -245,7 +248,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         // Upstream applies expandedCornersRadius in dp to the top corners of the sheet.
         config?.expandedCornersRadius?.let { radiusDp ->
             dialog.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)?.let { sheet ->
-                val radius = dp(activity, radiusDp.toInt()).toFloat()
+                val radius = radiusDp * display.density
                 sheet.background = GradientDrawable().apply {
                     setColor(android.graphics.Color.WHITE)
                     cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
@@ -306,8 +309,45 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         contentDisposition: String? = null,
     ) {
         val uri = runCatching { Uri.parse(imageUrl) }.getOrNull() ?: return
+        if (uri.scheme == "data") {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+                Toast.makeText(activity, "当前系统版本不支持无权限保存内嵌图片", Toast.LENGTH_SHORT).show()
+                return
+            }
+            runCatching {
+                val comma = imageUrl.indexOf(',')
+                require(comma > 0) { "Invalid image data URI" }
+                val metadata = imageUrl.substring(5, comma)
+                val mime = metadata.substringBefore(';').takeIf { it.startsWith("image/") } ?: "image/png"
+                val bytes = if (metadata.contains(";base64", ignoreCase = true)) {
+                    Base64.decode(imageUrl.substring(comma + 1), Base64.DEFAULT)
+                } else {
+                    Uri.decode(imageUrl.substring(comma + 1)).toByteArray(Charsets.UTF_8)
+                }
+                require(bytes.size <= 12 * 1024 * 1024) { "Image exceeds the 12 MiB save limit" }
+                val extension = mime.substringAfter('/', "png").replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "png" }
+                val name = "badcat-image-${System.currentTimeMillis()}.$extension"
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Images.Media.MIME_TYPE, mime)
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Badcat")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val target = activity.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: error("Unable to create image destination")
+                activity.contentResolver.openOutputStream(target)?.use { it.write(bytes) }
+                    ?: error("Unable to open image destination")
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                activity.contentResolver.update(target, values, null, null)
+                Toast.makeText(activity, "图片已保存到 Pictures/Badcat", Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(activity, "图片保存失败", Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         if (uri.scheme != "http" && uri.scheme != "https") {
-            Toast.makeText(activity, "当前图片格式暂不支持直接保存", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "不支持的图片地址", Toast.LENGTH_SHORT).show()
             return
         }
         val fileName = URLUtil.guessFileName(imageUrl, contentDisposition, null)
