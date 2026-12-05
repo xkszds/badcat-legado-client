@@ -34,10 +34,14 @@ class CssChapterContentParser {
             )
         }
         val document = SourceDocument(response.finalUrl, response.body, response.contentType, page = page)
+        val chapterContextBindings = mapOf(
+            "bookJson" to bookJson.orEmpty(),
+            "chapterJson" to chapterJson.orEmpty(),
+        )
 
         suspend fun evaluateField(key: String, expression: String): EngineResult<String?> {
             val directGet = LegadoPutRule.isDirectGet(expression)
-            var trimmed = when (val put = LegadoPutRule.resolve(source, expression.trim(), document, scriptRuntime, bookJson, chapterJson)) {
+            var trimmed = when (val put = LegadoPutRule.resolve(source, expression.trim(), document, scriptRuntime, extraBindings = chapterContextBindings)) {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> put.value
             }
@@ -92,7 +96,7 @@ class CssChapterContentParser {
         }
 
         val directContentGet = LegadoPutRule.isDirectGet(contentRule)
-        var resolvedContentRule = when (val put = LegadoPutRule.resolve(source, contentRule.trim(), document, scriptRuntime, bookJson, chapterJson)) {
+        var resolvedContentRule = when (val put = LegadoPutRule.resolve(source, contentRule.trim(), document, scriptRuntime, extraBindings = chapterContextBindings)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> put.value
         }
@@ -104,6 +108,7 @@ class CssChapterContentParser {
                 ruleName = "content",
                 scriptRuntime = scriptRuntime,
                 page = page,
+                extraBindings = chapterContextBindings,
             )) {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
@@ -149,7 +154,7 @@ class CssChapterContentParser {
         val replaceRule = rules["replaceRegex"]?.takeIf(String::isNotBlank)
         if (replaceRule != null) {
             val replacementDocument = SourceDocument(response.finalUrl, text, "text/plain", page = page)
-            val resolvedReplacement = when (val put = LegadoPutRule.resolve(source, replaceRule, replacementDocument, scriptRuntime, bookJson, chapterJson)) {
+            val resolvedReplacement = when (val put = LegadoPutRule.resolve(source, replaceRule, replacementDocument, scriptRuntime, extraBindings = chapterContextBindings)) {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> put.value
             }
@@ -161,6 +166,7 @@ class CssChapterContentParser {
                 ruleName = "replaceRegex",
                 scriptRuntime = scriptRuntime,
                 page = page,
+                extraBindings = chapterContextBindings,
             )) {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
