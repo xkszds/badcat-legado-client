@@ -3,6 +3,8 @@ package app.badcat.client.runtime
 import android.webkit.JavascriptInterface
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Narrow, source-bound capability passed to one browser dialog.
@@ -113,6 +115,10 @@ class RhinoSourceBrowserDialogBridge(
     private val sourceId: String = "",
     private val sourceKey: String = "",
     private val bookType: Int = 0,
+    /** Internal-only execution hook for the pinned request dispatcher; never exposed by the JS proxy. */
+    private val runScript: suspend (String, CoroutineContext) -> Any? = { _, _ ->
+        throw UnsupportedOperationException("WebView run is not connected to the active source Rhino scope")
+    },
 ) : SourceBrowserDialogBridge {
     private fun requireUiHost(): SourceBrowserDialogHostPort =
         uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")
@@ -133,6 +139,9 @@ class RhinoSourceBrowserDialogBridge(
             return parseWebViewHeaders(raw)
         }
         return when (functionName) {
+            // Retained for the app's own injected dispatcher only. The page-facing
+            // java proxy hides request(), and no window.run wrapper is installed.
+            "run" -> runScript(required(0, "error null"), currentCoroutineContext()).toString()
             "ajaxAwait" -> {
                 val timeout = p(1)?.toLongOrNull()
                 java.ajax(required(0, "error url null"), timeout).toString()
