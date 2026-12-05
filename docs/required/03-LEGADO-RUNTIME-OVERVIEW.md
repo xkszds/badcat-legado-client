@@ -1002,3 +1002,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Focused manual workflow now includes `SourceLoginSessionTest` and `SourceWebViewInteractionCoordinatorTest` in addition to the registered Rhino/WebView bridge suites. This is test-selection coverage only; neither suite has yet been run on the final exact HEAD.
 - Re-audit confirms `open("rss")` / `open("sort")` and floating video playback (`isFloat=true`) are still explicitly unsupported by the current Badcat host. These remain genuine WebView inherited-API blockers, not completed features.
 - Workflow remains `workflow_dispatch` only; no CI was started. WebView remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 browser verification cookie-flight fix preregistration
+
+- Registered `WEBVIEW-CORE-018-BROWSER-COOKIE-FLIGHT-001` in the WebView audit. The browser verification single-flight follower currently receives `Refetch` without the owner's updated Cookie header, which can race the owner's later source-cookie persistence and cause a stale-cookie retry.
+- Added `app/src/main/java/app/badcat/client/runtime/SourceWebViewInteractionCoordinator.kt` to the task's allowed files; regression coverage stays in the already-authorized `SourceWebViewInteractionCoordinatorTest`.
+- This is an in-progress code correction only. No CI started; only the three previously authorized validation categories remain permitted.
