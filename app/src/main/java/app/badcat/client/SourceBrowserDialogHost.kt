@@ -40,6 +40,7 @@ import app.badcat.client.runtime.readBoundedSourceWebViewBody
 import app.badcat.client.runtime.mergeSourceWebViewCookieHeaders
 import app.badcat.client.runtime.parseSourceWebViewCookiePairs
 import app.badcat.client.runtime.recordSourceWebViewCookieBaseline
+import app.badcat.client.runtime.prepareAndroidSourceWebViewCookieSession
 import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
 import app.badcat.client.runtime.BadcatReadingEngineFactory
@@ -994,24 +995,19 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 }
             }
         }
-        if (request.cookieHeader.isNotBlank()) {
-            setSourceWebViewCookies(
-                cookieManager,
-                request.url,
-                request.cookieHeader,
-                onComplete = {
-                    recordCookieBaseline(request.url)
-                    loadInitialPage()
-                },
-                onFailure = { error ->
-                    if (continuation.isActive) continuation.resumeWithException(error)
-                    dialog.dismiss()
-                },
-            )
-        } else {
-            recordCookieBaseline(request.url)
-            loadInitialPage()
-        }
+        prepareAndroidSourceWebViewCookieSession(
+            manager = cookieManager,
+            url = request.url,
+            cookieHeader = request.cookieHeader,
+            onComplete = {
+                recordCookieBaseline(request.url)
+                loadInitialPage()
+            },
+            onFailure = { error ->
+                if (continuation.isActive) continuation.resumeWithException(error)
+                dialog.dismiss()
+            },
+        )
     }
 
 
