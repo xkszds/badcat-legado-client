@@ -1431,3 +1431,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Pinned upstream filters internal `CookieJar` and `proxy` options from WebView request headers. Badcat's background WebView, interactive dialog initial load and source-photo context currently do not consistently filter these options.
 - Registered one shared pure header-filter helper and focused tests. Allowed files and acceptance are in task-r3-platform-webview-js-api-017.md. No production code changed in this registration.
 
+### 2026-12-06 — REQUEST-HEADERS-001 explicit Cookie/CAPTCHA clarification
+
+- Pinned WebViewRequestConfig removes internal CookieJar/proxy and uses WebSettings for User-Agent, but preserves an explicit Cookie header. Background extraction, interactive dialog and CAPTCHA WebView paths must preserve it; source-photo requests merge Cookie into CookieManager and remove it from the separate header map.
+- Added SourceVerificationCodeActivity.kt to the allowed implementation scope. This amendment supersedes any earlier reading that all Cookie headers should be stripped.
+
