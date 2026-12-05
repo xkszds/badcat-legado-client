@@ -70,7 +70,7 @@ internal fun createWebViewRunScope(
         chapterJson?.let { json -> safeJsonObject(json, this)?.let { this["chapter"] = it } }
     }
 
-private fun safeJsonObject(json: String, scope: Scriptable): NativeObject? = runCatching {
+private fun safeJsonObject(json: String, scope: ScriptBindings): NativeObject? = runCatching {
     val parsed = JsonParser.parseString(json)
     require(parsed.isJsonObject) { "Rule context snapshot must be a JSON object" }
     fun convert(value: JsonElement): Any? = when {
