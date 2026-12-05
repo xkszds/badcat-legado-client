@@ -580,16 +580,6 @@ class RhinoSourceScriptRuntime(
                     browserDialogLauncher = { request ->
                         val headers = sourceWebViewHeaders(request.url)
                         val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source browser dialog host is not connected")
-                        val runScope = createWebViewRunScope(
-                            requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
-                            requireNotNull(cookieBridge), currentRuleBaseUrl,
-                            result = currentRuleContent,
-                            key = currentRuleKey,
-                            page = currentRulePage,
-                            rule = bindings["rule"].orEmpty(),
-                            bookJson = bindings["book"],
-                            chapterJson = bindings["chapter"],
-                        )
                         dialogHost.showBrowserDialog(request.copy(
                             headers = headers,
                             cookieHeader = sourceWebViewCookie(request.url),
@@ -612,7 +602,7 @@ class RhinoSourceScriptRuntime(
                                 sourceId = request.sourceId,
                                 sourceKey = request.sourceKey,
                                 bookType = request.bookType,
-                            ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },
+                            ),
                         ))
                     },
                     openUrlConfirmer = { request ->
@@ -701,16 +691,6 @@ class RhinoSourceScriptRuntime(
                         val headers = sourceWebViewHeaders(request.url)
                         val dialogHost = sourceBrowserDialogHost
                             ?: throw UnsupportedOperationException("Android source login browser dialog host is not connected")
-                        val runScope = createWebViewRunScope(
-                            requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
-                            requireNotNull(cookieBridge), currentRuleBaseUrl,
-                            result = currentRuleContent,
-                            key = currentRuleKey,
-                            page = currentRulePage,
-                            rule = bindings["rule"].orEmpty(),
-                            bookJson = bindings["book"],
-                            chapterJson = bindings["chapter"],
-                        )
                         dialogHost.showBrowserDialog(request.copy(
                             headers = headers,
                             cookieHeader = sourceWebViewCookie(request.url),
@@ -733,7 +713,7 @@ class RhinoSourceScriptRuntime(
                                 sourceId = request.sourceId,
                                 sourceKey = request.sourceKey,
                                 bookType = request.bookType,
-                            ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },
+                            ),
                         ))
                     },
                     browserUserAgent = webViewUserAgent,
