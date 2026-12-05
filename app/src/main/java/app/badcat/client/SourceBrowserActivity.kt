@@ -237,7 +237,7 @@ class SourceBrowserActivity : Activity() {
     override fun onDestroy() {
         resultKey?.let {
             SourceWebViewInteractionCoordinator.detachUi(it)
-            if (!completed && !isFinishing) {
+            if (!completed) {
                 SourceWebViewInteractionCoordinator.cancel(it, "source browser was destroyed")
             }
         }
