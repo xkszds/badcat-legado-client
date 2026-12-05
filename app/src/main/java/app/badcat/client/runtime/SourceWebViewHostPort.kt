@@ -42,6 +42,12 @@ data class SourceWebViewRequest(
         require(html == null || html.length <= 4 * 1024 * 1024) {
             "WebView HTML exceeds the configured limit"
         }
+        require(sourceRegex == null || runCatching { Regex(sourceRegex) }.isSuccess) {
+            "WebView sourceRegex is invalid"
+        }
+        require(overrideUrlRegex == null || runCatching { Regex(overrideUrlRegex) }.isSuccess) {
+            "WebView overrideUrlRegex is invalid"
+        }
     }
 }
 
@@ -53,9 +59,9 @@ data class SourceWebViewResponse(
 )
 
 fun isAllowedSourceWebUrl(value: String): Boolean {
-    val uri = runCatching { android.net.Uri.parse(value) }.getOrNull() ?: return false
+    val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return false
     return (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) &&
-        !uri.host.isNullOrBlank() && uri.userInfo == null
+        !uri.host.isNullOrBlank() && uri.rawUserInfo == null
 }
 
 /** Narrow platform boundary; Rhino receives only the resulting string. */
