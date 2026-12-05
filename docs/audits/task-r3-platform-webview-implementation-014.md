@@ -257,3 +257,13 @@ The 153 pending runs below are superseded and should be cancelled, but **none ha
 - Independent same-SHA Room/model run 47509658175 and HtmlUnit SlotMap run 47509658210 both succeeded.
 - Live Pinshuzhai smoke reached search, detail, TOC (1650 chapters), and chapter content; artifact 15929231074. This does not prove other sources or WebView JS API parity.
 - Task 014 follow-up validation is now VERIFIED on this SHA for compilation, unit suite, API 28/35 Host instrumentation and APK creation. Overall WebView compatibility remains NOT ACCEPTED because Task 017 APIs/dialog/login semantics remain unimplemented. Stale CI cancellation remains blocked.
+
+
+## WEBVIEW-IMPLEMENT-014-EMPTY-RESULT-001 — preserve a valid empty JavaScript result
+
+- **Status:** REGISTERED. **Start HEAD:** `e8b4c03b6397ba2079e64c2e6a44b45b2a776953`. Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `BackstageWebView.EvalJsRunnable.handleResult` treats the raw WebView result as complete whenever it is non-empty and not the literal `null`. A JavaScript empty-string result is serialized by `evaluateJavascript` as the non-empty JSON string `"\"\""` and is returned as an empty `StrResponse.body`. Badcat currently parses the JSON string and then uses `!value.isNullOrEmpty()`, incorrectly treating the valid empty string as “not ready” and retrying until timeout.
+- **Goal:** distinguish JavaScript `null`/undefined from a valid empty string. Complete immediately for any successfully decoded non-null result, including `""`; retain retries only for null/undefined or malformed/unavailable callback data, and preserve existing body serialization for non-string results.
+- **Allowed files:** `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt`; `app/src/androidTest/kotlin/app/badcat/client/runtime/AndroidSourceWebViewHostInstrumentedTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** Android instrumentation loads local HTML and evaluates `''`; it completes within the normal callback path with an empty body instead of retry timeout. Existing null-result retry behavior remains unchanged. No unrelated host, request, cookie, dialog or UI changes.
+- **Validation:** source review and test authoring only until the complete WebView review batch closes; no CI/build/device run in this slice. Only the three master-approved exact-HEAD validation categories remain authorized later.
