@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: webview-rhino-focused-${{ github.ref }}
+  group: webview-rhino-focused-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
