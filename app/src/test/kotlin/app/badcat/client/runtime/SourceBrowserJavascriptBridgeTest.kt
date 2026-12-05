@@ -114,6 +114,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("window.close"))
         assertTrue(script.contains("window.ajaxAwait"))
         assertTrue(script.contains("window.getStringAwait"))
+        assertTrue(!script.contains("window.run"))
     }
 
     @Test
@@ -122,7 +123,7 @@ class SourceBrowserJavascriptBridgeTest {
         val runFailure = runCatching {
             kotlinx.coroutines.runBlocking { bridge.dispatch("run", listOf("return-value")) }
         }.exceptionOrNull()
-        assertTrue(runFailure is IllegalArgumentException)
+        assertTrue(runFailure is UnsupportedOperationException)
         assertEquals("selected:rule &amp; value", kotlinx.coroutines.runBlocking {
             bridge.dispatch("getStringAwait", listOf("rule", null, null))
         })
