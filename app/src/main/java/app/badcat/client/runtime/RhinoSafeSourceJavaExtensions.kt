@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import io.legado.app.help.http.StrResponse
+
 import android.webkit.JavascriptInterface
 import android.util.Base64 as AndroidBase64
 import cn.hutool.crypto.symmetric.SymmetricCrypto
@@ -1443,21 +1445,21 @@ class RhinoSafeSourceJavaExtensions(
         runBlocking(evaluationCoroutineContext) { browserLauncher(request) }
     }
 
-    fun startBrowserAwait(url: String, title: String): SourceWebViewResponse =
+    fun startBrowserAwait(url: String, title: String): StrResponse =
         startBrowserAwait(url, title, true, null)
 
     fun startBrowserAwait(
         url: String,
         title: String,
         refetchAfterSuccess: Boolean,
-    ): SourceWebViewResponse = startBrowserAwait(url, title, refetchAfterSuccess, null)
+    ): StrResponse = startBrowserAwait(url, title, refetchAfterSuccess, null)
 
     fun startBrowserAwait(
         url: String,
         title: String,
         refetchAfterSuccess: Boolean,
         html: String?,
-    ): SourceWebViewResponse {
+    ): StrResponse {
         require(url.length < 64 * 1024) { "startBrowserAwait parameter url too long" }
         require(isAllowedSourceWebUrl(url)) { "startBrowserAwait URL must use HTTP(S)" }
         if (!sourceUiNavigationAllowed()) {
@@ -1474,14 +1476,12 @@ class RhinoSafeSourceJavaExtensions(
             refetchAfterSuccess = refetchAfterSuccess,
         )
         return when (val result = runBlocking(evaluationCoroutineContext) { browserAwaiter(request) }) {
-            is SourceBrowserResult.Response -> SourceWebViewResponse(
-                requestedUrl = url,
-                finalUrl = result.url.ifBlank { url },
-                body = result.body,
-                redirected = result.url.isNotBlank() && !result.url.equals(url, true),
+            is SourceBrowserResult.Response -> StrResponse(
+                result.url.ifBlank { url },
+                result.body,
             )
             is SourceBrowserResult.Refetch -> runBlocking(evaluationCoroutineContext) {
-                browserRefetcher(url)
+                browserRefetcher(url).toStrResponse()
             }
         }
     }
