@@ -66,24 +66,24 @@ internal fun createWebViewRunScope(
         this["key"] = key
         this["page"] = page
         this["rule"] = rule
-        bookJson?.let { json -> safeJsonObject(json, this)?.let { this["book"] = it } }
-        chapterJson?.let { json -> safeJsonObject(json, this)?.let { this["chapter"] = it } }
+        bookJson?.let { json -> safeJsonObject(json)?.let { this["book"] = it } }
+        chapterJson?.let { json -> safeJsonObject(json)?.let { this["chapter"] = it } }
     }
 
-private fun safeJsonObject(json: String, scope: ScriptBindings): NativeObject? = runCatching {
+private fun safeJsonObject(json: String): NativeObject? = runCatching {
     val parsed = JsonParser.parseString(json)
     require(parsed.isJsonObject) { "Rule context snapshot must be a JSON object" }
     fun convert(value: JsonElement): Any? = when {
         value.isJsonNull -> null
         value.isJsonObject -> NativeObject().apply {
-            parentScope = scope
+            parentScope = null
             prototype = null
             value.asJsonObject.entrySet().forEach { (key, nested) ->
                 put(key, this, convert(nested))
             }
         }
         value.isJsonArray -> NativeObject().apply {
-            parentScope = scope
+            parentScope = null
             prototype = null
             put("length", this, value.asJsonArray.size())
             value.asJsonArray.forEachIndexed { index, nested -> put(index.toString(), this, convert(nested)) }
