@@ -923,39 +923,13 @@ class RhinoSafeSourceJavaExtensions(
         return value
     }
 
-    /**
-     * Legado overload: URL-like values perform HTTP GET; simple names read the
-     * source-scoped variable written by java.put(). This mirrors AnalyzeRule's
-     * historical java.get(key) / java.get(url) dual use.
-     */
-    fun get(urlOrKey: String): Any =
-        if (isHttpTarget(urlOrKey)) {
-            requireHttpUrlLength(urlOrKey)
-            rateLimit(false)
-            RhinoSourceHttpResponse(httpGet(urlOrKey, emptyMap()))
-        } else {
-            getStoredString(urlOrKey)
-        }
+    /** Pinned RssJsExtensions.get(key) reads the source-scoped key/value store. */
+    fun get(urlOrKey: String): String = getStoredString(urlOrKey)
 
     private fun requireHttpUrlLength(url: String) {
         require(url.length <= MAX_AJAX_URL_CHARS) {
             "HTTP URL exceeds the 16 KiB character limit"
         }
-    }
-
-    private fun isHttpTarget(value: String): Boolean {
-        val candidate = value.trim()
-        if (candidate.isEmpty()) return false
-        return candidate.startsWith("http://", true) ||
-            candidate.startsWith("https://", true) ||
-            candidate.startsWith("//") ||
-            candidate.startsWith("/") ||
-            candidate.startsWith("./") ||
-            candidate.startsWith("../") ||
-            candidate.startsWith("?") ||
-            candidate.startsWith("#") ||
-            candidate.startsWith("www.", true) ||
-            candidate.contains('/')
     }
 
     fun get(url: String, headers: Any?): RhinoSourceHttpResponse = get(url, headers, null)
