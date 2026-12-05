@@ -198,7 +198,10 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     val singleTop = rssSource.sourceUrl == sourceKey
                     if (url.isNullOrBlank()) {
                         if (rssSource.singleUrl) {
-                            if (rssSource.sourceUrl.startsWith("http", true)) {
+                            if (
+                                rssSource.sourceUrl.startsWith("http://", true) ||
+                                rssSource.sourceUrl.startsWith("https://", true)
+                            ) {
                                 ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle)
                             } else {
                                 confirmOpenUrl(
