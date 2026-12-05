@@ -363,8 +363,8 @@ class SourceBrowserJavascriptBridgeTest {
         val host = object : SourceBrowserDialogHostPort {
             override suspend fun showBrowserDialog(request: SourceBrowserDialogRequest) = Unit
             override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) = Unit
-            override suspend fun searchBook(sourceId: String, key: String, searchScope: String?) {
-                uiCalls += listOf("search", sourceId, key, searchScope)
+            override suspend fun searchBook(sourceId: String, bookType: Int, key: String, searchScope: String?) {
+                uiCalls += listOf("search", sourceId, bookType, key, searchScope)
             }
             override suspend fun addBook(sourceId: String, bookUrl: String) {
                 uiCalls += listOf("add", sourceId, bookUrl)
@@ -416,7 +416,7 @@ class SourceBrowserJavascriptBridgeTest {
         bridge.open("rss", "https://example.com/rss/1", "RSS title", "rss-origin")
         assertEquals(
             listOf(
-                listOf("search", "host-source", "keyword", "scope"),
+                listOf("search", "host-source", 0, "keyword", "scope"),
                 listOf("add", "host-source", "https://example.com/book/1"),
                 listOf("photo", "host-source", "source-key", "https://example.com/cover.jpg"),
                 listOf("open", "host-source", "source-key", 0, "rss", "https://example.com/rss/1", "RSS title", "rss-origin"),
