@@ -1070,3 +1070,10 @@
 - **Acceptance:** a facade returned earlier sees content changes made through java.setContent later; chained facade.setContent/setBaseUrl returns the same facade; element/list wrappers remain snapshots of the content they were created from; no raw AnalyzeRule or Rhino object is exposed.
 - **Validation:** focused state/chain tests authored; no CI/build/device validation until the full WebView review batch is complete.
 
+### WEBVIEW-CORE-018 AnalyzeRule facade JVM overload correction amendment
+
+- **Finding:** the returned JavaScript AnalyzeRule facade currently declares default Kotlin arguments for getStringList(rule, isUrl = false) and setContent(content, baseUrl = null) without generating explicit Java overloads. The injected Proxy forwards the supplied argument count unchanged, so one-argument JavaScript calls may not resolve to a Java bridge method.
+- **Goal:** provide explicit @JavascriptInterface one- and two-argument overloads for getStringList and setContent, with the one-argument overloads delegating to the same guarded facade state.
+- **Allowed files:** existing RhinoSafeSourceJavaExtensions.kt; existing RhinoSafeSourceJavaExtensionsCompatTest.kt; existing SourceBrowserApiAbiTest.kt; this audit.
+- **Acceptance:** Java reflection shows both arities annotated; one-argument JS-style calls and two-argument calls work; chained mutation retains the same facade and shared current content.
+
