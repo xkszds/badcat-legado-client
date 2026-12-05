@@ -801,3 +801,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Normal cancellation of the 160e Android emulator run was accepted by GitHub but not confirmed within 60 seconds; the 632 Android cleanup job failed closed and skipped its build.
 - Both cleanup workflows now use GitHub force-cancel as a fallback and still require a terminal status confirmation before declaring cleanup successful.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — exact HEAD recovery and JS bridge gap (2026-12-05)
+
+- Current code branch before this audit update: `5255418a6565224ab9bfb44e625a58744d4d1c2c`; WebView task remains **IN PROGRESS / NOT ACCEPTED**.
+- Pinned upstream comparison confirms that the WebView host must install randomized JavascriptInterface objects for `java`, `source`, `cache`, and basic orientation/close handling, plus inject the Promise-based `JS_INJECTION` result bridge. Badcat currently has corresponding safe Rhino-scope objects but has not wired them into the WebView dialog. A JS-only copy would be a false bridge and is prohibited.
+- Registered next slice `WEBVIEW-JSBRIDGE-016` in the task audit; implementation must bind real source-scoped operations and preserve async result/error/cache semantics. Unsupported host APIs remain explicit blockers.
+- Exact-HEAD CI snapshot `5255418a6565224ab9bfb44e625a58744d4d1c2c`: Room/model run `47520082029` passed; duplicate cleanup `47520081979` passed; HtmlUnit API 28 PoC `47520082003` was still in progress; Android debug run `47520081977` was still in progress but its Third-category unit-test step had failed. API 28 WebView provider instrumentation completed successfully, API 35 was still running. No Android build pass or WebView acceptance is claimed.
+- While WebView remains incomplete, keep CI limited to Android debug, Room/model and HtmlUnit API 28 workflows on each implementation HEAD.
+- Detailed source comparison, run/job IDs, remaining work and validation rules: `docs/audits/task-r3-platform-webview-js-api-017.md`.
