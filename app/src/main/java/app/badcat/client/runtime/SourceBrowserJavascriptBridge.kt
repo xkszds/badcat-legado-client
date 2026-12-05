@@ -280,10 +280,10 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface @JvmOverloads
     fun head(url: String, header: String, timeout: Int? = 9000): String =
         bridge.head(url, header, timeout)
-    @JavascriptInterface @JvmOverloads
+    @JavascriptInterface
     fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): Array<String> =
         bridge.getStringList(rule, content, isUrl)
-    @JavascriptInterface @JvmOverloads
+    @JavascriptInterface
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String =
         bridge.getString(rule, content, isUrl)
     @JavascriptInterface
@@ -347,12 +347,8 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
 }
 
 class SourceBrowserSourceJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
-    @JavascriptInterface fun getSource(): String = bridge.sourceDescriptorJson()
-    @JavascriptInterface fun getTag(): String = bridge.sourceTag()
-    @JavascriptInterface fun getKey(): String = bridge.sourceKey()
     @JavascriptInterface fun login() = bridge.login()
     @JavascriptInterface fun getLoginHeader(): String? = bridge.loginHeader()
-    @JavascriptInterface fun putLoginHeader(value: String) = bridge.putLoginHeader(value)
     @JavascriptInterface fun getLoginInfo(): String? = bridge.loginInfo()
     @JavascriptInterface fun putLoginInfo(value: String): Boolean = bridge.putLoginInfo(value)
     @JavascriptInterface fun removeLoginInfo() = bridge.removeLoginInfo()
