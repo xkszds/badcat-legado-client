@@ -88,8 +88,7 @@ class SourceBrowserApiAbiTest {
             "head" to setOf(2, 3),
             "put" to setOf(2),
             "get" to setOf(1, 2, 3),
-            "getStringList" to setOf(3),
-            "getString" to setOf(2, 3),
+            "getString" to setOf(2),
             "setContent" to setOf(1, 2),
             "setBaseUrl" to setOf(1),
             "setRedirectUrl" to setOf(1),
@@ -135,6 +134,15 @@ class SourceBrowserApiAbiTest {
         expected.forEach { (name, arities) ->
             assertEquals("Unexpected pinned WebView ABI for $name", arities, annotated[name])
         }
+        assertFalse(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+            it.name == "getStringList" && it.parameterCount == 3
+        }.isAnnotationPresent(JavascriptInterface::class.java))
+        assertFalse(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+            it.name == "getString" && it.parameterCount == 3
+        }.isAnnotationPresent(JavascriptInterface::class.java))
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+            it.name == "getString" && it.parameterCount == 2
+        }.isAnnotationPresent(JavascriptInterface::class.java))
         assertEquals(String::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "getStringList" }.returnType)
         assertEquals(String::class.java, RhinoSourceAnalyzeRuleFacade::class.java.methods
