@@ -23,6 +23,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceBrowserDialogHostPort
 import app.badcat.client.runtime.SourceBrowserDialogRequest
+import app.badcat.client.runtime.SourceBrowserDialogConfig
 import app.badcat.client.runtime.SourceBrowserBridgeNames
 import app.badcat.client.runtime.SourceBrowserJavaJavascriptInterface
 import app.badcat.client.runtime.SourceBrowserSourceJavascriptInterface
@@ -115,7 +116,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             if (continuation.isActive) continuation.resume(Unit)
             return
         }
-        val config = request.config
+        var config = request.config
         val dialog = BottomSheetDialog(activity)
         val root = FrameLayout(activity)
         val title = TextView(activity).apply {
@@ -133,6 +134,17 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             webView.addJavascriptInterface(
                 SourceBrowserJavaJavascriptInterface(
                     request.bridge, bridgeCache, webView, bridgeNames, bridgeScope, main, bridgeActive,
+                    configUpdater = { raw ->
+                        val update = SourceBrowserDialogConfig.parse(raw)
+                        if (update != null) {
+                            main.post {
+                                if (dialog.isShowing) {
+                                    config = config?.mergedWith(update) ?: update
+                                    config?.let { applyUpdatedDialogConfig(activity, dialog, webView, it) }
+                                }
+                            }
+                        }
+                    },
                 ),
                 bridgeNames.java,
             )
@@ -403,6 +415,142 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
         } else {
             loadInitialPage()
+        }
+    }
+
+
+    /** Apply a partial upstream upConfig update to the already-visible dialog. */
+    private fun applyUpdatedDialogConfig(
+        activity: android.app.Activity,
+        dialog: BottomSheetDialog,
+        webView: WebView,
+        config: SourceBrowserDialogConfig,
+    ) {
+        val behavior = dialog.behavior
+        config.isHideable?.let { behavior.isHideable = it }
+        config.isDraggable?.let { behavior.isDraggable = it }
+        config.isDraggableOnNestedScroll?.let { behavior.isDraggableOnNestedScroll = it }
+        config.isGestureInsetBottomIgnored?.let { behavior.isGestureInsetBottomIgnored = it }
+        config.setUpdateImportantForAccessibilityOnSiblings?.let {
+            behavior.setUpdateImportantForAccessibilityOnSiblings(it)
+        }
+        config.skipCollapsed?.let { behavior.skipCollapsed = it }
+        config.peekHeight?.let { behavior.peekHeight = it }
+        config.setHalfExpandedRatio?.let { behavior.halfExpandedRatio = it }
+        config.setExpandedOffset?.let { behavior.expandedOffset = it }
+        config.setFitToContents?.let { behavior.isFitToContents = it }
+        config.significantVelocityThreshold?.let { behavior.significantVelocityThreshold = it }
+        config.hideFriction?.let { behavior.setHideFriction(it) }
+        config.state?.let { behavior.state = it }
+        config.maxWidth?.let { behavior.maxWidth = it }
+        config.maxHeight?.let { behavior.maxHeight = it }
+
+        val display = activity.resources.displayMetrics
+        val widthCandidate = config.widthPercentage?.takeIf { it > 0f }
+            ?.let { (display.widthPixels * it).toInt() } ?: ViewGroup.LayoutParams.MATCH_PARENT
+        val width = config.maxWidth?.takeIf { it > 0 }?.let {
+            if (widthCandidate > 0) minOf(widthCandidate, it) else it
+        } ?: widthCandidate
+        val heightCandidate = config.expandedHeight?.takeIf { it > 0 }
+            ?: config.expandedHeightPercentage?.takeIf { it > 0f }
+                ?.let { (display.heightPixels * it).toInt() }
+            ?: config.heightPercentage?.takeIf { it > 0f }
+                ?.let { (display.heightPixels * it).toInt() }
+            ?: when (config.dialogHeight) {
+                -2 -> ViewGroup.LayoutParams.WRAP_CONTENT
+                in 1..16_384 -> config.dialogHeight ?: ViewGroup.LayoutParams.MATCH_PARENT
+                else -> ViewGroup.LayoutParams.MATCH_PARENT
+            }
+        val maxHeight = config.maxHeight?.takeIf { it > 0 }
+        val boundedHeight = maxHeight?.let {
+            if (heightCandidate > 0) minOf(heightCandidate, it) else minOf(display.heightPixels, it)
+        } ?: heightCandidate
+        dialog.window?.setLayout(width, boundedHeight)
+
+        config.responsiveBreakpoint?.let { breakpoint ->
+            if (display.widthPixels < breakpoint) {
+                if (config.peekHeight == null) behavior.peekHeight = 300
+                if ((config.widthPercentage ?: 0f) > 0.8f) {
+                    behavior.maxWidth = (display.widthPixels * 0.9f).toInt()
+                }
+            } else {
+                if (config.peekHeight == null) behavior.peekHeight = 400
+                val percentage = config.widthPercentage
+                if (percentage != null && percentage > 0f && percentage < 0.6f) {
+                    dialog.findViewById<android.view.View>(
+                        com.google.android.material.R.id.design_bottom_sheet,
+                    )?.layoutParams?.let { params ->
+                        params.width = (display.widthPixels * percentage).toInt()
+                        dialog.findViewById<android.view.View>(
+                            com.google.android.material.R.id.design_bottom_sheet,
+                        )?.layoutParams = params
+                        (params as? FrameLayout.LayoutParams)?.gravity = Gravity.CENTER_HORIZONTAL
+                    }
+                }
+            }
+        }
+
+        config.expandedCornersRadius?.let { radiusDp ->
+            dialog.findViewById<android.view.View>(
+                com.google.android.material.R.id.design_bottom_sheet,
+            )?.let { sheet ->
+                val radius = radiusDp * display.density
+                sheet.background = GradientDrawable().apply {
+                    setColor(android.graphics.Color.WHITE)
+                    cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                }
+                sheet.clipToOutline = radius > 0f
+            }
+        }
+        config.backgroundDimAmount?.let { dialog.window?.setDimAmount(it) }
+        config.shouldDimBackground?.let {
+            if (it) dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            else dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+        config.dismissOnTouchOutside?.let(dialog::setCanceledOnTouchOutside)
+        config.hardwareAccelerated?.let {
+            if (it) dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
+            else dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
+        }
+        config.webViewInitialScale?.let {
+            webView.settings.loadWithOverviewMode = true
+            webView.settings.useWideViewPort = true
+            webView.settings.textZoom = it
+        }
+        config.webViewCacheMode?.let { webView.settings.cacheMode = it }
+        config.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = false }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            if (config.scrollNoDraggable ?: true) {
+                webView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+                    behavior.isDraggable = scrollY == 0
+                }
+            } else {
+                webView.setOnScrollChangeListener(null as android.view.View.OnScrollChangeListener?)
+                config.isDraggable?.let { behavior.isDraggable = it }
+            }
+        }
+        if (config.longClickSaveImg == true) {
+            webView.setOnLongClickListener {
+                val hit = webView.hitTestResult
+                if (hit.type == WebView.HitTestResult.IMAGE_TYPE ||
+                    hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+                ) {
+                    val imageUrl = hit.extra
+                    if (!imageUrl.isNullOrBlank()) {
+                        android.app.AlertDialog.Builder(activity)
+                            .setItems(arrayOf("保存图片")) { _, _ -> saveImage(activity, imageUrl) }
+                            .show()
+                        true
+                    } else false
+                } else false
+            }
+            webView.setDownloadListener { url, _, disposition, _, _ ->
+                saveImage(activity, url, disposition)
+            }
+        } else if (config.longClickSaveImg == false) {
+            webView.setOnLongClickListener(null)
+            webView.setDownloadListener(null)
         }
     }
 
