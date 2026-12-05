@@ -1129,3 +1129,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Existing Badcat photo dialog now obtains the BookSource and stored login headers on IO, derives a bounded request context, seeds the source Cookie pairs into WebView CookieManager at origin root, and only then loads the image with filtered source headers and the source User-Agent. The dialog still uses the existing UI and destroys its WebView on dismissal.
 - Added contract tests for source/login header precedence, Cookie pair merge, default User-Agent and oversized User-Agent fallback.
 - Implementation/test snapshot: `c72ba695d3396b4c587700a0d924eb2385954a18`. Tests and CI have not run; WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+- Static review replaced the login/photo metadata lookups from `BadcatReadingEngineFactory.create().sources()` with `FileBookSourceCatalog.all()` on IO. This avoids constructing and registering a new Rhino runtime merely to read source metadata on each open. Correction snapshot `1c5cc4b503e005caab0ccffc7cdda5323c46dec7`; tests remain unrun.
