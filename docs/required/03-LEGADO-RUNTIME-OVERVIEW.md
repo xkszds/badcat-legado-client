@@ -1282,3 +1282,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The selector-list bridge now preserves null for null/empty rules; valid no-match selectors remain [].
 - Current code/test snapshot: b833face8ad8d6fd2c6cb8c3777712c65cbb02aa. SourceBrowserApiAbiTest now compares the complete local annotated method/arity map for exact equality with the pinned upstream map. Tests remain unrun; no CI/build started. WebView core remains IN PROGRESS / NOT ACCEPTED.
 
+## 2026-12-06 — WebView nullable ABI and page-to-Rhino boundary correction
+
+- Preserved nullable ajax success bodies across synchronous bridge, async dispatch and memory-cache handoff; transport failures remain error-stack text.
+- Matched nullable timeFormatUTC Kotlin contracts and AnalyzeRule getStringList null/empty behavior (null versus valid no-match []).
+- Removed the page-callable, non-upstream window.run(code) entry point that evaluated page-provided code in the persistent Rhino source scope. Removed its dispatch route, evaluator callback from browser-host open contract, and unused Rhino run-scope factory.
+- Reasserted the pinned WebView selector ABI: the three-argument getStringList/getString helpers are not JavaScript-interface methods; the typed AnalyzeRule facade remains available.
+- Regression tests have been authored for these cases. Source and caller review only; tests/CI/build/device checks remain unrun. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
