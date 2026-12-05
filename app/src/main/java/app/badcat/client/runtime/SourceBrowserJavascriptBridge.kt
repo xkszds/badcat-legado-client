@@ -476,6 +476,7 @@ data class SourceBrowserBridgeNames(
           window.java = javaApi;
           window.source = nativeSource;
           window.cache = nativeCache;
+          window.run = code => invoke('run', [String(code)]);
           window.ajaxAwait = (...args) => invoke('ajaxAwait', args);
           window.connectAwait = (...args) => invoke('connectAwait', args);
           window.getAwait = (...args) => invoke('getAwait', args);
