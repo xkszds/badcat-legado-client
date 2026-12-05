@@ -159,6 +159,25 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun synchronousAjaxBridgePreservesNullResponseBody() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "nullable-ajax-bridge",
+            store = store,
+            ajaxRequest = { null },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "nullable-ajax-bridge",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("nullable-ajax-bridge", store)
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache) { error("not used") }
+
+        assertEquals(null, bridge.ajax("https://example.com/empty", 9000))
+    }
+
+    @Test
     fun isUrlExtractionUsesCurrentContentAndRedirectWithoutFetchingItAsANewRequest() {
         var httpFetches = 0
         val java = RhinoSafeSourceJavaExtensions(
