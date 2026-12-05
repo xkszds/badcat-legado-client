@@ -15,11 +15,17 @@ internal fun setSourceWebViewCookies(
     url: String,
     cookieHeader: String,
     onComplete: () -> Unit,
+    onFailure: (Throwable) -> Unit,
 ) {
     check(Looper.myLooper() == Looper.getMainLooper()) {
         "WebView cookies must be synchronized on the main thread"
     }
-    val pairs = parseSourceWebViewCookiePairs(cookieHeader)
+    val pairs = try {
+        parseSourceWebViewCookiePairs(cookieHeader)
+    } catch (error: Throwable) {
+        onFailure(error)
+        return
+    }
     val handler = Handler(Looper.getMainLooper())
 
     fun applyNext(index: Int) {
@@ -29,11 +35,17 @@ internal fun setSourceWebViewCookies(
             return
         }
         try {
-            manager.setCookie(url, pairs[index]) {
-                handler.post { applyNext(index + 1) }
+            manager.setCookie(url, pairs[index]) { accepted ->
+                handler.post {
+                    if (accepted) {
+                        applyNext(index + 1)
+                    } else {
+                        onFailure(IllegalStateException("Android CookieManager rejected a source cookie"))
+                    }
+                }
             }
-        } catch (_: Throwable) {
-            applyNext(index + 1)
+        } catch (error: Throwable) {
+            onFailure(error)
         }
     }
 
