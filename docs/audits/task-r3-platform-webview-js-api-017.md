@@ -1160,3 +1160,10 @@
 - No production code change is required for timeFormatUTC. A focused regression test will be added for raw millisecond offset, SimpleDateFormat pattern behavior and invalid-pattern exception propagation.
 - The annotated WebView bridge signature remains Long/String/Int -> nullable String, matching upstream.
 
+### WEBVIEW-CORE-018 AnalyzeRule facade overload parity correction amendment
+
+- **Finding:** the restricted AnalyzeRule facade currently maps its two-argument getString(rule, Boolean) and getStringList(rule, Boolean) methods to isUrl, while pinned AnalyzeRule defines getString(rule, Boolean) as the unescape overload and defines getString(rule, content, isUrl) / getStringList(rule, content, isUrl) with optional content and URL flag. The facade also omits the two-argument explicit-content and three-argument selector overloads.
+- **Goal:** expose safe annotated overloads matching the pinned AnalyzeRule string-rule API: getString(rule), getString(rule, unescape), getString(rule, content), getString(rule, content, isUrl); getStringList(rule), getStringList(rule, content), getStringList(rule, content, isUrl). Keep the current-content default and lifecycle guard.
+- **Allowed files:** existing RhinoSafeSourceJavaExtensions.kt; existing RhinoSafeSourceJavaExtensionsCompatTest.kt; existing SourceBrowserApiAbiTest.kt; existing SourceBrowserJavascriptBridgeTest.kt; this audit.
+- **Acceptance:** reflection confirms the overloads and parameter types; Boolean second argument selects unescape semantics, content second argument selects explicit content; URL resolution is available only on the three-argument overload; returned arrays are decoded by the Proxy.
+
