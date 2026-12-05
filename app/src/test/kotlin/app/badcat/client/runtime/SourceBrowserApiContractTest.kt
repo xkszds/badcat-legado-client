@@ -75,4 +75,15 @@ class SourceBrowserApiContractTest {
         assertEquals("Example source", captured.get()?.sourceName)
         assertEquals(2, captured.get()?.sourceType)
     }
+
+    @Test
+    fun rssOnlyRoutesUseThePinnedMissingRssSourceFallbackInBookSourceHost() {
+        assertTrue(isBookSourceRssOnlyRoute("rss"))
+        assertTrue(isBookSourceRssOnlyRoute("sort"))
+        assertTrue(isBookSourceRssOnlyRoute("RSS"))
+        assertTrue(isBookSourceRssOnlyRoute("SORT"))
+        assertTrue(!isBookSourceRssOnlyRoute("search"))
+        assertTrue(!isBookSourceRssOnlyRoute("login"))
+        assertTrue(!isBookSourceRssOnlyRoute("explore"))
+    }
 }
