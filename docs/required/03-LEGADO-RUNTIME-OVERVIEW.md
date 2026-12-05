@@ -1144,3 +1144,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Corrected `connectAwait` timeout parsing to the pinned Int range before widening to the transport's Long type. Added a regression for valid Int and out-of-range input.
 - Implementation/test snapshot: `12085d5ba03bd4c79db4d19936d4f6b5420bf50e`. Test not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 setRedirectUrl return-value compatibility preregistration
+
+- Registered `WEBVIEW-CORE-018-SET-REDIRECT-URL-RETURN-001` from HEAD `5eb750b4456dcd7ca3d370b7a4135efb2437ec1e`.
+- Pinned `setRedirectUrl` returns the resolved URL; the current injected Proxy incorrectly returns the chainable `javaApi` object for this method. The registered fix separates it from the chainable `setContent`/`setBaseUrl` methods.
+- No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
