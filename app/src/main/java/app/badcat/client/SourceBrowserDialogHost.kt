@@ -18,6 +18,10 @@ import androidx.fragment.app.FragmentActivity
 import io.legado.app.ui.association.AddToBookshelfDialog
 import io.legado.app.ui.book.search.SearchActivity
 import io.legado.app.ui.widget.dialog.PhotoDialog
+import io.legado.app.data.appDb
+import io.legado.app.ui.book.explore.ExploreShowActivity
+import io.legado.app.ui.rss.article.RssSortActivity
+import io.legado.app.ui.rss.read.ReadRssActivity
 import io.legado.app.utils.showDialogFragment
 import android.webkit.URLUtil
 import android.app.DownloadManager
@@ -121,14 +125,57 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot open '$name': no resumed Badcat Activity")
             when (name.lowercase()) {
-                "search" -> SearchActivity.start(activity, title)
-                "login" -> activity.startActivity(
-                    android.content.Intent(activity, SourceLoginUiV2Activity::class.java)
-                        .putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, sourceId),
-                )
-                else -> throw UnsupportedOperationException(
-                    "Inherited WebView open('$name') requires the native RSS/explore route provider",
-                )
+                "search" -> {
+                    val scopedSource = origin?.let { appDb.bookSourceDao.getBookSource(it) }
+                    if (scopedSource != null) SearchActivity.start(activity, scopedSource, title)
+                    else SearchActivity.start(activity, title)
+                }
+                "login" -> {
+                    val bookSource = appDb.bookSourceDao.getBookSource(origin ?: sourceKey)
+                        ?: throw UnsupportedOperationException("The requested login source is not a book source")
+                    activity.startActivity(
+                        android.content.Intent(activity, SourceLoginUiV2Activity::class.java)
+                            .putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, bookSource.bookSourceUrl),
+                    )
+                }
+                "sort" -> {
+                    val rssSource = appDb.rssSourceDao.getByKey(origin ?: sourceKey)
+                        ?: throw IllegalArgumentException("RSS source was not found")
+                    val sortUrl = when {
+                        url.isNullOrBlank() -> null
+                        runCatching { org.json.JSONObject(url).length() > 0 }.getOrDefault(false) -> url
+                        title != null -> org.json.JSONObject().put(title, url).toString()
+                        else -> url
+                    }
+                    RssSortActivity.start(activity, sortUrl, rssSource.sourceUrl)
+                }
+                "rss" -> {
+                    val rssSource = appDb.rssSourceDao.getByKey(origin ?: sourceKey)
+                        ?: throw IllegalArgumentException("RSS source was not found")
+                    val rssTitle = title ?: rssSource.sourceName
+                    val singleTop = rssSource.sourceUrl == sourceKey
+                    if (url.isNullOrBlank()) {
+                        if (rssSource.singleUrl && rssSource.sourceUrl.startsWith("http", true)) {
+                            ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle)
+                        } else {
+                            RssSortActivity.start(activity, null, rssSource.sourceUrl)
+                        }
+                    } else {
+                        ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle, url)
+                    }
+                }
+                "explore" -> {
+                    require(!url.isNullOrBlank()) { "Explore URL is required" }
+                    val bookSource = appDb.bookSourceDao.getBookSource(origin ?: sourceKey)
+                        ?: throw IllegalArgumentException("Book source for explore was not found")
+                    activity.startActivity(
+                        android.content.Intent(activity, ExploreShowActivity::class.java)
+                            .putExtra("exploreName", title)
+                            .putExtra("sourceUrl", bookSource.bookSourceUrl)
+                            .putExtra("exploreUrl", url),
+                    )
+                }
+                else -> throw UnsupportedOperationException("Unsupported inherited WebView open route '$name'")
             }
         }
     }
