@@ -1298,3 +1298,11 @@
 - **Acceptance:** tests prove case-insensitive removal of User-Agent, Cookie, CookieJar, proxy and transport-only headers; preserve unrelated custom headers and insertion order; all three production request paths use the helper. No source cookie or proxy credential is emitted as a website header.
 - **Validation:** source/test review first. No CI/build/device validation until the complete WebView review batch is finished; afterward only the three master-approved exact-HEAD verification categories.
 
+### REQUEST-HEADERS-001 scope clarification — explicit Cookie and CAPTCHA WebView
+
+- **Start snapshot:** `7611a3cd2af6325d0500c97329697b03a789ed01`.
+- Pinned `WebViewRequestConfig` removes only the internal `CookieJar` and `proxy` options plus the separately configured User-Agent; it does **not** strip an explicit source `Cookie` header from additional headers.
+- Preserve explicit Cookie headers for background extraction, interactive source-browser navigation and CAPTCHA image WebView requests. The source-photo helper is different: it merges explicit Cookie into its CookieManager cookie header, so it must remove Cookie from its separate additional-header map after merging.
+- Add `app/src/main/java/app/badcat/client/SourceVerificationCodeActivity.kt` to the allowed files and apply the same filter there. Keep transport-header filtering (Host/Content-Length/Connection/Proxy-/Sec-WebSocket-) as the local safety boundary.
+- This amendment supersedes any interpretation of the earlier preregistration that all Cookie headers should be removed from WebView additional headers.
+
