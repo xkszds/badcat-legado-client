@@ -449,3 +449,12 @@
 - Allowed files: app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt, app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt, app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt, app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiAbiTest.kt, this audit file and the third-category overview.
 - Validation remains limited to contract tests, fixed-version Rhino dependency verification, and restricted Rhino host/bridge tests. No independent production build, full Android build, device matrix, broad suite, source scan or unrelated cleanup.
 - Acceptance: focused tests prove content/base URL mutations reach the live source-rule context and annotated WebView ABI exposes the expected overloads; unsupported inherited APIs remain explicit blockers. Overall WebView status remains IN PROGRESS / NOT ACCEPTED.
+
+
+### WEBVIEW-JSBRIDGE-017 — inherited rule-context mutators implemented (validation pending)
+
+- Implementation commits: d2b208c97fd21659a0da0296ba8338dc273a31ae (live runtime base-URL setter), 53cf986a1cd64720c75bb63bb0f02cd8dac70815 (bridge exposure), 9d81ff0d32748f86b393f140cdef1d2eb4833eb0 (behavior regression test), 1591b34ab003f612813c2f61728d5b945de4f0af (annotated ABI regression).
+- RhinoSafeSourceJavaExtensions.setContent(content, baseUrl) now delegates base URL updates through the same validated setBaseUrl path; setBaseUrl updates the live source-rule base URL writer. The per-dialog SourceBrowserDialogBridge and @JavascriptInterface Java bridge expose setContent(content[, baseUrl]) and setBaseUrl(baseUrl).
+- Added a behavior test proving WebView-side setContent and setBaseUrl update the exact state consumed by subsequent source selector evaluation; added ABI arity assertions for the exposed methods.
+- Both focused tests were already selected by .github/workflows/webview-rhino-focused-validation.yml. New branch HEAD is 1591b34ab003f612813c2f61728d5b945de4f0af before documentation finalization; exact-HEAD focused CI must pass all three authorized categories before accepting this slice.
+- Still blocked/not implemented: setRedirectUrl (no equivalent redirect state in the current source parser host), and inherited RssJsExtensions UI operations searchBook, addBook, showPhoto and open (require real typed Badcat host providers). Do not claim WebView core complete.
