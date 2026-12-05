@@ -598,11 +598,11 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface @JvmOverloads
     fun setContent(content: String, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
         ensureActive()
-        return bridge.setContent(content, baseUrl)
+        return bridge.setContent(content, baseUrl).guardedBy(::ensureActive)
     }
     @JavascriptInterface fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
         ensureActive()
-        return bridge.setBaseUrl(baseUrl)
+        return bridge.setBaseUrl(baseUrl).guardedBy(::ensureActive)
     }
     @JavascriptInterface fun setRedirectUrl(url: String): String? {
         ensureActive()
