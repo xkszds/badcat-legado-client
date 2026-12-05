@@ -457,9 +457,13 @@ class AndroidSourceWebViewHost(
             val targetUrl = request.url
             if (!targetUrl.isNullOrBlank() && request.cookieHeader.isNotBlank()) {
                 cookieManager.setAcceptCookie(true)
-                setSourceWebViewCookies(cookieManager, targetUrl, request.cookieHeader) {
-                    start()
-                }
+                setSourceWebViewCookies(
+                    manager = cookieManager,
+                    url = targetUrl,
+                    cookieHeader = request.cookieHeader,
+                    onComplete = { if (!finished.get()) start() },
+                    onFailure = ::fail,
+                )
             } else {
                 start()
             }
