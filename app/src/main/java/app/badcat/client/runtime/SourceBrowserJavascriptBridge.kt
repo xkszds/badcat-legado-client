@@ -415,7 +415,7 @@ data class SourceBrowserBridgeNames(
           };
           const wrapElement = element => {
             if (element == null) return element;
-            return new Proxy(withCapability(element), {
+            return new Proxy(element, {
               get(target, property) {
                 if (property === 'toArray') {
                   return () => decodeIndexArray(target, target.toArray(), wrapElement);
@@ -427,13 +427,13 @@ data class SourceBrowserBridgeNames(
                   return (...args) => wrapElement(target[property](...args));
                 }
                 const value = target[property];
-                return value;
+                return typeof value === 'function' ? value.bind(target) : value;
               }
             });
           };
           const wrapElementList = elements => {
             if (elements == null) return elements;
-            return new Proxy(withCapability(elements), {
+            return new Proxy(elements, {
               get(target, property) {
                 if (property === 'toArray') {
                   return () => decodeIndexArray(target, target.toArray(), wrapElement);
@@ -448,13 +448,13 @@ data class SourceBrowserBridgeNames(
                   return (...args) => wrapElement(target[property](...args));
                 }
                 const value = target[property];
-                return value;
+                return typeof value === 'function' ? value.bind(target) : value;
               }
             });
           };
           const wrapAnalyzeRule = facade => {
             let proxy;
-            proxy = new Proxy(withCapability(facade), {
+            proxy = new Proxy(facade, {
               get(target, property) {
                 if (property === 'getStringList') {
                   return (...args) => decodeStringList(target.getStringList(...args));
