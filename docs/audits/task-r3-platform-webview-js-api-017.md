@@ -233,3 +233,14 @@
 - Expanded the cancellation workflow from a historical SHA matrix to a guarded latest-HEAD cleanup. It first waits until Android debug build, HtmlUnit SlotMap API 28 PoC and pinned Room/model persistence runs for the current branch HEAD are all registered.
 - It then considers only queued/in-progress runs on the same branch with the same workflow names, verifies each old SHA is an ancestor of the current HEAD through GitHub compare, requests cancellation, and polls until GitHub reports `completed/cancelled`. It never cancels completed runs, other branches, other workflows or the latest SHA.
 - If current-HEAD workflows do not appear or cancellation cannot be confirmed, the cleanup job fails visibly and records the run IDs rather than claiming success.
+
+
+## 2026-12-05 — implementation slice 15 registration: upstream network preload response parity
+
+- **Registration base:** `c83e30ecfda02aa6f209eea2d69f0d218a762d65`; branch `integration/legado-upstream-runtime`; pinned Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Task ID:** `WEBVIEW-PRELOAD-015`.
+- **Goal:** replace document-start/page-start injection for network documents with the pinned `BottomWebViewDialog.CustomWebViewClient` main-frame interception contract: intercept eligible non-data main-frame requests except POST, fetch with WebView cookies/request headers, persist Set-Cookie, inject the per-dialog virtual JS URL only for HTML/XHTML or unknown content type and non-attachment responses, and serve the virtual resource once per main-document navigation. Preserve POST and `data:text/html;` bypass and allow redirects to resolve through the HTTP client.
+- **Files allowed:** `SourceBrowserDialogHost.kt`, new Android-free preload policy in `runtime`, focused JVM tests, this audit and the Runtime overview. No Login UI, custom-button, image picker, unrelated Config or data-owner changes in this slice.
+- **Tests:** pure policy tests for main-frame/POST/data URL/subresource decisions, HTML/XHTML/unknown MIME, attachment bypass and head-tag insertion; then focused JVM tests and Android debug build.
+- **CI scope:** only the first three relevant workflows for the exact resulting commit: Android debug build, pinned Room/model persistence contracts, and HtmlUnit SlotMap API 28 PoC. The latter two are independent baseline checks, not WebView acceptance. Do not trigger historical 200-CI batches or full device matrix in this slice.
+- **Acceptance:** code compiles; focused tests pass; all three exact-HEAD workflows finish and logs/artifacts are inspected. This slice does not close the JS_INJECTION bridge or mark WebView accepted.
