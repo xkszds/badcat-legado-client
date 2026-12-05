@@ -22,6 +22,7 @@ import io.legado.app.ui.login.createSourceLoginRoute
 import io.legado.app.ui.login.resolveLoginSource
 import io.legado.app.ui.widget.dialog.PhotoDialog
 import io.legado.app.help.source.SourceHelp
+import io.legado.app.help.source.getSourceType
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.config.ThemeConfig
@@ -179,8 +180,21 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     val rssTitle = title ?: rssSource.sourceName
                     val singleTop = rssSource.sourceUrl == sourceKey
                     if (url.isNullOrBlank()) {
-                        if (rssSource.singleUrl && rssSource.sourceUrl.startsWith("http", true)) {
-                            ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle)
+                        if (rssSource.singleUrl) {
+                            if (rssSource.sourceUrl.startsWith("http", true)) {
+                                ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle)
+                            } else {
+                                confirmOpenUrl(
+                                    SourceOpenUrlRequest(
+                                        sourceId,
+                                        sourceKey,
+                                        rssSource.sourceName,
+                                        rssSource.getSourceType(),
+                                        rssSource.sourceUrl,
+                                        null,
+                                    ),
+                                )
+                            }
                         } else {
                             RssSortActivity.start(activity, null, rssSource.sourceUrl)
                         }
