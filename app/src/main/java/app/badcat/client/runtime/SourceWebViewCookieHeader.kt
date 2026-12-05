@@ -5,6 +5,32 @@ package app.badcat.client.runtime
  * Android CookieManager.setCookie accepts one Set-Cookie value per call.
  * Preserve embedded '=' in values; reject malformed pairs instead of silently dropping session data.
  */
+internal data class SourceWebViewCookieDelta(
+    val upserts: Map<String, String>,
+    val removedKeys: Set<String>,
+)
+
+/** Only persist values changed by this WebView session; preserve unrelated process cookies. */
+internal fun diffSourceWebViewCookieHeaders(
+    sourceBefore: String,
+    webViewBefore: String,
+    webViewAfter: String,
+): SourceWebViewCookieDelta {
+    fun pairs(value: String): LinkedHashMap<String, String> =
+        LinkedHashMap<String, String>().apply {
+            parseSourceWebViewCookiePairs(value).forEach { pair ->
+                val separator = pair.indexOf('=')
+                put(pair.substring(0, separator), pair.substring(separator + 1))
+            }
+        }
+    val source = pairs(sourceBefore)
+    val before = pairs(webViewBefore)
+    val after = pairs(webViewAfter)
+    val upserts = after.filter { (name, value) -> before[name] != value }
+    val removed = source.keys.filterTo(linkedSetOf()) { it !in after }
+    return SourceWebViewCookieDelta(upserts, removed)
+}
+
 internal fun parseSourceWebViewCookiePairs(header: String): List<String> {
     require(header.length <= 16_384) { "WebView cookie header is too large" }
     val pairs = header.split(';')

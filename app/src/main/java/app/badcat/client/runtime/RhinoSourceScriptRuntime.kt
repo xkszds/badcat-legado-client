@@ -536,6 +536,18 @@ class RhinoSourceScriptRuntime(
                             headers = headers,
                             cookieHeader = sourceWebViewCookie(request.url),
                             userAgent = sourceWebViewUserAgent(headers),
+                            cookieSnapshot = { url -> sourceCookieReader(source.id, url) },
+                            cookieCommit = { url, sourceBefore, webViewBefore, webViewAfter ->
+                                val delta = diffSourceWebViewCookieHeaders(sourceBefore, webViewBefore, webViewAfter)
+                                if (delta.upserts.isNotEmpty()) {
+                                    sourceCookieReplacer(
+                                        source.id,
+                                        url,
+                                        delta.upserts.entries.joinToString("; ") { (name, value) -> "$name=$value" },
+                                    )
+                                }
+                                delta.removedKeys.forEach { key -> sourceCookieKeyRemover(source.id, url, key) }
+                            },
                             bridge = RhinoSourceBrowserDialogBridge(
                                 requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
                             ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },
@@ -635,6 +647,18 @@ class RhinoSourceScriptRuntime(
                             headers = headers,
                             cookieHeader = sourceWebViewCookie(request.url),
                             userAgent = sourceWebViewUserAgent(headers),
+                            cookieSnapshot = { url -> sourceCookieReader(source.id, url) },
+                            cookieCommit = { url, sourceBefore, webViewBefore, webViewAfter ->
+                                val delta = diffSourceWebViewCookieHeaders(sourceBefore, webViewBefore, webViewAfter)
+                                if (delta.upserts.isNotEmpty()) {
+                                    sourceCookieReplacer(
+                                        source.id,
+                                        url,
+                                        delta.upserts.entries.joinToString("; ") { (name, value) -> "$name=$value" },
+                                    )
+                                }
+                                delta.removedKeys.forEach { key -> sourceCookieKeyRemover(source.id, url, key) }
+                            },
                             bridge = RhinoSourceBrowserDialogBridge(
                                 requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
                             ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },

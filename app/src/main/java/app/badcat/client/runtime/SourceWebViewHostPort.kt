@@ -162,6 +162,9 @@ data class SourceBrowserDialogRequest(
     val headers: Map<String, String> = emptyMap(),
     val cookieHeader: String = "",
     val userAgent: String = "",
+    /** Source cookie snapshot and scoped write-back; never exposes another source's jar. */
+    val cookieSnapshot: ((String) -> String)? = null,
+    val cookieCommit: ((String, String, String, String) -> Unit)? = null,
     val bridge: SourceBrowserDialogBridge? = null,
 ) {
     init {

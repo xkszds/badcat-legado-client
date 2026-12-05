@@ -42,6 +42,7 @@ import app.badcat.client.runtime.sourceWebViewNavigationAction
 import app.badcat.client.runtime.shouldResetSourcePreloadInjection
 import app.badcat.client.runtime.shouldInjectSourcePreload
 import app.badcat.client.runtime.insertSourcePreloadTag
+import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -164,6 +165,19 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         var originalOrientation: Int? = null
         var originalSheetState: Int? = null
         val fullScreenActive = AtomicBoolean(false)
+        val cookieManager = CookieManager.getInstance()
+        val visitedCookieBaselines = LinkedHashMap<String, Triple<String, String, Long>>()
+        fun recordCookieBaseline(url: String) {
+            if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return
+            if (visitedCookieBaselines.containsKey(url)) return
+            val sourceBefore = runCatching { request.cookieSnapshot?.invoke(url).orEmpty() }
+                .getOrElse { error ->
+                    Log.w("BadcatWebView", "Unable to snapshot source cookies for $url", error)
+                    ""
+                }
+            val webViewBefore = cookieManager.getCookie(url).orEmpty()
+            visitedCookieBaselines[url] = Triple(sourceBefore, webViewBefore, System.currentTimeMillis())
+        }
         fun leaveCustomView(notifyWebChrome: Boolean) {
             if (!fullScreenActive.compareAndSet(true, false)) return
             customViewCallback?.let { callback ->
@@ -318,6 +332,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
         }
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                url?.let(::recordCookieBaseline)
+                super.onPageStarted(view, url, favicon)
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                 handleMainFrameNavigation(url)
 
@@ -373,6 +392,14 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         dialog.setCanceledOnTouchOutside(config?.dismissOnTouchOutside ?: true)
         dialog.setOnDismissListener {
             leaveCustomView(notifyWebChrome = true)
+            visitedCookieBaselines.forEach { (url, baseline) ->
+                val finalHeader = runCatching { cookieManager.getCookie(url).orEmpty() }.getOrDefault("")
+                runCatching {
+                    request.cookieCommit?.invoke(url, baseline.first, baseline.second, finalHeader)
+                }.onFailure { error ->
+                    Log.w("BadcatWebView", "Unable to write back source cookies for $url", error)
+                }
+            }
             bridgeActive.set(false)
             bridgeScope.cancel()
             bridgeNames?.let { names ->
@@ -539,11 +566,21 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
         }
         if (request.cookieHeader.isNotBlank()) {
-            CookieManager.getInstance().setCookie(request.url, request.cookieHeader) {
-                CookieManager.getInstance().flush()
-                main.post { loadInitialPage() }
-            }
+            setSourceWebViewCookies(
+                cookieManager,
+                request.url,
+                request.cookieHeader,
+                onComplete = {
+                    recordCookieBaseline(request.url)
+                    loadInitialPage()
+                },
+                onFailure = { error ->
+                    if (continuation.isActive) continuation.resumeWithException(error)
+                    dialog.dismiss()
+                },
+            )
         } else {
+            recordCookieBaseline(request.url)
             loadInitialPage()
         }
     }
