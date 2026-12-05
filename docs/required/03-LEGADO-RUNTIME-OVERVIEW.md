@@ -1329,3 +1329,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Remaining review item: POST documents and interception/body-size failures can still fall back to a normal WebView load without the injected wrapper, matching upstream POST behavior but requiring a final fail-open/security decision.
 - Code snapshot before this docs update: b7c6aacdf6e84985b01a7feb9fae3ab9536d6c0e. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### 2026-12-06 — WEBVIEW-CORE-018 return-type adapter corrections
+
+- java.connect now returns the pinned response string instead of a Java response facade; the richer facade remains internal to Rhino.
+- setContent accepts Any?/Object and still returns the restricted, lifecycle-guarded AnalyzeRule facade.
+- java.head now serializes headers using the pinned OkHttp namesAndValues JSON layout, preserving repeated values.
+- Tests cover the connect return type, setContent parameter type and head JSON serialization. Tests remain unrun.
+- Code snapshot before this docs update: 067f022291fbab4279a81434a63203b66be15cbc. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
