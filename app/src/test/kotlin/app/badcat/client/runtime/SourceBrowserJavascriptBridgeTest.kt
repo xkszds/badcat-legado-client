@@ -95,7 +95,6 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("property === 'setContent' || property === 'setBaseUrl'"))
         assertTrue(script.contains("return (...args) => wrapAnalyzeRule(target[property](...args));"))
         assertTrue(script.contains("return (...args) => decodeStringList(target.getStringList(...args));"))
-        assertTrue(script.contains("return (...args) => decodeStringList(target.getStringList(...args));"))
         assertTrue(script.contains("JSON.parse(value)"))
         assertTrue(script.contains("Array.isArray(parsed)"))
         assertTrue(script.contains("return (...args) => { target[property](...args); return proxy; };"))
