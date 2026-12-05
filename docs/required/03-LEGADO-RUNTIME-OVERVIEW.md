@@ -835,3 +835,15 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **不扩大修复范围。** 不为难触发、无实际使用影响的小 Bug 引入大改动或重构。优先局部修复，保护原有功能、用户数据和兼容性。
 - **例外。** 即使触发频率低，只要可能造成数据丢失、隐私/安全风险或不可恢复损害，仍按高优先级处理。
 - **验收原则。** 以正常用户流程是否恢复为准；低优先级暂缓项不得阻塞主要功能交付，也不得将暂缓项写成已修复。
+
+
+### 2026-12-05 — WebView 验证范围再次收紧（用户最新指令）
+
+本节优先于本文件此前“Android debug / Room-model / HtmlUnit PoC”或“契约测试 / 生产编译 / Rhino 文件校验 / 固定上游源码验证”等旧验证范围记录。WebView 核心未完成期间只允许三项验证：
+1. 契约测试：`:integration-contract:verifyPinnedLegadoRuntimeJar`、`:integration-contract:test`，以及 WebView bridge/Promise 定向契约测试。
+2. 固定版本 Rhino 依赖校验：固定 Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`、Rhino `5.3.0-legado.4` JAR 大小/blob 哈希及 Gradle 实际解析版本。
+3. 受限 Rhino 宿主测试：仅运行登记的 Rhino host surface、overload、JS ABI、source/cache/WebView bridge 定向 JVM 测试。
+
+不再运行独立生产编译、Android Debug Build 全流程、API 28/35 仿真器矩阵、Room/model、HtmlUnit PoC、G2d 编译探针、全量第三类测试、真实书源扫描或其他验证。单元测试任务内部必要的 Kotlin 编译只是测试执行前置，不是独立生产编译验收。新增专用工作流 `.github/workflows/webview-rhino-focused-validation.yml`；旧 Android Debug Build 自动触发已从该分支移除。
+
+旧范围在途 run（SHA `e725f98509cffa677ae4222c0d47ed39405dd35a`，最后检查均为 in_progress）：Android Debug Build `47529601201`、HtmlUnit PoC `47529601186`、Room/model `47529601193`。专用工作流会在新提交上请求取消这些过时/不再允许的活动 run，并查询确认终态；未确认前保留为 pending，不记作取消成功。WebView 仍 IN PROGRESS / NOT ACCEPTED。

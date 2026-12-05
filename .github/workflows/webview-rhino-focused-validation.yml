@@ -1,0 +1,182 @@
+name: WebView Rhino focused validation
+
+on:
+  push:
+    branches: [ integration/legado-upstream-runtime ]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: webview-rhino-focused-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  retire-out-of-scope-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Cancel superseded out-of-scope validation runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_BRANCH: ${{ github.ref_name }}
+          GH_SHA: ${{ github.sha }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.parse, urllib.request, urllib.error
+          repo=os.environ["GH_REPOSITORY"]
+          branch=os.environ["GH_BRANCH"]
+          current_sha=os.environ["GH_SHA"]
+          current=int(os.environ["CURRENT_RUN_ID"])
+          token=os.environ["GH_TOKEN"]
+          base=f"https://api.github.com/repos/{repo}/actions/runs"
+          obsolete={
+            "Android debug build",
+            "Pinned upstream Room and model persistence contracts",
+            "HtmlUnit SlotMap API 28 compatibility source PoC",
+          }
+          def request(url, method="GET"):
+            req=urllib.request.Request(url,method=method,headers={
+              "Accept":"application/vnd.github+json",
+              "Authorization":f"Bearer {token}",
+              "X-GitHub-Api-Version":"2022-11-28",
+              "User-Agent":"badcat-webview-rhino-scope",
+            })
+            try:
+              with urllib.request.urlopen(req,timeout=30) as r: return r.status,r.read()
+            except urllib.error.HTTPError as e:
+              if e.code==409: return 409,e.read()
+              raise
+          page=1
+          candidates=[]
+          while page<=10:
+            query=urllib.parse.urlencode({"branch":branch,"per_page":100,"page":page})
+            _,body=request(f"{base}?{query}")
+            runs=json.loads(body).get("workflow_runs",[])
+            candidates.extend(runs)
+            if len(runs)<100: break
+            page+=1
+          failures=[]
+          for run in candidates:
+            if run["id"]==current or run.get("name") not in obsolete:
+              continue
+            if run.get("status") not in ("queued","pending","in_progress"):
+              continue
+            old_sha=run.get("head_sha","")
+            compare=f"https://api.github.com/repos/{repo}/compare/{urllib.parse.quote(old_sha,safe='')}...{urllib.parse.quote(current_sha,safe='')}"
+            _,cb=request(compare)
+            cmp=json.loads(cb)
+            if cmp.get("status") not in ("ahead","identical") or cmp.get("merge_base_commit",{}).get("sha")!=old_sha:
+              print(f"SKIP_NOT_SUPERSEDED id={run['id']} sha={old_sha}")
+              continue
+            status,_=request(f"{base}/{run['id']}/cancel",method="POST")
+            if status==409:
+              print(f"ALREADY_TERMINAL id={run['id']}")
+              continue
+            confirmed=False
+            for _ in range(30):
+              time.sleep(2)
+              _,state=request(f"{base}/{run['id']}")
+              state=json.loads(state)
+              if state.get("status")=="completed":
+                confirmed=state.get("conclusion")=="cancelled"
+                print(f"CANCEL_TERMINAL id={run['id']} conclusion={state.get('conclusion')}")
+                break
+            if not confirmed:
+              failures.append(run["id"])
+              print(f"CANCEL_NOT_CONFIRMED id={run['id']}")
+          print(f"OUT_OF_SCOPE_CANCEL_FAILURES={len(failures)}")
+          if failures: raise SystemExit(1)
+          PY
+
+  focused-validation:
+    needs: retire-out-of-scope-runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact source and pinned Legado submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify exact Badcat and pinned Legado source identities
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          echo "BADCAT_SHA=$GITHUB_SHA"
+          echo "PINNED_LEGADO_SHA=$actual"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        run: |
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Contract tests
+        run: gradle --no-daemon :integration-contract:verifyPinnedLegadoRuntimeJar :integration-contract:test
+
+      - name: Verify fixed-version Rhino dependency and artifact
+        run: |
+          set -euo pipefail
+          upstream_commit="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
+          mkdir -p "$(dirname "$artifact")"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://raw.githubusercontent.com/LegadoTeam/legado/$upstream_commit/$artifact" \
+            --output "$artifact"
+          actual_size="$(wc -c < "$artifact" | tr -d ' ')"
+          actual_blob="$(git hash-object "$artifact")"
+          test "$actual_size" = "1900654"
+          test "$actual_blob" = "d240cdd66f5269ed33da53cde7e4e690cee6e162"
+          echo "RHINO_ARTIFACT_SIZE=$actual_size"
+          echo "RHINO_ARTIFACT_GIT_BLOB=$actual_blob"
+          gradle --no-daemon :legado-rhino:dependencyInsight \
+            --dependency org.htmlunit:htmlunit-core-js \
+            --configuration debugRuntimeClasspath | tee build-rhino-dependency-insight.txt
+          grep -F "org.htmlunit:htmlunit-core-js:5.3.0-legado.4" build-rhino-dependency-insight.txt
+
+      - name: Run restricted Rhino host and WebView bridge tests
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest \
+            --tests app.badcat.client.runtime.RhinoHostSurfaceInventoryTest \
+            --tests app.badcat.client.runtime.RhinoOverloadResolutionTest \
+            --tests app.badcat.client.runtime.RhinoSourceJsAbiBytecodeTest \
+            --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest \
+            --tests app.badcat.client.runtime.RhinoSourceWebViewExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
+            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest
+
+      - name: Upload focused Rhino and contract test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webview-rhino-focused-validation
+          path: |
+            integration-contract/build/test-results/test/**
+            app/build/test-results/testDebugUnitTest/**
+            build-rhino-dependency-insight.txt
+          if-no-files-found: warn
+          retention-days: 14

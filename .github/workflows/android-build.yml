@@ -4,7 +4,7 @@ on:
   # Build once when code is pushed. The PR event duplicated every push build
   # for this long-running feature branch without adding a different artifact.
   push:
-    branches: [ main, fix/favorites-search-ui, integration/legado-upstream-runtime ]
+    branches: [ main, fix/favorites-search-ui ]
   workflow_dispatch:
 
 # Each run must start its own cleanup job. Do not serialize this workflow

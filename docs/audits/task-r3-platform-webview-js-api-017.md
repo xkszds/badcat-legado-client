@@ -345,3 +345,15 @@
 - **不扩大修复范围。** 不为难触发、无实际使用影响的小 Bug 引入大改动或重构。优先局部修复，保护原有功能、用户数据和兼容性。
 - **例外。** 即使触发频率低，只要可能造成数据丢失、隐私/安全风险或不可恢复损害，仍按高优先级处理。
 - **验收原则。** 以正常用户流程是否恢复为准；低优先级暂缓项不得阻塞主要功能交付，也不得将暂缓项写成已修复。
+
+
+## 2026-12-05 — 用户最新指令：只执行三类 WebView 验证
+
+- **验证范围已收紧，取代本审计此前登记的“契约测试、生产编译、Rhino 文件校验、固定上游源码验证”四项范围。** 现在唯一允许：
+  1. 契约测试：`:integration-contract:verifyPinnedLegadoRuntimeJar`、`:integration-contract:test` 与定向 WebView bridge/Promise 契约测试。
+  2. 固定版本 Rhino 依赖校验：固定 Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`、`htmlunit-core-js:5.3.0-legado.4` JAR 大小/blob SHA-1、Gradle 实际解析版本。
+  3. 受限 Rhino 宿主测试：只运行 Rhino host surface、overload resolution、JS ABI、source/cache/WebView bridge 相关定向 JVM 测试。
+- **明确暂停**：独立生产编译、完整 Android Debug Build、API 28/35 设备矩阵、Room/model、HtmlUnit PoC、G2d 编译探针、全量第三类测试、真实书源扫描和无关验证。测试 task 自身必须进行的源码/测试编译仅是执行测试的前置步骤，不作为独立生产编译结论。
+- 已登记专用 workflow：`.github/workflows/webview-rhino-focused-validation.yml`；原 `android-build.yml` 不再对本分支 push 自动触发，避免重新启动超出范围的整套工作流。
+- 旧范围活动 run（SHA `e725f98509cffa677ae4222c0d47ed39405dd35a`，最后检查仍 in_progress）：Android Debug Build `47529601201`；HtmlUnit PoC `47529601186`；Room/model `47529601193`。新专用工作流负责请求取消并复核这些旧范围活动 run。当前不能把请求视为已取消；必须查询 API 终态。
+- 状态：本次仅调整验证计划和 CI 范围；三项新范围验证尚未取得 exact-HEAD 结果。WebView 核心仍 IN PROGRESS / NOT ACCEPTED。
