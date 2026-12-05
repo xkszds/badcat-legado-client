@@ -69,7 +69,8 @@ class RhinoSourceScriptRuntimeTest {
         try {
             val result = runtime.evaluate(
                 source,
-                "book.name + '|' + book.bookUrl + '|' + chapter.title + '|' + chapter.index + '|' + " +
+                "var chapterRuleState = 'persisted'; " +
+                    "book.name + '|' + book.bookUrl + '|' + chapter.title + '|' + chapter.index + '|' + " +
                     "title + '|' + (page + 1) + '|' + (result === 'chapter-body') + '|' + " +
                     "(src === result) + '|' + typeof bookJson + '|' + typeof chapterJson",
                 mapOf(
@@ -89,11 +90,11 @@ class RhinoSourceScriptRuntimeTest {
             val withoutContext = runtime.evaluate(
                 source,
                 "(book === null) + '|' + (chapter === null) + '|' + " +
-                    "typeof bookJson + '|' + typeof chapterJson + '|' + persistentLibraryMarker",
+                    "typeof bookJson + '|' + typeof chapterJson + '|' + persistentLibraryMarker + '|' + chapterRuleState",
             )
             assertTrue("Context-free evaluation should succeed: $withoutContext", withoutContext is EngineResult.Success)
             assertEquals(
-                "true|true|undefined|undefined|kept",
+                "true|true|undefined|undefined|kept|persisted",
                 (withoutContext as EngineResult.Success).value,
             )
         } finally {
