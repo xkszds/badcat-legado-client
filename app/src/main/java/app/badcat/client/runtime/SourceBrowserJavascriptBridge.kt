@@ -470,9 +470,6 @@ data class SourceBrowserBridgeNames(
               if (property === 'setContent' || property === 'setBaseUrl') {
                 return (...args) => wrapAnalyzeRule(target[property](...args));
               }
-              if (property === 'getStringList') {
-                return (...args) => decodeStringList(target.getStringList(...args));
-              }
               const value = target[property];
               return typeof value === 'function' ? value.bind(target) : value;
             }
