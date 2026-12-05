@@ -1157,3 +1157,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Separated `setRedirectUrl` from the chainable `setContent`/`setBaseUrl` Proxy branch so it returns the actual resolved URL value. Added a focused injected-script contract assertion.
 - Implementation/test snapshot: `17a9635d4d8442f24b6c5dedadf0c92fd4a648db`. Test not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 basic JS page-start lifecycle preregistration
+
+- Registered `WEBVIEW-CORE-018-BASIC-JS-PAGE-START-001` from HEAD `b1029a1e99b53b7e2391becc2fafb15275516f84`.
+- Pinned WebView evaluates `basicJs` in `onPageStarted`; Badcat currently only injects the bridge through the intercepted GET document. The registered fix adds the upstream basic helpers on every page start so POST/data navigations still have `window.close` and orientation lock/unlock.
+- No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
