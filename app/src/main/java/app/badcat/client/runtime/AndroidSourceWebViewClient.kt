@@ -255,6 +255,33 @@ class AndroidSourceWebViewClient(
                                             })
                                         }
                                     }
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        // The synchronous JS worker is still blocked in requestRpcSync
+                                        // when the user dismisses a foreground dialog/browser. Always
+                                        // send a terminal result; parent-request cancellation makes
+                                        // late results harmless because its waiter has already closed.
+                                        deliverRpcCancellationResult {
+                                            withContext(Dispatchers.Main.immediate) {
+                                                runCatching {
+                                                    service?.send(Message.obtain(null, SourceWebViewIpc.RPC_RESULT).apply {
+                                                        data = Bundle().apply {
+                                                            putString(
+                                                                SourceWebViewIpc.EXTRA_RPC,
+                                                                gson.toJson(
+                                                                    RpcResultPayload(
+                                                                        payload.requestId,
+                                                                        rpc.callbackId,
+                                                                        false,
+                                                                        "WebView JavaScript RPC was cancelled",
+                                                                    ),
+                                                                ),
+                                                            )
+                                                        }
+                                                    })
+                                                }
+                                            }
+                                        }
+                                        throw cancelled
                                     } finally {
                                         pendingRpcJobs.remove(rpcKey)
                                     }

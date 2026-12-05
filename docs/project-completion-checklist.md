@@ -1502,3 +1502,8 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Added source-validated foreground listener support to SourceChapterActivity chapter-content requests and SourceCatalogActivity exploration requests.
 - Both now route getVerificationCode, non-blocking startBrowser, and cancellable startBrowserAwait through the existing source-isolated browser/dialog UI.
 - Core CI #4950 exposed a test-harness issue in the ordinary-failure flight test (structured-concurrency parent cancellation); the test is corrected with supervisorScope. Await a fresh Core CI before claiming this increment validated.
+
+## 2026-12-05 WebView terminal cancellation and Activity lifecycle follow-up
+
+- Added terminal failure delivery for cancelled synchronous WebView RPCs, race-safe registration for the singleTask browser Activity, and pinned Legado browser result fallback/empty-body semantics. The previous foreground-host coverage expansion for SourceChapterActivity and SourceCatalogActivity is already in HEAD `99a940b`.
+- Added focused regression tests for RPC waiter release, Activity registration races and browser result validation. This follow-up is pending commit/CI; actual Android WebView JavaScript-interface dispatch, Messenger IPC, API 28+ emulator/device and real-site challenge flows remain acceptance gates.

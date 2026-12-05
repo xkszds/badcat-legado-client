@@ -71,7 +71,11 @@ class SourceLegacyLoginActivity : Activity() {
         super.onCreate(savedInstanceState)
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         browserAwaitCallbackId = intent.getStringExtra(EXTRA_BROWSER_AWAIT_CALLBACK_ID)
-        browserAwaitCallbackId?.let { activeBrowserAwaitActivities[it] = this }
+        if (browserAwaitCallbackId?.let { !registerBrowserAwaitActivity(it, this) } == true) {
+            browserAwaitCallbackId = null
+            finish()
+            return
+        }
         buildUi()
         if (sourceId.isBlank()) status.text = "缺少书源标识" else loadSource()
     }
@@ -84,7 +88,11 @@ class SourceLegacyLoginActivity : Activity() {
             cancelBrowserAwait(previousCallbackId, finishActivity = false)
         }
         browserAwaitCallbackId = intent.getStringExtra(EXTRA_BROWSER_AWAIT_CALLBACK_ID)
-        browserAwaitCallbackId?.let { activeBrowserAwaitActivities[it] = this }
+        if (browserAwaitCallbackId?.let { !registerBrowserAwaitActivity(it, this) } == true) {
+            browserAwaitCallbackId = null
+            finish()
+            return
+        }
         // Persist the outgoing page while its source still owns the process-global CookieManager.
         if (currentUrl.isNotBlank()) syncCookies(currentUrl)
         cookieSessionOwner.deactivate()
@@ -189,19 +197,15 @@ class SourceLegacyLoginActivity : Activity() {
                 }?.asString ?: throw IllegalStateException("无法读取浏览器页面结果")
                 val json = JsonParser.parseString(jsonText)
                 require(json.isJsonObject) { "浏览器页面结果格式无效" }
-                val finalUrl = json.asJsonObject.get("url")?.asString.orEmpty()
-                val html = json.asJsonObject.get("html")?.asString.orEmpty()
-                require(SourceLoginRoutePolicy.isCredentialFreeHttpUrl(finalUrl)) {
-                    "浏览器最终地址必须是无凭据的 HTTP(S) 地址"
-                }
-                require(html.isNotBlank()) { "浏览器页面内容为空，不能完成验证" }
-                require(html.toByteArray(Charsets.UTF_8).size <= MAX_BROWSER_AWAIT_HTML_BYTES) {
-                    "浏览器页面内容超过大小限制"
-                }
+                val result = SourceBrowserAwaitResultPolicy.create(
+                    initialUrl,
+                    json.asJsonObject.get("url")?.asString,
+                    json.asJsonObject.get("html")?.asString.orEmpty(),
+                )
                 cookies.flush()
-                syncCookies(finalUrl)
+                syncCookies(result.url)
                 browserAwaitCallbackId = null
-                completeBrowserAwaitResult(callbackId, SourceBrowserAwaitResult(finalUrl, html))
+                completeBrowserAwaitResult(callbackId, result)
                 finish()
             } catch (error: Exception) {
                 status.text = error.message ?: "读取浏览器页面结果失败"
@@ -464,8 +468,7 @@ class SourceLegacyLoginActivity : Activity() {
         const val EXTRA_BROWSER_TITLE = "legacy_login_browser_title"
         const val EXTRA_BROWSER_HTML = "legacy_login_browser_html"
         const val EXTRA_BROWSER_AWAIT_CALLBACK_ID = "legacy_login_browser_await_callback_id"
-        private const val MAX_BROWSER_AWAIT_HTML_BYTES = 128 * 1024
-        private val activeBrowserAwaitActivities = java.util.concurrent.ConcurrentHashMap<String, SourceLegacyLoginActivity>()
+        private val activeBrowserAwaitActivities = SourceBrowserAwaitActivityRegistry<SourceLegacyLoginActivity>()
         private val pendingBrowserAwait = java.util.concurrent.ConcurrentHashMap<String, CancellableContinuation<SourceBrowserAwaitResult>>()
 
         internal suspend fun awaitBrowserResult(
@@ -514,6 +517,13 @@ class SourceLegacyLoginActivity : Activity() {
             // A same-origin follower intentionally skips the UI and performs the
             // pinned ordinary-HTTP refetch in the foreground request executor.
             return result ?: SourceBrowserAwaitResult(url, "")
+        }
+
+        private fun registerBrowserAwaitActivity(
+            callbackId: String,
+            activity: SourceLegacyLoginActivity,
+        ): Boolean = activeBrowserAwaitActivities.register(callbackId, activity) {
+            pendingBrowserAwait[callbackId]?.isActive == true
         }
 
         private fun completeBrowserAwaitResult(callbackId: String, result: SourceBrowserAwaitResult) {

@@ -2,6 +2,8 @@ package app.badcat.client.runtime
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * Coordinates synchronous WebView-worker callbacks with foreground Rhino RPC results.
@@ -80,4 +82,9 @@ internal class SourceWebViewSyncRpcRegistry(private val maxResultChars: Int) {
 
     @Synchronized
     fun size(): Int = entries.size
+}
+
+/** Ensure a terminal Messenger response is sent even when its RPC coroutine is cancelled. */
+internal suspend fun deliverRpcCancellationResult(deliver: suspend () -> Unit) {
+    withContext(NonCancellable) { deliver() }
 }
