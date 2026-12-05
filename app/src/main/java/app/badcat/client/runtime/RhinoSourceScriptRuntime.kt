@@ -218,7 +218,7 @@ class RhinoSourceScriptRuntime(
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceWebViewHost: SourceWebViewHostPort? = null,
-    private val sourceUiNavigationAllowed: (BookSource) -> Boolean = { true },
+    private val sourceUiNavigationAllowed: (BookSource, CoroutineContext) -> Boolean = { _, _ -> true },
     private val androidIdProvider: () -> String = { throw UnsupportedOperationException("Android ID provider is not connected") },
     private val toastPresenter: (String, Boolean) -> Unit = { _, _ -> throw UnsupportedOperationException("Toast presenter is not connected") },
     private val sourceRateLimit: (BookSource, Boolean) -> Unit = { source, skip -> LegadoConcurrentRateLimiter.acquire(source.id, source.concurrentRate, skip) },
@@ -556,7 +556,7 @@ class RhinoSourceScriptRuntime(
                             callTime = response.callTime,
                         )
                     },
-                    sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source) },
+                    sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
                     functionInvoker = { action -> RhinoScriptEngine.callSourceFunction(action, scope) },
                 )
                 javaExtensions[source.id] = javaBridge
