@@ -43,22 +43,24 @@
 
 ## GitHub Actions queue audit
 
-GitHub Actions was queried for this branch, sorted newest-first, pages 1–3, 100 runs per page. At audit time:
-- 300 recent run records scanned.
-- 149 runs were queued/in progress.
-- 3 runs belong to the current exact HEAD; 146 belong to superseded older commits.
-- Stale pending runs by workflow: HtmlUnit SlotMap API 28 PoC 50; pinned upstream Room/model contracts 47; Android debug build 49.
-- The 3 current-HEAD runs are retained as the only current validation evidence:
+Snapshot time: 2026-12-05 (UTC; live status may change while runs finish).
+The branch was queried newest-first across pages 1–3, 100 records per page:
+- 300 recent run records scanned; page 3 contained no queued/in-progress runs.
+- 147 runs were queued or in progress at this snapshot.
+- 144 runs are stale because their head SHA is superseded by code snapshot `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`.
+- 3 runs belong to the code snapshot SHA; these are the only current validation runs.
+- Stale runs by workflow: HtmlUnit SlotMap API 28 compatibility source PoC: 49; Pinned upstream Room and model persistence contracts: 47; Android debug build: 48.
 
+Current code snapshot runs:
 - Pinned upstream Room and model persistence contracts: run #342, ID `47460872041`, SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`, status `queued`
 - HtmlUnit SlotMap API 28 compatibility source PoC: run #328, ID `47460871984`, SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`, status `queued`
 - Android debug build: run #5010, ID `47460871998`, SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`, status `queued`
 
 ### Stale runs — cancellation blocked
 
-The 146 stale runs below are superseded and should be cancelled, but **none has been cancelled**. The GitHub connector available in this session exposes Actions reads but no Actions cancel/write operation. The authorized Ubuntu VM `VM-0-5-ubuntu` was checked: `gh` is not installed and neither `GH_TOKEN` nor `GITHUB_TOKEN` is present. Per `docs/required/00-MASTER-WORKFLOW.md`, this is recorded as **BLOCKED**, not as cancelled. No unauthenticated POST or fabricated cancellation result was attempted.
+The 144 stale runs below are superseded and should be cancelled, but **none has been cancelled**. The GitHub connector available in this session exposes Actions reads but no Actions cancel/write operation. The authorized Ubuntu VM `VM-0-5-ubuntu` was checked: `gh` is not installed and neither `GH_TOKEN` nor `GITHUB_TOKEN` is present. Per `docs/required/00-MASTER-WORKFLOW.md`, this is recorded as **BLOCKED**, not as cancelled. No unauthenticated POST or fabricated cancellation result was attempted.
 
-### HtmlUnit SlotMap API 28 compatibility source PoC — 50 stale pending runs
+### HtmlUnit SlotMap API 28 compatibility source PoC — 49 stale pending runs
   - run #327 / ID `47460853529` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
   - run #326 / ID `47460816836` / old SHA `d47a734142e7829111426bcb39664cf81a98f933` / status `queued`
   - run #325 / ID `47460808147` / old SHA `d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64` / status `queued`
@@ -108,7 +110,6 @@ The 146 stale runs below are superseded and should be cancelled, but **none has 
   - run #281 / ID `47459821888` / old SHA `77e8d1cbdf414a472d3d8df736c48caae77bd5fc` / status `in_progress`
   - run #280 / ID `47459796410` / old SHA `fdc510e8909c7f28bdafb050cb53e87564ef7a35` / status `in_progress`
   - run #279 / ID `47459784382` / old SHA `f1ae65fd2bd894a44a643a1250abbdebbe600564` / status `in_progress`
-  - run #273 / ID `47459567462` / old SHA `8e19a76cc7399e7dcb0cf9e7f769bb92d116f75b` / status `in_progress`
 
 ### Pinned upstream Room and model persistence contracts — 47 stale pending runs
   - run #341 / ID `47460853507` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
@@ -203,7 +204,7 @@ The 146 stale runs below are superseded and should be cancelled, but **none has 
   - run #4969 / ID `47459943565` / old SHA `74422dfb07cb783c47b20f729f4999e7c6a5c933` / status `queued`
   - run #4968 / ID `47459924557` / old SHA `5edf1478ebcd2104672bff0b2841e2161c8b9d0b` / status `queued`
   - run #4967 / ID `47459907647` / old SHA `b0c59bb38ed8a460f87d81366cd4887cbc934da2` / status `queued`
-  - run #4966 / ID `47459883576` / old SHA `685b5fbff544b6412fd607060ff71475b42b3801` / status `queued`
+  - run #4966 / ID `47459883576` / old SHA `685b5fbff544b6412fd607060ff71475b42b3801` / status `in_progress`
   - run #4965 / ID `47459862420` / old SHA `81fec142e1cb97fbff63b1aafb89d6b64308fd6e` / status `in_progress`
   - run #4964 / ID `47459826057` / old SHA `fb97781dfc8954a2c80bdf4752e116e527f0b215` / status `in_progress`
   - run #4963 / ID `47459821897` / old SHA `77e8d1cbdf414a472d3d8df736c48caae77bd5fc` / status `in_progress`
@@ -211,8 +212,8 @@ The 146 stale runs below are superseded and should be cancelled, but **none has 
 
 ## Acceptance and next gate
 
-- This task may be described as core implementation mostly completed, not fully verified.
-- Wait for the three current-HEAD workflows; inspect exact jobs/steps/logs/artifacts and Android instrumentation output.
+- Core implementation is mostly complete, not fully verified.
+- Wait for the three current-code-snapshot workflows; inspect exact jobs/steps/logs/artifacts and Android instrumentation output.
 - If a build or focused test fails, fix only within the registered allowlist, then use one consolidated commit and re-check the queue.
-- Cancellation of the 146 stale runs remains blocked until an authorized GitHub Actions write path or authenticated CLI becomes available.
+- Cancellation of the stale runs remains blocked until an authorized GitHub Actions write path or authenticated CLI becomes available.
 - No APK is declared release-ready; no full Legado compatibility claim; no Stage-0/Stage-1 promotion.
