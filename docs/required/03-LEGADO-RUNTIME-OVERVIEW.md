@@ -1120,3 +1120,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The registered fix keeps the existing Badcat dialog and adds bounded source request context plus root-scoped Cookie seeding before image navigation. A pure helper is tested in the existing focused app contract suite.
 - Allowed files: existing `SourceBrowserDialogHost.kt`, existing `SourceBrowserApiContractTest.kt`, this overview and the WebView audit. No new UI or image stack.
 - No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+- Static review corrected the legacy login Cookie-header merge before validation: it now uses the bounded Cookie pair parser and a dedicated non-persistent merge helper (login header overrides same-name jar values). Regression test added. Snapshot `910298ae96ab748e9bec536fcad6a5a06f016477`; tests remain unrun and no CI started.
