@@ -945,3 +945,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 验证尚未运行；当前不代表已通过 CI 或设备验证。唯一允许验证仍为 integration-contract 契约测试、固定 Rhino 依赖验证、受限 Rhino 宿主/JS ABI/source-cache/WebView JVM 定向测试。
 - 已知兼容边界：Android CookieManager 为进程级共享模型，沿用上游域级 CookieStore；book/chapter 只从调用方提供的 JSON binding 安全注入；java.get 的 DOMParser facade 覆盖常用操作但不等于完整 Jsoup；WebChromeClient 与系统 Cookie 生命周期没有设备验证。
 - 状态：IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。不得提前宣称 WebView 核心完成。
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 RSS 路由与兼容性复核补充
+
+- `open("rss")` 补齐固定上游的 startHtml 静态/JS 处理、singleUrl 外部链接确认和 RSS 阅读历史/收藏记录行为；JS startHtml 使用受限 Rhino run scope，不暴露 Android 对象。
+- 所有 RSS/书源 DAO 查找与阅读记录写入切换到 IO，Activity 路由留在 Main。
+- `getString(rule, unescape)` 改用与上游一致的 Apache Commons HTML4 unescape。
+- Cookie 异步导航 seed 回调增加 teardown guard。
+- 验证尚未运行；状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。

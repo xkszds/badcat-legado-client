@@ -525,3 +525,14 @@
   - Android WebChromeClient/窗口旋转/系统 CookieManager 生命周期没有真机验证；本任务明确禁止设备矩阵，不能把 JVM 定向测试描述为设备运行验证。
   - WebView dialog 没有 batch cache-content 上下文；`cacheContent` 在非 batch 情况明确失败，符合上游对无 batch context 的失败语义，不伪造成功。
 - **当前状态：** IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。仍须完成整批代码复核、三类授权验证在同一个最终 exact HEAD 全部通过、再回写结果；在此之前不得宣称 WebView 核心已补齐。
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 兼容性补充复核
+
+- **本次复核 HEAD：** `cf8ddfeb5b99b24ed11b1661af020016726660ae`。
+- RSS 的 `open("rss")` 路由进一步按固定上游补齐：singleUrl/外部 URL 确认、startHtml 静态页与 `@js:`/`<js>` 受限求值、文章/收藏阅读记录查找与写入；所有 Room 查询/写入均放到 IO，Activity/Fragment 跳转回到 Main。
+- `open("login")` 避免重复打开当前登录页；`open("search")` 在缺少 query 时保持上游无操作行为；sort JSON object 检测与上游保持一致。
+- `getString(rule, unescape)` 使用固定上游相同的 Apache Commons HTML4 unescape 行为。
+- Cookie 导航异步 seed 回调在 Dialog teardown 后检查 bridge active 状态，不再向已销毁 WebView 调用 `loadUrl`。
+- 仍未运行验证；本节只记录代码复核，不构成 CI/真机通过结论。
+- 状态继续保持 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
