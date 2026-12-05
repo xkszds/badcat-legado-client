@@ -225,7 +225,6 @@ interface SourceBrowserDialogHostPort {
         url: String?,
         title: String?,
         origin: String?,
-        evaluateScript: suspend (String) -> Any?,
     ) {
         throw UnsupportedOperationException("Inherited WebView open('$name') UI host is not connected")
     }
