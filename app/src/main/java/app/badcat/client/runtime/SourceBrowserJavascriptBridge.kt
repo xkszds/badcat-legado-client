@@ -327,6 +327,14 @@ class RhinoSourceBrowserDialogBridge(
 }
 
 /** Unique names are generated per dialog, never shared across WebViews. */
+internal fun requireSourceBridgeCapability(expected: String, provided: String, active: Boolean) {
+    val matches = java.security.MessageDigest.isEqual(
+        expected.toByteArray(Charsets.UTF_8),
+        provided.toByteArray(Charsets.UTF_8),
+    )
+    check(active && matches) { "WebView bridge is closed or capability is invalid" }
+}
+
 data class SourceBrowserBridgeNames(
     val java: String,
     val source: String,
@@ -544,7 +552,7 @@ class SourceBrowserJavaJavascriptInterface(
         configForwarder.forward(config, active.get())
     }
     private fun ensureActive(token: String) {
-        check(active.get() && token == names.capability) { "WebView bridge is closed or capability is invalid" }
+        requireSourceBridgeCapability(names.capability, token, active.get())
     }
 
     @JavascriptInterface fun toast(token: String, message: String?) { ensureActive(token); bridge.toast(message) }
@@ -731,7 +739,7 @@ class SourceBrowserSourceJavascriptInterface(
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
     private fun ensureActive(token: String) {
-        check(active.get() && token == capability) { "WebView bridge is closed or capability is invalid" }
+        requireSourceBridgeCapability(capability, token, active.get())
     }
 
     @JavascriptInterface fun login(token: String) { ensureActive(token); bridge.login() }
@@ -782,7 +790,7 @@ class SourceBrowserBasicJavascriptInterface(
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
     private fun ensureActive(token: String) {
-        check(active.get() && token == capability) { "WebView basic bridge is closed or capability is invalid" }
+        requireSourceBridgeCapability(capability, token, active.get())
     }
     @JavascriptInterface fun lockOrientation(token: String, value: String) {
         ensureActive(token)
