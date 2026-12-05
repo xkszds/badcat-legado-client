@@ -17,6 +17,9 @@ import android.webkit.ConsoleMessage
 import androidx.fragment.app.FragmentActivity
 import io.legado.app.ui.association.AddToBookshelfDialog
 import io.legado.app.ui.book.search.SearchActivity
+import io.legado.app.ui.login.SourceLoginActivity
+import io.legado.app.ui.login.createSourceLoginRoute
+import io.legado.app.ui.login.resolveLoginSource
 import io.legado.app.ui.widget.dialog.PhotoDialog
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.help.config.AppConfig
@@ -137,11 +140,24 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     else SearchActivity.start(activity, title)
                 }
                 "login" -> {
-                    val bookSource = appDb.bookSourceDao.getBookSource(origin ?: sourceKey)
-                        ?: throw UnsupportedOperationException("The requested login source is not a book source")
+                    val currentSource = appDb.bookSourceDao.getBookSource(sourceKey)
+                        ?: appDb.rssSourceDao.getByKey(sourceKey)
+                        ?: throw IllegalArgumentException("Current source was not found")
+                    val targetSource = resolveLoginSource(
+                        origin = origin,
+                        currentSource = currentSource,
+                        findBookSource = { appDb.bookSourceDao.getBookSource(it) },
+                        findRssSource = { appDb.rssSourceDao.getByKey(it) },
+                    ) ?: throw IllegalArgumentException("Login source was not found")
+                    require(targetSource.hasLogin()) { "The requested source has no login rule" }
+                    val route = createSourceLoginRoute(targetSource, currentSource, bookType)
+                        ?: throw UnsupportedOperationException("Login route is not supported for this source type")
                     activity.startActivity(
-                        android.content.Intent(activity, SourceLoginUiV2Activity::class.java)
-                            .putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, bookSource.bookSourceUrl),
+                        android.content.Intent(activity, SourceLoginActivity::class.java).apply {
+                            putExtra("type", route.type)
+                            putExtra("key", route.key)
+                            route.bookType?.let { putExtra("bookType", it) }
+                        },
                     )
                 }
                 "sort" -> {
