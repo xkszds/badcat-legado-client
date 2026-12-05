@@ -329,17 +329,26 @@ class AndroidSourceWebViewHost(
 
                     val hasCaptureRegex = !request.sourceRegex.isNullOrBlank() ||
                         !request.overrideUrlRegex.isNullOrBlank()
-                    // In capture-only mode the pinned helper waits for a matching
-                    // resource/navigation callback; it must not return the page HTML.
-                    if (request.javascript.isNullOrBlank() && hasCaptureRegex) return
-
-                    val delay = 100L + request.delayMillis
+                    val delayMillis = if (request.javascript == null && request.delayMillis == 0L) {
+                        DEFAULT_NO_SCRIPT_DELAY_MILLIS
+                    } else {
+                        request.delayMillis
+                    }
+                    val delay = 100L + delayMillis
                     mainHandler.postAtTime(
                         {
                             if (finished.get()) return@postAtTime
-                            val script = request.javascript?.takeIf(String::isNotEmpty)
-                                ?: DEFAULT_HTML_SCRIPT
-                            evaluate(script)
+                            if (hasCaptureRegex) {
+                                // Pinned SnifferWebClient injects JS into the page but
+                                // completes only from a matching resource/navigation callback.
+                                request.javascript?.takeIf(String::isNotEmpty)?.let {
+                                    webView.loadUrl("javascript:$it")
+                                }
+                            } else {
+                                val script = request.javascript?.takeIf(String::isNotEmpty)
+                                    ?: DEFAULT_HTML_SCRIPT
+                                evaluate(script)
+                            }
                         },
                         webView,
                         android.os.SystemClock.uptimeMillis() + delay,
@@ -392,11 +401,12 @@ class AndroidSourceWebViewHost(
                     handler: SslErrorHandler?,
                     error: SslError?,
                 ) {
-                    // Unlike the historical upstream helper, the host fails closed
-                    // instead of proceeding through certificate errors.
-                    handler?.cancel()
-                    if (view != null && !finished.get()) {
-                        fail(SecurityException("WebView SSL certificate validation failed"))
+                    // Match the pinned ownership rule: proceed only while this
+                    // request still owns the active WebView; stale callbacks fail closed.
+                    if (view != null && !finished.get() && continuation.isActive) {
+                        handler?.proceed()
+                    } else {
+                        handler?.cancel()
                     }
                 }
             }
@@ -442,7 +452,8 @@ class AndroidSourceWebViewHost(
 
     private companion object {
         const val DEFAULT_HTML_SCRIPT = "document.documentElement.outerHTML"
-        const val MAX_JS_RETRIES = 30
+        const val MAX_JS_RETRIES = 31
+        const val DEFAULT_NO_SCRIPT_DELAY_MILLIS = 900L
         val RETRY_INTERVALS = listOf(200L, 400L, 600L, 800L, 1_000L)
         const val INTERACTIVE_TIMEOUT_MILLIS = 5 * 60_000L
         val webViewMutex = Mutex()
