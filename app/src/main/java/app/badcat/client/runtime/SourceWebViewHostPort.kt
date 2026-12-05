@@ -28,6 +28,10 @@ internal fun sourceWebViewAdditionalHeaders(headers: Map<String, String>): Map<S
             !name.startsWith("Sec-WebSocket-", true)
     }
 
+/** Replayed main-frame navigation has its cookies synchronized separately by CookieManager. */
+internal fun sourceWebViewNavigationReplayHeaders(headers: Map<String, String>): Map<String, String> =
+    sourceWebViewAdditionalHeaders(headers).filterKeys { !it.equals("Cookie", ignoreCase = true) }
+
 /**
  * Typed request for the pinned Legado BackstageWebView extraction path.
  *
