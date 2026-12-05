@@ -1103,3 +1103,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The registered fix preserves the existing V2 flow and reuses Badcat's existing SourceBrowserActivity for legacy WebView login URLs, carrying the source's header/login-header, cookie jar and user agent. Legacy declarative login forms are explicitly not part of this WebView slice and must not be misrouted.
 - Allowed files: existing `SourceBrowserDialogHost.kt`, existing `SourceBrowserApiContractTest.kt`, this overview and the WebView audit. No CI until all WebView work is complete.
 - No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 legacy WebView login route implementation
+
+- `open("login")` now preserves pinned BookSource resolution semantics: blank origin selects the current source; nonblank origin must resolve by exact source ID. Login UI v2 remains on the existing V2 activity.
+- Legacy sources with a WebView login URL and no legacy form now use the existing Badcat `SourceBrowserActivity` through the typed `AndroidSourceWebViewHost`, with safe URL resolution, source headers, stored login headers, source Cookie jar and User-Agent. This fixes the previous behavior that sent every source to the V2-only activity.
+- Old non-v2 declarative login forms are explicitly detected and reported as a separate unsupported login UI capability; no false WebView/V2 fallback is claimed.
+- Added contract tests for source resolution and route classification. Implementation/test snapshot: `91eaa596630df58ae0d7ce59dc3ba41bec3bd8ae`. Tests and CI have not run; WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
