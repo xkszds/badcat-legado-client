@@ -120,7 +120,13 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         webView.settings.safeBrowsingEnabled = true
         webView.settings.userAgentString = request.userAgent.ifBlank { webView.settings.userAgentString }
-        config?.webViewInitialScale?.let(webView::setInitialScale)
+        config?.webViewInitialScale?.let { scale ->
+            // Pinned BottomWebViewDialog.Config maps this value to WebSettings.textZoom,
+            // not WebView.setInitialScale().
+            webView.settings.loadWithOverviewMode = true
+            webView.settings.useWideViewPort = true
+            webView.settings.textZoom = scale
+        }
         config?.webViewCacheMode?.let { webView.settings.cacheMode = it }
         // Pinned Legado deliberately disables WebView nested scrolling whenever this option is present.
         config?.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = false }
@@ -189,7 +195,10 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         CookieManager.getInstance().setAcceptCookie(true)
         dialog.show()
         dialog.window?.let { window ->
-            window.setDimAmount(if (config?.shouldDimBackground == false) 0f else config?.backgroundDimAmount ?: 0.32f)
+            config?.backgroundDimAmount?.let(window::setDimAmount)
+            if (config?.shouldDimBackground == false) {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            }
             if (config?.hardwareAccelerated == true) {
                 window.setFlags(
                     android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
@@ -211,7 +220,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         config?.significantVelocityThreshold?.let { behavior.significantVelocityThreshold = it }
         config?.hideFriction?.let { behavior.setHideFriction(it) }
         config?.state?.let { behavior.state = it }
-        config?.maxWidth?.takeIf { it > 0 }?.let { behavior.maxWidth = it }
+        config?.maxWidth?.let { behavior.maxWidth = it }
+        config?.maxHeight?.let { behavior.maxHeight = it }
         val display = activity.resources.displayMetrics
         val widthCandidate = config?.widthPercentage?.takeIf { it > 0f }?.let { (display.widthPixels * it).toInt() }
             ?: ViewGroup.LayoutParams.MATCH_PARENT
