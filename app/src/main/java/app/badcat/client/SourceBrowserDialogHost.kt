@@ -1335,3 +1335,39 @@ internal fun mergeSourceRequestCookieHeaders(
     }
     return merged.entries.joinToString("; ") { (name, value) -> "$name=$value" }
 }
+
+internal data class SourcePhotoRequestContext(
+    val headers: Map<String, String>,
+    val cookieHeader: String,
+    val userAgent: String,
+)
+
+internal fun sourcePhotoRequestContext(
+    source: BookSource,
+    cookieJarHeader: String,
+    storedLoginHeader: String?,
+    defaultUserAgent: String,
+): SourcePhotoRequestContext {
+    val mergedHeaders = mergeSourceLoginHeaders(
+        parseSourceLoginHeaders(source.header),
+        parseSourceLoginHeaders(storedLoginHeader),
+    )
+    val cookieHeader = mergeSourceRequestCookieHeaders(
+        cookieJarHeader,
+        mergedHeaders.entries.firstOrNull { it.key.equals("Cookie", true) }?.value.orEmpty(),
+    )
+    val userAgent = mergedHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+        ?.takeIf(String::isNotBlank)
+        ?: defaultUserAgent
+    val requestHeaders = mergedHeaders.filterKeys { name ->
+        !name.equals("User-Agent", true) &&
+            !name.equals("Cookie", true) &&
+            !name.equals("Host", true) &&
+            !name.equals("Content-Length", true) &&
+            !name.equals("Connection", true) &&
+            !name.equals("Proxy-Connection", true) &&
+            !name.startsWith("Proxy-", true) &&
+            !name.startsWith("Sec-WebSocket-", true)
+    }
+    return SourcePhotoRequestContext(requestHeaders, cookieHeader, userAgent)
+}
