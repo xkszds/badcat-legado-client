@@ -113,6 +113,18 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun emptyUrlExtractionFallsBackToBaseUrlRatherThanRedirectUrl() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "empty-url-context",
+            store = InMemorySourceScriptKeyValueStore,
+            ruleStringReader = { "" },
+            baseUrlReader = { "https://example.com/base/" },
+            redirectUrlReader = { "https://example.com/redirect/" },
+        )
+        assertEquals("https://example.com/base/", java.getString("url", null, true))
+    }
+
+    @Test
     fun inheritedRuleContextMutatorsUpdateTheLiveSourceParserState() {
         val store = InMemorySourceScriptKeyValueStore
         var currentContent = ""
