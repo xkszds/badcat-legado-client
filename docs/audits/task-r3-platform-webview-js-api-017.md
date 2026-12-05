@@ -89,3 +89,14 @@
 - Corrected the Badcat parser to preserve `peekHeight = -1` (`PEEK_HEIGHT_AUTO`), `maxWidth/maxHeight = -1` (unconstrained), zero width/height percentages, zero expanded-height percentage, and the full strict-interior Material half-expanded ratio range. Positive pixel dimensions remain bounded by the host safety cap.
 - Added regression coverage for sentinels, zero percentages, a valid small ratio and invalid ratio boundaries.
 - This corrects a host-side over-restriction; it does not implement/apply the dialog, preload JS, JS entry points, login browser context or URL confirmation. Task remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-05 — implementation slice 2 registration: typed dialog request boundary
+
+- **Registration base:** `330ee1e8e6091d6829701322c49d74709041b0fe`; branch `integration/legado-upstream-runtime`; fixed upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Files:** `app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt`, `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserDialogRequestTest.kt`, this audit and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Goal:** separate pinned showBrowser/login-browser dialog arguments from the legacy interactive verification/refetch request. Carry sourceId/sourceKey/sourceName/sourceType/bookType, URL, nullable MIME/HTML/preload JS/config/customButtonKey, headers, cookies and user agent in a validated typed contract. Add an Android-object-free dialog HostPort.
+- **Callers/dependencies:** next slice wires `RhinoSafeSourceJavaExtensions` and `RhinoSourceLoginExtensions` through `RhinoSourceScriptRuntime` to the dialog host. This slice intentionally does not alter the existing full-screen verification browser path.
+- **Risks/tests:** URL scheme and length, HTML/preload/header/cookie/user-agent bounds, nullable argument preservation, login source context. Focused unit tests are added. No production UI or JS entry point is claimed in this slice.
+- **Acceptance:** request contract compiles and focused tests pass; later host implementation must consume this port before JS overloads are exposed.
+- **Exclusions:** no full-screen Activity fallback, no arbitrary URI launch, no Android UI objects in Rhino, no CI trigger until the full WebView implementation is ready.

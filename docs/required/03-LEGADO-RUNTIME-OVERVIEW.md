@@ -673,3 +673,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Superseded Android Debug Build #5036 / run `47512033610` on `baf72f242f595b3f162b53329572b0cf531ec9dd`: confirmed CANCELLED. This cancellation statement applies only to that exact Android run.
 - Config parser correction now aligns the nullable projection with pinned sentinels and percentage/ratio ranges; regression tests added. No test result is claimed for the correction until a CI run on its exact commit completes.
 - Task 017 remains IN PROGRESS / NOT ACCEPTED. Missing implementation remains: Badcat-owned bottom-sheet dialog with Config application; correct preload-JS resource injection; exact `openUrl` and four `showBrowser` JS overloads; login extension browser callback carrying `bookType` and `customButtonKey`; explicit URL confirmation and verified import-scheme handoff.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 2 registered
+
+- Registration base: `330ee1e8e6091d6829701322c49d74709041b0fe`; exact branch `integration/legado-upstream-runtime`; pinned Legado SHA unchanged.
+- Next atomic slice: add a distinct typed `SourceBrowserDialogRequest` / `SourceBrowserDialogHostPort` for the pinned `showBrowser` and login browser arguments. Keep it separate from the existing verification/refetch `SourceBrowserRequest`; no Activity/WebView/Context object may cross the port.
+- Planned fields: source identity/key/name/type, bookType, URL, nullable MIME/HTML/preload JS/config/customButtonKey, headers, cookies and user agent. Add bounds and null-preservation tests.
+- This is registration only; bottom-sheet UI, preload resource interception, JS overloads and login callback remain NOT IMPLEMENTED. No CI until the complete implementation slice is ready.

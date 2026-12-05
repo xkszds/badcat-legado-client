@@ -138,6 +138,61 @@ data class SourceVerificationCodeRequest(
     val userAgent: String = "",
 )
 
+
+/**
+ * Typed request for the pinned JsExtensions.showBrowser and login
+ * SourceLoginJsExtensions.showBrowser entry points. This is deliberately
+ * separate from SourceBrowserRequest: the latter is the legacy interactive
+ * verification/refetch flow and must not silently stand in for this dialog.
+ *
+ * No Android Activity, Context, WebView, or Fragment crosses this boundary.
+ */
+data class SourceBrowserDialogRequest(
+    val sourceId: String,
+    val sourceKey: String,
+    val sourceName: String,
+    val sourceType: Int,
+    val bookType: Int,
+    val url: String,
+    val mimeType: String? = null,
+    val html: String? = null,
+    val preloadJs: String? = null,
+    val config: SourceBrowserDialogConfig? = null,
+    val customButtonKey: String? = null,
+    val headers: Map<String, String> = emptyMap(),
+    val cookieHeader: String = "",
+    val userAgent: String = "",
+) {
+    init {
+        require(sourceId.isNotBlank()) { "Browser dialog source identity is required" }
+        require(sourceKey.isNotBlank()) { "Browser dialog source key is required" }
+        require(sourceName.length <= 512) { "Browser dialog source name is too long" }
+        require(url.length < 64 * 1024 && isAllowedSourceWebUrl(url)) {
+            "Browser dialog URL must be a valid HTTP(S) URL shorter than 64 KiB"
+        }
+        require(mimeType == null || mimeType.length <= 256) { "Browser dialog MIME type is too long" }
+        require(html == null || html.length <= 4 * 1024 * 1024) {
+            "Browser dialog HTML exceeds the 4 MiB limit"
+        }
+        require(preloadJs == null || preloadJs.length <= 256 * 1024) {
+            "Browser dialog preload JavaScript exceeds the 256 KiB limit"
+        }
+        require(customButtonKey == null || customButtonKey.length <= 256) {
+            "Browser dialog custom button key is too long"
+        }
+        require(headers.size <= 128 && headers.all { (name, value) ->
+            name.isNotBlank() && name.length <= 256 && value.length <= 8_192
+        }) { "Browser dialog request headers are invalid or too large" }
+        require(cookieHeader.length <= 16_384) { "Browser dialog cookie header is too large" }
+        require(userAgent.length <= 2_048) { "Browser dialog user agent is too long" }
+    }
+}
+
+/** Activity/window-backed implementation; callers never receive Android UI objects. */
+interface SourceBrowserDialogHostPort {
+    suspend fun showBrowserDialog(request: SourceBrowserDialogRequest)
+}
+
 fun isAllowedSourceWebUrl(value: String): Boolean {
     val url = value.toHttpUrlOrNull() ?: return false
     return (url.scheme == "http" || url.scheme == "https") &&
