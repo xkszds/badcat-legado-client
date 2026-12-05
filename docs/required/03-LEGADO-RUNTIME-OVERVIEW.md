@@ -611,3 +611,15 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Required behavior:** filter candidates by branch, same workflow identity/name, superseded head SHA and queued/in-progress state; never cancel another workflow's independent validation; ignore only the race where GitHub reports the target is already completed; preserve exact-SHA evidence and fail on genuine authorization/API errors.
 - **Acceptance:** static review of the workflow filter and race handling; exact commit's Android workflow proceeds beyond cancellation preflight; separate workflow runs on the same SHA are not cancelled; cancellation log records each target workflow/SHA and accepted/skipped/failed outcome.
 - **Exclusions:** no changes to Android app/runtime source, no cancellation of unrelated workflow families, no rewriting historical CI evidence, no force-push or branch reset.
+
+
+## R3-PLATFORM-WEBVIEW-INSTRUMENTATION-016 — Execute the real Badcat WebView Host instrumentation on API 28 and 35
+
+- **Status:** REGISTERED / IN PROGRESS.
+- **Registration base:** current branch `integration/legado-upstream-runtime`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** execute the existing `AndroidSourceWebViewHostInstrumentedTest` on actual API 28 and API 35 emulators. The existing Runtime-2.3 provider probe and RuleAnalyzer instrumentation are not substitutes for this host's own tests.
+- **Evidence prompting task:** Android debug build #5024 on SHA `9d04093d63b6523d755dfdf201f8e2bf8ed0e694` succeeded and ran unit tests plus generic WebView provider probes, but the workflow did not invoke `AndroidSourceWebViewHostInstrumentedTest`.
+- **Allowed files:** `.github/workflows/android-build.yml`; this overview only. Existing instrumented test source is read-only for this task.
+- **Required behavior:** run the exact test class with Gradle instrumentation runner arguments on both API levels; preserve the existing provider probe and RuleAnalyzer instrumentation; collect connected Android test XML/HTML reports and emulator diagnostics; fail the job when the host test fails.
+- **Acceptance:** API 28 and API 35 each report all tests in `AndroidSourceWebViewHostInstrumentedTest` passing on the exact workflow SHA; report files and device/provider versions are uploaded; no test is silently skipped.
+- **Exclusions:** no production source edits, no UI redesign, no broad Legado compatibility claim, no replacement of host tests with provider-only probes, no unrelated workflow cleanup.
