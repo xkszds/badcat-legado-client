@@ -79,7 +79,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals(null, second.loginInfo())
         first.login()
         val nativeSource = SourceBrowserSourceJavascriptInterface(first)
-        assertEquals("source-A", nativeSource.getKey())
+        assertEquals("source-A", first.sourceKey())
         assertEquals("stored", nativeSource.get("custom"))
         assertTrue(nativeSource.putLoginInfo("""{"account":"a"}"""))
     }
