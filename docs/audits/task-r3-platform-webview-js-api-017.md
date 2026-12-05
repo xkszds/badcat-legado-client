@@ -903,3 +903,12 @@
 - **Existing allowed files used:** `SourceBrowserJavascriptBridge.kt`, `SourceBrowserApiAbiTest.kt`, `RhinoSafeSourceJavaExtensionsCompatTest.kt`, `SourceBrowserJavascriptBridgeTest.kt`, this audit and the Runtime overview.
 - **Acceptance:** returned facade exposes annotated content/string/list/element/list/chain methods; element and list wrappers expose only annotated safe methods and return wrapped objects for selection/navigation; retained facade/element/list references reject calls after bridge deactivation; no raw Android/Activity/WebView/JS scope is exposed.
 - No new UI, external dependencies, or broader validation categories. Tests remain within the existing authorized focused workflow.
+
+
+### AnalyzeRule nested JavaScript facade implementation result
+
+- **Implementation/test snapshot:** `b9d6dbb192bbeb18f9ac87d93ac99dd58223b091`.
+- **Commits:** annotated source-scoped element/list wrappers and active guard on the AnalyzeRule facade `58590242aceb67d033a13b73912fe7f7beb675f5`; attach the dialog active guard at the native WebView return boundary `2f412fd526116f95b5a37846cc1b5a4e46f1d7c4`; nested wrapper and teardown regression tests `29e330e6fce34358678acb2aee23038b631b6664`; ABI reflection coverage for returned wrapper classes `b9d6dbb192bbeb18f9ac87d93ac99dd58223b091`.
+- **Behavior implemented:** `getElement/getElements` now return Badcat-owned wrapper objects whose safe text/HTML/attribute/selection/navigation/list methods are explicitly annotated for the Android Java Bridge. Nested selections and arrays remain wrapped. The AnalyzeRule facade and all nested element/list objects carry the dialog's active guard, so retained references reject calls after teardown.
+- **Regression coverage authored:** wrapper selection/list navigation and arrays; annotation-only exposed surface; closed-session rejection for facade, element and list references.
+- **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
