@@ -88,7 +88,8 @@ class SourceBrowserApiAbiTest {
             "head" to setOf(2, 3),
             "put" to setOf(2),
             "get" to setOf(1, 2, 3),
-            "getString" to setOf(2),
+            "getStringList" to setOf(3),
+            "getString" to setOf(2, 3),
             "setContent" to setOf(1, 2),
             "setBaseUrl" to setOf(1),
             "setRedirectUrl" to setOf(1),
@@ -132,10 +133,10 @@ class SourceBrowserApiAbiTest {
             "getThemeConfig" to setOf(0)
         )
         assertEquals("Unexpected annotated WebView Java API surface", expected, annotated)
-        assertFalse(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
             it.name == "getStringList" && it.parameterCount == 3
         }.isAnnotationPresent(JavascriptInterface::class.java))
-        assertFalse(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
             it.name == "getString" && it.parameterCount == 3
         }.isAnnotationPresent(JavascriptInterface::class.java))
         assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
