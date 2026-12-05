@@ -29,39 +29,39 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
-    fun javaGetHttpResponseIsSerializedForTheJavascriptResponseFacade() {
+    fun oneArgumentJavaGetReadsSourceStoreWhileHttpGetUsesHeaderOverload() {
         val store = InMemorySourceScriptKeyValueStore
+        var httpFetches = 0
         val java = RhinoSafeSourceJavaExtensions(
-            sourceId = "java-get-response",
+            sourceId = "java-get-overloads",
             store = store,
             httpGet = { url, _ ->
+                httpFetches++
                 app.badcat.engine.SourceHttpResponse(
                     statusCode = 201,
                     finalUrl = url,
-                    headers = mapOf("Content-Type" to listOf("text/html; charset=UTF-8")),
-                    body = "<html><body>response</body></html>",
-                    contentType = "text/html; charset=UTF-8",
+                    body = "HTTP response body",
                     statusMessage = "Created",
-                    callTime = 17,
                 )
             },
         )
         val source = RhinoSourceLoginExtensions(
-            sourceId = "java-get-response",
+            sourceId = "java-get-overloads",
             store = InMemorySourceLoginSessionStore,
             sourceKeyValueStore = store,
         )
         val bridge = RhinoSourceBrowserDialogBridge(
             java,
             source,
-            RhinoSourceCacheExtensions("java-get-response", store),
+            RhinoSourceCacheExtensions("java-get-overloads", store),
         )
-        val result = bridge.get("https://example.com/page")
-        assertTrue(result.contains("\"__badcatResponse\":true"))
-        assertTrue(result.contains("\"code\":201"))
-        assertTrue(result.contains("\"message\":\"Created\""))
-        assertTrue(result.contains("\"charset\":\"UTF-8\""))
-        assertTrue(result.contains("\"callTime\":17"))
+        val urlKey = "https://example.com/page"
+
+        assertEquals("stored-url-key", bridge.put(urlKey, "stored-url-key"))
+        assertEquals("stored-url-key", bridge.get(urlKey))
+        assertEquals(0, httpFetches)
+        assertEquals("HTTP response body", bridge.get(urlKey, "{}", null))
+        assertEquals(1, httpFetches)
     }
 
     @Test
@@ -180,10 +180,6 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("return (...args) => { target[property](...args); return proxy; };"))
         assertTrue(!script.contains("return (...args) => { target[property](...args); return javaApi; }"))
         assertTrue(!script.contains("property === 'setRedirectUrl'"))
-        assertTrue(script.contains("response.__badcatResponse !== true"))
-        assertTrue(script.contains("new DOMParser()"))
-        assertTrue(script.contains("parse: () => wrapNode(parse())"))
-        assertTrue(script.contains("raw: () => ({"))
         assertTrue(script.contains("nativeJava.request(name, params(args), id)"))
         assertTrue(script.contains("nativeCache.getFromMemory(id)"))
         assertTrue(script.contains("nativeCache.deleteMemory(id)"))
