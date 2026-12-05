@@ -403,3 +403,9 @@
 - Pinned-source comparison found a lifecycle divergence in CustomWebViewClient: upstream resets jsInjected for every main-frame request before deciding whether POST/data:text/html must pass through. Badcat reset it only when intercepting GET. After a POST or data-HTML navigation, a later preload URL request could therefore be incorrectly passed through without injecting the bridge.
 - Added a dedicated reset predicate and apply it before routing every main-frame request. Added a regression test and included the policy test in the restricted focused WebView host test selection.
 - New exact-HEAD focused CI pending. No validation category beyond the three user-authorized checks is enabled.
+
+## 2026-12-05 — focused workflow command correction
+
+- Run 47533112057 reached the restricted host/WebView test step but Gradle rejected a literal backslash task argument. The new test command had two trailing backslashes instead of one shell line-continuation character; no restricted host tests executed on af055898.
+- Contract tests and fixed-version Rhino dependency verification passed on that SHA. The failure is a workflow command-formatting error, not a test assertion or source compile failure.
+- Corrected the line continuation and strengthened the preload regression to assert GET interception, POST/data HTML pass-through, and reset on all three main-frame paths. New exact-HEAD focused run pending; do not count the restricted host test as passed until it runs.

@@ -39,8 +39,15 @@ class SourceWebViewPreloadPolicyTest {
     }
     @Test
     fun everyMainFrameNavigationResetsInjectionStateEvenWhenRequestPassesThrough() {
-        assertTrue(shouldResetSourcePreloadInjection(true, preloadUrl))
-        assertTrue(shouldResetSourcePreloadInjection(true, preloadUrl)) // GET, POST and data: HTML all reset
+        val requests = listOf(
+            Triple("GET", "https://example.org/login", SourceWebViewPreloadAction.INTERCEPT_MAIN_DOCUMENT),
+            Triple("POST", "https://example.org/login", SourceWebViewPreloadAction.PASS_THROUGH),
+            Triple("GET", "data:text/html;charset=utf-8,hello", SourceWebViewPreloadAction.PASS_THROUGH),
+        )
+        requests.forEach { (method, url, expectedAction) ->
+            assertEquals(expectedAction, sourceWebViewPreloadAction(true, method, url, preloadUrl, false))
+            assertTrue(shouldResetSourcePreloadInjection(true, preloadUrl))
+        }
         assertFalse(shouldResetSourcePreloadInjection(false, preloadUrl))
         assertFalse(shouldResetSourcePreloadInjection(true, null))
         assertFalse(shouldResetSourcePreloadInjection(true, ""))

@@ -887,3 +887,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The focused run for bd35729c7e6514f74c62b5b1242f67dd60408f89 passed contract tests, fixed Rhino dependency verification and restricted Rhino/WebView bridge tests.
 - Corrected jsInjected lifecycle to reset on every main-frame navigation, including POST and data:text/html pass-through, matching pinned BottomWebViewDialog. This prevents a later document from skipping the bridge preload after a form/data navigation.
 - Added the preload-policy regression test to the restricted focused WebView host tests. New exact-HEAD CI pending; overall WebView remains IN PROGRESS / NOT ACCEPTED.
+
+## 2026-12-05 — focused workflow command correction
+
+- Run 47533112057 passed contract tests and fixed-version Rhino dependency verification, but the restricted host/WebView test command failed before execution because the workflow passed a literal backslash as a Gradle task. This is a workflow formatting error; no restricted host test result is claimed for af055898.
+- Fixed the shell continuation and expanded the preload state regression to cover GET, POST and data:text/html main-frame navigation. New exact-HEAD focused CI pending.
