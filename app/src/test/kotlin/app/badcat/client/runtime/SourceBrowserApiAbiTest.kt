@@ -76,7 +76,7 @@ class SourceBrowserApiAbiTest {
             it.name == "setRedirectUrl" && it.parameterCount == 2
         }.returnType)
         assertEquals(String::class.java, type.methods.single {
-            it.name == "getString" && it.parameterCount == 4 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType
+            it.name == "getString" && it.parameterCount == 3 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType
         }.returnType)
         assertTrue(SourceBrowserBridgeNames.create().injectionScript().contains(
             "return typeof value === 'function' ? (...args) => target[property](capability, ...args) : value;"
