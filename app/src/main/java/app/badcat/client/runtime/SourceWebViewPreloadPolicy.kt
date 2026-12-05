@@ -39,6 +39,24 @@ fun shouldInjectSourcePreload(contentType: String?, contentDisposition: String?)
     return mediaType == "text/html" || mediaType == "application/xhtml+xml"
 }
 
+/** Insert a redirect target base URL so relative resources resolve against the final response URL. */
+fun insertSourceBaseTag(html: String, finalUrl: String): String {
+    if (html.contains("<base", ignoreCase = true)) return html
+    val head = Regex("(?is)<head(?:\\s[^>]*)?>").find(html) ?: return html
+    val escapedUrl = finalUrl.replace("&", "&amp;").replace("\"", "%22")
+    return html.replaceRange(head.range.last + 1, head.range.last + 1, "<base href=\"$escapedUrl\">")
+}
+
+/** Preserve HTTP response metadata while removing headers invalidated by body transformation. */
+fun sourceWebViewResponseHeaders(
+    headers: Map<String, String>,
+    bodyTransformed: Boolean,
+): Map<String, String> = headers.filterKeys { name ->
+    val key = name.lowercase()
+    key !in setOf("set-cookie", "transfer-encoding", "connection", "keep-alive") &&
+        (!bodyTransformed || key !in setOf("content-length", "content-encoding", "content-md5", "etag"))
+}
+
 /** Insert the virtual script immediately after the opening head tag, as upstream does. */
 fun insertSourcePreloadTag(html: String, preloadUrl: String): String {
     val headStart = html.indexOf("<head", ignoreCase = true)

@@ -33,6 +33,40 @@ class SourceWebViewPreloadPolicyTest {
     }
 
     @Test
+    fun redirectBaseTagIsInsertedBeforeRelativeResourcesWithoutOverridingExistingBase() {
+        assertEquals(
+            "<html><head><base href=\"https://final.example/path/\"><title>x</title></head></html>",
+            insertSourceBaseTag("<html><head><title>x</title></head></html>", "https://final.example/path/"),
+        )
+        assertEquals(
+            "<html><head><base href=\"https://existing.example/\"><title>x</title></head></html>",
+            insertSourceBaseTag("<html><head><base href=\"https://existing.example/\"><title>x</title></head></html>", "https://final.example/"),
+        )
+    }
+
+    @Test
+    fun responseHeadersDropOnlyMetadataInvalidatedByHtmlTransformation() {
+        val headers = mapOf(
+            "Content-Type" to "text/html; charset=utf-8",
+            "Content-Length" to "123",
+            "Content-Encoding" to "gzip",
+            "ETag" to "abc",
+            "Cache-Control" to "max-age=60",
+            "Location" to "https://final.example/",
+            "Set-Cookie" to "sid=abc",
+        )
+        val transformed = sourceWebViewResponseHeaders(headers, bodyTransformed = true)
+        assertEquals("text/html; charset=utf-8", transformed["Content-Type"])
+        assertEquals("max-age=60", transformed["Cache-Control"])
+        assertEquals("https://final.example/", transformed["Location"])
+        assertFalse(transformed.containsKey("Content-Length"))
+        assertFalse(transformed.containsKey("Content-Encoding"))
+        assertFalse(transformed.containsKey("ETag"))
+        assertFalse(transformed.containsKey("Set-Cookie"))
+        assertTrue(sourceWebViewResponseHeaders(headers, bodyTransformed = false).containsKey("Content-Length"))
+    }
+
+    @Test
     fun insertsScriptAfterHeadAndLeavesHeadlessHtmlUnchanged() {
         assertEquals("<html><head><script src=\"$preloadUrl\"></script><title>x</title></head></html>", insertSourcePreloadTag("<html><head><title>x</title></head></html>", preloadUrl))
         assertEquals("<html><body>x</body></html>", insertSourcePreloadTag("<html><body>x</body></html>", preloadUrl))

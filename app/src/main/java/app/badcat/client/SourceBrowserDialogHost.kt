@@ -42,6 +42,8 @@ import app.badcat.client.runtime.sourceWebViewNavigationAction
 import app.badcat.client.runtime.shouldResetSourcePreloadInjection
 import app.badcat.client.runtime.shouldInjectSourcePreload
 import app.badcat.client.runtime.insertSourcePreloadTag
+import app.badcat.client.runtime.insertSourceBaseTag
+import app.badcat.client.runtime.sourceWebViewResponseHeaders
 import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -824,27 +826,65 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
             CookieManager.getInstance().flush()
             val body = response.body ?: return null
+            val bytes = readBoundedBody(body.byteStream(), body.contentLength(), MAX_PRELOAD_DOCUMENT_BYTES)
+                ?: return null
             val contentType = body.contentType()
-            if (!shouldInjectSourcePreload(contentType?.toString(), response.header("Content-Disposition"))) {
-                return null
-            }
+            val inject = shouldInjectSourcePreload(contentType?.toString(), response.header("Content-Disposition"))
             val charset = contentType?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
             val mimeType = contentType?.toString()?.substringBefore(';') ?: "text/html"
-            val modified = insertSourcePreloadTag(body.string(), preloadUrl)
+            val finalUrl = response.request.url.toString()
+            val responseBytes = if (inject) {
+                val html = String(bytes, charset)
+                val withBase = if (finalUrl != url) insertSourceBaseTag(html, finalUrl) else html
+                val modified = insertSourcePreloadTag(withBase, preloadUrl)
+                modified.toByteArray(charset)
+            } else bytes
+            val responseHeaders = response.headers.names().associate { name ->
+                name to response.headers.values(name).joinToString(", ")
+            }
+            val safeHeaders = sourceWebViewResponseHeaders(responseHeaders, bodyTransformed = inject)
+            val reason = response.message.takeIf(String::isNotBlank) ?: "HTTP ${response.code}"
             WebResourceResponse(
                 mimeType,
                 charset.name(),
-                ByteArrayInputStream(modified.toByteArray(charset)),
+                response.code,
+                reason,
+                safeHeaders,
+                ByteArrayInputStream(responseBytes),
             )
         } finally {
             response.close()
         }
+    }.onFailure { error ->
+        Log.w("BadcatWebView", "Main document preload interception failed", error)
     }.getOrNull()
+
+    private fun readBoundedBody(
+        input: java.io.InputStream,
+        contentLength: Long,
+        maximumBytes: Int,
+    ): ByteArray? {
+        if (contentLength > maximumBytes) return null
+        val output = java.io.ByteArrayOutputStream(
+            if (contentLength in 0..maximumBytes.toLong()) contentLength.toInt() else 8 * 1024,
+        )
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > maximumBytes) return null
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
+    }
 
     private fun dp(activity: android.app.Activity, value: Int): Int =
         (value * activity.resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val MAX_PRELOAD_DOCUMENT_BYTES = 8 * 1024 * 1024
         private val preloadHttpClient: OkHttpClient by lazy {
             OkHttpClient.Builder()
                 .followRedirects(true)
