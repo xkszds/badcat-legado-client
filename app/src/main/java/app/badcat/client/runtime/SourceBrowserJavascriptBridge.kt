@@ -2,8 +2,9 @@ package app.badcat.client.runtime
 
 import android.webkit.JavascriptInterface
 import com.google.gson.Gson
-import com.google.gson.JsonParser
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Narrow, source-bound capability passed to one browser dialog.
@@ -114,79 +115,75 @@ class RhinoSourceBrowserDialogBridge(
     private val sourceId: String = "",
     private val sourceKey: String = "",
     private val bookType: Int = 0,
+    /** Executes the pinned AnalyzeRule.evalJS behavior in this source's active restricted Rhino scope. */
+    private val runScript: suspend (String, CoroutineContext) -> Any? = { _, _ ->
+        throw UnsupportedOperationException("WebView run is not connected to the active source Rhino scope")
+    },
 ) : SourceBrowserDialogBridge {
     private fun requireUiHost(): SourceBrowserDialogHostPort =
         uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")
     override suspend fun dispatch(functionName: String, params: List<String?>): String {
         fun p(index: Int): String? = params.getOrNull(index)
-        fun required(index: Int, label: String): String =
-            p(index) ?: throw IllegalArgumentException("$label is required")
+        fun required(index: Int, message: String): String =
+            p(index) ?: throw IllegalArgumentException(message)
         fun headers(index: Int, required: Boolean = false): Map<String, String> {
             val raw = p(index) ?: if (required) {
-                throw IllegalArgumentException("HTTP header is required")
+                throw IllegalArgumentException("error header null")
             } else return emptyMap()
-            val json = JsonParser.parseString(raw)
-            require(json.isJsonObject) { "HTTP headers must be a JSON object" }
-            return json.asJsonObject.entrySet().associate { (key, value) ->
-                require(value.isJsonPrimitive && value.asJsonPrimitive.isString) {
-                    "HTTP header values must be strings"
-                }
-                key to value.asString
-            }
+            // Pinned WebJsExtensions parses a JSON object with Gson and falls back to
+            // an empty map when decoding fails. Keep the same fallback while retaining
+            // this host's header-count and size limits.
+            return runCatching { java.parseJsRequestHeaders(raw) }.getOrDefault(emptyMap())
         }
         return when (functionName) {
+            "run" -> runScript(required(0, "error null"), currentCoroutineContext()).toString()
             "ajaxAwait" -> {
-                val timeout = p(1)?.takeIf(String::isNotBlank)?.let { raw ->
-                    raw.toLongOrNull()?.also { require(it > 0L) { "ajaxAwait timeout must be positive" } }
-                        ?: throw IllegalArgumentException("ajaxAwait timeout must be an integer")
-                }
-                java.ajax(required(0, "URL"), timeout).toString()
+                val timeout = p(1)?.toLongOrNull()
+                java.ajax(required(0, "error url null"), timeout).toString()
             }
             "connectAwait" -> java.connect(
-                required(0, "URL"),
+                required(0, "error url null"),
                 headers(1),
                 p(2)?.toIntOrNull()?.toLong(),
             ).toString()
             "getAwait" -> java.get(
-                required(0, "URL"),
+                required(0, "error url null"),
                 headers(1, required = true),
                 p(2)?.toIntOrNull(),
             ).body()
             "headAwait" -> Gson().toJson(java.head(
-                required(0, "URL"),
+                required(0, "error url null"),
                 headers(1, required = true),
                 p(2)?.toIntOrNull(),
             ).headers())
             "postAwait" -> java.post(
-                required(0, "URL"),
-                required(1, "Body"),
+                required(0, "error url null"),
+                required(1, "error body null"),
                 headers(2, required = true),
                 p(3)?.toIntOrNull(),
             ).body()
             "webViewAwait" -> java.webView(p(0), p(1), p(2), p(3).toBoolean()).toString()
             "webViewGetSourceAwait" -> java.webViewGetSource(
-                p(0), p(1), p(2), required(3, "sourceRegex"),
+                p(0), p(1), p(2), required(3, "error sourceRegex null"),
                 p(4).toBoolean(), p(5)?.toLongOrNull() ?: 0L,
             ).toString()
             "decryptStrAwait" -> java.createSymmetricCrypto(
-                required(0, "transformation"), required(1, "key"), p(2),
-            ).decryptStr(required(3, "data"))
+                required(0, "error transformation null"), required(1, "error key null"), p(2),
+            ).decryptStr(required(3, "error data null"))
             "encryptBase64Await" -> java.createSymmetricCrypto(
-                required(0, "transformation"), required(1, "key"), p(2),
-            ).encryptBase64(required(3, "data"))
+                required(0, "error transformation null"), required(1, "error key null"), p(2),
+            ).encryptBase64(required(3, "error data null"))
             "encryptHexAwait" -> java.createSymmetricCrypto(
-                required(0, "transformation"), required(1, "key"), p(2),
-            ).encryptHex(required(3, "data"))
-            "createSignHexAwait" -> java.createSign(required(0, "algorithm"))
-                .setPublicKey(required(1, "publicKey"))
-                .setPrivateKey(required(2, "privateKey"))
-                .signHex(required(3, "data"))
-            "downloadFileAwait" -> java.downloadFile(required(0, "URL"))
-            "readTxtFileAwait" -> java.readTxtFile(required(0, "path"))
-            "importScriptAwait" -> java.importScript(required(0, "path"))
-            "getStringAwait" -> java.getString(
-                required(0, "rule"), p(1), false,
-            )
+                required(0, "error transformation null"), required(1, "error key null"), p(2),
+            ).encryptHex(required(3, "error data null"))
+            "createSignHexAwait" -> java.createSign(required(0, "error algorithm null"))
+                .setPublicKey(required(1, "error publicKey null"))
+                .setPrivateKey(required(2, "error privateKey null"))
+                .signHex(required(3, "error data null"))
+            "downloadFileAwait" -> java.downloadFile(required(0, "error url null"))
+            "readTxtFileAwait" -> java.readTxtFile(required(0, "error path null"))
+            "importScriptAwait" -> java.importScript(required(0, "error path null"))
+            "getStringAwait" -> java.getString(p(0).orEmpty(), p(1), false)
             else -> throw UnsupportedOperationException(
                 "Pinned WebView Java operation '$functionName' is not backed by this host",
             )
