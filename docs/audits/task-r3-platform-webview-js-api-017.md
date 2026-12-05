@@ -1183,3 +1183,11 @@
 - Scope extension: integration-contract SourceRuntime.kt and OkHttpSourceRequestClient.kt plus their focused tests are now part of this compatibility correction.
 - No tests/CI/build/device validation has run.
 
+### 2026-12-06 — focused validation CI evidence (runs #25/#26)
+
+- **#25:** Run ID `47560006827`, exact HEAD `02bbdabb68fc67cac3bbfa4fab3b34545b1d613c`, workflow conclusion `success`. Contract tests, fixed-version Rhino dependency/artifact verification, and restricted Rhino host/WebView bridge tests all completed successfully. This result applies only to that exact older SHA.
+- **#26:** Run ID `47565744661`, exact HEAD `1d037a777ee8e14f05a5418dbf4cf88a8cbfba78`, workflow conclusion `failure`. Contract tests and fixed-version Rhino dependency/artifact verification succeeded. Restricted Rhino host/WebView bridge step failed during the required app test-compilation prerequisite at `:app:compileDebugKotlin`.
+- **Failure evidence:** compiler reported ScriptBindings/Scriptable and VarScope assignment type mismatches in RhinoSourceScriptRuntime, stale return-type mismatches in SourceBrowserJavascriptBridge, and unresolved upstream app symbols in SourceBrowserDialogHost plus a Rhino response text reference. These are compile errors, not failed runtime assertions. Later commits changed the affected files, so this log is historical evidence only and does not establish the current HEAD's compile/test status.
+- **Current HEAD:** `193bf9492d6eb154787efbf10b7a4f3357e9f04f`; no workflow run is attached to this SHA. No current-HEAD pass is claimed. No additional CI was started in this review.
+- **Validation status:** #25 is a historical exact-SHA pass; #26 is a historical exact-SHA failure; current HEAD remains unverified. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
