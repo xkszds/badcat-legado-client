@@ -1151,3 +1151,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Registered `WEBVIEW-CORE-018-SET-REDIRECT-URL-RETURN-001` from HEAD `5eb750b4456dcd7ca3d370b7a4135efb2437ec1e`.
 - Pinned `setRedirectUrl` returns the resolved URL; the current injected Proxy incorrectly returns the chainable `javaApi` object for this method. The registered fix separates it from the chainable `setContent`/`setBaseUrl` methods.
 - No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 setRedirectUrl return-value implementation
+
+- Separated `setRedirectUrl` from the chainable `setContent`/`setBaseUrl` Proxy branch so it returns the actual resolved URL value. Added a focused injected-script contract assertion.
+- Implementation/test snapshot: `17a9635d4d8442f24b6c5dedadf0c92fd4a648db`. Test not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
