@@ -766,7 +766,7 @@ class SourceBrowserCacheJavascriptInterface(
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
     private fun ensureActive(token: String) {
-        check(active.get() && token == capability) { "WebView bridge is closed or capability is invalid" }
+        requireSourceBridgeCapability(capability, token, active.get())
     }
 
     @JavascriptInterface fun getFromMemory(token: String, key: String): String? { ensureActive(token); return bridge.cacheGetFromMemory(key) }
