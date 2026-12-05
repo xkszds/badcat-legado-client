@@ -1482,3 +1482,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - `AndroidSourceWebViewHost` now distinguishes JavaScript `null`/undefined from a valid empty string. Empty-string results complete immediately, matching pinned BackstageWebView; only null/undecodable values retry.
 - Added API instrumentation coverage for HTML input with JavaScript `''`. Test remains unrun; no build/CI/device validation started. Overall WebView remains IN PROGRESS / NOT ACCEPTED.
+
+- **TLS compatibility clarification:** pinned `BackstageWebView` itself also calls `SslErrorHandler.proceed()` for active `HtmlWebViewClient` and `SnifferWebClient` requests. Badcat intentionally rejects these certificate errors instead; this is a disclosed security hardening divergence, not exact upstream parity. See the WebView TLS audit.
