@@ -770,3 +770,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ## 2026-12-05 — guarded stale CI cancellation
 
 - The duplicate-cancellation workflow now waits for all three current-HEAD validation workflows to register, verifies old commits are ancestors of the current HEAD, and cancels only queued/in-progress runs of the same workflow on the same branch. It confirms cancellation through a follow-up status read. Completed/history runs and independent workflows are retained.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 15 (2026-12-05)
+
+- Registered and implemented the first network-preload parity slice against pinned `BottomWebViewDialog.CustomWebViewClient`: main-frame interception, POST/data-HTML bypass, OkHttp request headers + WebView CookieManager cookie, redirect following, Set-Cookie propagation, HTML/XHTML/unknown-MIME eligibility, attachment bypass and one-time virtual script response.
+- Added Android-free preload decision/MIME/HTML-insertion helpers and focused JVM tests.
+- **Remaining:** full pinned `JS_INJECTION` JavaScript API and its Java/source/cache interfaces; real API 28/35 interception and provider tests; imperative login custom-button caller; image-folder picker and API 28 data-image save; remaining Config/external URL differential; exact-HEAD CI.
+- **Status: IN PROGRESS / NOT ACCEPTED.** This slice is code, not a validation result.

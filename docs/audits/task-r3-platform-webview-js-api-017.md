@@ -244,3 +244,12 @@
 - **Tests:** pure policy tests for main-frame/POST/data URL/subresource decisions, HTML/XHTML/unknown MIME, attachment bypass and head-tag insertion; then focused JVM tests and Android debug build.
 - **CI scope:** only the first three relevant workflows for the exact resulting commit: Android debug build, pinned Room/model persistence contracts, and HtmlUnit SlotMap API 28 PoC. The latter two are independent baseline checks, not WebView acceptance. Do not trigger historical 200-CI batches or full device matrix in this slice.
 - **Acceptance:** code compiles; focused tests pass; all three exact-HEAD workflows finish and logs/artifacts are inspected. This slice does not close the JS_INJECTION bridge or mark WebView accepted.
+
+
+## 2026-12-05 — implementation slice 15: network preload interception
+
+- Replaced document-start and page-start bootstrap injection with the pinned response-interception flow for network pages. A per-dialog unpredictable virtual JS URL is inserted after the opening `<head>` tag only after an eligible main-frame response is fetched.
+- Main-frame POST and `data:text/html;` bypass the interception. Other main-frame requests are fetched through OkHttp with WebView CookieManager cookies and the original WebResourceRequest headers; redirects are followed; Set-Cookie response headers are written back to CookieManager.
+- The upstream MIME policy is represented by pure helpers: unknown content type, `text/html`, and `application/xhtml+xml` are eligible; attachment and other MIME types bypass injection. The virtual script is served once per main-document navigation. Supplied inline HTML retains upstream head insertion/fallback behavior.
+- Added JVM tests for method/frame/data URL decisions, MIME and attachment handling, and script insertion.
+- **Not yet proven:** this first slice does not yet include upstream `JS_INJECTION` bridge functions or the randomized `java/source/cache` JavascriptInterface objects; WebView response interception must still be exercised on API 28/35. Exact-HEAD CI is pending. Task remains IN PROGRESS / NOT ACCEPTED.

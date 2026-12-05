@@ -1,7 +1,6 @@
 package app.badcat.client
 
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -20,13 +19,15 @@ import android.util.Base64
 import android.os.Environment
 import android.widget.Toast
 import android.graphics.drawable.GradientDrawable
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
 import android.widget.FrameLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceBrowserDialogHostPort
 import app.badcat.client.runtime.SourceBrowserDialogRequest
 import app.badcat.client.runtime.SourceOpenUrlRequest
+import app.badcat.client.runtime.SourceWebViewPreloadAction
+import app.badcat.client.runtime.sourceWebViewPreloadAction
+import app.badcat.client.runtime.shouldInjectSourcePreload
+import app.badcat.client.runtime.insertSourcePreloadTag
 import app.badcat.client.runtime.sourceBookImportUrl
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -35,6 +36,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import kotlin.coroutines.resume
 
 /**
@@ -130,17 +136,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         config?.webViewCacheMode?.let { webView.settings.cacheMode = it }
         // Pinned Legado deliberately disables WebView nested scrolling whenever this option is present.
         config?.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = false }
-        val preloadScript = request.preloadJs?.takeIf(String::isNotEmpty)?.let { preload ->
-            "(function(){if(!document.querySelector('script[data-badcat-preload]')){" +
-                "var s=document.createElement('script');s.dataset.badcatPreload='1';" +
-                "s.src='$PRELOAD_URL';s.async=false;" +
-                "(document.head||document.documentElement).appendChild(s);}})();"
+        val preloadUrl = request.preloadJs?.takeIf(String::isNotEmpty)?.let {
+            val token = UUID.randomUUID().toString().replace("-", "")
+            "https://" + token.take(8) + ".com/" + token.drop(8).take(12) + ".js"
         }
-        val documentStartPreload = preloadScript != null &&
-            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-        if (documentStartPreload) {
-            WebViewCompat.addDocumentStartJavaScript(webView, preloadScript!!, setOf("*"))
-        }
+        val jsInjected = AtomicBoolean(false)
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                 !app.badcat.client.runtime.isAllowedSourceWebUrl(url)
@@ -148,30 +148,32 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 !app.badcat.client.runtime.isAllowedSourceWebUrl(request.url.toString())
 
-            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                super.onPageStarted(view, url, favicon)
-                // Network pages receive the preload through the dedicated virtual
-                // resource on the first page lifecycle callback. HTML input is
-                // rewritten below so its parser requests the resource normally.
-                if (!documentStartPreload && preloadScript != null) {
-                    view.evaluateJavascript(
-                        preloadScript,
-                        null,
-                    )
-                }
-            }
-
             override fun shouldInterceptRequest(view: WebView, webRequest: WebResourceRequest): WebResourceResponse? {
-                if (webRequest.url.toString() == PRELOAD_URL && !webRequest.isForMainFrame) {
-                    val bytes = request.preloadJs?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
-                    return WebResourceResponse(
-                        "application/javascript",
-                        "UTF-8",
-                        200,
-                        "OK",
-                        mapOf("Cache-Control" to "no-store"),
-                        ByteArrayInputStream(bytes),
-                    )
+                val virtualUrl = preloadUrl
+                if (virtualUrl != null) {
+                    when (sourceWebViewPreloadAction(
+                        isMainFrame = webRequest.isForMainFrame,
+                        method = webRequest.method,
+                        url = webRequest.url.toString(),
+                        preloadUrl = virtualUrl,
+                        scriptAlreadyInjected = jsInjected.get(),
+                    )) {
+                        SourceWebViewPreloadAction.INTERCEPT_MAIN_DOCUMENT -> {
+                            jsInjected.set(false)
+                            interceptMainDocument(webRequest, virtualUrl)?.let { return it }
+                        }
+                        SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT -> {
+                            if (jsInjected.compareAndSet(false, true)) {
+                                val wrapped = "(() => {" + "\n" + request.preloadJs.orEmpty() + "\n" + "})();"
+                                return WebResourceResponse(
+                                    "text/javascript",
+                                    "utf-8",
+                                    ByteArrayInputStream(wrapped.toByteArray(Charsets.UTF_8)),
+                                )
+                            }
+                        }
+                        SourceWebViewPreloadAction.PASS_THROUGH -> Unit
+                    }
                 }
                 return super.shouldInterceptRequest(view, webRequest)
             }
@@ -316,7 +318,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val loadInitialPage = {
             if (!continuation.isCancelled && dialog.isShowing) {
                 if (request.html != null) {
-                    val html = withPreload(request.html, request.preloadJs != null)
+                    val html = withPreload(request.html, preloadUrl)
                     webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", null)
                 } else {
                     webView.loadUrl(request.url, request.headers)
@@ -399,18 +401,61 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         }
     }
 
-    private fun withPreload(html: String, enabled: Boolean): String {
-        if (!enabled || html.contains("data-badcat-preload")) return html
-        val tag = "<script data-badcat-preload src=\"$PRELOAD_URL\"></script>"
+    private fun withPreload(html: String, preloadUrl: String?): String {
+        if (preloadUrl == null || html.contains(preloadUrl)) return html
+        val tag = "<script src=\"" + preloadUrl + "\"></script>"
         val head = Regex("(?i)<head(?:\\s[^>]*)?>")
         return if (head.containsMatchIn(html)) head.replaceFirst(html) { it.value + tag }
         else tag + html
     }
 
+    private fun interceptMainDocument(
+        webRequest: WebResourceRequest,
+        preloadUrl: String,
+    ): WebResourceResponse? = runCatching {
+        val url = webRequest.url.toString()
+        val requestBuilder = Request.Builder().url(url)
+        CookieManager.getInstance().getCookie(url)?.takeIf(String::isNotBlank)?.let {
+            requestBuilder.addHeader("Cookie", it)
+        }
+        webRequest.requestHeaders.forEach { (name, value) ->
+            runCatching { requestBuilder.addHeader(name, value) }
+        }
+        requestBuilder.method(webRequest.method, null)
+        val response = preloadHttpClient.newCall(requestBuilder.build()).execute()
+        try {
+            response.headers("Set-Cookie").forEach { setCookie ->
+                CookieManager.getInstance().setCookie(url, setCookie)
+            }
+            CookieManager.getInstance().flush()
+            val body = response.body ?: return null
+            val contentType = body.contentType()
+            if (!shouldInjectSourcePreload(contentType?.toString(), response.header("Content-Disposition"))) {
+                return null
+            }
+            val charset = contentType?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+            val mimeType = contentType?.toString()?.substringBefore(';') ?: "text/html"
+            val modified = insertSourcePreloadTag(body.string(), preloadUrl)
+            WebResourceResponse(
+                mimeType,
+                charset.name(),
+                ByteArrayInputStream(modified.toByteArray(charset)),
+            )
+        } finally {
+            response.close()
+        }
+    }.getOrNull()
+
     private fun dp(activity: android.app.Activity, value: Int): Int =
         (value * activity.resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val PRELOAD_URL = "https://badcat.invalid/__badcat_source_preload__.js"
+        private val preloadHttpClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .callTimeout(45, TimeUnit.SECONDS)
+                .build()
+        }
     }
 }

@@ -1,0 +1,50 @@
+package app.badcat.client.runtime
+
+enum class SourceWebViewPreloadAction {
+    INTERCEPT_MAIN_DOCUMENT,
+    SERVE_PRELOAD_SCRIPT,
+    PASS_THROUGH,
+}
+
+/** Mirrors the pinned BottomWebViewDialog.CustomWebViewClient preload routing. */
+fun sourceWebViewPreloadAction(
+    isMainFrame: Boolean,
+    method: String,
+    url: String,
+    preloadUrl: String,
+    scriptAlreadyInjected: Boolean,
+): SourceWebViewPreloadAction {
+    if (preloadUrl.isBlank()) return SourceWebViewPreloadAction.PASS_THROUGH
+    if (isMainFrame) {
+        if (url.startsWith("data:text/html;", ignoreCase = true) ||
+            method.equals("POST", ignoreCase = true)
+        ) return SourceWebViewPreloadAction.PASS_THROUGH
+        return SourceWebViewPreloadAction.INTERCEPT_MAIN_DOCUMENT
+    }
+    if (!scriptAlreadyInjected && url == preloadUrl) {
+        return SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT
+    }
+    return SourceWebViewPreloadAction.PASS_THROUGH
+}
+
+/** Same MIME/attachment eligibility contract as pinned Legado shouldInjectPreloadJs. */
+fun shouldInjectSourcePreload(contentType: String?, contentDisposition: String?): Boolean {
+    if (contentDisposition
+            ?.substringBefore(';')
+            ?.trim()
+            ?.equals("attachment", ignoreCase = true) == true
+    ) return false
+    if (contentType == null) return true
+    val mediaType = contentType.substringBefore(';').trim().lowercase()
+    return mediaType == "text/html" || mediaType == "application/xhtml+xml"
+}
+
+/** Insert the virtual script immediately after the opening head tag, as upstream does. */
+fun insertSourcePreloadTag(html: String, preloadUrl: String): String {
+    val headStart = html.indexOf("<head", ignoreCase = true)
+    if (headStart < 0) return html
+    val headEnd = html.indexOf('>', startIndex = headStart)
+    if (headEnd < 0) return html
+    val tag = "<script src=\"$preloadUrl\"></script>"
+    return html.substring(0, headEnd + 1) + tag + html.substring(headEnd + 1)
+}
