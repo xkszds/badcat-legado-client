@@ -2,7 +2,7 @@
 
 - Date: 2026-12-05
 - Branch: `integration/legado-upstream-runtime`
-- Current exact HEAD: `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`
+- Current production-code snapshot SHA: `ed2b1067881b987960a08cd224001f8a1e4f4b85`
 - Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`
 - Status: **CORE IMPLEMENTED / FOCUSED TESTS ADDED / EXACT-HEAD CI QUEUED / NOT ACCEPTED**
 - Scope: WebView extraction, source browser, browser-await/refetch, image CAPTCHA, response ABI and lifecycle only. Stage-0/Stage-1 and full Legado compatibility remain unchanged.
@@ -10,7 +10,7 @@
 ## Implementation delivered
 
 1. Typed `SourceWebViewHostPort` requests/responses, HTTP(S)-only URL validation through OkHttp `HttpUrl`, bounded HTML/JS/header/cookie/delay/timeout inputs and regex validation.
-2. `AndroidSourceWebViewHost`: main-thread-only WebView ownership; background-thread entry; cache-first; source UA and request headers; cookie injection/flush/persistence; HTML or URL load; JavaScript evaluation; bounded JS retries; default no-JS delay; source-resource and override-navigation capture; redirect metadata; timeout/cancellation/error cleanup; stale SSL callbacks are cancelled while active owned callbacks follow the pinned Legado proceed behavior.
+2. `AndroidSourceWebViewHost`: main-thread-only WebView ownership; background-thread entry; cache-first; source UA and request headers; multi-pair Cookie header split into sequential `CookieManager.setCookie` calls and flush; HTML or URL load; JavaScript evaluation; bounded JS retries; default no-JS delay; source-resource and override-navigation capture; redirect metadata; timeout/cancellation/error cleanup; stale SSL callbacks are cancelled while active owned callbacks follow the pinned Legado proceed behavior.
 3. `RhinoSafeSourceJavaExtensions`: all pinned overloads for `webView`, `webViewGetSource`, `webViewGetOverrideUrl`, plus `startBrowser`, `startBrowserAwait`, and `getVerificationCode`; bridge remains typed and does not expose Android objects.
 4. Browser/CAPTCHA Activities carry source identity, source type, headers, UA and cookies; return page response vs refetch distinctly; cookie updates are imported with the pinned domain-bucket persistence policy; Activities release their WebViews and report cancel/destroy.
 5. Interactive coordinator serializes browser-await and CAPTCHA UI, coalesces same-source/type/origin refetchable browser verification, returns Refetch to followers, retries ownership after owner cancellation, and cleans result-key waiters.
@@ -21,6 +21,8 @@
 
 - `app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt`
 - `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt`
+- `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewCookieSync.kt`
+- `app/src/main/java/app/badcat/client/runtime/SourceWebViewCookieHeader.kt`
 - `app/src/main/java/app/badcat/client/runtime/SourceWebViewInteractionCoordinator.kt`
 - `app/src/main/java/app/badcat/client/runtime/SourceNavigationPolicy.kt`
 - `app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`
@@ -33,6 +35,7 @@
 - `app/src/test/kotlin/app/badcat/client/runtime/RhinoSourceWebViewExtensionsTest.kt`
 - `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewInteractionCoordinatorTest.kt`
 - `app/src/test/kotlin/app/badcat/client/runtime/SourceNavigationPolicyTest.kt`
+- `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`
 - `app/src/androidTest/kotlin/app/badcat/client/runtime/AndroidSourceWebViewHostInstrumentedTest.kt`
 
 ## Focused test coverage added (not yet executed)
@@ -43,75 +46,19 @@
 
 ## GitHub Actions queue audit
 
-Snapshot time: 2026-12-05 (UTC; live status may change while runs finish).
+Snapshot time: 2026-12-05 (UTC).
 The branch was queried newest-first across pages 1–3, 100 records per page:
-- 300 recent run records scanned; page 3 contained no queued/in-progress runs.
-- 147 runs were queued or in progress at this snapshot.
-- 144 runs are stale because their head SHA is superseded by code snapshot `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`.
-- 3 runs belong to the code snapshot SHA; these are the only current validation runs.
-- Stale runs by workflow: HtmlUnit SlotMap API 28 compatibility source PoC: 49; Pinned upstream Room and model persistence contracts: 47; Android debug build: 48.
-
-Current code snapshot runs:
-- Pinned upstream Room and model persistence contracts: run #342, ID `47460872041`, SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`, status `queued`
-- HtmlUnit SlotMap API 28 compatibility source PoC: run #328, ID `47460871984`, SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`, status `queued`
-- Android debug build: run #5010, ID `47460871998`, SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48`, status `queued`
+- 300 recent run records scanned; 152 queued/in-progress runs were present.
+- All 149 pending runs are stale relative to production-code snapshot `ed2b1067881b987960a08cd224001f8a1e4f4b85`; no run for this snapshot was visible yet at audit time.
+- Stale runs by workflow: Pinned upstream Room and model persistence contracts: 49; Android debug build: 50; HtmlUnit SlotMap API 28 compatibility source PoC: 50.
 
 ### Stale runs — cancellation blocked
 
-The 144 stale runs below are superseded and should be cancelled, but **none has been cancelled**. The GitHub connector available in this session exposes Actions reads but no Actions cancel/write operation. The authorized Ubuntu VM `VM-0-5-ubuntu` was checked: `gh` is not installed and neither `GH_TOKEN` nor `GITHUB_TOKEN` is present. Per `docs/required/00-MASTER-WORKFLOW.md`, this is recorded as **BLOCKED**, not as cancelled. No unauthenticated POST or fabricated cancellation result was attempted.
+The 149 pending runs below are superseded and should be cancelled, but **none has been cancelled**. The GitHub connector available in this session exposes Actions reads but no Actions cancel/write operation. The authorized Ubuntu VM `VM-0-5-ubuntu` was checked: `gh` is not installed and neither `GH_TOKEN` nor `GITHUB_TOKEN` is present. Per `docs/required/00-MASTER-WORKFLOW.md`, this is recorded as **BLOCKED**, not as cancelled. No unauthenticated POST or fabricated cancellation result was attempted.
 
-### HtmlUnit SlotMap API 28 compatibility source PoC — 49 stale pending runs
-  - run #327 / ID `47460853529` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
-  - run #326 / ID `47460816836` / old SHA `d47a734142e7829111426bcb39664cf81a98f933` / status `queued`
-  - run #325 / ID `47460808147` / old SHA `d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64` / status `queued`
-  - run #324 / ID `47460797826` / old SHA `a16f78a0f1f3103c8f11ea24aa049bf40b7e3676` / status `queued`
-  - run #323 / ID `47460789867` / old SHA `ac5c1c63c90c5d2d4bfea95b9a4b25f25b1c951b` / status `queued`
-  - run #322 / ID `47460739993` / old SHA `0618053ae86e4bc5acbd46e47e5b088c72690ea9` / status `queued`
-  - run #321 / ID `47460726061` / old SHA `71fcfa2778ca39b0bb02e57e219617d8215702a0` / status `queued`
-  - run #320 / ID `47460720680` / old SHA `346e0571368cb95d3b0db8fa6bfe6194281c892f` / status `queued`
-  - run #319 / ID `47460713900` / old SHA `8c8f5f12142c7363f95e5f56d422b23d037e4ad3` / status `queued`
-  - run #318 / ID `47460703629` / old SHA `0257217894c01b82dfd6bb8dc4823041b3414a17` / status `queued`
-  - run #317 / ID `47460694183` / old SHA `a47844e008fd9e55305bd86d105be57c34b48574` / status `queued`
-  - run #316 / ID `47460684781` / old SHA `59910c158b4aa1e13ceedfec2c70ebe747ce1134` / status `queued`
-  - run #315 / ID `47460676452` / old SHA `a4446bfe2538b0a4743285135044fca22bd1aa0d` / status `queued`
-  - run #314 / ID `47460644232` / old SHA `e5a65970447ea9136f0eb14b05cd0568fdc138f4` / status `queued`
-  - run #313 / ID `47460633553` / old SHA `ee42d51e8b51c36703f8b83a5746e89462d355f8` / status `queued`
-  - run #312 / ID `47460622687` / old SHA `48c6fa9793f152ebd005ec3c95b8805ba0b5e0ab` / status `queued`
-  - run #311 / ID `47460601557` / old SHA `ccde33b03a00fb8db047a192620ddbfc31e95b79` / status `queued`
-  - run #310 / ID `47460591111` / old SHA `adcb10257636c9a8c5e01da5c5cdd36d46691372` / status `queued`
-  - run #309 / ID `47460505788` / old SHA `20720837b76504938034e5fbb1eb6508259b2ebb` / status `queued`
-  - run #308 / ID `47460474250` / old SHA `9647c46c11c6e3ebee5041871e382b14543e5c5b` / status `queued`
-  - run #307 / ID `47460463542` / old SHA `820d71a0594027cb0748f0dac253469b2fedc562` / status `queued`
-  - run #306 / ID `47460430364` / old SHA `5a4a6243e2a77b4ba1054b8f2a2178a684029486` / status `queued`
-  - run #305 / ID `47460418363` / old SHA `303d7c4762f1c4d1c23e05a4c8dbfadd168ddf9b` / status `queued`
-  - run #304 / ID `47460408124` / old SHA `19c8d2e942dfd3b575dbacf011838758d7341670` / status `queued`
-  - run #303 / ID `47460393614` / old SHA `2bff02e7e785517fc409d6c0f0e8d950603f334f` / status `queued`
-  - run #302 / ID `47460363777` / old SHA `0923ad9651025b9787eddf6e668925adce18317a` / status `queued`
-  - run #301 / ID `47460347694` / old SHA `234b919cf078b082d04d16dd6da27c188752dd08` / status `queued`
-  - run #300 / ID `47460137241` / old SHA `bf573b88a8ab1a9e2c073fff1e151b8647bcb378` / status `queued`
-  - run #299 / ID `47460119065` / old SHA `b5f13427ef50bd59d5db8728b86a294692a80279` / status `queued`
-  - run #298 / ID `47460114847` / old SHA `35293fd0d29424e3ae3816b6acd56ac1450cc7c4` / status `queued`
-  - run #297 / ID `47460106191` / old SHA `a3883dcf954c55ad99228cfdeb73260727721e89` / status `queued`
-  - run #296 / ID `47460100039` / old SHA `126d113c5870bfb869aba0d41725e2892b997025` / status `queued`
-  - run #295 / ID `47460070553` / old SHA `62a0c7cf17a0f3f50645ada77377be8f2506f91b` / status `queued`
-  - run #294 / ID `47460066640` / old SHA `36936773f6f7825a3c8d057cb647ef4e2252b60d` / status `queued`
-  - run #293 / ID `47460044788` / old SHA `17a6d28120b384c72565802a05c2808bd61e66c0` / status `queued`
-  - run #292 / ID `47460039470` / old SHA `45e8b3c46eb0bf68e704583b5b521b3dff44b783` / status `queued`
-  - run #291 / ID `47460016647` / old SHA `fcfc506072e45ad6d3bb80ca197dcf13d9a88a41` / status `queued`
-  - run #290 / ID `47459999517` / old SHA `dac7b63852b6c77d24422e06e776867c09bf9cfb` / status `queued`
-  - run #289 / ID `47459954924` / old SHA `f18f05c1c59ee61c48196842b4cdb56ceca3c4d2` / status `queued`
-  - run #288 / ID `47459950602` / old SHA `9bb4568f2d9f9b97318ffbd5e7c4047f2412bb78` / status `queued`
-  - run #287 / ID `47459943588` / old SHA `74422dfb07cb783c47b20f729f4999e7c6a5c933` / status `in_progress`
-  - run #286 / ID `47459924405` / old SHA `5edf1478ebcd2104672bff0b2841e2161c8b9d0b` / status `in_progress`
-  - run #285 / ID `47459908061` / old SHA `b0c59bb38ed8a460f87d81366cd4887cbc934da2` / status `in_progress`
-  - run #284 / ID `47459883612` / old SHA `685b5fbff544b6412fd607060ff71475b42b3801` / status `in_progress`
-  - run #283 / ID `47459862321` / old SHA `81fec142e1cb97fbff63b1aafb89d6b64308fd6e` / status `in_progress`
-  - run #282 / ID `47459826110` / old SHA `fb97781dfc8954a2c80bdf4752e116e527f0b215` / status `in_progress`
-  - run #281 / ID `47459821888` / old SHA `77e8d1cbdf414a472d3d8df736c48caae77bd5fc` / status `in_progress`
-  - run #280 / ID `47459796410` / old SHA `fdc510e8909c7f28bdafb050cb53e87564ef7a35` / status `in_progress`
-  - run #279 / ID `47459784382` / old SHA `f1ae65fd2bd894a44a643a1250abbdebbe600564` / status `in_progress`
-
-### Pinned upstream Room and model persistence contracts — 47 stale pending runs
+### Pinned upstream Room and model persistence contracts — 49 stale pending runs
+  - run #343 / ID `47461279017` / old SHA `0f1cf603c678ae03d63bb83f83272bbcd5c46cde` / status `queued`
+  - run #342 / ID `47460872041` / old SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48` / status `queued`
   - run #341 / ID `47460853507` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
   - run #340 / ID `47460816888` / old SHA `d47a734142e7829111426bcb39664cf81a98f933` / status `queued`
   - run #339 / ID `47460808161` / old SHA `d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64` / status `queued`
@@ -160,7 +107,9 @@ The 144 stale runs below are superseded and should be cancelled, but **none has 
   - run #296 / ID `47459826968` / old SHA `fb97781dfc8954a2c80bdf4752e116e527f0b215` / status `in_progress`
   - run #295 / ID `47459821941` / old SHA `77e8d1cbdf414a472d3d8df736c48caae77bd5fc` / status `in_progress`
 
-### Android debug build — 48 stale pending runs
+### Android debug build — 50 stale pending runs
+  - run #5011 / ID `47461278970` / old SHA `0f1cf603c678ae03d63bb83f83272bbcd5c46cde` / status `queued`
+  - run #5010 / ID `47460871998` / old SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48` / status `queued`
   - run #5009 / ID `47460853519` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
   - run #5008 / ID `47460816827` / old SHA `d47a734142e7829111426bcb39664cf81a98f933` / status `queued`
   - run #5007 / ID `47460808162` / old SHA `d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64` / status `queued`
@@ -203,17 +152,69 @@ The 144 stale runs below are superseded and should be cancelled, but **none has 
   - run #4970 / ID `47459950661` / old SHA `9bb4568f2d9f9b97318ffbd5e7c4047f2412bb78` / status `queued`
   - run #4969 / ID `47459943565` / old SHA `74422dfb07cb783c47b20f729f4999e7c6a5c933` / status `queued`
   - run #4968 / ID `47459924557` / old SHA `5edf1478ebcd2104672bff0b2841e2161c8b9d0b` / status `queued`
-  - run #4967 / ID `47459907647` / old SHA `b0c59bb38ed8a460f87d81366cd4887cbc934da2` / status `queued`
+  - run #4967 / ID `47459907647` / old SHA `b0c59bb38ed8a460f87d81366cd4887cbc934da2` / status `in_progress`
   - run #4966 / ID `47459883576` / old SHA `685b5fbff544b6412fd607060ff71475b42b3801` / status `in_progress`
   - run #4965 / ID `47459862420` / old SHA `81fec142e1cb97fbff63b1aafb89d6b64308fd6e` / status `in_progress`
   - run #4964 / ID `47459826057` / old SHA `fb97781dfc8954a2c80bdf4752e116e527f0b215` / status `in_progress`
   - run #4963 / ID `47459821897` / old SHA `77e8d1cbdf414a472d3d8df736c48caae77bd5fc` / status `in_progress`
   - run #4962 / ID `47459796339` / old SHA `fdc510e8909c7f28bdafb050cb53e87564ef7a35` / status `in_progress`
 
+### HtmlUnit SlotMap API 28 compatibility source PoC — 50 stale pending runs
+  - run #329 / ID `47461278958` / old SHA `0f1cf603c678ae03d63bb83f83272bbcd5c46cde` / status `queued`
+  - run #328 / ID `47460871984` / old SHA `292ad9e47abcaf77ed9c3dfaf530154ff0403a48` / status `queued`
+  - run #327 / ID `47460853529` / old SHA `c3e49465af1748fc3f0e657cb24473caf5a93847` / status `queued`
+  - run #326 / ID `47460816836` / old SHA `d47a734142e7829111426bcb39664cf81a98f933` / status `queued`
+  - run #325 / ID `47460808147` / old SHA `d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64` / status `queued`
+  - run #324 / ID `47460797826` / old SHA `a16f78a0f1f3103c8f11ea24aa049bf40b7e3676` / status `queued`
+  - run #323 / ID `47460789867` / old SHA `ac5c1c63c90c5d2d4bfea95b9a4b25f25b1c951b` / status `queued`
+  - run #322 / ID `47460739993` / old SHA `0618053ae86e4bc5acbd46e47e5b088c72690ea9` / status `queued`
+  - run #321 / ID `47460726061` / old SHA `71fcfa2778ca39b0bb02e57e219617d8215702a0` / status `queued`
+  - run #320 / ID `47460720680` / old SHA `346e0571368cb95d3b0db8fa6bfe6194281c892f` / status `queued`
+  - run #319 / ID `47460713900` / old SHA `8c8f5f12142c7363f95e5f56d422b23d037e4ad3` / status `queued`
+  - run #318 / ID `47460703629` / old SHA `0257217894c01b82dfd6bb8dc4823041b3414a17` / status `queued`
+  - run #317 / ID `47460694183` / old SHA `a47844e008fd9e55305bd86d105be57c34b48574` / status `queued`
+  - run #316 / ID `47460684781` / old SHA `59910c158b4aa1e13ceedfec2c70ebe747ce1134` / status `queued`
+  - run #315 / ID `47460676452` / old SHA `a4446bfe2538b0a4743285135044fca22bd1aa0d` / status `queued`
+  - run #314 / ID `47460644232` / old SHA `e5a65970447ea9136f0eb14b05cd0568fdc138f4` / status `queued`
+  - run #313 / ID `47460633553` / old SHA `ee42d51e8b51c36703f8b83a5746e89462d355f8` / status `queued`
+  - run #312 / ID `47460622687` / old SHA `48c6fa9793f152ebd005ec3c95b8805ba0b5e0ab` / status `queued`
+  - run #311 / ID `47460601557` / old SHA `ccde33b03a00fb8db047a192620ddbfc31e95b79` / status `queued`
+  - run #310 / ID `47460591111` / old SHA `adcb10257636c9a8c5e01da5c5cdd36d46691372` / status `queued`
+  - run #309 / ID `47460505788` / old SHA `20720837b76504938034e5fbb1eb6508259b2ebb` / status `queued`
+  - run #308 / ID `47460474250` / old SHA `9647c46c11c6e3ebee5041871e382b14543e5c5b` / status `queued`
+  - run #307 / ID `47460463542` / old SHA `820d71a0594027cb0748f0dac253469b2fedc562` / status `queued`
+  - run #306 / ID `47460430364` / old SHA `5a4a6243e2a77b4ba1054b8f2a2178a684029486` / status `queued`
+  - run #305 / ID `47460418363` / old SHA `303d7c4762f1c4d1c23e05a4c8dbfadd168ddf9b` / status `queued`
+  - run #304 / ID `47460408124` / old SHA `19c8d2e942dfd3b575dbacf011838758d7341670` / status `queued`
+  - run #303 / ID `47460393614` / old SHA `2bff02e7e785517fc409d6c0f0e8d950603f334f` / status `queued`
+  - run #302 / ID `47460363777` / old SHA `0923ad9651025b9787eddf6e668925adce18317a` / status `queued`
+  - run #301 / ID `47460347694` / old SHA `234b919cf078b082d04d16dd6da27c188752dd08` / status `queued`
+  - run #300 / ID `47460137241` / old SHA `bf573b88a8ab1a9e2c073fff1e151b8647bcb378` / status `queued`
+  - run #299 / ID `47460119065` / old SHA `b5f13427ef50bd59d5db8728b86a294692a80279` / status `queued`
+  - run #298 / ID `47460114847` / old SHA `35293fd0d29424e3ae3816b6acd56ac1450cc7c4` / status `queued`
+  - run #297 / ID `47460106191` / old SHA `a3883dcf954c55ad99228cfdeb73260727721e89` / status `queued`
+  - run #296 / ID `47460100039` / old SHA `126d113c5870bfb869aba0d41725e2892b997025` / status `queued`
+  - run #295 / ID `47460070553` / old SHA `62a0c7cf17a0f3f50645ada77377be8f2506f91b` / status `queued`
+  - run #294 / ID `47460066640` / old SHA `36936773f6f7825a3c8d057cb647ef4e2252b60d` / status `queued`
+  - run #293 / ID `47460044788` / old SHA `17a6d28120b384c72565802a05c2808bd61e66c0` / status `queued`
+  - run #292 / ID `47460039470` / old SHA `45e8b3c46eb0bf68e704583b5b521b3dff44b783` / status `queued`
+  - run #291 / ID `47460016647` / old SHA `fcfc506072e45ad6d3bb80ca197dcf13d9a88a41` / status `queued`
+  - run #290 / ID `47459999517` / old SHA `dac7b63852b6c77d24422e06e776867c09bf9cfb` / status `queued`
+  - run #289 / ID `47459954924` / old SHA `f18f05c1c59ee61c48196842b4cdb56ceca3c4d2` / status `queued`
+  - run #288 / ID `47459950602` / old SHA `9bb4568f2d9f9b97318ffbd5e7c4047f2412bb78` / status `queued`
+  - run #287 / ID `47459943588` / old SHA `74422dfb07cb783c47b20f729f4999e7c6a5c933` / status `in_progress`
+  - run #286 / ID `47459924405` / old SHA `5edf1478ebcd2104672bff0b2841e2161c8b9d0b` / status `in_progress`
+  - run #285 / ID `47459908061` / old SHA `b0c59bb38ed8a460f87d81366cd4887cbc934da2` / status `in_progress`
+  - run #284 / ID `47459883612` / old SHA `685b5fbff544b6412fd607060ff71475b42b3801` / status `in_progress`
+  - run #283 / ID `47459862321` / old SHA `81fec142e1cb97fbff63b1aafb89d6b64308fd6e` / status `in_progress`
+  - run #282 / ID `47459826110` / old SHA `fb97781dfc8954a2c80bdf4752e116e527f0b215` / status `in_progress`
+  - run #280 / ID `47459796410` / old SHA `fdc510e8909c7f28bdafb050cb53e87564ef7a35` / status `in_progress`
+  - run #279 / ID `47459784382` / old SHA `f1ae65fd2bd894a44a643a1250abbdebbe600564` / status `in_progress`
+
 ## Acceptance and next gate
 
 - Core implementation is mostly complete, not fully verified.
-- Wait for the three current-code-snapshot workflows; inspect exact jobs/steps/logs/artifacts and Android instrumentation output.
+- Trigger and inspect the three current-code-snapshot workflows after the final consolidated push; inspect exact jobs/steps/logs/artifacts and Android instrumentation output.
 - If a build or focused test fails, fix only within the registered allowlist, then use one consolidated commit and re-check the queue.
-- Cancellation of the stale runs remains blocked until an authorized GitHub Actions write path or authenticated CLI becomes available.
+- Cancellation of stale runs remains blocked until an authorized GitHub Actions write path or authenticated CLI becomes available.
 - No APK is declared release-ready; no full Legado compatibility claim; no Stage-0/Stage-1 promotion.
