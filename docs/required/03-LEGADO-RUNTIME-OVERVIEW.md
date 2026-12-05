@@ -1138,3 +1138,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Registered `WEBVIEW-CORE-018-CONNECT-AWAIT-TIMEOUT-INT-001` from HEAD `c2d13701d578c2eadfdea98ef470ae0dcefeab37`.
 - Pinned `connectAwait` parses timeout as Int; Badcat currently accepts Long. The correction is limited to the dispatch parser and its existing bridge JVM test, widening to Long only after Int parsing.
 - No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 connectAwait timeout ABI implementation
+
+- Corrected `connectAwait` timeout parsing to the pinned Int range before widening to the transport's Long type. Added a regression for valid Int and out-of-range input.
+- Implementation/test snapshot: `12085d5ba03bd4c79db4d19936d4f6b5420bf50e`. Test not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
