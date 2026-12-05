@@ -126,9 +126,13 @@ data class SourceBrowserDialogConfig(
 
     private fun validate() {
         require(state == null || state in 3..6) { "Browser config state must be 3, 4, 5 or 6" }
-        require(peekHeight == null || peekHeight in 0..MAX_DIMENSION_PX) { "Browser config peekHeight is out of range" }
-        require(setHalfExpandedRatio == null || setHalfExpandedRatio in 0.01f..0.99f) {
-            "Browser config setHalfExpandedRatio must be between 0.01 and 0.99"
+        // BottomSheetBehavior accepts PEEK_HEIGHT_AUTO (-1); preserve the upstream sentinel.
+        require(peekHeight == null || peekHeight == -1 || peekHeight in 0..MAX_DIMENSION_PX) {
+            "Browser config peekHeight is out of range"
+        }
+        // Material requires a strict interior ratio; do not narrow the pinned 0..1 contract.
+        require(setHalfExpandedRatio == null || setHalfExpandedRatio > 0f && setHalfExpandedRatio < 1f) {
+            "Browser config setHalfExpandedRatio must be greater than 0 and less than 1"
         }
         require(setExpandedOffset == null || setExpandedOffset in 0..MAX_DIMENSION_PX) {
             "Browser config setExpandedOffset is out of range"
@@ -137,8 +141,13 @@ data class SourceBrowserDialogConfig(
             "Browser config significantVelocityThreshold is out of range"
         }
         require(hideFriction == null || hideFriction in 0f..1f) { "Browser config hideFriction must be between 0 and 1" }
-        require(maxWidth == null || maxWidth in 1..MAX_DIMENSION_PX) { "Browser config maxWidth is out of range" }
-        require(maxHeight == null || maxHeight in 1..MAX_DIMENSION_PX) { "Browser config maxHeight is out of range" }
+        // Upstream forwards -1 as the unconstrained max-width/max-height sentinel.
+        require(maxWidth == null || maxWidth == -1 || maxWidth in 1..MAX_DIMENSION_PX) {
+            "Browser config maxWidth is out of range"
+        }
+        require(maxHeight == null || maxHeight == -1 || maxHeight in 1..MAX_DIMENSION_PX) {
+            "Browser config maxHeight is out of range"
+        }
         require(expandedCornersRadius == null || expandedCornersRadius in 0f..MAX_CORNER_RADIUS_PX) {
             "Browser config expandedCornersRadius is out of range"
         }
@@ -151,11 +160,12 @@ data class SourceBrowserDialogConfig(
         require(webViewCacheMode == null || webViewCacheMode in setOf(-1, 1, 2, 3)) {
             "Browser config webViewCacheMode is unsupported"
         }
-        require(widthPercentage == null || widthPercentage in 0.05f..1f) {
-            "Browser config widthPercentage must be between 0.05 and 1"
+        // Pinned code accepts the full [0, 1] interval; zero means no percentage override.
+        require(widthPercentage == null || widthPercentage in 0f..1f) {
+            "Browser config widthPercentage must be between 0 and 1"
         }
-        require(heightPercentage == null || heightPercentage in 0.05f..1f) {
-            "Browser config heightPercentage must be between 0.05 and 1"
+        require(heightPercentage == null || heightPercentage in 0f..1f) {
+            "Browser config heightPercentage must be between 0 and 1"
         }
         require(responsiveBreakpoint == null || responsiveBreakpoint in 0..MAX_DIMENSION_PX) {
             "Browser config responsiveBreakpoint is out of range"
@@ -166,8 +176,8 @@ data class SourceBrowserDialogConfig(
         require(expandedHeight == null || expandedHeight in 1..MAX_DIMENSION_PX) {
             "Browser config expandedHeight is out of range"
         }
-        require(expandedHeightPercentage == null || expandedHeightPercentage in 0.05f..1f) {
-            "Browser config expandedHeightPercentage must be between 0.05 and 1"
+        require(expandedHeightPercentage == null || expandedHeightPercentage in 0f..1f) {
+            "Browser config expandedHeightPercentage must be between 0 and 1"
         }
     }
 }

@@ -663,3 +663,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added a Badcat-owned nullable projection of the pinned BottomWebViewDialog.Config surface and strict JSON primitive decoding. Missing/null values remain null; unknown keys are ignored; malformed roots/types and out-of-range state, dimensions, ratios, cache modes, dim values and scale values fail closed.
 - Added unit tests for null/default semantics, field mapping, unknown fields, malformed JSON, invalid primitive types and safety bounds.
 - This is only the config-contract foundation. It is not yet connected to a browser dialog, does not implement preload JS, and does not close openUrl/showBrowser/login integration. The task remains NOT ACCEPTED.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — current exact-HEAD validation and config correction (2026-12-05)
+
+- Re-read required workflow and runtime overview before continuing. Current branch HEAD at registration was `ebcda47535dd76e5d31c53094f11af29d7e802d4`.
+- Android Debug Build #5037 / run `47512090449` on exact SHA `ebcda47535dd76e5d31c53094f11af29d7e802d4`: SUCCESS; `cancel-duplicates` and `assemble-debug` completed successfully. The job log shows the third-category tests and Android instrumentation/build steps completing. This validates only the code present at that SHA.
+- Same-SHA Room/model run `47512090454` and HtmlUnit SlotMap API 28 run `47512090443`: SUCCESS; neither is evidence for JS API/dialog/login parity.
+- Superseded Android Debug Build #5036 / run `47512033610` on `baf72f242f595b3f162b53329572b0cf531ec9dd`: confirmed CANCELLED. This cancellation statement applies only to that exact Android run.
+- Config parser correction now aligns the nullable projection with pinned sentinels and percentage/ratio ranges; regression tests added. No test result is claimed for the correction until a CI run on its exact commit completes.
+- Task 017 remains IN PROGRESS / NOT ACCEPTED. Missing implementation remains: Badcat-owned bottom-sheet dialog with Config application; correct preload-JS resource injection; exact `openUrl` and four `showBrowser` JS overloads; login extension browser callback carrying `bookType` and `customButtonKey`; explicit URL confirmation and verified import-scheme handoff.

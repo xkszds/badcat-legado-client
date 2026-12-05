@@ -81,3 +81,11 @@
 - Parser preserves absent/null values as null, ignores unknown keys like upstream Gson decoding, rejects wrong primitive types, non-object roots, payloads above 64 KiB, invalid sheet states, unsupported WebView cache modes and unsafe numeric ranges.
 - Added 8 unit tests covering null/defaults, unknown keys, field mapping, invalid JSON/root, state/dimension/percentage bounds, WebView/visual bounds, wrong primitive types and oversized payloads.
 - This is not yet wired to the browser UI and intentionally does not pretend to deliver bottom-sheet behavior. Remaining implementation: typed request port, Badcat-owned bottom-sheet host, resource-based preload injection, exact JS overloads, login context and openUrl confirmation/import handoff.
+
+
+## 2026-12-05 — Config contract parity correction
+
+- Rechecked the pinned `BottomWebViewDialog.Config` and its `setConfig` application at `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Corrected the Badcat parser to preserve `peekHeight = -1` (`PEEK_HEIGHT_AUTO`), `maxWidth/maxHeight = -1` (unconstrained), zero width/height percentages, zero expanded-height percentage, and the full strict-interior Material half-expanded ratio range. Positive pixel dimensions remain bounded by the host safety cap.
+- Added regression coverage for sentinels, zero percentages, a valid small ratio and invalid ratio boundaries.
+- This corrects a host-side over-restriction; it does not implement/apply the dialog, preload JS, JS entry points, login browser context or URL confirmation. Task remains IN PROGRESS / NOT ACCEPTED.

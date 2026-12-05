@@ -35,6 +35,26 @@ class SourceBrowserDialogConfigTest {
     }
 
     @Test
+    fun preservesPinnedBottomSheetSentinelsAndPercentageRanges() {
+        val config = SourceBrowserDialogConfig.parse(
+            """{"peekHeight":-1,"maxWidth":-1,"maxHeight":-1,"widthPercentage":0,"heightPercentage":0,"expandedHeightPercentage":0,"setHalfExpandedRatio":0.001}""",
+        )
+        assertEquals(-1, config?.peekHeight)
+        assertEquals(-1, config?.maxWidth)
+        assertEquals(-1, config?.maxHeight)
+        assertEquals(0f, config?.widthPercentage)
+        assertEquals(0f, config?.heightPercentage)
+        assertEquals(0f, config?.expandedHeightPercentage)
+        assertEquals(0.001f, config?.setHalfExpandedRatio)
+    }
+
+    @Test
+    fun rejectsHalfExpandedRatioAtMaterialBoundaries() {
+        assertTrue(runCatching { SourceBrowserDialogConfig.parse("""{"setHalfExpandedRatio":0}""") }.isFailure)
+        assertTrue(runCatching { SourceBrowserDialogConfig.parse("""{"setHalfExpandedRatio":1}""") }.isFailure)
+    }
+
+    @Test
     fun rejectsInvalidJsonAndNonObjectRoots() {
         assertTrue(runCatching { SourceBrowserDialogConfig.parse("{") }.isFailure)
         assertTrue(runCatching { SourceBrowserDialogConfig.parse("[]") }.isFailure)
