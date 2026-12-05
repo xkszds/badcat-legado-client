@@ -1400,3 +1400,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Added focused fake-executor coverage for webViewAwait and webViewGetSourceAwait, including source identity, HTML/URL/JavaScript, cacheFirst, sourceRegex, delayMillis, returned body and the 60-second delay bound.
 - Tests are authored but not run. No production code changed. Detailed evidence is in docs/audits/task-r3-platform-webview-js-api-017.md.
+
+### 2026-12-06 — FRAME-CAPABILITY-001 constant-time cache token fix
+
+- SourceBrowserCacheJavascriptInterface now uses the shared MessageDigest.isEqual capability verifier, matching the Java/source/basic interfaces. Re-read confirms no direct token String equality remains in the native bridge.
+- Existing negative tests cover invalid token, valid token and teardown behavior; tests remain unrun. WebView core remains IN PROGRESS / NOT ACCEPTED.
