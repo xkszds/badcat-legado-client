@@ -46,12 +46,68 @@ class RhinoSourceScriptRuntimeTest {
 
         val value = RhinoScriptEngine.evalSuspend(
             "book.name + '|' + book.profile.author + '|' + book.tags[1] + '|' + " +
-                "chapter.title + '|' + chapter.index + '|' + rule + '|' + page + '|' + key",
+                "chapter.title + '|' + chapter.index + '|' + rule + '|' + page + '|' + key + '|' + " +
+                "(result === null) + '|' + src",
             scope,
         )
 
         assertEquals(
-            "Example book|Author|two|Chapter two|2|$.content|2|book-key",
+            "Example book|Author|two|Chapter two|2|$.content|2|book-key|true|<p>chapter body</p>",
+            value.toString(),
+        )
+    }
+
+    @Test
+    fun webViewRunScopePreservesInheritedAnalyzeRuleContextWhenSnapshotsAreAbsent() = runBlocking {
+        val parent = ScriptBindings().apply {
+            chainTo(RhinoScriptEngine.newStandardTopLevel())
+        }
+        parent["book"] = RhinoScriptEngine.eval(
+            "({ name: 'Parent book' })",
+            parent,
+        )
+        parent["chapter"] = RhinoScriptEngine.eval(
+            "({ title: 'Parent chapter' })",
+            parent,
+        )
+        parent["chapters"] = RhinoScriptEngine.eval(
+            "[{ title: 'First chapter' }, { title: 'Second chapter' }]",
+            parent,
+        )
+        parent["rssArticle"] = RhinoScriptEngine.eval(
+            "({ title: 'RSS article' })",
+            parent,
+        )
+        parent["title"] = "Inherited title"
+        parent["nextChapterUrl"] = "https://reader.example/next"
+        parent["fromBookInfo"] = true
+        parent["paraIndex"] = 4
+        parent["paraData"] = "paragraph-data"
+
+        val scope = createWebViewRunScope(
+            java = Any(),
+            source = Any(),
+            cache = Any(),
+            cookie = Any(),
+            baseUrl = "https://reader.example/chapter/2",
+            content = "<p>current content</p>",
+            key = "book-key",
+            page = 2,
+            rule = "$.content",
+            bookJson = null,
+            chapterJson = null,
+            parentScope = parent,
+        )
+        val value = RhinoScriptEngine.evalSuspend(
+            "book.name + '|' + chapter.title + '|' + chapters[1].title + '|' + title + '|' + " +
+                "nextChapterUrl + '|' + rssArticle.title + '|' + fromBookInfo + '|' + " +
+                "paraIndex + '|' + paraData + '|' + (result === null) + '|' + src",
+            scope,
+        )
+
+        assertEquals(
+            "Parent book|Parent chapter|Second chapter|Inherited title|" +
+                "https://reader.example/next|RSS article|true|4|paragraph-data|true|<p>current content</p>",
             value.toString(),
         )
     }
