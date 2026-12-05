@@ -3,6 +3,7 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 class CssChapterContentParserTest {
@@ -263,6 +264,69 @@ class CssChapterContentParserTest {
             CssChapterContentParser().parseWithScripts(source, response, BookChapter(0, "One", response.finalUrl), runtime),
         ).value
         assertEquals("Readable  chapter.", result.text)
+    }
+
+    @Test
+    fun passesBookAndChapterContextToDirectEmbeddedPutAndReplaceScripts() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Fixture source",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{
+                "content":"@put:{context:@js:recordContext()} @js:extractContent()",
+                "title":"{{buildTitleRule()}}",
+                "replaceRegex":"@js:replaceContent(result)"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/chapter/7",
+            body = "<article>raw page</article>",
+        )
+        val bookJson = """{"bookUrl":"https://reader.example/book/1","origin":"https://reader.example/","originName":"Fixture source","name":"Novel title"}"""
+        val chapterJson = """{"url":"https://reader.example/chapter/7","title":"Fallback","baseUrl":"https://reader.example/toc","bookUrl":"https://reader.example/book/1","index":7,"isVip":true,"isPay":false,"tag":"updated"}"""
+        val calls = mutableListOf<Pair<String, Map<String, String>>>()
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> {
+                calls += script to bindings.toMap()
+                return EngineResult.Success(
+                    when (script) {
+                        "recordContext()" -> "saved"
+                        "extractContent()" -> "<h1>Context title</h1><article>Readable AD text.</article>"
+                        "buildTitleRule()" -> "h1@text"
+                        "replaceContent(result)" -> bindings.getValue("result").replace("AD", "")
+                        else -> error("Unexpected chapter script: $script")
+                    },
+                )
+            }
+        }
+
+        val content = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseWithScripts(
+                source = source,
+                response = response,
+                chapter = BookChapter(7, "Fallback", response.finalUrl),
+                scriptRuntime = runtime,
+                bookJson = bookJson,
+                chapterJson = chapterJson,
+            ),
+        ).value
+
+        assertEquals("Context title", content.title)
+        assertTrue(content.text.contains("Readable"))
+        assertTrue(!content.text.contains("AD"))
+        assertEquals(
+            listOf("recordContext()", "extractContent()", "buildTitleRule()", "replaceContent(result)"),
+            calls.map { it.first },
+        )
+        calls.forEach { (_, bindings) ->
+            assertEquals(bookJson, bindings["bookJson"])
+            assertEquals(chapterJson, bindings["chapterJson"])
+        }
     }
 
     @Test
