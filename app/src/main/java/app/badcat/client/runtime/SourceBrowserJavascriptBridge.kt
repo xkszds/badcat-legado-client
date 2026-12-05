@@ -225,6 +225,7 @@ data class SourceBrowserBridgeNames(
 /** Android WebView adapters expose only the explicitly declared methods above. */
 class SourceBrowserJavaJavascriptInterface(
     private val bridge: SourceBrowserDialogBridge,
+    private val bridgeJava: RhinoSafeSourceJavaExtensions,
     private val cache: SourceBrowserCacheJavascriptInterface,
     private val webView: android.webkit.WebView,
     private val names: SourceBrowserBridgeNames,
@@ -232,6 +233,32 @@ class SourceBrowserJavaJavascriptInterface(
     private val mainHandler: android.os.Handler,
     private val active: java.util.concurrent.atomic.AtomicBoolean,
 ) {
+    @JavascriptInterface fun toast(message: String?) { bridgeJava.toast(message) }
+    @JavascriptInterface fun longToast(message: String?) { bridgeJava.longToast(message) }
+    @JavascriptInterface fun log(message: String?): String = bridgeJava.log(message)
+    @JavascriptInterface @JvmOverloads
+    fun ajax(url: String, callTimeout: Int = 9000): String {
+        require(callTimeout == 9000) { "Per-call ajax timeout is not supported by the source HTTP host" }
+        return bridgeJava.ajax(url)
+    }
+    @JavascriptInterface @JvmOverloads
+    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String =
+        bridgeJava.connect(url, header?.let(bridgeJava::parseJsRequestHeaders), callTimeout?.toLong()).toString()
+    @JavascriptInterface @JvmOverloads
+    fun get(url: String, header: String, timeout: Int? = 9000): String =
+        bridgeJava.get(url, bridgeJava.parseJsRequestHeaders(header), timeout).body()
+    @JavascriptInterface @JvmOverloads
+    fun post(url: String, body: String, header: String, timeout: Int? = 9000): String =
+        bridgeJava.post(url, body, bridgeJava.parseJsRequestHeaders(header), timeout).body()
+    @JavascriptInterface @JvmOverloads
+    fun head(url: String, header: String, timeout: Int? = 9000): String =
+        Gson().toJson(bridgeJava.head(url, bridgeJava.parseJsRequestHeaders(header), timeout).headers())
+    @JavascriptInterface @JvmOverloads
+    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): Array<String> =
+        bridgeJava.getStringList(rule.orEmpty(), content, isUrl)
+    @JavascriptInterface @JvmOverloads
+    fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String =
+        bridgeJava.getString(rule.orEmpty(), content, isUrl)
     @JavascriptInterface
     fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
         val requestId = id ?: return
@@ -256,15 +283,11 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
     active: java.util.concurrent.atomic.AtomicBoolean,
 ) {
     launch {
-        val success: Boolean
-        val value: String
-        try {
-            value = bridge.dispatch(functionName, params)
-            success = true
+        val (success, value) = try {
+            true to bridge.dispatch(functionName, params)
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            value = error.localizedMessage ?: error.javaClass.simpleName
-            success = false
+            false to (error.localizedMessage ?: error.javaClass.simpleName)
         }
         if (!active.get()) return@launch
         runCatching { cache.putMemory(id, value) }
@@ -312,44 +335,3 @@ class SourceBrowserBasicJavascriptInterface(
     @JavascriptInterface fun lockOrientation(value: String) = orientation(value)
     @JavascriptInterface fun onCloseRequested() = close()
 }
-}result = function(id, success) {
-            const callback = callbacks[id];
-            if (!callback) return;
-            const value = nativeCache.getFromMemory(id);
-            nativeCache.deleteMemory(id);
-            (success ? callback.resolve : callback.reject)(value);
-            delete callbacks[id];
-          };
-          window.java = nativeJava;
-          window.source = nativeSource;
-          window.cache = nativeCache;
-          window.run = code => invoke('run', [String(code)]);
-          window.ajaxAwait = (...args) => invoke('ajaxAwait', args);
-          window.connectAwait = (...args) => invoke('connectAwait', args);
-          window.getAwait = (...args) => invoke('getAwait', args);
-          window.headAwait = (...args) => invoke('headAwait', args);
-          window.postAwait = (...args) => invoke('postAwait', args);
-          window.webViewAwait = (...args) => invoke('webViewAwait', args);
-          window.webViewGetSourceAwait = (...args) => invoke('webViewGetSourceAwait', args);
-          window.decryptStrAwait = (...args) => invoke('decryptStrAwait', args);
-          window.encryptBase64Await = (...args) => invoke('encryptBase64Await', args);
-          window.encryptHexAwait = (...args) => invoke('encryptHexAwait', args);
-          window.createSignHexAwait = (...args) => invoke('createSignHexAwait', args);
-          window.downloadFileAwait = url => invoke('downloadFileAwait', [String(url)]);
-          window.readTxtFileAwait = path => invoke('readTxtFileAwait', [String(path)]);
-          window.importScriptAwait = path => invoke('importScriptAwait', [String(path)]);
-          window.getStringAwait = (...args) => invoke('getStringAwait', args);
-          if (window.screen && window.screen.orientation) {
-            window.screen.orientation.lock = orientation => new Promise(resolve => {
-              window[names.basic].lockOrientation(String(orientation)); resolve();
-            });
-            window.screen.orientation.unlock = () => new Promise(resolve => {
-              window[names.basic].lockOrientation('unlock'); resolve();
-            });
-          }
-          window.close = () => window[names.basic].onCloseRequested();
-        })();
-    """.trimIndent()
-}
-
-/** Android WebView adapters expose only the explicitly declared methods above. */
