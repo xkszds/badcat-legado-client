@@ -962,3 +962,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - `java.get(url)` facade 补齐常用 response/DOM 查询链；解析基于 DOMParser，仍不宣称完整 Jsoup 等价。
 - 专用 workflow 仅执行三类授权验证：integration-contract 契约、固定 Rhino 工件/解析版本、受限 Rhino host + WebView bridge 定向 JVM 测试。没有生产 APK 构建、全量 Debug Build 或设备矩阵。
 - 尚未运行验证；保持 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — WebView Cookie baseline 并发一致性
+
+- WebView 并发导航/网络回调可能竞争同一 URL 的 Cookie baseline。现以共享 map 锁原子捕获首份 source/WebView Cookie 快照，避免后续回调覆盖初始值。
+- 新增并发 JVM 回归测试；尚未执行 CI，WebView 核心仍未验收。
