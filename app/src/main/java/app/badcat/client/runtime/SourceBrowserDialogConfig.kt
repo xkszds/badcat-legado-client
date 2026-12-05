@@ -124,6 +124,42 @@ data class SourceBrowserDialogConfig(
         }
     }
 
+
+    /** Merge a partial upConfig payload using the upstream nullable-field semantics. */
+    fun mergedWith(update: SourceBrowserDialogConfig): SourceBrowserDialogConfig = copy(
+        state = update.state ?: state,
+        peekHeight = update.peekHeight ?: peekHeight,
+        isHideable = update.isHideable ?: isHideable,
+        skipCollapsed = update.skipCollapsed ?: skipCollapsed,
+        setHalfExpandedRatio = update.setHalfExpandedRatio ?: setHalfExpandedRatio,
+        setExpandedOffset = update.setExpandedOffset ?: setExpandedOffset,
+        setFitToContents = update.setFitToContents ?: setFitToContents,
+        isDraggable = update.isDraggable ?: isDraggable,
+        isDraggableOnNestedScroll = update.isDraggableOnNestedScroll ?: isDraggableOnNestedScroll,
+        significantVelocityThreshold = update.significantVelocityThreshold ?: significantVelocityThreshold,
+        hideFriction = update.hideFriction ?: hideFriction,
+        maxWidth = update.maxWidth ?: maxWidth,
+        maxHeight = update.maxHeight ?: maxHeight,
+        isGestureInsetBottomIgnored = update.isGestureInsetBottomIgnored ?: isGestureInsetBottomIgnored,
+        expandedCornersRadius = update.expandedCornersRadius ?: expandedCornersRadius,
+        setUpdateImportantForAccessibilityOnSiblings = update.setUpdateImportantForAccessibilityOnSiblings ?: setUpdateImportantForAccessibilityOnSiblings,
+        backgroundDimAmount = update.backgroundDimAmount ?: backgroundDimAmount,
+        shouldDimBackground = update.shouldDimBackground ?: shouldDimBackground,
+        webViewInitialScale = update.webViewInitialScale ?: webViewInitialScale,
+        webViewCacheMode = update.webViewCacheMode ?: webViewCacheMode,
+        dismissOnTouchOutside = update.dismissOnTouchOutside ?: dismissOnTouchOutside,
+        hardwareAccelerated = update.hardwareAccelerated ?: hardwareAccelerated,
+        isNestedScrollingEnabled = update.isNestedScrollingEnabled ?: isNestedScrollingEnabled,
+        widthPercentage = update.widthPercentage ?: widthPercentage,
+        heightPercentage = update.heightPercentage ?: heightPercentage,
+        responsiveBreakpoint = update.responsiveBreakpoint ?: responsiveBreakpoint,
+        dialogHeight = update.dialogHeight ?: dialogHeight,
+        expandedHeight = update.expandedHeight ?: expandedHeight,
+        expandedHeightPercentage = update.expandedHeightPercentage ?: expandedHeightPercentage,
+        longClickSaveImg = update.longClickSaveImg ?: longClickSaveImg,
+        scrollNoDraggable = update.scrollNoDraggable ?: scrollNoDraggable,
+    )
+
     private fun validate() {
         require(state == null || state in 3..6) { "Browser config state must be 3, 4, 5 or 6" }
         // BottomSheetBehavior accepts PEEK_HEIGHT_AUTO (-1); preserve the upstream sentinel.
