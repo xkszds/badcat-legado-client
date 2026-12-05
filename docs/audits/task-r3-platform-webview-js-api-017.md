@@ -839,3 +839,13 @@
 - **Allowed files:** `app/src/main/java/app/badcat/client/runtime/SourceWebViewCookieHeader.kt`; `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt`; `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; `app/src/main/java/app/badcat/client/SourceBrowserActivity.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** clear completes before any cookie seed or WebView navigation; blank Cookie header still clears old session cookies; nonblank header seeds after clear; failures preserve existing fail-closed/fallback policy; photo preview does not clear; fake-port tests prove operation order.
 - **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-SESSION-COOKIE-RESET-001 implementation result
+
+- **Implementation/test HEAD:** `b3348229a440e0c976fd12d2154d49f8adf6b5f6`.
+- **Commits:** ordered cookie-session helper `18b3aeeb4cbbc753a0d10afa41be5d16cdd384bf`; background extraction integration `753239cb96f9e7eb413992960ba5de7047fcdac5`; interactive dialog initial-load integration `355da65a58692edf90bff1f9ab2aa9cd8b94de18`; standalone browser Activity integration `34f0763d8ee2f5ecf56e26b25574dad8588bfd5f`; fake-port order/failure tests `b3348229a440e0c976fd12d2154d49f8adf6b5f6`.
+- **Behavior implemented:** new extraction, bottom-sheet browser, and standalone browser sessions now await `CookieManager.removeSessionCookies` before seeding the current source Cookie header. Clearing also occurs when the source Cookie header is empty. The helper flushes CookieManager before navigation; cookie seeding failures retain each host's existing fail-closed/fallback behavior.
+- **Photo preview intentionally excluded:** `showPhoto` does not clear cookies because it opens within the active source WebView session and must preserve that session.
+- **Regression coverage:** fake cookie-session port verifies clear → seed → navigate ordering, clear → navigate for blank Cookie, and no navigation after seed failure.
+- **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
