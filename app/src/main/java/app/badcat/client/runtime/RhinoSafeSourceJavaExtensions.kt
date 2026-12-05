@@ -243,6 +243,14 @@ class RhinoSafeSourceJavaExtensions(
     /** Legado overload evaluates a selector against an explicitly supplied result fragment. */
     fun getString(rule: String, content: String): String = ruleStringReaderWithContent(rule, content)
 
+    /** Pinned AnalyzeRule overload: optionally HTML-unescape the selected value. */
+    fun getString(rule: String, unescape: Boolean): String {
+        val value = ruleStringReader(rule)
+        return if (unescape && value.indexOf('&') >= 0) {
+            org.jsoup.parser.Parser.unescapeEntities(value, false)
+        } else value
+    }
+
     /** Legado AnalyzeRule overload: optionally fetch mContent as a URL before applying the selector. */
     fun getString(rule: String, content: Any?, isUrl: Boolean): String {
         if (content == null) return ruleStringReader(rule)

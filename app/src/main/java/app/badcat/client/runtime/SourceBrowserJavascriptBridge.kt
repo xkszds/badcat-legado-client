@@ -21,6 +21,7 @@ interface SourceBrowserDialogBridge {
     fun head(url: String, header: String, timeout: Int?): String
     fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String>?
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
+    fun getString(rule: String?, unescape: Boolean): String
     fun setContent(content: String, baseUrl: String?): String
     fun setBaseUrl(baseUrl: String?): String?
     fun cacheContent(chapter: Any?, content: String): Boolean
@@ -200,6 +201,8 @@ class RhinoSourceBrowserDialogBridge(
         java.getStringList(rule.orEmpty(), content, isUrl).toList()
     override fun getString(rule: String?, content: String?, isUrl: Boolean): String =
         java.getString(rule.orEmpty(), content, isUrl)
+    override fun getString(rule: String?, unescape: Boolean): String =
+        java.getString(rule.orEmpty(), unescape)
     override fun setContent(content: String, baseUrl: String?): String = java.setContent(content, baseUrl)
     override fun setBaseUrl(baseUrl: String?): String? = java.setBaseUrl(baseUrl)
     override fun cacheContent(chapter: Any?, content: String): Boolean = java.cacheContent(chapter, content)
@@ -409,6 +412,11 @@ class SourceBrowserJavaJavascriptInterface(
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return bridge.getString(rule, content, isUrl)
+    }
+    @JavascriptInterface
+    fun getString(rule: String?, unescape: Boolean): String {
+        ensureActive()
+        return bridge.getString(rule, unescape)
     }
     @JavascriptInterface @JvmOverloads
     fun setContent(content: String, baseUrl: String? = null): String {

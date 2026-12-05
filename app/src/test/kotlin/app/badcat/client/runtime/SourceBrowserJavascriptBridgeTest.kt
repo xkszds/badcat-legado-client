@@ -14,7 +14,7 @@ class SourceBrowserJavascriptBridgeTest {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = sourceId,
             store = store,
-            ruleStringReader = { "selected:$it" },
+            ruleStringReader = { "selected:$it &amp; value" },
         )
         val source = RhinoSourceLoginExtensions(
             sourceId = sourceId,
@@ -51,9 +51,11 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals("evaluated", kotlinx.coroutines.runBlocking {
             bridge.dispatch("run", listOf("return-value"))
         })
-        assertEquals("selected:rule", kotlinx.coroutines.runBlocking {
+        assertEquals("selected:rule &amp; value", kotlinx.coroutines.runBlocking {
             bridge.dispatch("getStringAwait", listOf("rule", null, null))
         })
+        assertEquals("selected:rule & value", bridge.getString("rule", true))
+        assertEquals("selected:rule &amp; value", bridge.getString("rule", false))
     }
 
     @Test
