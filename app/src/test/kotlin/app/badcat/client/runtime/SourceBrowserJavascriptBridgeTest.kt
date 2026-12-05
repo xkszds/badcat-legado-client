@@ -23,9 +23,7 @@ class SourceBrowserJavascriptBridgeTest {
             loginInvoker = { },
         )
         val cache = RhinoSourceCacheExtensions(sourceId, store)
-        return RhinoSourceBrowserDialogBridge(java, source, cache) { code ->
-            if (code == "return-value") "evaluated" else error("unexpected script")
-        }
+        return RhinoSourceBrowserDialogBridge(java, source, cache)
     }
 
     @Test
@@ -55,7 +53,7 @@ class SourceBrowserJavascriptBridgeTest {
             java,
             source,
             RhinoSourceCacheExtensions("java-get-response", store),
-        ) { error("not used") }
+        )
         val result = bridge.get("https://example.com/page")
         assertTrue(result.contains("\"__badcatResponse\":true"))
         assertTrue(result.contains("\"code\":201"))
@@ -121,9 +119,10 @@ class SourceBrowserJavascriptBridgeTest {
     @Test
     fun asyncDispatchUsesTheSourceScopedRuntimeImplementations() {
         val bridge = bridge("source-A")
-        assertEquals("evaluated", kotlinx.coroutines.runBlocking {
-            bridge.dispatch("run", listOf("return-value"))
-        })
+        val runFailure = runCatching {
+            kotlinx.coroutines.runBlocking { bridge.dispatch("run", listOf("return-value")) }
+        }.exceptionOrNull()
+        assertTrue(runFailure is IllegalArgumentException)
         assertEquals("selected:rule &amp; value", kotlinx.coroutines.runBlocking {
             bridge.dispatch("getStringAwait", listOf("rule", null, null))
         })
@@ -149,7 +148,7 @@ class SourceBrowserJavascriptBridgeTest {
             sourceKeyValueStore = store,
         )
         val cache = RhinoSourceCacheExtensions("timeout-source", store)
-        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache) { error("not used") }
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache)
 
         assertEquals("timeout=1234", kotlinx.coroutines.runBlocking {
             bridge.dispatch("ajaxAwait", listOf("https://example.com/a", "1234"))
@@ -174,7 +173,7 @@ class SourceBrowserJavascriptBridgeTest {
             sourceKeyValueStore = store,
         )
         val cache = RhinoSourceCacheExtensions("nullable-selector-list", store)
-        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache) { error("not used") }
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache)
 
         assertEquals(null, bridge.getStringList(null, "<main/>", false))
         assertEquals(null, bridge.getStringList("", "<main/>", false))
@@ -195,7 +194,7 @@ class SourceBrowserJavascriptBridgeTest {
             sourceKeyValueStore = store,
         )
         val cache = RhinoSourceCacheExtensions("nullable-ajax-bridge", store)
-        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache) { error("not used") }
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache)
 
         assertEquals(null, bridge.ajax("https://example.com/empty", 9000))
         assertEquals(
@@ -341,7 +340,7 @@ class SourceBrowserJavascriptBridgeTest {
             java,
             source,
             RhinoSourceCacheExtensions("rule-context-source", store),
-        ) { error("not used") }
+        )
 
         val facade = bridge.setContent("<html>login</html>", "https://example.com/login")
         assertEquals("<html>login</html>", facade.content())
@@ -404,7 +403,7 @@ class SourceBrowserJavascriptBridgeTest {
             java,
             source,
             RhinoSourceCacheExtensions("browser-source", store),
-        ) { error("not used") }
+        )
         val sourceInterface = SourceBrowserSourceJavascriptInterface(bridge)
 
         assertEquals("sid=abc; theme=dark", bridge.getCookie("https://login.example/"))
@@ -469,7 +468,7 @@ class SourceBrowserJavascriptBridgeTest {
             sourceId = "host-source",
             sourceKey = "source-key",
             bookType = 1,
-        ) { code -> "evaluated:$code" }
+        )
 
         assertEquals("reader-config", bridge.getReadBookConfig())
         assertEquals("2", bridge.getThemeMode())
@@ -623,7 +622,7 @@ class SourceBrowserJavascriptBridgeTest {
             java,
             source,
             RhinoSourceCacheExtensions("connect-timeout-source", store),
-        ) { error("not used") }
+        )
 
         kotlinx.coroutines.runBlocking {
             bridge.dispatch("connectAwait", listOf("https://example.com/a", "{}", "1234"))
