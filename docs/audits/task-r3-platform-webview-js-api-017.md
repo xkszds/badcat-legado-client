@@ -458,3 +458,49 @@
 - Added a behavior test proving WebView-side setContent and setBaseUrl update the exact state consumed by subsequent source selector evaluation; added ABI arity assertions for the exposed methods.
 - Both focused tests were already selected by .github/workflows/webview-rhino-focused-validation.yml. New branch HEAD is 1591b34ab003f612813c2f61728d5b945de4f0af before documentation finalization; exact-HEAD focused CI must pass all three authorized categories before accepting this slice.
 - Still blocked/not implemented: setRedirectUrl (no equivalent redirect state in the current source parser host), and inherited RssJsExtensions UI operations searchBook, addBook, showPhoto and open (require real typed Badcat host providers). Do not claim WebView core complete.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 全部阻断缺口整批收口（已登记，尚未实施）
+
+- **起始 HEAD：** 02bbdabb68fc67cac3bbfa4fab3b34545b1d613c；固定 Legado 行为基准：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- **任务目标：** 在不降级上游行为、不使用 no-op/空壳/假成功的前提下，一次性核销 WebView 核心现存阻断缺口；所有实现和定向回归完成后，才对最终 exact HEAD 手动提交一次专用验证。
+- **已并入基线：** WEBVIEW-JSBRIDGE-017 的 setContent/setBaseUrl 真实规则上下文更新及 ABI/行为测试已存在于起始 HEAD；本任务不重复实现。
+- **本批必须处理的阻断项：**
+  1. 固定上游 `WebJsExtensions -> JsExtensions/RssJsExtensions` 全继承 API/重载/返回 ABI：补齐 `getString(rule, unescape)`；为 `setRedirectUrl` 建立真实规则上下文状态；`searchBook/addBook/showPhoto/open` 必须接入真实类型化 Badcat 宿主能力，否则保留明确失败并列为阻断，禁止假成功。
+  2. WebChromeClient：视频全屏/退出全屏、方向恢复、屏幕常亮状态、窗口关闭、默认视频海报及控制台行为，按固定上游语义实现；不得与独立播放器 API 混为一谈。
+  3. Cookie 闭环：打开时书源 Cookie -> Android CookieManager；页面会话产生/更新的 Cookie 在 Dialog 正常关闭、取消及异常释放路径回写同一 source Cookie jar；按域/路径/过期语义处理，不得把其他源或其他域 Cookie 混写。
+  4. 主文档 preload 响应保真：状态码、原因短语、响应头、最终 URL/重定向、MIME/charset、Set-Cookie、非 HTML/附件回退、请求取消和有界响应体；保持 POST/data:text/html 绕过及导航状态重置。
+  5. Dialog 生命周期/宿主错误：宿主不可用或 Activity 销毁时显式失败；Dialog 关闭时取消协程、撤销接口、恢复方向/屏幕常亮并释放 WebView。
+  6. 规则上下文和配置：run 保持隔离，同时补齐安全允许的上游语义上下文；方向锁定仅在上游要求的全屏态生效且恢复策略一致；partial upConfig 使用合并状态，不丢失响应式宽度/高度等既有设置。
+  7. ABI/契约覆盖：从固定上游注解方法和继承层级生成/核对方法名、参数类型/顺序、重载、返回类型及关键行为；覆盖成功/失败 Promise、关闭后拒绝调用、Cookie/导航/预加载/配置合并。
+- **允许文件（本任务独占；若实现确需新增文件，先在本登记中补充后再写）：**
+  - `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`
+  - `app/src/main/java/app/badcat/client/SourceBrowserActivity.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`
+  - `app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`
+  - `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SourceBrowserDialogConfig.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt`
+  - `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt`
+  - `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewCookieSync.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SourceWebViewPreloadPolicy.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SourceWebViewInteractionCoordinator.kt`
+  - `app/src/main/java/app/badcat/client/runtime/RhinoSourceCookieExtensions.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`
+  - `app/src/main/java/app/badcat/client/runtime/SourceWebViewCookieHeader.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiAbiTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiContractTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserDialogConfigTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewPreloadPolicyTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceLoginSessionTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`
+  - `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewInteractionCoordinatorTest.kt`
+  - `.github/workflows/webview-rhino-focused-validation.yml`
+  - 本审计与 `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`。
+- **排除项：** 不做独立生产编译、完整 Android Debug Build、设备矩阵、HtmlUnit/Room/G2d PoC、全量第三类测试、真实书源扫描、其他产品类别或与正常使用无关的小 Bug。
+- **唯一验证授权：** (1) integration-contract 契约测试；(2) 固定 Legado SHA/Rhino JAR 版本、大小、Git blob SHA-1 与 Gradle 实际解析版本校验；(3) 受限 Rhino 宿主/JS ABI/source-cache/WebView 定向 JVM 测试。测试任务自身所需编译仅作测试前置，不另作生产编译结论。
+- **CI 防提前触发：** 本登记提交起，专用 workflow 暂时仅保留 `workflow_dispatch`；全部代码与测试批次完成并复核后，再手动 dispatch 一次最终 exact-HEAD 验证。期间不因中间提交自动启动 CI。
+- **验收门槛：** 所有阻断项逐项有真实实现或明确不可实现的宿主依赖证据；不得将“显式报错”写成兼容通过。三类验证须在同一个最终 exact HEAD 全部通过，之后回写审计并复核；否则仍为 IN PROGRESS / NOT ACCEPTED。
+- **当前状态：** REGISTERED；尚未修改生产代码；未启动 CI。

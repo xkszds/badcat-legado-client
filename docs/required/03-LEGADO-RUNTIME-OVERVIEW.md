@@ -925,3 +925,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added a regression test proving subsequent selector evaluation observes the updated content/base URL, and ABI arity assertions. These tests are included in the restricted focused workflow.
 - Exact-HEAD validation is pending after the documentation update. Only contract tests, fixed-version Rhino dependency verification and restricted Rhino host/bridge tests are allowed.
 - Remaining inherited WebView blockers: setRedirectUrl and RssJsExtensions UI operations searchBook/addBook/showPhoto/open need genuine host ports. WebView remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 全部阻断缺口整批收口登记
+
+- 起始 HEAD：`02bbdabb68fc67cac3bbfa4fab3b34545b1d613c`；固定 Legado SHA：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 以审计文档 `docs/audits/task-r3-platform-webview-js-api-017.md` 的 WEBVIEW-CORE-018 登记为唯一范围。一次性处理继承 API/ABI、WebChromeClient、Cookie 双向同步、主文档 preload 响应保真与限额、Dialog 生命周期、run 安全语义上下文、方向和 partial upConfig 差异。
+- WEBVIEW-JSBRIDGE-017 的 setContent/setBaseUrl 已在起始 HEAD，不重复计为本任务新改动。
+- 唯一允许验证：integration-contract 契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主/JS ABI/source-cache/WebView 定向 JVM 测试。生产编译、完整 Android Debug Build、设备矩阵、PoC、全量套件和真实书源扫描继续暂停。
+- 为避免整批实现前的中间提交触发 CI，专用 workflow 暂改为仅 workflow_dispatch；全部实现与定向测试完成后再手动提交一次最终 exact-HEAD 验证。
+- 状态：REGISTERED / IN PROGRESS / NOT ACCEPTED；尚未修改生产代码，尚未启动 CI。
