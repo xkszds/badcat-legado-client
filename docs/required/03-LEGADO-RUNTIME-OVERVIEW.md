@@ -1131,3 +1131,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Implementation/test snapshot: `c72ba695d3396b4c587700a0d924eb2385954a18`. Tests and CI have not run; WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
 - Static review replaced the login/photo metadata lookups from `BadcatReadingEngineFactory.create().sources()` with `FileBookSourceCatalog.all()` on IO. This avoids constructing and registering a new Rhino runtime merely to read source metadata on each open. Correction snapshot `1c5cc4b503e005caab0ccffc7cdda5323c46dec7`; tests remain unrun.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 connectAwait timeout ABI correction preregistration
+
+- Registered `WEBVIEW-CORE-018-CONNECT-AWAIT-TIMEOUT-INT-001` from HEAD `c2d13701d578c2eadfdea98ef470ae0dcefeab37`.
+- Pinned `connectAwait` parses timeout as Int; Badcat currently accepts Long. The correction is limited to the dispatch parser and its existing bridge JVM test, widening to Long only after Int parsing.
+- No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
