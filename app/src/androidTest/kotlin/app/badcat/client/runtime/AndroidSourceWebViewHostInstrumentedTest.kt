@@ -42,7 +42,7 @@ class AndroidSourceWebViewHostInstrumentedTest {
                     html = "<!doctype html><html><body><p id='content'>webview fixture body</p></body></html>",
                     javascript = "document.body.innerText",
                     userAgent = "Badcat-WebView-Instrumented-Test",
-                    cookieHeader = "badcat_fixture=one; Path=/",
+                    cookieHeader = "badcat_fixture=one; badcat_second=two",
                     timeoutMillis = 15_000L,
                 ),
             )
@@ -51,8 +51,30 @@ class AndroidSourceWebViewHostInstrumentedTest {
         assertTrue(response.body.contains("webview fixture body"))
         assertTrue(response.finalUrl.orEmpty().startsWith("https://reader.example.test/"))
         assertTrue(cookieResult.get().contains("badcat_fixture=one"))
+        assertTrue(cookieResult.get().contains("badcat_second=two"))
     }
 
+
+    @Test
+    fun htmlInputWithoutBaseUrlStillReturnsExtractedDocument() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val host = AndroidSourceWebViewHost(context)
+        val response = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            host.execute(
+                SourceWebViewRequest(
+                    sourceId = "html-without-base-${System.nanoTime()}",
+                    sourceName = "base-less HTML fixture",
+                    url = null,
+                    html = "<!doctype html><html><body>base-less fixture body</body></html>",
+                    javascript = "document.body.innerText",
+                    userAgent = "Badcat-WebView-Instrumented-Test",
+                    timeoutMillis = 15_000L,
+                ),
+            )
+        }
+        assertTrue(response.body.contains("base-less fixture body"))
+        assertEquals(null, response.finalUrl)
+    }
 
     @Test
     fun sourceRegexReturnsMatchingResourceUrlInsteadOfDocumentHtml() = runBlocking {
@@ -124,10 +146,10 @@ class AndroidSourceWebViewHostInstrumentedTest {
                             val path = requestLine.split(' ').getOrNull(1).orEmpty()
                             val body = if (path == "/asset.m3u8") "fixture playlist" else "fixture"
                             val bytes = body.toByteArray(Charsets.UTF_8)
-                            val headers = "HTTP/1.1 200 OK\\r\\n" +
-                                "Content-Type: text/plain; charset=utf-8\\r\\n" +
-                                "Content-Length: ${bytes.size}\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n"
+                            val headers = "HTTP/1.1 200 OK\r\n" +
+                                "Content-Type: text/plain; charset=utf-8\r\n" +
+                                "Content-Length: ${bytes.size}\r\n" +
+                                "Connection: close\r\n\r\n"
                             val output: OutputStream = client.getOutputStream()
                             output.write(headers.toByteArray(StandardCharsets.US_ASCII))
                             output.write(bytes)
