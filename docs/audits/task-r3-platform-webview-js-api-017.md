@@ -298,3 +298,13 @@
   - Duplicate cleanup run `47520081979`: completed success. This confirms cleanup job success only, not feature validation.
 - The Android job log endpoint was not yet available for the active job, so the precise failing test names remain unknown. Its uploaded retry-diagnostic artifact must be inspected before deciding whether the failure is source regression, test flake, or infrastructure.
 - **Scope rule:** while WebView core is incomplete, continue only these first three workflows on the next implementation HEAD: Android debug build, Room/model persistence contracts, and HtmlUnit SlotMap API 28 PoC. Do not trigger historical 200-CI batches or broader CI.
+
+
+## 2026-12-05 — Android unit-test failure artifact inspected
+
+- Exact tested SHA: `5255418a6565224ab9bfb44e625a58744d4d1c2c`; Android run `47520081977`, job `145674704074`.
+- Inspected uploaded diagnostic artifact `15932728675` (`third-category-unit-test-retry-diagnostics`). The configured retry policy only retries exact dependency HTTP 429 signatures; this failure was correctly classified as `non_retryable_gradle_failure`, so automatic retries did not run.
+- `:app:testDebugUnitTest` executed 416 tests and reported **96 failures**. Kotlin main and test compilation completed; failures include broad Rhino runtime contract failures (many `ClassCastException` plus assertion failures), HTTP/ajax request contract failures, login UI v2 scope/dispatch expectations, crypto compatibility, source metadata/cache/selector behavior, and imported Nyasama source parsing. This is a broad runtime regression signal, not a single WebView test failure and not a transient Maven 429.
+- The Android job's API 28 CookieManager and WebView-provider instrumentation steps completed successfully on provider `com.android.chrome 69.0.3497.100`; API 35 provider instrumentation was still in progress at inspection time. These device steps do not override the unit-test failures.
+- Room/model persistence run `47520082029` remains completed success. HtmlUnit SlotMap PoC `47520082003` remained in progress. The Android run was not yet terminal, so no APK/final workflow result is claimed.
+- **Required next diagnostic:** obtain the JUnit XML/HTML report or full failing test stack traces from the same run, cluster root causes, then fix the shared Rhino/runtime regression before interpreting downstream WebView tests. Do not rerun only the failing tests without first classifying the common cause. Keep next CI scope restricted to Android debug, Room/model, and HtmlUnit API 28 on the resulting exact HEAD.
