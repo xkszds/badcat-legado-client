@@ -26,6 +26,8 @@ class SourceBrowserActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var status: TextView
     private var resultKey: String? = null
+    private var sourceId: String = ""
+    private var sourceType: Int = 0
     private var currentUrl: String = ""
     private var completed = false
     private var refetchAfterSuccess = true
@@ -36,6 +38,8 @@ class SourceBrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         resultKey = intent.getStringExtra(EXTRA_RESULT_KEY)
+        sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
+        sourceType = intent.getIntExtra(EXTRA_SOURCE_TYPE, 0)
         currentUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
         refetchAfterSuccess = intent.getBooleanExtra(EXTRA_REFETCH, true)
         cookieHeader = intent.getStringExtra(EXTRA_COOKIE).orEmpty()
@@ -119,7 +123,12 @@ class SourceBrowserActivity : Activity() {
                     if (cookies.isNotBlank()) {
                         runCatching {
                             CookieManager.getInstance().flush()
-                            SharedPreferencesSourceCookieJar(applicationContext).setCookie(url, cookies)
+                            SharedPreferencesSourceCookieJar(applicationContext).importWebViewCookieHeader(
+                                sourceIdentity = sourceId,
+                                url = url,
+                                cookieHeader = cookies,
+                                policy = WebViewCookiePersistencePolicy.LEGADO_COMPAT,
+                            )
                         }
                     }
                 }
@@ -275,6 +284,8 @@ class SourceBrowserActivity : Activity() {
 
     companion object {
         const val EXTRA_RESULT_KEY = "source_result_key"
+        const val EXTRA_SOURCE_ID = "source_id"
+        const val EXTRA_SOURCE_TYPE = "source_type"
         const val EXTRA_URL = "source_url"
         const val EXTRA_TITLE = "source_title"
         const val EXTRA_HTML = "source_html"
