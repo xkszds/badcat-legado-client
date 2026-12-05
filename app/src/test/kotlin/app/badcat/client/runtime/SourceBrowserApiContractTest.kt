@@ -36,10 +36,15 @@ class SourceBrowserApiContractTest {
                 progressMode = "percent",
             ),
         )
+        val supportedConfig = badcatReadBookConfigCompat(true, true, false, "pages")
         assertEquals(
             mapOf("tipHeaderLeft" to 2, "tipHeaderRight" to 3, "tipFooterRight" to 0),
-            badcatReadBookConfigCompat(true, true, false, "pages"),
+            supportedConfig,
         )
+        val serialized = com.google.gson.JsonParser.parseString(
+            com.google.gson.Gson().toJson(supportedConfig),
+        ).asJsonObject
+        assertEquals(setOf("tipHeaderLeft", "tipHeaderRight", "tipFooterRight"), serialized.keySet())
     }
 
     @Test
