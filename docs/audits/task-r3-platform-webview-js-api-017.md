@@ -615,3 +615,15 @@
 - Extended `sameSourceAndOriginBrowserVerificationSharesOneUiFlight` to assert the exact `session=verified; Path=/; HttpOnly` header reaches the follower; existing assertions still check that only one UI flight is launched.
 - **Validation:** not run. The test is included in the authorized focused workflow, but no CI was started; this is source/test implementation evidence only.
 - **Status:** implementation present; exact-HEAD validation pending; WebView remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 BookSource RSS-route fallback correction preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-BOOKSOURCE-RSS-ROUTE-FALLBACK-001`; status `REGISTERED`.
+- **Start HEAD:** `015ccc5bcd9cfdd5b78b06e8a4bf4964a8050f7d`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Pinned contract evidence:** `RssJsExtensions.open("rss"/"sort")` first resolves an `RssSource` from the optional origin, otherwise casts the current source to `RssSource`; when neither exists it returns without launching UI. The Badcat WebView host currently represents BookSource contexts and has no RssSource model/DAO. Its unconditional `UnsupportedOperationException` therefore diverges from the pinned missing-RssSource behavior.
+- **Goal:** make the BookSource host return before Activity lookup for the RSS-only `rss` and `sort` routes, matching the upstream missing-RssSource branch. This is not an RSS implementation and must not be reported as one.
+- **Allowed files:** `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; `app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt`; `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiContractTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Excluded:** adding RSS entities/DAO/import/reader/sort UI, RSS parsing/storage, or any Legado product UI; adding video/audio/TTS UI; changing other navigation routes or expanding test/CI scope.
+- **Acceptance:** a pure route predicate used by the production host recognizes only `rss` and `sort` case-insensitively; host returns for those routes before requiring a resumed Activity; tests prove these routes are classified separately from supported BookSource routes. All other registered WebView work remains subject to the original WEBVIEW-CORE-018 validation gates.
+- **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow; no CI until the complete registered WebView batch has been reviewed.
