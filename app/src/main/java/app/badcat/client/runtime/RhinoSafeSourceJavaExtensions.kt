@@ -313,11 +313,17 @@ class RhinoSafeSourceJavaExtensions(
         val value = content?.toString().orEmpty()
         require(value.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
         contentWriter(value)
+        setBaseUrl(baseUrl)
+        return value
+    }
+
+    /** Update the live source-rule base URL used by later selectors and relative links. */
+    fun setBaseUrl(baseUrl: String?): String? {
         if (!baseUrl.isNullOrBlank()) {
             app.badcat.engine.WebUrlResolver.resolve(baseUrl, baseUrl)
             baseUrlWriter(baseUrl)
         }
-        return value
+        return baseUrl
     }
 
     /**
