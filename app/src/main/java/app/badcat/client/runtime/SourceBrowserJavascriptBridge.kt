@@ -17,7 +17,7 @@ interface SourceBrowserDialogBridge {
     fun longToast(message: String?)
     fun log(message: String?): String
     fun ajax(url: String, callTimeout: Int): String?
-    fun connect(url: String, header: String?, callTimeout: Int?): String
+    fun connect(url: String, header: String?, callTimeout: Int?): RhinoSourceHttpResponse
     fun get(url: String, header: String, timeout: Int?): String
     fun post(url: String, body: String, header: String, timeout: Int?): String
     fun head(url: String, header: String, timeout: Int?): String
@@ -201,8 +201,8 @@ class RhinoSourceBrowserDialogBridge(
         require(callTimeout > 0) { "ajax callTimeout must be positive" }
         return java.ajax(url, callTimeout.toLong())
     }
-    override fun connect(url: String, header: String?, callTimeout: Int?): String =
-        java.connect(url, parseWebViewHeaders(header), callTimeout?.toLong()).toString()
+    override fun connect(url: String, header: String?, callTimeout: Int?): RhinoSourceHttpResponse =
+        java.connect(url, parseWebViewHeaders(header), callTimeout?.toLong())
     override fun get(url: String, header: String, timeout: Int?): String =
         java.get(url, parseWebViewHeaders(header), timeout).body()
     override fun post(url: String, body: String, header: String, timeout: Int?): String =
@@ -631,7 +631,7 @@ class SourceBrowserJavaJavascriptInterface(
         return bridge.ajax(url, callTimeout)
     }
     @JavascriptInterface @JvmOverloads
-    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String {
+    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): RhinoSourceHttpResponse {
         ensureActive()
         return bridge.connect(url, header, callTimeout)
     }
