@@ -1064,3 +1064,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The helper strips the optional `@js:` wrapper case-insensitively, preserves scheme/host/non-default port, and drops path/query/fragment; invalid and non-HTTP URLs fail before CookieManager writes.
 - Implementation/test snapshot: `71ddd07388fa02d24475e0ae301b05439e3942ac`. Commits: preregistration audit `df324f424301f36b0d3b14c9b5d585a575610a8b`; preregistration overview `6a1b5c99eea0b637e2f0d86090ad1e4b409419ad`; implementation `b46bb4718e782e31e54d05bf38dd374f64ad452e`; case-insensitive wrapper handling `d0d0ed949e185bc49cdc5c9384377ffee0fe53a2`; tests `a1b6f51cd85f04385ccd68cace1153ae6cce159a` and `71ddd07388fa02d24475e0ae301b05439e3942ac`.
 - Tests have not run; no CI/build/device validation started. Only the pre-authorized three-category focused workflow remains allowed after all WebView code review is complete. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 explicit explore URL route correction preregistration
+
+- Registered `WEBVIEW-CORE-018-EXPLORE-ROUTE-URL-001` from HEAD `30373e673e0bb06de1388e03768c902b485b3ec8`.
+- Pinned `RssJsExtensions.open("explore", url, title, origin)` passes the supplied explore URL and title to the discovery page, resolving the source from origin or the current BookSource. Badcat currently discards that URL and uses the source's configured default explore URL through aggregate discovery, so custom/category routes can show unrelated results.
+- The registered correction keeps the existing Badcat search/discovery screen and adds a typed explicit-URL engine path through `SourceExploreService` using `ruleExplore`; it does not import Legado UI. It also preserves the pinned explicit-route behavior when `enabledExplore` is false.
+- Allowed paths are the existing WebView host/search screen, engine interface/adapter/explore service, the two existing integration-contract test files, and these two tracking documents. No CI until the whole WebView batch is complete.
+- No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
