@@ -1185,3 +1185,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - New extraction WebViews, interactive bottom-sheet browser sessions, and standalone SourceBrowserActivity sessions now clear old WebView session cookies before seeding the current source Cookie header; the clear occurs even when the header is empty.
 - Cookie preparation is ordered and callback-driven. Added fake-port tests for clear → seed → navigate, empty-cookie clear, and seed failure. Photo preview intentionally reuses the active session and does not clear process cookies.
 - Implementation/test snapshot: `b3348229a440e0c976fd12d2154d49f8adf6b5f6`. Tests not run; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+- Extended the Cookie reset fake-port suite to cover asynchronous clear completion and fail-closed behavior when clear throws. Latest test snapshot: `6d27bf497c4a0975985d9b1e4be4398070a92bb6`; still unrun.
