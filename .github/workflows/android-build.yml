@@ -137,8 +137,34 @@ jobs:
                           already_terminal += 1
                           break
                   if not cancelled:
-                      failures.append((run_id, "cancellation not confirmed"))
-                      print(f"CANCEL_UNCONFIRMED id={run_id} old_sha={old_sha}")
+                      print(f"CANCEL_FORCE_REQUEST id={run_id} old_sha={old_sha}")
+                      force_status, force_body = request(
+                          f"{base}/{run_id}/force-cancel", method="POST"
+                      )
+                      if force_status == 409:
+                          already_terminal += 1
+                          cancelled = True
+                          print(f"FORCE_CANCEL_SKIPPED_ALREADY_TERMINAL id={run_id}")
+                      else:
+                          for _ in range(30):
+                              time.sleep(2)
+                              _, state_body = request(f"{base}/{run_id}")
+                              state = json.loads(state_body)
+                              if state.get("status") == "completed":
+                                  cancelled = True
+                                  if state.get("conclusion") == "cancelled":
+                                      confirmed += 1
+                                      print(f"FORCE_CANCEL_CONFIRMED id={run_id} old_sha={old_sha}")
+                                  else:
+                                      already_terminal += 1
+                                      print(
+                                          f"FORCE_CANCEL_RACE_TERMINAL id={run_id} "
+                                          f"conclusion={state.get('conclusion')}"
+                                      )
+                                  break
+                      if not cancelled:
+                          failures.append((run_id, "normal and force cancellation not confirmed"))
+                          print(f"CANCEL_UNCONFIRMED id={run_id} old_sha={old_sha}")
               except Exception as error:
                   failures.append((run_id, str(error)))
                   print(f"CANCEL_FAILED id={run_id} workflow={run.get('name')} error={error}")

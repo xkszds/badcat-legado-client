@@ -275,3 +275,10 @@
 - Compiler errors were concrete: nullable height/maxHeight handling and Regex.replaceFirst lambda misuse in SourceBrowserDialogHost; Rhino VarScope access used bracket syntax without the required scope argument; SourceLoginSession called its suspend browser launcher outside a coroutine.
 - Corrective patch: make height/maxHeight non-null at the layout boundary; replace the script insertion via Regex match range; use `scope.get("source", scope)`; run the login dialog launcher inside the evaluation coroutine context. This is a compile correction, not a feature acceptance result.
 - The 160e exact-HEAD CI was not accepted; rerun the same first three workflows on the corrective HEAD.
+
+
+## 2026-12-05 — force-cancel fallback for unresponsive superseded CI
+
+- Android build run `47519773496` on `632add9190847c2df258abd174005f4ee695e3eb` requested cancellation of superseded Android run `47519293725` on `160e2ad5696f610d73b4e130643126c10e3cce56`, but GitHub did not report terminal cancellation within the 60-second normal-cancel window. The cleanup job failed closed, so the current build was skipped.
+- Added GitHub's force-cancel endpoint as a second-stage fallback after the normal cancel/poll window in both cleanup workflows. The workflow still verifies same-branch ancestry first and polls for a terminal state; if neither normal nor force cancellation is confirmed, it fails visibly and does not launch the build.
+- The 632 Android run is a cleanup failure, not a compile/test result. A fresh exact-HEAD CI is required after the fallback change.

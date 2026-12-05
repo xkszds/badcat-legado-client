@@ -795,3 +795,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Exact-HEAD Android unit-test step failed at Kotlin compilation on nullable height, Regex replacement overload, Rhino VarScope access, and suspend login browser launch. The diagnostic artifact classified this as non-retryable Gradle compilation failure, not transient dependency 429.
 - Corrected these four source issues; next exact HEAD must rerun Android debug, Room/model and HtmlUnit API 28 workflows. No test pass is claimed for 160e.
+
+
+### 2026-12-05 — unresponsive stale-run force-cancel fallback
+
+- Normal cancellation of the 160e Android emulator run was accepted by GitHub but not confirmed within 60 seconds; the 632 Android cleanup job failed closed and skipped its build.
+- Both cleanup workflows now use GitHub force-cancel as a fallback and still require a terminal status confirmation before declaring cleanup successful.

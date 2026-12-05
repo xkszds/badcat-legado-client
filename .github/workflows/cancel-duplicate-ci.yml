@@ -154,11 +154,36 @@ jobs:
                           f"old_sha={old_sha} replacement_sha={current_sha}"
                       )
                   else:
-                      failures.append((run_id, "cancellation not confirmed"))
-                      print(
-                          f"CANCEL_UNCONFIRMED id={run_id} workflow={name} "
-                          f"old_sha={old_sha} replacement_sha={current_sha}"
+                      print(f"CANCEL_FORCE_REQUEST id={run_id} workflow={name} old_sha={old_sha}")
+                      force_status, force_payload = api(
+                          f"/actions/runs/{run_id}/force-cancel", method="POST"
                       )
+                      if force_status == 409:
+                          terminal += 1
+                          confirmed = True
+                          print(f"FORCE_CANCEL_SKIPPED_ALREADY_TERMINAL id={run_id}")
+                      else:
+                          for _ in range(24):
+                              time.sleep(2)
+                              _, state = api(f"/actions/runs/{run_id}")
+                              if state.get("status") == "completed":
+                                  confirmed = True
+                                  if state.get("conclusion") == "cancelled":
+                                      cancelled += 1
+                                      print(f"FORCE_CANCEL_CONFIRMED id={run_id} old_sha={old_sha}")
+                                  else:
+                                      terminal += 1
+                                      print(
+                                          f"FORCE_CANCEL_RACE_TERMINAL id={run_id} "
+                                          f"conclusion={state.get('conclusion')}"
+                                      )
+                                  break
+                      if not confirmed:
+                          failures.append((run_id, "normal and force cancellation not confirmed"))
+                          print(
+                              f"CANCEL_UNCONFIRMED id={run_id} workflow={name} "
+                              f"old_sha={old_sha} replacement_sha={current_sha}"
+                          )
               except Exception as error:
                   failures.append((run_id, str(error)))
                   print(f"CANCEL_FAILED id={run_id} workflow={name} old_sha={old_sha} error={error}")
