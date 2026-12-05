@@ -778,3 +778,12 @@
 - **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** valid Int timeout reaches the transport unchanged; a value outside Int range is treated as absent exactly as upstream; no other async dispatch behavior changes.
 - **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-CONNECT-AWAIT-TIMEOUT-INT-001 implementation result
+
+- **Implementation/test HEAD:** `12085d5ba03bd4c79db4d19936d4f6b5420bf50e`.
+- **Commits:** audit preregistration `bbfa4418faa4115a34cb468c6cc4f6314acec66b`; overview preregistration `1be673a5523b389380c0aaa07b1a96c7c92742b9`; Int-range parser correction `3784477624bad6b975481052afd7ed0f4aa8edc2`; regression test `12085d5ba03bd4c79db4d19936d4f6b5420bf50e`.
+- **Behavior implemented:** `connectAwait` now uses `toIntOrNull()` to match pinned Legado before widening the value to the internal Long timeout representation. Values outside Int range now become absent/default instead of being accepted as larger timeouts.
+- **Regression coverage:** a valid 1234 ms timeout reaches transport as 1234L; 2147483648 is passed as null.
+- **Validation:** test authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
