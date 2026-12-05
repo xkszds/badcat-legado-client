@@ -76,7 +76,7 @@ jobs:
                   if (
                       run["id"] != current
                       and run.get("name") == workflow_name
-                      and run.get("status") in ("queued", "in_progress")
+                      and run.get("status") in ("queued", "pending", "in_progress")
                   ):
                       candidates[run["id"]] = run
               if len(runs) < 100:

@@ -110,7 +110,7 @@ jobs:
               if run.get("head_branch") == branch
               and run.get("name") in targets
               and run.get("head_sha") != current_sha
-              and run.get("status") in ("queued", "in_progress")
+              and run.get("status") in ("queued", "pending", "in_progress")
           ]
           cancelled = 0
           terminal = 0

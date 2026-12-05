@@ -784,3 +784,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Android debug build concurrency is now unique per run so the cleanup job is not blocked behind the old run it must cancel. Cleanup verifies old SHA ancestry and confirms terminal cancellation before the build proceeds.
 - Current WebView preload slice still awaits exact-HEAD Android debug, Room/model and HtmlUnit API 28 PoC results. No pass is inferred from queued/running jobs.
+
+
+### 2026-12-05 — CI pending-state correction
+
+- Duplicate cleanup now includes GitHub Actions `pending` runs as well as queued/in-progress runs. The previous exact-HEAD Android run `47519142587` was cancelled before build/test completion; no acceptance evidence was produced. Fresh exact-HEAD CI is required.

@@ -260,3 +260,10 @@
 - The Android build workflow had branch-scoped concurrency while its first job was responsible for cancelling superseded runs. This serialized the new cleanup run behind the old Android build, preventing the cleanup job from starting.
 - Changed Android build concurrency to a unique run ID so every new push can start its cleanup job. The cleanup now checks that each old run's SHA is an ancestor of the current SHA, requests cancellation only for same-branch/same-workflow queued or running runs, and polls until the cancellation is confirmed.
 - This workflow change is a CI orchestration fix, not WebView feature validation. It deliberately keeps the three-scope CI plan limited to Android debug build, Room/model contract, and HtmlUnit API 28 PoC.
+
+
+## 2026-12-05 — pending-run deduplication correction
+
+- The previous cleanup candidate filter omitted GitHub's `pending` status. A queued newer Android run could therefore be missed while the older snapshot continued to hold the workflow slot.
+- Added `pending` to both the Android build's guarded cancellation job and the standalone stale-run cleanup workflow. The Android cleanup still requires the older SHA to be an ancestor of the current SHA before cancellation and waits for terminal confirmation.
+- The exact-HEAD run `47519142587` for `96b58e63d0d300fea78410e47786ad182d693cb0` ended with its `assemble-debug` job cancelled before the new code was validated; do not treat it as a pass. The older `47518998557` run for `190a6d7edaed4714fd4ad450a4f9d950a4e13561` was still running at last check. A fresh current-HEAD run is required after this workflow correction.
