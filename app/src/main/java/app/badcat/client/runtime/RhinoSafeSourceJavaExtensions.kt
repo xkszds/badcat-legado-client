@@ -2321,8 +2321,8 @@ internal fun boundedAjaxUrlValues(
 
 /** Read-only response facade used inside the source Rhino runtime. */
 class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
-    fun body(): String = response.body
-    fun getBody(): String = response.body
+    fun body(): String? = response.body.takeIf { response.bodyPresent }
+    fun getBody(): String? = body()
     fun code(): Int = response.statusCode
     fun statusCode(): Int = response.statusCode
     fun isSuccessful(): Boolean = response.statusCode in 200..299
@@ -2341,7 +2341,7 @@ class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
         response.headers.entries.flatMap { (name, values) -> values.flatMap { listOf(name, it) } }
     fun raw(): RhinoSourceRawResponse = RhinoSourceRawResponse(response)
     fun getRaw(): RhinoSourceRawResponse = raw()
-    fun parse(): LegadoSourceElement = LegadoSourceElement(response.body, response.finalUrl)
+    fun parse(): LegadoSourceElement = LegadoSourceElement(response.body.takeIf { response.bodyPresent }.orEmpty(), response.finalUrl)
     fun select(selector: String): LegadoSourceElement = parse().select(selector)
     fun charset(): String = response.contentType.orEmpty().substringAfter("charset=", "UTF-8").trim().trim('"')
     override fun toString(): String =
