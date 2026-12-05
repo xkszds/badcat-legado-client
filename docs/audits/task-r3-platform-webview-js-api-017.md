@@ -798,3 +798,12 @@
 - **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** injected Proxy keeps setContent/setBaseUrl chaining and no longer overrides setRedirectUrl's host return value; contract test asserts the separate branches.
 - **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-SET-REDIRECT-URL-RETURN-001 implementation result
+
+- **Implementation/test HEAD:** `17a9635d4d8442f24b6c5dedadf0c92fd4a648db`.
+- **Commits:** audit preregistration `c209dc29f108733af94fcd29594dbcf715ca14b0`; overview preregistration `57dd8312a709a161fca92207eb90f993eeed4d3d`; Proxy correction `c37d2157c55e74014303991a729ff865dc8b9e2c`; contract test `17a9635d4d8442f24b6c5dedadf0c92fd4a648db`.
+- **Behavior implemented:** only `setContent` and `setBaseUrl` remain chainable through the injected `javaApi` Proxy. `setRedirectUrl` now falls through to the native Java bridge method and returns the serialized resolved URL value instead of the proxy object.
+- **Regression coverage:** injected script assertions verify the chainable pair and that `setRedirectUrl` is no longer in that branch.
+- **Validation:** test authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
