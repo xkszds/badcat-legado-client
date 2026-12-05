@@ -11,6 +11,25 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
     )
 
     @Test
+    fun timeFormatUTCUsesRawMillisecondOffsetAndSimpleDateFormatPatterns() {
+        assertEquals(
+            "1970-01-01 01:00:00",
+            extensions.timeFormatUTC(0L, "yyyy-MM-dd HH:mm:ss", 3_600_000),
+        )
+        assertEquals(
+            "1969-12-31 19:00:00",
+            extensions.timeFormatUTC(0L, "yyyy-MM-dd HH:mm:ss", -18_000_000),
+        )
+    }
+
+    @Test
+    fun timeFormatUTCPropagatesInvalidSimpleDateFormatPattern() {
+        assertThrows(IllegalArgumentException::class.java) {
+            extensions.timeFormatUTC(0L, "yyyy-MM-dd 'broken", 0)
+        }
+    }
+
+    @Test
     fun batchContextMatchesPinnedUpstreamDefaultOutsideBatchExecution() {
         org.junit.Assert.assertNull(extensions.getBatchContext())
     }
