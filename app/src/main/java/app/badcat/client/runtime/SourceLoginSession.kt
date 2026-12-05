@@ -11,6 +11,9 @@ import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import cn.hutool.core.lang.Validator
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
+import kotlinx.coroutines.runBlocking
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import java.net.URL
 
 /**
@@ -162,6 +165,7 @@ class RhinoSourceLoginExtensions(
     private val sourceUiNavigationAllowed: () -> Boolean = { true },
     private val browserDialogLauncher: (suspend (SourceBrowserDialogRequest) -> Unit)? = null,
     private val browserUserAgent: String = "",
+    private val evaluationCoroutineContext: CoroutineContext = EmptyCoroutineContext,
 ) {
     /** Pinned login browser entry point; shares the same host as java.showBrowser. */
     fun showBrowser(url: String) = showBrowser(url, null, null, null)
@@ -173,12 +177,14 @@ class RhinoSourceLoginExtensions(
         if (!sourceUiNavigationAllowed()) return
         val launcher = browserDialogLauncher
             ?: throw UnsupportedOperationException("source login browser dialog host is not connected")
-        launcher(SourceBrowserDialogRequest(
-            sourceId = sourceId, sourceKey = sourceKey, sourceName = sourceName,
-            sourceType = sourceType, bookType = bookType, url = url, html = html,
-            preloadJs = preloadJs, config = SourceBrowserDialogConfig.parse(config),
-            customButtonKey = customButtonKey, userAgent = browserUserAgent,
-        ))
+        runBlocking(evaluationCoroutineContext) {
+            launcher(SourceBrowserDialogRequest(
+                sourceId = sourceId, sourceKey = sourceKey, sourceName = sourceName,
+                sourceType = sourceType, bookType = bookType, url = url, html = html,
+                preloadJs = preloadJs, config = SourceBrowserDialogConfig.parse(config),
+                customButtonKey = customButtonKey, userAgent = browserUserAgent,
+            ))
+        }
     }
 
     /** Legado source key is the imported book-source URL, represented by this client's source id. */

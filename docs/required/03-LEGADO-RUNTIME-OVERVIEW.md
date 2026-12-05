@@ -789,3 +789,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ### 2026-12-05 — CI pending-state correction
 
 - Duplicate cleanup now includes GitHub Actions `pending` runs as well as queued/in-progress runs. The previous exact-HEAD Android run `47519142587` was cancelled before build/test completion; no acceptance evidence was produced. Fresh exact-HEAD CI is required.
+
+
+### 2026-12-05 — WebView compile correction
+
+- Exact-HEAD Android unit-test step failed at Kotlin compilation on nullable height, Regex replacement overload, Rhino VarScope access, and suspend login browser launch. The diagnostic artifact classified this as non-retryable Gradle compilation failure, not transient dependency 429.
+- Corrected these four source issues; next exact HEAD must rerun Android debug, Room/model and HtmlUnit API 28 workflows. No test pass is claimed for 160e.

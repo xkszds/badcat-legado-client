@@ -267,3 +267,11 @@
 - The previous cleanup candidate filter omitted GitHub's `pending` status. A queued newer Android run could therefore be missed while the older snapshot continued to hold the workflow slot.
 - Added `pending` to both the Android build's guarded cancellation job and the standalone stale-run cleanup workflow. The Android cleanup still requires the older SHA to be an ancestor of the current SHA before cancellation and waits for terminal confirmation.
 - The exact-HEAD run `47519142587` for `96b58e63d0d300fea78410e47786ad182d693cb0` ended with its `assemble-debug` job cancelled before the new code was validated; do not treat it as a pass. The older `47518998557` run for `190a6d7edaed4714fd4ad450a4f9d950a4e13561` was still running at last check. A fresh current-HEAD run is required after this workflow correction.
+
+
+## 2026-12-05 — exact-HEAD compile failure and corrective patch
+
+- Android debug build `47519293725`, commit `160e2ad5696f610d73b4e130643126c10e3cce56`: the Third-category unit-test task failed at Kotlin compilation, before test execution. Diagnostic artifact `15932193302` classified it as a non-retryable Gradle failure, not Maven 429.
+- Compiler errors were concrete: nullable height/maxHeight handling and Regex.replaceFirst lambda misuse in SourceBrowserDialogHost; Rhino VarScope access used bracket syntax without the required scope argument; SourceLoginSession called its suspend browser launcher outside a coroutine.
+- Corrective patch: make height/maxHeight non-null at the layout boundary; replace the script insertion via Regex match range; use `scope.get("source", scope)`; run the login dialog launcher inside the evaluation coroutine context. This is a compile correction, not a feature acceptance result.
+- The 160e exact-HEAD CI was not accepted; rerun the same first three workflows on the corrective HEAD.

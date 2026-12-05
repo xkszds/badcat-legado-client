@@ -601,8 +601,9 @@ class RhinoSourceScriptRuntime(
                             ))
                         },
                         browserUserAgent = webViewUserAgent,
+                        evaluationCoroutineContext = evaluationCoroutineContext,
                     )
-                sourceExtensions[source.id] = scope["source"] as RhinoSourceLoginExtensions
+                sourceExtensions[source.id] = scope.get("source", scope) as RhinoSourceLoginExtensions
                 scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
                 val result = try {
                     withTimeout(timeoutMillis) {

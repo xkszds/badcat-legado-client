@@ -230,7 +230,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val width = if (config?.maxWidth != null && config.maxWidth > 0) {
             if (widthCandidate > 0) minOf(widthCandidate, config.maxWidth) else config.maxWidth
         } else widthCandidate
-        val height = config?.expandedHeight?.takeIf { it > 0 }
+        val heightCandidate = config?.expandedHeight?.takeIf { it > 0 }
             ?: config?.expandedHeightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
             ?: config?.heightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
             ?: when (val configuredHeight = config?.dialogHeight) {
@@ -238,9 +238,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 in 1..16_384 -> configuredHeight
                 else -> ViewGroup.LayoutParams.MATCH_PARENT
             }
-        val boundedHeight = if (config?.maxHeight != null && config.maxHeight > 0) {
-            if (height > 0) minOf(height, config.maxHeight) else minOf(display.heightPixels, config.maxHeight)
-        } else height
+        val height: Int = heightCandidate ?: ViewGroup.LayoutParams.MATCH_PARENT
+        val maxHeight = config?.maxHeight?.takeIf { it > 0 }
+        val boundedHeight: Int = maxHeight?.let {
+            if (height > 0) minOf(height, it) else minOf(display.heightPixels, it)
+        } ?: height
         dialog.window?.setLayout(width ?: ViewGroup.LayoutParams.MATCH_PARENT, boundedHeight)
 
         // Keep the upstream responsive breakpoint behavior while bounding the sheet to the host window.
@@ -405,7 +407,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         if (preloadUrl == null || html.contains(preloadUrl)) return html
         val tag = "<script src=\"" + preloadUrl + "\"></script>"
         val head = Regex("(?i)<head(?:\\s[^>]*)?>")
-        return if (head.containsMatchIn(html)) head.replaceFirst(html) { it.value + tag }
+        val match = head.find(html)
+        return if (match != null) html.replaceRange(match.range, match.value + tag)
         else tag + html
     }
 
