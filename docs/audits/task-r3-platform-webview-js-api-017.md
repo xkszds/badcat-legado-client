@@ -1242,3 +1242,10 @@
 - Added a fake source WebView executor test for webViewAwait and webViewGetSourceAwait. It verifies source ID, HTML, URL, JavaScript, cacheFirst, sourceRegex, delayMillis and response-body return semantics.
 - Added a boundary assertion that delayMillis=60001 is rejected by the existing SourceWebViewRequest validation before reaching the executor.
 - No production code changed. Test is authored and source-reviewed but not run; no CI/build/device validation started. Request-dispatch validation remains pending the full review and the three master-approved exact-HEAD checks.
+
+### FRAME-CAPABILITY-001 constant-time cache token check amendment
+
+- **Finding:** Java, source and basic interfaces use the shared MessageDigest.isEqual capability verifier, but SourceBrowserCacheJavascriptInterface still compares the token with Kotlin String equality. This leaves one native interface outside the common constant-time validation path.
+- **Allowed file:** existing app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt, already in FRAME-CAPABILITY-001 allowlist; existing SourceBrowserJavascriptBridgeTest.kt if needed; this audit.
+- **Acceptance:** cache interface delegates to requireSourceBridgeCapability before every cache read/write/delete; wrong-token and closed-session negative tests remain valid; no cache side effect occurs before validation.
+- **Validation:** source/test review only until the full WebView review batch closes; afterward only the three master-approved checks.
