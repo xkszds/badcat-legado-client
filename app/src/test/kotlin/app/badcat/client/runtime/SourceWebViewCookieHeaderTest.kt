@@ -48,6 +48,39 @@ class SourceWebViewCookieHeaderTest {
     }
 
     @Test
+    fun webViewAdditionalHeadersStripLegadoOptionsAndBrowserManagedHeaders() {
+        val filtered = sourceWebViewAdditionalHeaders(
+            linkedMapOf(
+                "X-Source-Token" to "keep",
+                "User-Agent" to "source-agent",
+                "cOoKiEjAr" to "1",
+                "PrOxY" to "http://user:secret@proxy.example",
+                "Cookie" to "sid=source",
+                "Host" to "example.org",
+                "Content-Length" to "123",
+                "Connection" to "keep-alive",
+                "Proxy-Authorization" to "secret",
+                "Sec-WebSocket-Key" to "key",
+            ),
+        )
+        assertEquals(mapOf("X-Source-Token" to "keep"), filtered)
+    }
+
+    @Test
+    fun webViewAdditionalHeaderFilteringPreservesCustomHeaderOrder() {
+        val filtered = sourceWebViewAdditionalHeaders(
+            linkedMapOf(
+                "X-First" to "one",
+                "CookieJar" to "1",
+                "X-Second" to "two",
+                "proxy" to "http://proxy.example",
+                "X-Third" to "three",
+            ),
+        )
+        assertEquals(listOf("X-First", "X-Second", "X-Third"), filtered.keys.toList())
+    }
+
+    @Test
     fun splitsCookiePairsAndPreservesAdditionalEqualsInValues() {
         assertEquals(
             listOf("session=abc", "token=part=two==", "theme=dark"),
