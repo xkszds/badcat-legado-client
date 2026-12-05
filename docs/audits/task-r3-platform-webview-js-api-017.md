@@ -1102,7 +1102,7 @@
 ### WEBVIEW-CORE-018 request dispatch and transport corrections
 
 - Both runtime entry points now create a fresh source-bound ScriptBindings child for run, chained to the active source scope/shared-global handle and populated only with bounded safe facades/context JSON. The page-facing window.run wrapper is retained for pinned compatibility; the raw native request dispatcher remains hidden behind the injected closure. No Rhino scope, engine, Android Context, Activity or WebView object is returned to page JavaScript.
-- ajaxAwait preserves pinned nullable-to-string behavior (a null result becomes the literal string "null"); synchronous java.ajax remains nullable. The production SourceHttpResponse model still normalizes absent HTTP bodies to an empty String, so true absent-body parity is not claimed.
+- ajaxAwait preserves pinned nullable-to-string behavior (a null result becomes the literal string "null"); synchronous java.ajax remains nullable. SourceHttpResponse now carries bodyPresent so the transport distinguishes an absent entity from a present empty body. java.ajax and Rhino StrResponse.body() preserve null for absent entities; WebJsExtensions get/post boundaries normalize to empty strings as upstream Jsoup does.
 - java.ajax now returns bodies for non-2xx HTTP responses, preserving the upstream AnalyzeUrl behavior instead of converting 4xx/5xx bodies into transport errors. Original transport causes are retained when available.
 - Unspecified java.ajax and connectAwait GET timeouts now preserve source/URL timeout options and otherwise use the shared 60-second client defaults instead of forcing a 15-second per-call timeout. The WebView main-document preload client now uses the pinned 15s connect / 60s read / 15s write / 60s call timeout profile. Explicit per-call timeouts remain bounded by the source transport.
 - Async headAwait now serializes the same namesAndValues representation as synchronous head.
@@ -1119,10 +1119,10 @@
 
 ### Current review status
 
-- Current implementation snapshot before this audit update: 27a4df87142240ccd1625c87e31929c532cd2719.
+- Current implementation snapshot before this audit update: 6155bafbedffda4f277dc5787895c8d41de044c7.
 - Source and test code have been re-read after edits. No test, CI, build, or device validation has been run.
 - Required verification remains limited to the three categories in 00-MASTER-WORKFLOW.md: contract tests; fixed Rhino dependency identity check; restricted Rhino host tests. Do not start independent production builds or the paused broad suites.
-- WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the remaining frame-isolation and production absent-body boundaries are resolved or explicitly accepted, and the permitted tests pass on exact HEAD.
+- WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the remaining frame-isolation and TLS trust-policy differences are resolved or explicitly accepted, and the permitted tests pass on exact HEAD.
 
 ### Correction — top-level getStringList is part of the pinned WebView ABI
 
@@ -1138,7 +1138,7 @@
 - Explicitly exposed annotated one- and two-argument AnalyzeRule facade overloads for getStringList and setContent. All facade instances read the source's current content state, so an earlier facade observes later java.setContent updates; facade-level setContent/setBaseUrl still return the same facade.
 - The Java bridge connect result is String, setContent accepts Object/Any?, setRedirectUrl returns URL?, and head serializes the OkHttp namesAndValues shape. Added return-type reflection assertions for connect/ajax/head/getStringList/getString/timeFormatUTC.
 - Added focused tests for scoped run dispatch, config de-duplication, facade state/overloads, top-level Proxy decoding, connect response string and head header JSON. Tests remain authored but unrun.
-- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 27a4df87142240ccd1625c87e31929c532cd2719. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 6155bafbedffda4f277dc5787895c8d41de044c7. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
 ### PRELOAD-COMPAT-001 residual boundary disposition
 
@@ -1175,3 +1175,11 @@
 - timeFormatUTC source was re-read and already matches pinned SimpleTimeZone(rawOffsetMillis, UTC) + SimpleDateFormat semantics; added tests for positive/negative raw offsets and invalid-pattern exception propagation. No production change required.
 - ajaxAwait dispatch passes nullable Long timeout through the inherited ajax path (null retains default transport timeout); direct synchronous java.ajax uses the Int default. Removed an outer validation that bypassed upstream stack-trace-string error handling; added a zero-timeout regression test.
 - Validation: source/test review only; no tests/build/CI/device validation run. Code snapshot before this docs update: f56f4ae6f1b17f1a740da79d2cf6d344bc8879f7. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+### WEBVIEW-CORE-018 nullable HTTP entity parity correction
+
+- Extended the shared SourceHttpResponse contract with bodyPresent (default true for existing/fake responses). OkHttpSourceRequestClient sets it from whether OkHttp supplied an entity, distinguishing 204/304-style absent bodies from a present zero-byte body.
+- sourceAjaxResponseBody returns null for an absent entity while retaining non-2xx response bodies and the configured response-size bound. RhinoSourceHttpResponse.body()/getBody() now preserve nullable StrResponse.body semantics. WebView Jsoup get/post and getAwait/postAwait normalize null to empty String, matching their upstream String return contract; ajaxAwait still converts null to the literal string "null".
+- Regression tests authored: actual HTTP 204 absent entity vs HTTP 200 Content-Length: 0, factory ajax null propagation, and Rhino connect StrResponse.body null.
+- Scope extension: integration-contract SourceRuntime.kt and OkHttpSourceRequestClient.kt plus their focused tests are now part of this compatibility correction.
+- No tests/CI/build/device validation has run.
+
