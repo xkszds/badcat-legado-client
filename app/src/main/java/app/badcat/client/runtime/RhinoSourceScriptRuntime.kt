@@ -514,7 +514,7 @@ class RhinoSourceScriptRuntime(
                     browserDialogLauncher = { request ->
                         val headers = sourceWebViewHeaders(request.url)
                         val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source browser dialog host is not connected")
-                        dialogHost.showBrowserDialog(request.copy(headers=headers,cookieHeader=sourceWebViewCookie(request.url),userAgent=sourceWebViewUserAgent(headers)))
+                        dialogHost.showBrowserDialog(request.copy(headers=headers,cookieHeader=sourceWebViewCookie(request.url),userAgent=sourceWebViewUserAgent(headers),bridge=RhinoSourceBrowserDialogBridge(javaBridge,sourceBridge,cacheBridge) { code -> RhinoScriptEngine.evalSuspend(code, scope) }))
                     },
                     openUrlConfirmer = { request ->
                         val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source URL confirmation host is not connected")
