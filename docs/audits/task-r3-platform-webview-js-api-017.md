@@ -1044,3 +1044,12 @@
 - **Residual boundary:** POST documents remain pass-through, matching pinned upstream; main-document interception failures or body-size-limit failures can also fall back to WebView's normal network load without the preload wrapper. This path still needs a focused fail-open review before accepting the entire preload lifecycle.
 - **Validation:** source comparison and test code review only. Tests/build/CI/device validation not run. Code snapshot before this documentation update: b7c6aacdf6e84985b01a7feb9fae3ab9536d6c0e. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### WEBVIEW-CORE-018-SYNC-JAVA-ABI-002 return-type and adapter extension
+
+- **Finding:** pinned WebJsExtensions.connect returns String by calling StrResponse.toString(). Badcat's native JavaScript bridge currently returns RhinoSourceHttpResponse, exposing a richer response object where upstream returns a response string. This changes JavaScript type and method behavior.
+- **Finding:** pinned setContent accepts Any?; the Badcat native bridge narrows this to String even though its safe AnalyzeRule adapter already supports Any?.
+- **Finding:** pinned head serializes OkHttp Headers through GSON. The local bridge currently serializes its custom RhinoSourceHttpHeaders wrapper, yielding a different JSON shape.
+- **Goal:** make WebView connect return the upstream response string, widen setContent's native parameter to Any? while retaining the safe facade return, and serialize head headers using the upstream namesAndValues representation. Keep RhinoSourceHttpResponse available to internal Rhino scripts where it is intentionally used.
+- **Allowed files:** existing SourceBrowserJavascriptBridge.kt; existing RhinoSafeSourceJavaExtensions.kt; existing SourceBrowserApiAbiTest.kt; existing SourceBrowserJavascriptBridgeTest.kt; this audit; docs/required/03-LEGADO-RUNTIME-OVERVIEW.md.
+- **Acceptance:** connect returns String from the annotated JavaScript method; setContent accepts Object/Any? and still returns the guarded safe facade; head JSON matches pinned OkHttp Headers namesAndValues shape including repeated values; tests verify Java return/parameter types and serialized output. Overall WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
