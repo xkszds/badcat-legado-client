@@ -1266,3 +1266,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Corrected the accidental exposure of the unannotated three-argument `getStringList` and `getString` helpers. Only pinned `getString(rule, unescape)` remains an annotated WebView selector helper; the typed AnalyzeRule facade retains its own selector/list surface.
 - Updated ABI tests to assert both the expected annotated arity and non-exposure of the unannotated overloads. Code/test HEAD: `1395e6b2de7d8669e21af62602c18b6f82f45d69`.
 - Tests/build/CI not run; exact ABI test is pending. Continue nullability/return semantics and full request/caller review. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — WEBVIEW-CORE-018 nullable ajax and AnalyzeRule list semantics
+
+- Implemented nullable ajax return propagation through the synchronous JavaScript bridge and the ajaxAwait dispatch/cache path; request failures continue to return upstream-style stack-trace text.
+- Mirrored the pinned nullable Kotlin return declaration for timeFormatUTC.
+- AnalyzeRule facade getStringList now preserves upstream null for null/empty rule input and preserves [] for a valid rule with no matches.
+- Added focused regression tests for nullable ajax callbacks/bridge dispatch and selector-list null/empty semantics. Test code is authored but not run.
+- **Unresolved transport caveat:** production SourceHttpResponse.body remains non-nullable; BadcatReadingEngineFactory's sourceAjax path therefore cannot currently surface an absent HTTP body as null. Keep the nullable ABI correction distinct from complete production null-body parity.
+- Code/test snapshot: b596585987294228712a33fb20f4e0ade98522b2. No CI/build started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
