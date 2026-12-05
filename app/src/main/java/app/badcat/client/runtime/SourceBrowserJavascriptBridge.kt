@@ -49,8 +49,10 @@ class RhinoSourceBrowserDialogBridge(
         fun p(index: Int): String? = params.getOrNull(index)
         fun required(index: Int, label: String): String =
             p(index) ?: throw IllegalArgumentException("$label is required")
-        fun headers(index: Int): Map<String, String> {
-            val raw = p(index) ?: return emptyMap()
+        fun headers(index: Int, required: Boolean = false): Map<String, String> {
+            val raw = p(index) ?: if (required) {
+                throw IllegalArgumentException("HTTP header is required")
+            } else return emptyMap()
             val json = JsonParser.parseString(raw)
             require(json.isJsonObject) { "HTTP headers must be a JSON object" }
             return json.asJsonObject.entrySet().associate { (key, value) ->
@@ -75,20 +77,20 @@ class RhinoSourceBrowserDialogBridge(
             ).toString()
             "getAwait" -> java.get(
                 required(0, "URL"),
-                headers(1),
+                headers(1, required = true),
                 p(2)?.toIntOrNull(),
-            ).toString()
-            "headAwait" -> java.head(
+            ).body()
+            "headAwait" -> Gson().toJson(java.head(
                 required(0, "URL"),
-                headers(1),
+                headers(1, required = true),
                 p(2)?.toIntOrNull(),
-            ).toString()
+            ).headers())
             "postAwait" -> java.post(
                 required(0, "URL"),
                 required(1, "Body"),
-                headers(2),
+                headers(2, required = true),
                 p(3)?.toIntOrNull(),
-            ).toString()
+            ).body()
             "webViewAwait" -> java.webView(p(0), p(1), p(2), p(3).toBoolean()).orEmpty()
             "webViewGetSourceAwait" -> java.webViewGetSource(
                 p(0), p(1), p(2), required(3, "sourceRegex"),
