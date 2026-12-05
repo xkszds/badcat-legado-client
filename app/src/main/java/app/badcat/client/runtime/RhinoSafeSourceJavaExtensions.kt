@@ -287,12 +287,12 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /** Pinned AnalyzeRule redirect URL mutator, constrained to safe HTTP(S) URLs. */
-    fun setRedirectUrl(url: String): String? {
-        val current = redirectUrlReader()
+    fun setRedirectUrl(url: String): URL? {
+        val current = redirectUrlReader()?.let { runCatching { URL(it) }.getOrNull() }
         if (url.startsWith("data:", ignoreCase = true)) return current
-        // Pinned AnalyzeRule keeps the previous redirect URL when java.net.URL parsing fails.
-        val resolved = runCatching { URL(url).toExternalForm() }.getOrNull() ?: return current
-        redirectUrlWriter(resolved)
+        // Pinned AnalyzeRule returns the previous URL when parsing fails.
+        val resolved = runCatching { URL(url) }.getOrNull() ?: return current
+        redirectUrlWriter(resolved.toExternalForm())
         return resolved
     }
 
