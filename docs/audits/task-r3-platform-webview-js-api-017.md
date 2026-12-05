@@ -849,3 +849,9 @@
 - **Photo preview intentionally excluded:** `showPhoto` does not clear cookies because it opens within the active source WebView session and must preserve that session.
 - **Regression coverage:** fake cookie-session port verifies clear → seed → navigate ordering, clear → navigate for blank Cookie, and no navigation after seed failure.
 - **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
+
+
+### Cookie-session ordering coverage extension
+
+- Extended the fake-port tests to prove that an asynchronous clear callback must complete before seeding/navigation, and that a synchronous clear failure prevents both seeding and navigation.
+- Test commit/current code-test snapshot: `6d27bf497c4a0975985d9b1e4be4398070a92bb6`. Tests remain unrun; no CI started.
