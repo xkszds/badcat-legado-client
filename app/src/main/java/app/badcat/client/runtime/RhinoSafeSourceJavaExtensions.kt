@@ -1494,6 +1494,7 @@ class RhinoSafeSourceJavaExtensions(
                 SourceVerificationCodeRequest(
                     sourceId = sourceId,
                     sourceName = sourceTag,
+                    sourceType = sourceType,
                     imageUrl = imageUrl,
                 ),
             )
