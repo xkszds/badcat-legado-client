@@ -83,6 +83,7 @@ class RhinoSafeSourceJavaExtensions(
     private val ruleElementsReaderWithContent: (String, String) -> LegadoSourceElementList = { rule, _ -> ruleElementsReader(rule) },
     private val contentWriter: (String) -> Unit = {},
     private val baseUrlWriter: (String?) -> Unit = {},
+    private val baseUrlReader: () -> String? = { null },
     private val redirectUrlReader: () -> String? = { null },
     private val redirectUrlWriter: (String) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
@@ -259,9 +260,10 @@ class RhinoSafeSourceJavaExtensions(
         val selected = if (content == null) ruleStringReader(rule)
         else ruleStringReaderWithContent(rule, content.toString())
         if (!isUrl) return selected
+        if (selected.isBlank()) return baseUrlReader().orEmpty()
         val base = redirectUrlReader()?.takeIf(String::isNotBlank)
             ?: throw IllegalStateException("URL extraction requires a current redirect URL")
-        return if (selected.isBlank()) base else app.badcat.engine.WebUrlResolver.resolve(base, selected)
+        return app.badcat.engine.WebUrlResolver.resolve(base, selected)
     }
 
     /** Pinned AnalyzeRule redirect URL mutator, constrained to safe HTTP(S) URLs. */
@@ -286,7 +288,7 @@ class RhinoSafeSourceJavaExtensions(
         val base = redirectUrlReader()?.takeIf(String::isNotBlank)
             ?: throw IllegalStateException("URL extraction requires a current redirect URL")
         return selected.map { value ->
-            if (value.isBlank()) base else app.badcat.engine.WebUrlResolver.resolve(base, value)
+            if (value.isBlank()) baseUrlReader().orEmpty() else app.badcat.engine.WebUrlResolver.resolve(base, value)
         }.toTypedArray()
     }
 
