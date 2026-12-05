@@ -1,5 +1,8 @@
 package app.badcat.client.runtime
 
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+
 enum class SourceWebViewPreloadAction {
     INTERCEPT_MAIN_DOCUMENT,
     SERVE_PRELOAD_SCRIPT,
@@ -45,6 +48,28 @@ fun insertSourceBaseTag(html: String, finalUrl: String): String {
     val head = Regex("(?is)<head(?:\\s[^>]*)?>").find(html) ?: return html
     val escapedUrl = finalUrl.replace("&", "&amp;").replace("\"", "%22")
     return html.replaceRange(head.range.last + 1, head.range.last + 1, "<base href=\"$escapedUrl\">")
+}
+
+/** Read response bytes with a hard cap even when the server omits Content-Length. */
+fun readBoundedSourceWebViewBody(
+    input: InputStream,
+    contentLength: Long,
+    maximumBytes: Int,
+): ByteArray? {
+    require(maximumBytes > 0) { "Maximum response size must be positive" }
+    if (contentLength > maximumBytes) return null
+    val initialSize = if (contentLength in 0..maximumBytes.toLong()) contentLength.toInt() else 8 * 1024
+    val output = ByteArrayOutputStream(initialSize)
+    val buffer = ByteArray(8 * 1024)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        total += count
+        if (total > maximumBytes) return null
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }
 
 /** Preserve HTTP response metadata while removing headers invalidated by body transformation. */

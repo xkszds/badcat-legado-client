@@ -33,6 +33,22 @@ class SourceWebViewPreloadPolicyTest {
     }
 
     @Test
+    fun preloadBodyReaderEnforcesDeclaredAndStreamingSizeLimits() {
+        assertEquals(
+            byteArrayOf(1, 2, 3).toList(),
+            readBoundedSourceWebViewBody(java.io.ByteArrayInputStream(byteArrayOf(1, 2, 3)), 3, 3)?.toList(),
+        )
+        assertEquals(
+            null,
+            readBoundedSourceWebViewBody(java.io.ByteArrayInputStream(byteArrayOf(1, 2, 3, 4)), 4, 3),
+        )
+        assertEquals(
+            null,
+            readBoundedSourceWebViewBody(java.io.ByteArrayInputStream(byteArrayOf(1, 2, 3, 4)), -1, 3),
+        )
+    }
+
+    @Test
     fun redirectBaseTagIsInsertedBeforeRelativeResourcesWithoutOverridingExistingBase() {
         assertEquals(
             "<html><head><base href=\"https://final.example/path/\"><title>x</title></head></html>",

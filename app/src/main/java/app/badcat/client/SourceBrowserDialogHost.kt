@@ -62,6 +62,7 @@ import app.badcat.client.runtime.shouldInjectSourcePreload
 import app.badcat.client.runtime.insertSourcePreloadTag
 import app.badcat.client.runtime.insertSourceBaseTag
 import app.badcat.client.runtime.sourceWebViewResponseHeaders
+import app.badcat.client.runtime.readBoundedSourceWebViewBody
 import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -1020,7 +1021,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
             CookieManager.getInstance().flush()
             val body = response.body ?: return null
-            val bytes = readBoundedBody(body.byteStream(), body.contentLength(), MAX_PRELOAD_DOCUMENT_BYTES)
+            val bytes = readBoundedSourceWebViewBody(body.byteStream(), body.contentLength(), MAX_PRELOAD_DOCUMENT_BYTES)
                 ?: return null
             val contentType = body.contentType()
             val inject = shouldInjectSourcePreload(contentType?.toString(), response.header("Content-Disposition"))
@@ -1052,26 +1053,6 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         Log.w("BadcatWebView", "Main document preload interception failed", error)
     }.getOrNull()
 
-    private fun readBoundedBody(
-        input: java.io.InputStream,
-        contentLength: Long,
-        maximumBytes: Int,
-    ): ByteArray? {
-        if (contentLength > maximumBytes) return null
-        val output = java.io.ByteArrayOutputStream(
-            if (contentLength in 0..maximumBytes.toLong()) contentLength.toInt() else 8 * 1024,
-        )
-        val buffer = ByteArray(8 * 1024)
-        var total = 0
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            total += count
-            if (total > maximumBytes) return null
-            output.write(buffer, 0, count)
-        }
-        return output.toByteArray()
-    }
 
     private fun dp(activity: android.app.Activity, value: Int): Int =
         (value * activity.resources.displayMetrics.density).toInt()
