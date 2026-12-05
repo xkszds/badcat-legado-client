@@ -2485,7 +2485,7 @@ class RhinoSourceAnalyzeRuleFacade internal constructor(
     @JavascriptInterface
     fun getString(rule: String?, content: Any?): String {
         ensureActive()
-        return if (content == null) java.getString(rule.orEmpty())
+        return if (content == null) java.getString(rule.orEmpty(), this.content)
         else java.getString(rule.orEmpty(), content.toString())
     }
 
@@ -2499,14 +2499,14 @@ class RhinoSourceAnalyzeRuleFacade internal constructor(
     fun getStringList(rule: String?): String {
         ensureActive()
         if (rule.isNullOrEmpty()) return "null"
-        return com.google.gson.Gson().toJson(java.getStringList(rule))
+        return com.google.gson.Gson().toJson(java.getStringList(rule, content))
     }
 
     @JavascriptInterface
     fun getStringList(rule: String?, content: Any?): String {
         ensureActive()
         if (rule.isNullOrEmpty()) return "null"
-        val values = if (content == null) java.getStringList(rule)
+        val values = if (content == null) java.getStringList(rule, this.content)
         else java.getStringList(rule, content.toString())
         return com.google.gson.Gson().toJson(values)
     }
