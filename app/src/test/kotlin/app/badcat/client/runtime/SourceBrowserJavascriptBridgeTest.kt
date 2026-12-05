@@ -136,6 +136,32 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun isUrlExtractionUsesCurrentContentAndRedirectWithoutFetchingItAsANewRequest() {
+        var httpFetches = 0
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "url-extraction-context",
+            store = InMemorySourceScriptKeyValueStore,
+            ruleStringReaderWithContent = { _, content -> "$content/../chapter/2" },
+            ruleStringListReaderWithContent = { _, content -> listOf("$content/1", "$content/2") },
+            baseUrlReader = { "https://example.com/base/" },
+            redirectUrlReader = { "https://example.com/login/page" },
+            httpGet = { url, _ ->
+                httpFetches++
+                app.badcat.engine.SourceHttpResponse(200, url, body = "unused")
+            },
+        )
+        assertEquals(
+            "https://example.com/login/chapter/2",
+            java.getString("url", "https://example.com/login", true),
+        )
+        assertEquals(
+            listOf("https://example.com/login/1", "https://example.com/login/2"),
+            java.getStringList("url", "https://example.com/login", true).toList(),
+        )
+        assertEquals(0, httpFetches)
+    }
+
+    @Test
     fun setRedirectUrlUpdatesTheUrlBaseUsedByUrlExtraction() {
         val store = InMemorySourceScriptKeyValueStore
         var redirectUrl = "https://example.com/old/page"
