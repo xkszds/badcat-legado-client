@@ -1,0 +1,129 @@
+package app.badcat.client
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
+import app.badcat.client.runtime.isAllowedSourceWebUrl
+
+/** Native Badcat image-CAPTCHA prompt; the entered value is returned to the waiting source script. */
+class SourceVerificationCodeActivity : Activity() {
+    private var resultKey: String? = null
+    private var completed = false
+    private lateinit var answer: EditText
+    private lateinit var message: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        resultKey = intent.getStringExtra(EXTRA_RESULT_KEY)
+        val imageUrl = intent.getStringExtra(EXTRA_IMAGE_URL).orEmpty()
+        val sourceName = intent.getStringExtra(EXTRA_SOURCE_NAME).orEmpty()
+        if (!isAllowedSourceWebUrl(imageUrl)) {
+            showError("验证码图片地址无效")
+            return
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(20))
+        }
+        root.addView(TextView(this).apply {
+            text = if (sourceName.isBlank()) "书源图片验证码" else "$sourceName：图片验证码"
+            textSize = 20f
+        })
+        message = TextView(this).apply {
+            text = "请识别图片中的验证码并填写"
+            textSize = 14f
+            setPadding(0, dp(10), 0, dp(10))
+        }
+        root.addView(message)
+        val image = WebView(this).apply {
+            settings.javaScriptEnabled = false
+            settings.domStorageEnabled = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.loadsImagesAutomatically = true
+            loadUrl(imageUrl)
+        }
+        root.addView(image, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(180),
+        ))
+        answer = EditText(this).apply {
+            hint = "输入验证码"
+            isSingleLine = true
+            setSelectAllOnFocus(true)
+        }
+        root.addView(answer, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(this).apply {
+            text = "取消"
+            setOnClickListener { cancelAndFinish() }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        actions.addView(Button(this).apply {
+            text = "提交验证码"
+            setOnClickListener { submit() }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(actions)
+        setContentView(root)
+        resultKey?.let { key ->
+            SourceWebViewInteractionCoordinator.attachUi(key) {
+                runOnUiThread { if (!isFinishing) finish() }
+            }
+        }
+    }
+
+    private fun submit() {
+        if (completed) return
+        val value = answer.text?.toString().orEmpty().trim()
+        if (value.isBlank()) {
+            message.text = "验证码不能为空"
+            return
+        }
+        completed = true
+        SourceWebViewInteractionCoordinator.completeCaptcha(resultKey, value)
+        finish()
+    }
+
+    private fun cancelAndFinish() {
+        if (!completed) {
+            completed = true
+            resultKey?.let { SourceWebViewInteractionCoordinator.cancel(it, "image CAPTCHA cancelled by user") }
+        }
+        finish()
+    }
+
+    private fun showError(text: String) {
+        setContentView(TextView(this).apply {
+            this.text = text
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+        })
+        resultKey?.let { SourceWebViewInteractionCoordinator.failCaptcha(it, IllegalArgumentException(text)) }
+    }
+
+    override fun onDestroy() {
+        resultKey?.let {
+            SourceWebViewInteractionCoordinator.detachUi(it)
+            if (!completed) {
+                SourceWebViewInteractionCoordinator.cancel(it, "image CAPTCHA Activity was destroyed")
+            }
+        }
+        super.onDestroy()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        const val EXTRA_RESULT_KEY = "captcha_result_key"
+        const val EXTRA_IMAGE_URL = "captcha_image_url"
+        const val EXTRA_SOURCE_NAME = "captcha_source_name"
+    }
+}
