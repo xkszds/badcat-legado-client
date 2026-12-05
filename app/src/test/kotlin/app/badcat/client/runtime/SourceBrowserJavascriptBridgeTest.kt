@@ -397,6 +397,31 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun ajaxAwaitInvalidTimeoutReturnsUpstreamErrorTextInsteadOfRejectingEarly() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "webview-ajax-invalid-timeout",
+            store = store,
+            ajaxRequestWithTimeout = { _, _ -> error("transport should not be called for invalid timeout") },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-ajax-invalid-timeout",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("webview-ajax-invalid-timeout", store),
+        )
+
+        val result = kotlinx.coroutines.runBlocking {
+            bridge.dispatch("ajaxAwait", listOf("https://example.com/", "0"))
+        }
+        assertTrue(result.contains("java.ajax callTimeout must be positive"))
+    }
+
+    @Test
     fun headSerializesHeadersUsingPinnedOkHttpNamesAndValuesShape() {
         val store = InMemorySourceScriptKeyValueStore
         val java = RhinoSafeSourceJavaExtensions(
