@@ -787,3 +787,14 @@
 - **Behavior implemented:** `connectAwait` now uses `toIntOrNull()` to match pinned Legado before widening the value to the internal Long timeout representation. Values outside Int range now become absent/default instead of being accepted as larger timeouts.
 - **Regression coverage:** a valid 1234 ms timeout reaches transport as 1234L; 2147483648 is passed as null.
 - **Validation:** test authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 setRedirectUrl return-value compatibility preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-SET-REDIRECT-URL-RETURN-001`; status `REGISTERED`.
+- **Start HEAD:** `5eb750b4456dcd7ca3d370b7a4135efb2437ec1e`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `RssJsExtensions.setRedirectUrl(url)` returns the resolved `URL?`; Badcat's injected JavaScript Proxy currently groups `setRedirectUrl` with chainable `setContent`/`setBaseUrl` and always returns the `javaApi` proxy, discarding the URL result.
+- **Goal:** retain chainable `javaApi` results for `setContent` and `setBaseUrl`, but return the actual serialized URL result for `setRedirectUrl`.
+- **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** injected Proxy keeps setContent/setBaseUrl chaining and no longer overrides setRedirectUrl's host return value; contract test asserts the separate branches.
+- **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
