@@ -731,3 +731,15 @@
 - **Explicit boundary:** old non-v2 declarative login forms are classified separately and show a clear unsupported message; they are not misrouted to V2 or treated as WebView URLs. Full legacy form-dialog UI remains a separate login UI compatibility gap, not a WebView implementation claim.
 - **Regression coverage:** current-source/explicit-origin/stale-origin resolution; V2, legacy WebView, legacy form and no-login classification. Header input is bounded to 128 safe names/values and 8 KiB per value.
 - **Validation:** tests are authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation and remaining source review.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 showPhoto source-session propagation preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-SHOW-PHOTO-SOURCE-SESSION-001`; status `REGISTERED`.
+- **Start HEAD:** `b484fbeea6e687e052b1bbc57b515caf6203f3a9`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `PhotoDialog(src, sourceOrigin)` passes `sourceOrigin` into the image loader so source-specific headers/Cookies can be applied. Badcat's `SourceBrowserDialogHost.showPhoto` currently loads the image URL in a WebView with no source headers, login headers, Cookie jar or source User-Agent; authenticated source images can fail to display.
+- **Goal:** preserve the existing Badcat photo dialog, but load the source's bounded header/login-header and Cookie context, seed WebView cookies at origin root before navigation, and apply source User-Agent. Keep WebView calls on Main and source lookup on IO; destroy the WebView on dismiss.
+- **Allowed files:** `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiContractTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** a pure request-context helper is tested for source header + login header precedence, Cookie merging and User-Agent selection; production `showPhoto` loads only after cookie seed completes, uses filtered request headers, and retains the existing dialog lifecycle.
+- **Exclusions:** no image viewer redesign, no new image downloader/cache, no RSS/video/TTS product UI, no change to source Cookie persistence semantics.
+- **Validation:** only the already authorized restricted Rhino/WebView focused JVM workflow; no CI until the full WebView batch is reviewed.
