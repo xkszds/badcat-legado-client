@@ -1195,3 +1195,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Confirmed current bridge defect: the typed source-scoped `RhinoSourceAnalyzeRuleFacade` exists and exposes selector/URL continuation methods, but Android's `@JavascriptInterface` methods currently discard it and return the original content/base URL; injected JS then returns `javaApi` rather than the live facade. This breaks chained AnalyzeRule calls after `setContent`/`setBaseUrl`.
 - Allowed scope remains the existing bridge, its focused JVM tests, the facade compatibility test, this overview and the task audit. No UI/runtime architecture expansion; no CI until the WebView batch review is complete.
 - Status: REGISTERED; implementation not started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+### WEBVIEW-CORE-018 AnalyzeRule facade return compatibility implementation
+
+- Native WebView `setContent`/`setBaseUrl` now return the live source-scoped `RhinoSourceAnalyzeRuleFacade`; the injected Proxy returns that object rather than the original `javaApi` proxy. `setRedirectUrl` remains a resolved URL value.
+- Added generated-script/bridge assertions and facade tests for content, selector string/list, element/list, URL extraction and identity-preserving chaining.
+- Implementation/test snapshot: `0d8e742d674fb821a4b22cda7bcd4deaf75f3f2e`. Tests remain unrun; no CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
