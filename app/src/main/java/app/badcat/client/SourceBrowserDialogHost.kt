@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceBrowserDialogHostPort
 import app.badcat.client.runtime.SourceBrowserDialogRequest
+import app.badcat.client.runtime.SourceOpenUrlRequest
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.CancellableContinuation

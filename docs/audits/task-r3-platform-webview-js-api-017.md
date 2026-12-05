@@ -137,3 +137,8 @@
 - Scoped preload source data to the individual WebView request instead of a process-global mutable slot, preventing two concurrent source dialogs from receiving each other's preload script.
 - Flushes source cookies before navigation; ensures early Activity teardown resumes the waiting caller; fixes MIME-aware external intent construction; applies additional nested-scroll, gesture-inset and accessibility Config options and height caps.
 - These are code changes only; no Gradle/device validation has been run yet.
+
+
+## 2026-12-05 — source review correction
+
+- Source review found and corrected the missing import for the typed URL-confirmation request in the new dialog host. The earlier pushed snapshot may fail compilation; its CI result must not be applied to the corrected HEAD.
