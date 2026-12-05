@@ -164,4 +164,15 @@ class SourceBrowserApiContractTest {
             ),
         )
     }
+
+    @Test
+    fun sourceRequestCookieHeadersMergeByNameWithLoginHeaderPrecedence() {
+        assertEquals(
+            "sid=login; theme=dark; token=1",
+            mergeSourceRequestCookieHeaders(
+                baseCookieHeader = "sid=old; theme=dark",
+                overlayCookieHeader = "sid=login; token=1",
+            ),
+        )
+    }
 }
