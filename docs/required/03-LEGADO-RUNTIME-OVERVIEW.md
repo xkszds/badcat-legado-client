@@ -1232,3 +1232,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - **Element `.toArray()` bridge correction registered:** Java arrays are not a supported Java-to-JavaScript return type in Android's Java Bridge. The annotated element/list wrappers will return bounded JSON index strings; the injected JS Proxy will map indices through guarded `get(index)` calls to native JS arrays of wrapped elements. No new files or validation categories.
+
+
+### WEBVIEW-CORE-018 element/list JavaScript array adapter implementation
+
+- AnalyzeRule facade calls now wrap returned element and element-list objects in JavaScript Proxies. Native `toArray()` JSON index strings are decoded and mapped through guarded `get(index)` bridge methods into native JavaScript arrays; nested results and iteration remain wrapped.
+- Added generated-script contract assertions for index decoding, nested element/list wrapping and iterator adaptation. Implementation/test HEAD: `4c3e4f7aa5f89154b83404e18e0b491de34f9c86`.
+- Tests remain unrun; no CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
