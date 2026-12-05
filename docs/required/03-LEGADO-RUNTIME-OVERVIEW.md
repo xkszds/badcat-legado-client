@@ -1078,3 +1078,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Scope clarification for `WEBVIEW-CORE-018-EXPLORE-ROUTE-URL-001`: resolve `origin` when it matches an enabled BookSource; otherwise fall back to the current source identity passed by the WebView bridge. A blank explicit URL is an upstream no-op. Only the `enabledExplore` gate is bypassed for this explicit JS route; disabled sources and unsafe URLs remain rejected.
 
 - Test-scope amendment: use the existing `SourceBrowserApiContractTest` (already in the authorized focused workflow) to verify exact-origin resolution with current-source fallback and explicit explore operation selection; no workflow test-category expansion.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 explicit explore URL route implementation
+
+- Implemented `open("explore", url, title, origin)` as a true single-source custom discovery route in the existing Badcat search screen. Blank URL returns without navigation; nonblank URL/title are passed through unchanged, and the requested origin source ID is used when resolvable, otherwise the current BookSource ID is used.
+- Added `ReadingEngine.exploreAtUrl` and a `SourceReadingEngine` implementation that sends the exact URL through the existing bounded `SourceExploreService` and `ruleExplore` parser, including page template expansion. The explicit upstream route bypasses only `enabledExplore`; source enabled-state and request safety checks remain.
+- Added tests for service behavior with `enabledExplore=false`, exact engine URL/page/rule routing, and pure UI source-resolution/operation selection. Existing focused workflow already includes the app contract suite and integration-contract module tests.
+- Implementation/test snapshot: `0808f2eb2d3efcfd09156dfd5725734c8150f56d`. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED; tests and CI have not run.
