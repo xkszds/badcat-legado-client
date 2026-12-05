@@ -81,16 +81,25 @@ fun sourceWebViewResponseHeaders(
 ): Map<String, String> = headers.filterKeys { name ->
     val key = name.lowercase()
     key !in setOf("set-cookie", "transfer-encoding", "connection", "keep-alive") &&
-        (!bodyTransformed || key !in setOf("content-length", "content-encoding", "content-md5", "etag"))
+        (!bodyTransformed || key !in setOf(
+            "content-length",
+            "content-encoding",
+            "content-md5",
+            "etag",
+            "content-security-policy",
+            "content-security-policy-report-only",
+            "x-content-security-policy",
+            "x-webkit-csp",
+        ))
 }
 
-/** Insert the virtual script immediately after the opening head tag, as upstream does. */
+/** Insert the virtual script after <head>, or prefix it when the document has no usable head. */
 fun insertSourcePreloadTag(html: String, preloadUrl: String): String {
-    val headStart = html.indexOf("<head", ignoreCase = true)
-    if (headStart < 0) return html
-    val headEnd = html.indexOf('>', startIndex = headStart)
-    if (headEnd < 0) return html
     val tag = "<script src=\"$preloadUrl\"></script>"
+    val headStart = html.indexOf("<head", ignoreCase = true)
+    if (headStart < 0) return tag + html
+    val headEnd = html.indexOf('>', startIndex = headStart)
+    if (headEnd < 0) return tag + html
     return html.substring(0, headEnd + 1) + tag + html.substring(headEnd + 1)
 }
 
@@ -105,7 +114,6 @@ fun sourceWebViewNavigationAction(value: String): SourceWebViewNavigationAction 
     val scheme = runCatching { java.net.URI(value).scheme?.lowercase() }.getOrNull() ?: return SourceWebViewNavigationAction.BLOCK
     return when (scheme) {
         "http", "https" -> if (isAllowedSourceWebUrl(value)) SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW else SourceWebViewNavigationAction.BLOCK
-        "about", "data", "blob" -> SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW
         "javascript", "file", "content", "chrome", "chrome-extension" -> SourceWebViewNavigationAction.BLOCK
         else -> SourceWebViewNavigationAction.CONFIRM_EXTERNAL
     }
