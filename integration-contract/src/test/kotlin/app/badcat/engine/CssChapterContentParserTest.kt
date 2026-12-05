@@ -281,7 +281,7 @@ class CssChapterContentParserTest {
         val response = SourceHttpResponse(
             200,
             "https://reader.example/chapter/7",
-            body = "<article>raw page</article>",
+            body = "<h1>Context title</h1><article>raw page</article>",
         )
         val bookJson = """{"bookUrl":"https://reader.example/book/1","origin":"https://reader.example/","originName":"Fixture source","name":"Novel title"}"""
         val chapterJson = """{"url":"https://reader.example/chapter/7","title":"Fallback","baseUrl":"https://reader.example/toc","bookUrl":"https://reader.example/book/1","index":7,"isVip":true,"isPay":false,"tag":"updated"}"""
