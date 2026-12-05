@@ -256,11 +256,18 @@ class RhinoSourceBrowserDialogBridge(
     override fun toNumChapter(value: String?): String? = java.toNumChapter(value)
     override fun androidId(): String = java.androidId()
     override fun randomUUID(): String = java.randomUUID()
-    override fun openVideoPlayer(url: String, title: String) = throw UnsupportedOperationException("Pinned java.openVideoPlayer is not connected to a Badcat video host")
-    override fun openVideoPlayer(url: String, title: String, isFloat: Boolean) = throw UnsupportedOperationException("Pinned java.openVideoPlayer is not connected to a Badcat video host")
-    override fun getReadBookConfig(): String = throw UnsupportedOperationException("Pinned java.getReadBookConfig has no Badcat reader-config provider")
-    override fun getThemeMode(): String = throw UnsupportedOperationException("Pinned java.getThemeMode has no Badcat theme provider")
-    override fun getThemeConfig(): String = throw UnsupportedOperationException("Pinned java.getThemeConfig has no Badcat theme-config provider")
+    override fun openVideoPlayer(url: String, title: String) {
+        kotlinx.coroutines.runBlocking { requireUiHost().openVideoPlayer(sourceKey, url, title, null) }
+    }
+    override fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
+        kotlinx.coroutines.runBlocking { requireUiHost().openVideoPlayer(sourceKey, url, title, isFloat) }
+    }
+    override fun getReadBookConfig(): String =
+        kotlinx.coroutines.runBlocking { requireUiHost().getReadBookConfig() }
+    override fun getThemeMode(): String =
+        kotlinx.coroutines.runBlocking { requireUiHost().getThemeMode() }
+    override fun getThemeConfig(): String =
+        kotlinx.coroutines.runBlocking { requireUiHost().getThemeConfig() }
     override fun sourceDescriptorJson(): String = Gson().toJson(java.getSource())
     override fun sourceTag(): String = java.getTag()
     override fun sourceKey(): String = source.getKey()

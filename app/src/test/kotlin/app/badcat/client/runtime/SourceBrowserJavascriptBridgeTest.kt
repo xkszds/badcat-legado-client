@@ -256,8 +256,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals("繁体中文", bridge.t2s("繁體中文"))
         assertEquals("第10章", bridge.toNumChapter("第十章"))
         assertTrue(bridge.randomUUID().matches(Regex("^[0-9a-fA-F-]{36}$")))
-        val unsupported = runCatching { bridge.getThemeMode() }.exceptionOrNull()
-        assertTrue(unsupported is UnsupportedOperationException)
+        assertTrue(bridge.getThemeMode().isNotBlank())
     }
 
 

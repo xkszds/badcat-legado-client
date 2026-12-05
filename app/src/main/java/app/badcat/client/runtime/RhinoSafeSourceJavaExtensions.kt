@@ -111,6 +111,7 @@ class RhinoSafeSourceJavaExtensions(
     private val functionInvoker: (Function) -> Unit = { throw UnsupportedOperationException("source callback invoker is not connected") },
     private val rateLimit: (Boolean) -> Unit = {},
     private val sourceTag: String = sourceId,
+    private val bookType: Int = 0,
     private val androidIdProvider: () -> String = { throw UnsupportedOperationException("java.androidId is not connected to the Android host") },
     private val toastPresenter: (String, Boolean) -> Unit = { _, _ -> throw UnsupportedOperationException("java.toast is not connected to the Android host") },
     private val sourceDescriptor: Map<String, Any?> = emptyMap(),
@@ -1491,7 +1492,7 @@ class RhinoSafeSourceJavaExtensions(
         runBlocking(evaluationCoroutineContext) {
             browserDialogLauncher(SourceBrowserDialogRequest(
                 sourceId=sourceId, sourceKey=sourceId, sourceName=sourceTag, sourceType=sourceType,
-                bookType=0, url=url, html=html, preloadJs=preloadJs,
+                bookType=bookType, url=url, html=html, preloadJs=preloadJs,
                 config=SourceBrowserDialogConfig.parse(config), userAgent=webViewUserAgent,
             ))
         }

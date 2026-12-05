@@ -515,6 +515,7 @@ class RhinoSourceScriptRuntime(
                     evaluationCoroutineContext = evaluationCoroutineContext,
 
                     sourceType = source.sourceType,
+                    bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
                     webViewExecutor = { request ->
                         val targetUrl = request.url?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
                         val mergedHeaders = sourceWebViewHeaders(targetUrl)

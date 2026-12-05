@@ -212,6 +212,18 @@ interface SourceBrowserDialogHostPort {
     suspend fun open(sourceId: String, sourceKey: String, bookType: Int, name: String, url: String?, title: String?, origin: String?) {
         throw UnsupportedOperationException("Inherited WebView open('$name') UI host is not connected")
     }
+    suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {
+        throw UnsupportedOperationException("Badcat video player host is not connected")
+    }
+    suspend fun getReadBookConfig(): String {
+        throw UnsupportedOperationException("Badcat reader config provider is not connected")
+    }
+    suspend fun getThemeMode(): String {
+        throw UnsupportedOperationException("Badcat theme mode provider is not connected")
+    }
+    suspend fun getThemeConfig(): String {
+        throw UnsupportedOperationException("Badcat theme config provider is not connected")
+    }
 }
 
 /**

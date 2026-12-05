@@ -18,6 +18,13 @@ import androidx.fragment.app.FragmentActivity
 import io.legado.app.ui.association.AddToBookshelfDialog
 import io.legado.app.ui.book.search.SearchActivity
 import io.legado.app.ui.widget.dialog.PhotoDialog
+import io.legado.app.help.book.BookHelp
+import io.legado.app.help.source.SourceHelp
+import io.legado.app.help.config.AppConfig
+import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.help.config.ThemeConfig
+import io.legado.app.model.VideoPlay
+import io.legado.app.utils.GSON
 import io.legado.app.data.appDb
 import io.legado.app.ui.book.explore.ExploreShowActivity
 import io.legado.app.ui.rss.article.RssSortActivity
@@ -178,6 +185,32 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 else -> throw UnsupportedOperationException("Unsupported inherited WebView open route '$name'")
             }
         }
+    }
+
+    override suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {
+        require(url.isNotBlank() && url.length < 64 * 1024 && app.badcat.client.runtime.isAllowedSourceWebUrl(url)) {
+            "Video URL must be a valid HTTP(S) URL"
+        }
+        withContext(Dispatchers.Main.immediate) {
+            val source = appDb.bookSourceDao.getBookSource(sourceKey)
+                ?: appDb.rssSourceDao.getByKey(sourceKey)
+                ?: throw IllegalArgumentException("Video source was not found")
+            SourceHelp.openVideoPlayer(source, url, title, isFloat ?: VideoPlay.defaultFloatWindow)
+        }
+    }
+
+    override suspend fun getReadBookConfig(): String = withContext(Dispatchers.Main.immediate) {
+        GSON.toJson(ReadBookConfig.durConfig)
+    }
+
+    override suspend fun getThemeMode(): String = withContext(Dispatchers.Main.immediate) {
+        AppConfig.themeMode ?: "0"
+    }
+
+    override suspend fun getThemeConfig(): String = withContext(Dispatchers.Main.immediate) {
+        val activity = BadcatApplication.currentResumedActivity()
+            ?: throw IllegalStateException("Cannot read theme config: no resumed Badcat Activity")
+        GSON.toJson(ThemeConfig.getDurConfig(activity.applicationContext))
     }
 
     override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) {
