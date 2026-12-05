@@ -36,7 +36,7 @@ class SourceWebViewCookieHeaderTest {
     fun cookieDeltaOnlyWritesChangedValuesAndRemovesExpiredSourceKeys() {
         val delta = diffSourceWebViewCookieHeaders(
             sourceBefore = "sid=old; expired=gone",
-            webViewBefore = "sid=old; other=unrelated",
+            webViewBefore = "sid=old; expired=gone; other=unrelated",
             webViewAfter = "sid=new; other=unrelated; fresh=created",
         )
         assertEquals(mapOf("sid" to "new", "fresh" to "created"), delta.upserts)

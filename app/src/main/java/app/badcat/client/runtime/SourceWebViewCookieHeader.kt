@@ -27,7 +27,7 @@ internal fun diffSourceWebViewCookieHeaders(
     val before = pairs(webViewBefore)
     val after = pairs(webViewAfter)
     val upserts = after.filter { (name, value) -> before[name] != value }
-    val removed = source.keys.filterTo(linkedSetOf()) { it !in after }
+    val removed = source.keys.filterTo(linkedSetOf()) { it in before && it !in after }
     return SourceWebViewCookieDelta(upserts, removed)
 }
 
