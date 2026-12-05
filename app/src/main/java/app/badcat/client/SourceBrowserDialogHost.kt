@@ -224,9 +224,6 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         }
                     })
                 }
-                "rss", "sort" -> throw UnsupportedOperationException(
-                    "RSS navigation is not implemented by this Badcat host",
-                )
                 else -> throw UnsupportedOperationException("Unsupported Badcat source route '$name'")
             }
         }
