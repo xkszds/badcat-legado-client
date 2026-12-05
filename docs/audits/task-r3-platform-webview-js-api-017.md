@@ -1191,3 +1191,13 @@
 - **Current HEAD:** `193bf9492d6eb154787efbf10b7a4f3357e9f04f`; no workflow run is attached to this SHA. No current-HEAD pass is claimed. No additional CI was started in this review.
 - **Validation status:** #25 is a historical exact-SHA pass; #26 is a historical exact-SHA failure; current HEAD remains unverified. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### WEBVIEW-CORE-018-FRAME-CAPABILITY-001 preregistration
+
+- **Status:** REGISTERED. **Start HEAD:** b4b6b4660dd180f5015f421b31828a0d8a5ff224. This is a security-critical continuation of the existing WebView core review.
+- **Finding:** Android `addJavascriptInterface` objects are exposed to every frame, not only the main frame. The current randomized interface names and main-frame preload activation do not provide origin/frame isolation; a cross-origin iframe can still obtain the native Java/source/cache/basic objects and call annotated methods directly.
+- **Compatibility-preserving approach:** retain the synchronous Legado JavaScript API and its page-facing names/overloads, but require a per-dialog unguessable capability argument on every annotated native interface method. The injected main-frame Proxy/basic wrapper supplies the capability internally; page scripts continue calling the pinned API without knowing it. Calls from frames that cannot read the main-frame closure lack the capability and must fail closed.
+- **Allowed files:** existing `SourceBrowserJavascriptBridge.kt`; existing `SourceBrowserDialogHost.kt`; existing `SourceBrowserJavascriptBridgeTest.kt`; existing `SourceBrowserApiAbiTest.kt`; existing host test files if needed; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** all annotated Java/source/cache/basic methods reject missing or incorrect capability before side effects; every injected main-frame wrapper adds the per-dialog capability to synchronous, Promise, result-cache and basic UI calls; nested AnalyzeRule/element/list facades remain wrapped; page-facing JS method names, argument arities, return values and overload behavior remain unchanged; tests verify missing/wrong token rejection and wrapper injection; teardown invalidates the token and interfaces.
+- **Security note:** the capability is kept only in the main-frame injected closure and is never attached to a DOM attribute/global property. Cross-origin frames cannot read the parent closure under the same-origin policy. This is defense against cross-origin iframe access, not protection against arbitrary same-origin page scripts.
+- **Validation:** code/test review first. No CI until the whole WebView review batch is complete; afterward only the three verification categories in the master workflow are allowed.
+
