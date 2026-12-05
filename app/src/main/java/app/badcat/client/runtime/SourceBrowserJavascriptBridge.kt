@@ -24,6 +24,9 @@ interface SourceBrowserDialogBridge {
     fun sourceDescriptorJson(): String
     fun sourceTag(): String
     fun sourceKey(): String
+    fun getCookie(tag: String): String
+    fun getCookie(tag: String, key: String?): String
+    fun openUrl(url: String, mimeType: String?)
     fun login()
     fun loginHeader(): String?
     fun putLoginHeader(value: String)
@@ -154,6 +157,9 @@ class RhinoSourceBrowserDialogBridge(
     override fun sourceDescriptorJson(): String = Gson().toJson(java.getSource())
     override fun sourceTag(): String = java.getTag()
     override fun sourceKey(): String = source.getKey()
+    override fun getCookie(tag: String): String = java.getCookie(tag)
+    override fun getCookie(tag: String, key: String?): String = java.getCookie(tag, key)
+    override fun openUrl(url: String, mimeType: String?) = java.openUrl(url, mimeType)
     override fun login() = source.login()
     override fun loginHeader(): String? = source.getLoginHeaderOrNull()
     override fun putLoginHeader(value: String) { source.putLoginHeader(value) }
@@ -294,6 +300,10 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String =
         bridge.getString(rule, content, isUrl)
+    @JavascriptInterface fun getCookie(tag: String): String = bridge.getCookie(tag)
+    @JavascriptInterface fun getCookie(tag: String, key: String?): String = bridge.getCookie(tag, key)
+    @JavascriptInterface fun openUrl(url: String) = bridge.openUrl(url, null)
+    @JavascriptInterface fun openUrl(url: String, mimeType: String?) = bridge.openUrl(url, mimeType)
     @JavascriptInterface
     fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
         val requestId = id ?: return
@@ -364,6 +374,10 @@ class SourceBrowserSourceJavascriptInterface(private val bridge: SourceBrowserDi
     @JavascriptInterface fun getVariable(): String = bridge.sourceVariable()
     @JavascriptInterface fun put(key: String, value: String): String = bridge.sourcePut(key, value)
     @JavascriptInterface fun get(key: String): String = bridge.sourceGet(key)
+    @JavascriptInterface fun getCookie(tag: String): String = bridge.getCookie(tag)
+    @JavascriptInterface fun getCookie(tag: String, key: String?): String = bridge.getCookie(tag, key)
+    @JavascriptInterface fun openUrl(url: String) = bridge.openUrl(url, null)
+    @JavascriptInterface fun openUrl(url: String, mimeType: String?) = bridge.openUrl(url, mimeType)
 }
 
 class SourceBrowserCacheJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
