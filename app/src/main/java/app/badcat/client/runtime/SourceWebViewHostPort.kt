@@ -12,7 +12,8 @@ import io.legado.app.help.http.StrResponse
  * passing a BookSource header map to WebView.loadUrl().
  *
  * CookieJar and proxy are Legado control fields, not HTTP headers for the site.
- * User-Agent and Cookie are applied through WebSettings and CookieManager.
+ * User-Agent is applied through WebSettings. Explicit Cookie headers are retained
+ * for parity; the source cookie jar is synchronized separately through CookieManager.
  */
 internal fun sourceWebViewAdditionalHeaders(headers: Map<String, String>): Map<String, String> =
     headers.filterKeys { name ->
