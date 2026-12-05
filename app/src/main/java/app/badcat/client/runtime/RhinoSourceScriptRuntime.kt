@@ -497,6 +497,19 @@ class RhinoSourceScriptRuntime(
                     fileRoot = sourceFileRoot?.let { ensureSourcePhysicalCacheDirectory(it, source.id) },
                     webViewUserAgent = webViewUserAgent,
                     evaluationCoroutineContext = evaluationCoroutineContext,
+                    loginInvoker = {
+                        val loginRule = source.loginUrl?.trim().orEmpty()
+                        if (loginRule.isNotBlank()) {
+                            val match = Regex("(?is)^<js>(.*?)</js>$|^@js:([\\s\\S]*)$").matchEntire(loginRule)
+                            val loginJs = match?.groupValues?.get(1)?.takeIf(String::isNotEmpty)
+                                ?: match?.groupValues?.get(2)?.takeIf(String::isNotEmpty)
+                                ?: loginRule
+                            RhinoScriptEngine.evalSuspend(
+                                "$loginJs\nif(typeof login=='function'){login.apply(this)}else{throw('Function login not implements!!!')}",
+                                scope,
+                            )
+                        }
+                    },
                     sourceType = source.sourceType,
                     webViewExecutor = { request ->
                         val targetUrl = request.url?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
