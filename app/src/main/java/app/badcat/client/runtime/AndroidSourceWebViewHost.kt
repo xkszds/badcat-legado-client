@@ -165,6 +165,8 @@ class AndroidSourceWebViewHost(
         var retryCount = 0
         var redirected = false
         var currentUrl = request.url
+        fun isHtmlOnlyDocument(url: String): Boolean =
+            request.url.isNullOrBlank() && !request.html.isNullOrEmpty() && url == "about:blank"
 
         fun destroy() {
             mainHandler.removeCallbacksAndMessages(webView)
@@ -316,9 +318,9 @@ class AndroidSourceWebViewHost(
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                     super.onPageStarted(view, url, favicon)
-                    if (!url.isNullOrBlank() && !isAllowedSourceWebUrl(url)) {
+                    if (!url.isNullOrBlank() && !isAllowedSourceWebUrl(url) && !isHtmlOnlyDocument(url)) {
                         fail(SecurityException("Blocked non-HTTP(S) WebView page"))
-                    } else if (!url.isNullOrBlank()) {
+                    } else if (!url.isNullOrBlank() && !isHtmlOnlyDocument(url)) {
                         currentUrl = url
                     }
                 }
@@ -326,12 +328,14 @@ class AndroidSourceWebViewHost(
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     if (finished.get()) return
-                    if (!isAllowedSourceWebUrl(url)) {
+                    if (!isAllowedSourceWebUrl(url) && !isHtmlOnlyDocument(url)) {
                         fail(SecurityException("Blocked non-HTTP(S) WebView result URL"))
                         return
                     }
-                    currentUrl = url
-                    val cookie = runCatching { cookieManager.getCookie(url).orEmpty() }.getOrDefault("")
+                    if (!isHtmlOnlyDocument(url)) currentUrl = url
+                    val cookie = if (isHtmlOnlyDocument(url)) "" else {
+                        runCatching { cookieManager.getCookie(url).orEmpty() }.getOrDefault("")
+                    }
                     if (cookie.isNotBlank()) {
                         runCatching {
                             cookieManager.flush()
@@ -447,11 +451,8 @@ class AndroidSourceWebViewHost(
             val targetUrl = request.url
             if (!targetUrl.isNullOrBlank() && request.cookieHeader.isNotBlank()) {
                 cookieManager.setAcceptCookie(true)
-                cookieManager.setCookie(targetUrl, request.cookieHeader) {
-                    mainHandler.post {
-                    runCatching { cookieManager.flush() }
+                setSourceWebViewCookies(cookieManager, targetUrl, request.cookieHeader) {
                     start()
-                }
                 }
             } else {
                 start()
