@@ -19,7 +19,6 @@ import io.legado.app.ui.association.AddToBookshelfDialog
 import io.legado.app.ui.book.search.SearchActivity
 import io.legado.app.ui.widget.dialog.PhotoDialog
 import io.legado.app.utils.showDialogFragment
-import app.badcat.client.startActivity
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.net.Uri

@@ -550,6 +550,10 @@ class RhinoSourceScriptRuntime(
                             },
                             bridge = RhinoSourceBrowserDialogBridge(
                                 requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                                uiHost = dialogHost,
+                                sourceId = request.sourceId,
+                                sourceKey = request.sourceKey,
+                                bookType = request.bookType,
                             ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },
                         ))
                     },
@@ -661,6 +665,10 @@ class RhinoSourceScriptRuntime(
                             },
                             bridge = RhinoSourceBrowserDialogBridge(
                                 requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                                uiHost = dialogHost,
+                                sourceId = request.sourceId,
+                                sourceKey = request.sourceKey,
+                                bookType = request.bookType,
                             ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },
                         ))
                     },
