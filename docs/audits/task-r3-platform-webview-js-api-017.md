@@ -130,3 +130,10 @@
 - Added reflection-based JVM tests asserting the exact public Java-visible String overload arities for `java.openUrl`, `java.showBrowser` and login `source.showBrowser`.
 - Changed the source login extension object to be recreated for each Rhino evaluation while retaining its source-scoped storage. This avoids retaining an old evaluation's coroutine context/navigation gate in a cached extension instance.
 - Tests are authored but have not yet run. Task remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-05 — implementation slice 7: dialog lifecycle/config hardening
+
+- Scoped preload source data to the individual WebView request instead of a process-global mutable slot, preventing two concurrent source dialogs from receiving each other's preload script.
+- Flushes source cookies before navigation; ensures early Activity teardown resumes the waiting caller; fixes MIME-aware external intent construction; applies additional nested-scroll, gesture-inset and accessibility Config options and height caps.
+- These are code changes only; no Gradle/device validation has been run yet.

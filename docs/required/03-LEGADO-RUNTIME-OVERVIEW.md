@@ -706,3 +706,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Added JVM ABI regression tests for the public Java-visible `openUrl` and `showBrowser` overload families. Login extension instances are now evaluation-scoped so callbacks do not retain stale evaluation context.
 - Tests are pending execution; browser parity remains incomplete.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 7
+
+- Hardened per-dialog preload isolation, CookieManager flush, dismissal continuation, MIME-aware URL confirmation, additional BottomSheetBehavior Config fields and height caps. Verification remains pending.

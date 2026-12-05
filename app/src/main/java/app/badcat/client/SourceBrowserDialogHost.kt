@@ -46,8 +46,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 val dialog = android.app.AlertDialog.Builder(activity).setTitle("打开外部网页").setMessage(message)
                     .setNegativeButton("取消") { d0, _ -> d0.dismiss() }
                     .setPositiveButton("继续") { d0, _ ->
-                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(request.uri))
-                        if (request.mimeType != null) intent.type = request.mimeType
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                        if (request.mimeType != null) intent.setDataAndType(android.net.Uri.parse(request.uri), request.mimeType)
+                        else intent.data = android.net.Uri.parse(request.uri)
                         runCatching { activity.startActivity(intent) }
                         d0.dismiss()
                     }.create()
@@ -73,7 +74,10 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         request: SourceBrowserDialogRequest,
         continuation: CancellableContinuation<Unit>,
     ) {
-        if (activity.isFinishing || activity.isDestroyed || continuation.isCancelled) return
+        if (activity.isFinishing || activity.isDestroyed || continuation.isCancelled) {
+            if (continuation.isActive) continuation.resume(Unit)
+            return
+        }
         val config = request.config
         val dialog = BottomSheetDialog(activity)
         val root = FrameLayout(activity)
@@ -115,7 +119,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 if (request.url.toString() == PRELOAD_URL && !request.isForMainFrame) {
-                    val bytes = requestPreload.get()?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
+                    val bytes = request.preloadJs?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
                     return WebResourceResponse(
                         "application/javascript",
                         "UTF-8",
@@ -135,7 +139,6 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         dialog.setContentView(root)
         dialog.setCanceledOnTouchOutside(config?.dismissOnTouchOutside ?: true)
         dialog.setOnDismissListener {
-            requestPreload.set(null)
             webView.stopLoading()
             webView.loadUrl("about:blank")
             webView.removeAllViews()
@@ -145,10 +148,10 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         continuation.invokeOnCancellation {
             main.post { if (dialog.isShowing) dialog.dismiss() else webView.destroy() }
         }
-        requestPreload.set(request.preloadJs)
         CookieManager.getInstance().setAcceptCookie(true)
         if (request.cookieHeader.isNotBlank()) {
             CookieManager.getInstance().setCookie(request.url, request.cookieHeader)
+            CookieManager.getInstance().flush()
         }
         dialog.show()
         dialog.window?.let { window ->
@@ -163,6 +166,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val behavior = dialog.behavior
         config?.isHideable?.let { behavior.isHideable = it }
         config?.isDraggable?.let { behavior.isDraggable = it }
+        config?.isDraggableOnNestedScroll?.let { behavior.isDraggableOnNestedScroll = it }
+        config?.isGestureInsetBottomIgnored?.let { behavior.isGestureInsetBottomIgnored = it }
+        config?.setUpdateImportantForAccessibilityOnSiblings?.let { behavior.setUpdateImportantForAccessibilityOnSiblings(it) }
         config?.skipCollapsed?.let { behavior.skipCollapsed = it }
         config?.peekHeight?.let { behavior.peekHeight = it }
         config?.setHalfExpandedRatio?.let { behavior.halfExpandedRatio = it }
@@ -174,10 +180,16 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val display = activity.resources.displayMetrics
         val width = config?.widthPercentage?.takeIf { it > 0f }?.let { (display.widthPixels * it).toInt() }
             ?: config?.maxWidth?.takeIf { it > 0 }
-        val height = config?.heightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
-            ?: config?.dialogHeight?.takeIf { it > 0 }
-            ?: ViewGroup.LayoutParams.MATCH_PARENT
-        dialog.window?.setLayout(width ?: ViewGroup.LayoutParams.MATCH_PARENT, height)
+        val height = config?.expandedHeight?.takeIf { it > 0 }
+            ?: config?.expandedHeightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
+            ?: config?.heightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
+            ?: when (config?.dialogHeight) {
+                -2 -> ViewGroup.LayoutParams.WRAP_CONTENT
+                in 1..16_384 -> config.dialogHeight
+                else -> ViewGroup.LayoutParams.MATCH_PARENT
+            }
+        val boundedHeight = if (config?.maxHeight != null && config.maxHeight > 0 && height > 0) minOf(height, config.maxHeight) else height
+        dialog.window?.setLayout(width ?: ViewGroup.LayoutParams.MATCH_PARENT, boundedHeight)
         if (request.html != null) {
             val html = withPreload(request.html, request.preloadJs != null)
             webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", null)
@@ -199,6 +211,5 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
 
     companion object {
         private const val PRELOAD_URL = "https://badcat.invalid/__badcat_source_preload__.js"
-        private val requestPreload = java.util.concurrent.atomic.AtomicReference<String?>(null)
     }
 }
