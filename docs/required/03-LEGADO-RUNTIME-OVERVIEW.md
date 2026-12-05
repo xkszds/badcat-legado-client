@@ -1452,3 +1452,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Rechecked the five request-header paths and found the cookie-synchronized main-frame navigation replay in `SourceBrowserDialogHost` still used a Cookie-only filter. It now uses the shared WebView header policy and removes Cookie only after CookieManager synchronization.
 - Added a focused regression test for browser-managed headers and custom-header ordering. Test remains unrun; no CI/build/device validation started. Exact code snapshot: `cec55a80c5e3098585b8cca510fe0f22ecc9b49a`. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — WEBVIEW-CORE-018-REQUEST-HEADERS-002 registered
+
+- Dynamic BookSource header rules were found to be ignored by the WebView host: local code parses source.header as static JSON, while pinned BaseSource.getHeaderMap(true) evaluates <js>/@js: rules in the source AnalyzeRule scope.
+- Registered active-scope JS evaluation, JsSourceEngine normalization and login-header overlay parity. Allowed files and acceptance are in task-r3-platform-webview-js-api-017.md. No production code changed in this registration.
+
