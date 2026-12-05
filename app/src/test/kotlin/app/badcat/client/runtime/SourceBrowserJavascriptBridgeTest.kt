@@ -233,6 +233,21 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun emptyGetStringListEntryResolvesAgainstRedirectUrlLikeAnalyzeRule() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "empty-url-list-context",
+            store = InMemorySourceScriptKeyValueStore,
+            ruleStringListReaderWithContent = { _, _ -> listOf("") },
+            baseUrlReader = { "https://example.com/base/" },
+            redirectUrlReader = { "https://example.com/redirect/page" },
+        )
+        assertEquals(
+            listOf("https://example.com/redirect/page"),
+            java.getStringList("url", "<html/>", true).toList(),
+        )
+    }
+
+    @Test
     fun emptyUrlExtractionFallsBackToBaseUrlRatherThanRedirectUrl() {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "empty-url-context",

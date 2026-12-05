@@ -296,7 +296,7 @@ class RhinoSafeSourceJavaExtensions(
             ?: baseUrlReader()?.takeIf(String::isNotBlank)
         return selected.map { value ->
             when {
-                value.isBlank() -> baseUrlReader().orEmpty()
+                value.isBlank() -> base.orEmpty()
                 value.startsWith("http://", true) || value.startsWith("https://", true) ->
                     app.badcat.engine.WebUrlResolver.resolve(value, value)
                 else -> app.badcat.engine.WebUrlResolver.resolve(
