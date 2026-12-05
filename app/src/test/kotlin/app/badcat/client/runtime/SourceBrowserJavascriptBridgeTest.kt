@@ -5,6 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.script.rhino.RhinoScriptEngine
 import java.util.concurrent.atomic.AtomicBoolean
 
 class SourceBrowserJavascriptBridgeTest {
@@ -201,3 +202,21 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
 }
+    @Test
+    fun webViewRunScopeDoesNotExposeSourceRuleBindings() {
+        val scope = createWebViewRunScope(
+            java = "java-api",
+            source = "source-api",
+            cache = "cache-api",
+            cookie = "cookie-api",
+            baseUrl = "https://example.com/base",
+        )
+        val result = RhinoScriptEngine.eval(
+            "typeof book + '|' + typeof chapter + '|' + typeof result + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
+            scope,
+        )
+        assertEquals(
+            "undefined|undefined|undefined|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
+            result,
+        )
+    }

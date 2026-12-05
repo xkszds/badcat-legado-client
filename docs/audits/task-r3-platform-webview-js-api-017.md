@@ -376,3 +376,11 @@
 - Pinned methods without a real Badcat host provider remain explicit blockers: openVideoPlayer and the read-book/theme config getters throw UnsupportedOperationException instead of being absent or returning fabricated values. cacheContent retains the runtime's explicit batch-content-only failure when no batch context exists.
 - Added ABI inventory coverage for inherited JavascriptInterface method names/overload arities and runtime delegation checks. Added WebView ABI and browser API contract tests to the restricted focused CI job.
 - Validation boundary unchanged: contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView tests only. Exact-HEAD CI pending; WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+## 2026-12-05 — WEBVIEW-JSBRIDGE-016 Rhino run-scope isolation and ABI alignment
+
+- Validation checkpoint: exact HEAD a843c40dd8644a4c003a5655dadb3380c1586412 completed the three authorized checks successfully. Contract tests passed; fixed Rhino artifact/dependency verification passed; restricted Rhino host and WebView bridge tests passed. Focused report artifact: webview-rhino-focused-validation. This checkpoint validates only that SHA.
+- Security correction: the prior run(code) callback evaluated page-provided code in the persistent source-rule scope, exposing source request bindings such as book/chapter/result and source script globals. WebView run now receives a new per-dialog ScriptBindings scope with only java/source/cache/cookie/baseUrl; source-rule globals are not inherited. Callback invocation uses the function's own ScriptBindings scope when present.
+- ABI correction: align the pinned getStringList return shape with List and cacheContent chapter argument with Any; expose cacheFile as two explicit annotated overloads rather than relying on generated default overloads. The ABI test now inventories the complete pinned WebView Java method names/arity and checks key parameter/return types.
+- Added a regression test proving the isolated run scope cannot see book, chapter, result or sourceApi while retaining the five explicitly supplied bridge bindings.
+- Validation boundary remains exactly the three authorized categories. New exact-HEAD focused CI pending. Overall WebView core remains IN PROGRESS / NOT ACCEPTED.

@@ -19,10 +19,11 @@ interface SourceBrowserDialogBridge {
     fun get(url: String, header: String, timeout: Int?): String
     fun post(url: String, body: String, header: String, timeout: Int?): String
     fun head(url: String, header: String, timeout: Int?): String
-    fun getStringList(rule: String?, content: String?, isUrl: Boolean): Array<String>
+    fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String>?
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
-    fun cacheContent(chapter: String?, content: String): Boolean
+    fun cacheContent(chapter: Any?, content: String): Boolean
     fun importScript(path: String): String
+    fun cacheFile(url: String): String
     fun cacheFile(url: String, saveTime: Int): String
     fun downloadFile(url: String): String
     fun downloadFile(content: String, url: String): String
@@ -193,12 +194,13 @@ class RhinoSourceBrowserDialogBridge(
         java.post(url, body, java.parseJsRequestHeaders(header), timeout).body()
     override fun head(url: String, header: String, timeout: Int?): String =
         Gson().toJson(java.head(url, java.parseJsRequestHeaders(header), timeout).headers())
-    override fun getStringList(rule: String?, content: String?, isUrl: Boolean): Array<String> =
-        java.getStringList(rule.orEmpty(), content, isUrl)
+    override fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String> =
+        java.getStringList(rule.orEmpty(), content, isUrl).toList()
     override fun getString(rule: String?, content: String?, isUrl: Boolean): String =
         java.getString(rule.orEmpty(), content, isUrl)
-    override fun cacheContent(chapter: String?, content: String): Boolean = java.cacheContent(chapter, content)
+    override fun cacheContent(chapter: Any?, content: String): Boolean = java.cacheContent(chapter, content)
     override fun importScript(path: String): String = java.importScript(path)
+    override fun cacheFile(url: String): String = java.cacheFile(url)
     override fun cacheFile(url: String, saveTime: Int): String = java.cacheFile(url, saveTime)
     override fun downloadFile(url: String): String = java.downloadFile(url)
     override fun downloadFile(content: String, url: String): String = java.downloadFile(content, url)
@@ -395,7 +397,7 @@ class SourceBrowserJavaJavascriptInterface(
         return bridge.head(url, header, timeout)
     }
     @JavascriptInterface
-    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): Array<String> {
+    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): List<String>? {
         ensureActive()
         return bridge.getStringList(rule, content, isUrl)
     }
@@ -410,7 +412,8 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
     @JavascriptInterface fun cacheContent(chapter: String?, content: String): Boolean { ensureActive(); return bridge.cacheContent(chapter, content) }
     @JavascriptInterface fun importScript(path: String): String { ensureActive(); return bridge.importScript(path) }
-    @JavascriptInterface @JvmOverloads fun cacheFile(url: String, saveTime: Int = 0): String { ensureActive(); return bridge.cacheFile(url, saveTime) }
+    @JavascriptInterface fun cacheFile(url: String): String { ensureActive(); return bridge.cacheFile(url) }
+    @JavascriptInterface fun cacheFile(url: String, saveTime: Int): String { ensureActive(); return bridge.cacheFile(url, saveTime) }
     @JavascriptInterface fun downloadFile(url: String): String { ensureActive(); return bridge.downloadFile(url) }
     @JavascriptInterface fun downloadFile(content: String, url: String): String { ensureActive(); return bridge.downloadFile(content, url) }
     @JavascriptInterface fun base64Decode(value: String?): String { ensureActive(); return bridge.base64Decode(value) }

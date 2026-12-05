@@ -40,6 +40,15 @@ import kotlin.coroutines.cancellation.CancellationException
  * Android Context, WebView and process APIs remain unavailable.
  */
 
+internal fun createWebViewRunScope(java: Any, source: Any, cache: Any, cookie: Any, baseUrl: String): ScriptBindings =
+    ScriptBindings().apply {
+        chainTo(RhinoScriptEngine.newStandardTopLevel())
+        this["java"] = java
+        this["source"] = source
+        this["cache"] = cache
+        this["cookie"] = cookie
+        this["baseUrl"] = baseUrl
+    }
 /** Preserve the current AnalyzeRule keyword/page when Java selector helpers re-enter the rule parser. */
 internal fun sourceRuleDocument(url: String, body: String, key: String, page: Int): SourceDocument =
     SourceDocument(url = url, body = body, key = key, page = page)
@@ -330,6 +339,7 @@ class RhinoSourceScriptRuntime(
                 var javaBridge: RhinoSafeSourceJavaExtensions? = null
                 var sourceBridge: RhinoSourceLoginExtensions? = null
                 var cacheBridge: RhinoSourceCacheExtensions? = null
+                var cookieBridge: RhinoSourceCookieExtensions? = null
                 javaBridge = RhinoSafeSourceJavaExtensions(
                     sourceId = source.id,
                     sourceTag = source.name,
@@ -518,7 +528,18 @@ class RhinoSourceScriptRuntime(
                     browserDialogLauncher = { request ->
                         val headers = sourceWebViewHeaders(request.url)
                         val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source browser dialog host is not connected")
-                        dialogHost.showBrowserDialog(request.copy(headers=headers,cookieHeader=sourceWebViewCookie(request.url),userAgent=sourceWebViewUserAgent(headers),bridge=RhinoSourceBrowserDialogBridge(requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge)) { code -> RhinoScriptEngine.evalSuspend(code, scope) }))
+                        val runScope = createWebViewRunScope(
+                            requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                            requireNotNull(cookieBridge), currentRuleBaseUrl,
+                        )
+                        dialogHost.showBrowserDialog(request.copy(
+                            headers = headers,
+                            cookieHeader = sourceWebViewCookie(request.url),
+                            userAgent = sourceWebViewUserAgent(headers),
+                            bridge = RhinoSourceBrowserDialogBridge(
+                                requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                            ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },
+                        ))
                     },
                     openUrlConfirmer = { request ->
                         val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source URL confirmation host is not connected")
@@ -575,17 +596,21 @@ class RhinoSourceScriptRuntime(
                         )
                     },
                     sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
-                    functionInvoker = { action -> RhinoScriptEngine.callSourceFunction(action, scope) },
+                    functionInvoker = { action ->
+                        val callbackScope = action.parentScope as? ScriptBindings ?: scope
+                        RhinoScriptEngine.callSourceFunction(action, callbackScope)
+                    },
                 )
                 javaExtensions[source.id] = requireNotNull(javaBridge)
                 scope["java"] = requireNotNull(javaBridge)
-                scope["cookie"] = RhinoSourceCookieExtensions(
+                cookieBridge = RhinoSourceCookieExtensions(
                     cookieReader = { url -> sourceCookieReader(source.id, url) },
                     cookieRemover = { url -> sourceCookieRemover(source.id, url) },
                     cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
                     cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     cookieKeyRemover = { url, key -> sourceCookieKeyRemover(source.id, url, key) },
                 )
+                scope["cookie"] = requireNotNull(cookieBridge)
                 sourceBridge = RhinoSourceLoginExtensions(
                     source.id,
                     sourceLoginSessionStore,
@@ -602,13 +627,17 @@ class RhinoSourceScriptRuntime(
                         val headers = sourceWebViewHeaders(request.url)
                         val dialogHost = sourceBrowserDialogHost
                             ?: throw UnsupportedOperationException("Android source login browser dialog host is not connected")
+                        val runScope = createWebViewRunScope(
+                            requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                            requireNotNull(cookieBridge), currentRuleBaseUrl,
+                        )
                         dialogHost.showBrowserDialog(request.copy(
                             headers = headers,
                             cookieHeader = sourceWebViewCookie(request.url),
                             userAgent = sourceWebViewUserAgent(headers),
-                            bridge = RhinoSourceBrowserDialogBridge(requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge)) { code ->
-                                RhinoScriptEngine.evalSuspend(code, scope)
-                            },
+                            bridge = RhinoSourceBrowserDialogBridge(
+                                requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                            ) { code -> RhinoScriptEngine.evalSuspend(code, runScope) },
                         ))
                     },
                     browserUserAgent = webViewUserAgent,

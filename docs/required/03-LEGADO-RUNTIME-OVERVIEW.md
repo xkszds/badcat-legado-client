@@ -863,3 +863,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Pinned WebJsExtensions inherits the annotated JsExtensions JavaScript surface. The previous Badcat bridge exposed only its local network/cookie/string subset, omitting inherited source-page helpers for Base64/hex, time/URI/HTML formatting, Chinese conversion, import/cache/download, WebView UA, file/archive reads, chapter-title conversion, UUID and Android ID.
 - Added source-scoped delegation for inherited helpers backed by RhinoSafeSourceJavaExtensions, retaining the per-dialog active gate. Added explicit UnsupportedOperationException for pinned video playback and reader/theme config APIs that have no genuine Badcat host provider; no fake values are returned. Batch-only cacheContent keeps its explicit no-context failure.
 - Added WebView API ABI/contract tests to the focused workflow. Only the three user-authorized validation categories remain enabled. Exact-HEAD CI is pending; this is partial API coverage, not WebView acceptance.
+
+## 2026-12-05 — WebView run(code) scope isolation and ABI alignment
+
+- The exact-HEAD focused run for a843c40dd8644a4c003a5655dadb3380c1586412 succeeded for all three allowed validation types: contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView bridge tests. The focused report artifact was uploaded.
+- WebView run(code) previously reused the full persistent source-rule Rhino scope. It now runs in a fresh per-dialog ScriptBindings scope containing only java/source/cache/cookie/baseUrl; book/chapter/result and sourceApi bindings are not inherited. Callback invocation uses the callback function's own scope.
+- Aligned WebView ABI details: getStringList returns a List shape; cacheContent accepts Any?; cacheFile overloads are explicit annotated methods. Expanded ABI checks to cover the full pinned Java WebView method inventory.
+- Added a regression test for run-scope isolation. Only the three user-authorized validation categories remain enabled. The new exact-HEAD CI is pending; WebView remains IN PROGRESS / NOT ACCEPTED.

@@ -33,6 +33,20 @@ class SourceBrowserApiAbiTest {
             .groupBy { it.name }
             .mapValues { (_, methods) -> methods.map { it.parameterCount }.toSet() }
         val expected = mapOf(
+            "upConfig" to setOf(1),
+            "request" to setOf(3),
+            "toast" to setOf(1),
+            "longToast" to setOf(1),
+            "log" to setOf(1),
+            "ajax" to setOf(1, 2),
+            "connect" to setOf(1, 2, 3),
+            "get" to setOf(2, 3),
+            "post" to setOf(3, 4),
+            "head" to setOf(2, 3),
+            "getStringList" to setOf(3),
+            "getString" to setOf(3),
+            "getCookie" to setOf(1, 2),
+            "openUrl" to setOf(1, 2),
             "cacheContent" to setOf(2),
             "importScript" to setOf(1),
             "cacheFile" to setOf(1, 2),
@@ -69,6 +83,9 @@ class SourceBrowserApiAbiTest {
         expected.forEach { (name, arities) ->
             assertEquals("Unexpected pinned WebView ABI for $name", arities, annotated[name])
         }
-        assertTrue(annotated.containsKey("request"))
+        assertEquals(List::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
+            .single { it.name == "getStringList" }.returnType)
+        assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
+            .single { it.name == "cacheContent" }.parameterTypes[0])
     }
 }
