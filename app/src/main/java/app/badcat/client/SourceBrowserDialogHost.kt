@@ -155,7 +155,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         }
         val sourceAndSession = withContext(Dispatchers.IO) {
             val source = if (sourceId.isNotBlank()) {
-                when (val result = BadcatReadingEngineFactory(activity.applicationContext).create().sources()) {
+                when (val result = FileBookSourceCatalog(activity.applicationContext).all()) {
                     is EngineResult.Success -> result.value.firstOrNull { it.id == sourceId || it.id == sourceKey }
                     is EngineResult.Failure -> null
                 }
@@ -282,7 +282,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         return@withContext
                     }
                     val sourceResult = withContext(Dispatchers.IO) {
-                        BadcatReadingEngineFactory(activity.applicationContext).create().sources()
+                        FileBookSourceCatalog(activity.applicationContext).all()
                     }
                     val sources = when (sourceResult) {
                         is EngineResult.Success -> sourceResult.value
