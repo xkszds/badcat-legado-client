@@ -707,6 +707,9 @@ class RhinoSourceScriptRuntime(
                             result = currentRuleContent,
                             key = currentRuleKey,
                             page = currentRulePage,
+                            rule = bindings["rule"].orEmpty(),
+                            bookJson = bindings["book"],
+                            chapterJson = bindings["chapter"],
                         )
                         dialogHost.showBrowserDialog(request.copy(
                             headers = headers,
