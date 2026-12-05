@@ -421,3 +421,8 @@
 
 - The external-navigation change in ae4cd17f introduced an invalid Kotlin return label in an expression-bodied when branch. It is corrected by treating an invalid SourceOpenUrlRequest as a blocked navigation without launching the confirmation coroutine.
 - ae4cd17f is superseded and must not be counted as a validation result. The corrected exact-HEAD run will cover the preload reset import, navigation classification and confirmation handoff together.
+
+## 2026-12-05 — navigation test placement correction
+
+- The intermediate 98873ea7 commit placed the new scheme-classification test after the test class closing brace. The test is moved inside SourceWebViewPreloadPolicyTest; the intent:// MIME override also now preserves the parsed intent data instead of clearing it.
+- 98873ea7 is superseded and is not acceptance evidence. The next exact-HEAD run is the first candidate for validating the navigation policy and preload reset changes together.

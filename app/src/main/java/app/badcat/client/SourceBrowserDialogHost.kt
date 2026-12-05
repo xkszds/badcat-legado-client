@@ -95,7 +95,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                                     action = android.content.Intent.ACTION_VIEW
                                     addCategory(android.content.Intent.CATEGORY_BROWSABLE)
                                     flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-                                    request.mimeType?.let { type = it }
+                                    request.mimeType?.let { mime -> data?.let { setDataAndType(it, mime) } }
                                 }
                             } else {
                                 android.content.Intent(android.content.Intent.ACTION_VIEW).apply {

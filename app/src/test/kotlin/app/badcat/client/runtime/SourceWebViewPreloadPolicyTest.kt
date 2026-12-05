@@ -53,7 +53,7 @@ class SourceWebViewPreloadPolicyTest {
         assertFalse(shouldResetSourcePreloadInjection(true, ""))
     }
 
-}
+
     @Test
     fun classifiesInternalExternalAndUnsafeNavigationSchemes() {
         assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("https://example.org/login"))
@@ -67,3 +67,4 @@ class SourceWebViewPreloadPolicyTest {
         assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("legado://import/bookSource?src=https%3A%2F%2Fexample.org%2Fsource.json"))
         assertEquals(SourceWebViewNavigationAction.BLOCK, sourceWebViewNavigationAction("not a url"))
     }
+}

@@ -903,3 +903,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Corrected an invalid Kotlin return label in the external-navigation policy. Invalid external URL requests now remain blocked; valid ones launch the confirmation flow. The intermediate ae4cd17f commit is superseded and is not acceptance evidence.
 - The next exact-HEAD focused run covers the complete preload-reset and navigation policy changes.
+
+## 2026-12-05 — navigation test placement correction
+
+- Corrected the navigation-policy test placement so it is part of SourceWebViewPreloadPolicyTest. Fixed intent:// MIME handling to preserve the parsed data URI when a MIME type is supplied.
+- Intermediate 98873ea7 is superseded and not acceptance evidence; the next exact-HEAD focused run is the validation candidate.
