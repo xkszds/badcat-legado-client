@@ -23,7 +23,7 @@ internal object SourceWebViewInteractionCoordinator {
     private val browserFlights = ConcurrentHashMap<String, CompletableDeferred<BrowserFlightOutcome>>()
 
     private sealed interface BrowserFlightOutcome {
-        data object Completed : BrowserFlightOutcome
+        data class Completed(val cookieHeader: String) : BrowserFlightOutcome
         data object Retry : BrowserFlightOutcome
         data class Failed(val error: Throwable) : BrowserFlightOutcome
     }
@@ -66,14 +66,18 @@ internal object SourceWebViewInteractionCoordinator {
             val existing = browserFlights.putIfAbsent(flightKey, mine)
             if (existing != null) {
                 when (val outcome = existing.await()) {
-                    BrowserFlightOutcome.Completed -> return SourceBrowserResult.Refetch()
+                    is BrowserFlightOutcome.Completed -> return SourceBrowserResult.Refetch(outcome.cookieHeader)
                     BrowserFlightOutcome.Retry -> continue
                     is BrowserFlightOutcome.Failed -> throw outcome.error
                 }
             }
             try {
                 val result = withInteractiveUi(block)
-                mine.complete(BrowserFlightOutcome.Completed)
+                val cookieHeader = when (result) {
+                    is SourceBrowserResult.Response -> result.cookieHeader
+                    is SourceBrowserResult.Refetch -> result.cookieHeader
+                }
+                mine.complete(BrowserFlightOutcome.Completed(cookieHeader))
                 return result
             } catch (error: CancellationException) {
                 mine.complete(BrowserFlightOutcome.Retry)
