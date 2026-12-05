@@ -765,3 +765,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Android debug build, HtmlUnit SlotMap API 28 PoC and pinned Room/model persistence workflows now use separate branch-scoped concurrency groups with `cancel-in-progress: true`. A newer push supersedes only the older queued/running run of the same workflow and branch; independent validation workflows are not cross-cancelled.
 - This is cancellation policy only. Latest exact-HEAD workflows must still complete and their logs/JUnit/APK must be inspected; cancelled older snapshots are not validation evidence.
+
+
+## 2026-12-05 — guarded stale CI cancellation
+
+- The duplicate-cancellation workflow now waits for all three current-HEAD validation workflows to register, verifies old commits are ancestors of the current HEAD, and cancels only queued/in-progress runs of the same workflow on the same branch. It confirms cancellation through a follow-up status read. Completed/history runs and independent workflows are retained.

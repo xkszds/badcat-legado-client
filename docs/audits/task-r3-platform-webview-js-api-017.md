@@ -226,3 +226,10 @@
 - The master workflow requires queued/in-progress runs for an older branch snapshot to be cancelled only after a newer commit for the same validation purpose exists. The three WebView-adjacent workflows were using commit-specific concurrency groups with `cancel-in-progress: false`, so superseded queued runs could accumulate.
 - Changed each workflow to a branch-scoped, workflow-specific concurrency group with `cancel-in-progress: true`. This cancels only older runs of the same workflow on this branch when a newer push arrives; independent workflows remain separate. The Android workflow's explicit duplicate-cancellation job remains as an additional cleanup check.
 - This change does not cancel historical completed runs and does not treat cancellation as pass/fail. The latest HEAD's newly triggered runs remain the only current validation candidates.
+
+
+## 2026-12-05 — stale-run cancellation automation
+
+- Expanded the cancellation workflow from a historical SHA matrix to a guarded latest-HEAD cleanup. It first waits until Android debug build, HtmlUnit SlotMap API 28 PoC and pinned Room/model persistence runs for the current branch HEAD are all registered.
+- It then considers only queued/in-progress runs on the same branch with the same workflow names, verifies each old SHA is an ancestor of the current HEAD through GitHub compare, requests cancellation, and polls until GitHub reports `completed/cancelled`. It never cancels completed runs, other branches, other workflows or the latest SHA.
+- If current-HEAD workflows do not appear or cancellation cannot be confirmed, the cleanup job fails visibly and records the run IDs rather than claiming success.
