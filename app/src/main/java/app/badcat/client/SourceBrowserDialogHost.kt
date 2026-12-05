@@ -211,6 +211,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             override fun shouldInterceptRequest(view: WebView, webRequest: WebResourceRequest): WebResourceResponse? {
                 val virtualUrl = preloadUrl
                 if (virtualUrl != null) {
+                    if (shouldResetSourcePreloadInjection(webRequest.isForMainFrame, virtualUrl)) {
+                        jsInjected.set(false)
+                    }
                     when (sourceWebViewPreloadAction(
                         isMainFrame = webRequest.isForMainFrame,
                         method = webRequest.method,
@@ -219,7 +222,6 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         scriptAlreadyInjected = jsInjected.get(),
                     )) {
                         SourceWebViewPreloadAction.INTERCEPT_MAIN_DOCUMENT -> {
-                            jsInjected.set(false)
                             interceptMainDocument(webRequest, virtualUrl)?.let { return it }
                         }
                         SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT -> {

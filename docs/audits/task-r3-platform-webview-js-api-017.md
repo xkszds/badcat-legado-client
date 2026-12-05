@@ -396,3 +396,10 @@
 - The focused workflow now uses one concurrency group per branch, so a new focused validation run automatically supersedes the previous run on that branch. Its cleanup step also retires older WebView Rhino focused validation runs whose commit is an ancestor of the current SHA, in addition to the three paused out-of-scope workflows.
 - This addresses the intermediate runs 47532328784 (855c7bf3) and 47532387193 (690a6fe8): they are superseded by this workflow correction and must not be counted as validation results. The new run is the only exact-HEAD validation candidate.
 - Validation scope remains limited to contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView bridge tests.
+
+## 2026-12-05 — WEBVIEW-JSBRIDGE-016 preload navigation state correction
+
+- Exact HEAD bd35729c7e6514f74c62b5b1242f67dd60408f89 passed all three permitted validation categories. Contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView bridge tests all succeeded; focused report artifact uploaded.
+- Pinned-source comparison found a lifecycle divergence in CustomWebViewClient: upstream resets jsInjected for every main-frame request before deciding whether POST/data:text/html must pass through. Badcat reset it only when intercepting GET. After a POST or data-HTML navigation, a later preload URL request could therefore be incorrectly passed through without injecting the bridge.
+- Added a dedicated reset predicate and apply it before routing every main-frame request. Added a regression test and included the policy test in the restricted focused WebView host test selection.
+- New exact-HEAD focused CI pending. No validation category beyond the three user-authorized checks is enabled.

@@ -180,7 +180,8 @@ jobs:
             --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
             --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
             --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
-            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest
+            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \\
+            --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
 
       - name: Upload focused Rhino and contract test reports
         if: always()

@@ -881,3 +881,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Updated focused workflow concurrency to branch-level cancellation and added prior focused workflow runs to the same-branch superseded-run cleanup. Old exact-SHA focused runs are retired when a newer commit supersedes them.
 - Intermediate runs 47532328784 and 47532387193 are superseded and are not acceptance evidence. The next run on the updated workflow is the only validation candidate for its exact HEAD.
 - Only the three user-authorized validation categories remain enabled.
+
+## 2026-12-05 — WebView preload navigation state correction
+
+- The focused run for bd35729c7e6514f74c62b5b1242f67dd60408f89 passed contract tests, fixed Rhino dependency verification and restricted Rhino/WebView bridge tests.
+- Corrected jsInjected lifecycle to reset on every main-frame navigation, including POST and data:text/html pass-through, matching pinned BottomWebViewDialog. This prevents a later document from skipping the bridge preload after a form/data navigation.
+- Added the preload-policy regression test to the restricted focused WebView host tests. New exact-HEAD CI pending; overall WebView remains IN PROGRESS / NOT ACCEPTED.

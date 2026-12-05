@@ -37,4 +37,13 @@ class SourceWebViewPreloadPolicyTest {
         assertEquals("<html><head><script src=\"$preloadUrl\"></script><title>x</title></head></html>", insertSourcePreloadTag("<html><head><title>x</title></head></html>", preloadUrl))
         assertEquals("<html><body>x</body></html>", insertSourcePreloadTag("<html><body>x</body></html>", preloadUrl))
     }
+    @Test
+    fun everyMainFrameNavigationResetsInjectionStateEvenWhenRequestPassesThrough() {
+        assertTrue(shouldResetSourcePreloadInjection(true, preloadUrl))
+        assertTrue(shouldResetSourcePreloadInjection(true, preloadUrl)) // GET, POST and data: HTML all reset
+        assertFalse(shouldResetSourcePreloadInjection(false, preloadUrl))
+        assertFalse(shouldResetSourcePreloadInjection(true, null))
+        assertFalse(shouldResetSourcePreloadInjection(true, ""))
+    }
+
 }

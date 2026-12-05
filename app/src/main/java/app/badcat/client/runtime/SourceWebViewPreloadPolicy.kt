@@ -48,3 +48,7 @@ fun insertSourcePreloadTag(html: String, preloadUrl: String): String {
     val tag = "<script src=\"$preloadUrl\"></script>"
     return html.substring(0, headEnd + 1) + tag + html.substring(headEnd + 1)
 }
+
+/** Upstream clears jsInjected on every main-frame request, including POST and data: HTML pass-through. */
+fun shouldResetSourcePreloadInjection(isMainFrame: Boolean, preloadUrl: String?): Boolean =
+    isMainFrame && !preloadUrl.isNullOrBlank()
