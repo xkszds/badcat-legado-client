@@ -1440,3 +1440,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - SourceBrowserActivity's openBrowser/awaitBrowser flow also had a duplicate incomplete filter. It is included in the shared-helper migration, preserving explicit Cookie and removing CookieJar/proxy.
 
+### 2026-12-06 — WebView request-header compatibility implementation
+
+- Added a shared pure header policy and applied it to background extraction, interactive bottom-sheet navigation, openBrowser/awaitBrowser activity, CAPTCHA image WebView and source-photo context.
+- CookieJar/proxy and browser-managed transport headers are removed case-insensitively; explicit Cookie is preserved for normal WebView loads, while source-photo Cookie is merged into CookieManager and removed from its duplicate header map.
+- Added focused unit tests for header filtering, explicit Cookie preservation, custom-header order and source-photo cookie projection. Tests remain unrun; no CI/build/device validation started.
+- Code snapshot: `9d57fddbf7f73cd10c14d273de799a25cbc7627a`. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
