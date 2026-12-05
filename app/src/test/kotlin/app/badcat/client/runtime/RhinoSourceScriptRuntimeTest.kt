@@ -58,6 +58,50 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun chapterEvaluationProjectsBookAndChapterObjectsWithoutLeakingRequestContext() = runBlocking {
+        val source = BookSource(
+            id = "https://chapter-context.example/",
+            name = "Chapter context source",
+            baseUrl = "https://chapter-context.example/",
+            jsLib = "var persistentLibraryMarker = 'kept';",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        try {
+            val result = runtime.evaluate(
+                source,
+                "book.name + '|' + book.bookUrl + '|' + chapter.title + '|' + chapter.index + '|' + " +
+                    "title + '|' + (page + 1) + '|' + (result === 'chapter-body') + '|' + " +
+                    "(src === result) + '|' + typeof bookJson + '|' + typeof chapterJson",
+                mapOf(
+                    "result" to "chapter-body",
+                    "baseUrl" to "https://chapter-context.example/chapter/7",
+                    "page" to "3",
+                    "bookJson" to """{"name":"Novel","bookUrl":"https://chapter-context.example/book/1"}""",
+                    "chapterJson" to """{"title":"Chapter seven","index":7,"url":"https://chapter-context.example/chapter/7"}""",
+                ),
+            )
+            assertTrue("Chapter context evaluation should succeed: $result", result is EngineResult.Success)
+            assertEquals(
+                "Novel|https://chapter-context.example/book/1|Chapter seven|7|Chapter seven|4|true|true|undefined|undefined",
+                (result as EngineResult.Success).value,
+            )
+
+            val withoutContext = runtime.evaluate(
+                source,
+                "(book === null) + '|' + (chapter === null) + '|' + " +
+                    "typeof bookJson + '|' + typeof chapterJson + '|' + persistentLibraryMarker",
+            )
+            assertTrue("Context-free evaluation should succeed: $withoutContext", withoutContext is EngineResult.Success)
+            assertEquals(
+                "true|true|undefined|undefined|kept",
+                (withoutContext as EngineResult.Success).value,
+            )
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
+    @Test
     fun webViewRunScopePreservesInheritedAnalyzeRuleContextWhenSnapshotsAreAbsent() = runBlocking {
         val parent = ScriptBindings().apply {
             chainTo(RhinoScriptEngine.newStandardTopLevel())
