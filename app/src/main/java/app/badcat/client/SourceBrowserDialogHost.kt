@@ -499,12 +499,13 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
 
             override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
-                if (!AppConfig.recordLog) return false
-                val messageLevel = consoleMessage.messageLevel().name
-                val message = consoleMessage.message()
-                AppLog.put(
-                    "${request.sourceName}${messageLevel}: $message",
-                    NoStackTraceException("\n$message\n- Line ${consoleMessage.lineNumber()} of ${consoleMessage.sourceId()}"),
+                val recordLog = activity.getSharedPreferences("badcat_debug", Context.MODE_PRIVATE)
+                    .getBoolean("record_log", false)
+                if (!recordLog) return false
+                Log.d(
+                    "BadcatWebView",
+                    "${request.sourceName}${consoleMessage.messageLevel().name}: ${consoleMessage.message()} " +
+                        "(${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})",
                 )
                 return true
             }
@@ -623,6 +624,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                                 virtualUrl,
                                 activePreloadCalls,
                                 visitedCookieBaselines,
+                                request,
                             )?.let { return it }
                         }
                         SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT -> {
@@ -1076,6 +1078,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         preloadUrl: String,
         activeCalls: MutableSet<okhttp3.Call>,
         cookieBaselines: MutableMap<String, Triple<String, String, Long>>,
+        request: SourceBrowserDialogRequest,
     ): WebResourceResponse? = runCatching {
         val url = webRequest.url.toString()
         val cookieManager = CookieManager.getInstance()
