@@ -2477,16 +2477,42 @@ class RhinoSourceAnalyzeRuleFacade internal constructor(
     }
 
     @JavascriptInterface
-    fun getString(rule: String?, isUrl: Boolean): String {
+    fun getString(rule: String?, unescape: Boolean): String {
+        ensureActive()
+        return java.getString(rule.orEmpty(), unescape)
+    }
+
+    @JavascriptInterface
+    fun getString(rule: String?, content: Any?): String {
+        ensureActive()
+        return if (content == null) java.getString(rule.orEmpty())
+        else java.getString(rule.orEmpty(), content.toString())
+    }
+
+    @JavascriptInterface
+    fun getString(rule: String?, content: Any?, isUrl: Boolean): String {
         ensureActive()
         return java.getString(rule.orEmpty(), content, isUrl)
     }
 
     @JavascriptInterface
-    fun getStringList(rule: String?): String = getStringList(rule, false)
+    fun getStringList(rule: String?): String {
+        ensureActive()
+        if (rule.isNullOrEmpty()) return "null"
+        return com.google.gson.Gson().toJson(java.getStringList(rule))
+    }
 
     @JavascriptInterface
-    fun getStringList(rule: String?, isUrl: Boolean): String {
+    fun getStringList(rule: String?, content: Any?): String {
+        ensureActive()
+        if (rule.isNullOrEmpty()) return "null"
+        val values = if (content == null) java.getStringList(rule)
+        else java.getStringList(rule, content.toString())
+        return com.google.gson.Gson().toJson(values)
+    }
+
+    @JavascriptInterface
+    fun getStringList(rule: String?, content: Any?, isUrl: Boolean): String {
         ensureActive()
         if (rule.isNullOrEmpty()) return "null"
         return com.google.gson.Gson().toJson(java.getStringList(rule, content, isUrl))
