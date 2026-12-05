@@ -605,3 +605,13 @@
 - **Existing allowed files used:** `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt` (only if needed), `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewInteractionCoordinatorTest.kt`, this audit, and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** the shared-flight completion carries the owner's returned cookie header to followers; follower returns `SourceBrowserResult.Refetch(cookieHeader)`; a regression test proves the exact cookie handoff and existing single-flight/retry behavior remains intact. No CI is started until the whole WebView batch is complete.
 - **Validation:** only the already-authorized restricted Rhino/WebView focused JVM test suite; no production build/device matrix/real-source scan.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-BROWSER-COOKIE-FLIGHT-001 implementation result
+
+- **Implementation commit:** `76227a3a71ea8bf1ab0f8b4f395dca4561dd78fc`.
+- **Regression-test commit:** `23326ab0d20895dd90b9b4c5dc2cafb36d1e7e9b`.
+- `BrowserFlightOutcome.Completed` now carries the owner's result Cookie header. A same-source/origin follower returns `SourceBrowserResult.Refetch(cookieHeader)` instead of an empty-cookie Refetch, so the waiting caller can persist the successful WebView session cookies before its retry.
+- Extended `sameSourceAndOriginBrowserVerificationSharesOneUiFlight` to assert the exact `session=verified; Path=/; HttpOnly` header reaches the follower; existing assertions still check that only one UI flight is launched.
+- **Validation:** not run. The test is included in the authorized focused workflow, but no CI was started; this is source/test implementation evidence only.
+- **Status:** implementation present; exact-HEAD validation pending; WebView remains IN PROGRESS / NOT ACCEPTED.
