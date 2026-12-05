@@ -142,6 +142,9 @@ class RhinoSourceWebViewExtensionsTest {
         assertEquals("https://reader.example/start", refetchedUrl)
         assertEquals("https://reader.example/final", response.url)
         assertEquals("fresh-body", response.body)
+        assertEquals(200, response.code())
+        assertEquals(302, response.raw().priorResponse?.code)
+        assertEquals("https://reader.example/start", response.raw().priorResponse?.request?.url.toString())
     }
 
     @Test
@@ -151,6 +154,7 @@ class RhinoSourceWebViewExtensionsTest {
             sourceId = "source-webview",
             sourceTag = "测试书源",
             store = InMemorySourceScriptKeyValueStore,
+            sourceType = 2,
             evaluationCoroutineContext = EmptyCoroutineContext,
             verificationCodeRequester = { request ->
                 requested = request
@@ -161,6 +165,7 @@ class RhinoSourceWebViewExtensionsTest {
         assertEquals("8K2P", extension.getVerificationCode("https://reader.example/captcha.png"))
         assertEquals("https://reader.example/captcha.png", requested?.imageUrl)
         assertEquals("source-webview", requested?.sourceId)
+        assertEquals(2, requested?.sourceType)
     }
 
     @Test
@@ -176,6 +181,55 @@ class RhinoSourceWebViewExtensionsTest {
 
         extension.startBrowser("https://reader.example/verify", "验证")
         assertFalse(launched)
+    }
+
+
+    @Test
+    fun startBrowserAwaitResponseUsesPinnedStrResponseObject() {
+        val extension = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-webview",
+            sourceTag = "测试书源",
+            store = InMemorySourceScriptKeyValueStore,
+            evaluationCoroutineContext = EmptyCoroutineContext,
+            browserAwaiter = {
+                SourceBrowserResult.Response(
+                    url = "https://reader.example/verified",
+                    body = "<html>verified</html>",
+                )
+            },
+        )
+
+        val response = extension.startBrowserAwait(
+            "https://reader.example/start",
+            "验证页面",
+            false,
+            null,
+        )
+
+        assertEquals("https://reader.example/verified", response.url)
+        assertEquals("<html>verified</html>", response.body)
+        assertEquals(200, response.code())
+        assertTrue(response.isSuccessful())
+    }
+
+    @Test
+    fun sourceWebViewResponseMapsRedirectAndHttpMetadataToPinnedStrResponse() {
+        val response = SourceWebViewResponse(
+            requestedUrl = "https://reader.example/start",
+            finalUrl = "https://reader.example/final",
+            body = "final body",
+            redirected = true,
+            statusCode = 200,
+            statusMessage = "OK",
+            headers = mapOf("Content-Type" to listOf("text/html")),
+            callTime = 321,
+        ).toStrResponse()
+
+        assertEquals("https://reader.example/final", response.url)
+        assertEquals("final body", response.body)
+        assertEquals("text/html", response.headers().get("Content-Type"))
+        assertEquals(321, response.callTime())
+        assertEquals(302, response.raw().priorResponse?.code)
     }
 
     @Test
