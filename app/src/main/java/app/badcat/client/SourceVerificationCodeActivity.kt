@@ -15,6 +15,7 @@ import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 import app.badcat.client.runtime.WebViewCookiePersistencePolicy
 import app.badcat.client.runtime.isAllowedSourceWebUrl
+import app.badcat.client.runtime.setSourceWebViewCookies
 import org.json.JSONObject
 
 /** Native Badcat image-CAPTCHA prompt; the entered value is returned to the waiting source script. */
@@ -76,7 +77,12 @@ class SourceVerificationCodeActivity : Activity() {
                     if (cookies.isNotBlank()) {
                         runCatching {
                             CookieManager.getInstance().flush()
-                            SharedPreferencesSourceCookieJar(applicationContext).setCookie(url, cookies)
+                            SharedPreferencesSourceCookieJar(applicationContext).importWebViewCookieHeader(
+                                sourceIdentity = sourceId,
+                                url = url,
+                                cookieHeader = cookies,
+                                policy = WebViewCookiePersistencePolicy.LEGADO_COMPAT,
+                            )
                         }
                     }
                 }

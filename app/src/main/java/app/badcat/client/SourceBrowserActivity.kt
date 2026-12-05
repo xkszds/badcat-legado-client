@@ -19,6 +19,7 @@ import app.badcat.client.runtime.WebViewCookiePersistencePolicy
 import app.badcat.client.runtime.SourceBrowserResult
 import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
 import app.badcat.client.runtime.isAllowedSourceWebUrl
+import app.badcat.client.runtime.setSourceWebViewCookies
 import org.json.JSONObject
 import org.json.JSONTokener
 
