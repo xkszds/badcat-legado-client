@@ -146,6 +146,8 @@ class SourceBrowserApiAbiTest {
             .single { it.name == "getStringList" }.returnType)
         assertEquals(String::class.java, RhinoSourceAnalyzeRuleFacade::class.java.methods
             .single { it.name == "getStringList" }.returnType)
+        assertEquals(java.net.URL::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
+            .single { it.name == "setRedirectUrl" }.returnType)
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "cacheContent" }.parameterTypes[0])
     }
