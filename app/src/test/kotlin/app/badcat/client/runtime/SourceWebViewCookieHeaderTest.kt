@@ -192,4 +192,100 @@ class SourceWebViewCookieHeaderTest {
         assertEquals(null, sourceWebViewCookieBaseUrl("file:///tmp/login.html"))
         assertEquals(null, sourceWebViewCookieBaseUrl("not a URL"))
     }
+
+    @Test
+    fun newSourceSessionClearsBeforeSeedingAndNavigation() {
+        val events = mutableListOf<String>()
+        val port = object : SourceWebViewCookieSessionPort {
+            override fun clearSessionCookies(onComplete: () -> Unit) {
+                events += "clear"
+                onComplete()
+            }
+
+            override fun seedCookies(
+                url: String,
+                cookieHeader: String,
+                onComplete: () -> Unit,
+                onFailure: (Throwable) -> Unit,
+            ) {
+                events += "seed:$url:$cookieHeader"
+                onComplete()
+            }
+        }
+
+        prepareSourceWebViewCookieSession(
+            port = port,
+            url = "https://example.com/deep/login",
+            cookieHeader = "sid=source",
+            onComplete = { events += "navigate" },
+            onFailure = { events += "failure:${it.message}" },
+        )
+
+        assertEquals(
+            listOf("clear", "seed:https://example.com/deep/login:sid=source", "navigate"),
+            events,
+        )
+    }
+
+    @Test
+    fun newSourceSessionClearsEvenWhenCookieHeaderIsBlank() {
+        val events = mutableListOf<String>()
+        val port = object : SourceWebViewCookieSessionPort {
+            override fun clearSessionCookies(onComplete: () -> Unit) {
+                events += "clear"
+                onComplete()
+            }
+
+            override fun seedCookies(
+                url: String,
+                cookieHeader: String,
+                onComplete: () -> Unit,
+                onFailure: (Throwable) -> Unit,
+            ) {
+                events += "seed"
+                onComplete()
+            }
+        }
+
+        prepareSourceWebViewCookieSession(
+            port = port,
+            url = "https://example.com/",
+            cookieHeader = "",
+            onComplete = { events += "navigate" },
+            onFailure = { events += "failure" },
+        )
+
+        assertEquals(listOf("clear", "navigate"), events)
+    }
+
+    @Test
+    fun newSourceSessionDoesNotNavigateWhenCookieSeedingFails() {
+        val events = mutableListOf<String>()
+        val port = object : SourceWebViewCookieSessionPort {
+            override fun clearSessionCookies(onComplete: () -> Unit) {
+                events += "clear"
+                onComplete()
+            }
+
+            override fun seedCookies(
+                url: String,
+                cookieHeader: String,
+                onComplete: () -> Unit,
+                onFailure: (Throwable) -> Unit,
+            ) {
+                events += "seed"
+                onFailure(IllegalStateException("seed failed"))
+            }
+        }
+
+        prepareSourceWebViewCookieSession(
+            port = port,
+            url = "https://example.com/",
+            cookieHeader = "sid=source",
+            onComplete = { events += "navigate" },
+            onFailure = { events += "failure:${it.message}" },
+        )
+
+        assertEquals(listOf("clear", "seed", "failure:seed failed"), events)
+    }
 }
