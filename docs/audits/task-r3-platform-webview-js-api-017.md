@@ -1104,9 +1104,9 @@
 - Both runtime entry points now create a fresh source-bound ScriptBindings child for run, chained to the active source scope/shared-global handle and populated only with bounded safe facades/context JSON. The page-facing window.run wrapper is retained for pinned compatibility; the raw native request dispatcher remains hidden behind the injected closure. No Rhino scope, engine, Android Context, Activity or WebView object is returned to page JavaScript.
 - ajaxAwait preserves pinned nullable-to-string behavior (a null result becomes the literal string "null"); synchronous java.ajax remains nullable. The production SourceHttpResponse model still normalizes absent HTTP bodies to an empty String, so true absent-body parity is not claimed.
 - java.ajax now returns bodies for non-2xx HTTP responses, preserving the upstream AnalyzeUrl behavior instead of converting 4xx/5xx bodies into transport errors. Original transport causes are retained when available.
-- Unspecified java.ajax timeouts now use the shared client defaults instead of forcing a 15-second per-call timeout; the shared read timeout was aligned to 60 seconds. Explicit per-call timeouts remain bounded by the source transport.
+- Unspecified java.ajax and connectAwait GET timeouts now preserve source/URL timeout options and otherwise use the shared 60-second client defaults instead of forcing a 15-second per-call timeout. The WebView main-document preload client now uses the pinned 15s connect / 60s read / 15s write / 60s call timeout profile. Explicit per-call timeouts remain bounded by the source transport.
 - Async headAwait now serializes the same namesAndValues representation as synchronous head.
-- **Regression coverage authored:** non-2xx ajax body, invalid/empty header JSON fallback, request timeout/null-rule coercion, run source-child scope, connect response string, and head/headAwait repeated headers.
+- **Regression coverage authored:** non-2xx ajax body, invalid/empty header JSON fallback, numeric/invalid/zero request timeout coercion, null-rule coercion, run source-child scope, connect response string, and head/headAwait repeated headers.
 - **Scope extension recorded:** these ajax transport corrections also touch BadcatReadingEngineFactory.kt, OkHttpSourceRequestClient.kt and BadcatReadingEngineFactoryTest.kt; the change is limited to the existing source HTTP adapter/defaults and does not change the shared response model.
 
 ### WEBVIEW-CORE-018-PRELOAD-COMPAT-001 fail-closed bridge activation
@@ -1119,7 +1119,7 @@
 
 ### Current review status
 
-- Current implementation snapshot before this audit update: 4014ae8a379ae0857b2917859579d04f55f65581.
+- Current implementation snapshot before this audit update: 27a4df87142240ccd1625c87e31929c532cd2719.
 - Source and test code have been re-read after edits. No test, CI, build, or device validation has been run.
 - Required verification remains limited to the three categories in 00-MASTER-WORKFLOW.md: contract tests; fixed Rhino dependency identity check; restricted Rhino host tests. Do not start independent production builds or the paused broad suites.
 - WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the remaining frame-isolation and production absent-body boundaries are resolved or explicitly accepted, and the permitted tests pass on exact HEAD.
@@ -1138,7 +1138,7 @@
 - Explicitly exposed annotated one- and two-argument AnalyzeRule facade overloads for getStringList and setContent. All facade instances read the source's current content state, so an earlier facade observes later java.setContent updates; facade-level setContent/setBaseUrl still return the same facade.
 - The Java bridge connect result is String, setContent accepts Object/Any?, setRedirectUrl returns URL?, and head serializes the OkHttp namesAndValues shape. Added return-type reflection assertions for connect/ajax/head/getStringList/getString/timeFormatUTC.
 - Added focused tests for scoped run dispatch, config de-duplication, facade state/overloads, top-level Proxy decoding, connect response string and head header JSON. Tests remain authored but unrun.
-- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 4014ae8a379ae0857b2917859579d04f55f65581. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 27a4df87142240ccd1625c87e31929c532cd2719. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
 ### PRELOAD-COMPAT-001 residual boundary disposition
 
