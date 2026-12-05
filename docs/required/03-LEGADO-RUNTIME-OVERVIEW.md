@@ -1009,3 +1009,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Registered `WEBVIEW-CORE-018-BROWSER-COOKIE-FLIGHT-001` in the WebView audit. The browser verification single-flight follower currently receives `Refetch` without the owner's updated Cookie header, which can race the owner's later source-cookie persistence and cause a stale-cookie retry.
 - Added `app/src/main/java/app/badcat/client/runtime/SourceWebViewInteractionCoordinator.kt` to the task's allowed files; regression coverage stays in the already-authorized `SourceWebViewInteractionCoordinatorTest`.
 - This is an in-progress code correction only. No CI started; only the three previously authorized validation categories remain permitted.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 browser verification Cookie handoff implementation
+
+- Implemented `WEBVIEW-CORE-018-BROWSER-COOKIE-FLIGHT-001`: single-flight completion now carries the successful owner's Cookie header to same-source/origin followers, whose `Refetch` result preserves that header for source-cookie persistence before retry.
+- Added a regression assertion for the exact Cookie header in `SourceWebViewInteractionCoordinatorTest`.
+- Commits: implementation `76227a3a71ea8bf1ab0f8b4f395dca4561dd78fc`; test `23326ab0d20895dd90b9b4c5dc2cafb36d1e7e9b`.
+- Test has not run; no CI started. Exact-HEAD validation remains pending; WebView remains IN PROGRESS / NOT ACCEPTED.
