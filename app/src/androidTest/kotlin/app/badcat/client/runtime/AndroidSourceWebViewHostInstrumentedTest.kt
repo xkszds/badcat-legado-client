@@ -77,6 +77,27 @@ class AndroidSourceWebViewHostInstrumentedTest {
     }
 
     @Test
+    fun emptyJavascriptStringIsReturnedAsACompletedResult() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val host = AndroidSourceWebViewHost(context)
+        val response = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            host.execute(
+                SourceWebViewRequest(
+                    sourceId = "empty-js-result-${System.nanoTime()}",
+                    sourceName = "Empty JavaScript result",
+                    url = null,
+                    html = "<!doctype html><html><body>empty result fixture</body></html>",
+                    javascript = "''",
+                    userAgent = "Badcat-WebView-Instrumented-Test",
+                    timeoutMillis = 15_000L,
+                ),
+            )
+        }
+
+        assertEquals("", response.body)
+    }
+
+    @Test
     fun sourceRegexReturnsMatchingResourceUrlInsteadOfDocumentHtml() = runBlocking {
         val server = LocalFixtureServer()
         try {
