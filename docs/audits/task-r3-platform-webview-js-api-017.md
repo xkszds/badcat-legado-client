@@ -41,6 +41,7 @@
 - app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt
 - app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt
 - app/src/main/java/app/badcat/client/SourceBrowserActivity.kt
+- app/src/main/java/app/badcat/client/SourceCatalogActivity.kt (verified book-source online-import receiver; no Legado UI is reused)
 - New Badcat-owned browser dialog/window and URL-confirmation host classes under app/src/main/java/app/badcat/client/
 - app/src/main/AndroidManifest.xml only if required
 - Focused unit and Android instrumentation tests under corresponding runtime test directories
@@ -196,3 +197,12 @@
 - **Validation:** no Gradle build, JVM test execution, API 28/35 instrumentation, or current-HEAD CI is claimed for these commits. The branch was updated through GitHub sequentially; exact branch HEAD must be re-read after this audit/doc update.
 - **Remaining blockers:** verified `legado://`/`yuedu://` import receiver; true imperative login/custom-button caller and customButtonKey propagation; upstream-equivalent network preload interception including GET/POST/non-HTML/redirect/cookie semantics; exact image folder picker and API 28 embedded image behavior; responsive/height/expanded-offset differential tests; external URL/MIME differential tests; API 28/35 device instrumentation and exact-HEAD build/JVM test.
 - **Status:** IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-05 — implementation slice 13: verified online book-source import handoff
+
+- **Code commit:** `d89cf1b15b32276e141fb2a57aab70d9e0d7fcbc`; strict query parsing and tests are recorded in the follow-up commit.
+- Compared the fixed upstream `JsExtensions.openUrl` and `OnLineImportActivity` at `330e606c4d57e08adc056ff8ab7a4132c784da9a`. The pinned book-source route is `legado://import/bookSource?src={url}` / `yuedu://import/bookSource?src={url}`; `legado://booksource/importonline?src={url}` is also supported. Non-book-source and auto-detect routes are intentionally rejected until their import handlers exist.
+- Added a strict Android-free parser that accepts only those routes, requires exactly one `src` parameter, rejects fragments/user-info/unsupported schemes and validates the decoded source URL as credential-free HTTP(S).
+- `java.openUrl` now sends only verified book-source import links through the existing source-attributed confirmation callback. On confirmation the Badcat-owned SourceCatalogActivity receives the URI and reuses the bounded network importer (redirect cap, HTTPS downgrade rejection and 5 MiB response cap). Arbitrary external URLs still use the explicit external-open confirmation path.
+- **Not yet validated:** unit tests for the URI parser, compile, exact-HEAD CI, API 28/35 WebView dialog instrumentation, and live source import. Do not mark accepted.

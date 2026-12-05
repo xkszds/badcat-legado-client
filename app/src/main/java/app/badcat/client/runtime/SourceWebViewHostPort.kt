@@ -216,22 +216,20 @@ fun sourceBookImportUrl(value: String): String? {
         else -> false
     }
     if (!routeSupported || uri.rawFragment != null || uri.rawUserInfo != null) return null
-    val srcValues = uri.rawQuery.orEmpty().split('&')
-        .filter { it.isNotEmpty() }
-        .mapNotNull { part ->
-            val separator = part.indexOf('=')
-            if (separator < 0) null
-            else {
-                val key = runCatching {
-                    java.net.URLDecoder.decode(part.substring(0, separator), Charsets.UTF_8.name())
-                }.getOrNull()
-                if (key != "src") null else runCatching {
-                    java.net.URLDecoder.decode(part.substring(separator + 1), Charsets.UTF_8.name())
-                }.getOrNull()
-            }
-        }
-    if (srcValues.size != 1) return null
-    val sourceUrl = srcValues.single()
+    val queryParts = uri.rawQuery.orEmpty().split('&').filter { it.isNotEmpty() }
+    val srcParts = queryParts.filter { part ->
+        val separator = part.indexOf('=')
+        val encodedKey = if (separator < 0) part else part.substring(0, separator)
+        runCatching {
+            java.net.URLDecoder.decode(encodedKey, Charsets.UTF_8.name()) == "src"
+        }.getOrDefault(false)
+    }
+    if (srcParts.size != 1) return null
+    val separator = srcParts.single().indexOf('=')
+    if (separator < 0) return null
+    val sourceUrl = runCatching {
+        java.net.URLDecoder.decode(srcParts.single().substring(separator + 1), Charsets.UTF_8.name())
+    }.getOrNull() ?: return null
     if (sourceUrl.length > 4_096 || !isAllowedSourceWebUrl(sourceUrl)) return null
     return sourceUrl
 }

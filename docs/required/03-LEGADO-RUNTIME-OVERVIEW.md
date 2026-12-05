@@ -743,3 +743,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Config and login invocation regression tests were added but have not been run. No Gradle/JVM/API 28/35 validation or exact-HEAD CI is claimed.
 - Import-scheme handoff, imperative login/custom-button caller parity, preload GET/POST/non-HTML/redirect behavior, remaining image-save parity and device/build verification remain open.
 - **Status: IN PROGRESS / NOT ACCEPTED.**
+
+
+## 2026-12-05 — WebView compatibility continuation
+
+- Latest implementation commits: `9374aae98def81e26c2965d73c86efdab565b0eb` (WebView resource callback type + cookie ordering), `d89cf1b15b32276e141fb2a57aab70d9e0d7fcbc` (verified pinned book-source import handoff).
+- `java.openUrl` now supports only the two verified Legado book-source import URI forms and retains explicit source attribution/confirmation. The Badcat source catalog receives the confirmed URI and reuses the bounded HTTP importer. Other import routes remain unsupported/fail-closed.
+- **Current status remains NOT ACCEPTED.** The two latest code commits have not yet been built or tested. Exact-HEAD CI is pending. Remaining blockers are: true imperative login custom-button caller/context proof; pinned preload interception differential for GET/POST/non-HTML/redirects/cookies; complete Config differential; image folder picker and API 28 embedded-image parity; external URL/MIME differential; API 28/35 dialog instrumentation; exact-HEAD build and test evidence.
