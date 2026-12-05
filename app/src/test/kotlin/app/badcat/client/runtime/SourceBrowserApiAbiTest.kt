@@ -158,8 +158,25 @@ class SourceBrowserApiAbiTest {
             .all { it.returnType == String::class.java })
         assertEquals(java.net.URL::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "setRedirectUrl" }.returnType)
-        assertEquals(String::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
-            .single { it.name == "connect" && it.parameterCount == 3 }.returnType)
+        val javaMethods = SourceBrowserJavaJavascriptInterface::class.java.methods
+        assertEquals(String::class.java, javaMethods.single {
+            it.name == "connect" && it.parameterCount == 3
+        }.returnType)
+        assertEquals(String::class.java, javaMethods.single {
+            it.name == "ajax" && it.parameterCount == 2
+        }.returnType)
+        assertEquals(String::class.java, javaMethods.single {
+            it.name == "head" && it.parameterCount == 3
+        }.returnType)
+        assertEquals(String::class.java, javaMethods.single {
+            it.name == "getStringList" && it.parameterCount == 3
+        }.returnType)
+        assertEquals(String::class.java, javaMethods.single {
+            it.name == "getString" && it.parameterCount == 3
+        }.returnType)
+        assertEquals(String::class.java, javaMethods.single {
+            it.name == "timeFormatUTC" && it.parameterCount == 3
+        }.returnType)
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "setContent" && it.parameterCount == 2 }.parameterTypes[0])
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
