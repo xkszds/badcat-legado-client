@@ -689,4 +689,52 @@ class SourceReadingEngineTest {
         assertEquals("Selected chapter", observedTitle)
     }
 
+
+    @Test
+    fun explicitExploreUrlUsesTheSuppliedRouteAndRuleWhenExploreIsNotEnabled() = runBlocking {
+        val source = BookSource(
+            id = "explicit-explore",
+            name = "Explicit explore",
+            baseUrl = "https://reader.example/",
+            enabledExplore = false,
+            exploreUrl = "/configured-default",
+            ruleExploreJson = """{"bookList":"div.book","name":"h2@text","bookUrl":"a@href"}""",
+        )
+        val requests = mutableListOf<String>()
+        val gateway = SourceHttpGateway(
+            object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                    requests += request.url
+                    return EngineResult.Success(
+                        SourceHttpResponse(
+                            200,
+                            request.url,
+                            body = """<div class="book"><h2>Explicit route result</h2><a href="/book/3">Open</a></div>""",
+                        ),
+                    )
+                }
+            },
+            embeddedScriptEvaluator = LegadoEmbeddedScriptEvaluator { script, _, page ->
+                if (script.trim() == "page") EngineResult.Success(page.toString())
+                else EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected template")
+            },
+        )
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = BookSourceSearchUrlResolver(),
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+            exploreService = SourceExploreService(gateway),
+        )
+
+        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            engine.exploreAtUrl("explicit-explore", "/custom/category?page={{page}}", 3),
+        ).value
+
+        assertEquals(listOf("https://reader.example/custom/category?page=3"), requests)
+        assertEquals(listOf("Explicit route result"), books.map { it.name })
+        assertEquals("https://reader.example/book/3", books.single().bookUrl)
+    }
 }
