@@ -159,6 +159,29 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun webViewSelectorListBridgePreservesNullRuleAndEmptyMatchResults() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "nullable-selector-list",
+            store = store,
+            ruleStringListReaderWithContent = { rule, _ ->
+                if (rule == "no-match") emptyList() else listOf("value")
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "nullable-selector-list",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("nullable-selector-list", store)
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache) { error("not used") }
+
+        assertEquals(null, bridge.getStringList(null, "<main/>", false))
+        assertEquals(null, bridge.getStringList("", "<main/>", false))
+        assertEquals(emptyList<String>(), bridge.getStringList("no-match", "<main/>", false))
+    }
+
+    @Test
     fun synchronousAjaxBridgePreservesNullResponseBody() {
         val store = InMemorySourceScriptKeyValueStore
         val java = RhinoSafeSourceJavaExtensions(
