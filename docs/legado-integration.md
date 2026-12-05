@@ -1033,11 +1033,17 @@ Core CI #4946 reached successful production Kotlin compilation but failed app un
 
 Core CI #4947 compiled production sources but failed one app unit test because its JavaScript stub returned true, while the fixture incorrectly expected that intermediate string to be the final extracted text. Pinned AnalyzeRule evaluates {{...}} and then parses the resulting string as a selector. The fixture now returns p@text and asserts the selected page text plus the exact JavaScript expression. This is a test expectation correction, not a production behavior change. Await fresh CI.
 
-## 2026-12-05 WebView startBrowserAwait end-to-end increment — pending validation
+## 2026-12-05 WebView startBrowserAwait end-to-end increment — Core CI #4949 passed; device validation pending
 
 - Added the three pinned startBrowserAwait(url, title[, refetchAfterSuccess[, html]]) bridge overloads and a rule-mode JavaScript facade that hydrates the returned JSON into the existing StrResponse facade.
 - Added a request-correlated foreground browser-await callback. The existing source-isolated login/browser Activity now returns the final HTTP(S) URL and rendered outerHTML when the user taps 完成, flushes WebView cookies and merges the final URL's cookies into the selected source CookieJar before resuming the blocked RPC.
 - Browser dismissal, Activity destruction, parent RPC cancellation and continuation cancellation terminate the wait and close the pending browser UI. Browser UI use is serialized; same-source/same-origin default-refetch requests share a flight, and followers skip a second UI and refetch.
 - Default refetchAfterSuccess=true with no supplied HTML now uses the original URL through SourceHttpGateway with useWebView=false and the pinned zero-retry default. Explicit non-refetch and supplied-HTML calls return the browser page as a StrResponse-shaped record.
 - Added host tests for overload argument/default parity, JavaScript facade wiring, same-origin flight coalescing and forced ordinary-HTTP refetch despite a webView=true URL option. Browser HTML and serialized StrResponse payloads are bounded to protect Messenger/Binder transactions.
-- This is implementation-pending-validation. Core CI and Workflow lint have not yet been run for this batch. Android WebView JavaScript-interface dispatch, Messenger IPC, API 28 emulator/device behavior and real-site verification remain unverified.
+- Core CI #4949 and Workflow lint #766 passed on commit 9b4d8abc. Core CI completed contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and Debug APK assembly. Android WebView JavaScript-interface dispatch, Messenger IPC, API 28 emulator/device behavior and real-site verification remain unverified.
+
+## 2026-12-05 WebView startBrowserAwait verification-flight parity follow-up — pending validation
+
+Pinned upstream `SourceVerificationHelp.kt` uses a per-source-type, per-source-key, canonical HTTP-origin flight key after removing the `AnalyzeUrl.paramPattern` URL-option suffix. Concurrent followers wait up to five minutes. A completed browser flow makes followers skip the UI and refetch; ordinary failures are shared; cancellation/interruption abandons the flight so followers may retry. All browser UI flows are serialized by one lock.
+
+The next local increment now passes `BookSource.sourceType` through the foreground callback, canonicalizes the URL with OkHttp after stripping URL options using the shared `LegadoUrlResolver` separator, and models the three upstream outcomes (completed, retry-after-abandonment, shared failure). Regression tests cover source type separation, URL-option stripping, successful coalescing, shared failures, cancellation retry and UI serialization. This follow-up batch is not yet committed or tested by CI.

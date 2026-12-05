@@ -152,12 +152,12 @@ class SourceBookActivity : Activity() {
             }
 
             override suspend fun onStartBrowserAwait(
-                eventSourceId: String, callbackId: String, url: String, title: String,
+                eventSourceId: String, eventSourceType: Int, callbackId: String, url: String, title: String,
                 refetchAfterSuccess: Boolean, html: String?,
             ): app.badcat.client.runtime.SourceBrowserAwaitResult {
                 if (eventSourceId != sourceId) throw IllegalArgumentException("浏览器验证请求与当前详情页书源不匹配")
                 return SourceLegacyLoginActivity.awaitBrowserResult(
-                    this@SourceBookActivity, eventSourceId, callbackId, url, title, refetchAfterSuccess, html,
+                    this@SourceBookActivity, eventSourceId, eventSourceType, callbackId, url, title, refetchAfterSuccess, html,
                 )
             }
 

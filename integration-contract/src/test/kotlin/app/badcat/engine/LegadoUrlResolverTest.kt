@@ -7,6 +7,18 @@ import kotlin.test.assertIs
 class LegadoUrlResolverTest {
 
     @Test
+    fun stripsOnlyTheAnalyzeUrlOptionObjectSuffix() {
+        assertEquals(
+            "https://example.test/search?q=a,b",
+            LegadoUrlResolver.stripUrlOptions("""https://example.test/search?q=a,b, {"method":"GET"}"""),
+        )
+        assertEquals(
+            "https://example.test/search?q=a,b",
+            LegadoUrlResolver.stripUrlOptions("https://example.test/search?q=a,b"),
+        )
+    }
+
+    @Test
     fun resolvesRelativeUrlAndPageList() {
         val result = LegadoUrlResolver.resolve(
             "https://example.com/books/",

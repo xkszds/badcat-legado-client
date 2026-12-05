@@ -471,6 +471,7 @@ class SourceLegacyLoginActivity : Activity() {
         internal suspend fun awaitBrowserResult(
             activity: Activity,
             sourceId: String,
+            sourceType: Int,
             callbackId: String,
             url: String,
             title: String,
@@ -480,7 +481,7 @@ class SourceLegacyLoginActivity : Activity() {
             require(callbackId.isNotBlank() && callbackId.length <= 160) { "浏览器验证请求标识无效" }
             require(SourceLoginRoutePolicy.isCredentialFreeHttpUrl(url)) { "浏览器 URL 必须是无凭据的 HTTP(S) 地址" }
             require(title.length <= 512 && (html?.length ?: 0) <= 64 * 1024) { "浏览器参数超过大小限制" }
-            val result = SourceBrowserAwaitCoordinator.await(sourceId, url, refetchAfterSuccess, html) {
+            val result = SourceBrowserAwaitCoordinator.await(sourceId, sourceType, url, refetchAfterSuccess, html) {
                 withContext(Dispatchers.Main.immediate) {
                     suspendCancellableCoroutine { continuation ->
                         check(!activity.isFinishing && !activity.isDestroyed) { "发起浏览器验证的页面已关闭" }

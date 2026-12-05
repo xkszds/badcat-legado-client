@@ -208,6 +208,10 @@ object LegadoUrlResolver {
         return output.toString()
     }
 
+    /** Strip the pinned AnalyzeUrl comma/object URL-option suffix without altering the request URL. */
+    fun stripUrlOptions(ruleUrl: String): String =
+        OPTION_SEPARATOR.find(ruleUrl)?.let { ruleUrl.substring(0, it.range.first) } ?: ruleUrl
+
     private fun encodeQueryForUri(rule: String, charsetName: String?): String {
         val fragmentAt = rule.indexOf('#').let { if (it < 0) rule.length else it }
         val queryAt = rule.indexOf('?')

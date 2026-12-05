@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
-import java.net.URI
+import app.badcat.engine.LegadoUrlResolver
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -11,45 +12,66 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 
 /**
- * Mirrors the pinned Legado verification UI serialization and browser-flight
- * behavior. Only browser calls that will refetch the original HTTP URL and do
- * not supply preloaded HTML may join a same-origin flight.
+ * Mirrors the pinned Legado VerificationFlightRegistry and verificationUiLock.
+ * Only browser calls that refetch the original URL without preloaded HTML join
+ * a source/type/origin flight. Cancellation abandons a flight so waiters retry;
+ * ordinary failures are shared with all current waiters.
  */
 internal object SourceBrowserAwaitCoordinator {
+    private sealed class FlightOutcome {
+        object Completed : FlightOutcome()
+        object Retry : FlightOutcome()
+        data class Failed(val error: Throwable) : FlightOutcome()
+    }
+
     private val uiMutex = Mutex()
-    private val flights = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+    private val flights = ConcurrentHashMap<String, CompletableDeferred<FlightOutcome>>()
 
     suspend fun <T> await(
         sourceId: String,
+        sourceType: Int,
         url: String,
         refetchAfterSuccess: Boolean,
         html: String?,
         action: suspend () -> T,
     ): T? {
-        val key = if (refetchAfterSuccess && html == null) flightKey(sourceId, url) else null
+        val key = if (refetchAfterSuccess && html == null) {
+            flightKey(sourceId, sourceType, url)
+        } else null
         if (key == null) return runExclusive(action)
 
         while (true) {
-            val owner = CompletableDeferred<Unit>()
+            val owner = CompletableDeferred<FlightOutcome>()
             val existing = flights.putIfAbsent(key, owner)
             if (existing != null) {
-                try {
+                val outcome = try {
                     withTimeout(5 * 60_000L) { existing.await() }
-                    // Upstream followers do not reuse browser HTML; they refetch.
-                    return null
-                } catch (_: TimeoutCancellationException) {
-                    continue
-                } catch (cancelled: CancellationException) {
-                    if (!currentCoroutineContext().isActive) throw cancelled
-                    continue
+                } catch (timeout: TimeoutCancellationException) {
+                    if (!currentCoroutineContext().isActive) throw timeout
+                    throw IllegalStateException("source verification timed out", timeout)
+                }
+                when (outcome) {
+                    FlightOutcome.Completed -> return null
+                    FlightOutcome.Retry -> {
+                        flights.remove(key, existing)
+                        continue
+                    }
+                    is FlightOutcome.Failed -> throw outcome.error
                 }
             }
+
             try {
                 val result = runExclusive(action)
-                owner.complete(Unit)
+                owner.complete(FlightOutcome.Completed)
                 return result
             } catch (error: Throwable) {
-                owner.cancel()
+                owner.complete(
+                    if (error is CancellationException || error is InterruptedException) {
+                        FlightOutcome.Retry
+                    } else {
+                        FlightOutcome.Failed(error)
+                    },
+                )
                 throw error
             } finally {
                 flights.remove(key, owner)
@@ -66,20 +88,19 @@ internal object SourceBrowserAwaitCoordinator {
         }
     }
 
-    internal fun flightKey(sourceId: String, url: String): String? = runCatching {
-        val uri = URI(url)
-        val scheme = uri.scheme?.lowercase() ?: return@runCatching null
-        val host = uri.host?.lowercase() ?: return@runCatching null
-        if (sourceId.isBlank() || scheme !in setOf("http", "https") || uri.rawUserInfo != null) {
+    internal fun flightKey(sourceId: String, sourceType: Int, url: String): String? = runCatching {
+        val httpUrl = LegadoUrlResolver.stripUrlOptions(url).trim().toHttpUrlOrNull()
+            ?: return@runCatching null
+        if (sourceId.isBlank() || httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) {
             null
         } else {
-            listOf(sourceId, scheme, host, effectivePort(uri)).joinToString("\u0000")
+            listOf(
+                sourceType.toString(),
+                sourceId,
+                httpUrl.scheme,
+                httpUrl.host,
+                httpUrl.port.toString(),
+            ).joinToString("\u0000")
         }
     }.getOrNull()
-
-    private fun effectivePort(uri: URI): Int = when {
-        uri.port >= 0 -> uri.port
-        uri.scheme.equals("https", true) -> 443
-        else -> 80
-    }
 }

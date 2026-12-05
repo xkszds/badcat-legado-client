@@ -132,12 +132,12 @@ class SourceExploreActivity : Activity() {
             }
 
             override suspend fun onStartBrowserAwait(
-                eventSourceId: String, callbackId: String, url: String, title: String,
+                eventSourceId: String, eventSourceType: Int, callbackId: String, url: String, title: String,
                 refetchAfterSuccess: Boolean, html: String?,
             ): app.badcat.client.runtime.SourceBrowserAwaitResult {
                 requireCurrentExploreSource(eventSourceId)
                 return SourceLegacyLoginActivity.awaitBrowserResult(
-                    this@SourceExploreActivity, eventSourceId, callbackId, url, title, refetchAfterSuccess, html,
+                    this@SourceExploreActivity, eventSourceId, eventSourceType, callbackId, url, title, refetchAfterSuccess, html,
                 )
             }
 

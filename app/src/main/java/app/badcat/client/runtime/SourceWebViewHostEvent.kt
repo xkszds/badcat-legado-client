@@ -23,6 +23,7 @@ fun interface SourceWebViewHostEventListener {
     /** Open the source browser and suspend until the user completes or cancels it. */
     suspend fun onStartBrowserAwait(
         sourceId: String,
+        sourceType: Int,
         callbackId: String,
         url: String,
         title: String,

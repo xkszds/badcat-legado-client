@@ -209,7 +209,7 @@ class AndroidSourceWebViewClient(
                                                     EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "浏览器验证参数无效或当前页面未接入")
                                                 } else {
                                                     val browserResult = listener.onStartBrowserAwait(
-                                                        http.sourceId, rpc.callbackId, url, title, refetch, html,
+                                                        http.sourceId, source.sourceType, rpc.callbackId, url, title, refetch, html,
                                                     )
                                                     rpcRequestExecutor.invoke(
                                                         payload.requestId, rpc.callbackId, source, http, preloaded,

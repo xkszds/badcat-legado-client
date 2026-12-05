@@ -1482,11 +1482,17 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - Corrected the fixture to return p@text, asserting extracted page text Result and the exact expression /foo/.test('foo') received by the JavaScript evaluator. This preserves the intended regression: a single leading slash is not an XPath/nested-rule prefix.
 - Rhino host tests did not run; fresh Core CI required. No APK or device test is claimed.
 
-## 2026-12-05 WebView startBrowserAwait end-to-end increment — pending validation
+## 2026-12-05 WebView startBrowserAwait end-to-end increment — Core CI #4949 passed; device validation pending
 
 - Added the three pinned startBrowserAwait(url, title[, refetchAfterSuccess[, html]]) bridge overloads and a rule-mode JavaScript facade that hydrates the returned JSON into the existing StrResponse facade.
 - Added a request-correlated foreground browser-await callback. The existing source-isolated login/browser Activity now returns the final HTTP(S) URL and rendered outerHTML when the user taps 完成, flushes WebView cookies and merges the final URL's cookies into the selected source CookieJar before resuming the blocked RPC.
 - Browser dismissal, Activity destruction, parent RPC cancellation and continuation cancellation terminate the wait and close the pending browser UI. Browser UI use is serialized; same-source/same-origin default-refetch requests share a flight, and followers skip a second UI and refetch.
 - Default refetchAfterSuccess=true with no supplied HTML now uses the original URL through SourceHttpGateway with useWebView=false and the pinned zero-retry default. Explicit non-refetch and supplied-HTML calls return the browser page as a StrResponse-shaped record.
 - Added host tests for overload argument/default parity, JavaScript facade wiring, same-origin flight coalescing and forced ordinary-HTTP refetch despite a webView=true URL option. Browser HTML and serialized StrResponse payloads are bounded to protect Messenger/Binder transactions.
-- This is implementation-pending-validation. Core CI and Workflow lint have not yet been run for this batch. Android WebView JavaScript-interface dispatch, Messenger IPC, API 28 emulator/device behavior and real-site verification remain unverified.
+- Core CI #4949 and Workflow lint #766 passed on commit 9b4d8abc. Core CI completed contract tests, production Kotlin compilation, app unit tests, pinned Rhino artifact/source verification, bounded Rhino host tests and Debug APK assembly. Android WebView JavaScript-interface dispatch, Messenger IPC, API 28 emulator/device behavior and real-site verification remain unverified.
+
+## 2026-12-05 WebView verification browser milestone
+
+- `startBrowserAwait` overloads, JS `StrResponse` hydration, request-correlated foreground UI, source CookieJar synchronization, ordinary HTTP refetch, cancellation cleanup, serialized browser UI and same-origin coalescing are implemented in commit `9b4d8abc`.
+- Core CI #4949 and Workflow lint #766 passed on that commit, including Debug APK assembly. This is host/CI validation only; real Android WebView JavaScript-interface dispatch, Messenger IPC, API 28 emulator/physical-device behavior and real-site challenge flows remain open.
+- The follow-up now being prepared aligns flight-key source type/URL-option normalization and upstream cancellation/failure semantics; it is pending its own CI.
