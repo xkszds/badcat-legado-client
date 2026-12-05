@@ -4,6 +4,7 @@ import app.badcat.engine.BookSource
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpResponse
+import com.script.rhino.RhinoScriptEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -23,6 +24,34 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class RhinoSourceScriptRuntimeTest {
+    @Test
+    fun webViewRunScopePreservesSanitizedBookAndChapterRuleContext() = runBlocking {
+        val scope = createWebViewRunScope(
+            java = Any(),
+            source = Any(),
+            cache = Any(),
+            cookie = Any(),
+            baseUrl = "https://reader.example/chapter/2",
+            result = "<p>chapter body</p>",
+            key = "book-key",
+            page = 2,
+            rule = "$.content",
+            bookJson = """{"name":"Example book","profile":{"author":"Author"},"tags":["one","two"]}""",
+            chapterJson = """{"title":"Chapter two","index":2}""",
+        )
+
+        val value = RhinoScriptEngine.evalSuspend(
+            "book.name + '|' + book.profile.author + '|' + book.tags[1] + '|' + " +
+                "chapter.title + '|' + chapter.index + '|' + rule + '|' + page + '|' + key",
+            scope,
+        )
+
+        assertEquals(
+            "Example book|Author|two|Chapter two|2|$.content|2|book-key",
+            value.toString(),
+        )
+    }
+
     @Test
     fun clearingSourceRuntimeStateAlsoClearsOnlyThatSourcesCookieJar() = runBlocking {
         val cleared = mutableListOf<String>()
