@@ -390,3 +390,9 @@
 - The a843c40 focused CI completed successfully across all three permitted validation types. A subsequent source-scope isolation change is now being checked on its own exact HEAD.
 - Follow-up aligns the exposed cacheContent first parameter to the pinned Any? ABI and keeps the run-scope isolation regression inside its test class. The previous intermediate commit 855c7bf3 is superseded; its validation result is not used as acceptance evidence.
 - New exact-HEAD focused CI is pending. No additional validation category is enabled.
+
+## 2026-12-05 — focused CI supersession handling
+
+- The focused workflow now uses one concurrency group per branch, so a new focused validation run automatically supersedes the previous run on that branch. Its cleanup step also retires older WebView Rhino focused validation runs whose commit is an ancestor of the current SHA, in addition to the three paused out-of-scope workflows.
+- This addresses the intermediate runs 47532328784 (855c7bf3) and 47532387193 (690a6fe8): they are superseded by this workflow correction and must not be counted as validation results. The new run is the only exact-HEAD validation candidate.
+- Validation scope remains limited to contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView bridge tests.

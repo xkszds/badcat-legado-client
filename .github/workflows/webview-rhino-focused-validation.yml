@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: webview-rhino-focused-${{ github.ref }}-${{ github.sha }}
+  group: webview-rhino-focused-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +38,7 @@ jobs:
             "Android debug build",
             "Pinned upstream Room and model persistence contracts",
             "HtmlUnit SlotMap API 28 compatibility source PoC",
+            "WebView Rhino focused validation",
           }
           def request(url, method="GET"):
             req=urllib.request.Request(url,method=method,headers={

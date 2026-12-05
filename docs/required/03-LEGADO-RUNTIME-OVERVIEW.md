@@ -875,3 +875,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - a843c40 focused validation passed all three authorized types. Follow-up commit 855c7bf3 introduced the isolated run-scope change and ABI alignment; its test placement and cacheContent parameter type are corrected in the next commit. Do not treat 855c7bf3 as accepted.
 - Exact-HEAD focused validation is pending on the corrected commit. Scope remains contract tests, fixed-version Rhino dependency verification and restricted Rhino host/WebView bridge tests only.
+
+## 2026-12-05 — focused CI supersession
+
+- Updated focused workflow concurrency to branch-level cancellation and added prior focused workflow runs to the same-branch superseded-run cleanup. Old exact-SHA focused runs are retired when a newer commit supersedes them.
+- Intermediate runs 47532328784 and 47532387193 are superseded and are not acceptance evidence. The next run on the updated workflow is the only validation candidate for its exact HEAD.
+- Only the three user-authorized validation categories remain enabled.
