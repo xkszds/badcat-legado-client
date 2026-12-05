@@ -17,7 +17,6 @@ import android.webkit.WebViewClient
 import app.badcat.client.SourceBrowserActivity
 import app.badcat.client.SourceVerificationCodeActivity
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,52 +52,56 @@ class AndroidSourceWebViewHost(
 
     override suspend fun awaitBrowser(request: SourceBrowserRequest): SourceBrowserResult {
         validateBrowserRequest(request)
-        val ticket = SourceWebViewInteractionCoordinator.createBrowserTicket()
-        try {
-            withContext(Dispatchers.Main.immediate) {
-                appContext.startActivity(browserIntent(request, ticket.key))
-            }
-            val result = withTimeout(INTERACTIVE_TIMEOUT_MILLIS) { ticket.result.await() }
-            when (result) {
-                is SourceBrowserResult.Response -> {
-                    if (result.cookieHeader.isNotBlank()) {
-                        cookieWriter(request.sourceId, result.url, result.cookieHeader)
-                    }
+        val result = SourceWebViewInteractionCoordinator.awaitBrowser(request) {
+            val ticket = SourceWebViewInteractionCoordinator.createBrowserTicket()
+            try {
+                withContext(Dispatchers.Main.immediate) {
+                    appContext.startActivity(browserIntent(request, ticket.key))
                 }
-                is SourceBrowserResult.Refetch -> {
-                    if (result.cookieHeader.isNotBlank()) {
-                        cookieWriter(request.sourceId, request.url, result.cookieHeader)
-                    }
-                }
+                withTimeout(INTERACTIVE_TIMEOUT_MILLIS) { ticket.result.await() }
+            } catch (error: Throwable) {
+                SourceWebViewInteractionCoordinator.cancel(ticket.key, "source browser wait ended")
+                throw error
             }
-            return result
-        } catch (error: Throwable) {
-            SourceWebViewInteractionCoordinator.cancel(ticket.key, "source browser wait ended")
-            throw error
         }
+        when (result) {
+            is SourceBrowserResult.Response -> {
+                if (result.cookieHeader.isNotBlank()) {
+                    cookieWriter(request.sourceId, result.url, result.cookieHeader)
+                }
+            }
+            is SourceBrowserResult.Refetch -> {
+                if (result.cookieHeader.isNotBlank()) {
+                    cookieWriter(request.sourceId, request.url, result.cookieHeader)
+                }
+            }
+        }
+        return result
     }
 
     override suspend fun requestVerificationCode(request: SourceVerificationCodeRequest): String {
         require(request.sourceId.isNotBlank()) { "CAPTCHA source identity is required" }
         require(isAllowedSourceWebUrl(request.imageUrl)) { "CAPTCHA image URL must use HTTP(S)" }
-        val ticket = SourceWebViewInteractionCoordinator.createCaptchaTicket()
-        try {
-            withContext(Dispatchers.Main.immediate) {
-                appContext.startActivity(
-                    Intent(appContext, SourceVerificationCodeActivity::class.java)
-                        .putExtra(SourceVerificationCodeActivity.EXTRA_RESULT_KEY, ticket.key)
-                        .putExtra(SourceVerificationCodeActivity.EXTRA_IMAGE_URL, request.imageUrl)
-                        .putExtra(SourceVerificationCodeActivity.EXTRA_SOURCE_NAME, request.sourceName)
-                        .putExtra(SourceVerificationCodeActivity.EXTRA_HEADERS, org.json.JSONObject(request.headers).toString())
-                        .putExtra(SourceVerificationCodeActivity.EXTRA_COOKIE, request.cookieHeader)
-                        .putExtra(SourceVerificationCodeActivity.EXTRA_USER_AGENT, request.userAgent)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
+        return SourceWebViewInteractionCoordinator.withInteractiveUi {
+            val ticket = SourceWebViewInteractionCoordinator.createCaptchaTicket()
+            try {
+                withContext(Dispatchers.Main.immediate) {
+                    appContext.startActivity(
+                        Intent(appContext, SourceVerificationCodeActivity::class.java)
+                            .putExtra(SourceVerificationCodeActivity.EXTRA_RESULT_KEY, ticket.key)
+                            .putExtra(SourceVerificationCodeActivity.EXTRA_IMAGE_URL, request.imageUrl)
+                            .putExtra(SourceVerificationCodeActivity.EXTRA_SOURCE_NAME, request.sourceName)
+                            .putExtra(SourceVerificationCodeActivity.EXTRA_HEADERS, org.json.JSONObject(request.headers).toString())
+                            .putExtra(SourceVerificationCodeActivity.EXTRA_COOKIE, request.cookieHeader)
+                            .putExtra(SourceVerificationCodeActivity.EXTRA_USER_AGENT, request.userAgent)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+                withTimeout(INTERACTIVE_TIMEOUT_MILLIS) { ticket.result.await() }
+            } catch (error: Throwable) {
+                SourceWebViewInteractionCoordinator.cancel(ticket.key, "image CAPTCHA wait ended")
+                throw error
             }
-            return withTimeout(INTERACTIVE_TIMEOUT_MILLIS) { ticket.result.await() }
-        } catch (error: Throwable) {
-            SourceWebViewInteractionCoordinator.cancel(ticket.key, "image CAPTCHA wait ended")
-            throw error
         }
     }
 
@@ -318,7 +321,10 @@ class AndroidSourceWebViewHost(
                     currentUrl = url
                     val cookie = runCatching { cookieManager.getCookie(url).orEmpty() }.getOrDefault("")
                     if (cookie.isNotBlank()) {
-                        runCatching { cookieWriter(request.sourceId, url, cookie) }
+                        runCatching {
+                            cookieManager.flush()
+                            cookieWriter(request.sourceId, url, cookie)
+                        }
                     }
 
                     val hasCaptureRegex = !request.sourceRegex.isNullOrBlank() ||
@@ -420,7 +426,10 @@ class AndroidSourceWebViewHost(
             if (!targetUrl.isNullOrBlank() && request.cookieHeader.isNotBlank()) {
                 cookieManager.setAcceptCookie(true)
                 cookieManager.setCookie(targetUrl, request.cookieHeader) {
-                    mainHandler.post { start() }
+                    mainHandler.post {
+                    runCatching { cookieManager.flush() }
+                    start()
+                }
                 }
             } else {
                 start()
