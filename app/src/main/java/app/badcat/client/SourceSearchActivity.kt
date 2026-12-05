@@ -331,7 +331,10 @@ class SourceSearchActivity : Activity() {
                             if (exploreOnly) operations.filter { it.kind == SourceSearchOperationKind.EXPLORE }
                             else operations
                         }
-                        if (!restoredSearchState && keywordInput.text.toString().isNotBlank() && availableOperations.isNotEmpty()) {
+                        if (!restoredSearchState &&
+                            (keywordInput.text.toString().isNotBlank() || exploreOnly) &&
+                            availableOperations.isNotEmpty()
+                        ) {
                             search()
                         }
                     }
