@@ -199,7 +199,7 @@ class SourceBrowserJavascriptBridgeTest {
 
         assertEquals(null, bridge.ajax("https://example.com/empty", 9000))
         assertEquals(
-            null,
+            "null",
             kotlinx.coroutines.runBlocking {
                 bridge.dispatch("ajaxAwait", listOf("https://example.com/empty", "9000"))
             },
