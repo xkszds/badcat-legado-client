@@ -550,6 +550,10 @@ class RhinoSourceScriptRuntime(
                             finalUrl = response.finalUrl,
                             body = response.body,
                             redirected = !response.finalUrl.equals(url, true),
+                            statusCode = response.statusCode,
+                            statusMessage = response.statusMessage,
+                            headers = response.headers,
+                            callTime = response.callTime,
                         )
                     },
                     sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source) },
