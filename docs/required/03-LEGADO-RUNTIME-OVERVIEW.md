@@ -1210,3 +1210,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Updated the existing WebView ABI guard after the facade-return change: it now expects the explicitly annotated `RhinoSourceAnalyzeRuleFacade` from `setContent/setBaseUrl`, keeps `setRedirectUrl` as String, and checks that the JS Proxy returns the facade directly. Test snapshot `014a02f7559cd2f6fef19b50b94980d27e9c8609`; not run, no CI started.
 
 - Tightened the ABI guard to assert both generated `setContent` overloads return the facade object. Latest test snapshot `b5abbf06127e23abaedacabdb4e3fc1e0e4fe60a`; not run, no CI started.
+
+
+- **AnalyzeRule returned-object safety amendment:** static review found that the new facade's own methods are annotated, but raw element/list objects returned from it are not Java Bridge annotated, and retained facade references lack a teardown guard. Registered an in-scope correction to add Badcat-owned annotated element/list wrappers and propagate the active-session guard through nested results. Added `RhinoSafeSourceJavaExtensions.kt` to the allowed production files; no new UI/dependencies or validation categories. Audit amendment commit: `3074167f0c2ed58f14a8f943c00091679a871804`.
