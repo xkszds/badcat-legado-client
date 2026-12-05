@@ -22,6 +22,7 @@ class SourceVerificationCodeActivity : Activity() {
     private var completed = false
     private lateinit var answer: EditText
     private lateinit var message: TextView
+    private var imageWebView: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,22 +69,39 @@ class SourceVerificationCodeActivity : Activity() {
                     val cookies = runCatching { CookieManager.getInstance().getCookie(url).orEmpty() }
                         .getOrDefault("")
                     if (cookies.isNotBlank()) {
-                        runCatching { SharedPreferencesSourceCookieJar(applicationContext).setCookie(url, cookies) }
+                        runCatching {
+                            CookieManager.getInstance().flush()
+                            SharedPreferencesSourceCookieJar(applicationContext).setCookie(url, cookies)
+                        }
                     }
                 }
             }
         }
+        imageWebView = image
         root.addView(image, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(180),
         ))
         CookieManager.getInstance().setAcceptCookie(true)
+        val safeHeaders = requestHeaders.filterKeys { name ->
+            !name.equals("User-Agent", true) &&
+                !name.equals("Cookie", true) &&
+                !name.equals("Host", true) &&
+                !name.equals("Content-Length", true) &&
+                !name.equals("Connection", true) &&
+                !name.equals("Proxy-Connection", true) &&
+                !name.startsWith("Proxy-", true) &&
+                !name.startsWith("Sec-WebSocket-", true)
+        }
         if (cookieHeader.isNotBlank()) {
             CookieManager.getInstance().setCookie(imageUrl, cookieHeader) {
-                runOnUiThread { image.loadUrl(imageUrl, requestHeaders) }
+                runOnUiThread {
+                    runCatching { CookieManager.getInstance().flush() }
+                    image.loadUrl(imageUrl, safeHeaders)
+                }
             }
         } else {
-            image.loadUrl(imageUrl, requestHeaders)
+            image.loadUrl(imageUrl, safeHeaders)
         }
         answer = EditText(this).apply {
             hint = "输入验证码"
@@ -138,6 +156,7 @@ class SourceVerificationCodeActivity : Activity() {
             setPadding(dp(24), dp(24), dp(24), dp(24))
         })
         resultKey?.let { SourceWebViewInteractionCoordinator.failCaptcha(it, IllegalArgumentException(text)) }
+        finish()
     }
 
     override fun onDestroy() {
@@ -147,6 +166,15 @@ class SourceVerificationCodeActivity : Activity() {
                 SourceWebViewInteractionCoordinator.cancel(it, "image CAPTCHA Activity was destroyed")
             }
         }
+        imageWebView?.let { view ->
+            runCatching { view.stopLoading() }
+            runCatching { view.webChromeClient = null }
+            runCatching { view.webViewClient = WebViewClient() }
+            runCatching { (view.parent as? ViewGroup)?.removeView(view) }
+            runCatching { view.removeAllViews() }
+            runCatching { view.destroy() }
+        }
+        imageWebView = null
         super.onDestroy()
     }
 
