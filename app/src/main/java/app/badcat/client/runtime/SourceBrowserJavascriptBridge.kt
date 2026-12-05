@@ -3,8 +3,6 @@ package app.badcat.client.runtime
 import android.webkit.JavascriptInterface
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.currentCoroutineContext
-import kotlin.coroutines.CoroutineContext
 
 /**
  * Narrow, source-bound capability passed to one browser dialog.
@@ -115,10 +113,6 @@ class RhinoSourceBrowserDialogBridge(
     private val sourceId: String = "",
     private val sourceKey: String = "",
     private val bookType: Int = 0,
-    /** Executes the pinned AnalyzeRule.evalJS behavior in this source's active restricted Rhino scope. */
-    private val runScript: suspend (String, CoroutineContext) -> Any? = { _, _ ->
-        throw UnsupportedOperationException("WebView run is not connected to the active source Rhino scope")
-    },
 ) : SourceBrowserDialogBridge {
     private fun requireUiHost(): SourceBrowserDialogHostPort =
         uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")
@@ -136,7 +130,6 @@ class RhinoSourceBrowserDialogBridge(
             return runCatching { java.parseJsRequestHeaders(raw) }.getOrDefault(emptyMap())
         }
         return when (functionName) {
-            "run" -> runScript(required(0, "error null"), currentCoroutineContext()).toString()
             "ajaxAwait" -> {
                 val timeout = p(1)?.toLongOrNull()
                 java.ajax(required(0, "error url null"), timeout).toString()
@@ -467,6 +460,9 @@ data class SourceBrowserBridgeNames(
           };
           const javaApi = new Proxy(nativeJava, {
             get(target, property) {
+              // The native request method is private to injected Promise dispatch.
+              // Do not let page code invoke arbitrary operation names directly.
+              if (property === 'request') return undefined;
               if (property === 'setContent' || property === 'setBaseUrl') {
                 return (...args) => wrapAnalyzeRule(target[property](...args));
               }
