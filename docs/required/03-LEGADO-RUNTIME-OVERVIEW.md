@@ -1076,3 +1076,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - Scope clarification for `WEBVIEW-CORE-018-EXPLORE-ROUTE-URL-001`: resolve `origin` when it matches an enabled BookSource; otherwise fall back to the current source identity passed by the WebView bridge. A blank explicit URL is an upstream no-op. Only the `enabledExplore` gate is bypassed for this explicit JS route; disabled sources and unsafe URLs remain rejected.
+
+- Test-scope amendment: use the existing `SourceBrowserApiContractTest` (already in the authorized focused workflow) to verify exact-origin resolution with current-source fallback and explicit explore operation selection; no workflow test-category expansion.
