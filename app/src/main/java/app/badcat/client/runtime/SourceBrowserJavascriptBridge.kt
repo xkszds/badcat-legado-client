@@ -551,6 +551,9 @@ class SourceBrowserJavaJavascriptInterface(
         // Upstream forwards each distinct configuration only once per dialog.
         configForwarder.forward(config, active.get())
     }
+    private fun ensureOpen() {
+        check(active.get()) { "WebView bridge is closed" }
+    }
     private fun ensureActive(token: String) {
         requireSourceBridgeCapability(names.capability, token, active.get())
     }
@@ -605,7 +608,7 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface @JvmOverloads
     fun setContent(token: String, content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
         ensureActive(token)
-        return bridge.setContent(content, baseUrl).guardedBy(::ensureActive)
+        return bridge.setContent(content, baseUrl).guardedBy(::ensureOpen)
     }
     @JavascriptInterface fun setBaseUrl(token: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
         ensureActive(token)
