@@ -116,6 +116,9 @@ class RhinoSourceBrowserDialogBridge(
 ) : SourceBrowserDialogBridge {
     private fun requireUiHost(): SourceBrowserDialogHostPort =
         uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")
+    private fun parseWebViewHeaders(header: String?): Map<String, String> =
+        header?.let { raw -> runCatching { java.parseJsRequestHeaders(raw) }.getOrDefault(emptyMap()) }
+            ?: emptyMap()
     override suspend fun dispatch(functionName: String, params: List<String?>): String {
         fun p(index: Int): String? = params.getOrNull(index)
         fun required(index: Int, message: String): String =
@@ -127,7 +130,7 @@ class RhinoSourceBrowserDialogBridge(
             // Pinned WebJsExtensions parses a JSON object with Gson and falls back to
             // an empty map when decoding fails. Keep the same fallback while retaining
             // this host's header-count and size limits.
-            return runCatching { java.parseJsRequestHeaders(raw) }.getOrDefault(emptyMap())
+            return parseWebViewHeaders(raw)
         }
         return when (functionName) {
             "ajaxAwait" -> {
@@ -189,13 +192,13 @@ class RhinoSourceBrowserDialogBridge(
         return java.ajax(url, callTimeout.toLong())
     }
     override fun connect(url: String, header: String?, callTimeout: Int?): String =
-        java.connect(url, header?.let(java::parseJsRequestHeaders), callTimeout?.toLong()).toString()
+        java.connect(url, parseWebViewHeaders(header), callTimeout?.toLong()).toString()
     override fun get(url: String, header: String, timeout: Int?): String =
-        java.get(url, java.parseJsRequestHeaders(header), timeout).body()
+        java.get(url, parseWebViewHeaders(header), timeout).body()
     override fun post(url: String, body: String, header: String, timeout: Int?): String =
-        java.post(url, body, java.parseJsRequestHeaders(header), timeout).body()
+        java.post(url, body, parseWebViewHeaders(header), timeout).body()
     override fun head(url: String, header: String, timeout: Int?): String =
-        Gson().toJson(java.head(url, java.parseJsRequestHeaders(header), timeout).headers())
+        Gson().toJson(java.head(url, parseWebViewHeaders(header), timeout).headers())
     override fun put(key: String, value: String): String = java.put(key, value)
     override fun get(urlOrKey: String): String = when (val value = java.get(urlOrKey)) {
         is RhinoSourceHttpResponse -> Gson().toJson(
