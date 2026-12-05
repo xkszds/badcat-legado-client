@@ -1014,8 +1014,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         requestBuilder.method(webRequest.method, null)
         val response = preloadHttpClient.newCall(requestBuilder.build()).execute()
         try {
+            val finalUrl = response.request.url.toString()
             response.headers("Set-Cookie").forEach { setCookie ->
-                CookieManager.getInstance().setCookie(url, setCookie)
+                CookieManager.getInstance().setCookie(finalUrl, setCookie)
             }
             CookieManager.getInstance().flush()
             val body = response.body ?: return null
@@ -1025,7 +1026,6 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             val inject = shouldInjectSourcePreload(contentType?.toString(), response.header("Content-Disposition"))
             val charset = contentType?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
             val mimeType = contentType?.toString()?.substringBefore(';') ?: "text/html"
-            val finalUrl = response.request.url.toString()
             val responseBytes = if (inject) {
                 val html = String(bytes, charset)
                 val withBase = if (finalUrl != url) insertSourceBaseTag(html, finalUrl) else html
