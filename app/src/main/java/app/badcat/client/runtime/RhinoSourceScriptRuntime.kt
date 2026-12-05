@@ -323,30 +323,42 @@ internal suspend fun createWebViewRunScope(
     scope["page"] = page
     scope["rule"] = rule
 
+    bindWebViewContextObjects(scope, bookJson, chapterJson)
+    return scope
+}
+
+/** Project bounded transport snapshots into the AnalyzeRule-native object bindings. */
+private suspend fun bindWebViewContextObjects(
+    scope: ScriptBindings,
+    bookJson: String?,
+    chapterJson: String?,
+) {
+    val parentBook = scope["book"]
+    val parentChapter = scope["chapter"]
+    val parentTitle = scope["title"]
     val bookElement = parseWebViewContextObject(bookJson)
     val chapterElement = parseWebViewContextObject(chapterJson)
     if (bookElement != null) {
         scope["book"] = evaluateWebViewContextJson(bookElement, scope)
-    } else if (parentScope?.get("book") == null) {
+    } else if (parentBook == null) {
         scope["book"] = null
     }
     if (chapterElement != null) {
         scope["chapter"] = evaluateWebViewContextJson(chapterElement, scope)
-    } else if (parentScope?.get("chapter") == null) {
+    } else if (parentChapter == null) {
         scope["chapter"] = null
     }
     val chapterTitle = chapterElement?.asJsonObject?.get("title")
         ?.takeIf { it.isJsonPrimitive && !it.isJsonNull }?.asString
     if (chapterTitle != null) {
         scope["title"] = chapterTitle
-    } else if (parentScope?.get("title") == null) {
+    } else if (parentTitle == null) {
         scope["title"] = null
     }
-    if (parentScope?.get("chapters") == null) scope["chapters"] = null
-    if (parentScope?.get("nextChapterUrl") == null) scope["nextChapterUrl"] = null
-    if (parentScope?.get("fromBookInfo") == null) scope["fromBookInfo"] = false
-    if (parentScope?.get("rssArticle") == null) scope["rssArticle"] = null
-    return scope
+    if (scope["chapters"] == null) scope["chapters"] = null
+    if (scope["nextChapterUrl"] == null) scope["nextChapterUrl"] = null
+    if (scope["fromBookInfo"] == null) scope["fromBookInfo"] = false
+    if (scope["rssArticle"] == null) scope["rssArticle"] = null
 }
 
 private fun parseWebViewContextObject(raw: String?): JsonElement? {
@@ -783,7 +795,7 @@ class RhinoSourceScriptRuntime(
                                         rule = bindings["rule"].orEmpty(),
                                         bookJson = bindings["bookJson"],
                                         chapterJson = bindings["chapterJson"],
-                                        parentScope = scope,
+                                        parentScope = currentRuleScope,
                                         sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
                                             GLOBAL_KEY_PREFIX + source.id,
                                         ),
@@ -917,7 +929,7 @@ class RhinoSourceScriptRuntime(
                                         rule = bindings["rule"].orEmpty(),
                                         bookJson = bindings["bookJson"],
                                         chapterJson = bindings["chapterJson"],
-                                        parentScope = scope,
+                                        parentScope = currentRuleScope,
                                         sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
                                             GLOBAL_KEY_PREFIX + source.id,
                                         ),
