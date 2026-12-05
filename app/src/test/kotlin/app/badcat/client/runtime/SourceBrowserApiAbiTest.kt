@@ -24,10 +24,12 @@ class SourceBrowserApiAbiTest {
     @Test
     fun fluentRuleContextBridgePreservesJavascriptChainSemantics() {
         val type = SourceBrowserJavaJavascriptInterface::class.java
-        assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
+        // Android's JavaScript bridge returns only a primitive/String; the injected
+        // Proxy preserves the upstream fluent AnalyzeRule chain by returning javaApi.
+        assertEquals(String::class.java, type.methods.single {
             it.name == "setContent" && it.parameterTypes.contentEquals(arrayOf(String::class.java))
         }.returnType)
-        assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
+        assertEquals(String::class.java, type.methods.single {
             it.name == "setBaseUrl" && it.parameterCount == 1
         }.returnType)
         assertEquals(String::class.java, type.methods.single {
@@ -36,6 +38,9 @@ class SourceBrowserApiAbiTest {
         assertEquals(String::class.java, type.methods.single {
             it.name == "getString" && it.parameterCount == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType
         }.returnType)
+        assertTrue(SourceBrowserBridgeNames.create().injectionScript().contains(
+            "target[property](...args); return javaApi;"
+        ))
         assertEquals(
             setOf(1, 2, 3, 4),
             type.methods.filter { it.name == "open" && it.isAnnotationPresent(JavascriptInterface::class.java) }
