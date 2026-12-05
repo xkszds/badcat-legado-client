@@ -42,8 +42,16 @@ import app.badcat.client.runtime.recordSourceWebViewCookieBaseline
 import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
 import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.runtime.AndroidSourceWebViewHost
+import app.badcat.client.runtime.SourceBrowserRequest
+import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
+import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoLoginUiV2
+import app.badcat.engine.WebUrlResolver
+import com.google.gson.JsonParser
+import android.webkit.WebSettings
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.content.ContentValues
@@ -203,15 +211,74 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     })
                 }
                 "login" -> {
-                    if (activity is SourceLoginUiV2Activity) {
-                        Toast.makeText(activity, "已在登录界面", Toast.LENGTH_SHORT).show()
+                    val sourceResult = withContext(Dispatchers.IO) {
+                        BadcatReadingEngineFactory(activity.applicationContext).create().sources()
+                    }
+                    val sources = when (sourceResult) {
+                        is EngineResult.Success -> sourceResult.value
+                        is EngineResult.Failure -> {
+                            Toast.makeText(activity, "读取书源失败：${sourceResult.message}", Toast.LENGTH_SHORT).show()
+                            return@withContext
+                        }
+                    }
+                    val targetSource = resolveBookSourceLoginTarget(sources, sourceKey, origin)
+                    if (targetSource == null) {
+                        Toast.makeText(activity, "未找到指定源", Toast.LENGTH_SHORT).show()
                         return@withContext
                     }
-                    val targetSourceId = origin?.takeIf(String::isNotBlank) ?: sourceKey
-                    require(targetSourceId.isNotBlank()) { "Login source ID is required" }
-                    activity.startActivity(Intent(activity, SourceLoginUiV2Activity::class.java).apply {
-                        putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, targetSourceId)
-                    })
+                    when (classifyBookSourceLoginRoute(targetSource)) {
+                        SourceLoginRouteKind.LOGIN_UI_V2 -> {
+                            if (activity is SourceLoginUiV2Activity) {
+                                Toast.makeText(activity, "已在登录界面", Toast.LENGTH_SHORT).show()
+                                return@withContext
+                            }
+                            activity.startActivity(Intent(activity, SourceLoginUiV2Activity::class.java).apply {
+                                putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, targetSource.id)
+                            })
+                        }
+                        SourceLoginRouteKind.LEGACY_WEB_VIEW -> {
+                            val loginUrl = runCatching {
+                                WebUrlResolver.resolve(targetSource.baseUrl, targetSource.loginUrl.orEmpty())
+                            }.getOrElse {
+                                Toast.makeText(activity, "书源登录地址无效：${it.message.orEmpty()}", Toast.LENGTH_SHORT).show()
+                                return@withContext
+                            }
+                            val loginSessions = SharedPreferencesSourceLoginSessionStore(activity.applicationContext)
+                            val cookieJar = SharedPreferencesSourceCookieJar(activity.applicationContext)
+                            val headers = mergeSourceLoginHeaders(
+                                parseSourceLoginHeaders(targetSource.header),
+                                parseSourceLoginHeaders(loginSessions.getLoginHeader(targetSource.id)),
+                            )
+                            val cookieHeader = mergeSourceWebViewCookieHeaders(
+                                cookieJar.getCookie(loginUrl),
+                                headers.entries.firstOrNull { it.key.equals("Cookie", true) }?.value.orEmpty(),
+                            )
+                            val userAgent = headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                                ?: WebSettings.getDefaultUserAgent(activity)
+                            val browserHeaders = headers.filterKeys { !it.equals("Cookie", true) }
+                            AndroidSourceWebViewHost(
+                                activity.applicationContext,
+                                cookieReader = { _, targetUrl -> cookieJar.getCookie(targetUrl) },
+                            ).openBrowser(
+                                SourceBrowserRequest(
+                                    sourceId = targetSource.id,
+                                    sourceName = targetSource.name,
+                                    sourceType = targetSource.sourceType,
+                                    url = loginUrl,
+                                    title = "登录：${targetSource.name}",
+                                    headers = browserHeaders,
+                                    cookieHeader = cookieHeader,
+                                    userAgent = userAgent,
+                                ),
+                            )
+                        }
+                        SourceLoginRouteKind.LEGACY_FORM -> {
+                            Toast.makeText(activity, "此书源使用旧版表单登录，当前未接入该表单格式", Toast.LENGTH_LONG).show()
+                        }
+                        SourceLoginRouteKind.UNAVAILABLE -> {
+                            Toast.makeText(activity, "源未配置登录", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
                 "explore" -> {
                     val exploreUrl = url?.takeIf(String::isNotBlank) ?: return@withContext
@@ -1188,4 +1255,62 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 .build()
         }
     }
+}
+
+
+internal enum class SourceLoginRouteKind {
+    LOGIN_UI_V2,
+    LEGACY_WEB_VIEW,
+    LEGACY_FORM,
+    UNAVAILABLE,
+}
+
+internal fun resolveBookSourceLoginTarget(
+    sources: List<BookSource>,
+    currentSourceId: String,
+    origin: String?,
+): BookSource? {
+    val requestedId = origin?.trim()?.takeIf(String::isNotBlank) ?: currentSourceId
+    if (requestedId.isBlank()) return null
+    return sources.firstOrNull { it.id == requestedId }
+}
+
+internal fun classifyBookSourceLoginRoute(source: BookSource): SourceLoginRouteKind {
+    if (LegadoLoginUiV2.isV2(source.loginUi)) return SourceLoginRouteKind.LOGIN_UI_V2
+    val legacyForm = source.loginUi?.trim().orEmpty()
+        .let { it.isNotEmpty() && it.filterNot(Char::isWhitespace) != "[]" }
+    if (legacyForm) return SourceLoginRouteKind.LEGACY_FORM
+    if (!source.loginUrl.isNullOrBlank()) return SourceLoginRouteKind.LEGACY_WEB_VIEW
+    return SourceLoginRouteKind.UNAVAILABLE
+}
+
+private fun parseSourceLoginHeaders(raw: String?): Map<String, String> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    return runCatching {
+        val json = JsonParser.parseString(raw)
+        if (!json.isJsonObject) return@runCatching emptyMap()
+        json.asJsonObject.entrySet().mapNotNull { (name, value) ->
+            if (!name.matches(Regex("^[!#$%&'*+.^_\u0060|~0-9A-Za-z-]+$")) ||
+                !value.isJsonPrimitive || !value.asJsonPrimitive.isString
+            ) return@mapNotNull null
+            val headerValue = value.asString
+            if (headerValue.length > 8_192 || headerValue.any { it == '\\r' || it == '\\n' }) {
+                null
+            } else {
+                name to headerValue
+            }
+        }.toMap()
+    }.getOrDefault(emptyMap())
+}
+
+private fun mergeSourceLoginHeaders(
+    base: Map<String, String>,
+    overlay: Map<String, String>,
+): Map<String, String> = LinkedHashMap<String, String>().apply {
+    fun putHeader(name: String, value: String) {
+        keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let(::remove)
+        this[name] = value
+    }
+    base.forEach(::putHeader)
+    overlay.forEach(::putHeader)
 }
