@@ -17,7 +17,7 @@ interface SourceBrowserDialogBridge {
     fun longToast(message: String?)
     fun log(message: String?): String
     fun ajax(url: String, callTimeout: Int): String?
-    fun connect(url: String, header: String?, callTimeout: Int?): RhinoSourceHttpResponse
+    fun connect(url: String, header: String?, callTimeout: Int?): String
     fun get(url: String, header: String, timeout: Int?): String
     fun post(url: String, body: String, header: String, timeout: Int?): String
     fun head(url: String, header: String, timeout: Int?): String
@@ -27,7 +27,7 @@ interface SourceBrowserDialogBridge {
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
     fun getString(rule: String?, unescape: Boolean): String
     fun setRedirectUrl(url: String): URL?
-    fun setContent(content: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade
+    fun setContent(content: Any?, baseUrl: String?): RhinoSourceAnalyzeRuleFacade
     fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade
     fun cacheContent(chapter: Any?, content: String): Boolean
     fun importScript(path: String): String
@@ -201,14 +201,16 @@ class RhinoSourceBrowserDialogBridge(
         require(callTimeout > 0) { "ajax callTimeout must be positive" }
         return java.ajax(url, callTimeout.toLong())
     }
-    override fun connect(url: String, header: String?, callTimeout: Int?): RhinoSourceHttpResponse =
-        java.connect(url, parseWebViewHeaders(header), callTimeout?.toLong())
+    override fun connect(url: String, header: String?, callTimeout: Int?): String =
+        java.connect(url, parseWebViewHeaders(header), callTimeout?.toLong()).toString()
     override fun get(url: String, header: String, timeout: Int?): String =
         java.get(url, parseWebViewHeaders(header), timeout).body()
     override fun post(url: String, body: String, header: String, timeout: Int?): String =
         java.post(url, body, parseWebViewHeaders(header), timeout).body()
     override fun head(url: String, header: String, timeout: Int?): String =
-        Gson().toJson(java.head(url, parseWebViewHeaders(header), timeout).headers())
+        Gson().toJson(
+            mapOf("namesAndValues" to java.head(url, parseWebViewHeaders(header), timeout).headers().namesAndValues()),
+        )
     override fun put(key: String, value: String): String = java.put(key, value)
     override fun get(urlOrKey: String): String = java.get(urlOrKey)
 
@@ -219,7 +221,7 @@ class RhinoSourceBrowserDialogBridge(
     override fun getString(rule: String?, unescape: Boolean): String =
         java.getString(rule.orEmpty(), unescape)
     override fun setRedirectUrl(url: String): URL? = java.setRedirectUrl(url)
-    override fun setContent(content: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
+    override fun setContent(content: Any?, baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
         java.setContent(content, baseUrl)
     override fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
         java.setBaseUrl(baseUrl)
@@ -522,7 +524,7 @@ class SourceBrowserJavaJavascriptInterface(
         return bridge.ajax(url, callTimeout)
     }
     @JavascriptInterface @JvmOverloads
-    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): RhinoSourceHttpResponse {
+    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String {
         ensureActive()
         return bridge.connect(url, header, callTimeout)
     }
@@ -561,7 +563,7 @@ class SourceBrowserJavaJavascriptInterface(
         return bridge.getString(rule, unescape)
     }
     @JavascriptInterface @JvmOverloads
-    fun setContent(content: String, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
+    fun setContent(content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
         ensureActive()
         return bridge.setContent(content, baseUrl).guardedBy(::ensureActive)
     }
