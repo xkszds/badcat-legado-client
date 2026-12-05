@@ -1,0 +1,359 @@
+package app.badcat.client.runtime
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.http.SslError
+import android.os.Handler
+import android.os.Looper
+import android.webkit.CookieManager
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.json.JSONTokener
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * Android implementation of Legado's background WebView extraction contract.
+ *
+ * All WebView and CookieManager calls are confined to the main thread. The
+ * instance is request-owned, never pooled across sources, and is destroyed on
+ * success, error, timeout or caller cancellation. No JavaScript interface is
+ * installed, so source page JS cannot call back into the Android host.
+ */
+class AndroidSourceWebViewHost(
+    context: Context,
+    private val cookieReader: (sourceId: String, url: String) -> String = { _, _ -> "" },
+    private val cookieWriter: (sourceId: String, url: String, cookie: String) -> Unit = { _, _, _ -> },
+) : SourceWebViewHostPort {
+    private val appContext = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    override suspend fun execute(request: SourceWebViewRequest): SourceWebViewResponse {
+        require(!Looper.getMainLooper().isCurrentThread) {
+            "WebView extraction must be called from a background thread"
+        }
+        return webViewMutex.withLock {
+            withTimeout(request.timeoutMillis) {
+                withContext(Dispatchers.Main.immediate) {
+                    executeOnMain(request)
+                }
+            }
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private suspend fun executeOnMain(
+        request: SourceWebViewRequest,
+    ): SourceWebViewResponse = suspendCancellableCoroutine { continuation ->
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "WebView must be created on the Android main thread"
+        }
+        val webView = WebView(appContext)
+        val cookieManager = CookieManager.getInstance()
+        val finished = AtomicBoolean(false)
+        var retryCount = 0
+        var redirected = false
+        var currentUrl = request.url
+
+        fun destroy() {
+            mainHandler.removeCallbacksAndMessages(webView)
+            runCatching { webView.stopLoading() }
+            runCatching { webView.webChromeClient = null }
+            runCatching { webView.webViewClient = WebViewClient() }
+            runCatching { webView.removeAllViews() }
+            runCatching { webView.destroy() }
+        }
+
+        fun finish(result: SourceWebViewResponse) {
+            if (!finished.compareAndSet(false, true)) return
+            if (continuation.isActive) continuation.resume(result)
+            destroy()
+        }
+
+        fun fail(error: Throwable) {
+            if (!finished.compareAndSet(false, true)) return
+            if (continuation.isActive) continuation.resumeWithException(error)
+            destroy()
+        }
+
+        continuation.invokeOnCancellation {
+            mainHandler.post { destroy() }
+        }
+
+        try {
+            val settings = webView.settings
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.blockNetworkImage = true
+            settings.cacheMode = if (request.cacheFirst) {
+                WebSettings.LOAD_CACHE_ELSE_NETWORK
+            } else {
+                WebSettings.LOAD_DEFAULT
+            }
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            }
+
+            val userAgentHeader = request.headers.entries.firstOrNull {
+                it.key.equals("User-Agent", true)
+            }?.value
+            settings.userAgentString = userAgentHeader?.takeIf(String::isNotBlank)
+                ?: request.userAgent.takeIf(String::isNotBlank)
+                ?: WebSettings.getDefaultUserAgent(appContext)
+
+            val safeHeaders = request.headers.entries
+                .filterNot { (name, _) ->
+                    name.equals("User-Agent", true) ||
+                        name.equals("Cookie", true) ||
+                        name.equals("Host", true) ||
+                        name.equals("Content-Length", true) ||
+                        name.equals("Connection", true) ||
+                        name.equals("Proxy-Connection", true) ||
+                        name.startsWith("Proxy-", true) ||
+                        name.startsWith("Sec-WebSocket-", true)
+                }
+                .associate { it.key to it.value }
+
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    requestInfo: WebResourceRequest,
+                ): Boolean {
+                    if (finished.get()) return true
+                    val nextUrl = requestInfo.url.toString()
+                    if (!isAllowedSourceWebUrl(nextUrl)) {
+                        fail(SecurityException("Blocked non-HTTP(S) WebView navigation"))
+                        return true
+                    }
+                    if (requestInfo.isRedirect) redirected = true
+                    currentUrl = nextUrl
+                    val overrideRegex = request.overrideUrlRegex
+                    if (!overrideRegex.isNullOrBlank() && Regex(overrideRegex).matches(nextUrl)) {
+                        finish(
+                            SourceWebViewResponse(
+                                requestedUrl = request.url,
+                                finalUrl = request.url,
+                                body = nextUrl,
+                                redirected = redirected,
+                            ),
+                        )
+                        return true
+                    }
+                    return false
+                }
+
+                @Suppress("DEPRECATION")
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                    if (finished.get()) return true
+                    if (!isAllowedSourceWebUrl(url)) {
+                        fail(SecurityException("Blocked non-HTTP(S) WebView navigation"))
+                        return true
+                    }
+                    val overrideRegex = request.overrideUrlRegex
+                    if (!overrideRegex.isNullOrBlank() && Regex(overrideRegex).matches(url)) {
+                        finish(
+                            SourceWebViewResponse(
+                                requestedUrl = request.url,
+                                finalUrl = request.url,
+                                body = url,
+                                redirected = redirected,
+                            ),
+                        )
+                        return true
+                    }
+                    currentUrl = url
+                    return false
+                }
+
+                override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                    super.onPageStarted(view, url, favicon)
+                    if (!url.isNullOrBlank() && !isAllowedSourceWebUrl(url)) {
+                        fail(SecurityException("Blocked non-HTTP(S) WebView page"))
+                    } else if (!url.isNullOrBlank()) {
+                        currentUrl = url
+                    }
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    if (finished.get()) return
+                    if (!isAllowedSourceWebUrl(url)) {
+                        fail(SecurityException("Blocked non-HTTP(S) WebView result URL"))
+                        return
+                    }
+                    currentUrl = url
+                    val cookie = runCatching { cookieManager.getCookie(url).orEmpty() }.getOrDefault("")
+                    if (cookie.isNotBlank()) {
+                        runCatching { cookieWriter(request.sourceId, url, cookie) }
+                    }
+
+                    val sourceRegex = request.sourceRegex
+                    if (!sourceRegex.isNullOrBlank()) {
+                        // Source extraction is completed by onLoadResource; do not
+                        // substitute the document body when no matching resource exists.
+                        if (request.javascript.isNullOrBlank()) return
+                    }
+                    if (request.javascript.isNullOrBlank() &&
+                        !sourceRegex.isNullOrBlank()
+                    ) return
+
+                    val delay = 100L + request.delayMillis
+                    mainHandler.postAtTime(
+                        {
+                            if (finished.get()) return@postAtTime
+                            val script = request.javascript?.takeIf(String::isNotEmpty)
+                                ?: DEFAULT_HTML_SCRIPT
+                            evaluate(script)
+                        },
+                        webView,
+                        android.os.SystemClock.uptimeMillis() + delay,
+                    )
+                }
+
+                override fun onLoadResource(view: WebView, url: String) {
+                    super.onLoadResource(view, url)
+                    if (finished.get()) return
+                    val pattern = request.sourceRegex ?: return
+                    if (pattern.isNotBlank() && Regex(pattern).matches(url)) {
+                        finish(
+                            SourceWebViewResponse(
+                                requestedUrl = request.url,
+                                finalUrl = request.url,
+                                body = url,
+                                redirected = redirected,
+                            ),
+                        )
+                    }
+                }
+
+                override fun onReceivedError(
+                    view: WebView,
+                    requestInfo: WebResourceRequest,
+                    error: WebResourceError,
+                ) {
+                    super.onReceivedError(view, requestInfo, error)
+                    if (requestInfo.isForMainFrame && !finished.get()) {
+                        fail(IllegalStateException("WebView load failed: ${error.description}"))
+                    }
+                }
+
+                @Suppress("DEPRECATION")
+                override fun onReceivedError(
+                    view: WebView,
+                    errorCode: Int,
+                    description: String?,
+                    failingUrl: String?,
+                ) {
+                    super.onReceivedError(view, errorCode, description, failingUrl)
+                    if (!finished.get() && failingUrl == currentUrl) {
+                        fail(IllegalStateException("WebView load failed: ${description.orEmpty()}"))
+                    }
+                }
+
+                @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+                override fun onReceivedSslError(
+                    view: WebView?,
+                    handler: SslErrorHandler?,
+                    error: SslError?,
+                ) {
+                    // Unlike the historical upstream helper, the host fails closed
+                    // instead of proceeding through certificate errors.
+                    handler?.cancel()
+                    if (view != null && !finished.get()) {
+                        fail(SecurityException("WebView SSL certificate validation failed"))
+                    }
+                }
+            }
+
+            val start = {
+                if (!continuation.isActive || finished.get()) {
+                    destroy()
+                } else {
+                    val html = request.html
+                    if (!html.isNullOrEmpty()) {
+                        webView.loadDataWithBaseURL(
+                            request.url,
+                            html,
+                            "text/html",
+                            "UTF-8",
+                            request.url,
+                        )
+                    } else {
+                        val url = request.url
+                            ?: throw IllegalArgumentException("WebView URL is missing")
+                        webView.loadUrl(url, safeHeaders)
+                    }
+                }
+            }
+
+            val targetUrl = request.url
+            if (!targetUrl.isNullOrBlank() && request.cookieHeader.isNotBlank()) {
+                cookieManager.setAcceptCookie(true)
+                cookieManager.setCookie(targetUrl, request.cookieHeader) {
+                    mainHandler.post { start() }
+                }
+            } else {
+                start()
+            }
+        } catch (error: Throwable) {
+            fail(error)
+        }
+
+        fun evaluate(script: String) {
+            if (finished.get() || !continuation.isActive) return
+            webView.evaluateJavascript(script) { raw ->
+                if (finished.get() || !continuation.isActive) return@evaluateJavascript
+                val value = runCatching {
+                    val parsed = JSONTokener(raw ?: "null").nextValue()
+                    when (parsed) {
+                        null, org.json.JSONObject.NULL -> null
+                        is String -> parsed
+                        else -> parsed.toString()
+                    }
+                }.getOrNull()
+                if (!value.isNullOrEmpty()) {
+                    finish(
+                        SourceWebViewResponse(
+                            requestedUrl = request.url,
+                            finalUrl = currentUrl,
+                            body = value,
+                            redirected = redirected,
+                        ),
+                    )
+                } else if (retryCount++ < MAX_JS_RETRIES) {
+                    val interval = RETRY_INTERVALS.getOrElse(retryCount - 1) { RETRY_INTERVALS.last() }
+                    mainHandler.postAtTime(
+                        { evaluate(script) },
+                        webView,
+                        android.os.SystemClock.uptimeMillis() + interval,
+                    )
+                } else {
+                    fail(IllegalStateException("WebView JavaScript result timed out"))
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_HTML_SCRIPT = "document.documentElement.outerHTML"
+        const val MAX_JS_RETRIES = 30
+        val RETRY_INTERVALS = listOf(200L, 400L, 600L, 800L, 1_000L)
+        val webViewMutex = Mutex()
+    }
+}
