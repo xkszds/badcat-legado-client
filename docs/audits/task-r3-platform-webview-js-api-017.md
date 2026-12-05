@@ -573,3 +573,11 @@
 - 失败发生在定向 JVM 测试任务的 Kotlin 编译前置阶段；错误为 `SourceBrowserJavascriptBridge.kt` 的 `setBaseUrl` JavaScript facade 声明返回 `String?`，却直接返回 `RhinoSourceAnalyzeRuleFacade`。
 - 后续代码已调整 facade：调用桥接更新上下文后，返回传入的 `baseUrl` 字符串；`setContent` 同样返回输入内容字符串，JS Proxy 继续提供 fluent AnalyzeRule 链式语义。
 - 该历史 run 不是当前 HEAD 的验收结果；本次新增登录 run-scope 上下文也尚未验证。不得把旧 SHA 的失败/通过移植为当前 SHA 的结论。
+
+
+## 2026-12-06 — 继承搜索 API bookType 参数链修复
+
+- **实现提交：** `51c59fa69e768b01974fbced221bb7b8cd6d20f1`、`9b2b48dd6b62136d5773df17844cb2e37c754768`、`c0ec62379d75ff42ea9aef00c04607297e588524`、`597fbdaa1c399d3f1202d53af948955fef929ca4`。
+- 最终接口交叉核对发现 `SourceBrowserDialogHostPort.searchBook` 已要求 `bookType`，但 Rhino bridge 调用及 Android host override 仍是旧三参数签名，造成接口编译不一致，并会丢失漫画/综合搜索类型。
+- 现在 bridge 将构造时的 `bookType` 原样传递到 host；host 映射为小说/漫画/综合搜索类别；定向测试使用非默认 `bookType=1` 断言完整传递。
+- 这是源码修复和测试补充，尚未运行授权 CI；不得视为编译或契约测试已通过。状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
