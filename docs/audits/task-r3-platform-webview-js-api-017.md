@@ -439,3 +439,13 @@
 - Added SourceBrowserDialogConfigTest coverage proving unrelated updates retain both false values and explicit true updates re-enable them; registered that test in the restricted focused workflow.
 - Validation: only the three authorized categories are to run on the resulting exact HEAD: contract tests, fixed-version Rhino dependency verification and restricted Rhino host/bridge tests. No other build, device matrix, broad suite or source scan.
 - Status: source/test change committed for exact-HEAD focused validation; WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-JSBRIDGE-017 inherited RssJsExtensions API gap registration
+
+- Starting HEAD: aac56ab20dd1d399c1b5e83b5c629953f3969aa1. Exact-HEAD focused validation run 47559463975 passed all three authorized validation categories.
+- Pinned upstream review of WebJsExtensions inheritance found additional @JavascriptInterface methods inherited from RssJsExtensions that are not exposed by SourceBrowserJavaJavascriptInterface: setContent, setBaseUrl, setRedirectUrl and getString(ruleStr, unescape); inherited UI methods searchBook, addBook, showPhoto and open are also absent. This is a real ABI coverage gap; do not claim full WebView API compatibility.
+- Registered implementation slice: expose only rule-context mutations that have real backing state in the current runtime (setContent and setBaseUrl) through the per-dialog Java bridge; add focused behavior/ABI regression tests. Do not fabricate setRedirectUrl or inherited UI actions without their real host providers; record those as explicit remaining blockers until proper typed host ports exist.
+- Allowed files: app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt, app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt, app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt, app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiAbiTest.kt, this audit file and the third-category overview.
+- Validation remains limited to contract tests, fixed-version Rhino dependency verification, and restricted Rhino host/bridge tests. No independent production build, full Android build, device matrix, broad suite, source scan or unrelated cleanup.
+- Acceptance: focused tests prove content/base URL mutations reach the live source-rule context and annotated WebView ABI exposes the expected overloads; unsupported inherited APIs remain explicit blockers. Overall WebView status remains IN PROGRESS / NOT ACCEPTED.
