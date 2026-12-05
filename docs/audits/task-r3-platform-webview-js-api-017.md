@@ -1329,3 +1329,10 @@
 - **Allowed files:** `app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt`; `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** a pure projection test proves User-Agent/CookieJar/proxy/transport fields are excluded, Cookie is excluded only from this replay path, and ordinary custom headers/order survive; the production replay call uses that projection. No change to cookie seeding, source session isolation, or the other WebView paths.
 - **Exclusions:** no unrelated WebView behavior changes; no CI/build/device validation until the full review batch closes.
+
+### REQUEST-HEADERS-001 navigation-reload path implementation result
+
+- Added `sourceWebViewNavigationReplayHeaders`, which applies the shared case-insensitive WebView header filter and then removes Cookie because the dialog synchronizes cookie state through CookieManager before replay.
+- Replaced the cookie-synchronized main-frame GET replay's one-off Cookie-only filter with the shared projection. Ordinary site headers and insertion order are retained; User-Agent, CookieJar, proxy and browser-managed transport headers are not replayed as extra headers.
+- Added `cookieSyncedNavigationReplayDropsCookieAndBrowserManagedHeaders` regression coverage.
+- **Validation:** source and diff re-review only; test authored but not run. No CI/build/device validation started. Current code HEAD: `cec55a80c5e3098585b8cca510fe0f22ecc9b49a`. This closes the additional caller gap at source-review level only; WebView core remains IN PROGRESS / NOT ACCEPTED.
