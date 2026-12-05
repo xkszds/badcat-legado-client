@@ -1017,3 +1017,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added a regression assertion for the exact Cookie header in `SourceWebViewInteractionCoordinatorTest`.
 - Commits: implementation `76227a3a71ea8bf1ab0f8b4f395dca4561dd78fc`; test `23326ab0d20895dd90b9b4c5dc2cafb36d1e7e9b`.
 - Test has not run; no CI started. Exact-HEAD validation remains pending; WebView remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 BookSource RSS-route fallback correction preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-BOOKSOURCE-RSS-ROUTE-FALLBACK-001`; registered after rechecking pinned `RssJsExtensions.open`.
+- In the pinned implementation, `rss` and `sort` require a resolvable `RssSource`; when no RSS source exists, the upstream route returns without launching UI. Badcat's current BookSource-only host incorrectly throws for these routes.
+- Registered a narrow correction in `SourceBrowserDialogHost.kt` and `SourceWebViewHostPort.kt`, with `SourceBrowserApiContractTest.kt` coverage. This matches the no-RssSource fallback only; it does not add RSS product features or claim RSS UI compatibility.
+- No RSS/video/TTS product UI or storage is authorized by this slice. Floating/native video remains outside the Badcat book-source product boundary and must remain an explicit unsupported capability, not be simulated by an external player.
+- **Start HEAD:** `015ccc5bcd9cfdd5b78b06e8a4bf4964a8050f7d`; preregistration audit commit: `5462930800f8976efdf090ab6440228e9cdea50c`.
+- No production code or tests changed yet; no test or CI run started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
