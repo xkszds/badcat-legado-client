@@ -190,7 +190,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(!script.contains("nativeBasic"))
         assertTrue(script.contains("window.ajaxAwait"))
         assertTrue(script.contains("window.getStringAwait"))
-        assertTrue(script.contains("window.run = code => invoke('run', [String(code)])"))
+        assertTrue(!script.contains("window.run"))
     }
 
     @Test
