@@ -370,6 +370,12 @@ class SourceBrowserJavascriptBridgeTest {
             """{"namesAndValues":["X-Session","token-1","X-Session","token-2"]}""",
             bridge.head("https://example.com/", "{}", null),
         )
+        assertEquals(
+            """{"namesAndValues":["X-Session","token-1","X-Session","token-2"]}""",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("headAwait", listOf("https://example.com/", "{}", null))
+            },
+        )
     }
 
     @Test
