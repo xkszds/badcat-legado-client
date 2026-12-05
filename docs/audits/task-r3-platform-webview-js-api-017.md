@@ -1360,3 +1360,12 @@
 
 - The preregistration's phrase “suspend resolver” is not the pinned upstream contract: `BaseSource.getHeaderMap(true)` calls synchronous `evalJS`, and `AnalyzeRule` supplies the active coroutine context through `runScriptWithContext`. Badcat's `RhinoScriptEngine.eval(js, scope, coroutineContext)` is the corresponding context-aware synchronous path; it checks cancellation inside Rhino and rethrows the cancellation cause through the Rhino interrupt boundary.
 - Therefore acceptance is: every WebView/header call site uses the context-aware resolver with the active evaluation coroutine context, and cancellation is propagated rather than converted to an empty header map. Do not convert this to `evalSuspend` merely to satisfy the earlier wording, because that would diverge from pinned `BaseSource.evalJS` execution semantics.
+
+### REQUEST-HEADERS-002 normalization and execution-mode clarification
+
+- **Current code snapshot:** `e8b4c03b6397ba2079e64c2e6a44b45b2a776953`.
+- The resolver is intentionally **synchronous**, not suspend: pinned `BaseSource.getHeaderMap(true)` calls synchronous `evalJS`. Badcat uses `RhinoScriptEngine.eval(js, headerScope, evaluationCoroutineContext)`, preserving Rhino instruction/cancellation checks without changing the upstream execution model. This supersedes the preregistration phrase “suspend resolver”.
+- The app-only `JsSourceEngine.normalizeJsResult` is not bundled in this client module. `normalizeWebViewHeaderJsResult` mirrors its behavior locally: unwrap Rhino return values; preserve strings; stringify Scriptable values through `NativeJSON.stringify` with the active coroutine context; use Gson for other Java values. JSON primitive header values (string, number, boolean) are coerced to strings as the pinned Gson map conversion does.
+- Added an end-to-end runtime regression test that calls `java.webView(...)` and asserts the evaluated dynamic Authorization and User-Agent headers reach the fake `SourceWebViewHostPort`. Existing tests also cover parent jsLib function lookup, `<js>`, `@js:`, static JSON, invalid script fallback, cancellation propagation and login-header precedence.
+- Tests remain authored but unrun. No CI/build/device validation. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
