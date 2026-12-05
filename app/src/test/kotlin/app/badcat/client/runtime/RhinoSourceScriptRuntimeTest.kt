@@ -104,6 +104,50 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun webViewExecutorUsesEvaluatedDynamicSourceHeaders() = runBlocking {
+        var captured: SourceWebViewRequest? = null
+        val host = object : SourceWebViewHostPort {
+            override suspend fun execute(request: SourceWebViewRequest): SourceWebViewResponse {
+                captured = request
+                return SourceWebViewResponse(
+                    requestedUrl = request.url,
+                    finalUrl = request.url,
+                    body = "webview-body",
+                )
+            }
+
+            override suspend fun openBrowser(request: SourceBrowserRequest) = Unit
+            override suspend fun awaitBrowser(request: SourceBrowserRequest): SourceBrowserResult =
+                SourceBrowserResult.Refetch()
+            override suspend fun requestVerificationCode(request: SourceVerificationCodeRequest): String = ""
+        }
+        val source = BookSource(
+            id = "https://source.example/",
+            name = "Dynamic WebView Header",
+            baseUrl = "https://source.example/",
+            header = "<js>JSON.stringify({ Authorization: 'Bearer ' + source.getKey(), " +
+                "'X-Source-UA': java.getWebViewUA() })</js>",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            sourceWebViewHost = host,
+            webViewUserAgent = "badcat-test-agent",
+        )
+
+        try {
+            val result = runtime.evaluate(
+                source,
+                "java.webView(null, 'https://target.example/', null);",
+            )
+            assertTrue("WebView source rule should complete: $result", result is EngineResult.Success)
+            val request = requireNotNull(captured)
+            assertEquals("Bearer https://source.example/", request.headers["Authorization"])
+            assertEquals("badcat-test-agent", request.headers["X-Source-UA"])
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
+    @Test
     fun atJsAndStaticSourceHeaderFormsAreBothSupported() = runBlocking {
         val scope = createSourceWebViewHeaderScope(
             java = Any(),
