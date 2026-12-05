@@ -38,6 +38,7 @@ class LegadoSourceLoginUiV2Service(
             bindings = mapOf(
                 "__loginState" to stateJson,
                 "__badcatLoginInvocation" to invocation.toJson(),
+                "bookType" to invocation.bookType?.toString().orEmpty(),
             ),
         )
         val renderJson = when (evaluated) {
