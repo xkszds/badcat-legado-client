@@ -142,3 +142,85 @@ internal fun parseSourceWebViewCookiePairs(header: String): List<String> {
     }
     return pairs
 }
+
+/**
+ * Ordered CookieManager session preparation used when a new source WebView session starts.
+ * Clearing is deliberately separate from setSourceWebViewCookies so an in-session photo preview
+ * can reuse the active page's cookies without clearing them.
+ */
+internal interface SourceWebViewCookieSessionPort {
+    fun clearSessionCookies(onComplete: () -> Unit)
+    fun seedCookies(
+        url: String,
+        cookieHeader: String,
+        onComplete: () -> Unit,
+        onFailure: (Throwable) -> Unit,
+    )
+}
+
+internal fun prepareSourceWebViewCookieSession(
+    port: SourceWebViewCookieSessionPort,
+    url: String,
+    cookieHeader: String,
+    onComplete: () -> Unit,
+    onFailure: (Throwable) -> Unit,
+) {
+    val completed = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun completeOnce() {
+        if (completed.compareAndSet(false, true)) onComplete()
+    }
+    fun failOnce(error: Throwable) {
+        if (completed.compareAndSet(false, true)) onFailure(error)
+    }
+    try {
+        port.clearSessionCookies {
+            if (cookieHeader.isBlank()) {
+                completeOnce()
+            } else {
+                try {
+                    port.seedCookies(url, cookieHeader, ::completeOnce, ::failOnce)
+                } catch (error: Throwable) {
+                    failOnce(error)
+                }
+            }
+        }
+    } catch (error: Throwable) {
+        failOnce(error)
+    }
+}
+
+internal fun prepareAndroidSourceWebViewCookieSession(
+    manager: android.webkit.CookieManager,
+    url: String,
+    cookieHeader: String,
+    onComplete: () -> Unit,
+    onFailure: (Throwable) -> Unit,
+) {
+    val port = object : SourceWebViewCookieSessionPort {
+        override fun clearSessionCookies(onComplete: () -> Unit) {
+            manager.removeSessionCookies {
+                manager.flush()
+                onComplete()
+            }
+        }
+
+        override fun seedCookies(
+            url: String,
+            cookieHeader: String,
+            onComplete: () -> Unit,
+            onFailure: (Throwable) -> Unit,
+        ) {
+            setSourceWebViewCookies(
+                manager = manager,
+                url = url,
+                cookieHeader = cookieHeader,
+                onComplete = {
+                    manager.flush()
+                    onComplete()
+                },
+                onFailure = onFailure,
+            )
+        }
+    }
+    prepareSourceWebViewCookieSession(port, url, cookieHeader, onComplete, onFailure)
+}
