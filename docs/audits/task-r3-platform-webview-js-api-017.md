@@ -1255,3 +1255,15 @@
 - Changed SourceBrowserCacheJavascriptInterface.ensureActive to use the shared requireSourceBridgeCapability verifier, matching Java/source/basic interfaces and MessageDigest.isEqual comparison.
 - Re-read the bridge source: all four native interface classes now route capability checks through the shared verifier; no direct token String equality remains.
 - Existing tests cover wrong-token rejection before cache side effects, valid-token operations, and closed-session rejection. Tests remain unrun; no CI/build/device validation started.
+
+### WEBVIEW-CORE-018-FRAME-CAPABILITY-001 — final source audit snapshot
+
+- **Code snapshot:** `81ee7d7994ae4505c1d6b2ee375f0dff91c512fe`.
+- Centralized native bridge capability validation in `requireSourceBridgeCapability`, using `MessageDigest.isEqual` and the per-dialog active flag. The Java, source, cache and basic interfaces all validate the capability before dispatch; every one of the 94 `@JavascriptInterface` methods has the capability as its first parameter.
+- Host wiring passes the same dialog capability to all four interfaces. The injected main-frame Proxy supplies it to every synchronous Java/source/cache call, Promise request dispatch and result-cache read/delete; the basic script supplies it to orientation/close calls. The token is closure-local and not written to window properties, DOM attributes or datasets.
+- Returned AnalyzeRule/element/list facades remain on their own lifecycle-guarded API; the token is not injected into these returned objects because they are returned only to the calling main-frame JavaScript context. The two top-level AnalyzeRule entry points retain a dialog-open guard after return.
+- Static source check: 94 annotated methods; zero missing token-first signatures; zero missing active/token guard bodies; all host constructor call sites pass the same capability. Focused tests cover random per-dialog tokens, no global/DOM exposure, wrong-token rejection before source/cache/UI side effects, valid-token operation, and rejection after deactivation. The ABI reflection test normalizes the hidden token to confirm unchanged page-facing arities.
+- **Remaining verification:** no current-HEAD workflow run; tests are authored but unrun; no device-level cross-origin iframe test. Same-origin page scripts remain within the page trust boundary.
+- **TLS disposition unchanged:** retain platform certificate validation; do not globally copy pinned Legado's trust-all TLS behavior. Invalid/self-signed certificates may therefore fail where upstream succeeds; exact TLS parity requires a future explicit per-source opt-in.
+- WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the three master-approved exact-HEAD validation categories and device/security review are complete.
+
