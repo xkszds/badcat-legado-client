@@ -1395,3 +1395,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Negative tests now cover wrong-token rejection before side effects, valid-token operation, and teardown rejection; tests remain unrun and cross-origin iframe behavior remains unverified on a device.
 - Pinned Legado JsExtensions.get/head/post uses SSLHelper.unsafeSSLSocketFactory; Badcat intentionally retains platform TLS certificate validation in the shared OkHttp source transport. This can reject legacy sources with invalid certificates. Keep strict TLS rather than globally weakening certificate checks; exact upstream TLS parity is a documented security divergence. A future compatibility option, if needed, must be per-source opt-in.
 - Detailed source evidence and disposition: docs/audits/task-r3-platform-webview-js-api-017.md. WebView core remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — WebView extraction request-dispatch regression coverage
+
+- Added focused fake-executor coverage for webViewAwait and webViewGetSourceAwait, including source identity, HTML/URL/JavaScript, cacheFirst, sourceRegex, delayMillis, returned body and the 60-second delay bound.
+- Tests are authored but not run. No production code changed. Detailed evidence is in docs/audits/task-r3-platform-webview-js-api-017.md.
