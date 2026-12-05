@@ -1306,3 +1306,9 @@
 - Add `app/src/main/java/app/badcat/client/SourceVerificationCodeActivity.kt` to the allowed files and apply the same filter there. Keep transport-header filtering (Host/Content-Length/Connection/Proxy-/Sec-WebSocket-) as the local safety boundary.
 - This amendment supersedes any interpretation of the earlier preregistration that all Cookie headers should be removed from WebView additional headers.
 
+### REQUEST-HEADERS-001 scope amendment — interactive browser activity
+
+- **Snapshot:** `a97603433244b2e0f54f7515cd5fcdb87be7e0ac`.
+- Additional caller review found `SourceBrowserActivity` (the openBrowser/awaitBrowser verification/refetch flow) has its own duplicate header filter. It also strips explicit Cookie while failing to strip CookieJar/proxy.
+- Add `app/src/main/java/app/badcat/client/SourceBrowserActivity.kt` to the allowed files and replace that filter with the shared helper, preserving explicit Cookie and removing internal options.
+
