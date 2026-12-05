@@ -179,6 +179,7 @@ jobs:
             --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
             --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
             --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
+            --tests app.badcat.client.runtime.SourceBrowserDialogConfigTest \
             --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
             --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \
             --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
