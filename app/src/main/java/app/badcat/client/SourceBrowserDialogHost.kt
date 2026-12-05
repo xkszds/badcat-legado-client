@@ -577,7 +577,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val bridgeActive = AtomicBoolean(false)
         val basicActive = AtomicBoolean(true)
         val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val bridgeCache = request.bridge?.let { SourceBrowserCacheJavascriptInterface(it, bridgeActive) }
+        val bridgeCache = request.bridge?.let { SourceBrowserCacheJavascriptInterface(it, requireNotNull(bridgeNames).capability, bridgeActive) }
         if (request.bridge != null && bridgeNames != null && bridgeCache != null) {
             webView.addJavascriptInterface(
                 SourceBrowserJavaJavascriptInterface(
@@ -596,7 +596,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 ),
                 bridgeNames.java,
             )
-            webView.addJavascriptInterface(SourceBrowserSourceJavascriptInterface(request.bridge, bridgeActive), bridgeNames.source)
+            webView.addJavascriptInterface(SourceBrowserSourceJavascriptInterface(request.bridge, bridgeNames.capability, bridgeActive), bridgeNames.source)
             webView.addJavascriptInterface(bridgeCache, bridgeNames.cache)
             webView.addJavascriptInterface(
                 SourceBrowserBasicJavascriptInterface(
@@ -616,6 +616,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                             }
                         }
                     },
+                    capability = bridgeNames.capability,
                     active = basicActive,
                 ),
                 bridgeNames.basic,
