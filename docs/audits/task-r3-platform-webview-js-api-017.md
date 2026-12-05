@@ -1077,3 +1077,9 @@
 - **Allowed files:** existing RhinoSafeSourceJavaExtensions.kt; existing RhinoSafeSourceJavaExtensionsCompatTest.kt; existing SourceBrowserApiAbiTest.kt; this audit.
 - **Acceptance:** Java reflection shows both arities annotated; one-argument JS-style calls and two-argument calls work; chained mutation retains the same facade and shared current content.
 
+### WEBVIEW-CORE-018 top-level Proxy surface correction amendment
+
+- **Finding:** the injected javaApi Proxy still special-cases top-level getStringList and decodes a private __badcatResponse envelope from one-argument get(key), although the pinned WebView Java surface does not expose top-level getStringList and RssJsExtensions.get(key) returns the stored string unchanged. The custom response envelope is unreachable after connect is restored to its pinned String result.
+- **Goal:** remove these stale top-level Proxy branches and the dead response-envelope conversion; retain getStringList decoding only on the guarded AnalyzeRule facade returned by setContent/setBaseUrl.
+- **Acceptance:** top-level get(key) remains a raw string; top-level getStringList is not fabricated by the Proxy; returned AnalyzeRule facade getStringList still decodes JSON null/arrays.
+
