@@ -100,3 +100,12 @@
 - **Risks/tests:** URL scheme and length, HTML/preload/header/cookie/user-agent bounds, nullable argument preservation, login source context. Focused unit tests are added. No production UI or JS entry point is claimed in this slice.
 - **Acceptance:** request contract compiles and focused tests pass; later host implementation must consume this port before JS overloads are exposed.
 - **Exclusions:** no full-screen Activity fallback, no arbitrary URI launch, no Android UI objects in Rhino, no CI trigger until the full WebView implementation is ready.
+
+
+## 2026-12-05 — implementation slice 3: Activity lifecycle and bottom-sheet host
+
+- Added `BadcatApplication` weak foreground-Activity tracking. It records only resumed Activity instances and clears references on pause/destroy; applicationContext is not used as a window token.
+- Added a Badcat-owned Material `BottomSheetDialog` host with WebView, HTTP(S)-only navigation, source cookies, request headers, nullable HTML/MIME, selected Config application, dismissal/cancellation cleanup and a dedicated virtual preload-JS resource for HTML and page lifecycle injection.
+- Added Material Components dependency and registered the Application in the manifest. Injected the typed dialog host into `RhinoSourceScriptRuntime` and the default factory graph. The Rhino public methods are not yet wired in this slice.
+- **Validation:** no Gradle build or device test was run in this GitHub-only edit. Do not treat this slice as compiled or accepted.
+- **Known remaining parity gaps:** `openUrl` confirmation/import handoff; four public `showBrowser` overloads; login extension callback carrying bookType/customButtonKey; network-document preload timing/POST and non-HTML preservation; remaining Config fields (responsive sizing, expanded-height semantics, accessibility and long-click image save); API 28/35 instrumentation. Task remains IN PROGRESS / NOT ACCEPTED.

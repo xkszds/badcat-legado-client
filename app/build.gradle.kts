@@ -149,6 +149,8 @@ dependencies {
     implementation("cn.wanghaomiao:JsoupXpath:2.5.3")
     implementation("com.jayway.jsonpath:json-path:3.0.0")
     implementation("androidx.annotation:annotation:1.10.0")
+    // Badcat-owned BottomSheetDialog host for the pinned Legado browser API.
+    implementation("com.google.android.material:material:1.14.0")
     // The app hosts coroutine-based source catalog operations and background engine calls.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.

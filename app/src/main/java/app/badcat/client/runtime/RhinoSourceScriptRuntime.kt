@@ -219,6 +219,7 @@ class RhinoSourceScriptRuntime(
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceWebViewHost: SourceWebViewHostPort? = null,
+    private val sourceBrowserDialogHost: app.badcat.client.runtime.SourceBrowserDialogHostPort? = null,
     private val sourceUiNavigationAllowed: (BookSource, CoroutineContext) -> Boolean = { _, _ -> true },
     private val androidIdProvider: () -> String = { throw UnsupportedOperationException("Android ID provider is not connected") },
     private val toastPresenter: (String, Boolean) -> Unit = { _, _ -> throw UnsupportedOperationException("Toast presenter is not connected") },

@@ -64,6 +64,7 @@ class BadcatReadingEngineFactory(
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),
+            sourceBrowserDialogHost = app.badcat.client.SourceBrowserDialogHost(),
             sourceWebViewHost = AndroidSourceWebViewHost(
                 context.applicationContext,
                 cookieReader = { _, url -> sourceCookieStore.getCookie(url) },

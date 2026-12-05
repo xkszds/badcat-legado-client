@@ -681,3 +681,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Next atomic slice: add a distinct typed `SourceBrowserDialogRequest` / `SourceBrowserDialogHostPort` for the pinned `showBrowser` and login browser arguments. Keep it separate from the existing verification/refetch `SourceBrowserRequest`; no Activity/WebView/Context object may cross the port.
 - Planned fields: source identity/key/name/type, bookType, URL, nullable MIME/HTML/preload JS/config/customButtonKey, headers, cookies and user agent. Add bounds and null-preservation tests.
 - This is registration only; bottom-sheet UI, preload resource interception, JS overloads and login callback remain NOT IMPLEMENTED. No CI until the complete implementation slice is ready.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 3 registered (2026-12-05)
+
+- Added weak foreground Activity tracking in `BadcatApplication` and a Badcat-owned Material BottomSheetDialog WebView host. No Activity/WebView/Context object is passed to Rhino.
+- Added the dialog host to the default Rhino runtime factory graph and Material Components dependency.
+- This is a partial host implementation only. Public Rhino `openUrl` / `showBrowser` overloads and login extension are not yet connected. Preload behavior and Config application still require parity review and API 28/35 tests. Do not mark the task accepted.
