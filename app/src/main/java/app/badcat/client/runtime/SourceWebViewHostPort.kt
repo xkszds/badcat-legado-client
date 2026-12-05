@@ -105,6 +105,14 @@ data class SourceWebViewResponse(
     }
 }
 
+/**
+ * RSS navigation is only meaningful when the active upstream source is an RssSource.
+ * This host is BookSource-scoped; pinned RssJsExtensions returns when no RssSource
+ * can be resolved, so these two routes must not require an Activity or fabricate UI.
+ */
+internal fun isBookSourceRssOnlyRoute(name: String): Boolean =
+    name.equals("rss", ignoreCase = true) || name.equals("sort", ignoreCase = true)
+
 data class SourceBrowserRequest(
     val sourceId: String,
     val sourceName: String,
