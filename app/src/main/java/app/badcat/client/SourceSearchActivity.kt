@@ -203,6 +203,11 @@ class SourceSearchActivity : Activity() {
                 )
             }
 
+            override fun onOpenUrl(eventSourceId: String, sourceName: String, url: String, mimeType: String?) {
+                requireKnownSearchSource(eventSourceId)
+                SourceWebViewExternalUrlConfirmation.show(this@SourceSearchActivity, sourceName, url, mimeType)
+            }
+
             override fun onOpen(
                 eventSourceId: String,
                 name: String,

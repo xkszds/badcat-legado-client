@@ -165,6 +165,15 @@ internal class SourceWebViewJavaBridge(
     fun open(name: String, url: String? = null, title: String? = null, origin: String? = null) =
         dispatchHostAction(SourceWebViewHostEventPolicy.OPEN, listOf(name, url, title, origin))
 
+    /** Pinned JsExtensions.openUrl: ask the foreground owner to confirm an external HTTP(S) link. */
+    @JavascriptInterface
+    fun openUrl(url: String) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.OPEN_URL, listOf(url, null, sourceTag))
+
+    @JavascriptInterface
+    fun openUrl(url: String, mimeType: String?) =
+        dispatchHostAction(SourceWebViewHostEventPolicy.OPEN_URL, listOf(url, mimeType, sourceTag))
+
     private fun dispatchHostAction(eventType: String, arguments: List<String?>) {
         require(SourceWebViewHostEventPolicy.isValidAction(eventType, arguments)) {
             "Invalid or unsupported Legado WebView UI action"

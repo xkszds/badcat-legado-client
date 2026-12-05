@@ -694,6 +694,11 @@ class SourceCatalogActivity : Activity() {
             })
         }
 
+        override fun onOpenUrl(sourceId: String, sourceName: String, url: String, mimeType: String?) {
+            requireCurrentSource(sourceId)
+            SourceWebViewExternalUrlConfirmation.show(this@SourceCatalogActivity, sourceName, url, mimeType)
+        }
+
         override fun onOpen(
             sourceId: String,
             name: String,

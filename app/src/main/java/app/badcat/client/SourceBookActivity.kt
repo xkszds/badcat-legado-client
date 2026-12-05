@@ -161,6 +161,11 @@ class SourceBookActivity : Activity() {
                 )
             }
 
+            override fun onOpenUrl(eventSourceId: String, sourceName: String, url: String, mimeType: String?) {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("外部链接请求与当前详情页书源不匹配")
+                SourceWebViewExternalUrlConfirmation.show(this@SourceBookActivity, sourceName, url, mimeType)
+            }
+
             override fun onOpen(
                 eventSourceId: String,
                 name: String,
@@ -727,6 +732,11 @@ class SourceChapterActivity : Activity() {
                     refetchAfterSuccess,
                     html,
                 )
+            }
+
+            override fun onOpenUrl(eventSourceId: String, sourceName: String, url: String, mimeType: String?) {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("外部链接请求与当前阅读器书源不匹配")
+                SourceWebViewExternalUrlConfirmation.show(this@SourceChapterActivity, sourceName, url, mimeType)
             }
         }
         val engineFactory = BadcatReadingEngineFactory(

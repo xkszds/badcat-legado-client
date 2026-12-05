@@ -1063,3 +1063,8 @@ The reader chapter-content engine and the source-catalog exploration host now re
 ## WebView JavaScript bridge: getTag()
 
 The bridge exposes the pinned `BaseSource.getTag()` getter as a zero-argument JavaScript interface and returns the current book-source display name. It uses the existing request-correlated `sourceTag` field (falling back to the source identifier only when the display name is absent); it does not return the source key or expose the full source model. Regression coverage checks both the value and the `@JavascriptInterface` annotation. Android WebView runtime dispatch still requires device validation.
+
+
+## WebView JavaScript bridge: openUrl()
+
+The pinned `JsExtensions.openUrl(url[, mimeType])` overloads are exposed as a request-correlated foreground host action. The current source display name accompanies the action. Search, explore, book-detail, source-catalog and chapter-reader hosts verify the event's source identity and ask the user before opening the external link through Android `ACTION_VIEW`. To avoid arbitrary scheme dispatch, this initial compatibility slice permits only credential-free HTTP(S) URLs and validates an optional MIME type. The upstream `legado://` / `yuedu://` import routes are deliberately not treated as ordinary external links and remain a separate gap. Device-level intent resolution and WebView-to-host IPC remain unverified until physical-device testing.

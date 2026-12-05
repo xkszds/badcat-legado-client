@@ -45,6 +45,9 @@ fun interface SourceWebViewHostEventListener {
     fun onOpen(sourceId: String, name: String, url: String?, title: String?, origin: String?) {
         throw UnsupportedOperationException("当前页面未接入书源页面跳转")
     }
+    fun onOpenUrl(sourceId: String, sourceName: String, url: String, mimeType: String?) {
+        throw UnsupportedOperationException("当前页面未接入外部链接确认")
+    }
 }
 
 /** Bounded, request-scoped actions emitted by the isolated WebView process. */
@@ -75,6 +78,7 @@ internal object SourceWebViewHostEventPolicy {
     const val SHOW_PHOTO = "showPhoto"
     const val START_BROWSER = "startBrowser"
     const val OPEN = "open"
+    const val OPEN_URL = "openUrl"
     const val MAX_CONFIG_CHARS = 64 * 1024
     const val MAX_ACTION_FIELD_CHARS = 8 * 1024
     const val MAX_ACTION_PAYLOAD_CHARS = 256 * 1024
@@ -84,7 +88,7 @@ internal object SourceWebViewHostEventPolicy {
         if (activeRequestId.isBlank() || activeRequestId != eventRequestId) return false
         return when (eventType) {
             UP_CONFIG -> value.length <= MAX_CONFIG_CHARS
-            SEARCH_BOOK, ADD_BOOK, SHOW_PHOTO, START_BROWSER, OPEN -> decodeAction(eventType, value) != null
+            SEARCH_BOOK, ADD_BOOK, SHOW_PHOTO, START_BROWSER, OPEN, OPEN_URL -> decodeAction(eventType, value) != null
             else -> false
         }
     }
@@ -97,6 +101,15 @@ internal object SourceWebViewHostEventPolicy {
             val html = arguments[2]
             return url.length in 1..8 * 1024 && isCredentialFreeHttpUrl(url) &&
                 title.length <= 512 && (html?.length ?: 0) <= MAX_CONFIG_CHARS
+        }
+        if (eventType == OPEN_URL) {
+            if (arguments.size != 3) return false
+            val url = arguments[0]?.trim().orEmpty()
+            val mimeType = arguments[1]
+            val sourceName = arguments[2].orEmpty()
+            return url.length in 1..8 * 1024 && isCredentialFreeHttpUrl(url) &&
+                (mimeType == null || mimeType.length <= 256 && MIME_TYPE.matches(mimeType)) &&
+                sourceName.length <= 512
         }
         if (arguments.size > 4 || arguments.any { (it?.length ?: 0) > MAX_ACTION_FIELD_CHARS }) return false
         return when (eventType) {
@@ -121,6 +134,10 @@ internal object SourceWebViewHostEventPolicy {
         }
         return values.takeIf { isValidAction(eventType, it) }
     }
+
+    private val MIME_TYPE = Regex("^[A-Za-z0-9!#\\    private fun isCredentialFreeHttpUrl(value: String): Boolean = runCatching {
+^_.+-]+/[A-Za-z0-9!#\\    private fun isCredentialFreeHttpUrl(value: String): Boolean = runCatching {
+^_.+-]+$")
 
     private fun isCredentialFreeHttpUrl(value: String): Boolean = runCatching {
         val uri = URI(value)
@@ -164,6 +181,8 @@ internal object SourceWebViewHostEventDelivery {
                     listener.onStartBrowser(sourceId, arguments[0]!!, arguments[1].orEmpty(), arguments[2])
                 SourceWebViewHostEventPolicy.OPEN ->
                     listener.onOpen(sourceId, arguments[0]!!, arguments[1], arguments[2], arguments[3])
+                SourceWebViewHostEventPolicy.OPEN_URL ->
+                    listener.onOpenUrl(sourceId, arguments[2].orEmpty(), arguments[0]!!, arguments[1])
                 else -> error("Unsupported source WebView host event")
             }
         }.fold(onSuccess = { null }, onFailure = { unsupportedMessage(eventType, failed = true) })
@@ -176,6 +195,7 @@ internal object SourceWebViewHostEventDelivery {
             SourceWebViewHostEventPolicy.SHOW_PHOTO -> "图片预览"
             SourceWebViewHostEventPolicy.START_BROWSER -> "书源内置浏览器"
             SourceWebViewHostEventPolicy.OPEN -> "书源页面跳转"
+            SourceWebViewHostEventPolicy.OPEN_URL -> "外部链接打开"
             else -> "书源界面操作"
         }
         return if (failed) "${subject}处理失败" else "当前页面暂不支持$subject"

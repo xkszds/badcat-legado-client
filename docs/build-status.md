@@ -1941,3 +1941,8 @@ The next local increment now passes `BookSource.sourceType` through the foregrou
 
 - Added the pinned Legado `BaseSource.getTag()` JavaScript bridge method. It returns the current request's source display name (the existing request payload already carries `sourceTag`), not the source URL/key. The value is passed into the isolated WebView bridge and exposed as a zero-argument `@JavascriptInterface` method.
 - Added a contract test for the returned display name and JavaScript-interface annotation. This is a narrow ABI compatibility increment; it does not expose the underlying source object or widen the bridge's Android object surface. Await fresh Core CI and Workflow lint; Android WebView dispatch/device validation remains separate.
+
+
+## 2026-12-05 WebView openUrl external-navigation host action
+
+Pinned Legado `JsExtensions.openUrl(url[, mimeType])` now has both JavaScript bridge overloads. The action is request-correlated and source-name tagged; the foreground host rechecks the active source and displays an explicit confirmation dialog before launching Android `ACTION_VIEW`. The first safe compatibility slice accepts only credential-free HTTP(S) URLs and a bounded MIME type; app/deep-link schemes such as `legado://` and `yuedu://` remain unsupported pending a dedicated import route. Search, explore, book detail, catalog and chapter-reader hosts consume the event. Contract tests cover overload dispatch, confirmation payload, URL scheme/credential rejection and MIME validation. Await fresh Core CI and lint; Android external-intent behavior still requires device validation.

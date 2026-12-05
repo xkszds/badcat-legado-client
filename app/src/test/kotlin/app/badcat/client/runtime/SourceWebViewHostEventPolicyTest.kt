@@ -51,3 +51,49 @@ class SourceWebViewHostEventPolicyTest {
         )
     }
 }
+
+
+    @Test
+    fun openUrlAllowsOnlyCredentialFreeHttpLinksAndValidMimeTypes() {
+        assertTrue(SourceWebViewHostEventPolicy.isValidAction(
+            SourceWebViewHostEventPolicy.OPEN_URL,
+            listOf("https://reader.example.test/next", null, "测试书源"),
+        ))
+        assertTrue(SourceWebViewHostEventPolicy.isValidAction(
+            SourceWebViewHostEventPolicy.OPEN_URL,
+            listOf("https://reader.example.test/file", "application/pdf", "测试书源"),
+        ))
+        assertFalse(SourceWebViewHostEventPolicy.isValidAction(
+            SourceWebViewHostEventPolicy.OPEN_URL,
+            listOf("javascript:alert(1)", null, "测试书源"),
+        ))
+        assertFalse(SourceWebViewHostEventPolicy.isValidAction(
+            SourceWebViewHostEventPolicy.OPEN_URL,
+            listOf("https://user:secret@reader.example.test/", null, "测试书源"),
+        ))
+        assertFalse(SourceWebViewHostEventPolicy.isValidAction(
+            SourceWebViewHostEventPolicy.OPEN_URL,
+            listOf("file:///etc/passwd", null, "测试书源"),
+        ))
+        assertFalse(SourceWebViewHostEventPolicy.isValidAction(
+            SourceWebViewHostEventPolicy.OPEN_URL,
+            listOf("https://reader.example.test/", "application/pdf;evil", "测试书源"),
+        ))
+    }
+
+    @Test
+    fun openUrlDeliveryKeepsSourceNameUrlAndMimeType() {
+        var delivered: List<String?>? = null
+        val listener = object : SourceWebViewHostEventListener {
+            override fun onUpConfig(sourceId: String, config: String) = Unit
+            override fun onOpenUrl(sourceId: String, sourceName: String, url: String, mimeType: String?) {
+                delivered = listOf(sourceId, sourceName, url, mimeType)
+            }
+        }
+        val args = listOf("https://reader.example.test/file", "application/pdf", "测试书源")
+
+        assertNull(SourceWebViewHostEventDelivery.deliverAction(
+            listener, "source-key", SourceWebViewHostEventPolicy.OPEN_URL, args,
+        ))
+        assertEquals(listOf("source-key", "测试书源", args[0], args[1]), delivered)
+    }

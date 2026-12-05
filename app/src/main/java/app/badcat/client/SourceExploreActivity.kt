@@ -141,6 +141,11 @@ class SourceExploreActivity : Activity() {
                 )
             }
 
+            override fun onOpenUrl(eventSourceId: String, sourceName: String, url: String, mimeType: String?) {
+                requireCurrentExploreSource(eventSourceId)
+                SourceWebViewExternalUrlConfirmation.show(this@SourceExploreActivity, sourceName, url, mimeType)
+            }
+
             override fun onOpen(
                 eventSourceId: String,
                 name: String,

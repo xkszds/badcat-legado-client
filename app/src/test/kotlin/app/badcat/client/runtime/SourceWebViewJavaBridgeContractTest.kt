@@ -9,6 +9,32 @@ import app.badcat.engine.LegadoSourceElementList
 
 class SourceWebViewJavaBridgeContractTest {
     @Test
+    fun openUrlOverloadsForwardTheSourceNameAndExposeJavascriptAnnotations() {
+        val calls = mutableListOf<Pair<String, List<String?>>>()
+        val bridge = SourceWebViewJavaBridge(
+            sourceId = "source-key",
+            sourceTag = "测试书源",
+            keyValueStore = InMemorySourceScriptKeyValueStore,
+            userAgent = "test-agent",
+            hostActionHandler = { event, args -> calls += event to args },
+        )
+
+        bridge.openUrl("https://reader.example.test/next")
+        bridge.openUrl("https://reader.example.test/file", "application/pdf")
+
+        assertEquals(
+            listOf(
+                SourceWebViewHostEventPolicy.OPEN_URL to listOf("https://reader.example.test/next", null, "测试书源"),
+                SourceWebViewHostEventPolicy.OPEN_URL to listOf("https://reader.example.test/file", "application/pdf", "测试书源"),
+            ),
+            calls,
+        )
+        val overloads = bridge.javaClass.methods.filter { it.name == "openUrl" }
+        assertEquals(2, overloads.size)
+        assertTrue(overloads.all { it.isAnnotationPresent(android.webkit.JavascriptInterface::class.java) })
+    }
+
+    @Test
     fun getTagReturnsTheCurrentPinnedBookSourceDisplayName() {
         val bridge = SourceWebViewJavaBridge(
             sourceId = "https://source.example.test/",
