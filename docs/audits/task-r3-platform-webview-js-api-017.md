@@ -1119,7 +1119,7 @@
 
 ### Current review status
 
-- Current implementation snapshot before this audit update: 015537ccf19f4bb9efb16e3e51e7d73329713f72.
+- Current implementation snapshot before this audit update: 536ef77816a9a0a567a5763e1566b794776e08c8.
 - Source and test code have been re-read after edits. No test, CI, build, or device validation has been run.
 - Required verification remains limited to the three categories in 00-MASTER-WORKFLOW.md: contract tests; fixed Rhino dependency identity check; restricted Rhino host tests. Do not start independent production builds or the paused broad suites.
 - WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the remaining frame-isolation and production absent-body boundaries are resolved or explicitly accepted, and the permitted tests pass on exact HEAD.
@@ -1138,7 +1138,7 @@
 - Explicitly exposed annotated one- and two-argument AnalyzeRule facade overloads for getStringList and setContent. All facade instances read the source's current content state, so an earlier facade observes later java.setContent updates; facade-level setContent/setBaseUrl still return the same facade.
 - The Java bridge connect result is String, setContent accepts Object/Any?, setRedirectUrl returns URL?, and head serializes the OkHttp namesAndValues shape. Added return-type reflection assertions for connect/ajax/head/getStringList/getString/timeFormatUTC.
 - Added focused tests for scoped run dispatch, config de-duplication, facade state/overloads, top-level Proxy decoding, connect response string and head header JSON. Tests remain authored but unrun.
-- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 015537ccf19f4bb9efb16e3e51e7d73329713f72. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 536ef77816a9a0a567a5763e1566b794776e08c8. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
 ### PRELOAD-COMPAT-001 residual boundary disposition
 
