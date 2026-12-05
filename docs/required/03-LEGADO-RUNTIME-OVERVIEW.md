@@ -1290,3 +1290,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Reasserted the pinned WebView selector ABI: the three-argument getStringList/getString helpers are not JavaScript-interface methods; the typed AnalyzeRule facade remains available.
 - Regression tests have been authored for these cases. Source and caller review only; tests/CI/build/device checks remain unrun. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### 2026-12-06 — WEBVIEW-CORE-018-REQUEST-DISPATCH-001 registered
+
+- Start HEAD: aac5a5843b2a0de22df101449d2f6825a5275a85. Fixed Legado pin unchanged.
+- Scope: exact parity review of WebJsExtensions.request / JS_INJECTION dispatch versus Badcat's request, dispatch, and result-cache path, including run, ajaxAwait coercion, getStringAwait null rules, HTTP header parsing, error propagation, cancellation and source-scope isolation.
+- The earlier review found run missing locally; pinned run calls AnalyzeRule.evalJS in its source-bound context. It must not be implemented by exposing a raw Rhino engine/scope to WebView JavaScript.
+- Allowed files and acceptance are registered in task-r3-platform-webview-js-api-017.md.
+- No tests/CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
