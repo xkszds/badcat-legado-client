@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
+import app.badcat.client.runtime.sourceWebViewAdditionalHeaders
 import app.badcat.client.runtime.WebViewCookiePersistencePolicy
 import app.badcat.client.runtime.SourceBrowserResult
 import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
@@ -178,16 +179,7 @@ class SourceBrowserActivity : Activity() {
             if (!html.isNullOrEmpty()) {
                 webView.loadDataWithBaseURL(currentUrl, html, "text/html", "UTF-8", currentUrl)
             } else {
-                val headers = requestHeaders.filterKeys { name ->
-                    !name.equals("User-Agent", true) &&
-                        !name.equals("Cookie", true) &&
-                        !name.equals("Host", true) &&
-                        !name.equals("Content-Length", true) &&
-                        !name.equals("Connection", true) &&
-                        !name.equals("Proxy-Connection", true) &&
-                        !name.startsWith("Proxy-", true) &&
-                        !name.startsWith("Sec-WebSocket-", true)
-                }
+                val headers = sourceWebViewAdditionalHeaders(requestHeaders)
                 webView.loadUrl(currentUrl, headers)
             }
         }
