@@ -351,6 +351,8 @@ class RhinoSafeSourceJavaExtensions(
     /** Explicit variable API for values written by java.put/putString. */
     fun getVariable(key: String): String = getStoredString(key)
 
+    internal fun currentContent(): String = currentContentReader()
+
     fun setContent(content: String): RhinoSourceAnalyzeRuleFacade =
         setContent(content as Any?, null)
 
@@ -361,7 +363,7 @@ class RhinoSafeSourceJavaExtensions(
         require(value.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
         contentWriter(value)
         setBaseUrl(baseUrl)
-        return RhinoSourceAnalyzeRuleFacade(this, value)
+        return RhinoSourceAnalyzeRuleFacade(this)
     }
 
     /** AnalyzeRule.setBaseUrl mutates and returns the same rule context. */
@@ -370,7 +372,7 @@ class RhinoSafeSourceJavaExtensions(
             if (baseUrl.isNotBlank()) app.badcat.engine.WebUrlResolver.resolve(baseUrl, baseUrl)
             baseUrlWriter(baseUrl)
         }
-        return RhinoSourceAnalyzeRuleFacade(this, currentContentReader())
+        return RhinoSourceAnalyzeRuleFacade(this)
     }
 
     /**
@@ -2455,8 +2457,9 @@ private fun legadoChineseNumberToInt(value: String): Int {
  */
 class RhinoSourceAnalyzeRuleFacade internal constructor(
     private val java: RhinoSafeSourceJavaExtensions,
-    private var content: String,
 ) {
+    private val content: String
+        get() = java.currentContent()
     private var activeGuard: () -> Unit = {}
 
     /** Attach the lifetime of the owning WebView bridge without exposing the host itself. */
@@ -2508,7 +2511,7 @@ class RhinoSourceAnalyzeRuleFacade internal constructor(
     @JavascriptInterface
     fun setContent(content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
         ensureActive()
-        this.content = java.setContent(content, baseUrl).content()
+        java.setContent(content, baseUrl)
         return this
     }
 
