@@ -237,15 +237,11 @@ class AndroidSourceWebViewHost(
                         runCatching { cookieWriter(request.sourceId, url, cookie) }
                     }
 
-                    val sourceRegex = request.sourceRegex
-                    if (!sourceRegex.isNullOrBlank()) {
-                        // Source extraction is completed by onLoadResource; do not
-                        // substitute the document body when no matching resource exists.
-                        if (request.javascript.isNullOrBlank()) return
-                    }
-                    if (request.javascript.isNullOrBlank() &&
-                        !sourceRegex.isNullOrBlank()
-                    ) return
+                    val hasCaptureRegex = !request.sourceRegex.isNullOrBlank() ||
+                        !request.overrideUrlRegex.isNullOrBlank()
+                    // In capture-only mode the pinned helper waits for a matching
+                    // resource/navigation callback; it must not return the page HTML.
+                    if (request.javascript.isNullOrBlank() && hasCaptureRegex) return
 
                     val delay = 100L + request.delayMillis
                     mainHandler.postAtTime(
