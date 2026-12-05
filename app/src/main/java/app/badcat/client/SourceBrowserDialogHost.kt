@@ -250,6 +250,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot confirm external URL: no resumed Badcat Activity")
+            if (activity.isFinishing || activity.isDestroyed) {
+                throw IllegalStateException("Cannot confirm external URL: Activity is finishing or destroyed")
+            }
             kotlinx.coroutines.suspendCancellableCoroutine<Unit> { continuation ->
                 val message = buildString {
                     append(request.uri)
