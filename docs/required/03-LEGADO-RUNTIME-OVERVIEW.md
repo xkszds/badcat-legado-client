@@ -599,3 +599,15 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Current code-snapshot CI:** `Android debug build #5014 / 47461463263`; `Pinned upstream Room and model persistence contracts #346 / 47461463191`; `HtmlUnit SlotMap API 28 compatibility source PoC #332 / 47461463233`; exact CI trigger SHA `36684b84b3e167346d0d766a4363c69070931344`, with production/test code unchanged from `ed2b1067881b987960a08cd224001f8a1e4f4b85`; all queued at last check.
 - **Stale CI cancellation:** latest queue audit found 144 queued/in-progress runs on superseded SHAs (49 HtmlUnit, 47 Room/model, 48 Android debug). Cancellation is **BLOCKED**: GitHub connector has no Actions write/cancel operation; authorized Ubuntu VM has no `gh` and no `GH_TOKEN`/`GITHUB_TOKEN`. No run is claimed cancelled. Exact run IDs/SHA/status evidence is in `docs/audits/task-r3-platform-webview-implementation-014.md`.
 - **Next:** inspect the three current code-snapshot workflows and their exact jobs/logs/artifacts; keep the task NOT ACCEPTED until Android instrumentation and focused unit tests actually pass. Do not treat stale-run cancellation as completed.
+
+
+## R3-CI-RUN-SCOPE-015 — GitHub Actions stale-run deduplication safety
+
+- **Status:** REGISTERED / IN PROGRESS.
+- **Registration HEAD:** `a17ce647980e31cf0aa1a7ffe692a2704c2e62a7`; branch `integration/legado-upstream-runtime`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Goal:** stop the Android build workflow's cancellation preflight from cancelling distinct Room/model and HtmlUnit workflows on the same branch; only cancel superseded runs of the same workflow, and treat a run that finishes between listing and cancellation as already terminal rather than failing the new build.
+- **Evidence:** Android debug build run `47465499153` cancelled Room run `47465499156` and HtmlUnit run `47465499184` despite all three sharing the same exact commit `a17ce647980e31cf0aa1a7ffe692a2704c2e62a7`. Its log also records HTTP 409 for a run that completed after enumeration and failed the cancellation job.
+- **Allowed files:** `.github/workflows/android-build.yml`; this overview; new audit note `docs/audits/task-r3-ci-run-scope-015.md`.
+- **Required behavior:** filter candidates by branch, same workflow identity/name, superseded head SHA and queued/in-progress state; never cancel another workflow's independent validation; ignore only the race where GitHub reports the target is already completed; preserve exact-SHA evidence and fail on genuine authorization/API errors.
+- **Acceptance:** static review of the workflow filter and race handling; exact commit's Android workflow proceeds beyond cancellation preflight; separate workflow runs on the same SHA are not cancelled; cancellation log records each target workflow/SHA and accepted/skipped/failed outcome.
+- **Exclusions:** no changes to Android app/runtime source, no cancellation of unrelated workflow families, no rewriting historical CI evidence, no force-push or branch reset.
