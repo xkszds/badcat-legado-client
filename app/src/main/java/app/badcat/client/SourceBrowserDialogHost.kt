@@ -358,6 +358,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             .setDescription("坏坏猫书源图片")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_PICTURES, "Badcat/$fileName")
+        CookieManager.getInstance().getCookie(imageUrl)?.takeIf { it.isNotBlank() }?.let {
+            request.addRequestHeader("Cookie", it)
+        }
         runCatching {
             (activity.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
             Toast.makeText(activity, "已加入图片下载", Toast.LENGTH_SHORT).show()
