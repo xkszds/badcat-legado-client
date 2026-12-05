@@ -981,3 +981,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - 历史 run `47565744661`（SHA `1d037a777ee8e14f05a5418dbf4cf88a8cbfba78`）在定向测试编译前置阶段失败，原因为 JS facade 的 `setBaseUrl` 返回类型错误；后续实现已改为返回传入的 URL 字符串，fluent 语义由 JS Proxy 维持。
 - 该结果不代表当前 HEAD；当前代码与新增测试仍待同一 exact HEAD 的三类授权验证。
+
+
+## 2026-12-06 — WebView 继承搜索参数兼容修复
+
+- 修复 `SourceBrowserDialogHostPort.searchBook` 参数链：Rhino bridge 现在传递原始 `bookType`，Android 搜索 host 根据类型保留小说/漫画/综合分类，不再固定使用小说。
+- 新增定向测试以非默认漫画类型验证参数透传。
+- 尚未运行 CI；状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
