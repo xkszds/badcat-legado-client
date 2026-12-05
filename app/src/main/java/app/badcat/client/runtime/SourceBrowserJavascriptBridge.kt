@@ -333,12 +333,16 @@ data class SourceBrowserBridgeNames(
     val cache: String,
     val basic: String,
     val result: String,
+    val capability: String,
 ) {
     companion object {
         fun create(): SourceBrowserBridgeNames {
             val token = java.util.UUID.randomUUID().toString().replace("-", "")
             fun name(offset: Int) = "b" + token.substring(offset, offset + 6)
-            return SourceBrowserBridgeNames(name(0), name(6), name(12), name(18), name(24))
+            return SourceBrowserBridgeNames(
+                name(0), name(6), name(12), name(18), name(24),
+                java.util.UUID.randomUUID().toString().replace("-", ""),
+            )
         }
     }
 
@@ -351,21 +355,31 @@ data class SourceBrowserBridgeNames(
           delete window["$basic"];
           if (window.screen && window.screen.orientation) {
             window.screen.orientation.lock = orientation => new Promise(resolve => {
-              nativeBasic.lockOrientation(String(orientation)); resolve();
+              nativeBasic.lockOrientation("$capability", String(orientation)); resolve();
             });
             window.screen.orientation.unlock = () => new Promise(resolve => {
-              nativeBasic.lockOrientation('unlock'); resolve();
+              nativeBasic.lockOrientation("$capability", 'unlock'); resolve();
             });
           }
-          window.close = () => nativeBasic.onCloseRequested();
+          window.close = () => nativeBasic.onCloseRequested("$capability");
         })();
     """.trimIndent()
 
     fun injectionScript(): String = """
         (() => {
-          const names = { java: "$java", source: "$source", cache: "$cache", basic: "$basic", result: "$result" };
+          const names = { java: "$java", source: "$source", cache: "$cache", basic: "$basic", result: "$result", capability: "$capability" };
+          const capability = names.capability;
+          const withCapability = target => new Proxy(target, {
+            get(target, property) {
+              const value = target[property];
+              return typeof value === 'function'
+                ? (...args) => target[property](capability, ...args)
+                : value;
+            }
+          });
           const nativeJava = window[names.java], nativeSource = window[names.source], nativeCache = window[names.cache];
           delete window[names.java]; delete window[names.source]; delete window[names.cache]; delete window[names.basic];
+          const safeCache = withCapability(nativeCache);
           const callbacks = Object.create(null);
           const requestId = n => 'req_' + n + '_' + Date.now() + '_' + Math.random().toString(36).slice(-8);
           const params = a => a.map(p => p != null && typeof p.toString === 'function' ? p.toString() : null);
@@ -373,14 +387,14 @@ data class SourceBrowserBridgeNames(
             return new Promise((resolve, reject) => {
               const id = requestId(name);
               callbacks[id] = { resolve, reject };
-              nativeJava.request(name, params(args), id);
+              nativeJava.request(capability, name, params(args), id);
             });
           }
           window[names.result] = function(id, success) {
             const callback = callbacks[id];
             if (!callback) return;
-            const value = nativeCache.getFromMemory(id);
-            nativeCache.deleteMemory(id);
+            const value = safeCache.getFromMemory(id);
+            safeCache.deleteMemory(id);
             (success ? callback.resolve : callback.reject)(value);
             delete callbacks[id];
           };
@@ -401,7 +415,7 @@ data class SourceBrowserBridgeNames(
           };
           const wrapElement = element => {
             if (element == null) return element;
-            return new Proxy(element, {
+            return new Proxy(withCapability(element), {
               get(target, property) {
                 if (property === 'toArray') {
                   return () => decodeIndexArray(target, target.toArray(), wrapElement);
@@ -413,13 +427,13 @@ data class SourceBrowserBridgeNames(
                   return (...args) => wrapElement(target[property](...args));
                 }
                 const value = target[property];
-                return typeof value === 'function' ? value.bind(target) : value;
+                return typeof value === 'function' ? (...args) => target[property](capability, ...args) : value;
               }
             });
           };
           const wrapElementList = elements => {
             if (elements == null) return elements;
-            return new Proxy(elements, {
+            return new Proxy(withCapability(elements), {
               get(target, property) {
                 if (property === 'toArray') {
                   return () => decodeIndexArray(target, target.toArray(), wrapElement);
@@ -443,7 +457,7 @@ data class SourceBrowserBridgeNames(
             proxy = new Proxy(facade, {
               get(target, property) {
                 if (property === 'getStringList') {
-                  return (...args) => decodeStringList(target.getStringList(...args));
+                  return (...args) => decodeStringList(target.getStringList(capability, ...args));
                 }
                 if (property === 'getElement') {
                   return (...args) => wrapElement(target.getElement(...args));
@@ -466,7 +480,7 @@ data class SourceBrowserBridgeNames(
               // Do not let page code invoke arbitrary operation names directly.
               if (property === 'request') return undefined;
               if (property === 'setContent' || property === 'setBaseUrl') {
-                return (...args) => wrapAnalyzeRule(target[property](...args));
+                return (...args) => wrapAnalyzeRule(target[property](capability, ...args));
               }
               if (property === 'getStringList') {
                 return (...args) => decodeStringList(target.getStringList(...args));
@@ -476,8 +490,8 @@ data class SourceBrowserBridgeNames(
             }
           });
           window.java = javaApi;
-          window.source = nativeSource;
-          window.cache = nativeCache;
+          window.source = withCapability(nativeSource);
+          window.cache = safeCache;
           window.run = code => invoke('run', [String(code)]);
           window.ajaxAwait = (...args) => invoke('ajaxAwait', args);
           window.connectAwait = (...args) => invoke('connectAwait', args);
@@ -524,133 +538,135 @@ class SourceBrowserJavaJavascriptInterface(
 ) {
     private val configForwarder = SourceBrowserConfigForwarder(configUpdater)
 
-    @JavascriptInterface fun upConfig(config: String) {
+    @JavascriptInterface fun upConfig(token: String, config: String) {
+        ensureActive(token)
         // Upstream forwards each distinct configuration only once per dialog.
         configForwarder.forward(config, active.get())
     }
-    private fun ensureActive() {
-        check(active.get()) { "WebView bridge is closed" }
+    private fun ensureActive(token: String) {
+        check(active.get() && token == names.capability) { "WebView bridge is closed or capability is invalid" }
     }
 
-    @JavascriptInterface fun toast(message: String?) { ensureActive(); bridge.toast(message) }
-    @JavascriptInterface fun longToast(message: String?) { ensureActive(); bridge.longToast(message) }
-    @JavascriptInterface fun log(message: String?): String { ensureActive(); return bridge.log(message) }
+    @JavascriptInterface fun toast(token: String, message: String?) { ensureActive(token); bridge.toast(message) }
+    @JavascriptInterface fun longToast(token: String, message: String?) { ensureActive(token); bridge.longToast(message) }
+    @JavascriptInterface fun log(token: String, message: String?): String { ensureActive(token); return bridge.log(message) }
     @JavascriptInterface @JvmOverloads
-    fun ajax(url: String, callTimeout: Int = 9000): String? {
-        ensureActive()
+    fun ajax(token: String, url: String, callTimeout: Int = 9000): String? {
+        ensureActive(token)
         return bridge.ajax(url, callTimeout)
     }
     @JavascriptInterface @JvmOverloads
-    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String {
-        ensureActive()
+    fun connect(token: String, url: String, header: String? = null, callTimeout: Int? = 9000): String {
+        ensureActive(token)
         return bridge.connect(url, header, callTimeout)
     }
     @JavascriptInterface @JvmOverloads
-    fun get(url: String, header: String, timeout: Int? = 9000): String {
-        ensureActive()
+    fun get(token: String, url: String, header: String, timeout: Int? = 9000): String {
+        ensureActive(token)
         return bridge.get(url, header, timeout)
     }
     @JavascriptInterface @JvmOverloads
-    fun post(url: String, body: String, header: String, timeout: Int? = 9000): String {
-        ensureActive()
+    fun post(token: String, url: String, body: String, header: String, timeout: Int? = 9000): String {
+        ensureActive(token)
         return bridge.post(url, body, header, timeout)
     }
     @JavascriptInterface @JvmOverloads
-    fun head(url: String, header: String, timeout: Int? = 9000): String {
-        ensureActive()
+    fun head(token: String, url: String, header: String, timeout: Int? = 9000): String {
+        ensureActive(token)
         return bridge.head(url, header, timeout)
     }
-    @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.put(key, value) }
-    @JavascriptInterface fun get(urlOrKey: String): String { ensureActive(); return bridge.get(urlOrKey) }
+    @JavascriptInterface fun put(token: String, key: String, value: String): String { ensureActive(token); return bridge.put(key, value) }
+    @JavascriptInterface fun get(token: String, urlOrKey: String): String { ensureActive(token); return bridge.get(urlOrKey) }
     // Pinned WebJsExtensions explicitly exposes this three-argument overload.
     @JavascriptInterface
-    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): String {
-        ensureActive()
+    fun getStringList(token: String, rule: String?, content: String? = null, isUrl: Boolean = false): String {
+        ensureActive(token)
         return Gson().toJson(bridge.getStringList(rule, content, isUrl))
     }
     // Pinned WebJsExtensions explicitly exposes this three-argument overload.
     @JavascriptInterface
-    fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
-        ensureActive()
+    fun getString(token: String, rule: String?, content: String? = null, isUrl: Boolean = false): String {
+        ensureActive(token)
         return bridge.getString(rule, content, isUrl)
     }
     @JavascriptInterface
-    fun getString(rule: String?, unescape: Boolean): String {
-        ensureActive()
+    fun getString(token: String, rule: String?, unescape: Boolean): String {
+        ensureActive(token)
         return bridge.getString(rule, unescape)
     }
     @JavascriptInterface @JvmOverloads
-    fun setContent(content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
-        ensureActive()
+    fun setContent(token: String, content: Any?, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
+        ensureActive(token)
         return bridge.setContent(content, baseUrl).guardedBy(::ensureActive)
     }
-    @JavascriptInterface fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
-        ensureActive()
+    @JavascriptInterface fun setBaseUrl(token: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
+        ensureActive(token)
         return bridge.setBaseUrl(baseUrl).guardedBy(::ensureActive)
     }
-    @JavascriptInterface fun setRedirectUrl(url: String): URL? {
-        ensureActive()
+    @JavascriptInterface fun setRedirectUrl(token: String, url: String): URL? {
+        ensureActive(token)
         return bridge.setRedirectUrl(url)
     }
-    @JavascriptInterface fun getCookie(tag: String): String { ensureActive(); return bridge.getCookie(tag) }
-    @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
-    @JavascriptInterface fun openUrl(url: String) { ensureActive(); bridge.openUrl(url, null) }
-    @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
+    @JavascriptInterface fun getCookie(token: String, tag: String): String { ensureActive(token); return bridge.getCookie(tag) }
+    @JavascriptInterface fun getCookie(token: String, tag: String, key: String?): String { ensureActive(token); return bridge.getCookie(tag, key) }
+    @JavascriptInterface fun openUrl(token: String, url: String) { ensureActive(token); bridge.openUrl(url, null) }
+    @JavascriptInterface fun openUrl(token: String, url: String, mimeType: String?) { ensureActive(token); bridge.openUrl(url, mimeType) }
     @JavascriptInterface @JvmOverloads
-    fun searchBook(key: String, searchScope: String? = null) { ensureActive(); bridge.searchBook(key, searchScope) }
-    @JavascriptInterface fun addBook(bookUrl: String) { ensureActive(); bridge.addBook(bookUrl) }
-    @JavascriptInterface fun showPhoto(src: String) { ensureActive(); bridge.showPhoto(src) }
+    fun searchBook(token: String, key: String, searchScope: String? = null) { ensureActive(token); bridge.searchBook(key, searchScope) }
+    @JavascriptInterface fun addBook(token: String, bookUrl: String) { ensureActive(token); bridge.addBook(bookUrl) }
+    @JavascriptInterface fun showPhoto(token: String, src: String) { ensureActive(token); bridge.showPhoto(src) }
     @JavascriptInterface @JvmOverloads
-    fun open(name: String, url: String? = null, title: String? = null, origin: String? = null) {
-        ensureActive()
+    fun open(token: String, name: String, url: String? = null, title: String? = null, origin: String? = null) {
+        ensureActive(token)
         bridge.open(name, url, title, origin)
     }
-    @JavascriptInterface fun cacheContent(chapter: Any?, content: String): Boolean { ensureActive(); return bridge.cacheContent(chapter, content) }
-    @JavascriptInterface fun importScript(path: String): String { ensureActive(); return bridge.importScript(path) }
-    @JavascriptInterface fun cacheFile(url: String): String { ensureActive(); return bridge.cacheFile(url) }
-    @JavascriptInterface fun cacheFile(url: String, saveTime: Int): String { ensureActive(); return bridge.cacheFile(url, saveTime) }
-    @JavascriptInterface fun downloadFile(url: String): String { ensureActive(); return bridge.downloadFile(url) }
-    @JavascriptInterface fun downloadFile(content: String, url: String): String { ensureActive(); return bridge.downloadFile(content, url) }
-    @JavascriptInterface fun base64Decode(value: String?): String { ensureActive(); return bridge.base64Decode(value) }
-    @JavascriptInterface fun base64Decode(value: String?, charset: String): String { ensureActive(); return bridge.base64Decode(value, charset) }
-    @JavascriptInterface fun base64Decode(value: String, flags: Int): String { ensureActive(); return bridge.base64Decode(value, flags) }
-    @JavascriptInterface fun base64Encode(value: String): String? { ensureActive(); return bridge.base64Encode(value) }
-    @JavascriptInterface fun base64Encode(value: String, flags: Int): String? { ensureActive(); return bridge.base64Encode(value, flags) }
-    @JavascriptInterface fun hexDecodeToString(value: String): String? { ensureActive(); return bridge.hexDecodeToString(value) }
-    @JavascriptInterface fun hexEncodeToString(value: String): String? { ensureActive(); return bridge.hexEncodeToString(value) }
-    @JavascriptInterface fun timeFormatUTC(time: Long, format: String, sh: Int): String? { ensureActive(); return bridge.timeFormatUTC(time, format, sh) }
-    @JavascriptInterface fun timeFormat(time: Long): String { ensureActive(); return bridge.timeFormat(time) }
-    @JavascriptInterface fun encodeURI(value: String): String { ensureActive(); return bridge.encodeURI(value) }
-    @JavascriptInterface fun encodeURI(value: String, charset: String): String { ensureActive(); return bridge.encodeURI(value, charset) }
-    @JavascriptInterface fun htmlFormat(value: String): String { ensureActive(); return bridge.htmlFormat(value) }
-    @JavascriptInterface fun htmlFormat(value: String, redirectUrl: String): String { ensureActive(); return bridge.htmlFormat(value, redirectUrl) }
-    @JavascriptInterface fun t2s(value: String): String { ensureActive(); return bridge.t2s(value) }
-    @JavascriptInterface fun s2t(value: String): String { ensureActive(); return bridge.s2t(value) }
-    @JavascriptInterface fun getWebViewUA(): String { ensureActive(); return bridge.getWebViewUA() }
-    @JavascriptInterface fun readTxtFile(path: String): String { ensureActive(); return bridge.readTxtFile(path) }
-    @JavascriptInterface fun readTxtFile(path: String, charsetName: String): String { ensureActive(); return bridge.readTxtFile(path, charsetName) }
-    @JavascriptInterface fun deleteFile(path: String): Boolean { ensureActive(); return bridge.deleteFile(path) }
-    @JavascriptInterface fun unzipFile(path: String): String { ensureActive(); return bridge.unzipFile(path) }
-    @JavascriptInterface fun un7zFile(path: String): String { ensureActive(); return bridge.un7zFile(path) }
-    @JavascriptInterface fun unrarFile(path: String): String { ensureActive(); return bridge.unrarFile(path) }
-    @JavascriptInterface fun unArchiveFile(path: String): String { ensureActive(); return bridge.unArchiveFile(path) }
-    @JavascriptInterface fun getTxtInFolder(path: String): String { ensureActive(); return bridge.getTxtInFolder(path) }
-    @JavascriptInterface fun getZipStringContent(url: String, path: String): String { ensureActive(); return bridge.getZipStringContent(url, path) }
-    @JavascriptInterface fun getZipStringContent(url: String, path: String, charsetName: String): String { ensureActive(); return bridge.getZipStringContent(url, path, charsetName) }
-    @JavascriptInterface fun getRarStringContent(url: String, path: String): String { ensureActive(); return bridge.getRarStringContent(url, path) }
-    @JavascriptInterface fun getRarStringContent(url: String, path: String, charsetName: String): String { ensureActive(); return bridge.getRarStringContent(url, path, charsetName) }
-    @JavascriptInterface fun get7zStringContent(url: String, path: String): String { ensureActive(); return bridge.get7zStringContent(url, path) }
-    @JavascriptInterface fun get7zStringContent(url: String, path: String, charsetName: String): String { ensureActive(); return bridge.get7zStringContent(url, path, charsetName) }
-    @JavascriptInterface fun toNumChapter(value: String?): String? { ensureActive(); return bridge.toNumChapter(value) }
-    @JavascriptInterface fun androidId(): String { ensureActive(); return bridge.androidId() }
-    @JavascriptInterface fun randomUUID(): String { ensureActive(); return bridge.randomUUID() }
-    @JavascriptInterface fun openVideoPlayer(url: String, title: String) { ensureActive(); bridge.openVideoPlayer(url, title) }
-    @JavascriptInterface fun openVideoPlayer(url: String, title: String, isFloat: Boolean) { ensureActive(); bridge.openVideoPlayer(url, title, isFloat) }
-    @JavascriptInterface fun getReadBookConfig(): String { ensureActive(); return bridge.getReadBookConfig() }
-    @JavascriptInterface fun getThemeMode(): String { ensureActive(); return bridge.getThemeMode() }
-    @JavascriptInterface fun getThemeConfig(): String { ensureActive(); return bridge.getThemeConfig() }
+    @JavascriptInterface fun cacheContent(token: String, chapter: Any?, content: String): Boolean { ensureActive(token); return bridge.cacheContent(chapter, content) }
+    @JavascriptInterface fun importScript(token: String, path: String): String { ensureActive(token); return bridge.importScript(path) }
+    @JavascriptInterface fun cacheFile(token: String, url: String): String { ensureActive(token); return bridge.cacheFile(url) }
+    @JavascriptInterface fun cacheFile(token: String, url: String, saveTime: Int): String { ensureActive(token); return bridge.cacheFile(url, saveTime) }
+    @JavascriptInterface fun downloadFile(token: String, url: String): String { ensureActive(token); return bridge.downloadFile(url) }
+    @JavascriptInterface fun downloadFile(token: String, content: String, url: String): String { ensureActive(token); return bridge.downloadFile(content, url) }
+    @JavascriptInterface fun base64Decode(token: String, value: String?): String { ensureActive(token); return bridge.base64Decode(value) }
+    @JavascriptInterface fun base64Decode(token: String, value: String?, charset: String): String { ensureActive(token); return bridge.base64Decode(value, charset) }
+    @JavascriptInterface fun base64Decode(token: String, value: String, flags: Int): String { ensureActive(token); return bridge.base64Decode(value, flags) }
+    @JavascriptInterface fun base64Encode(token: String, value: String): String? { ensureActive(token); return bridge.base64Encode(value) }
+    @JavascriptInterface fun base64Encode(token: String, value: String, flags: Int): String? { ensureActive(token); return bridge.base64Encode(value, flags) }
+    @JavascriptInterface fun hexDecodeToString(token: String, value: String): String? { ensureActive(token); return bridge.hexDecodeToString(value) }
+    @JavascriptInterface fun hexEncodeToString(token: String, value: String): String? { ensureActive(token); return bridge.hexEncodeToString(value) }
+    @JavascriptInterface fun timeFormatUTC(token: String, time: Long, format: String, sh: Int): String? { ensureActive(token); return bridge.timeFormatUTC(time, format, sh) }
+    @JavascriptInterface fun timeFormat(token: String, time: Long): String { ensureActive(token); return bridge.timeFormat(time) }
+    @JavascriptInterface fun encodeURI(token: String, value: String): String { ensureActive(token); return bridge.encodeURI(value) }
+    @JavascriptInterface fun encodeURI(token: String, value: String, charset: String): String { ensureActive(token); return bridge.encodeURI(value, charset) }
+    @JavascriptInterface fun htmlFormat(token: String, value: String): String { ensureActive(token); return bridge.htmlFormat(value) }
+    @JavascriptInterface fun htmlFormat(token: String, value: String, redirectUrl: String): String { ensureActive(token); return bridge.htmlFormat(value, redirectUrl) }
+    @JavascriptInterface fun t2s(token: String, value: String): String { ensureActive(token); return bridge.t2s(value) }
+    @JavascriptInterface fun s2t(token: String, value: String): String { ensureActive(token); return bridge.s2t(value) }
+    @JavascriptInterface fun getWebViewUA(token: String, ): String { ensureActive(token); return bridge.getWebViewUA() }
+    @JavascriptInterface fun readTxtFile(token: String, path: String): String { ensureActive(token); return bridge.readTxtFile(path) }
+    @JavascriptInterface fun readTxtFile(token: String, path: String, charsetName: String): String { ensureActive(token); return bridge.readTxtFile(path, charsetName) }
+    @JavascriptInterface fun deleteFile(token: String, path: String): Boolean { ensureActive(token); return bridge.deleteFile(path) }
+    @JavascriptInterface fun unzipFile(token: String, path: String): String { ensureActive(token); return bridge.unzipFile(path) }
+    @JavascriptInterface fun un7zFile(token: String, path: String): String { ensureActive(token); return bridge.un7zFile(path) }
+    @JavascriptInterface fun unrarFile(token: String, path: String): String { ensureActive(token); return bridge.unrarFile(path) }
+    @JavascriptInterface fun unArchiveFile(token: String, path: String): String { ensureActive(token); return bridge.unArchiveFile(path) }
+    @JavascriptInterface fun getTxtInFolder(token: String, path: String): String { ensureActive(token); return bridge.getTxtInFolder(path) }
+    @JavascriptInterface fun getZipStringContent(token: String, url: String, path: String): String { ensureActive(token); return bridge.getZipStringContent(url, path) }
+    @JavascriptInterface fun getZipStringContent(token: String, url: String, path: String, charsetName: String): String { ensureActive(token); return bridge.getZipStringContent(url, path, charsetName) }
+    @JavascriptInterface fun getRarStringContent(token: String, url: String, path: String): String { ensureActive(token); return bridge.getRarStringContent(url, path) }
+    @JavascriptInterface fun getRarStringContent(token: String, url: String, path: String, charsetName: String): String { ensureActive(token); return bridge.getRarStringContent(url, path, charsetName) }
+    @JavascriptInterface fun get7zStringContent(token: String, url: String, path: String): String { ensureActive(token); return bridge.get7zStringContent(url, path) }
+    @JavascriptInterface fun get7zStringContent(token: String, url: String, path: String, charsetName: String): String { ensureActive(token); return bridge.get7zStringContent(url, path, charsetName) }
+    @JavascriptInterface fun toNumChapter(token: String, value: String?): String? { ensureActive(token); return bridge.toNumChapter(value) }
+    @JavascriptInterface fun androidId(token: String, ): String { ensureActive(token); return bridge.androidId() }
+    @JavascriptInterface fun randomUUID(token: String, ): String { ensureActive(token); return bridge.randomUUID() }
+    @JavascriptInterface fun openVideoPlayer(token: String, url: String, title: String) { ensureActive(token); bridge.openVideoPlayer(url, title) }
+    @JavascriptInterface fun openVideoPlayer(token: String, url: String, title: String, isFloat: Boolean) { ensureActive(token); bridge.openVideoPlayer(url, title, isFloat) }
+    @JavascriptInterface fun getReadBookConfig(token: String, ): String { ensureActive(token); return bridge.getReadBookConfig() }
+    @JavascriptInterface fun getThemeMode(token: String, ): String { ensureActive(token); return bridge.getThemeMode() }
+    @JavascriptInterface fun getThemeConfig(token: String, ): String { ensureActive(token); return bridge.getThemeConfig() }
     @JavascriptInterface
-    fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
+    fun request(token: String, functionName: String, jsParam: Array<String?>?, id: String?) {
+        ensureActive(token)
         val requestId = id ?: return
         if (!active.get() || requestId.length !in 1..128 ||
             !requestId.matches(Regex("^[A-Za-z0-9_-]+$"))
@@ -694,11 +710,11 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
         }
         if (!active.get()) return@launch
         try {
-            cache.putMemory(id, value)
+            cache.putMemory(names.capability, id, value)
         } catch (cacheError: Throwable) {
             success = false
             value = cacheError.localizedMessage ?: "WebView result cache failed"
-            runCatching { cache.putMemory(id, value) }
+            runCatching { cache.putMemory(names.capability, id, value) }
         }
         mainHandler.post {
             if (active.get()) {
@@ -711,48 +727,50 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
 
 class SourceBrowserSourceJavascriptInterface(
     private val bridge: SourceBrowserDialogBridge,
+    private val capability: String,
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
-    private fun ensureActive() {
-        check(active.get()) { "WebView bridge is closed" }
+    private fun ensureActive(token: String) {
+        check(active.get() && token == capability) { "WebView bridge is closed or capability is invalid" }
     }
 
-    @JavascriptInterface fun login() { ensureActive(); bridge.login() }
-    @JavascriptInterface fun getLoginHeader(): String? { ensureActive(); return bridge.loginHeader() }
-    @JavascriptInterface fun getLoginInfo(): String? { ensureActive(); return bridge.loginInfo() }
-    @JavascriptInterface fun putLoginInfo(value: String): Boolean { ensureActive(); return bridge.putLoginInfo(value) }
-    @JavascriptInterface fun removeLoginInfo() { ensureActive(); bridge.removeLoginInfo() }
-    @JavascriptInterface fun putVariable(value: String?) { ensureActive(); bridge.putVariable(value) }
-    @JavascriptInterface fun getVariable(): String { ensureActive(); return bridge.sourceVariable() }
-    @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.sourcePut(key, value) }
-    @JavascriptInterface fun get(key: String): String { ensureActive(); return bridge.sourceGet(key) }
-    @JavascriptInterface fun getCookie(tag: String): String { ensureActive(); return bridge.getCookie(tag) }
-    @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
-    @JavascriptInterface fun openUrl(url: String) { ensureActive(); bridge.openUrl(url, null) }
-    @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
+    @JavascriptInterface fun login(token: String, ) { ensureActive(token); bridge.login() }
+    @JavascriptInterface fun getLoginHeader(token: String, ): String? { ensureActive(token); return bridge.loginHeader() }
+    @JavascriptInterface fun getLoginInfo(token: String, ): String? { ensureActive(token); return bridge.loginInfo() }
+    @JavascriptInterface fun putLoginInfo(token: String, value: String): Boolean { ensureActive(token); return bridge.putLoginInfo(value) }
+    @JavascriptInterface fun removeLoginInfo(token: String, ) { ensureActive(token); bridge.removeLoginInfo() }
+    @JavascriptInterface fun putVariable(token: String, value: String?) { ensureActive(token); bridge.putVariable(value) }
+    @JavascriptInterface fun getVariable(token: String, ): String { ensureActive(token); return bridge.sourceVariable() }
+    @JavascriptInterface fun put(token: String, key: String, value: String): String { ensureActive(token); return bridge.sourcePut(key, value) }
+    @JavascriptInterface fun get(token: String, key: String): String { ensureActive(token); return bridge.sourceGet(key) }
+    @JavascriptInterface fun getCookie(token: String, tag: String): String { ensureActive(token); return bridge.getCookie(tag) }
+    @JavascriptInterface fun getCookie(token: String, tag: String, key: String?): String { ensureActive(token); return bridge.getCookie(tag, key) }
+    @JavascriptInterface fun openUrl(token: String, url: String) { ensureActive(token); bridge.openUrl(url, null) }
+    @JavascriptInterface fun openUrl(token: String, url: String, mimeType: String?) { ensureActive(token); bridge.openUrl(url, mimeType) }
 }
 
 class SourceBrowserCacheJavascriptInterface(
     private val bridge: SourceBrowserDialogBridge,
+    private val capability: String,
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
-    private fun ensureActive() {
+    private fun ensureActive(token) {
         check(active.get()) { "WebView bridge is closed" }
     }
 
-    @JavascriptInterface fun getFromMemory(key: String): String? { ensureActive(); return bridge.cacheGetFromMemory(key) }
-    @JavascriptInterface fun putMemory(key: String, value: String) { ensureActive(); bridge.cachePutMemory(key, value) }
-    @JavascriptInterface fun deleteMemory(key: String) { ensureActive(); bridge.cacheDeleteMemory(key) }
-    @JavascriptInterface fun get(key: String): String? { ensureActive(); return bridge.cacheGet(key) }
-    @JavascriptInterface fun get(key: String, onlyDisk: Boolean): String? { ensureActive(); return bridge.cacheGet(key, onlyDisk) }
-    @JavascriptInterface @JvmOverloads fun put(key: String, value: String, saveTime: Int = 0) {
-        ensureActive()
+    @JavascriptInterface fun getFromMemory(token: String, key: String): String? { ensureActive(token); return bridge.cacheGetFromMemory(key) }
+    @JavascriptInterface fun putMemory(token: String, key: String, value: String) { ensureActive(token); bridge.cachePutMemory(key, value) }
+    @JavascriptInterface fun deleteMemory(token: String, key: String) { ensureActive(token); bridge.cacheDeleteMemory(key) }
+    @JavascriptInterface fun get(token: String, key: String): String? { ensureActive(token); return bridge.cacheGet(key) }
+    @JavascriptInterface fun get(token: String, key: String, onlyDisk: Boolean): String? { ensureActive(token); return bridge.cacheGet(key, onlyDisk) }
+    @JavascriptInterface @JvmOverloads fun put(token: String, key: String, value: String, saveTime: Int = 0) {
+        ensureActive(token)
         bridge.cachePut(key, value, saveTime)
     }
-    @JavascriptInterface fun delete(key: String) { ensureActive(); bridge.cacheDelete(key) }
-    @JavascriptInterface fun getFile(key: String): String? { ensureActive(); return bridge.cacheGetFile(key) }
-    @JavascriptInterface @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0) {
-        ensureActive()
+    @JavascriptInterface fun delete(token: String, key: String) { ensureActive(token); bridge.cacheDelete(key) }
+    @JavascriptInterface fun getFile(token: String, key: String): String? { ensureActive(token); return bridge.cacheGetFile(key) }
+    @JavascriptInterface @JvmOverloads fun putFile(token: String, key: String, value: String, saveTime: Int = 0) {
+        ensureActive(token)
         bridge.cachePutFile(key, value, saveTime)
     }
 }
@@ -762,10 +780,10 @@ class SourceBrowserBasicJavascriptInterface(
     private val orientation: (String) -> Unit,
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
-    @JavascriptInterface fun lockOrientation(value: String) {
+    @JavascriptInterface fun lockOrientation(token: String, value: String) {
         if (active.get()) orientation(value)
     }
-    @JavascriptInterface fun onCloseRequested() {
+    @JavascriptInterface fun onCloseRequested(token: String, ) {
         if (active.get()) close()
     }
 }
