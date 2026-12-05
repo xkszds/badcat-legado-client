@@ -177,9 +177,7 @@ class RhinoSourceBrowserDialogBridge(
             "readTxtFileAwait" -> java.readTxtFile(required(0, "error path null"))
             "importScriptAwait" -> java.importScript(required(0, "error path null"))
             "getStringAwait" -> java.getString(p(0).orEmpty(), p(1), false)
-            else -> throw UnsupportedOperationException(
-                "Pinned WebView Java operation '$functionName' is not backed by this host",
-            )
+            else -> throw UnsupportedOperationException("error funName")
         }
     }
 
@@ -742,10 +740,9 @@ class SourceBrowserJavaJavascriptInterface(
         if (!active.get() || requestId.length !in 1..128 ||
             !requestId.matches(Regex("^[A-Za-z0-9_-]+$"))
         ) return
-        val params = jsParam?.toList().orEmpty()
+        val params = jsParam?.take(6)?.toList().orEmpty()
         val validationError = when {
             functionName.length !in 1..64 -> "Invalid WebView Java function name"
-            params.size > 6 -> "Too many WebView Java parameters"
             params.any { it != null && it.length > 256 * 1024 } -> "WebView Java parameter exceeds the size limit"
             else -> null
         }
@@ -777,7 +774,7 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 success = false
-                value = error.localizedMessage ?: error.javaClass.simpleName
+                value = error.localizedMessage ?: "err"
             }
         }
         if (!active.get()) return@launch
