@@ -595,3 +595,13 @@
 - Added the already-registered `SourceLoginSessionTest` and `SourceWebViewInteractionCoordinatorTest` suites to `.github/workflows/webview-rhino-focused-validation.yml`; these cover source login header/Cookie/domain behavior and browser await single-flight, cancellation/retry and interactive UI serialization.
 - No production code changed in this correction. The workflow remains `workflow_dispatch` only; no CI was triggered. These suites and the three authorized validation categories remain pending on one final exact HEAD.
 - Code re-audit also confirms unresolved host parity blockers remain: `SourceBrowserDialogHost.open("rss"/"sort")` still throws `UnsupportedOperationException`, and `openVideoPlayer(isFloat=true)` still throws. These are not accepted compatibility behaviors and must remain explicitly open until real Badcat host providers are implemented and tested.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 scope extension preregistration: browser verification cookie handoff
+
+- **Task slice:** WEBVIEW-CORE-018-BROWSER-COOKIE-FLIGHT-001; status `registered`.
+- **Reason:** source review found the verification-flight owner can return a successful WebView result with updated cookies while a same-source/origin follower receives `Refetch` before the owner's host-level cookie writer runs. The follower's current `Refetch` outcome carries an empty cookie header, so its immediate retry may run with stale source cookies. This affects the normal concurrent verification/refetch path.
+- **Allowed production file added:** `app/src/main/java/app/badcat/client/runtime/SourceWebViewInteractionCoordinator.kt`.
+- **Existing allowed files used:** `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt` (only if needed), `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewInteractionCoordinatorTest.kt`, this audit, and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** the shared-flight completion carries the owner's returned cookie header to followers; follower returns `SourceBrowserResult.Refetch(cookieHeader)`; a regression test proves the exact cookie handoff and existing single-flight/retry behavior remains intact. No CI is started until the whole WebView batch is complete.
+- **Validation:** only the already-authorized restricted Rhino/WebView focused JVM test suite; no production build/device matrix/real-source scan.
