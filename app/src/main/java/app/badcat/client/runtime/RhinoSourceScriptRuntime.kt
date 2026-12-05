@@ -15,7 +15,6 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.script.ScriptBindings
-import com.google.gson.JsonElement
 import com.google.gson.JsonParser
 import org.htmlunit.corejs.javascript.NativeObject
 import org.htmlunit.corejs.javascript.Scriptable
