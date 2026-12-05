@@ -2,20 +2,25 @@ package app.badcat.client
 
 import android.annotation.SuppressLint
 import android.os.Handler
+import android.graphics.Bitmap
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
+import android.webkit.ConsoleMessage
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.net.Uri
 import android.content.ContentValues
 import android.provider.MediaStore
 import android.util.Base64
+import android.util.Log
 import android.os.Environment
 import android.widget.Toast
 import android.graphics.drawable.GradientDrawable
@@ -55,6 +60,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Badcat-owned bottom-sheet browser host. No Android UI object is exposed to
@@ -65,7 +71,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
 
     override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) {
         withContext(Dispatchers.Main.immediate) {
-            val activity = BadcatApplication.currentResumedActivity() ?: return@withContext
+            val activity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot confirm external URL: no resumed Badcat Activity")
             kotlinx.coroutines.suspendCancellableCoroutine<Unit> { continuation ->
                 val message = buildString {
                     append(request.uri)
@@ -122,7 +129,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
 
     override suspend fun showBrowserDialog(request: SourceBrowserDialogRequest) {
         withContext(Dispatchers.Main.immediate) {
-            val activity = BadcatApplication.currentResumedActivity() ?: return@withContext
+            val activity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot open source browser: no resumed Badcat Activity")
             suspendCancellableCoroutine { continuation ->
                 show(activity, request, continuation)
             }
@@ -136,7 +144,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         continuation: CancellableContinuation<Unit>,
     ) {
         if (activity.isFinishing || activity.isDestroyed || continuation.isCancelled) {
-            if (continuation.isActive) continuation.resume(Unit)
+            if (continuation.isActive) continuation.resumeWithException(
+                IllegalStateException("Cannot open source browser: Activity is finishing or destroyed"),
+            )
             return
         }
         var config = request.config
@@ -149,6 +159,27 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             setPadding(dp(activity, 16), dp(activity, 8), dp(activity, 16), dp(activity, 8))
         }
         val webView = WebView(activity)
+        val customViewContainer = FrameLayout(activity).apply { visibility = View.GONE }
+        var customViewCallback: WebChromeClient.CustomViewCallback? = null
+        var originalOrientation: Int? = null
+        var originalSheetState: Int? = null
+        val fullScreenActive = AtomicBoolean(false)
+        fun leaveCustomView(notifyWebChrome: Boolean) {
+            if (!fullScreenActive.compareAndSet(true, false)) return
+            customViewCallback?.let { callback ->
+                if (notifyWebChrome) runCatching { callback.onCustomViewHidden() }
+            }
+            customViewCallback = null
+            customViewContainer.removeAllViews()
+            customViewContainer.visibility = View.GONE
+            webView.visibility = View.VISIBLE
+            title.visibility = View.VISIBLE
+            dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            originalOrientation?.let { activity.requestedOrientation = it }
+            originalOrientation = null
+            originalSheetState?.let { dialog.behavior.state = it }
+            originalSheetState = null
+        }
         val bridgeNames = request.bridge?.let { SourceBrowserBridgeNames.create() }
         val bridgeActive = AtomicBoolean(true)
         val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -178,15 +209,15 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     close = { main.post { if (dialog.isShowing) dialog.dismiss() } },
                     orientation = { value ->
                         main.post {
-                            if (dialog.isShowing && dialog.behavior.state == BottomSheetBehavior.STATE_EXPANDED) {
+                            if (dialog.isShowing && fullScreenActive.get()) {
                                 activity.requestedOrientation = when (value) {
                                     "portrait", "portrait-primary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                                     "portrait-secondary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
                                     "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                                     "landscape-primary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                                     "landscape-secondary" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-                                    "any", "unspecified", "unlock" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                                    else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                    "any", "unspecified", "unlock" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                                    else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
                                 }
                             }
                         }
@@ -195,6 +226,47 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 ),
                 bridgeNames.basic,
             )
+        }
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun getDefaultVideoPoster(): Bitmap =
+                super.getDefaultVideoPoster() ?: Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+
+            override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                if (view == null || !fullScreenActive.compareAndSet(false, true)) {
+                    callback?.onCustomViewHidden()
+                    return
+                }
+                originalOrientation = activity.requestedOrientation
+                originalSheetState = dialog.behavior.state
+                customViewCallback = callback
+                (view.parent as? ViewGroup)?.removeView(view)
+                customViewContainer.addView(
+                    view,
+                    FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+                )
+                webView.visibility = View.GONE
+                title.visibility = View.GONE
+                customViewContainer.visibility = View.VISIBLE
+                dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            }
+
+            override fun onHideCustomView() {
+                leaveCustomView(notifyWebChrome = false)
+            }
+
+            override fun onCloseWindow(window: WebView?) {
+                if (window === webView) dialog.dismiss()
+            }
+
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+                Log.d(
+                    "BadcatWebView",
+                    "${request.sourceName} ${consoleMessage.messageLevel()}: ${consoleMessage.message()} " +
+                        "(${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})",
+                )
+                return false
+            }
         }
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
@@ -293,9 +365,14 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
             topMargin = dp(activity, 48)
         })
+        root.addView(
+            customViewContainer,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
         dialog.setContentView(root)
         dialog.setCanceledOnTouchOutside(config?.dismissOnTouchOutside ?: true)
         dialog.setOnDismissListener {
+            leaveCustomView(notifyWebChrome = true)
             bridgeActive.set(false)
             bridgeScope.cancel()
             bridgeNames?.let { names ->
@@ -315,6 +392,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 if (dialog.isShowing) {
                     dialog.dismiss()
                 } else {
+                    leaveCustomView(notifyWebChrome = true)
                     bridgeActive.set(false)
                     bridgeScope.cancel()
                     bridgeNames?.let { names ->
