@@ -743,3 +743,11 @@
 - **Acceptance:** a pure request-context helper is tested for source header + login header precedence, Cookie merging and User-Agent selection; production `showPhoto` loads only after cookie seed completes, uses filtered request headers, and retains the existing dialog lifecycle.
 - **Exclusions:** no image viewer redesign, no new image downloader/cache, no RSS/video/TTS product UI, no change to source Cookie persistence semantics.
 - **Validation:** only the already authorized restricted Rhino/WebView focused JVM workflow; no CI until the full WebView batch is reviewed.
+
+
+### Login cookie-header merge correction before validation
+
+- Static post-edit review caught that the initial legacy-login implementation called the three-argument WebView cookie-delta helper with two arguments. Before any test/CI run, this was replaced with a dedicated source request Cookie-header merge using the existing bounded cookie-pair parser; login-header values override same-name Cookie-jar values without mutating persistent storage.
+- Added a regression assertion for same-name override and preservation of unrelated cookie pairs.
+- Correction commits: helper `9f782bddd080e0f86abcdb5d478ac0cd2347dc06`; test `9733080a37f6de3dd880b2cf53df81bfe8d6309a`; test import `910298ae96ab748e9bec536fcad6a5a06f016477`.
+- **Current implementation/test snapshot:** `910298ae96ab748e9bec536fcad6a5a06f016477`. Tests remain unrun; no CI/build/device validation started.
