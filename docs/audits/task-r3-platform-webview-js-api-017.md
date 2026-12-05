@@ -921,3 +921,11 @@
 - **Allowed files:** existing `SourceBrowserJavascriptBridge.kt`, `RhinoSafeSourceJavaExtensions.kt`, `SourceBrowserApiAbiTest.kt`, `SourceBrowserJavascriptBridgeTest.kt`, `RhinoSafeSourceJavaExtensionsCompatTest.kt`, this audit and the Runtime overview.
 - **Acceptance:** Java-visible getStringList methods return JSON String; Proxy exposes native arrays for direct and AnalyzeRule-facade calls; null remains null and empty remains an empty array; exact ABI and generated-script tests cover both paths.
 - No external dependencies or validation-category expansion. Existing Gson dependency is used.
+
+
+### JavaScript string-list array adaptation implementation result
+
+- **Implementation/test snapshot:** `87e1187e6cc3128a5937045b15d70508bad34c0e`.
+- **Commits:** native `java.getStringList` JSON boundary and JS Proxy decoding `0a31a9424c576a57222afa03fbfb086abdb3a607`; AnalyzeRule facade JSON boundary `52f01c7cdf45bd80a80dc3c40f21d9d1bd22697f`; ABI return-type assertions `5edb99e1168f69e20ca85faf23d2dabda1b44584`; facade JSON regression `c49be2f5d10bd7cd09f8705832515e5d3d75305c`; Proxy decoding regression `90407414751afabab5739acbd2dd278efcfebfb3`; duplicate assertion cleanup `87e1187e6cc3128a5937045b15d70508bad34c0e`.
+- **Behavior implemented:** both direct `java.getStringList` and the returned AnalyzeRule facade serialize their list result as JSON at the Java boundary. The injected JavaScript Proxy decodes it into a native JS array; JSON `null` remains null and empty lists decode to `[]`. Internal typed host contracts continue to use Kotlin lists.
+- **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
