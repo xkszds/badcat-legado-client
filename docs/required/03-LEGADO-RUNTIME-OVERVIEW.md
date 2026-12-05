@@ -1269,7 +1269,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 ### 2026-12-06 — WEBVIEW-CORE-018 nullable ajax and AnalyzeRule list semantics
 
-- Implemented nullable ajax return propagation through the synchronous JavaScript bridge and the ajaxAwait dispatch/cache path; request failures continue to return upstream-style stack-trace text.
+- Implemented nullable ajax return propagation through the synchronous JavaScript bridge. The async ajaxAwait path applies upstream .toString() semantics, so null becomes the literal string "null" before caching; request failures continue to return upstream-style stack-trace text.
 - Mirrored the pinned nullable Kotlin return declaration for timeFormatUTC.
 - AnalyzeRule facade getStringList now preserves upstream null for null/empty rule input and preserves [] for a valid rule with no matches.
 - Added focused regression tests for nullable ajax callbacks/bridge dispatch and selector-list null/empty semantics. Test code is authored but not run.
@@ -1303,4 +1303,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Fixed-source recheck of WebJsExtensions.kt at SHA 330e606c4d57e08adc056ff8ab7a4132c784da9 confirms the three-argument getStringList and getString overloads are explicitly annotated at lines 209–216. These subclass declarations are part of the WebView Java API.
 - The earlier review incorrectly considered only the inherited RssJsExtensions declarations. The native bridge annotations and ABI test expectations have been restored to the pinned WebJsExtensions contract: getStringList(3), getString(2,3).
 - The temporary selector-removal change is superseded. Contract tests remain unrun.
+
+### 2026-12-06 — WEBVIEW-CORE-018-REQUEST-DISPATCH-001 implementation review
+
+- Restored the upstream window.run(code) Promise wrapper, with the raw native request method still hidden. run evaluates compiled code in a fresh ScriptBindings child of the active source scope, reusing the source shared-global handle and current request coroutine context. It exposes only the source-safe java/source/cache/cookie facades; it does not pass a Rhino scope or Android object to page JavaScript.
+- Added bounded JSON-to-Rhino conversion for optional bookJson/chapterJson snapshots (size, depth and node-count limits).
+- Matched ajaxAwait timeout parsing and null-to-"null" stringification, getStringAwait null/empty rule behavior, six-slot request argument projection, upstream empty-header fallback, and upstream error fallback messages.
+- Added focused tests for source-scoped run, injected window.run, invalid timeout, null rule, malformed header fallback, and selector/bridge null semantics. Tests remain authored but unrun.
+- **Remaining boundaries:** current SourceScriptRuntime callers have not been verified to supply real book/chapter snapshots; only explicit JSON bindings populate those context objects. Production SourceHttpResponse.body is still non-nullable, so absent HTTP body parity remains unproven.
+- Current code/test snapshot: d36050caf1c75beaccedcbd6e1ec88fcdb88f271. No tests/CI/build/device run. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
