@@ -88,6 +88,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -1095,25 +1098,68 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         webRequest: WebResourceRequest,
         preloadUrl: String,
         activeCalls: MutableSet<okhttp3.Call>,
-        cookieBaselines: Map<String, Triple<String, String, Long>>,
+        cookieBaselines: MutableMap<String, Triple<String, String, Long>>,
     ): WebResourceResponse? = runCatching {
         val url = webRequest.url.toString()
+        val cookieManager = CookieManager.getInstance()
+        val responseCookies = ConcurrentHashMap<String, Cookie>()
+        fun cookieKey(cookie: Cookie) = "${cookie.domain}\u0000${cookie.path}\u0000${cookie.name}"
+        fun recordCookieBaseline(target: String) {
+            if (!target.startsWith("http://", true) && !target.startsWith("https://", true)) return
+            synchronized(cookieBaselines) {
+                if (!cookieBaselines.containsKey(target)) {
+                    val sourceBefore = runCatching { request.cookieSnapshot?.invoke(target).orEmpty() }
+                        .getOrDefault("")
+                    val webViewBefore = cookieManager.getCookie(target).orEmpty()
+                    cookieBaselines[target] = Triple(sourceBefore, webViewBefore, System.currentTimeMillis())
+                }
+            }
+        }
+        val scopedClient = preloadHttpClient.newBuilder()
+            .cookieJar(object : CookieJar {
+                override fun loadForRequest(url: HttpUrl): List<Cookie> {
+                    val target = url.toString()
+                    recordCookieBaseline(target)
+                    val baseline = cookieBaselines[target]
+                    val sourceHeader = baseline?.let {
+                        mergeSourceWebViewCookieHeaders(
+                            it.first,
+                            it.second,
+                            cookieManager.getCookie(target).orEmpty(),
+                        )
+                    } ?: request.cookieSnapshot?.invoke(target).orEmpty()
+                    val webViewHeader = cookieManager.getCookie(target).orEmpty()
+                    val merged = LinkedHashMap<String, Cookie>()
+                    (sourceWebViewCookies(url, sourceHeader) +
+                        sourceWebViewCookies(url, webViewHeader) +
+                        responseCookies.values.filter { it.matches(url) && it.expiresAt > System.currentTimeMillis() }
+                    ).forEach { cookie -> merged[cookieKey(cookie)] = cookie }
+                    return merged.values.toList()
+                }
+
+                override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+                    val target = url.toString()
+                    recordCookieBaseline(target)
+                    cookies.forEach { cookie ->
+                        val key = cookieKey(cookie)
+                        if (cookie.expiresAt <= System.currentTimeMillis()) {
+                            responseCookies.remove(key)
+                        } else {
+                            responseCookies[key] = cookie
+                        }
+                        cookieManager.setCookie(target, cookie.toString())
+                    }
+                }
+            })
+            .build()
         val requestBuilder = Request.Builder().url(url)
-        val sourceCookieHeader = cookieBaselines[url]?.let { baseline ->
-            mergeSourceWebViewCookieHeaders(
-                baseline.first,
-                baseline.second,
-                CookieManager.getInstance().getCookie(url).orEmpty(),
-            )
-        } ?: request.cookieSnapshot?.invoke(url).orEmpty()
-        sourceCookieHeader.takeIf(String::isNotBlank)?.let { requestBuilder.header("Cookie", it) }
         webRequest.requestHeaders.forEach { (name, value) ->
             if (!name.equals("Cookie", ignoreCase = true)) {
                 runCatching { requestBuilder.addHeader(name, value) }
             }
         }
         requestBuilder.method(webRequest.method, null)
-        val call = preloadHttpClient.newCall(requestBuilder.build())
+        val call = scopedClient.newCall(requestBuilder.build())
         activeCalls.add(call)
         val response = try {
             call.execute()
@@ -1123,10 +1169,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         }
         try {
             val finalUrl = response.request.url.toString()
-            response.headers("Set-Cookie").forEach { setCookie ->
-                CookieManager.getInstance().setCookie(finalUrl, setCookie)
-            }
-            CookieManager.getInstance().flush()
+            cookieManager.flush()
             val body = response.body ?: return null
             val bytes = readBoundedSourceWebViewBody(body.byteStream(), body.contentLength(), MAX_PRELOAD_DOCUMENT_BYTES)
                 ?: return null

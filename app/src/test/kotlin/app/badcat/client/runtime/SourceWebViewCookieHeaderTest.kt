@@ -44,6 +44,15 @@ class SourceWebViewCookieHeaderTest {
     }
 
     @Test
+    fun sourceCookieHeaderCreatesHostScopedRootPathCookiesAndPreservesEmbeddedEquals() {
+        val url = "https://example.com/reader/chapter/1".toHttpUrl()
+        val cookies = sourceWebViewCookies(url, "sid=one=two; theme=dark")
+        assertEquals(2, cookies.size)
+        assertEquals("one=two", cookies.single { it.name == "sid" }.value)
+        assertTrue(cookies.all { it.domain == "example.com" && it.path == "/" && it.matches(url) })
+    }
+
+    @Test
     fun mergeSourceCookieHeaderExcludesUnchangedProcessCookiesAndKeepsSourceValues() {
         assertEquals(
             "sid=new; stable=source; fresh=created",

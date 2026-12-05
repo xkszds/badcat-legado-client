@@ -1,5 +1,8 @@
 package app.badcat.client.runtime
 
+import okhttp3.Cookie
+import okhttp3.HttpUrl
+
 /**
  * CookieStore.getCookie returns a Cookie header (name=value pairs), whereas
  * Android CookieManager.setCookie accepts one Set-Cookie value per call.
@@ -50,6 +53,18 @@ internal fun mergeSourceWebViewCookieHeaders(
     merged.putAll(delta.upserts)
     return merged.entries.joinToString("; ") { (name, value) -> "$name=$value" }
 }
+
+/** Convert the pinned domain-wide name/value CookieStore header to URL-matching session cookies. */
+internal fun sourceWebViewCookies(url: HttpUrl, header: String): List<Cookie> =
+    parseSourceWebViewCookiePairs(header).map { pair ->
+        val separator = pair.indexOf('=')
+        Cookie.Builder()
+            .name(pair.substring(0, separator))
+            .value(pair.substring(separator + 1))
+            .hostOnlyDomain(url.host)
+            .path("/")
+            .build()
+    }
 
 internal fun parseSourceWebViewCookiePairs(header: String): List<String> {
     require(header.length <= 16_384) { "WebView cookie header is too large" }
