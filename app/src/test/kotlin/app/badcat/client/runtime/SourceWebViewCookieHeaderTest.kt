@@ -1,5 +1,8 @@
 package app.badcat.client.runtime
 
+import app.badcat.client.sourcePhotoRequestContext
+import app.badcat.engine.BookSource
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,6 +84,25 @@ class SourceWebViewCookieHeaderTest {
             ),
         )
         assertEquals(listOf("X-First", "X-Second", "X-Third"), filtered.keys.toList())
+    }
+
+    @Test
+    fun sourcePhotoContextFiltersInternalOptionsAndMovesExplicitCookieToCookieJar() {
+        val source = BookSource(
+            id = "source-id",
+            name = "Source",
+            baseUrl = "https://example.org",
+            header = """{"CookieJar":"1","proxy":"http://proxy.example","X-Source":"kept"}""",
+        )
+        val context = sourcePhotoRequestContext(
+            source = source,
+            cookieJarHeader = "sid=jar",
+            storedLoginHeader = """{"Cookie":"sid=login; extra=one","User-Agent":"source-agent","proxy":"http://login-proxy"}""",
+            defaultUserAgent = "default-agent",
+        )
+        assertEquals(mapOf("X-Source" to "kept"), context.headers)
+        assertEquals("sid=login; extra=one", context.cookieHeader)
+        assertEquals("source-agent", context.userAgent)
     }
 
     @Test
