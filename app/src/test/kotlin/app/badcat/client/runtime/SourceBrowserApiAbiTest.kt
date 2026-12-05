@@ -174,9 +174,13 @@ class SourceBrowserApiAbiTest {
         assertEquals(String::class.java, javaMethods.single {
             it.name == "getString" && it.parameterCount == 3
         }.returnType)
-        assertEquals(String::class.java, javaMethods.single {
+        val timeFormatUtc = javaMethods.single {
             it.name == "timeFormatUTC" && it.parameterCount == 3
-        }.returnType)
+        }
+        assertEquals(String::class.java, timeFormatUtc.returnType)
+        assertEquals(Long::class.javaPrimitiveType, timeFormatUtc.parameterTypes[0])
+        assertEquals(String::class.java, timeFormatUtc.parameterTypes[1])
+        assertEquals(Int::class.javaPrimitiveType, timeFormatUtc.parameterTypes[2])
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "setContent" && it.parameterCount == 2 }.parameterTypes[0])
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
