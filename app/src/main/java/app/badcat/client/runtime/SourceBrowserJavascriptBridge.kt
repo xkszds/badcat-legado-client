@@ -356,6 +356,7 @@ data class SourceBrowserBridgeNames(
         (function() {
           const nativeBasic = window["$basic"];
           if (!nativeBasic) return;
+          delete window["$basic"];
           if (window.screen && window.screen.orientation) {
             window.screen.orientation.lock = orientation => new Promise(resolve => {
               nativeBasic.lockOrientation(String(orientation)); resolve();
@@ -372,7 +373,6 @@ data class SourceBrowserBridgeNames(
         (() => {
           const names = { java: "$java", source: "$source", cache: "$cache", basic: "$basic", result: "$result" };
           const nativeJava = window[names.java], nativeSource = window[names.source], nativeCache = window[names.cache];
-          const nativeBasic = window[names.basic];
           delete window[names.java]; delete window[names.source]; delete window[names.cache]; delete window[names.basic];
           const callbacks = Object.create(null);
           const requestId = n => 'req_' + n + '_' + Date.now() + '_' + Math.random().toString(36).slice(-8);
@@ -596,15 +596,6 @@ data class SourceBrowserBridgeNames(
           window.readTxtFileAwait = path => invoke('readTxtFileAwait', [String(path)]);
           window.importScriptAwait = path => invoke('importScriptAwait', [String(path)]);
           window.getStringAwait = (...args) => invoke('getStringAwait', args);
-          if (window.screen && window.screen.orientation) {
-            window.screen.orientation.lock = orientation => new Promise(resolve => {
-              nativeBasic.lockOrientation(String(orientation)); resolve();
-            });
-            window.screen.orientation.unlock = () => new Promise(resolve => {
-              nativeBasic.lockOrientation('unlock'); resolve();
-            });
-          }
-          window.close = () => nativeBasic.onCloseRequested();
         })();
     """.trimIndent()
 }
