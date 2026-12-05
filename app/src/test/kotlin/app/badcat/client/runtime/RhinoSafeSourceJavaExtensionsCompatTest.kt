@@ -264,4 +264,42 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
             extensions.parseJsRequestHeaders(42)
         }
     }
+
+    @Test
+    fun analyzeRuleFacadePreservesSelectorAndMutationMethodsAcrossChaining() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "analyze-rule-facade",
+            store = InMemorySourceScriptKeyValueStore,
+            ruleStringReaderWithContent = { rule, content ->
+                if (rule == "href") "https://cdn.example.com/$content" else "$rule:$content"
+            },
+            ruleStringListReaderWithContent = { rule, content -> listOf("$rule:$content", "second:$content") },
+            ruleElementReaderWithContent = { rule, content ->
+                app.badcat.engine.LegadoSourceElement("<a data-rule=\"$rule\">$content</a>")
+            },
+            ruleElementsReaderWithContent = { rule, content ->
+                app.badcat.engine.LegadoSourceElementList(
+                    listOf(app.badcat.engine.LegadoSourceElement("<span>$rule:$content</span>")),
+                )
+            },
+        )
+
+        val facade = java.setContent("<main>first</main>", "https://example.com/first/")
+        assertEquals("<main>first</main>", facade.content())
+        assertEquals("title:<main>first</main>", facade.getString("title"))
+        assertEquals("https://cdn.example.com/<main>first</main>", facade.getString("href", true))
+        assertEquals(
+            listOf("links:<main>first</main>", "second:<main>first</main>"),
+            facade.getStringList("links"),
+        )
+        assertEquals("item", facade.getElement("item").attr("data-rule"))
+        assertEquals("items:<main>first</main>", facade.getElements("items").first()?.text())
+
+        val sameFacade = facade.setBaseUrl("https://example.com/next/")
+        assertEquals(true, sameFacade === facade)
+        val updatedFacade = facade.setContent("<main>second</main>", "https://example.com/second/")
+        assertEquals(true, updatedFacade === facade)
+        assertEquals("<main>second</main>", facade.content())
+        assertEquals("title:<main>second</main>", facade.getString("title"))
+    }
 }
