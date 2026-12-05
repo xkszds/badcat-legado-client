@@ -3,7 +3,6 @@ package app.badcat.client.runtime
 import android.webkit.JavascriptInterface
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class SourceBrowserApiAbiTest {
@@ -89,7 +88,8 @@ class SourceBrowserApiAbiTest {
             "head" to setOf(2, 3),
             "put" to setOf(2),
             "get" to setOf(1, 2, 3),
-            "getString" to setOf(2),
+            "getStringList" to setOf(3),
+            "getString" to setOf(2, 3),
             "setContent" to setOf(1, 2),
             "setBaseUrl" to setOf(1),
             "setRedirectUrl" to setOf(1),
@@ -135,10 +135,10 @@ class SourceBrowserApiAbiTest {
         expected.forEach { (name, arities) ->
             assertEquals("Unexpected pinned WebView ABI for $name", arities, annotated[name])
         }
-        assertFalse(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
             it.name == "getStringList" && it.parameterCount == 3
         }.isAnnotationPresent(JavascriptInterface::class.java))
-        assertFalse(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
             it.name == "getString" && it.parameterCount == 3
         }.isAnnotationPresent(JavascriptInterface::class.java))
         assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
