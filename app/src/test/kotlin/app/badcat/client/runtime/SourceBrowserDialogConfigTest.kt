@@ -89,6 +89,18 @@ class SourceBrowserDialogConfigTest {
     }
 
     @Test
+    fun responsivePartialUpdateRetainsPreviouslyConfiguredWidthAndPeekHeight() {
+        val initial = requireNotNull(
+            SourceBrowserDialogConfig.parse("""{"responsiveBreakpoint":720,"widthPercentage":0.9,"peekHeight":420}"""),
+        )
+        val update = requireNotNull(SourceBrowserDialogConfig.parse("""{"responsiveBreakpoint":600}"""))
+        val merged = initial.mergedWith(update)
+        assertEquals(600, merged.responsiveBreakpoint)
+        assertEquals(0.9f, merged.widthPercentage)
+        assertEquals(420, merged.peekHeight)
+    }
+
+    @Test
     fun partialUpConfigRetainsScrollAndImageSavingOptionsUntilExplicitlyChanged() {
         val initial = requireNotNull(
             SourceBrowserDialogConfig.parse("""{"scrollNoDraggable":false,"longClickSaveImg":false}"""),

@@ -306,6 +306,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         var customViewCallback: WebChromeClient.CustomViewCallback? = null
         var originalOrientation: Int? = null
         var originalSheetState: Int? = null
+        var originalWindowSize: Pair<Int, Int>? = null
         val fullScreenActive = AtomicBoolean(false)
         val cookieManager = CookieManager.getInstance()
         val visitedCookieBaselines = LinkedHashMap<String, Triple<String, String, Long>>()
@@ -333,8 +334,12 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             originalOrientation?.let { activity.requestedOrientation = it }
             originalOrientation = null
-            originalSheetState?.let { dialog.behavior.state = it }
+            if (dialog.isShowing) {
+                originalSheetState?.let { dialog.behavior.state = it }
+                originalWindowSize?.let { (width, height) -> dialog.window?.setLayout(width, height) }
+            }
             originalSheetState = null
+            originalWindowSize = null
         }
         val bridgeNames = request.bridge?.let { SourceBrowserBridgeNames.create() }
         val bridgeActive = AtomicBoolean(true)
@@ -394,6 +399,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 }
                 originalOrientation = activity.requestedOrientation
                 originalSheetState = dialog.behavior.state
+                dialog.window?.attributes?.let { originalWindowSize = it.width to it.height }
                 customViewCallback = callback
                 (view.parent as? ViewGroup)?.removeView(view)
                 customViewContainer.addView(
@@ -404,6 +410,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 title.visibility = View.GONE
                 customViewContainer.visibility = View.VISIBLE
                 dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
             }
 
@@ -784,15 +791,16 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val height = if (heightUpdate) computedHeight else currentLayout?.height ?: ViewGroup.LayoutParams.MATCH_PARENT
         if (widthUpdate || heightUpdate) window?.setLayout(width, height)
 
-        update.responsiveBreakpoint?.let { breakpoint ->
+        if (update.responsiveBreakpoint != null || update.widthPercentage != null) {
+            mergedConfig.responsiveBreakpoint?.let { breakpoint ->
             if (display.widthPixels < breakpoint) {
-                if (update.peekHeight == null) behavior.peekHeight = 300
-                if ((update.widthPercentage ?: 0f) > 0.8f) {
+                if (mergedConfig.peekHeight == null) behavior.peekHeight = 300
+                if ((mergedConfig.widthPercentage ?: 0f) > 0.8f) {
                     behavior.maxWidth = (display.widthPixels * 0.9f).toInt()
                 }
             } else {
-                if (update.peekHeight == null) behavior.peekHeight = 400
-                val percentage = update.widthPercentage
+                if (mergedConfig.peekHeight == null) behavior.peekHeight = 400
+                val percentage = mergedConfig.widthPercentage
                 if (percentage != null && percentage > 0f && percentage < 0.6f) {
                     dialog.findViewById<android.view.View>(
                         com.google.android.material.R.id.design_bottom_sheet,
@@ -804,6 +812,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         (params as? FrameLayout.LayoutParams)?.gravity = Gravity.CENTER_HORIZONTAL
                     }
                 }
+            }
             }
         }
 
