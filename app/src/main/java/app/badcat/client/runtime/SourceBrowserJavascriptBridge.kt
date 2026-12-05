@@ -378,7 +378,7 @@ data class SourceBrowserBridgeNames(
           };
           const javaApi = new Proxy(nativeJava, {
             get(target, property) {
-              if (property === 'setContent' || property === 'setBaseUrl' || property === 'setRedirectUrl') {
+              if (property === 'setContent' || property === 'setBaseUrl') {
                 return (...args) => { target[property](...args); return javaApi; };
               }
               if (property === 'get') {
