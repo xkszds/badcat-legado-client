@@ -46,7 +46,7 @@ class SourceBrowserApiAbiTest {
             setOf(1, 2, 3),
             facadeType.methods.filter { it.name == "getString" }.map { it.parameterCount }.toSet(),
         )
-        val twoArgGetString = facadeType.methods.filter { it.name == "getString" && it.parameterCount == 3 }
+        val twoArgGetString = facadeType.methods.filter { it.name == "getString" && it.parameterCount == 4 }
         assertEquals(2, twoArgGetString.size)
         assertTrue(twoArgGetString.any { it.parameterTypes[1] == Boolean::class.javaPrimitiveType })
         assertTrue(twoArgGetString.any { it.parameterTypes[1] == Any::class.java })
@@ -76,7 +76,7 @@ class SourceBrowserApiAbiTest {
             it.name == "setRedirectUrl" && it.parameterCount == 2
         }.returnType)
         assertEquals(String::class.java, type.methods.single {
-            it.name == "getString" && it.parameterCount == 3 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType
+            it.name == "getString" && it.parameterCount == 4 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType
         }.returnType)
         assertTrue(SourceBrowserBridgeNames.create().injectionScript().contains(
             "return (...args) => target[property](...args);"
@@ -160,13 +160,13 @@ class SourceBrowserApiAbiTest {
         )
         assertEquals("Unexpected annotated WebView Java API surface", expected, annotated)
         assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
-            it.name == "getStringList" && it.parameterCount == 3
+            it.name == "getStringList" && it.parameterCount == 4
+        }.isAnnotationPresent(JavascriptInterface::class.java))
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
+            it.name == "getString" && it.parameterCount == 4
         }.isAnnotationPresent(JavascriptInterface::class.java))
         assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
             it.name == "getString" && it.parameterCount == 3
-        }.isAnnotationPresent(JavascriptInterface::class.java))
-        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
-            it.name == "getString" && it.parameterCount == 2
         }.isAnnotationPresent(JavascriptInterface::class.java))
         assertEquals(String::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "getStringList" }.returnType)
@@ -186,18 +186,18 @@ class SourceBrowserApiAbiTest {
             it.name == "head" && it.parameterCount == 4
         }.returnType)
         assertEquals(String::class.java, javaMethods.single {
-            it.name == "getStringList" && it.parameterCount == 3
+            it.name == "getStringList" && it.parameterCount == 4
         }.returnType)
         assertEquals(String::class.java, javaMethods.single {
-            it.name == "getString" && it.parameterCount == 3
+            it.name == "getString" && it.parameterCount == 4
         }.returnType)
         val timeFormatUtc = javaMethods.single {
             it.name == "timeFormatUTC" && it.parameterCount == 4
         }
         assertEquals(String::class.java, timeFormatUtc.returnType)
-        assertEquals(Long::class.javaPrimitiveType, timeFormatUtc.parameterTypes[3])
-        assertEquals(String::class.java, timeFormatUtc.parameterTypes[1])
-        assertEquals(Int::class.javaPrimitiveType, timeFormatUtc.parameterTypes[2])
+        assertEquals(String::class.java, timeFormatUtc.parameterTypes[2])
+        assertEquals(Long::class.javaPrimitiveType, timeFormatUtc.parameterTypes[1])
+        assertEquals(Int::class.javaPrimitiveType, timeFormatUtc.parameterTypes[3])
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "setContent" && it.parameterCount == 3 }.parameterTypes[1])
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
