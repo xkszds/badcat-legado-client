@@ -28,10 +28,10 @@ class SourceBrowserApiAbiTest {
         // The Android Java Bridge exposes returned Java objects as JavaScript proxies.
         // Keep the returned object source-scoped and expose only its annotated facade API.
         val contentOverloads = type.methods.filter { it.name == "setContent" }
-        assertEquals(setOf(1, 2), contentOverloads.map { it.parameterCount }.toSet())
+        assertEquals(setOf(1, 2), contentOverloads.map { it.parameterCount - 1 }.toSet())
         assertTrue(contentOverloads.all { it.returnType == RhinoSourceAnalyzeRuleFacade::class.java })
         assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
-            it.name == "setBaseUrl" && it.parameterCount == 1
+            it.name == "setBaseUrl" && it.parameterCount == 2
         }.returnType)
         val facadeType = RhinoSourceAnalyzeRuleFacade::class.java
         assertEquals(
@@ -46,18 +46,18 @@ class SourceBrowserApiAbiTest {
             setOf(1, 2, 3),
             facadeType.methods.filter { it.name == "getString" }.map { it.parameterCount }.toSet(),
         )
-        val twoArgGetString = facadeType.methods.filter { it.name == "getString" && it.parameterCount == 2 }
+        val twoArgGetString = facadeType.methods.filter { it.name == "getString" && it.parameterCount == 3 }
         assertEquals(2, twoArgGetString.size)
         assertTrue(twoArgGetString.any { it.parameterTypes[1] == Boolean::class.javaPrimitiveType })
         assertTrue(twoArgGetString.any { it.parameterTypes[1] == Any::class.java })
-        val threeArgGetString = facadeType.methods.single { it.name == "getString" && it.parameterCount == 3 }
+        val threeArgGetString = facadeType.methods.single { it.name == "getString" && it.parameterCount == 4 }
         assertEquals(Any::class.java, threeArgGetString.parameterTypes[1])
         assertEquals(Boolean::class.javaPrimitiveType, threeArgGetString.parameterTypes[2])
         assertEquals(Any::class.java, facadeType.methods.single {
             it.name == "getStringList" && it.parameterCount == 2
         }.parameterTypes[1])
         assertEquals(Any::class.java, facadeType.methods.single {
-            it.name == "getStringList" && it.parameterCount == 3
+            it.name == "getStringList" && it.parameterCount == 4
         }.parameterTypes[1])
         assertTrue(facadeType.methods
             .filter { it.name in setOf("content", "getString", "getStringList", "getElement", "getElements", "setBaseUrl", "setContent") }
@@ -73,10 +73,10 @@ class SourceBrowserApiAbiTest {
             .filter { it.name !in setOf("ensureActive", "wrap") }
             .all { it.isAnnotationPresent(JavascriptInterface::class.java) })
         assertEquals(URL::class.java, type.methods.single {
-            it.name == "setRedirectUrl" && it.parameterCount == 1
+            it.name == "setRedirectUrl" && it.parameterCount == 2
         }.returnType)
         assertEquals(String::class.java, type.methods.single {
-            it.name == "getString" && it.parameterCount == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType
+            it.name == "getString" && it.parameterCount == 3 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType
         }.returnType)
         assertTrue(SourceBrowserBridgeNames.create().injectionScript().contains(
             "return (...args) => target[property](...args);"
@@ -87,7 +87,7 @@ class SourceBrowserApiAbiTest {
         assertEquals(
             setOf(1, 2, 3, 4),
             type.methods.filter { it.name == "open" && it.isAnnotationPresent(JavascriptInterface::class.java) }
-                .map { it.parameterCount }.toSet(),
+                .map { it.parameterCount - 1 }.toSet(),
         )
     }
 
@@ -101,7 +101,7 @@ class SourceBrowserApiAbiTest {
         val annotated = SourceBrowserJavaJavascriptInterface::class.java.methods
             .filter { it.isAnnotationPresent(JavascriptInterface::class.java) }
             .groupBy { it.name }
-            .mapValues { (_, methods) -> methods.map { it.parameterCount }.toSet() }
+            .mapValues { (_, methods) -> methods.map { it.parameterCount - 1 }.toSet() }
         val expected = mapOf(
             "upConfig" to setOf(1),
             "request" to setOf(3),
@@ -177,13 +177,13 @@ class SourceBrowserApiAbiTest {
             .single { it.name == "setRedirectUrl" }.returnType)
         val javaMethods = SourceBrowserJavaJavascriptInterface::class.java.methods
         assertEquals(String::class.java, javaMethods.single {
-            it.name == "connect" && it.parameterCount == 3
+            it.name == "connect" && it.parameterCount == 4
         }.returnType)
         assertEquals(String::class.java, javaMethods.single {
-            it.name == "ajax" && it.parameterCount == 2
+            it.name == "ajax" && it.parameterCount == 3
         }.returnType)
         assertEquals(String::class.java, javaMethods.single {
-            it.name == "head" && it.parameterCount == 3
+            it.name == "head" && it.parameterCount == 4
         }.returnType)
         assertEquals(String::class.java, javaMethods.single {
             it.name == "getStringList" && it.parameterCount == 3
@@ -192,15 +192,15 @@ class SourceBrowserApiAbiTest {
             it.name == "getString" && it.parameterCount == 3
         }.returnType)
         val timeFormatUtc = javaMethods.single {
-            it.name == "timeFormatUTC" && it.parameterCount == 3
+            it.name == "timeFormatUTC" && it.parameterCount == 4
         }
         assertEquals(String::class.java, timeFormatUtc.returnType)
-        assertEquals(Long::class.javaPrimitiveType, timeFormatUtc.parameterTypes[0])
+        assertEquals(Long::class.javaPrimitiveType, timeFormatUtc.parameterTypes[3])
         assertEquals(String::class.java, timeFormatUtc.parameterTypes[1])
         assertEquals(Int::class.javaPrimitiveType, timeFormatUtc.parameterTypes[2])
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
-            .single { it.name == "setContent" && it.parameterCount == 2 }.parameterTypes[0])
+            .single { it.name == "setContent" && it.parameterCount == 3 }.parameterTypes[1])
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
-            .single { it.name == "cacheContent" }.parameterTypes[0])
+            .single { it.name == "cacheContent" }.parameterTypes[1])
     }
 }
