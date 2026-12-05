@@ -168,3 +168,9 @@
 
 - Disabled file/content access and file-origin universal access, blocked mixed content, enabled platform Safe Browsing, and corrected navigation handling so safe HTTP(S) subframes are not all rejected while unsafe schemes remain blocked.
 - No instrumentation has yet verified these defaults against real source login pages; compatibility and security tests remain pending.
+
+
+## 2026-12-05 — implementation slice 11: browser callback contract tests
+
+- Added callback-level JVM tests for source.showBrowser request mapping, nullable MIME and HTML/preload/config preservation, openUrl's explicit-confirmation callback, source-navigation suppression and login bookType/customButtonKey propagation.
+- Removed an unused host import. Tests are authored but not executed; exact-HEAD compilation remains a required gate.

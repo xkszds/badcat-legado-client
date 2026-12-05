@@ -721,3 +721,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 9
 
 - Added AndroidX WebKit document-start injection for preload bootstrap when supported, retaining a page-start fallback for older WebView providers. Provider compatibility and actual execution ordering remain unverified pending API 28/35 instrumentation.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 11
+
+- Added JVM callback contract tests for browser argument/source metadata mapping, URL confirmation, navigation suppression and login bookType/customButtonKey propagation. Execution remains pending.

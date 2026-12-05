@@ -1,0 +1,78 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.concurrent.atomic.AtomicReference
+
+class SourceBrowserApiContractTest {
+    @Test
+    fun showBrowserPreservesOptionalArgumentsAndSourceContext() {
+        val captured = AtomicReference<SourceBrowserDialogRequest?>()
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "https://example.com/source.json",
+            sourceTag = "Example source",
+            sourceType = 1,
+            store = InMemorySourceScriptKeyValueStore,
+            browserDialogLauncher = { captured.set(it) },
+        )
+        bridge.showBrowser("https://example.com/login", "<html/>", "window.preloaded=true", """{"state":6}""")
+        val request = captured.get()!!
+        assertEquals("Example source", request.sourceName)
+        assertEquals(1, request.sourceType)
+        assertEquals(0, request.bookType)
+        assertEquals("<html/>", request.html)
+        assertEquals("window.preloaded=true", request.preloadJs)
+        assertEquals(6, request.config?.state)
+        assertNull(request.mimeType)
+    }
+
+    @Test
+    fun openUrlRequiresExplicitConfirmationAndPreservesMimeType() {
+        val captured = AtomicReference<SourceOpenUrlRequest?>()
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "https://example.com/source.json",
+            sourceTag = "Example source",
+            store = InMemorySourceScriptKeyValueStore,
+            openUrlConfirmer = { captured.set(it) },
+        )
+        bridge.openUrl("https://example.com/target", "text/html")
+        assertEquals("text/html", captured.get()?.mimeType)
+        assertEquals("Example source", captured.get()?.sourceName)
+        assertEquals("https://example.com/target", captured.get()?.uri)
+    }
+
+    @Test
+    fun sourceNavigationSuppressionPreventsBrowserLaunch() {
+        var called = false
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "https://example.com/source.json",
+            store = InMemorySourceScriptKeyValueStore,
+            browserDialogLauncher = { called = true },
+            sourceUiNavigationAllowed = { false },
+        )
+        bridge.showBrowser("https://example.com/login")
+        assertTrue(!called)
+    }
+
+    @Test
+    fun loginBrowserCarriesBookTypeAndCustomButtonKey() {
+        val captured = AtomicReference<SourceBrowserDialogRequest?>()
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = "source-1",
+            store = InMemorySourceLoginSessionStore,
+            sourceKey = "https://example.com/source.json",
+            bookType = 1,
+            customButtonKey = "login-action",
+            sourceName = "Example source",
+            sourceType = 2,
+            browserDialogLauncher = { captured.set(it) },
+        )
+        bridge.showBrowser("https://example.com/login")
+        assertEquals(1, captured.get()?.bookType)
+        assertEquals("login-action", captured.get()?.customButtonKey)
+        assertEquals("Example source", captured.get()?.sourceName)
+        assertEquals(2, captured.get()?.sourceType)
+    }
+}
