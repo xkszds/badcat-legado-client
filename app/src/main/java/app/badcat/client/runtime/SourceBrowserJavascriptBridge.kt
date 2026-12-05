@@ -171,7 +171,7 @@ class RhinoSourceBrowserDialogBridge(
                 required(1, "error body null"),
                 headers(2, required = true),
                 p(3)?.toIntOrNull(),
-            ).body()
+            ).body().orEmpty()
             "webViewAwait" -> java.webView(p(0), p(1), p(2), p(3).toBoolean()).toString()
             "webViewGetSourceAwait" -> java.webViewGetSource(
                 p(0), p(1), p(2), required(3, "error sourceRegex null"),
