@@ -627,3 +627,15 @@
 - **Excluded:** adding RSS entities/DAO/import/reader/sort UI, RSS parsing/storage, or any Legado product UI; adding video/audio/TTS UI; changing other navigation routes or expanding test/CI scope.
 - **Acceptance:** a pure route predicate used by the production host recognizes only `rss` and `sort` case-insensitively; host returns for those routes before requiring a resumed Activity; tests prove these routes are classified separately from supported BookSource routes. All other registered WebView work remains subject to the original WEBVIEW-CORE-018 validation gates.
 - **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow; no CI until the complete registered WebView batch has been reviewed.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-BOOKSOURCE-RSS-ROUTE-FALLBACK-001 implementation result
+
+- **Implementation HEAD:** `5da634559957a3036152b5941da0745eff215774`.
+- **Commits:** preregistration audit `5462930800f8976efdf090ab6440228e9cdea50c`; overview preregistration `467bf707f5bf94be7fae3b5d907cbab63ffa9f73`; route predicate `16edc78093f6af50f1b274f30dc7a1a873d65b47`; host early-return `12185f61369400c796dd194812d7cb9393933161`; removal of the stale unconditional exception `a75043a085c026155b4e64f5d85c93beaf408a73`; regression test `5da634559957a3036152b5941da0745eff215774`.
+- Added `isBookSourceRssOnlyRoute` to the typed WebView host contract layer. The production host now returns for `rss`/`sort` before requiring a resumed Activity, matching the pinned `RssJsExtensions.open` branch when no `RssSource` resolves in a BookSource context.
+- Added a focused contract test for the exact two routes, case normalization, and non-RSS routes. The test is authored but has not run.
+- **No RSS feature was added:** no RSS model/DAO/parser/import/reader/sort UI was introduced. This is only the upstream missing-RssSource fallback for the existing BookSource host.
+- **Media boundary:** native/floating video playback remains outside the Badcat book-source product scope under the master checklist's prohibition on adding unrelated media product UI. The current `openVideoPlayer` path is not claimed as upstream video-player parity; do not represent the overall Legado runtime as fully compatible on that basis.
+- **Validation:** no test/build/CI was run. The only permitted validation remains the previously registered focused workflow; it must run once on the final exact HEAD after the full WebView code review.
+- **Status:** this route correction is IMPLEMENTED_PENDING_VALIDATION. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the authorized exact-HEAD validation passes; full pinned Legado compatibility remains NOT ESTABLISHED.
