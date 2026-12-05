@@ -1090,3 +1090,37 @@
 - **Allowed files:** existing SourceBrowserJavascriptBridge.kt; existing SourceBrowserJavascriptBridgeTest.kt; this audit.
 - **Acceptance:** identical consecutive config payloads are forwarded once; changed payloads are forwarded; inactive or oversized payloads are ignored.
 
+### WEBVIEW-CORE-018-SYNC-JAVA-ABI-002 implementation review result
+
+- **Pinned return/argument ABI:** WebJsExtensions.connect returns String via StrResponse.toString(); Badcat's annotated Java bridge returns String. setContent accepts Any? and still returns the guarded AnalyzeRule facade. head returns the pinned Gson JSON shape with a namesAndValues array, preserving repeated header values for both synchronous head and headAwait.
+- **Selector and redirect ABI:** the subclass WebJsExtensions declarations for three-argument getStringList/getString are annotated; getString also retains the two-argument (rule, unescape) overload. setRedirectUrl returns java.net.URL?, matching RssJsExtensions.
+- **Overload behavior:** one-argument java.get(key) reads the source key/value store; HTTP GET uses the two-/three-argument WebJsExtensions overload. The prior local URL-detection behavior for one-argument get was removed.
+- **Adapter boundary:** RhinoSourceHttpResponse remains an internal Rhino facade and is not returned from the annotated WebView connect method or expanded with JavaScript-interface methods.
+- **Regression coverage authored:** connect String return type, setContent Any? parameter, setRedirectUrl URL? return, exact selector arities, one-argument key lookup versus HTTP GET, and synchronous/asynchronous head namesAndValues serialization.
+- **Validation:** code and test review only; no tests/CI/build/device validation run. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+### WEBVIEW-CORE-018 request dispatch and transport corrections
+
+- Both runtime entry points now create a fresh source-bound ScriptBindings child for run, chained to the active source scope/shared-global handle and populated only with bounded safe facades/context JSON. The page-facing window.run wrapper is retained for pinned compatibility; the raw native request dispatcher remains hidden behind the injected closure. No Rhino scope, engine, Android Context, Activity or WebView object is returned to page JavaScript.
+- ajaxAwait preserves pinned nullable-to-string behavior (a null result becomes the literal string "null"); synchronous java.ajax remains nullable. The production SourceHttpResponse model still normalizes absent HTTP bodies to an empty String, so true absent-body parity is not claimed.
+- java.ajax now returns bodies for non-2xx HTTP responses, preserving the upstream AnalyzeUrl behavior instead of converting 4xx/5xx bodies into transport errors. Original transport causes are retained when available.
+- Unspecified java.ajax timeouts now use the shared client defaults instead of forcing a 15-second per-call timeout; the shared read timeout was aligned to 60 seconds. Explicit per-call timeouts remain bounded by the source transport.
+- Async headAwait now serializes the same namesAndValues representation as synchronous head.
+- **Regression coverage authored:** non-2xx ajax body, invalid/empty header JSON fallback, request timeout/null-rule coercion, run source-child scope, connect response string, and head/headAwait repeated headers.
+- **Scope extension recorded:** these ajax transport corrections also touch BadcatReadingEngineFactory.kt, OkHttpSourceRequestClient.kt and BadcatReadingEngineFactoryTest.kt; the change is limited to the existing source HTTP adapter/defaults and does not change the shared response model.
+
+### WEBVIEW-CORE-018-PRELOAD-COMPAT-001 fail-closed bridge activation
+
+- Source Java/source/cache interfaces start inactive. A new main-frame navigation disables them until the injected preload script is actually served. POST/pass-through documents and main-document interception/body-limit failures continue rendering normally but do not receive active source capabilities.
+- The small basic UI interface (close/orientation only) has a separate dialog-lifetime flag; basicScript captures and deletes its randomized Java interface on every page start, even when source capabilities are disabled.
+- Source capabilities are re-enabled only when the per-dialog preload script is served. Dialog dismissal/cancellation disables both flags, cancels the bridge scope and removes all interfaces.
+- This resolves the prior POST/interception fail-open item for main-frame documents. Focused tests for policy decisions and bridge contracts are authored; no tests/CI/build/device validation run.
+- **Remaining security boundary:** Android addJavascriptInterface is frame-wide. The main-frame injected proxy hides the raw request method, but cross-origin iframe access to randomized native interface names has not been origin-isolated or device-verified. Do not claim origin-level bridge isolation or mark WebView core accepted.
+
+### Current review status
+
+- Current implementation snapshot before this audit update: d50db97e0dac1c8fbf78d47ca45b6fb063cc7815.
+- Source and test code have been re-read after edits. No test, CI, build, or device validation has been run.
+- Required verification remains limited to the three categories in 00-MASTER-WORKFLOW.md: contract tests; fixed Rhino dependency identity check; restricted Rhino host tests. Do not start independent production builds or the paused broad suites.
+- WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the remaining frame-isolation and production absent-body boundaries are resolved or explicitly accepted, and the permitted tests pass on exact HEAD.
+
