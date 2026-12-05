@@ -291,13 +291,15 @@ class RhinoSafeSourceJavaExtensions(
         if (!isUrl) return selected.toTypedArray()
         val base = redirectUrlReader()?.takeIf(String::isNotBlank)
             ?: baseUrlReader()?.takeIf(String::isNotBlank)
-            ?: throw IllegalStateException("URL extraction requires a current redirect URL")
         return selected.map { value ->
             when {
                 value.isBlank() -> baseUrlReader().orEmpty()
                 value.startsWith("http://", true) || value.startsWith("https://", true) ->
                     app.badcat.engine.WebUrlResolver.resolve(value, value)
-                else -> app.badcat.engine.WebUrlResolver.resolve(base, value)
+                else -> app.badcat.engine.WebUrlResolver.resolve(
+                    base ?: throw IllegalStateException("URL extraction requires a current redirect URL"),
+                    value,
+                )
             }
         }.toTypedArray()
     }
