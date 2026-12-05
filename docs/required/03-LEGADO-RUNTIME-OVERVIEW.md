@@ -1320,3 +1320,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Initial source comparison found headless HTML receives no preload script locally, transformed responses preserve CSP headers unlike pinned upstream, and top-level about/data/blob schemes bypass the preload path.
 - Allowed files and acceptance are registered in task-r3-platform-webview-js-api-017.md. No tests/CI/build/device validation started.
 
+### 2026-12-06 — WEBVIEW-CORE-018-PRELOAD-COMPAT-001 implementation review
+
+- Headless or malformed HTML now receives the preload script before document content; normal head insertion remains unchanged.
+- CSP response headers are stripped only when the HTML body is transformed, preventing strict script-src policies from blocking the injected bridge script.
+- about:, data: and blob: navigations now go through external confirmation rather than silently loading without the preload wrapper. javascript:, file:, content: and chrome: remain blocked.
+- Focused regression tests were added but not run.
+- Remaining review item: POST documents and interception/body-size failures can still fall back to a normal WebView load without the injected wrapper, matching upstream POST behavior but requiring a final fail-open/security decision.
+- Code snapshot before this docs update: b7c6aacdf6e84985b01a7feb9fae3ab9536d6c0e. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
