@@ -92,6 +92,30 @@ class SourceBrowserApiAbiTest {
     }
 
     @Test
+    fun everyNativeBridgeMethodRequiresThePerDialogCapabilityFirst() {
+        val bridgeTypes = listOf(
+            SourceBrowserJavaJavascriptInterface::class.java,
+            SourceBrowserSourceJavascriptInterface::class.java,
+            SourceBrowserCacheJavascriptInterface::class.java,
+            SourceBrowserBasicJavascriptInterface::class.java,
+        )
+        bridgeTypes.forEach { type ->
+            type.methods.filter { it.isAnnotationPresent(JavascriptInterface::class.java) }
+                .forEach { method ->
+                    assertTrue(
+                        "${type.simpleName}.${method.name} must take the capability as its first argument",
+                        method.parameterCount >= 1 &&
+                            method.parameterTypes[0] == String::class.java,
+                    )
+                }
+        }
+        assertEquals(String::class.java, SourceBrowserCacheJavascriptInterface::class.java.methods
+            .single { it.name == "getFromMemory" }.parameterTypes[0])
+        assertEquals(String::class.java, SourceBrowserBasicJavascriptInterface::class.java.methods
+            .single { it.name == "onCloseRequested" }.parameterTypes[0])
+    }
+
+    @Test
     fun loginBridgeExposesPinnedShowBrowserOverloads() {
         assertStringOverloads(RhinoSourceLoginExtensions::class.java, "showBrowser", setOf(1, 2, 3, 4))
     }
