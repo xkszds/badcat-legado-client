@@ -688,3 +688,6 @@
 
 - The route must match upstream source resolution exactly: if `origin` resolves to a BookSource, use it; otherwise fall back to the current BookSource (`sourceKey`). The UI therefore receives both requested origin and current-source fallback identity. It must not silently show an empty result solely because an optional origin key was stale.
 - The supplied `url` is mandatory for this explicit route; blank remains a no-op. The explicit route may bypass only the `enabledExplore` gate, not source enabled state or URL/request safety.
+
+
+- **Test-scope amendment:** add existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiContractTest.kt` to the allowlist to exercise the pure explicit-explore source-resolution/operation-selection helpers. This suite is already included in the authorized focused workflow; no workflow expansion is required.
