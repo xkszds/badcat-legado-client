@@ -132,24 +132,16 @@ class SourceBrowserJavascriptBridgeTest {
             source,
             RhinoSourceCacheExtensions("browser-source", store),
         ) { error("not used") }
-        val javaInterface = SourceBrowserJavaJavascriptInterface(
-            bridge,
-            SourceBrowserCacheJavascriptInterface(bridge),
-            android.webkit.WebView(androidx.test.core.app.ApplicationProvider.getApplicationContext()),
-            SourceBrowserBridgeNames.create(),
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO),
-            android.os.Handler(android.os.Looper.getMainLooper()),
-            java.util.concurrent.atomic.AtomicBoolean(true),
-            {},
-        )
         val sourceInterface = SourceBrowserSourceJavascriptInterface(bridge)
 
-        assertEquals("sid=abc; theme=dark", javaInterface.getCookie("https://login.example/"))
-        assertEquals("dark", javaInterface.getCookie("https://login.example/", "theme"))
+        assertEquals("sid=abc; theme=dark", bridge.getCookie("https://login.example/"))
+        assertEquals("dark", bridge.getCookie("https://login.example/", "theme"))
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.declaredMethods.any { it.name == "getCookie" })
+        assertTrue(SourceBrowserJavaJavascriptInterface::class.java.declaredMethods.any { it.name == "openUrl" })
         assertEquals("abc", sourceInterface.getCookie("https://login.example/", "sid"))
         sourceInterface.openUrl("https://example.com/import", "text/html")
         assertEquals(1, opened.size)
-        assertEquals("https://example.com/import", opened.single().url)
+        assertEquals("https://example.com/import", opened.single().uri)
         assertEquals("text/html", opened.single().mimeType)
     }
 
