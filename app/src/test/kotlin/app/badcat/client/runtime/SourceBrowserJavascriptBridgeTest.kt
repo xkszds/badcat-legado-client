@@ -66,7 +66,7 @@ class SourceBrowserJavascriptBridgeTest {
                 app.badcat.engine.SourceHttpResponse(
                     statusCode = 200,
                     finalUrl = url,
-                    body = "timeout=\${timeout ?: "default"}",
+                    body = timeout?.let { "timeout=$it" } ?: "timeout=default",
                 )
             },
         )
