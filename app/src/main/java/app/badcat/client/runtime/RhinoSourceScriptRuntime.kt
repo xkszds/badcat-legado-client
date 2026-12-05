@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
@@ -166,6 +167,27 @@ private fun JsonElement.toSourceDescriptorValue(): Any? = when {
     else -> null
 }
 
+private fun parseWebViewHeaderObject(raw: String?): Map<String, String> {
+    if (raw.isNullOrBlank()) return emptyMap()
+    return runCatching {
+        com.google.gson.JsonParser.parseString(raw).asJsonObject.entrySet().mapNotNull { (key, value) ->
+            if (value.isJsonPrimitive && value.asJsonPrimitive.isString) key to value.asString else null
+        }.toMap()
+    }.getOrDefault(emptyMap())
+}
+
+private fun mergeWebViewHeaders(
+    base: Map<String, String>,
+    overlay: Map<String, String>,
+): Map<String, String> = LinkedHashMap<String, String>().apply {
+    fun putHeader(name: String, value: String) {
+        keys.firstOrNull { it.equals(name, true) }?.let(::remove)
+        this[name] = value
+    }
+    base.forEach { (name, value) -> putHeader(name, value) }
+    overlay.forEach { (name, value) -> putHeader(name, value) }
+}
+
 class RhinoSourceScriptRuntime(
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
@@ -195,6 +217,7 @@ class RhinoSourceScriptRuntime(
         throw UnsupportedOperationException("Per-call no-redirect timeout transport is not connected (requested ${timeout}ms)")
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
+    private val sourceWebViewHost: SourceWebViewHostPort? = null,
     private val androidIdProvider: () -> String = { throw UnsupportedOperationException("Android ID provider is not connected") },
     private val toastPresenter: (String, Boolean) -> Unit = { _, _ -> throw UnsupportedOperationException("Toast presenter is not connected") },
     private val sourceRateLimit: (BookSource, Boolean) -> Unit = { source, skip -> LegadoConcurrentRateLimiter.acquire(source.id, source.concurrentRate, skip) },
@@ -221,6 +244,7 @@ class RhinoSourceScriptRuntime(
         script: String,
         bindings: Map<String, String>,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
+        val evaluationCoroutineContext = currentCoroutineContext()
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             try {
                 require(script.isNotBlank()) { "Source JavaScript must not be blank" }
@@ -452,6 +476,33 @@ class RhinoSourceScriptRuntime(
                     fileStore = sourceFileCacheStore,
                     fileRoot = sourceFileRoot?.let { ensureSourcePhysicalCacheDirectory(it, source.id) },
                     webViewUserAgent = webViewUserAgent,
+                    evaluationCoroutineContext = evaluationCoroutineContext,
+                    webViewExecutor = { request ->
+                        val targetUrl = request.url?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
+                        val sourceHeaders = parseWebViewHeaderObject(source.header)
+                        val loginHeaders = if (shouldAttachSourceLoginHeader(source.id, targetUrl)) {
+                            parseWebViewHeaderObject(sourceLoginSessionStore.getLoginHeader(source.id))
+                        } else {
+                            emptyMap()
+                        }
+                        val mergedHeaders = mergeWebViewHeaders(sourceHeaders, loginHeaders)
+                        val cookieHeader = if (targetUrl.isNotBlank()) {
+                            sourceCookieReader(source.id, targetUrl)
+                        } else {
+                            ""
+                        }
+                        val host = sourceWebViewHost
+                            ?: throw UnsupportedOperationException("Android source WebView host is not connected")
+                        host.execute(
+                            request.copy(
+                                headers = mergeWebViewHeaders(mergedHeaders, request.headers),
+                                cookieHeader = cookieHeader,
+                                userAgent = mergedHeaders.entries.firstOrNull {
+                                    it.key.equals("User-Agent", true)
+                                }?.value ?: webViewUserAgent,
+                            ),
+                        )
+                    },
                     functionInvoker = { action -> RhinoScriptEngine.callSourceFunction(action, scope) },
                 )
                 javaExtensions[source.id] = javaBridge
