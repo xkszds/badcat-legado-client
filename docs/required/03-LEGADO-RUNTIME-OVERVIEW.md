@@ -1263,7 +1263,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ### WEBVIEW-CORE-018-SYNC-JAVA-ABI-002 result
 
 - Compared inherited `WebJsExtensions → RssJsExtensions → JsExtensions` annotated methods at fixed upstream SHA with Badcat's WebView bridge.
-- Corrected the accidental exposure of the unannotated three-argument `getStringList` and `getString` helpers. Only pinned `getString(rule, unescape)` remains an annotated WebView selector helper; the typed AnalyzeRule facade retains its own selector/list surface.
+- Initial selector-overload correction was based on RssJsExtensions alone and is superseded: pinned WebJsExtensions explicitly annotates its three-argument getStringList and getString overrides. The current implementation restores both JavaScript bridge annotations and preserves null for null/empty getStringList rules.
 - Updated ABI tests to assert both the expected annotated arity and non-exposure of the unannotated overloads. Code/test HEAD: `1395e6b2de7d8669e21af62602c18b6f82f45d69`.
 - Tests/build/CI not run; exact ABI test is pending. Continue nullability/return semantics and full request/caller review. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
@@ -1275,4 +1275,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added focused regression tests for nullable ajax callbacks/bridge dispatch and selector-list null/empty semantics. Test code is authored but not run.
 - **Unresolved transport caveat:** production SourceHttpResponse.body remains non-nullable; BadcatReadingEngineFactory's sourceAjax path therefore cannot currently surface an absent HTTP body as null. Keep the nullable ABI correction distinct from complete production null-body parity.
 - Code/test snapshot: b596585987294228712a33fb20f4e0ade98522b2. No CI/build started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+### WebView selector ABI source-review correction
+
+- Re-read the fixed WebJsExtensions source, not only its RssJsExtensions parent: the subclass explicitly annotates getStringList(rule, content, isUrl) and getString(rule, content, isUrl). The earlier omission is corrected in code and in SourceBrowserApiAbiTest.
+- The selector-list bridge now preserves null for null/empty rules; valid no-match selectors remain [].
+- Current code/test snapshot: 9417e95895371325448c70438c43e2715ac6cf79. Tests remain unrun; no CI/build started. WebView core remains IN PROGRESS / NOT ACCEPTED.
 
