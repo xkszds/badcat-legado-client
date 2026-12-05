@@ -732,3 +732,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Implemented Activity lifecycle host, Badcat-owned Material bottom-sheet WebView, typed request/confirmation callbacks, Java `openUrl/showBrowser` overloads, login `source.showBrowser` overloads, source metadata/cookie/header forwarding, document-start preload bootstrap and selected Config application. JVM ABI/callback tests have been added.
 - No current-HEAD compile/test/instrumentation evidence exists. Import scheme handoff, login metadata end-to-end, network/POST preload parity, remaining Config semantics and API 28/35 instrumentation remain open. Task is IN PROGRESS / NOT ACCEPTED.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — 2026-12-05 continued implementation
+
+- **Latest code snapshot:** `e565c880ae2900b250d5c86116a1f270cd387e7d`; task audit update: `bc822e8ca9c313d73eef90827896e19beeb3541f`.
+- Applied additional pinned Config host behavior: responsive breakpoint, sheet width/max-width, expanded top corners, scroll-aware draggable behavior, long-press image save, and upstream nested-scroll disable semantics.
+- Image save currently supports HTTP(S) via DownloadManager (forwards the URL's WebView cookies) and data-image via MediaStore on API 29+; custom folder picker and API 28 data-image saving remain divergent.
+- Login UI v2 now passes `InvocationContext.bookType` into the runtime `bookType` binding for both render and action dispatch. The existing activity supplies no book context by default; the separate pinned imperative custom-button key path still has no proven Badcat caller.
+- Config and login invocation regression tests were added but have not been run. No Gradle/JVM/API 28/35 validation or exact-HEAD CI is claimed.
+- Import-scheme handoff, imperative login/custom-button caller parity, preload GET/POST/non-HTML/redirect behavior, remaining image-save parity and device/build verification remain open.
+- **Status: IN PROGRESS / NOT ACCEPTED.**
