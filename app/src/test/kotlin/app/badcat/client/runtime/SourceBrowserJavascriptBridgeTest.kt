@@ -197,6 +197,31 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun invalidAndDataRedirectUrlsPreserveThePreviousRedirectContext() {
+        var redirect = "https://example.com/current/page"
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "redirect-fallback",
+            store = InMemorySourceScriptKeyValueStore,
+            redirectUrlReader = { redirect },
+            redirectUrlWriter = { redirect = it },
+        )
+        assertEquals(redirect, java.setRedirectUrl("not a valid URL"))
+        assertEquals(redirect, java.setRedirectUrl("data:text/html,hello"))
+        assertEquals("https://example.com/next", java.setRedirectUrl("https://example.com/next"))
+        assertEquals("https://example.com/next", redirect)
+    }
+
+    @Test
+    fun setContentRejectsNullLikePinnedAnalyzeRule() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "null-content",
+            store = InMemorySourceScriptKeyValueStore,
+        )
+        val failure = runCatching { java.setContent(null as Any?, null) }.exceptionOrNull()
+        assertTrue(failure is AssertionError)
+    }
+
+    @Test
     fun emptyUrlExtractionFallsBackToBaseUrlRatherThanRedirectUrl() {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "empty-url-context",

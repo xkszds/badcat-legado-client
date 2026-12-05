@@ -273,10 +273,12 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Pinned AnalyzeRule redirect URL mutator, constrained to safe HTTP(S) URLs. */
     fun setRedirectUrl(url: String): String? {
-        if (url.startsWith("data:", ignoreCase = true)) return redirectUrlReader()
-        val safeUrl = app.badcat.engine.WebUrlResolver.resolve(url, url)
-        redirectUrlWriter(safeUrl)
-        return safeUrl
+        val current = redirectUrlReader()
+        if (url.startsWith("data:", ignoreCase = true)) return current
+        // Pinned AnalyzeRule keeps the previous redirect URL when java.net.URL parsing fails.
+        val resolved = runCatching { URL(url).toExternalForm() }.getOrNull() ?: return current
+        redirectUrlWriter(resolved)
+        return resolved
     }
 
     /** Legado's list selector helper, returned as a Java-compatible mutable list. */
@@ -339,7 +341,8 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Legado returns its live AnalyzeRule so callers can continue chaining rule operations. */
     fun setContent(content: Any?, baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
-        val value = content?.toString().orEmpty()
+        if (content == null) throw AssertionError("Content cannot be null")
+        val value = content.toString()
         require(value.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
         contentWriter(value)
         setBaseUrl(baseUrl)
