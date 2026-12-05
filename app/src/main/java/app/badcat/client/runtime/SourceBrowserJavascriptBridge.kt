@@ -198,7 +198,8 @@ data class SourceBrowserBridgeNames(
         (() => {
           const names = { java: "$java", source: "$source", cache: "$cache", basic: "$basic", result: "$result" };
           const nativeJava = window[names.java], nativeSource = window[names.source], nativeCache = window[names.cache];
-          delete window[names.java]; delete window[names.source]; delete window[names.cache];
+          const nativeBasic = window[names.basic];
+          delete window[names.java]; delete window[names.source]; delete window[names.cache]; delete window[names.basic];
           const callbacks = Object.create(null);
           const requestId = n => 'req_' + n + '_' + Date.now() + '_' + Math.random().toString(36).slice(-8);
           const params = a => a.map(p => p != null && typeof p.toString === 'function' ? p.toString() : null);
@@ -238,13 +239,13 @@ data class SourceBrowserBridgeNames(
           window.getStringAwait = (...args) => invoke('getStringAwait', args);
           if (window.screen && window.screen.orientation) {
             window.screen.orientation.lock = orientation => new Promise(resolve => {
-              window[names.basic].lockOrientation(String(orientation)); resolve();
+              nativeBasic.lockOrientation(String(orientation)); resolve();
             });
             window.screen.orientation.unlock = () => new Promise(resolve => {
-              window[names.basic].lockOrientation('unlock'); resolve();
+              nativeBasic.lockOrientation('unlock'); resolve();
             });
           }
-          window.close = () => window[names.basic].onCloseRequested();
+          window.close = () => nativeBasic.onCloseRequested();
         })();
     """.trimIndent()
 }
