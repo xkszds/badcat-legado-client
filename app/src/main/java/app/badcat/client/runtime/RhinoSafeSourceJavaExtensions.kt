@@ -2344,6 +2344,10 @@ class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
 
 /** Safe read-only header facade; copied values only, no OkHttp internals escape. */
 class RhinoSourceHttpHeaders(private val entries: Map<String, List<String>>) {
+    /** OkHttp Headers' Gson-visible field layout used by WebJsExtensions.head(). */
+    internal fun namesAndValues(): List<String> =
+        entries.flatMap { (name, values) -> values.flatMap { value -> listOf(name, value) } }
+
     @JavascriptInterface fun get(name: String): String? =
         entries.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.lastOrNull()
     @JavascriptInterface fun names(): Array<String> = entries.keys.toTypedArray()
