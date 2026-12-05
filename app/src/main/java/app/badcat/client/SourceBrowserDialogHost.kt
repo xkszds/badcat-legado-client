@@ -38,6 +38,7 @@ import app.badcat.client.runtime.insertSourceBaseTag
 import app.badcat.client.runtime.sourceWebViewResponseHeaders
 import app.badcat.client.runtime.readBoundedSourceWebViewBody
 import app.badcat.client.runtime.mergeSourceWebViewCookieHeaders
+import app.badcat.client.runtime.parseSourceWebViewCookiePairs
 import app.badcat.client.runtime.recordSourceWebViewCookieBaseline
 import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
@@ -253,7 +254,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                                 parseSourceLoginHeaders(targetSource.header),
                                 parseSourceLoginHeaders(loginSessions.getLoginHeader(targetSource.id)),
                             )
-                            val cookieHeader = mergeSourceWebViewCookieHeaders(
+                            val cookieHeader = mergeSourceRequestCookieHeaders(
                                 cookieJar.getCookie(loginUrl),
                                 headers.entries.firstOrNull { it.key.equals("Cookie", true) }?.value.orEmpty(),
                             )
@@ -1317,4 +1318,20 @@ private fun mergeSourceLoginHeaders(
     }
     base.forEach(::putHeader)
     overlay.forEach(::putHeader)
+}
+
+internal fun mergeSourceRequestCookieHeaders(
+    baseCookieHeader: String,
+    overlayCookieHeader: String,
+): String {
+    val merged = LinkedHashMap<String, String>()
+    listOf(baseCookieHeader, overlayCookieHeader).forEach { header ->
+        parseSourceWebViewCookiePairs(header).forEach { pair ->
+            val separator = pair.indexOf('=')
+            if (separator > 0) {
+                merged[pair.substring(0, separator)] = pair.substring(separator + 1)
+            }
+        }
+    }
+    return merged.entries.joinToString("; ") { (name, value) -> "$name=$value" }
 }
