@@ -498,6 +498,19 @@ data class SourceBrowserBridgeNames(
 }
 
 /** Android WebView adapters expose only the explicitly declared methods above. */
+internal class SourceBrowserConfigForwarder(
+    private val configUpdater: (String) -> Unit,
+) {
+    private var lastForwardedConfig: String? = null
+
+    @Synchronized
+    fun forward(config: String, active: Boolean) {
+        if (!active || config.length > 64 * 1024 || config == lastForwardedConfig) return
+        lastForwardedConfig = config
+        runCatching { configUpdater(config) }
+    }
+}
+
 class SourceBrowserJavaJavascriptInterface(
     private val bridge: SourceBrowserDialogBridge,
     private val cache: SourceBrowserCacheJavascriptInterface,
@@ -508,10 +521,11 @@ class SourceBrowserJavaJavascriptInterface(
     private val active: java.util.concurrent.atomic.AtomicBoolean,
     private val configUpdater: (String) -> Unit,
 ) {
+    private val configForwarder = SourceBrowserConfigForwarder(configUpdater)
+
     @JavascriptInterface fun upConfig(config: String) {
-        if (!active.get() || config.length > 64 * 1024) return
-        // Upstream logs malformed config and keeps the current dialog alive.
-        runCatching { configUpdater(config) }
+        // Upstream forwards each distinct configuration only once per dialog.
+        configForwarder.forward(config, active.get())
     }
     private fun ensureActive() {
         check(active.get()) { "WebView bridge is closed" }
