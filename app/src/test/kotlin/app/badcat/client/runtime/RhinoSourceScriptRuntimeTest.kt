@@ -36,7 +36,7 @@ class RhinoSourceScriptRuntimeTest {
             cache = Any(),
             cookie = Any(),
             baseUrl = "https://reader.example/chapter/2",
-            result = "<p>chapter body</p>",
+            content = "<p>chapter body</p>",
             key = "book-key",
             page = 2,
             rule = "$.content",
