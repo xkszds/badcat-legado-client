@@ -311,6 +311,26 @@ class SourceBrowserJavascriptBridgeTest {
 
 
     @Test
+    fun webViewRunScopeCopiesBookAndChapterJsonAsReadOnlyPlainObjects() {
+        val scope = createWebViewRunScope(
+            java = "java-api",
+            source = "source-api",
+            cache = "cache-api",
+            cookie = "cookie-api",
+            baseUrl = "https://example.com/base",
+            bookJson = """{"name":"Novel","nested":{"author":"A"},"items":["one","two"]}""",
+            chapterJson = """{"title":"Chapter 1","index":1}""",
+        )
+        assertEquals(
+            "Novel|A|two|Chapter 1|undefined",
+            RhinoScriptEngine.eval(
+                "book.name + '|' + book.nested.author + '|' + book.items[1] + '|' + chapter.title + '|' + typeof book.getClass",
+                scope,
+            ),
+        )
+    }
+
+    @Test
     fun webViewRunScopeExposesOnlySafeScalarRuleContext() {
         val scope = createWebViewRunScope(
             java = "java-api",
