@@ -1446,5 +1446,6 @@ internal fun sourcePhotoRequestContext(
         ?.takeIf { it.isNotBlank() && it.length <= 2_048 && it.none { char -> char == '\\r' || char == '\\n' } }
         ?: defaultUserAgent
     val requestHeaders = sourceWebViewAdditionalHeaders(mergedHeaders)
+        .filterKeys { !it.equals("Cookie", true) }
     return SourcePhotoRequestContext(requestHeaders, cookieHeader, userAgent)
 }
