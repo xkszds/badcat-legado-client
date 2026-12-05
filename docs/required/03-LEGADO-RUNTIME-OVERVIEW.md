@@ -1415,3 +1415,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Static source audit and regression tests are authored; no current-HEAD CI, tests, build or device validation has run. Cross-origin iframe behavior remains device-unverified; same-origin scripts remain trusted.
 - Strict platform TLS validation is retained as a deliberate security divergence from pinned Legado's trust-all TLS methods. WebView core remains IN PROGRESS / NOT ACCEPTED.
 
+
+### 2026-12-06 — WebView inherited reader/theme getter contract correction
+
+- getThemeMode now uses pinned Legado enum strings for Badcat's supported light/dark modes ("1"/"2"). getThemeConfig now emits the pinned ThemeConfig.Config field names and actual Badcat palette colors.
+- getReadBookConfig now emits only the pinned ReadTipConfig fields backed by Badcat settings; unsupported reader typography/layout properties are omitted instead of returning unrelated Badcat-only keys or invented defaults.
+- Added focused contract tests. Tests remain unrun. Full Legado ReadBookConfig parity remains partial because Badcat does not implement the same reader style model.
+- Detailed evidence: docs/audits/task-r3-platform-webview-js-api-017.md.
