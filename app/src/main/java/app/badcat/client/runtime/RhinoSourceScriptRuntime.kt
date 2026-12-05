@@ -582,32 +582,40 @@ class RhinoSourceScriptRuntime(
                     cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     cookieKeyRemover = { url, key -> sourceCookieKeyRemover(source.id, url, key) },
                 )
-                scope["source"] = RhinoSourceLoginExtensions(
-                        source.id,
-                        sourceLoginSessionStore,
-                        sourceKeyValueStore,
-                        source.id,
-                        sourceLoginCookieWriter,
-                        sourceLoginCookieRemover,
-                        bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
-                        customButtonKey = bindings["customButtonKey"],
-                        sourceName = source.name,
-                        sourceType = source.sourceType,
-                        sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
-                        browserDialogLauncher = { request ->
-                            val headers = sourceWebViewHeaders(request.url)
-                            val dialogHost = sourceBrowserDialogHost
-                                ?: throw UnsupportedOperationException("Android source login browser dialog host is not connected")
-                            dialogHost.showBrowserDialog(request.copy(
-                                headers = headers, cookieHeader = sourceWebViewCookie(request.url),
-                                userAgent = sourceWebViewUserAgent(headers),
-                            ))
-                        },
-                        browserUserAgent = webViewUserAgent,
-                        evaluationCoroutineContext = evaluationCoroutineContext,
-                    )
-                sourceExtensions[source.id] = scope.get("source", scope) as RhinoSourceLoginExtensions
-                scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
+                sourceBridge = RhinoSourceLoginExtensions(
+                    source.id,
+                    sourceLoginSessionStore,
+                    sourceKeyValueStore,
+                    source.id,
+                    sourceLoginCookieWriter,
+                    sourceLoginCookieRemover,
+                    bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
+                    customButtonKey = bindings["customButtonKey"],
+                    sourceName = source.name,
+                    sourceType = source.sourceType,
+                    sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
+                    browserDialogLauncher = { request ->
+                        val headers = sourceWebViewHeaders(request.url)
+                        val dialogHost = sourceBrowserDialogHost
+                            ?: throw UnsupportedOperationException("Android source login browser dialog host is not connected")
+                        dialogHost.showBrowserDialog(request.copy(
+                            headers = headers,
+                            cookieHeader = sourceWebViewCookie(request.url),
+                            userAgent = sourceWebViewUserAgent(headers),
+                            bridge = RhinoSourceBrowserDialogBridge(javaBridge, sourceBridge, cacheBridge) { code ->
+                                RhinoScriptEngine.evalSuspend(code, scope)
+                            },
+                        ))
+                    },
+                    browserUserAgent = webViewUserAgent,
+                    evaluationCoroutineContext = evaluationCoroutineContext,
+                )
+                sourceExtensions[source.id] = sourceBridge
+                scope["source"] = sourceBridge
+                cacheBridge = cacheExtensions.computeIfAbsent(source.id) {
+                    RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore)
+                }
+                scope["cache"] = cacheBridge
                 val result = try {
                     withTimeout(timeoutMillis) {
                         // A tightly scoped compatibility shim exposes only the crypto classes
