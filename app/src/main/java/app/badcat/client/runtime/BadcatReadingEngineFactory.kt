@@ -127,11 +127,11 @@ class BadcatReadingEngineFactory(
             },
             sourceAjax = { source, baseUrl, urlAndOptions ->
                 val resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(parsed.message)
+                    is EngineResult.Failure -> throw parsed.cause ?: IllegalArgumentException(parsed.message)
                     is EngineResult.Success -> parsed.value
                 }
                 val request = when (val created = SourceRequestFactory.create(source, resolved)) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Failure -> throw created.cause ?: IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value.copy(
                         // Leave an unspecified timeout unset so the source transport uses its 60s upstream-compatible default.
                         timeoutMillis = created.value.timeoutMillis,
