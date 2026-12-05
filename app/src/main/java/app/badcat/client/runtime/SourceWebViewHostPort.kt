@@ -1,6 +1,11 @@
 package app.badcat.client.runtime
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Headers
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import io.legado.app.help.http.StrResponse
 
 /**
  * Typed request for the pinned Legado BackstageWebView extraction path.
@@ -58,9 +63,46 @@ data class SourceWebViewResponse(
     val finalUrl: String?,
     val body: String,
     val redirected: Boolean = false,
+    val statusCode: Int = 200,
+    val statusMessage: String = "OK",
+    val headers: Map<String, List<String>> = emptyMap(),
+    val callTime: Int = 0,
 ) {
-    /** StrResponse-compatible URL projection used by source scripts. */
+    /** URL projection for internal callers; scripts receive the pinned StrResponse type. */
     val url: String get() = finalUrl ?: requestedUrl.orEmpty()
+
+    fun toStrResponse(): StrResponse {
+        val responseUrl = if (redirected) finalUrl ?: requestedUrl else requestedUrl ?: finalUrl
+        val request = Request.Builder()
+            .url(responseUrl?.takeIf(String::isNotBlank) ?: "http://localhost/")
+            .build()
+        val responseHeaders = Headers.Builder().apply {
+            headers.forEach { (name, values) -> values.forEach { value -> add(name, value) } }
+        }.build()
+        val raw = Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(statusCode)
+            .message(statusMessage.ifBlank { if (statusCode == 200) "OK" else "HTTP $statusCode" })
+            .headers(responseHeaders)
+            .build()
+        val response = if (redirected && !requestedUrl.isNullOrBlank()) {
+            val priorRequest = Request.Builder().url(requestedUrl).build()
+            raw.newBuilder()
+                .priorResponse(
+                    Response.Builder()
+                        .request(priorRequest)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(302)
+                        .message("Found")
+                        .build(),
+                )
+                .build()
+        } else {
+            raw
+        }
+        return StrResponse(response, body).also { it.putCallTime(callTime) }
+    }
 }
 
 data class SourceBrowserRequest(
