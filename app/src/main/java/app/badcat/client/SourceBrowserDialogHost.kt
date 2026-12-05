@@ -311,7 +311,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             return
         }
         val fileName = URLUtil.guessFileName(imageUrl, contentDisposition, null)
-            .replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+            .replace(Regex("""[\\/:*?"<>|]"""), "_")
             .take(120).ifBlank { "badcat-image" }
         val request = DownloadManager.Request(uri)
             .setTitle(fileName)
