@@ -211,7 +211,7 @@ class AndroidSourceWebViewHost(
                         else -> parsed.toString()
                     }
                 }.getOrNull()
-                if (!value.isNullOrEmpty()) {
+                if (value != null) {
                     finish(
                         SourceWebViewResponse(
                             requestedUrl = request.url,
