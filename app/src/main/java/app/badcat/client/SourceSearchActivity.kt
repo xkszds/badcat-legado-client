@@ -322,9 +322,7 @@ class SourceSearchActivity : Activity() {
                         val loadedSources = result.value.filter { it.enabled }
                         allEnabledSources = if (exploreUrlOverride != null) {
                             val requestedSource = sourceScope?.let { scope ->
-                                loadedSources.firstOrNull {
-                                    it.id == scope || it.name.equals(scope, true) || it.group.equals(scope, true)
-                                }
+                                loadedSources.firstOrNull { it.id == scope }
                             }
                             val fallbackSource = exploreFallbackSourceId?.let { id ->
                                 loadedSources.firstOrNull { it.id == id }
