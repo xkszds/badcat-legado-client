@@ -132,9 +132,7 @@ class SourceBrowserApiAbiTest {
             "getThemeMode" to setOf(0),
             "getThemeConfig" to setOf(0)
         )
-        expected.forEach { (name, arities) ->
-            assertEquals("Unexpected pinned WebView ABI for $name", arities, annotated[name])
-        }
+        assertEquals("Unexpected annotated WebView Java API surface", expected, annotated)
         assertTrue(SourceBrowserJavaJavascriptInterface::class.java.methods.single {
             it.name == "getStringList" && it.parameterCount == 3
         }.isAnnotationPresent(JavascriptInterface::class.java))
