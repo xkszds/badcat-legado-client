@@ -498,6 +498,7 @@
   - `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`
   - `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewInteractionCoordinatorTest.kt`
   - `.github/workflows/webview-rhino-focused-validation.yml`
+  - `app/src/main/java/app/badcat/client/SourceSearchActivity.kt`（为 WebView 的 searchBook/explore 宿主路由提供受限 source scope 与 explore-only 入口）。
   - 本审计与 `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`。
 - **排除项：** 不做独立生产编译、完整 Android Debug Build、设备矩阵、HtmlUnit/Room/G2d PoC、全量第三类测试、真实书源扫描、其他产品类别或与正常使用无关的小 Bug。
 - **唯一验证授权：** (1) integration-contract 契约测试；(2) 固定 Legado SHA/Rhino JAR 版本、大小、Git blob SHA-1 与 Gradle 实际解析版本校验；(3) 受限 Rhino 宿主/JS ABI/source-cache/WebView 定向 JVM 测试。测试任务自身所需编译仅作测试前置，不另作生产编译结论。
