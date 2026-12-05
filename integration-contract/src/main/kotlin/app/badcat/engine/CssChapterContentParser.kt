@@ -16,6 +16,8 @@ class CssChapterContentParser {
         chapter: BookChapter,
         scriptRuntime: SourceScriptRuntime,
         page: Int = 1,
+        bookJson: String? = null,
+        chapterJson: String? = null,
     ): EngineResult<ChapterContent> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.CONTENT)) {
             is EngineResult.Failure -> return result
@@ -35,7 +37,7 @@ class CssChapterContentParser {
 
         suspend fun evaluateField(key: String, expression: String): EngineResult<String?> {
             val directGet = LegadoPutRule.isDirectGet(expression)
-            var trimmed = when (val put = LegadoPutRule.resolve(source, expression.trim(), document, scriptRuntime)) {
+            var trimmed = when (val put = LegadoPutRule.resolve(source, expression.trim(), document, scriptRuntime, bookJson, chapterJson)) {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> put.value
             }
@@ -47,6 +49,8 @@ class CssChapterContentParser {
                     ruleName = key,
                     scriptRuntime = scriptRuntime,
                     page = page,
+                    bookJson = bookJson,
+                    chapterJson = chapterJson,
                 )) {
                     is EngineResult.Failure -> return expanded
                     is EngineResult.Success -> expanded.value
@@ -66,6 +70,8 @@ class CssChapterContentParser {
                         "sourceName" to source.name,
                         "ruleName" to key,
                         "page" to page.toString(),
+                        "bookJson" to bookJson.orEmpty(),
+                        "chapterJson" to chapterJson.orEmpty(),
                     ),
                 )) {
                     is EngineResult.Failure -> result
@@ -86,7 +92,7 @@ class CssChapterContentParser {
         }
 
         val directContentGet = LegadoPutRule.isDirectGet(contentRule)
-        var resolvedContentRule = when (val put = LegadoPutRule.resolve(source, contentRule.trim(), document, scriptRuntime)) {
+        var resolvedContentRule = when (val put = LegadoPutRule.resolve(source, contentRule.trim(), document, scriptRuntime, bookJson, chapterJson)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> put.value
         }
@@ -143,7 +149,7 @@ class CssChapterContentParser {
         val replaceRule = rules["replaceRegex"]?.takeIf(String::isNotBlank)
         if (replaceRule != null) {
             val replacementDocument = SourceDocument(response.finalUrl, text, "text/plain", page = page)
-            val resolvedReplacement = when (val put = LegadoPutRule.resolve(source, replaceRule, replacementDocument, scriptRuntime)) {
+            val resolvedReplacement = when (val put = LegadoPutRule.resolve(source, replaceRule, replacementDocument, scriptRuntime, bookJson, chapterJson)) {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> put.value
             }
@@ -176,6 +182,8 @@ class CssChapterContentParser {
                             "sourceName" to source.name,
                             "ruleName" to "replaceRegex",
                             "page" to page.toString(),
+                        "bookJson" to bookJson.orEmpty(),
+                        "chapterJson" to chapterJson.orEmpty(),
                         ),
                     )) {
                         is EngineResult.Failure -> return evaluated
