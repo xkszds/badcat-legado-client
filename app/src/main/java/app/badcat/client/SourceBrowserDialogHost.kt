@@ -38,6 +38,7 @@ import app.badcat.client.runtime.insertSourceBaseTag
 import app.badcat.client.runtime.sourceWebViewResponseHeaders
 import app.badcat.client.runtime.readBoundedSourceWebViewBody
 import app.badcat.client.runtime.mergeSourceWebViewCookieHeaders
+import app.badcat.client.runtime.recordSourceWebViewCookieBaseline
 import app.badcat.client.runtime.setSourceWebViewCookies
 import app.badcat.client.runtime.sourceBookImportUrl
 import app.badcat.client.runtime.BadcatReadingEngineFactory
@@ -388,14 +389,18 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         fun requestCookieSnapshot(url: String): String = request.cookieSnapshot?.invoke(url).orEmpty()
         fun recordCookieBaseline(url: String) {
             if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return
-            if (visitedCookieBaselines.containsKey(url)) return
-            val sourceBefore = runCatching { requestCookieSnapshot(url) }
-                .getOrElse { error ->
-                    Log.w("BadcatWebView", "Unable to snapshot source cookies for $url", error)
-                    ""
-                }
-            val webViewBefore = cookieManager.getCookie(url).orEmpty()
-            visitedCookieBaselines[url] = Triple(sourceBefore, webViewBefore, System.currentTimeMillis())
+            recordSourceWebViewCookieBaseline(
+                baselines = visitedCookieBaselines,
+                url = url,
+                sourceSnapshot = {
+                    runCatching { requestCookieSnapshot(url) }
+                        .getOrElse { error ->
+                            Log.w("BadcatWebView", "Unable to snapshot source cookies for $url", error)
+                            ""
+                        }
+                },
+                webViewSnapshot = { cookieManager.getCookie(url).orEmpty() },
+            )
         }
         fun leaveCustomView(notifyWebChrome: Boolean) {
             if (!fullScreenActive.compareAndSet(true, false)) return
