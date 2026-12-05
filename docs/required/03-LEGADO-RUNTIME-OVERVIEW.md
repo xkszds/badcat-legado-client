@@ -1380,3 +1380,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Registered a capability-token gate for every annotated native bridge method while preserving the synchronous page-facing Legado API through injected wrappers. Scope, allowed files and acceptance are in task-r3-platform-webview-js-api-017.md.
 - No code/tests/CI changed in this registration. WebView core remains IN PROGRESS / NOT ACCEPTED.
 
+
+
+### 2026-12-06 — FRAME-CAPABILITY-001 negative-test alignment
+
+- Updated WebView bridge JVM tests to use the per-dialog capability argument and assert rejection of wrong capabilities before source/cache/UI side effects, valid-capability behavior, and rejection after teardown.
+- Updated Java ABI checks to account for the hidden capability parameter while preserving the original page-facing Legado arities through the injected Proxy.
+- Production implementation was not changed in this slice. Tests remain unrun; WebView core remains IN PROGRESS / NOT ACCEPTED pending completion of the full review and the three master-approved exact-HEAD validations.
+- Detailed evidence: `docs/audits/task-r3-platform-webview-js-api-017.md`.
