@@ -311,20 +311,23 @@ class SourceBrowserJavascriptBridgeTest {
 
 
     @Test
-    fun webViewRunScopeDoesNotExposeSourceRuleBindings() {
+    fun webViewRunScopeExposesOnlySafeScalarRuleContext() {
         val scope = createWebViewRunScope(
             java = "java-api",
             source = "source-api",
             cache = "cache-api",
             cookie = "cookie-api",
             baseUrl = "https://example.com/base",
+            result = "current result",
+            key = "keyword",
+            page = 3,
         )
         val result = RhinoScriptEngine.eval(
-            "typeof book + '|' + typeof chapter + '|' + typeof result + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
+            "typeof book + '|' + typeof chapter + '|' + result + '|' + key + '|' + page + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
             scope,
         )
         assertEquals(
-            "undefined|undefined|undefined|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
+            "undefined|undefined|current result|keyword|3|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
             result,
         )
     }

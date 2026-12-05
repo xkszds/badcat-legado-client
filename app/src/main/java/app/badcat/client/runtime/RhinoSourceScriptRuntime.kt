@@ -40,14 +40,25 @@ import kotlin.coroutines.cancellation.CancellationException
  * Android Context, WebView and process APIs remain unavailable.
  */
 
-internal fun createWebViewRunScope(java: Any, source: Any, cache: Any, cookie: Any, baseUrl: String): ScriptBindings =
-    ScriptBindings().apply {
+internal fun createWebViewRunScope(
+    java: Any,
+    source: Any,
+    cache: Any,
+    cookie: Any,
+    baseUrl: String,
+    result: String = "",
+    key: String = "",
+    page: Int = 1,
+): ScriptBindings = ScriptBindings().apply {
         chainTo(RhinoScriptEngine.newStandardTopLevel())
         this["java"] = java
         this["source"] = source
         this["cache"] = cache
         this["cookie"] = cookie
         this["baseUrl"] = baseUrl
+        this["result"] = result
+        this["key"] = key
+        this["page"] = page
     }
 /** Preserve the current AnalyzeRule keyword/page when Java selector helpers re-enter the rule parser. */
 internal fun sourceRuleDocument(url: String, body: String, key: String, page: Int): SourceDocument =
@@ -535,6 +546,9 @@ class RhinoSourceScriptRuntime(
                         val runScope = createWebViewRunScope(
                             requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
                             requireNotNull(cookieBridge), currentRuleBaseUrl,
+                            result = currentRuleContent,
+                            key = currentRuleKey,
+                            page = currentRulePage,
                         )
                         dialogHost.showBrowserDialog(request.copy(
                             headers = headers,
@@ -650,6 +664,9 @@ class RhinoSourceScriptRuntime(
                         val runScope = createWebViewRunScope(
                             requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
                             requireNotNull(cookieBridge), currentRuleBaseUrl,
+                            result = currentRuleContent,
+                            key = currentRuleKey,
+                            page = currentRulePage,
                         )
                         dialogHost.showBrowserDialog(request.copy(
                             headers = headers,
