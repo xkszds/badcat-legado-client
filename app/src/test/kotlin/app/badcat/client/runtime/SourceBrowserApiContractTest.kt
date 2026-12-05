@@ -10,6 +10,7 @@ import app.badcat.client.explicitExploreOperations
 import app.badcat.client.resolveBookSourceLoginTarget
 import app.badcat.client.classifyBookSourceLoginRoute
 import app.badcat.client.mergeSourceRequestCookieHeaders
+import app.badcat.client.sourcePhotoRequestContext
 import app.badcat.client.SourceLoginRouteKind
 import app.badcat.engine.BookSource
 import app.badcat.engine.SourceSearchOperationKind
@@ -175,5 +176,37 @@ class SourceBrowserApiContractTest {
                 overlayCookieHeader = "sid=login; token=1",
             ),
         )
+    }
+
+    @Test
+    fun sourcePhotoRequestContextCarriesSourceAndLoginSession() {
+        val source = BookSource(
+            id = "photo-source",
+            name = "Photo source",
+            baseUrl = "https://reader.example/",
+            header = """{"User-Agent":"source-agent","Referer":"https://reader.example/home","Cookie":"source=1"}""",
+        )
+        val context = sourcePhotoRequestContext(
+            source = source,
+            cookieJarHeader = "sid=jar; theme=dark",
+            storedLoginHeader = """{"Cookie":"sid=login; auth=1","X-Login":"token"}""",
+            defaultUserAgent = "default-agent",
+        )
+
+        assertEquals("source-agent", context.userAgent)
+        assertEquals("sid=login; theme=dark; auth=1", context.cookieHeader)
+        assertEquals("https://reader.example/home", context.headers["Referer"])
+        assertEquals("token", context.headers["X-Login"])
+        assertNull(context.headers["Cookie"])
+        assertNull(context.headers["User-Agent"])
+    }
+
+    @Test
+    fun sourcePhotoRequestContextUsesDefaultUserAgentWhenSourceHasNone() {
+        val source = BookSource(id = "photo-source", name = "Photo source", baseUrl = "https://reader.example/")
+        val context = sourcePhotoRequestContext(source, "", null, "default-agent")
+
+        assertEquals("default-agent", context.userAgent)
+        assertEquals("", context.cookieHeader)
     }
 }
