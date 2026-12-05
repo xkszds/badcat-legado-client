@@ -51,6 +51,7 @@ import app.badcat.client.runtime.AndroidSourceWebViewHost
 import app.badcat.client.runtime.SourceBrowserRequest
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
 import app.badcat.client.runtime.sourceWebViewAdditionalHeaders
+import app.badcat.client.runtime.sourceWebViewNavigationReplayHeaders
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
@@ -740,7 +741,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 val loadWithSourceCookies = {
                     if (bridgeActive.get()) {
                         recordCookieBaseline(url)
-                        val headers = request.requestHeaders.filterKeys { !it.equals("Cookie", ignoreCase = true) }
+                        val headers = sourceWebViewNavigationReplayHeaders(request.requestHeaders)
                         view.loadUrl(url, headers)
                     }
                 }
