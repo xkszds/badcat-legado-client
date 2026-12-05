@@ -1293,8 +1293,8 @@ private fun parseSourceLoginHeaders(raw: String?): Map<String, String> {
     return runCatching {
         val json = JsonParser.parseString(raw)
         if (!json.isJsonObject) return@runCatching emptyMap()
-        json.asJsonObject.entrySet().mapNotNull { (name, value) ->
-            if (!name.matches(Regex("^[!#$%&'*+.^_\u0060|~0-9A-Za-z-]+$")) ||
+        json.asJsonObject.entrySet().asSequence().mapNotNull { (name, value) ->
+            if (name.length > 256 || !name.matches(Regex("^[!#$%&'*+.^_\u0060|~0-9A-Za-z-]+$")) ||
                 !value.isJsonPrimitive || !value.asJsonPrimitive.isString
             ) return@mapNotNull null
             val headerValue = value.asString
@@ -1303,7 +1303,7 @@ private fun parseSourceLoginHeaders(raw: String?): Map<String, String> {
             } else {
                 name to headerValue
             }
-        }.toMap()
+        }.take(128).toMap()
     }.getOrDefault(emptyMap())
 }
 
