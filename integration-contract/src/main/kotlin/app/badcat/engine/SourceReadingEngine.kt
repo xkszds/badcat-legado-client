@@ -48,6 +48,40 @@ class SourceReadingEngine(
         return service.explore(source, page = page, keyword = keyword)
     }
 
+    override suspend fun exploreAtUrl(
+        sourceId: String,
+        exploreUrl: String,
+        page: Int,
+    ): EngineResult<List<BookCandidate>> {
+        if (page < 1) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Explore page must be positive",
+            )
+        }
+        if (exploreUrl.isBlank()) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Explicit explore URL must not be blank",
+            )
+        }
+        val service = exploreService ?: return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "This reading engine has no explore service configured",
+        )
+        val source = when (val result = findSource(sourceId)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        return service.explore(
+            source = source,
+            exploreRuleUrl = exploreUrl,
+            page = page,
+            keyword = "",
+            allowWhenExploreDisabled = true,
+        )
+    }
+
     override suspend fun searchPage(
         sourceId: String,
         keyword: String,
