@@ -252,7 +252,7 @@ class RhinoSafeSourceJavaExtensions(
     fun getString(rule: String, unescape: Boolean): String {
         val value = ruleStringReader(rule)
         return if (unescape && value.indexOf('&') >= 0) {
-            org.jsoup.parser.Parser.unescapeEntities(value, false)
+            org.apache.commons.text.StringEscapeUtils.unescapeHtml4(value)
         } else value
     }
 
