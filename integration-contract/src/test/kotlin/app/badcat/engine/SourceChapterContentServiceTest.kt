@@ -76,6 +76,61 @@ class SourceChapterContentServiceTest {
     }
 
     @Test
+    fun passesKnownBookAndChapterSnapshotsIntoChapterScriptEvaluation() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Fixture source",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"@js:readContext()"}""",
+        )
+        val bookUrl = "https://reader.example/book/1"
+        val chapter = BookChapter(
+            index = 7,
+            title = "Chapter seven",
+            url = "https://reader.example/chapter/7",
+            isVip = true,
+            isPay = false,
+            tag = "updated",
+            baseUrl = "https://reader.example/toc",
+        )
+        var capturedBindings: Map<String, String>? = null
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> {
+                capturedBindings = bindings.toMap()
+                return EngineResult.Success("<article>Context body</article>")
+            }
+        }
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            SourceChapterContentService(
+                http = SourceHttpGateway(FixtureClient()),
+                scriptRuntime = runtime,
+            ).load(source, bookUrl, chapter, bookName = "Novel title"),
+        )
+        assertEquals("Context body", result.value.text)
+
+        val bindings = requireNotNull(capturedBindings)
+        val book = com.google.gson.JsonParser.parseString(bindings.getValue("bookJson")).asJsonObject
+        assertEquals("Novel title", book.get("name").asString)
+        assertEquals(bookUrl, book.get("bookUrl").asString)
+        assertEquals("https://reader.example/", book.get("origin").asString)
+        assertEquals("Fixture source", book.get("originName").asString)
+
+        val chapterJson = com.google.gson.JsonParser.parseString(bindings.getValue("chapterJson")).asJsonObject
+        assertEquals(chapter.url, chapterJson.get("url").asString)
+        assertEquals(chapter.title, chapterJson.get("title").asString)
+        assertEquals(chapter.index, chapterJson.get("index").asInt)
+        assertEquals(chapter.isVip, chapterJson.get("isVip").asBoolean)
+        assertEquals(chapter.isPay, chapterJson.get("isPay").asBoolean)
+        assertEquals(chapter.tag, chapterJson.get("tag").asString)
+        assertEquals(chapter.baseUrl, chapterJson.get("baseUrl").asString)
+    }
+
+    @Test
     fun obsoleteDescriptorIsRejectedBeforeCacheRead() = runBlocking {
         val old = BookSource("fixture", "Old", "https://reader.example/", rawJson = """{"name":"Old"}""")
         val current = old.copy(name = "New", rawJson = """{"name":"New"}""")
