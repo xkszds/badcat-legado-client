@@ -267,3 +267,11 @@ The 153 pending runs below are superseded and should be cancelled, but **none ha
 - **Allowed files:** `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt`; `app/src/androidTest/kotlin/app/badcat/client/runtime/AndroidSourceWebViewHostInstrumentedTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** Android instrumentation loads local HTML and evaluates `''`; it completes within the normal callback path with an empty body instead of retry timeout. Existing null-result retry behavior remains unchanged. No unrelated host, request, cookie, dialog or UI changes.
 - **Validation:** source review and test authoring only until the complete WebView review batch closes; no CI/build/device run in this slice. Only the three master-approved exact-HEAD validation categories remain authorized later.
+
+
+### WEBVIEW-IMPLEMENT-014-EMPTY-RESULT-001 implementation result
+
+- Production fix: `AndroidSourceWebViewHost.evaluate` now treats every successfully decoded non-null JavaScript value as a completed result. An empty String is valid and is returned immediately; only null/undefined or undecodable callback values enter the existing bounded retry path.
+- Regression coverage: added `emptyJavascriptStringIsReturnedAsACompletedResult` to `AndroidSourceWebViewHostInstrumentedTest`, using local HTML and JavaScript `''`, asserting an empty response body rather than timeout.
+- **Commits:** production `5bef320701fcd91c3ae223c16671bdb939b99581`; instrumentation test `7db206ff213ea189637c366721500625893e649b`.
+- **Validation:** diff/source re-review only. Instrumentation authored but not run; no build/CI/device result is claimed. Existing null-result retry logic is unchanged. Task 014 and overall WebView remain IN PROGRESS / NOT ACCEPTED pending the authorized exact-HEAD validations and remaining compatibility boundaries.
