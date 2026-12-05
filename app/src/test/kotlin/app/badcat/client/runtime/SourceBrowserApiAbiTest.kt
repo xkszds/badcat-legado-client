@@ -135,7 +135,9 @@ class SourceBrowserApiAbiTest {
         expected.forEach { (name, arities) ->
             assertEquals("Unexpected pinned WebView ABI for $name", arities, annotated[name])
         }
-        assertEquals(List::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
+        assertEquals(String::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
+            .single { it.name == "getStringList" }.returnType)
+        assertEquals(String::class.java, RhinoSourceAnalyzeRuleFacade::class.java.methods
             .single { it.name == "getStringList" }.returnType)
         assertEquals(Any::class.java, SourceBrowserJavaJavascriptInterface::class.java.methods
             .single { it.name == "cacheContent" }.parameterTypes[0])
