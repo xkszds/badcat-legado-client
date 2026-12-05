@@ -61,6 +61,10 @@ class RhinoSourceScriptRuntimeTest {
         val objectScope = ScriptBindings().apply {
             chainTo(RhinoScriptEngine.newStandardTopLevel())
         }
+        RhinoScriptEngine.eval(
+            "function sourceHeaderToken() { return 'from-active-js-lib'; }",
+            objectScope,
+        )
         val javaApi = RhinoScriptEngine.evalSuspend(
             "({ getHeaderValue: function() { return 'api-value'; } })",
             objectScope,
@@ -75,11 +79,13 @@ class RhinoSourceScriptRuntimeTest {
             cache = Any(),
             cookie = Any(),
             sourceKey = "source-key",
+            parentScope = objectScope,
         )
 
         val headers = resolveSourceWebViewHeaderObject(
             "<js>({ Authorization: 'Bearer ' + source.getKey(), " +
-                "'X-Api': sourceApi.getHeaderValue(), 'X-Base': baseUrl, 'X-Number': 7, 'X-Enabled': true })</js>",
+                "'X-Api': sourceApi.getHeaderValue(), 'X-Base': baseUrl, " +
+                "'X-Library': sourceHeaderToken(), 'X-Number': 7, 'X-Enabled': true })</js>",
             headerScope,
             currentCoroutineContext(),
         )
@@ -89,6 +95,7 @@ class RhinoSourceScriptRuntimeTest {
                 "Authorization" to "Bearer source-key",
                 "X-Api" to "api-value",
                 "X-Base" to "source-key",
+                "X-Library" to "from-active-js-lib",
                 "X-Number" to "7",
                 "X-Enabled" to "true",
             ),
