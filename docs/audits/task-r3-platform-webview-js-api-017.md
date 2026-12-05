@@ -1062,3 +1062,11 @@
 - **Intentional safe adapters retained:** getStringList crosses the Android bridge as JSON text and the injected Proxy decodes it to a JavaScript array/null; setContent/setBaseUrl return the restricted annotated AnalyzeRule facade; no raw OkHttp or AnalyzeRule implementation objects escape.
 - **Validation:** source and test review only; tests/build/CI/device validation not run. Code snapshot before this documentation update: 067f022291fbab4279a81434a63203b66be15cbc. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### WEBVIEW-CORE-018 AnalyzeRule facade shared-state correction amendment
+
+- **Finding:** upstream setContent/setBaseUrl mutate and return the same AnalyzeRule instance. Badcat's safe facade currently snapshots content per facade instance; a later java.setContent call can leave previously returned facades reading stale content.
+- **Goal:** make all guarded RhinoSourceAnalyzeRuleFacade instances read the current source-scoped content state while preserving their own lifecycle guard and chaining identity for facade.setContent/setBaseUrl.
+- **Allowed files:** existing app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt; existing app/src/test/kotlin/app/badcat/client/runtime/RhinoSafeSourceJavaExtensionsCompatTest.kt; existing app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiAbiTest.kt; this audit; docs/required/03-LEGADO-RUNTIME-OVERVIEW.md.
+- **Acceptance:** a facade returned earlier sees content changes made through java.setContent later; chained facade.setContent/setBaseUrl returns the same facade; element/list wrappers remain snapshots of the content they were created from; no raw AnalyzeRule or Rhino object is exposed.
+- **Validation:** focused state/chain tests authored; no CI/build/device validation until the full WebView review batch is complete.
+
