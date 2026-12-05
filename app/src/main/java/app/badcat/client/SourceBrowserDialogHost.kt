@@ -78,6 +78,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -326,6 +327,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         var originalWindowSize: Pair<Int, Int>? = null
         val fullScreenActive = AtomicBoolean(false)
         val cookieManager = CookieManager.getInstance()
+        val activePreloadCalls = ConcurrentHashMap.newKeySet<okhttp3.Call>()
         val visitedCookieBaselines = LinkedHashMap<String, Triple<String, String, Long>>()
         fun requestCookieSnapshot(url: String): String = request.cookieSnapshot?.invoke(url).orEmpty()
         fun recordCookieBaseline(url: String) {
@@ -556,7 +558,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         scriptAlreadyInjected = jsInjected.get(),
                     )) {
                         SourceWebViewPreloadAction.INTERCEPT_MAIN_DOCUMENT -> {
-                            interceptMainDocument(webRequest, virtualUrl)?.let { return it }
+                            interceptMainDocument(webRequest, virtualUrl, activePreloadCalls)?.let { return it }
                         }
                         SourceWebViewPreloadAction.SERVE_PRELOAD_SCRIPT -> {
                             if (jsInjected.compareAndSet(false, true)) {
@@ -586,6 +588,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         dialog.setCanceledOnTouchOutside(config?.dismissOnTouchOutside ?: true)
         dialog.setOnDismissListener {
             leaveCustomView(notifyWebChrome = true)
+            activePreloadCalls.toList().forEach { it.cancel() }
+            activePreloadCalls.clear()
             visitedCookieBaselines.forEach { (url, baseline) ->
                 val finalHeader = runCatching { cookieManager.getCookie(url).orEmpty() }.getOrDefault("")
                 runCatching {
@@ -613,6 +617,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 if (dialog.isShowing) {
                     dialog.dismiss()
                 } else {
+                    activePreloadCalls.toList().forEach { it.cancel() }
+                    activePreloadCalls.clear()
                     leaveCustomView(notifyWebChrome = true)
                     bridgeActive.set(false)
                     bridgeScope.cancel()
@@ -1003,6 +1009,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
     private fun interceptMainDocument(
         webRequest: WebResourceRequest,
         preloadUrl: String,
+        activeCalls: MutableSet<okhttp3.Call>,
     ): WebResourceResponse? = runCatching {
         val url = webRequest.url.toString()
         val requestBuilder = Request.Builder().url(url)
@@ -1013,7 +1020,14 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             runCatching { requestBuilder.addHeader(name, value) }
         }
         requestBuilder.method(webRequest.method, null)
-        val response = preloadHttpClient.newCall(requestBuilder.build()).execute()
+        val call = preloadHttpClient.newCall(requestBuilder.build())
+        activeCalls.add(call)
+        val response = try {
+            call.execute()
+        } catch (error: Throwable) {
+            activeCalls.remove(call)
+            throw error
+        }
         try {
             val finalUrl = response.request.url.toString()
             response.headers("Set-Cookie").forEach { setCookie ->
@@ -1047,6 +1061,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 ByteArrayInputStream(responseBytes),
             )
         } finally {
+            activeCalls.remove(call)
             response.close()
         }
     }.onFailure { error ->
