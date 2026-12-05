@@ -209,7 +209,7 @@ class RhinoSourceBrowserDialogBridge(
         java.post(url, body, parseWebViewHeaders(header), timeout).body()
     override fun head(url: String, header: String, timeout: Int?): String =
         Gson().toJson(
-            mapOf("namesAndValues" to java.head(url, parseWebViewHeaders(header), timeout).headers().namesAndValues()),
+            mapOf("namesAndValues" to java.head(url, parseWebViewHeaders(header), timeout).headersNamesAndValues()),
         )
     override fun put(key: String, value: String): String = java.put(key, value)
     override fun get(urlOrKey: String): String = java.get(urlOrKey)
