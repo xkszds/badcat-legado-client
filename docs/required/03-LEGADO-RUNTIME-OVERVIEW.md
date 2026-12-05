@@ -1498,3 +1498,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Rechecked current source and caller wiring: `java.openUrl` and all `java.showBrowser` overloads are present; the source-scoped login bridge also exposes all four `showBrowser` overloads with `bookType`/`customButtonKey`; runtime wires the typed dialog host with source headers, cookies and UA. The bottom-sheet config projection includes all 31 pinned fields and preload JS is consumed. This supersedes the older note that these entry points/config were absent.
 - Narrow remaining difference: `customButtonKey` is passed through but not used for the upstream `handlesCustomButton` duplicate-dialog suppression. Broader login UI callback methods are not claimed as implemented. Current exact HEAD has no validation run; WebView remains IN PROGRESS / NOT ACCEPTED.
+
+### 2026-12-06 — WebView chapter AnalyzeRule context propagation
+
+- WebView `run(code)` now uses `result=null` and `src=current content`, and preserves inherited AnalyzeRule values. Chapter content supplies bounded Book/BookChapter snapshots using only pinned known fields; direct JS, embedded JS, `@put` and `replaceRegex` all receive the same context.
+- Rhino projects those snapshots into native `book`/`chapter` objects for the active evaluation, hides the JSON transport keys, restores request bindings afterward, and uses an active child scope for WebView/header/login callbacks while keeping actual source rule execution on the persistent VarScope. This preserves source `jsLib`/`mainJs` and top-level variable lifetime.
+- Added focused tests for context object access, no leakage, persistent source globals, dynamic WebView headers, exact snapshot schema, all chapter script paths, and JSON size/depth/node bounds. Tests remain unrun; no CI/build/device validation started. RUN-CONTEXT-003 is implemented pending validation; WebView core remains IN PROGRESS / NOT ACCEPTED. Details: `docs/audits/task-r3-platform-webview-js-api-017.md`.
