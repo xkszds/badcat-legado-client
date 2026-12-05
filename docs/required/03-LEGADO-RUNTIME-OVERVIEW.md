@@ -988,3 +988,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 修复 `SourceBrowserDialogHostPort.searchBook` 参数链：Rhino bridge 现在传递原始 `bookType`，Android 搜索 host 根据类型保留小说/漫画/综合分类，不再固定使用小说。
 - 新增定向测试以非默认漫画类型验证参数透传。
 - 尚未运行 CI；状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — WebView 继承 UI 路由阻断复核
+
+- 固定上游 RSS `open("rss")` / `open("sort")` 路由在当前 host 仍明确不支持；项目尚无原生 RSS 阅读/分类 UI provider，不能把搜索页或普通网页伪装成等价功能。
+- 浮动视频播放 `isFloat=true` 仍无 provider；普通播放仅转交外部播放器。
+- 这些是未完成的继承 UI 功能，不得记为兼容通过；当前仍 NOT ACCEPTED。
