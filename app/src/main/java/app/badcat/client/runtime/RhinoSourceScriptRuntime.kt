@@ -269,7 +269,7 @@ internal fun parseWebViewHeaderObject(raw: String?): Map<String, String> {
     if (raw.isNullOrBlank() || raw.length > MAX_WEBVIEW_HEADER_RULE_CHARS) return emptyMap()
     return runCatching {
         com.google.gson.JsonParser.parseString(raw).asJsonObject.entrySet().mapNotNull { (key, value) ->
-            if (value.isJsonPrimitive && value.asJsonPrimitive.isString) key to value.asString else null
+            if (value.isJsonPrimitive && !value.isJsonNull) key to value.asString else null
         }.toMap()
     }.getOrDefault(emptyMap())
 }
