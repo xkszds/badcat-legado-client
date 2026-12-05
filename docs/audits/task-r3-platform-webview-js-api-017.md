@@ -890,3 +890,6 @@
 - Updated the existing `SourceBrowserApiAbiTest` to assert Java Bridge object returns for `setContent` and `setBaseUrl`, and that the returned facade exposes only its explicitly annotated selector/content methods. `setRedirectUrl` remains a String return. The injected Proxy assertion now verifies direct facade return instead of the obsolete `javaApi` substitution.
 - Test commit/current code-test snapshot: `014a02f7559cd2f6fef19b50b94980d27e9c8609`.
 - Tests remain unrun; no CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+- Extended the ABI regression to assert both generated `setContent(String)` and `setContent(String, String)` overloads return `RhinoSourceAnalyzeRuleFacade`. Latest ABI test snapshot: `b5abbf06127e23abaedacabdb4e3fc1e0e4fe60a`; tests remain unrun.
