@@ -361,6 +361,25 @@ private suspend fun bindWebViewContextObjects(
     if (scope["rssArticle"] == null) scope["rssArticle"] = null
 }
 
+private data class ScriptScopeBindingSnapshot(val existed: Boolean, val value: Any?)
+
+private fun snapshotScriptScopeBindings(
+    scope: ScriptBindings,
+    names: Set<String>,
+): Map<String, ScriptScopeBindingSnapshot> = names.associateWith { name ->
+    val existed = scope.has(name, scope)
+    ScriptScopeBindingSnapshot(existed, if (existed) scope.get(name, scope) else null)
+}
+
+private fun restoreScriptScopeBindings(
+    scope: ScriptBindings,
+    snapshots: Map<String, ScriptScopeBindingSnapshot>,
+) {
+    snapshots.forEach { (name, snapshot) ->
+        if (snapshot.existed) scope[name] = snapshot.value else scope.delete(name)
+    }
+}
+
 private fun parseWebViewContextObject(raw: String?): JsonElement? {
     if (raw.isNullOrBlank()) return null
     require(raw.length <= MAX_WEBVIEW_CONTEXT_JSON_CHARS) {
@@ -503,17 +522,12 @@ class RhinoSourceScriptRuntime(
                         )
                     }
                 }
-                bindings.forEach { (name, value) ->
-                    if (name == "bookJson" || name == "chapterJson") return@forEach
-                    // Legado AnalyzeUrl binds page as an integer, not a string.
-                    // Keep arithmetic such as page + 1 numeric in embedded URL scripts.
-                    scope[name] = if (name == "page") value.toIntOrNull() ?: value else value
-                }
-                // AnalyzeRule.evalJS builds a request-local VarScope chained to
-                // the persistent source/jsLib scope. Keep callbacks on that same
-                // active child so Book/BookChapter context never leaks between rules.
+                // The actual rule script runs on the persistent source VarScope so
+                // top-level var declarations keep their established cross-rule semantics.
+                // Nested WebView/header/login callbacks use a child scope below.
                 var currentRuleScope: ScriptBindings = scope
-                // Common, low-risk Legado helpers are exposed through a narrow
+                var requestBindingSnapshots: Map<String, ScriptScopeBindingSnapshot>? = null
+                // Common, low-risk Legado helpers are exposed through a
                 // source-scoped bridge. This shadows Rhino's package namespace;
                 // untrusted rules still cannot reach java.lang or Android APIs.
                 var currentRuleContent = bindings["result"].orEmpty()
@@ -719,12 +733,14 @@ class RhinoSourceScriptRuntime(
                     },
                     contentWriter = { content ->
                         currentRuleContent = content
+                        scope["src"] = content
                         currentRuleScope["src"] = content
                     },
                     currentContentReader = { currentRuleContent },
                     baseUrlWriter = { baseUrl ->
                         if (baseUrl != null) {
                             currentRuleBaseUrl = baseUrl
+                            scope["baseUrl"] = baseUrl
                             currentRuleScope["baseUrl"] = baseUrl
                         }
                     },
@@ -732,6 +748,7 @@ class RhinoSourceScriptRuntime(
                     redirectUrlReader = { currentRuleRedirectUrl },
                     redirectUrlWriter = { url ->
                         currentRuleRedirectUrl = url
+                        scope["redirectUrl"] = url
                         currentRuleScope["redirectUrl"] = url
                     },
                     fileStore = sourceFileCacheStore,
@@ -963,6 +980,27 @@ class RhinoSourceScriptRuntime(
                 scope["cache"] = requireNotNull(cacheBridge)
                 val result = try {
                     withTimeout(timeoutMillis) {
+                        val requestBindingNames = (bindings.keys - setOf("bookJson", "chapterJson")) +
+                            setOf(
+                                "result", "src", "baseUrl", "redirectUrl", "key", "page", "rule",
+                                "book", "chapter", "title", "chapters", "nextChapterUrl",
+                                "fromBookInfo", "rssArticle",
+                            )
+                        requestBindingSnapshots = snapshotScriptScopeBindings(scope, requestBindingNames)
+                        bindings.forEach { (name, value) ->
+                            if (name == "bookJson" || name == "chapterJson") return@forEach
+                            // AnalyzeUrl binds page as a number, not a string.
+                            scope[name] = if (name == "page") value.toIntOrNull() ?: value else value
+                        }
+                        scope["result"] = bindings["result"]
+                        scope["src"] = currentRuleContent
+                        scope["baseUrl"] = currentRuleBaseUrl
+                        scope["redirectUrl"] = currentRuleRedirectUrl
+                        scope["key"] = currentRuleKey
+                        scope["page"] = currentRulePageBinding
+                        scope["rule"] = bindings["rule"].orEmpty()
+                        bindWebViewContextObjects(scope, bindings["bookJson"], bindings["chapterJson"])
+
                         // A tightly scoped compatibility shim exposes only the crypto classes
                         // required by legacy source rules; it does not restore general Packages access.
                         RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
@@ -979,42 +1017,23 @@ class RhinoSourceScriptRuntime(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                             sourceMainJsHashes[source.id] = mainJsHash
                         }
-                        val evaluationScope = ScriptBindings().apply {
+                        currentRuleScope = ScriptBindings().apply {
                             chainTo(
                                 scope,
                                 ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
                             )
                         }
-                        bindings.forEach { (name, value) ->
-                            if (name == "bookJson" || name == "chapterJson") return@forEach
-                            evaluationScope[name] =
-                                if (name == "page") value.toIntOrNull() ?: value else value
-                        }
-                        evaluationScope["result"] = bindings["result"]
-                        evaluationScope["src"] = currentRuleContent
-                        evaluationScope["baseUrl"] = currentRuleBaseUrl
-                        evaluationScope["redirectUrl"] = currentRuleRedirectUrl
-                        evaluationScope["key"] = currentRuleKey
-                        evaluationScope["page"] = currentRulePageBinding
-                        evaluationScope["rule"] = bindings["rule"].orEmpty()
-                        bindWebViewContextObjects(
-                            evaluationScope,
-                            bindings["bookJson"],
-                            bindings["chapterJson"],
-                        )
-                        currentRuleScope = evaluationScope
                         try {
-                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), evaluationScope)
+                            // Keep the source rule itself on the persistent VarScope;
+                            // the child is only the active context for nested callbacks.
+                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope)
                         } finally {
                             currentRuleScope = scope
                         }
                     }
                 } finally {
-                    // Request bindings must not leak into the persistent source scope.
                     currentRuleScope = scope
-                    bindings.keys
-                        .filterNot { it == "bookJson" || it == "chapterJson" }
-                        .forEach(scope::delete)
+                    requestBindingSnapshots?.let { restoreScriptScopeBindings(scope, it) }
                 }
                 when (result) {
                     null -> EngineResult.Success("")
