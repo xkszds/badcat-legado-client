@@ -1122,3 +1122,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
 - Static review corrected the legacy login Cookie-header merge before validation: it now uses the bounded Cookie pair parser and a dedicated non-persistent merge helper (login header overrides same-name jar values). Regression test added. Snapshot `910298ae96ab748e9bec536fcad6a5a06f016477`; tests remain unrun and no CI started.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 showPhoto source-session implementation
+
+- Existing Badcat photo dialog now obtains the BookSource and stored login headers on IO, derives a bounded request context, seeds the source Cookie pairs into WebView CookieManager at origin root, and only then loads the image with filtered source headers and the source User-Agent. The dialog still uses the existing UI and destroys its WebView on dismissal.
+- Added contract tests for source/login header precedence, Cookie pair merge, default User-Agent and oversized User-Agent fallback.
+- Implementation/test snapshot: `c72ba695d3396b4c587700a0d924eb2385954a18`. Tests and CI have not run; WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
