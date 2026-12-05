@@ -6,6 +6,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.script.rhino.RhinoScriptEngine
+import com.script.ScriptBindings
+import app.badcat.engine.SourceHttpResponse
 import java.util.concurrent.atomic.AtomicBoolean
 
 class SourceBrowserJavascriptBridgeTest {
@@ -204,6 +206,103 @@ class SourceBrowserJavascriptBridgeTest {
                 bridge.dispatch("ajaxAwait", listOf("https://example.com/empty", "9000"))
             },
         )
+    }
+
+    @Test
+    fun requestDispatchRunsCodeInTheBoundSourceRhinoScope() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "webview-run-scope",
+            store = store,
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-run-scope",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("webview-run-scope", store)
+        val sourceScope = ScriptBindings().apply {
+            chainTo(RhinoScriptEngine.newStandardTopLevel())
+            this["sourceValue"] = "source-context"
+        }
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            cache,
+            runScript = { code, coroutineContext ->
+                RhinoScriptEngine.compile(code).eval(sourceScope, coroutineContext)
+            },
+        )
+
+        assertEquals(
+            "source-context|webview",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("run", listOf("sourceValue + '|webview'"))
+            },
+        )
+    }
+
+    @Test
+    fun requestDispatchMatchesOptionalTimeoutAndNullRuleCoercion() {
+        val store = InMemorySourceScriptKeyValueStore
+        var defaultTimeoutUsed = false
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "webview-request-coercion",
+            store = store,
+            ajaxRequest = { defaultTimeoutUsed = true; "default-timeout" },
+            ajaxRequestWithTimeout = { _, timeout -> "timeout=$timeout" },
+            ruleStringReaderWithContent = { rule, _ -> "rule:$rule" },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-request-coercion",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("webview-request-coercion", store)
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache)
+
+        assertEquals(
+            "default-timeout",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("ajaxAwait", listOf("https://example.com/", "not-a-number"))
+            },
+        )
+        assertEquals(true, defaultTimeoutUsed)
+        assertEquals(
+            "",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("getStringAwait", listOf(null, "<main/>"))
+            },
+        )
+    }
+
+    @Test
+    fun requestDispatchFallsBackToEmptyHeadersWhenPinnedJsonParsingFails() {
+        val store = InMemorySourceScriptKeyValueStore
+        var observedHeaders: Map<String, String>? = null
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "webview-header-fallback",
+            store = store,
+            httpRequestNoRedirectWithTimeout = { _, url, _, headers, _ ->
+                observedHeaders = headers
+                SourceHttpResponse(statusCode = 200, finalUrl = url, body = "ok")
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-header-fallback",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val cache = RhinoSourceCacheExtensions("webview-header-fallback", store)
+        val bridge = RhinoSourceBrowserDialogBridge(java, source, cache)
+
+        assertEquals(
+            "ok",
+            kotlinx.coroutines.runBlocking {
+                bridge.dispatch("getAwait", listOf("https://example.com/", "{invalid-json", "9000"))
+            },
+        )
+        assertEquals(emptyMap<String, String>(), observedHeaders)
     }
 
     @Test
