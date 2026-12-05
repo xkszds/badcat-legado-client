@@ -198,6 +198,44 @@ interface SourceBrowserDialogHostPort {
     suspend fun confirmOpenUrl(request: SourceOpenUrlRequest)
 }
 
+/**
+ * Extract the remote JSON URL from the two book-source import URI forms
+ * supported by the pinned Legado OnLineImportActivity.
+ *
+ * Deliberately excludes auto-detect and non-book-source routes: Badcat's
+ * receiver currently imports only BookSource JSON.
+ */
+fun sourceBookImportUrl(value: String): String? {
+    if (value.length >= 64 * 1024) return null
+    val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return null
+    val scheme = uri.scheme?.lowercase() ?: return null
+    if (scheme != "legado" && scheme != "yuedu") return null
+    val routeSupported = when {
+        uri.host.equals("import", ignoreCase = true) && uri.rawPath == "/bookSource" -> true
+        uri.host.equals("booksource", ignoreCase = true) && uri.rawPath == "/importonline" -> true
+        else -> false
+    }
+    if (!routeSupported || uri.rawFragment != null || uri.rawUserInfo != null) return null
+    val srcValues = uri.rawQuery.orEmpty().split('&')
+        .filter { it.isNotEmpty() }
+        .mapNotNull { part ->
+            val separator = part.indexOf('=')
+            if (separator < 0) null
+            else {
+                val key = runCatching {
+                    java.net.URLDecoder.decode(part.substring(0, separator), Charsets.UTF_8.name())
+                }.getOrNull()
+                if (key != "src") null else runCatching {
+                    java.net.URLDecoder.decode(part.substring(separator + 1), Charsets.UTF_8.name())
+                }.getOrNull()
+            }
+        }
+    if (srcValues.size != 1) return null
+    val sourceUrl = srcValues.single()
+    if (sourceUrl.length > 4_096 || !isAllowedSourceWebUrl(sourceUrl)) return null
+    return sourceUrl
+}
+
 fun isAllowedSourceWebUrl(value: String): Boolean {
     val url = value.toHttpUrlOrNull() ?: return false
     return (url.scheme == "http" || url.scheme == "https") &&

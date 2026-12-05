@@ -16,6 +16,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import app.badcat.engine.LegadoBookSourceCodec
+import app.badcat.client.runtime.sourceBookImportUrl
 import app.badcat.engine.LegadoLoginUiV2
 import app.badcat.client.runtime.LegadoSourceLoginUiV2Service
 import app.badcat.client.runtime.FileSourceScriptCacheStore
@@ -143,6 +144,18 @@ class SourceCatalogActivity : Activity() {
         root.addView(message)
         setContentView(ScrollView(this).apply { addView(root) })
         refreshCatalog()
+        handleIncomingBookSourceImport(intent?.dataString)
+    }
+
+    private fun handleIncomingBookSourceImport(rawUri: String?) {
+        if (rawUri.isNullOrBlank()) return
+        val sourceUrl = sourceBookImportUrl(rawUri)
+        if (sourceUrl == null) {
+            message.text = "拒绝导入：链接不是受支持的 Legado 书源导入地址"
+            return
+        }
+        message.text = "正在处理经确认的书源导入链接…"
+        importFromNetwork(sourceUrl)
     }
 
     private fun actionButton(label: String, action: () -> Unit): Button =

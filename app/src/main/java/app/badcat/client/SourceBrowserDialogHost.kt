@@ -49,18 +49,29 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             kotlinx.coroutines.suspendCancellableCoroutine<Unit> { continuation ->
                 val message = buildString {
                     append(request.uri)
+                    sourceBookImportUrl(request.uri)?.let { append("\n书源 JSON：").append(it) }
                     request.mimeType?.let { append("\nMIME: ").append(it) }
                     append("\n书源：").append(request.sourceName)
                     append("\n来源：").append(request.sourceKey)
                     append("\n书源类型：").append(request.sourceType)
                 }
-                val dialog = android.app.AlertDialog.Builder(activity).setTitle("打开外部网页").setMessage(message)
+                val isImport = sourceBookImportUrl(request.uri) != null
+                val dialog = android.app.AlertDialog.Builder(activity)
+                    .setTitle(if (isImport) "导入书源" else "打开外部网页")
+                    .setMessage(message)
                     .setNegativeButton("取消") { d0, _ -> d0.dismiss() }
-                    .setPositiveButton("继续") { d0, _ ->
-                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
-                        if (request.mimeType != null) intent.setDataAndType(android.net.Uri.parse(request.uri), request.mimeType)
-                        else intent.data = android.net.Uri.parse(request.uri)
-                        runCatching { activity.startActivity(intent) }
+                    .setPositiveButton(if (isImport) "继续导入" else "继续") { d0, _ ->
+                        if (isImport) {
+                            val intent = android.content.Intent(activity, SourceCatalogActivity::class.java)
+                                .setAction(android.content.Intent.ACTION_VIEW)
+                                .setData(android.net.Uri.parse(request.uri))
+                            runCatching { activity.startActivity(intent) }
+                        } else {
+                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                            if (request.mimeType != null) intent.setDataAndType(android.net.Uri.parse(request.uri), request.mimeType)
+                            else intent.data = android.net.Uri.parse(request.uri)
+                            runCatching { activity.startActivity(intent) }
+                        }
                         d0.dismiss()
                     }.create()
                 dialog.setOnDismissListener { if (continuation.isActive) continuation.resume(Unit) }

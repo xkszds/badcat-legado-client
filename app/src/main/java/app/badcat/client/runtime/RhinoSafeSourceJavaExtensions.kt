@@ -1433,10 +1433,14 @@ class RhinoSafeSourceJavaExtensions(
     fun openUrl(url: String, mimeType: String?) {
         require(url.length < 64 * 1024) { "openUrl parameter url too long" }
         require(mimeType == null || mimeType.length <= 256)
-        require(!url.startsWith("legado:", true) && !url.startsWith("yuedu:", true)) {
-            "Badcat online-import receiver is not registered; refusing unsafe scheme handoff"
+        val importUrl = sourceBookImportUrl(url)
+        val isImportScheme = url.startsWith("legado:", true) || url.startsWith("yuedu:", true)
+        require(!isImportScheme || importUrl != null) {
+            "Only verified Legado book-source import links are supported"
         }
-        require(isAllowedSourceWebUrl(url)) { "openUrl requires HTTP(S)" }
+        require(isImportScheme || isAllowedSourceWebUrl(url)) {
+            "openUrl requires HTTP(S) or a verified book-source import link"
+        }
         if (!sourceUiNavigationAllowed()) return
         runBlocking(evaluationCoroutineContext) {
             openUrlConfirmer(SourceOpenUrlRequest(sourceId, sourceId, sourceTag, sourceType, url, mimeType))
