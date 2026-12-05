@@ -12,85 +12,285 @@ permissions:
   contents: read
 
 jobs:
-  cancel-duplicates:
+  cancel-by-matching-concurrency-group:
+    name: Cancel stale ${{ matrix.prefix }} run for ${{ matrix.sha }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "7ea94e9dc45afecbe6a4c98bc60a18a1f5cd5837"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "7ea94e9dc45afecbe6a4c98bc60a18a1f5cd5837"
+          - prefix: "badcat-android-build"
+            sha: "7ea94e9dc45afecbe6a4c98bc60a18a1f5cd5837"
+          - prefix: "badcat-android-build"
+            sha: "e8b04141136827ee2cb12610c481ab9b49d03d10"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "e8b04141136827ee2cb12610c481ab9b49d03d10"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "e8b04141136827ee2cb12610c481ab9b49d03d10"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "36684b84b3e167346d0d766a4363c69070931344"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "36684b84b3e167346d0d766a4363c69070931344"
+          - prefix: "badcat-android-build"
+            sha: "36684b84b3e167346d0d766a4363c69070931344"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "cda0f0322453186afcff2fb708233a4505b6115f"
+          - prefix: "badcat-android-build"
+            sha: "cda0f0322453186afcff2fb708233a4505b6115f"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "cda0f0322453186afcff2fb708233a4505b6115f"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "ed2b1067881b987960a08cd224001f8a1e4f4b85"
+          - prefix: "badcat-android-build"
+            sha: "ed2b1067881b987960a08cd224001f8a1e4f4b85"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "ed2b1067881b987960a08cd224001f8a1e4f4b85"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "0f1cf603c678ae03d63bb83f83272bbcd5c46cde"
+          - prefix: "badcat-android-build"
+            sha: "0f1cf603c678ae03d63bb83f83272bbcd5c46cde"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "0f1cf603c678ae03d63bb83f83272bbcd5c46cde"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "292ad9e47abcaf77ed9c3dfaf530154ff0403a48"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "292ad9e47abcaf77ed9c3dfaf530154ff0403a48"
+          - prefix: "badcat-android-build"
+            sha: "292ad9e47abcaf77ed9c3dfaf530154ff0403a48"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "c3e49465af1748fc3f0e657cb24473caf5a93847"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "c3e49465af1748fc3f0e657cb24473caf5a93847"
+          - prefix: "badcat-android-build"
+            sha: "c3e49465af1748fc3f0e657cb24473caf5a93847"
+          - prefix: "badcat-android-build"
+            sha: "d47a734142e7829111426bcb39664cf81a98f933"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "d47a734142e7829111426bcb39664cf81a98f933"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "d47a734142e7829111426bcb39664cf81a98f933"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64"
+          - prefix: "badcat-android-build"
+            sha: "d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "d5bf56201ca7d50ff5ab4c86f26f1cd4f1e45c64"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "a16f78a0f1f3103c8f11ea24aa049bf40b7e3676"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "a16f78a0f1f3103c8f11ea24aa049bf40b7e3676"
+          - prefix: "badcat-android-build"
+            sha: "a16f78a0f1f3103c8f11ea24aa049bf40b7e3676"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "ac5c1c63c90c5d2d4bfea95b9a4b25f25b1c951b"
+          - prefix: "badcat-android-build"
+            sha: "ac5c1c63c90c5d2d4bfea95b9a4b25f25b1c951b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "ac5c1c63c90c5d2d4bfea95b9a4b25f25b1c951b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "0618053ae86e4bc5acbd46e47e5b088c72690ea9"
+          - prefix: "badcat-android-build"
+            sha: "0618053ae86e4bc5acbd46e47e5b088c72690ea9"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "0618053ae86e4bc5acbd46e47e5b088c72690ea9"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "71fcfa2778ca39b0bb02e57e219617d8215702a0"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "71fcfa2778ca39b0bb02e57e219617d8215702a0"
+          - prefix: "badcat-android-build"
+            sha: "71fcfa2778ca39b0bb02e57e219617d8215702a0"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "346e0571368cb95d3b0db8fa6bfe6194281c892f"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "346e0571368cb95d3b0db8fa6bfe6194281c892f"
+          - prefix: "badcat-android-build"
+            sha: "346e0571368cb95d3b0db8fa6bfe6194281c892f"
+          - prefix: "badcat-android-build"
+            sha: "8c8f5f12142c7363f95e5f56d422b23d037e4ad3"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "8c8f5f12142c7363f95e5f56d422b23d037e4ad3"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "8c8f5f12142c7363f95e5f56d422b23d037e4ad3"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "0257217894c01b82dfd6bb8dc4823041b3414a17"
+          - prefix: "badcat-android-build"
+            sha: "0257217894c01b82dfd6bb8dc4823041b3414a17"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "0257217894c01b82dfd6bb8dc4823041b3414a17"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "a47844e008fd9e55305bd86d105be57c34b48574"
+          - prefix: "badcat-android-build"
+            sha: "a47844e008fd9e55305bd86d105be57c34b48574"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "a47844e008fd9e55305bd86d105be57c34b48574"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "59910c158b4aa1e13ceedfec2c70ebe747ce1134"
+          - prefix: "badcat-android-build"
+            sha: "59910c158b4aa1e13ceedfec2c70ebe747ce1134"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "59910c158b4aa1e13ceedfec2c70ebe747ce1134"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "a4446bfe2538b0a4743285135044fca22bd1aa0d"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "a4446bfe2538b0a4743285135044fca22bd1aa0d"
+          - prefix: "badcat-android-build"
+            sha: "a4446bfe2538b0a4743285135044fca22bd1aa0d"
+          - prefix: "badcat-android-build"
+            sha: "e5a65970447ea9136f0eb14b05cd0568fdc138f4"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "e5a65970447ea9136f0eb14b05cd0568fdc138f4"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "e5a65970447ea9136f0eb14b05cd0568fdc138f4"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "ee42d51e8b51c36703f8b83a5746e89462d355f8"
+          - prefix: "badcat-android-build"
+            sha: "ee42d51e8b51c36703f8b83a5746e89462d355f8"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "ee42d51e8b51c36703f8b83a5746e89462d355f8"
+          - prefix: "badcat-android-build"
+            sha: "48c6fa9793f152ebd005ec3c95b8805ba0b5e0ab"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "48c6fa9793f152ebd005ec3c95b8805ba0b5e0ab"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "48c6fa9793f152ebd005ec3c95b8805ba0b5e0ab"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "ccde33b03a00fb8db047a192620ddbfc31e95b79"
+          - prefix: "badcat-android-build"
+            sha: "ccde33b03a00fb8db047a192620ddbfc31e95b79"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "ccde33b03a00fb8db047a192620ddbfc31e95b79"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "adcb10257636c9a8c5e01da5c5cdd36d46691372"
+          - prefix: "badcat-android-build"
+            sha: "adcb10257636c9a8c5e01da5c5cdd36d46691372"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "adcb10257636c9a8c5e01da5c5cdd36d46691372"
+          - prefix: "badcat-android-build"
+            sha: "20720837b76504938034e5fbb1eb6508259b2ebb"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "20720837b76504938034e5fbb1eb6508259b2ebb"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "20720837b76504938034e5fbb1eb6508259b2ebb"
+          - prefix: "badcat-android-build"
+            sha: "9647c46c11c6e3ebee5041871e382b14543e5c5b"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "9647c46c11c6e3ebee5041871e382b14543e5c5b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "9647c46c11c6e3ebee5041871e382b14543e5c5b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "820d71a0594027cb0748f0dac253469b2fedc562"
+          - prefix: "badcat-android-build"
+            sha: "820d71a0594027cb0748f0dac253469b2fedc562"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "820d71a0594027cb0748f0dac253469b2fedc562"
+          - prefix: "badcat-android-build"
+            sha: "5a4a6243e2a77b4ba1054b8f2a2178a684029486"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "5a4a6243e2a77b4ba1054b8f2a2178a684029486"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "5a4a6243e2a77b4ba1054b8f2a2178a684029486"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "303d7c4762f1c4d1c23e05a4c8dbfadd168ddf9b"
+          - prefix: "badcat-android-build"
+            sha: "303d7c4762f1c4d1c23e05a4c8dbfadd168ddf9b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "303d7c4762f1c4d1c23e05a4c8dbfadd168ddf9b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "19c8d2e942dfd3b575dbacf011838758d7341670"
+          - prefix: "badcat-android-build"
+            sha: "19c8d2e942dfd3b575dbacf011838758d7341670"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "19c8d2e942dfd3b575dbacf011838758d7341670"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "2bff02e7e785517fc409d6c0f0e8d950603f334f"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "2bff02e7e785517fc409d6c0f0e8d950603f334f"
+          - prefix: "badcat-android-build"
+            sha: "2bff02e7e785517fc409d6c0f0e8d950603f334f"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "0923ad9651025b9787eddf6e668925adce18317a"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "0923ad9651025b9787eddf6e668925adce18317a"
+          - prefix: "badcat-android-build"
+            sha: "0923ad9651025b9787eddf6e668925adce18317a"
+          - prefix: "badcat-android-build"
+            sha: "234b919cf078b082d04d16dd6da27c188752dd08"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "234b919cf078b082d04d16dd6da27c188752dd08"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "234b919cf078b082d04d16dd6da27c188752dd08"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "bf573b88a8ab1a9e2c073fff1e151b8647bcb378"
+          - prefix: "badcat-android-build"
+            sha: "bf573b88a8ab1a9e2c073fff1e151b8647bcb378"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "bf573b88a8ab1a9e2c073fff1e151b8647bcb378"
+          - prefix: "badcat-android-build"
+            sha: "b5f13427ef50bd59d5db8728b86a294692a80279"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "b5f13427ef50bd59d5db8728b86a294692a80279"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "b5f13427ef50bd59d5db8728b86a294692a80279"
+          - prefix: "badcat-android-build"
+            sha: "35293fd0d29424e3ae3816b6acd56ac1450cc7c4"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "35293fd0d29424e3ae3816b6acd56ac1450cc7c4"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "35293fd0d29424e3ae3816b6acd56ac1450cc7c4"
+          - prefix: "badcat-android-build"
+            sha: "a3883dcf954c55ad99228cfdeb73260727721e89"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "a3883dcf954c55ad99228cfdeb73260727721e89"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "a3883dcf954c55ad99228cfdeb73260727721e89"
+          - prefix: "badcat-android-build"
+            sha: "126d113c5870bfb869aba0d41725e2892b997025"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "126d113c5870bfb869aba0d41725e2892b997025"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "126d113c5870bfb869aba0d41725e2892b997025"
+          - prefix: "badcat-android-build"
+            sha: "62a0c7cf17a0f3f50645ada77377be8f2506f91b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "62a0c7cf17a0f3f50645ada77377be8f2506f91b"
+          - prefix: "pinned-upstream-room-model-persistence"
+            sha: "62a0c7cf17a0f3f50645ada77377be8f2506f91b"
+          - prefix: "htmlunit-slotmap-api28-poc"
+            sha: "36936773f6f7825a3c8d057cb647ef4e2252b60d"
+          - prefix: "badcat-android-build"
+            sha: "36936773f6f7825a3c8d057cb647ef4e2252b60d"
+          - prefix: "badcat-android-build"
+            sha: "17a6d28120b384c72565802a05c2808bd61e66c0"
+          - prefix: "badcat-android-build"
+            sha: "45e8b3c46eb0bf68e704583b5b521b3dff44b783"
+          - prefix: "badcat-android-build"
+            sha: "fcfc506072e45ad6d3bb80ca197dcf13d9a88a41"
+          - prefix: "badcat-android-build"
+            sha: "f18f05c1c59ee61c48196842b4cdb56ceca3c4d2"
+    concurrency:
+      group: ${{ matrix.prefix }}-${{ github.ref }}-${{ matrix.sha }}
+      cancel-in-progress: true
     steps:
-      - name: Cancel superseded queued and running workflows
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          GH_BRANCH: ${{ github.ref_name }}
-          CURRENT_RUN_ID: ${{ github.run_id }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import time
-          import urllib.error
-          import urllib.parse
-          import urllib.request
+      - name: Confirm superseded concurrency slot
+        run: echo "Superseded CI slot ${{ matrix.prefix }} for ${{ matrix.sha }}"
 
-          repo = os.environ["GH_REPOSITORY"]
-          branch = os.environ["GH_BRANCH"]
-          current = int(os.environ["CURRENT_RUN_ID"])
-          token = os.environ["GH_TOKEN"]
-          base = f"https://api.github.com/repos/{repo}/actions/runs"
-
-          def request(url, method="GET"):
-              req = urllib.request.Request(
-                  url,
-                  method=method,
-                  headers={
-                      "Accept": "application/vnd.github+json",
-                      "Authorization": f"Bearer {token}",
-                      "X-GitHub-Api-Version": "2022-11-28",
-                      "User-Agent": "badcat-ci-deduplicator",
-                  },
-              )
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as response:
-                      return response.status, response.read()
-              except urllib.error.HTTPError as error:
-                  body = error.read().decode("utf-8", "replace")
-                  raise RuntimeError(f"GitHub API {error.code}: {body}") from error
-
-          candidates = {}
-          for page in range(1, 11):
-              query = urllib.parse.urlencode({
-                  "branch": branch,
-                  "per_page": 100,
-                  "page": page,
-              })
-              status, body = request(f"{base}?{query}")
-              payload = json.loads(body)
-              runs = payload.get("workflow_runs", [])
-              if not runs:
-                  break
-              for run in runs:
-                  if run["id"] != current and run.get("status") in ("queued", "in_progress"):
-                      candidates[run["id"]] = run
-              if len(runs) < 100:
-                  break
-
-          print(f"Branch: {branch}")
-          print(f"Current cleanup run: {current}")
-          print(f"Other queued/in-progress runs found: {len(candidates)}")
-
-          cancelled = 0
-          failures = []
-          for run_id, run in candidates.items():
-              try:
-                  status, _ = request(f"{base}/{run_id}/cancel", method="POST")
-                  cancelled += 1
-                  print(f"CANCELLED {run_id} [{run.get('name')}] HTTP {status}")
-              except Exception as error:
-                  failures.append((run_id, str(error)))
-                  print(f"FAILED {run_id}: {error}")
-              time.sleep(0.15)
-
-          print(f"Cancellation requests accepted: {cancelled}")
-          print(f"Cancellation failures: {len(failures)}")
-          if failures:
-              raise SystemExit(1)
-          PY
+  cancel-current-commit-runs:
+    name: Cancel new runs created by this cleanup commit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        prefix:
+          - badcat-android-build
+          - pinned-upstream-room-model-persistence
+          - htmlunit-slotmap-api28-poc
+    concurrency:
+      group: ${{ matrix.prefix }}-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: true
+    steps:
+      - name: Confirm current-commit CI slot
+        run: echo "Canceling duplicate CI for cleanup commit ${{ github.sha }}"
