@@ -397,7 +397,7 @@ data class SourceBrowserBridgeNames(
           const javaApi = new Proxy(nativeJava, {
             get(target, property) {
               if (property === 'setContent' || property === 'setBaseUrl') {
-                return (...args) => { target[property](...args); return javaApi; };
+                return (...args) => target[property](...args);
               }
               if (property === 'get') {
                 return (...args) => {
@@ -596,15 +596,13 @@ class SourceBrowserJavaJavascriptInterface(
         return bridge.getString(rule, unescape)
     }
     @JavascriptInterface @JvmOverloads
-    fun setContent(content: String, baseUrl: String? = null): String {
+    fun setContent(content: String, baseUrl: String? = null): RhinoSourceAnalyzeRuleFacade {
         ensureActive()
-        bridge.setContent(content, baseUrl)
-        return content
+        return bridge.setContent(content, baseUrl)
     }
-    @JavascriptInterface fun setBaseUrl(baseUrl: String?): String? {
+    @JavascriptInterface fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade {
         ensureActive()
-        bridge.setBaseUrl(baseUrl)
-        return baseUrl
+        return bridge.setBaseUrl(baseUrl)
     }
     @JavascriptInterface fun setRedirectUrl(url: String): String? {
         ensureActive()
