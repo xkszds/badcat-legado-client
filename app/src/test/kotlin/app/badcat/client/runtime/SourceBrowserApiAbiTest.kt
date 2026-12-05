@@ -32,8 +32,19 @@ class SourceBrowserApiAbiTest {
         assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
             it.name == "setBaseUrl" && it.parameterCount == 1
         }.returnType)
-        assertTrue(RhinoSourceAnalyzeRuleFacade::class.java.methods
+        val facadeType = RhinoSourceAnalyzeRuleFacade::class.java
+        assertTrue(facadeType.methods
             .filter { it.name in setOf("content", "getString", "getStringList", "getElement", "getElements", "setBaseUrl", "setContent") }
+            .all { it.isAnnotationPresent(JavascriptInterface::class.java) })
+        assertEquals(RhinoSourceElementJavascriptFacade::class.java, facadeType.methods
+            .single { it.name == "getElement" }.returnType)
+        assertEquals(RhinoSourceElementListJavascriptFacade::class.java, facadeType.methods
+            .single { it.name == "getElements" }.returnType)
+        assertTrue(RhinoSourceElementJavascriptFacade::class.java.declaredMethods
+            .filter { it.name !in setOf("ensureActive", "wrap", "wrapList") }
+            .all { it.isAnnotationPresent(JavascriptInterface::class.java) })
+        assertTrue(RhinoSourceElementListJavascriptFacade::class.java.declaredMethods
+            .filter { it.name !in setOf("ensureActive", "wrap") }
             .all { it.isAnnotationPresent(JavascriptInterface::class.java) })
         assertEquals(String::class.java, type.methods.single {
             it.name == "setRedirectUrl" && it.parameterCount == 1
