@@ -308,6 +308,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "analyze-rule-facade",
             store = InMemorySourceScriptKeyValueStore,
+            ruleStringReader = { rule -> if (rule == "title") "title &amp; current" else "$rule:current" },
             ruleStringReaderWithContent = { rule, content ->
                 if (rule == "href") "https://cdn.example.com/$content" else "$rule:$content"
             },
@@ -327,10 +328,23 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         val facade = java.setContent("<main>first</main>", "https://example.com/first/")
         assertEquals("<main>first</main>", facade.content())
         assertEquals("title:<main>first</main>", facade.getString("title"))
-        assertEquals("https://cdn.example.com/<main>first</main>", facade.getString("href", true))
+        assertEquals("title & current", facade.getString("title", true))
+        assertEquals("title:<aside/>", facade.getString("title", "<aside/>"))
+        assertEquals(
+            "https://cdn.example.com/<main>first</main>",
+            facade.getString("href", "<main>first</main>", true),
+        )
         assertEquals(
             """["links:<main>first</main>","second:<main>first</main>"]""",
             facade.getStringList("links"),
+        )
+        assertEquals(
+            """["links:<aside/>","second:<aside/>"]""",
+            facade.getStringList("links", "<aside/>"),
+        )
+        assertEquals(
+            """["links:<aside/>","second:<aside/>"]""",
+            facade.getStringList("links", "<aside/>", false),
         )
         val element = facade.getElement("item")
         assertEquals("item", element.attr("data-rule"))
