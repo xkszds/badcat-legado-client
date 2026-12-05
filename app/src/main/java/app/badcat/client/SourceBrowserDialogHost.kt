@@ -144,11 +144,12 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                 ?: throw IllegalStateException("Cannot open '$name': no resumed Badcat Activity")
             when (name.lowercase()) {
                 "search" -> {
+                    val query = title ?: return@withContext
                     val scopedSource = origin?.let {
                         withContext(Dispatchers.IO) { appDb.bookSourceDao.getBookSource(it) }
                     }
-                    if (scopedSource != null) SearchActivity.start(activity, scopedSource, title)
-                    else SearchActivity.start(activity, title)
+                    if (scopedSource != null) SearchActivity.start(activity, scopedSource, query)
+                    else SearchActivity.start(activity, query)
                 }
                 "login" -> {
                     if (activity is SourceLoginActivity) {
