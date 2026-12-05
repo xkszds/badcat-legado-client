@@ -53,6 +53,27 @@ class SourceChapterContentService(
             return EngineResult.Success(cached.content)
         }
 
+        val bookJson = com.google.gson.Gson().toJson(
+            linkedMapOf(
+                "bookUrl" to bookUrl,
+                "origin" to source.baseUrl.ifBlank { source.id },
+                "originName" to source.name,
+                "name" to bookName,
+            ),
+        )
+        val chapterJson = com.google.gson.Gson().toJson(
+            linkedMapOf(
+                "url" to chapter.url,
+                "title" to chapter.title,
+                "baseUrl" to chapter.baseUrl,
+                "bookUrl" to bookUrl,
+                "index" to chapter.index,
+                "isVip" to chapter.isVip,
+                "isPay" to chapter.isPay,
+                "tag" to chapter.tag,
+            ),
+        )
+
         var currentUrl = chapter.url
         val visited = HashSet<String>()
         val pageTexts = ArrayList<String>()
@@ -94,8 +115,17 @@ class SourceChapterContentService(
                     "Chapter content pagination contains a redirect URL cycle for source '${source.id}'",
                 )
             }
-            val parsed = when (val result = scriptRuntime?.let { parser.parseWithScripts(source, response, chapter, it, page = pageCount + 1) }
-                ?: parser.parse(source, response, chapter)) {
+            val parsed = when (val result = scriptRuntime?.let {
+                parser.parseWithScripts(
+                    source = source,
+                    response = response,
+                    chapter = chapter,
+                    scriptRuntime = it,
+                    page = pageCount + 1,
+                    bookJson = bookJson,
+                    chapterJson = chapterJson,
+                )
+            } ?: parser.parse(source, response, chapter)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
