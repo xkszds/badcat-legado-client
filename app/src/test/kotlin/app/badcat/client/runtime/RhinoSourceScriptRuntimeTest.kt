@@ -262,6 +262,7 @@ class RhinoSourceScriptRuntimeTest {
             name = "Dynamic WebView Header",
             baseUrl = "https://source.example/",
             header = "<js>JSON.stringify({ Authorization: 'Bearer ' + source.getKey(), " +
+                "'X-Book': book.name, 'X-Chapter': chapter.title, " +
                 "'X-Source-UA': java.getWebViewUA() })</js>",
         )
         val runtime = RhinoSourceScriptRuntime(
@@ -273,10 +274,16 @@ class RhinoSourceScriptRuntimeTest {
             val result = runtime.evaluate(
                 source,
                 "java.webView(null, 'https://target.example/', null);",
+                mapOf(
+                    "bookJson" to """{"name":"Novel from rule","bookUrl":"https://source.example/book/1"}""",
+                    "chapterJson" to """{"title":"Chapter from rule","index":9}""",
+                ),
             )
             assertTrue("WebView source rule should complete: $result", result is EngineResult.Success)
             val request = requireNotNull(captured)
             assertEquals("Bearer https://source.example/", request.headers["Authorization"])
+            assertEquals("Novel from rule", request.headers["X-Book"])
+            assertEquals("Chapter from rule", request.headers["X-Chapter"])
             assertEquals("badcat-test-agent", request.headers["X-Source-UA"])
         } finally {
             runtime.clearSourceState(source.id)
