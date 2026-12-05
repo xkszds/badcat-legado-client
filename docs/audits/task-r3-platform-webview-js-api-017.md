@@ -1119,7 +1119,7 @@
 
 ### Current review status
 
-- Current implementation snapshot before this audit update: d50db97e0dac1c8fbf78d47ca45b6fb063cc7815.
+- Current implementation snapshot before this audit update: 015537ccf19f4bb9efb16e3e51e7d73329713f72.
 - Source and test code have been re-read after edits. No test, CI, build, or device validation has been run.
 - Required verification remains limited to the three categories in 00-MASTER-WORKFLOW.md: contract tests; fixed Rhino dependency identity check; restricted Rhino host tests. Do not start independent production builds or the paused broad suites.
 - WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED until the remaining frame-isolation and production absent-body boundaries are resolved or explicitly accepted, and the permitted tests pass on exact HEAD.
@@ -1127,7 +1127,7 @@
 ### Correction — top-level getStringList is part of the pinned WebView ABI
 
 - The preceding top-level Proxy correction incorrectly stated that WebJsExtensions does not expose getStringList. Direct inspection of pinned WebJsExtensions.kt shows it overrides getStringList(rule, mContent, isUrl) with @JavascriptInterface, and likewise overrides the three-argument getString overload with @JavascriptInterface.
-- Therefore the JavaScript Proxy must decode the local JSON-string adapter for top-level java.getStringList as well as for the returned AnalyzeRule facade. The removal of the top-level getStringList Proxy branch was incorrect and is being reversed.
+- Therefore the JavaScript Proxy must decode the local JSON-string adapter for top-level java.getStringList as well as for the returned AnalyzeRule facade. The top-level getStringList Proxy branch has been restored; the current regression test verifies both top-level and returned-facade decoders.
 - The separate removal of the unreachable __badcatResponse envelope conversion remains valid: one-argument RssJsExtensions.get(key) returns the stored string, and connect now returns the upstream String.
 - This correction supersedes the statement that top-level getStringList is not exposed; the exact ABI test already asserts its three-argument annotation.
 
@@ -1138,5 +1138,5 @@
 - Explicitly exposed annotated one- and two-argument AnalyzeRule facade overloads for getStringList and setContent. All facade instances read the source's current content state, so an earlier facade observes later java.setContent updates; facade-level setContent/setBaseUrl still return the same facade.
 - The Java bridge connect result is String, setContent accepts Object/Any?, setRedirectUrl returns URL?, and head serializes the OkHttp namesAndValues shape. Added return-type reflection assertions for connect/ajax/head/getStringList/getString/timeFormatUTC.
 - Added focused tests for scoped run dispatch, config de-duplication, facade state/overloads, top-level Proxy decoding, connect response string and head header JSON. Tests remain authored but unrun.
-- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 7e84d462a2662961e62ba65727b0ae8739c83095. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+- **Validation:** static source/call-chain review only. No contract tests, production build, Rhino ABI CI or device run yet. Code snapshot before this documentation update: 015537ccf19f4bb9efb16e3e51e7d73329713f72. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
