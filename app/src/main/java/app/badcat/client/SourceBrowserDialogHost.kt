@@ -326,10 +326,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val fullScreenActive = AtomicBoolean(false)
         val cookieManager = CookieManager.getInstance()
         val visitedCookieBaselines = LinkedHashMap<String, Triple<String, String, Long>>()
+        fun requestCookieSnapshot(url: String): String = request.cookieSnapshot?.invoke(url).orEmpty()
         fun recordCookieBaseline(url: String) {
             if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return
             if (visitedCookieBaselines.containsKey(url)) return
-            val sourceBefore = runCatching { request.cookieSnapshot?.invoke(url).orEmpty() }
+            val sourceBefore = runCatching { requestCookieSnapshot(url) }
                 .getOrElse { error ->
                     Log.w("BadcatWebView", "Unable to snapshot source cookies for $url", error)
                     ""
@@ -497,20 +498,47 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
         }
         webView.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                url?.let(::recordCookieBaseline)
-                super.onPageStarted(view, url, favicon)
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                if (sourceWebViewNavigationAction(url) != SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW) {
+                    return handleMainFrameNavigation(url)
+                }
+                return false
             }
-
-            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
-                handleMainFrameNavigation(url)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (!request.isForMainFrame) {
                     return sourceWebViewNavigationAction(url) != SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW
                 }
-                return handleMainFrameNavigation(url)
+                if (sourceWebViewNavigationAction(url) != SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW) {
+                    return handleMainFrameNavigation(url)
+                }
+                if (!request.method.equals("GET", ignoreCase = true) || visitedCookieBaselines.containsKey(url)) {
+                    return false
+                }
+                val sourceCookie = runCatching { requestCookieSnapshot(url) }
+                    .onFailure { Log.w("BadcatWebView", "Unable to read source cookies for navigation", it) }
+                    .getOrDefault("")
+                val loadWithSourceCookies = {
+                    recordCookieBaseline(url)
+                    val headers = request.requestHeaders.filterKeys { !it.equals("Cookie", ignoreCase = true) }
+                    view.loadUrl(url, headers)
+                }
+                if (sourceCookie.isBlank()) {
+                    loadWithSourceCookies()
+                } else {
+                    setSourceWebViewCookies(
+                        cookieManager,
+                        url,
+                        sourceCookie,
+                        onComplete = loadWithSourceCookies,
+                        onFailure = { error ->
+                            Log.w("BadcatWebView", "Unable to seed source cookies for navigation", error)
+                            loadWithSourceCookies()
+                        },
+                    )
+                }
+                return true
             }
 
             override fun shouldInterceptRequest(view: WebView, webRequest: WebResourceRequest): WebResourceResponse? {
@@ -724,7 +752,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             if (!continuation.isCancelled && dialog.isShowing) {
                 if (request.html != null) {
                     val html = withPreload(request.html, preloadUrl)
-                    webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", null)
+                    webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", request.url)
                 } else {
                     webView.loadUrl(request.url, request.headers)
                 }
