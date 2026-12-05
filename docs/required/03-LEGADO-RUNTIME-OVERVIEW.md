@@ -1484,3 +1484,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added API instrumentation coverage for HTML input with JavaScript `''`. Test remains unrun; no build/CI/device validation started. Overall WebView remains IN PROGRESS / NOT ACCEPTED.
 
 - **TLS compatibility clarification:** pinned `BackstageWebView` itself also calls `SslErrorHandler.proceed()` for active `HtmlWebViewClient` and `SnifferWebClient` requests. Badcat intentionally rejects these certificate errors instead; this is a disclosed security hardening divergence, not exact upstream parity. See the WebView TLS audit.
+
+### 2026-12-06 — WEBVIEW-CORE-018-RUN-CONTEXT-003 registered
+
+- Pinned AnalyzeRule.evalJS binds result=null and src=current content; local WebView run currently puts content in both and clears inherited context fields.
+- Current chapter-content script callers do not pass Book/BookChapter snapshots, so run's bounded JSON object conversion is not reached during normal chapter reads.
+- Registered run-context semantic correction and chapter-context propagation through direct, embedded, @put and replacement JS paths. Only known book fields will be serialized; no missing metadata will be fabricated.
+- Scope and acceptance are recorded in task-r3-platform-webview-js-api-017.md. No production code changed in this registration.
+
