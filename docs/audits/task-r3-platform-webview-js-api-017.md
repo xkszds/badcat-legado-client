@@ -206,3 +206,13 @@
 - Added a strict Android-free parser that accepts only those routes, requires exactly one `src` parameter, rejects fragments/user-info/unsupported schemes and validates the decoded source URL as credential-free HTTP(S).
 - `java.openUrl` now sends only verified book-source import links through the existing source-attributed confirmation callback. On confirmation the Badcat-owned SourceCatalogActivity receives the URI and reuses the bounded network importer (redirect cap, HTTPS downgrade rejection and 5 MiB response cap). Arbitrary external URLs still use the explicit external-open confirmation path.
 - **Not yet validated:** unit tests for the URI parser, compile, exact-HEAD CI, API 28/35 WebView dialog instrumentation, and live source import. Do not mark accepted.
+
+
+## 2026-12-05 — implementation slice 14: WebView config differential corrections
+
+- **Code commit:** `62297d4f1a62f2e87556e479480bfda3cbf35354`.
+- Corrected `webViewInitialScale` to match pinned upstream semantics: enable overview/wide viewport and assign `WebSettings.textZoom`; it is not `WebView.setInitialScale()`.
+- Corrected config application so `backgroundDimAmount` is applied only when explicitly supplied, `shouldDimBackground=false` clears `FLAG_DIM_BEHIND`, and nullable `maxWidth/maxHeight` sentinels are passed to Material behavior rather than silently discarded.
+- Added `SourceBookImportUriTest` with three test cases covering the pinned Legado/Yuedu book-source routes, unsupported routes, missing/duplicate src and unsafe URLs. These tests are authored but have not been executed.
+- **Exact-HEAD CI:** Android debug build #5066 / run `47517804171`, HtmlUnit SlotMap API 28 PoC #384 / run `47517804176`, and pinned Room/model persistence #398 / run `47517804181` were queued for this code snapshot. They are not pass evidence. API 28/35 bottom-sheet dialog instrumentation has not been demonstrated.
+- **Status remains IN PROGRESS / NOT ACCEPTED.**
