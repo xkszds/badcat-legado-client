@@ -1027,3 +1027,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - No RSS/video/TTS product UI or storage is authorized by this slice. Floating/native video remains outside the Badcat book-source product boundary and must remain an explicit unsupported capability, not be simulated by an external player.
 - **Start HEAD:** `015ccc5bcd9cfdd5b78b06e8a4bf4964a8050f7d`; preregistration audit commit: `5462930800f8976efdf090ab6440228e9cdea50c`.
 - No production code or tests changed yet; no test or CI run started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 BookSource RSS-route fallback implementation
+
+- Implemented `WEBVIEW-CORE-018-BOOKSOURCE-RSS-ROUTE-FALLBACK-001` at source/test HEAD `5da634559957a3036152b5941da0745eff215774`.
+- In the pinned source, `RssJsExtensions.open("rss"/"sort")` returns when neither the optional origin nor current source resolves to `RssSource`. Badcat's BookSource-scoped host now follows that branch before Activity lookup instead of throwing an unconditional unsupported-operation exception.
+- Added a pure route predicate and regression assertions for `rss`, `sort`, case normalization, and supported BookSource routes. Test not run.
+- No RSS product UI/data/parser was added. Floating/native video remains outside the Badcat book-source product boundary and is not claimed as compatible.
+- Commits: implementation/predicate `16edc78093f6af50f1b274f30dc7a1a873d65b47`; host `12185f61369400c796dd194812d7cb9393933161`; stale exception removal `a75043a085c026155b4e64f5d85c93beaf408a73`; test `5da634559957a3036152b5941da0745eff215774`.
+- No tests or CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending one authorized exact-HEAD focused validation.
