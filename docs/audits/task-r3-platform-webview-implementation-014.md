@@ -247,3 +247,13 @@ The 153 pending runs below are superseded and should be cancelled, but **none ha
 - The unit-suite, API 28/API 35 instrumentation and APK steps were consequently not validated; the instrumentation attempts also failed at the same Kotlin compile error before their tests could execute. APK/DEX and live-source steps were skipped. Do not count these as WebView test failures or passes.
 - Independent same-SHA workflow `Pinned upstream Room and model persistence contracts` run `47508697321` succeeded; it is not a substitute for Android WebView validation. HtmlUnit SlotMap run `47508697277` failed and is an independent workflow.
 - This commit corrects the missing completion/failure callbacks only. It does not close the open `openUrl`, `showBrowser`, login extension or BottomWebViewDialog parity gaps. Re-run CI on the new exact HEAD before claiming compilation or instrumentation.
+
+## 2026-12-05 exact-HEAD success — Android Debug Build #5035
+
+- Exact SHA: 9b5e624d8604ee3e93e0f196b452cb3515631205; run #5035 / 47509658159; conclusion SUCCESS. Jobs: cancel-duplicates success; assemble-debug success.
+- API 28: explicit AndroidSourceWebViewHostInstrumentedTest invocation started/finished 5 tests; Gradle BUILD SUCCESSFUL. API 35: same class started/finished 5 tests; Gradle BUILD SUCCESSFUL. The provider probe and RuleAnalyzer test invocations are additional suites and are not conflated with these 5 host tests.
+- Third-category unit suite passed (workflow proceeded through its successful completion); unit report artifact 15929205784. Debug APK artifact 15928802209, ZIP SHA-256 e172d6fb57bd7e3f7ff83a1029e7e6e5598aa521612cd092da45ab9bfc8d1dc9. Host JVM ABI artifact 15928448136.
+- API28/35 WebView provider artifacts 15929076026 and 15929235757; RuleAnalyzer instrumentation artifacts 15928836956 and 15929156124.
+- Independent same-SHA Room/model run 47509658175 and HtmlUnit SlotMap run 47509658210 both succeeded.
+- Live Pinshuzhai smoke reached search, detail, TOC (1650 chapters), and chapter content; artifact 15929231074. This does not prove other sources or WebView JS API parity.
+- Task 014 follow-up validation is now VERIFIED on this SHA for compilation, unit suite, API 28/35 Host instrumentation and APK creation. Overall WebView compatibility remains NOT ACCEPTED because Task 017 APIs/dialog/login semantics remain unimplemented. Stale CI cancellation remains blocked.

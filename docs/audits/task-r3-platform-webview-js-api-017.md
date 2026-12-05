@@ -1,0 +1,75 @@
+# R3-PLATFORM-WEBVIEW-JS-API-017 — pinned WebView JavaScript API and login-browser parity
+
+- **Status:** REGISTERED / IN PROGRESS / NOT ACCEPTED.
+- **Branch:** integration/legado-upstream-runtime; upstream baseline: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- **Registration HEAD:** 9b5e624d8604ee3e93e0f196b452cb3515631205.
+
+## Pinned behavior to reproduce
+
+### openUrl
+
+- Both overloads are public JS methods: openUrl(String) delegates to openUrl(String, String?).
+- Enforces URL length below 64 KiB, checks active Rhino context, and applies source-navigation suppression.
+- legado:// and yuedu:// route to the pinned online-import handoff.
+- Other URLs open a confirmation UI carrying uri, nullable mimeType, source origin/key, source display name/tag, and source type. Do not auto-launch arbitrary external URLs.
+
+### showBrowser
+
+- Four overloads map exactly to showBrowser(url, html, preloadJs, config): URL only; URL+HTML; URL+HTML+preload JS; full four-argument method.
+- Checks active Rhino context and source-navigation suppression. Missing activity/source or saved fragment state is a no-op in upstream; Badcat should preserve safe dismissal/no fabricated result.
+- Opens a bottom-sheet browser dialog, not a full-screen Activity. It accepts source identity, bookType, URL, optional HTML, optional preload JS and optional JSON config.
+- Preload JS is injected as a dedicated resource at the upstream document/resource lifecycle, not appended as an untrusted inline script blindly. Preserve main-frame/request/method/content-type behavior, cookies and headers.
+- Config is a nullable JSON object with nullable fields. Upstream categories include bottom-sheet state/peek/drag/height/full-screen behavior, visual sizing/dimming, accessibility, WebView initial scale/cache mode and outside-touch dismissal. Validate numeric ranges and supported enum values; do not permit unbounded dimensions or invalid ratios.
+
+### Login extension
+
+- Pinned SourceLoginJsExtensions.showBrowser(url, html, preloadJs, config) uses its activity/source weak refs and forwards bookType, customButtonKey, plus the four browser arguments to the same bottom-sheet dialog.
+- Badcat currently has a declarative Login UI v2 Activity and a separate RhinoSourceLoginExtensions; neither is the pinned imperative SourceLoginJsExtensions. Preserve the current Login UI v2 product flow while introducing a typed, source-scoped browser callback for login scripts. Do not expose Activity, WebView or Android objects into Rhino.
+
+## Current Badcat implementation evidence
+
+- SourceWebViewHostPort currently exposes extraction, openBrowser, awaitBrowser and CAPTCHA only.
+- AndroidSourceWebViewHost.openBrowser/awaitBrowser route to SourceBrowserActivity, a full-screen Activity. It does not provide pinned bottom-sheet Config or preload-JS semantics.
+- RhinoSafeSourceJavaExtensions currently has startBrowser and startBrowserAwait, but no openUrl or showBrowser overloads.
+- RhinoSourceScriptRuntime injects the narrow java bridge and the source session bridge. It does not wire the pinned login browser extension or its bookType/customButtonKey context.
+
+## Allowlist
+
+- app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt
+- app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt
+- app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt
+- app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt
+- app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt
+- app/src/main/java/app/badcat/client/SourceBrowserActivity.kt
+- New Badcat-owned browser dialog/window and URL-confirmation host classes under app/src/main/java/app/badcat/client/
+- app/src/main/AndroidManifest.xml only if required
+- Focused unit and Android instrumentation tests under corresponding runtime test directories
+- This audit and docs/required/03-LEGADO-RUNTIME-OVERVIEW.md
+
+## Required tests and acceptance
+
+- Every overload: exact argument mapping, null/default handling, source attribution and JS reflection/ABI inventory.
+- Navigation suppression: both allow and block paths; ensure no UI launch when blocked.
+- URL confirmation: import schemes only hand off to verified Badcat import entry; arbitrary external URLs require user confirmation and retain nullable MIME/source metadata.
+- Config parser: missing/null fields, supported fields, invalid JSON, invalid state, bounds for heights/ratios/scale/cache mode/dim amount; preserve defaults.
+- Preload JS: HTML and network documents, missing/late head, redirects, main-frame only, GET/POST and non-HTML content; injection exactly once at correct lifecycle.
+- Login extension: source isolation, bookType, customButtonKey, stale Activity handling, cancellation/dismissal, no Android objects in Rhino.
+- API 28 and 35 instrumentation: bottom-sheet layout/presentation, resize/expand/collapse/dismiss, WebView navigation and preload callback, cookie/header continuity, destruction/release on dismissal.
+- Run unit suite and exact-host instrumented suite on both API levels; upload JUnit/XML, device/provider, and APK artifacts.
+
+## Exclusions and stop conditions
+
+- Do not reuse Legado UI, Fragment, Activity or dialog implementation. Do not replace Badcat UI/Reader.
+- Do not treat the current full-screen Activity as equivalent to the bottom-sheet dialog.
+- Do not expose raw Android Activity/WebView/Context or unrestricted JS bridge methods.
+- Do not auto-launch arbitrary external URI schemes. Do not bypass source-navigation suppression.
+- Do not add placeholder overloads/no-op methods or mark task complete because the class compiles.
+- If any pinned behavior is intentionally not supported, document the exact divergence and keep task NOT ACCEPTED.
+
+## Exact-HEAD validation snapshot
+
+- Android Debug Build #5035 / run 47509658159 on 9b5e624d8604ee3e93e0f196b452cb3515631205: SUCCESS.
+- API 28 and API 35 explicit AndroidSourceWebViewHostInstrumentedTest: 5/5 each, Gradle BUILD SUCCESSFUL.
+- Third-category unit suite and Debug APK build completed successfully. Debug APK artifact 15928802209; artifact ZIP SHA-256 e172d6fb57bd7e3f7ff83a1029e7e6e5598aa521612cd092da45ab9bfc8d1dc9.
+- Same-SHA Room/model run 47509658175 and HtmlUnit SlotMap run 47509658210: SUCCESS.
+- This snapshot validates the existing WebView Host baseline only. It does not validate the missing API/dialog/login parity described above.
