@@ -1436,3 +1436,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Pinned WebViewRequestConfig removes internal CookieJar/proxy and uses WebSettings for User-Agent, but preserves an explicit Cookie header. Background extraction, interactive dialog and CAPTCHA WebView paths must preserve it; source-photo requests merge Cookie into CookieManager and remove it from the separate header map.
 - Added SourceVerificationCodeActivity.kt to the allowed implementation scope. This amendment supersedes any earlier reading that all Cookie headers should be stripped.
 
+### 2026-12-06 — REQUEST-HEADERS-001 interactive browser scope amendment
+
+- SourceBrowserActivity's openBrowser/awaitBrowser flow also had a duplicate incomplete filter. It is included in the shared-helper migration, preserving explicit Cookie and removing CookieJar/proxy.
+
