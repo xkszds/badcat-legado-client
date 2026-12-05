@@ -46,18 +46,18 @@ class SourceBrowserApiAbiTest {
             setOf(1, 2, 3),
             facadeType.methods.filter { it.name == "getString" }.map { it.parameterCount }.toSet(),
         )
-        val twoArgGetString = facadeType.methods.filter { it.name == "getString" && it.parameterCount == 4 }
+        val twoArgGetString = facadeType.methods.filter { it.name == "getString" && it.parameterCount == 2 }
         assertEquals(2, twoArgGetString.size)
         assertTrue(twoArgGetString.any { it.parameterTypes[1] == Boolean::class.javaPrimitiveType })
         assertTrue(twoArgGetString.any { it.parameterTypes[1] == Any::class.java })
-        val threeArgGetString = facadeType.methods.single { it.name == "getString" && it.parameterCount == 4 }
+        val threeArgGetString = facadeType.methods.single { it.name == "getString" && it.parameterCount == 3 }
         assertEquals(Any::class.java, threeArgGetString.parameterTypes[1])
         assertEquals(Boolean::class.javaPrimitiveType, threeArgGetString.parameterTypes[2])
         assertEquals(Any::class.java, facadeType.methods.single {
             it.name == "getStringList" && it.parameterCount == 2
         }.parameterTypes[1])
         assertEquals(Any::class.java, facadeType.methods.single {
-            it.name == "getStringList" && it.parameterCount == 4
+            it.name == "getStringList" && it.parameterCount == 3
         }.parameterTypes[1])
         assertTrue(facadeType.methods
             .filter { it.name in setOf("content", "getString", "getStringList", "getElement", "getElements", "setBaseUrl", "setContent") }
@@ -79,7 +79,7 @@ class SourceBrowserApiAbiTest {
             it.name == "getString" && it.parameterCount == 4 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType
         }.returnType)
         assertTrue(SourceBrowserBridgeNames.create().injectionScript().contains(
-            "return (...args) => target[property](...args);"
+            "return typeof value === 'function' ? (...args) => target[property](capability, ...args) : value;"
         ))
         assertTrue(!SourceBrowserBridgeNames.create().injectionScript().contains(
             "target[property](...args); return javaApi;"
@@ -122,9 +122,11 @@ class SourceBrowserApiAbiTest {
 
     @Test
     fun webViewJavaBridgeExposesThePinnedCommonJsExtensionSurface() {
-        val annotated = SourceBrowserJavaJavascriptInterface::class.java.methods
+        val annotatedMethods = SourceBrowserJavaJavascriptInterface::class.java.methods
             .filter { it.isAnnotationPresent(JavascriptInterface::class.java) }
-            .groupBy { it.name }
+        assertTrue("Every annotated native bridge method must require the hidden capability first",
+            annotatedMethods.all { it.parameterCount > 0 && it.parameterTypes[0] == String::class.java })
+        val annotated = annotatedMethods.groupBy { it.name }
             .mapValues { (_, methods) -> methods.map { it.parameterCount - 1 }.toSet() }
         val expected = mapOf(
             "upConfig" to setOf(1),
