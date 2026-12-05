@@ -556,3 +556,12 @@
 - 新增 `recordSourceWebViewCookieBaseline`：以共享 baseline map 为锁，对每个 URL 原子地只采集并保存第一次 source/WebView Cookie 快照；后续并发回调复用同一快照。
 - Dialog host 的主导航 baseline 改用该原子 helper；新增并发回归测试，断言两个并发回调取得同一 baseline，source/WebView 各只读取一次。
 - 未启动 CI；只增加已授权的 Cookie 定向 JVM 测试。状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — 登录 WebView 受限规则上下文补齐
+
+- **实现 HEAD：** `afeef5b98ca265bdd03112d4fd5bab09f95fc3c8`。
+- 最终差分复核发现，普通书源 WebView Dialog 的受限 Rhino scope 已注入 rule/book/chapter JSON 快照，但登录 WebView Dialog 的同一构造路径仍只注入 result/key/page，导致登录页脚本调用继承 `open(...)` 进入 HTML/JS 页面时，可能丢失上游规则上下文。
+- 登录 Dialog scope 现在也注入 `rule`、`book`、`chapter`，并复用相同的 JSON -> 无原型 Rhino NativeObject 安全转换；不开放 Android/Java package 反射。
+- 新增定向 JVM 测试覆盖嵌套对象、数组、chapter 属性及 rule/page/key 读取。
+- 尚未执行授权 CI；该补充仅是代码和测试已提交，不代表测试通过。状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。

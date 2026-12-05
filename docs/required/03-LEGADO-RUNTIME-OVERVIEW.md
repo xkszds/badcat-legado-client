@@ -968,3 +968,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - WebView 并发导航/网络回调可能竞争同一 URL 的 Cookie baseline。现以共享 map 锁原子捕获首份 source/WebView Cookie 快照，避免后续回调覆盖初始值。
 - 新增并发 JVM 回归测试；尚未执行 CI，WebView 核心仍未验收。
+
+
+## 2026-12-06 — 登录 WebView 规则上下文差分修复
+
+- 登录 WebView 的受限 Rhino run scope 补齐与普通书源 WebView 一致的 `rule`、`book`、`chapter` JSON 快照；对象使用无原型 Rhino NativeObject 转换，不扩张 Android/Java 反射权限。
+- 新增 JVM 测试验证嵌套 book 属性、数组、chapter、rule/page/key 上下文。
+- 尚未执行授权 CI；状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
