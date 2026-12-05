@@ -52,10 +52,10 @@ class SourceBrowserApiContractTest {
     fun themeConfigProjectionUsesPinnedThemeConfigSchemaAndActualColors() {
         val config = badcatThemeConfigCompat(
             isNightTheme = true,
-            primaryColor = android.graphics.Color.rgb(1, 2, 3),
-            accentColor = android.graphics.Color.rgb(4, 5, 6),
-            backgroundColor = android.graphics.Color.rgb(7, 8, 9),
-            bottomBackground = android.graphics.Color.rgb(10, 11, 12),
+            primaryColor = 0xFF010203.toInt(),
+            accentColor = 0xFF040506.toInt(),
+            backgroundColor = 0xFF070809.toInt(),
+            bottomBackground = 0xFF0A0B0C.toInt(),
         )
         assertEquals(
             setOf(
