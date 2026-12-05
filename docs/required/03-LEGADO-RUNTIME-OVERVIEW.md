@@ -728,7 +728,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added JVM callback contract tests for browser argument/source metadata mapping, URL confirmation, navigation suppression and login bookType/customButtonKey propagation. Execution remains pending.
 
 
-### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation status at `58b301d4de32f818c2973e975b240cd7cc90b1cc`
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation status recorded in commit `48827b153735155ea8415a63f7b5f1efb85214af` (code/test snapshot `58b301d4de32f818c2973e975b240cd7cc90b1cc`)
 
 - Implemented Activity lifecycle host, Badcat-owned Material bottom-sheet WebView, typed request/confirmation callbacks, Java `openUrl/showBrowser` overloads, login `source.showBrowser` overloads, source metadata/cookie/header forwarding, document-start preload bootstrap and selected Config application. JVM ABI/callback tests have been added.
 - No current-HEAD compile/test/instrumentation evidence exists. Import scheme handoff, login metadata end-to-end, network/POST preload parity, remaining Config semantics and API 28/35 instrumentation remain open. Task is IN PROGRESS / NOT ACCEPTED.
