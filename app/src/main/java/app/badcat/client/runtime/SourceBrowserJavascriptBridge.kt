@@ -427,7 +427,7 @@ data class SourceBrowserBridgeNames(
                   return (...args) => wrapElement(target[property](...args));
                 }
                 const value = target[property];
-                return typeof value === 'function' ? (...args) => target[property](capability, ...args) : value;
+                return value;
               }
             });
           };
@@ -448,16 +448,16 @@ data class SourceBrowserBridgeNames(
                   return (...args) => wrapElement(target[property](...args));
                 }
                 const value = target[property];
-                return typeof value === 'function' ? value.bind(target) : value;
+                return value;
               }
             });
           };
           const wrapAnalyzeRule = facade => {
             let proxy;
-            proxy = new Proxy(facade, {
+            proxy = new Proxy(withCapability(facade), {
               get(target, property) {
                 if (property === 'getStringList') {
-                  return (...args) => decodeStringList(target.getStringList(capability, ...args));
+                  return (...args) => decodeStringList(target.getStringList(...args));
                 }
                 if (property === 'getElement') {
                   return (...args) => wrapElement(target.getElement(...args));
@@ -641,7 +641,7 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun htmlFormat(token: String, value: String, redirectUrl: String): String { ensureActive(token); return bridge.htmlFormat(value, redirectUrl) }
     @JavascriptInterface fun t2s(token: String, value: String): String { ensureActive(token); return bridge.t2s(value) }
     @JavascriptInterface fun s2t(token: String, value: String): String { ensureActive(token); return bridge.s2t(value) }
-    @JavascriptInterface fun getWebViewUA(token: String, ): String { ensureActive(token); return bridge.getWebViewUA() }
+    @JavascriptInterface fun getWebViewUA(token: String): String { ensureActive(token); return bridge.getWebViewUA() }
     @JavascriptInterface fun readTxtFile(token: String, path: String): String { ensureActive(token); return bridge.readTxtFile(path) }
     @JavascriptInterface fun readTxtFile(token: String, path: String, charsetName: String): String { ensureActive(token); return bridge.readTxtFile(path, charsetName) }
     @JavascriptInterface fun deleteFile(token: String, path: String): Boolean { ensureActive(token); return bridge.deleteFile(path) }
@@ -657,13 +657,13 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun get7zStringContent(token: String, url: String, path: String): String { ensureActive(token); return bridge.get7zStringContent(url, path) }
     @JavascriptInterface fun get7zStringContent(token: String, url: String, path: String, charsetName: String): String { ensureActive(token); return bridge.get7zStringContent(url, path, charsetName) }
     @JavascriptInterface fun toNumChapter(token: String, value: String?): String? { ensureActive(token); return bridge.toNumChapter(value) }
-    @JavascriptInterface fun androidId(token: String, ): String { ensureActive(token); return bridge.androidId() }
-    @JavascriptInterface fun randomUUID(token: String, ): String { ensureActive(token); return bridge.randomUUID() }
+    @JavascriptInterface fun androidId(token: String): String { ensureActive(token); return bridge.androidId() }
+    @JavascriptInterface fun randomUUID(token: String): String { ensureActive(token); return bridge.randomUUID() }
     @JavascriptInterface fun openVideoPlayer(token: String, url: String, title: String) { ensureActive(token); bridge.openVideoPlayer(url, title) }
     @JavascriptInterface fun openVideoPlayer(token: String, url: String, title: String, isFloat: Boolean) { ensureActive(token); bridge.openVideoPlayer(url, title, isFloat) }
-    @JavascriptInterface fun getReadBookConfig(token: String, ): String { ensureActive(token); return bridge.getReadBookConfig() }
-    @JavascriptInterface fun getThemeMode(token: String, ): String { ensureActive(token); return bridge.getThemeMode() }
-    @JavascriptInterface fun getThemeConfig(token: String, ): String { ensureActive(token); return bridge.getThemeConfig() }
+    @JavascriptInterface fun getReadBookConfig(token: String): String { ensureActive(token); return bridge.getReadBookConfig() }
+    @JavascriptInterface fun getThemeMode(token: String): String { ensureActive(token); return bridge.getThemeMode() }
+    @JavascriptInterface fun getThemeConfig(token: String): String { ensureActive(token); return bridge.getThemeConfig() }
     @JavascriptInterface
     fun request(token: String, functionName: String, jsParam: Array<String?>?, id: String?) {
         ensureActive(token)
@@ -734,13 +734,13 @@ class SourceBrowserSourceJavascriptInterface(
         check(active.get() && token == capability) { "WebView bridge is closed or capability is invalid" }
     }
 
-    @JavascriptInterface fun login(token: String, ) { ensureActive(token); bridge.login() }
-    @JavascriptInterface fun getLoginHeader(token: String, ): String? { ensureActive(token); return bridge.loginHeader() }
-    @JavascriptInterface fun getLoginInfo(token: String, ): String? { ensureActive(token); return bridge.loginInfo() }
+    @JavascriptInterface fun login(token: String) { ensureActive(token); bridge.login() }
+    @JavascriptInterface fun getLoginHeader(token: String): String? { ensureActive(token); return bridge.loginHeader() }
+    @JavascriptInterface fun getLoginInfo(token: String): String? { ensureActive(token); return bridge.loginInfo() }
     @JavascriptInterface fun putLoginInfo(token: String, value: String): Boolean { ensureActive(token); return bridge.putLoginInfo(value) }
-    @JavascriptInterface fun removeLoginInfo(token: String, ) { ensureActive(token); bridge.removeLoginInfo() }
+    @JavascriptInterface fun removeLoginInfo(token: String) { ensureActive(token); bridge.removeLoginInfo() }
     @JavascriptInterface fun putVariable(token: String, value: String?) { ensureActive(token); bridge.putVariable(value) }
-    @JavascriptInterface fun getVariable(token: String, ): String { ensureActive(token); return bridge.sourceVariable() }
+    @JavascriptInterface fun getVariable(token: String): String { ensureActive(token); return bridge.sourceVariable() }
     @JavascriptInterface fun put(token: String, key: String, value: String): String { ensureActive(token); return bridge.sourcePut(key, value) }
     @JavascriptInterface fun get(token: String, key: String): String { ensureActive(token); return bridge.sourceGet(key) }
     @JavascriptInterface fun getCookie(token: String, tag: String): String { ensureActive(token); return bridge.getCookie(tag) }
@@ -754,8 +754,8 @@ class SourceBrowserCacheJavascriptInterface(
     private val capability: String,
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
-    private fun ensureActive(token) {
-        check(active.get()) { "WebView bridge is closed" }
+    private fun ensureActive(token: String) {
+        check(active.get() && token == capability) { "WebView bridge is closed or capability is invalid" }
     }
 
     @JavascriptInterface fun getFromMemory(token: String, key: String): String? { ensureActive(token); return bridge.cacheGetFromMemory(key) }
@@ -778,12 +778,18 @@ class SourceBrowserCacheJavascriptInterface(
 class SourceBrowserBasicJavascriptInterface(
     private val close: () -> Unit,
     private val orientation: (String) -> Unit,
+    private val capability: String,
     private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
-    @JavascriptInterface fun lockOrientation(token: String, value: String) {
-        if (active.get()) orientation(value)
+    private fun ensureActive(token: String) {
+        check(active.get() && token == capability) { "WebView basic bridge is closed or capability is invalid" }
     }
-    @JavascriptInterface fun onCloseRequested(token: String, ) {
-        if (active.get()) close()
+    @JavascriptInterface fun lockOrientation(token: String, value: String) {
+        ensureActive(token)
+        orientation(value)
+    }
+    @JavascriptInterface fun onCloseRequested(token: String) {
+        ensureActive(token)
+        close()
     }
 }
