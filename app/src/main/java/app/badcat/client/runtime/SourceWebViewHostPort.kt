@@ -162,6 +162,7 @@ data class SourceBrowserDialogRequest(
     val headers: Map<String, String> = emptyMap(),
     val cookieHeader: String = "",
     val userAgent: String = "",
+    val bridge: SourceBrowserDialogBridge? = null,
 ) {
     init {
         require(sourceId.isNotBlank()) { "Browser dialog source identity is required" }
