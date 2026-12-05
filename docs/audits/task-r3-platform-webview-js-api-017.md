@@ -701,3 +701,11 @@
 - **Engine path:** added `ReadingEngine.exploreAtUrl`; `SourceReadingEngine` executes the supplied URL via `SourceExploreService` and the source's `ruleExplore`, preserving requested pagination and bounded transport. The explicit route bypasses only `enabledExplore`, matching pinned `WebBook.exploreBook`; the source must still be enabled. Existing aggregate `explore` behavior is unchanged.
 - **Regression coverage:** service-level explicit URL with disabled explore toggle; engine-level explicit URL, page template and ruleExplore parsing; app contract tests for origin-first/current-source fallback and enabled novel-only explicit operations. The existing `SourceBrowserApiContractTest` is already selected by the authorized focused workflow.
 - **Validation:** tests are authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending the final exact-HEAD focused validation and remaining source review.
+
+
+## 2026-12-06 — Historical WebView/RSS status reconciliation
+
+- Earlier audit/overview notes claiming a completed RSS UI provider or complete `open("rss")` implementation are superseded and must not be used as current acceptance evidence. The exact current source tree has no RSS model/DAO/reader/sort Activity/provider.
+- The current BookSource-only host returns for `rss`/`sort` when no `RssSource` resolves, matching the pinned upstream no-RssSource branch only. It does not provide RSS UI or data compatibility.
+- Current `setRedirectUrl`, `searchBook`, `addBook`, `showPhoto`, and BookSource `search/login/explore` implementations are present. WebChromeClient fullscreen custom-view handling is not native/floating `openVideoPlayer` parity.
+- This reconciliation does not authorize RSS/media product expansion; WEBVIEW-CORE-018 remains bounded to the existing BookSource runtime and is still IN PROGRESS / NOT ACCEPTED pending validation.
