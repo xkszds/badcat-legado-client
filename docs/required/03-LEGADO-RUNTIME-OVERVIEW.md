@@ -1037,3 +1037,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - No RSS product UI/data/parser was added. Floating/native video remains outside the Badcat book-source product boundary and is not claimed as compatible.
 - Commits: implementation/predicate `16edc78093f6af50f1b274f30dc7a1a873d65b47`; host `12185f61369400c796dd194812d7cb9393933161`; stale exception removal `a75043a085c026155b4e64f5d85c93beaf408a73`; test `5da634559957a3036152b5941da0745eff215774`.
 - No tests or CI started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending one authorized exact-HEAD focused validation.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 final source review checkpoint (validation still pending)
+
+- **Code/test snapshot:** `5da634559957a3036152b5941da0745eff215774`; documentation review started from branch HEAD `51971acf09a2258759377545407c05f14e6d244e`.
+- Rechecked the current BookSource WebView host, typed HostPort, JS bridge, Android WebView host, preload policy, and registered ABI/contract/Cookie/lifecycle test selections. The BookSource-specific `search`, `login`, and `explore` routes are backed by Badcat UI; `searchBook`, `addBook`, and `showPhoto` have real host implementations. The `rss`/`sort` missing-RssSource branch now matches the pinned early-return behavior.
+- Product-boundary exclusions remain explicit: no RSS source model/database/reader/sort UI and no native/floating video player are added. These are not silently reported as supported. `openVideoPlayer(isFloat=true)` remains unsupported; non-floating external-player launch is only a fallback, not pinned native video-player parity.
+- The focused workflow remains `workflow_dispatch` only and contains the three registered validation categories: integration-contract tests; fixed Rhino artifact/version verification; restricted Rhino/WebView JVM tests. It does not run production APK builds or a device matrix.
+- Historical evidence: run `47560006827` succeeded on exact SHA `02bbdabb68fc67cac3bbfa4fab3b34545b1d613c`; that SHA is 120 commits behind the current code/test snapshot and is not current acceptance evidence. Run `47565744661` failed on older SHA `1d037a777ee8e14f05a5418dbf4cf88a8cbfba78`; it is also not current evidence.
+- Current exact-head check found no `workflow_dispatch` run for the current snapshot and no active run to cancel. No test or CI was started in this review. The available GitHub integration in this session can inspect Actions but does not expose a workflow-dispatch operation, so the final exact-head run is still pending.
+- **Status:** IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED. No APK, device, or full Legado compatibility acceptance is claimed.
