@@ -187,9 +187,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val height = config?.expandedHeight?.takeIf { it > 0 }
             ?: config?.expandedHeightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
             ?: config?.heightPercentage?.takeIf { it > 0f }?.let { (display.heightPixels * it).toInt() }
-            ?: when (config?.dialogHeight) {
+            ?: when (val configuredHeight = config?.dialogHeight) {
                 -2 -> ViewGroup.LayoutParams.WRAP_CONTENT
-                in 1..16_384 -> config.dialogHeight
+                in 1..16_384 -> configuredHeight
                 else -> ViewGroup.LayoutParams.MATCH_PARENT
             }
         val boundedHeight = if (config?.maxHeight != null && config.maxHeight > 0) {
