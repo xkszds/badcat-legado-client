@@ -323,9 +323,9 @@ class RhinoSourceScriptRuntime(
                 fun sourceWebViewUserAgent(headers: Map<String, String>): String =
                     headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
                         ?: webViewUserAgent
-                lateinit var javaBridge: RhinoSafeSourceJavaExtensions
-                lateinit var sourceBridge: RhinoSourceLoginExtensions
-                lateinit var cacheBridge: RhinoSourceCacheExtensions
+                var javaBridge: RhinoSafeSourceJavaExtensions? = null
+                var sourceBridge: RhinoSourceLoginExtensions? = null
+                var cacheBridge: RhinoSourceCacheExtensions? = null
                 javaBridge = RhinoSafeSourceJavaExtensions(
                     sourceId = source.id,
                     sourceTag = source.name,
@@ -514,7 +514,7 @@ class RhinoSourceScriptRuntime(
                     browserDialogLauncher = { request ->
                         val headers = sourceWebViewHeaders(request.url)
                         val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source browser dialog host is not connected")
-                        dialogHost.showBrowserDialog(request.copy(headers=headers,cookieHeader=sourceWebViewCookie(request.url),userAgent=sourceWebViewUserAgent(headers),bridge=RhinoSourceBrowserDialogBridge(javaBridge,sourceBridge,cacheBridge) { code -> RhinoScriptEngine.evalSuspend(code, scope) }))
+                        dialogHost.showBrowserDialog(request.copy(headers=headers,cookieHeader=sourceWebViewCookie(request.url),userAgent=sourceWebViewUserAgent(headers),bridge=RhinoSourceBrowserDialogBridge(requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge)) { code -> RhinoScriptEngine.evalSuspend(code, scope) }))
                     },
                     openUrlConfirmer = { request ->
                         val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source URL confirmation host is not connected")
@@ -573,8 +573,8 @@ class RhinoSourceScriptRuntime(
                     sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
                     functionInvoker = { action -> RhinoScriptEngine.callSourceFunction(action, scope) },
                 )
-                javaExtensions[source.id] = javaBridge
-                scope["java"] = javaBridge
+                javaExtensions[source.id] = requireNotNull(javaBridge)
+                scope["java"] = requireNotNull(javaBridge)
                 scope["cookie"] = RhinoSourceCookieExtensions(
                     cookieReader = { url -> sourceCookieReader(source.id, url) },
                     cookieRemover = { url -> sourceCookieRemover(source.id, url) },
@@ -602,7 +602,7 @@ class RhinoSourceScriptRuntime(
                             headers = headers,
                             cookieHeader = sourceWebViewCookie(request.url),
                             userAgent = sourceWebViewUserAgent(headers),
-                            bridge = RhinoSourceBrowserDialogBridge(javaBridge, sourceBridge, cacheBridge) { code ->
+                            bridge = RhinoSourceBrowserDialogBridge(requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge)) { code ->
                                 RhinoScriptEngine.evalSuspend(code, scope)
                             },
                         ))
@@ -610,12 +610,12 @@ class RhinoSourceScriptRuntime(
                     browserUserAgent = webViewUserAgent,
                     evaluationCoroutineContext = evaluationCoroutineContext,
                 )
-                sourceExtensions[source.id] = sourceBridge
-                scope["source"] = sourceBridge
+                sourceExtensions[source.id] = requireNotNull(sourceBridge)
+                scope["source"] = requireNotNull(sourceBridge)
                 cacheBridge = cacheExtensions.computeIfAbsent(source.id) {
                     RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore)
                 }
-                scope["cache"] = cacheBridge
+                scope["cache"] = requireNotNull(cacheBridge)
                 val result = try {
                     withTimeout(timeoutMillis) {
                         // A tightly scoped compatibility shim exposes only the crypto classes
