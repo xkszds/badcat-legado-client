@@ -139,8 +139,8 @@ class RhinoSourceBrowserDialogBridge(
             return parseWebViewHeaders(raw)
         }
         return when (functionName) {
-            // Retained for the app's own injected dispatcher only. The page-facing
-            // java proxy hides request(), and no window.run wrapper is installed.
+            // Exposed only through the window.run wrapper; the page-facing java proxy
+            // continues to hide the raw request() dispatcher.
             "run" -> runScript(required(0, "error null"), currentCoroutineContext()).toString()
             "ajaxAwait" -> {
                 val timeout = p(1)?.toLongOrNull()
@@ -581,6 +581,7 @@ data class SourceBrowserBridgeNames(
           window.java = javaApi;
           window.source = nativeSource;
           window.cache = nativeCache;
+          window.run = code => invoke('run', [String(code)]);
           window.ajaxAwait = (...args) => invoke('ajaxAwait', args);
           window.connectAwait = (...args) => invoke('connectAwait', args);
           window.getAwait = (...args) => invoke('getAwait', args);
