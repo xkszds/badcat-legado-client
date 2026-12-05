@@ -1239,3 +1239,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - AnalyzeRule facade calls now wrap returned element and element-list objects in JavaScript Proxies. Native `toArray()` JSON index strings are decoded and mapped through guarded `get(index)` bridge methods into native JavaScript arrays; nested results and iteration remain wrapped.
 - Added generated-script contract assertions for index decoding, nested element/list wrapping and iterator adaptation. Implementation/test HEAD: `4c3e4f7aa5f89154b83404e18e0b491de34f9c86`.
 - Tests remain unrun; no CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 pinned source-object API parity review
+
+- Reviewed the pinned Legado BaseSource and RssJsExtensions `@JavascriptInterface` surface against Badcat's source/java adapters at HEAD `64018a1941ec6d6779491e5074116147ed20bdb7`. The annotated source login/session, key-value, cookie and URL methods, and the annotated RSS Java helper/UI/AnalyzeRule methods are represented. Unannotated upstream methods were not incorrectly promoted to WebView JS API.
+- Source inspection only; no tests or CI run. Continue with inherited synchronous helper ABI and request/lifecycle review. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
