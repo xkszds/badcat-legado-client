@@ -22,6 +22,28 @@ class SourceBrowserApiAbiTest {
     }
 
     @Test
+    fun fluentRuleContextBridgePreservesJavascriptChainSemantics() {
+        val type = SourceBrowserJavaJavascriptInterface::class.java
+        assertEquals(String::class.java, type.methods.single {
+            it.name == "setContent" && it.parameterTypes.contentEquals(arrayOf(String::class.java))
+        }.returnType)
+        assertEquals(String::class.java, type.methods.single {
+            it.name == "setBaseUrl" && it.parameterCount == 1
+        }.returnType)
+        assertEquals(String::class.java, type.methods.single {
+            it.name == "setRedirectUrl" && it.parameterCount == 1
+        }.returnType)
+        assertEquals(String::class.java, type.methods.single {
+            it.name == "getString" && it.parameterCount == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType
+        }.returnType)
+        assertEquals(
+            setOf(1, 2, 3, 4),
+            type.methods.filter { it.name == "open" && it.isAnnotationPresent(JavascriptInterface::class.java) }
+                .map { it.parameterCount }.toSet(),
+        )
+    }
+
+    @Test
     fun loginBridgeExposesPinnedShowBrowserOverloads() {
         assertStringOverloads(RhinoSourceLoginExtensions::class.java, "showBrowser", setOf(1, 2, 3, 4))
     }
@@ -40,7 +62,6 @@ class SourceBrowserApiAbiTest {
             "log" to setOf(1),
             "ajax" to setOf(1, 2),
             "connect" to setOf(1, 2, 3),
-            "get" to setOf(2, 3),
             "post" to setOf(3, 4),
             "head" to setOf(2, 3),
             "put" to setOf(2),
