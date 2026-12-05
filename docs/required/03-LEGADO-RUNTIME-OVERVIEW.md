@@ -1298,3 +1298,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Allowed files and acceptance are registered in task-r3-platform-webview-js-api-017.md.
 - No tests/CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### Selector ABI correction
+
+- Fixed-source recheck of WebJsExtensions.kt at SHA 330e606c4d57e08adc056ff8ab7a4132c784da9 confirms the three-argument getStringList and getString overloads are explicitly annotated at lines 209–216. These subclass declarations are part of the WebView Java API.
+- The earlier review incorrectly considered only the inherited RssJsExtensions declarations. The native bridge annotations and ABI test expectations have been restored to the pinned WebJsExtensions contract: getStringList(3), getString(2,3).
+- The temporary selector-removal change is superseded. Contract tests remain unrun.
+
