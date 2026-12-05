@@ -711,3 +711,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 7
 
 - Hardened per-dialog preload isolation, CookieManager flush, dismissal continuation, MIME-aware URL confirmation, additional BottomSheetBehavior Config fields and height caps. Verification remains pending.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 8
+
+- Login browser request metadata now includes source display name/type and reads optional `bookType/customButtonKey` from the active evaluation bindings. The login caller's end-to-end propagation remains to be verified.

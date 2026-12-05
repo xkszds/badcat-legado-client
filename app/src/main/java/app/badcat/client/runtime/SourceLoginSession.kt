@@ -157,6 +157,8 @@ class RhinoSourceLoginExtensions(
     private val loginCookieRemover: ((sourceId: String, sourceKey: String) -> Unit)? = null,
     private val bookType: Int = 0,
     private val customButtonKey: String? = null,
+    private val sourceName: String = sourceKey,
+    private val sourceType: Int = 0,
     private val sourceUiNavigationAllowed: () -> Boolean = { true },
     private val browserDialogLauncher: (suspend (SourceBrowserDialogRequest) -> Unit)? = null,
     private val browserUserAgent: String = "",
@@ -172,8 +174,8 @@ class RhinoSourceLoginExtensions(
         val launcher = browserDialogLauncher
             ?: throw UnsupportedOperationException("source login browser dialog host is not connected")
         launcher(SourceBrowserDialogRequest(
-            sourceId = sourceId, sourceKey = sourceKey, sourceName = sourceKey,
-            sourceType = 0, bookType = bookType, url = url, html = html,
+            sourceId = sourceId, sourceKey = sourceKey, sourceName = sourceName,
+            sourceType = sourceType, bookType = bookType, url = url, html = html,
             preloadJs = preloadJs, config = SourceBrowserDialogConfig.parse(config),
             customButtonKey = customButtonKey, userAgent = browserUserAgent,
         ))

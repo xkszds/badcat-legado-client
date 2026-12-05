@@ -586,8 +586,10 @@ class RhinoSourceScriptRuntime(
                         source.id,
                         sourceLoginCookieWriter,
                         sourceLoginCookieRemover,
-                        bookType = 0,
-                        customButtonKey = null,
+                        bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
+                        customButtonKey = bindings["customButtonKey"],
+                        sourceName = source.name,
+                        sourceType = source.sourceType,
                         sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
                         browserDialogLauncher = { request ->
                             val headers = sourceWebViewHeaders(request.url)

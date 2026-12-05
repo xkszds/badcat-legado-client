@@ -149,3 +149,9 @@
 - Fixed a shadowed WebResourceRequest variable in preload interception so the intercepted virtual resource reads the active dialog's preload JavaScript.
 - Applied `shouldDimBackground=false` and enforce maxWidth/maxHeight as actual caps, including MATCH_PARENT dimensions.
 - Exact-HEAD compile is still pending; earlier pushed snapshots with this issue must not be used as validation evidence.
+
+
+## 2026-12-05 — implementation slice 8: login source metadata
+
+- Login browser requests now carry the actual Badcat source display name and source type. The bridge consumes optional `bookType` and `customButtonKey` evaluation bindings instead of hardcoding both fields; absent bookType retains the ordinary text-book default 0.
+- This preserves the typed request context when the login caller supplies it. The Login UI v2 caller still needs a traced end-to-end proof that it supplies pinned imperative login metadata.
