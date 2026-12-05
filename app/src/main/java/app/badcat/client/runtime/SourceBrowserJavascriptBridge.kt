@@ -401,12 +401,65 @@ data class SourceBrowserBridgeNames(
               return parsed === null || Array.isArray(parsed) ? parsed : value;
             } catch (_) { return value; }
           };
+          const decodeIndexArray = (target, value, wrap) => {
+            if (typeof value !== 'string') return value;
+            try {
+              const indices = JSON.parse(value);
+              if (!Array.isArray(indices) || !indices.every(Number.isInteger)) return value;
+              return indices.map(index => wrap(target.get(index)));
+            } catch (_) { return value; }
+          };
+          const wrapElement = element => {
+            if (element == null) return element;
+            return new Proxy(element, {
+              get(target, property) {
+                if (property === 'toArray') {
+                  return () => decodeIndexArray(target, target.toArray(), wrapElement);
+                }
+                if (property === 'parents' || property === 'siblings' || property === 'children') {
+                  return (...args) => wrapElementList(target[property](...args));
+                }
+                if (['select', 'selectFirst', 'first', 'last', 'parent', 'next', 'prev', 'get'].includes(property)) {
+                  return (...args) => wrapElement(target[property](...args));
+                }
+                const value = target[property];
+                return typeof value === 'function' ? value.bind(target) : value;
+              }
+            });
+          };
+          const wrapElementList = elements => {
+            if (elements == null) return elements;
+            return new Proxy(elements, {
+              get(target, property) {
+                if (property === 'toArray') {
+                  return () => decodeIndexArray(target, target.toArray(), wrapElement);
+                }
+                if (property === Symbol.iterator) {
+                  return function* () {
+                    const values = decodeIndexArray(target, target.toArray(), wrapElement);
+                    if (Array.isArray(values)) yield* values;
+                  };
+                }
+                if (['get', 'first', 'last'].includes(property)) {
+                  return (...args) => wrapElement(target[property](...args));
+                }
+                const value = target[property];
+                return typeof value === 'function' ? value.bind(target) : value;
+              }
+            });
+          };
           const wrapAnalyzeRule = facade => {
             let proxy;
             proxy = new Proxy(facade, {
               get(target, property) {
                 if (property === 'getStringList') {
                   return (...args) => decodeStringList(target.getStringList(...args));
+                }
+                if (property === 'getElement') {
+                  return (...args) => wrapElement(target.getElement(...args));
+                }
+                if (property === 'getElements') {
+                  return (...args) => wrapElementList(target.getElements(...args));
                 }
                 if (property === 'setContent' || property === 'setBaseUrl') {
                   return (...args) => { target[property](...args); return proxy; };
