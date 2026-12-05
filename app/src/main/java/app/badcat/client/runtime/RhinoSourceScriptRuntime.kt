@@ -531,9 +531,16 @@ class RhinoSourceScriptRuntime(
                         )
                     },
                     verificationCodeRequester = { request ->
+                        val headers = sourceWebViewHeaders(request.imageUrl)
                         val host = sourceWebViewHost
                             ?: throw UnsupportedOperationException("Android image CAPTCHA host is not connected")
-                        host.requestVerificationCode(request)
+                        host.requestVerificationCode(
+                            request.copy(
+                                headers = headers,
+                                cookieHeader = sourceWebViewCookie(request.imageUrl),
+                                userAgent = sourceWebViewUserAgent(headers),
+                            ),
+                        )
                     },
                     browserRefetcher = { url ->
                         val headers = sourceWebViewHeaders(url)
