@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
+import app.badcat.client.runtime.sourceWebViewAdditionalHeaders
 import app.badcat.client.runtime.WebViewCookiePersistencePolicy
 import app.badcat.client.runtime.isAllowedSourceWebUrl
 import app.badcat.client.runtime.setSourceWebViewCookies
@@ -94,16 +95,7 @@ class SourceVerificationCodeActivity : Activity() {
             dp(180),
         ))
         CookieManager.getInstance().setAcceptCookie(true)
-        val safeHeaders = requestHeaders.filterKeys { name ->
-            !name.equals("User-Agent", true) &&
-                !name.equals("Cookie", true) &&
-                !name.equals("Host", true) &&
-                !name.equals("Content-Length", true) &&
-                !name.equals("Connection", true) &&
-                !name.equals("Proxy-Connection", true) &&
-                !name.startsWith("Proxy-", true) &&
-                !name.startsWith("Sec-WebSocket-", true)
-        }
+        val safeHeaders = sourceWebViewAdditionalHeaders(requestHeaders)
         if (cookieHeader.isNotBlank()) {
             setSourceWebViewCookies(
                 manager = CookieManager.getInstance(),
