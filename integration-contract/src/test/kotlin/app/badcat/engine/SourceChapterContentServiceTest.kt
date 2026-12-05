@@ -239,12 +239,14 @@ class SourceChapterContentServiceTest {
         val bindings = requireNotNull(observedBindings)
         val book = com.google.gson.JsonParser.parseString(bindings.getValue("bookJson")).asJsonObject
         assertEquals(
-            setOf("bookUrl", "origin", "originName", "name"),
+            setOf("bookUrl", "origin", "originName", "sourceId", "sourceName", "name"),
             book.keySet(),
         )
         assertEquals(bookUrl, book["bookUrl"].asString)
         assertEquals("https://reader.example/", book["origin"].asString)
         assertEquals("Fixture Source", book["originName"].asString)
+        assertEquals(source.id, book["sourceId"].asString)
+        assertEquals(source.name, book["sourceName"].asString)
         assertEquals("Known book", book["name"].asString)
 
         val chapterSnapshot = com.google.gson.JsonParser.parseString(bindings.getValue("chapterJson")).asJsonObject
