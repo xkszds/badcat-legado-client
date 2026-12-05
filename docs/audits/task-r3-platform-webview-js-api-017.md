@@ -327,3 +327,12 @@
 - **Non-HTML fallback:** both pinned upstream and host decline to return an injected response for ineligible MIME/attachment responses, allowing WebView's normal request path to continue. Keep this as a behavior-differential observation, not a priority defect absent evidence of user-visible breakage.
 - **Next code slice remains WEBVIEW-JSBRIDGE-016:** implement per-dialog randomized bridge registration and async dispatch only for operations backed by real source-scoped host implementations; preserve Promise success/error and memory-cache handoff; expose only a bounded source descriptor/allow-listed methods and cache methods; handle basic close/orientation; unregister/tear down on dismissal. Any pinned method without a genuine implementation must remain an explicit blocker, never a no-op or fabricated result.
 - **Validation scope:** only contract tests, production compilation, Rhino file validation, and fixed-upstream source verification. No additional device matrix, broad source sweep, PoC, or unrelated bug cleanup. Status remains IN PROGRESS / NOT ACCEPTED; no code or test pass is claimed by this review.
+
+## 2026-12-05 — 用户确认的缺陷优先级与 WebView 核心续做
+
+- **修复优先级（与总必读清单 0.3 一致）：** 正常使用会导致闪退、白屏、页面打不开、书源搜索/解析失败、登录失败、正文无法加载、数据丢失或主要功能不可操作的问题必须优先修复。
+- **暂缓范围：** 触发条件苛刻、普通使用很难遇到且不影响主要功能的小 Bug 仅记录，不阻塞 WebView 核心主线。
+- **改动原则：** 不为修复小 Bug 引入大改动；优先局部修复和针对性契约测试，保护原有功能、数据及兼容性。
+- **当前主线：** 继续 WEBVIEW-JSBRIDGE-016。先完成真实 source-scoped java/source/cache/basic WebView bridge 与 Promise 回调；只实现有真实宿主能力支撑的 API，未支持 API 明确报错，禁止 no-op/假成功。
+- **本轮验证边界：** 仅契约测试、生产编译、Rhino 文件校验、固定上游源码验证。不得额外启动设备矩阵、PoC、批量真实书源扫描或与正常使用无关的小 Bug 清理。
+- **状态：** 本次仅更新修复优先级与任务边界，不代表 WebView Bridge 已实现或验证通过；任务仍 IN PROGRESS / NOT ACCEPTED。
