@@ -288,4 +288,70 @@ class SourceWebViewCookieHeaderTest {
 
         assertEquals(listOf("clear", "seed", "failure:seed failed"), events)
     }
+
+    @Test
+    fun newSourceSessionWaitsForAsynchronousCookieClearBeforeSeeding() {
+        val events = mutableListOf<String>()
+        var completeClear: (() -> Unit)? = null
+        val port = object : SourceWebViewCookieSessionPort {
+            override fun clearSessionCookies(onComplete: () -> Unit) {
+                events += "clear-start"
+                completeClear = onComplete
+            }
+
+            override fun seedCookies(
+                url: String,
+                cookieHeader: String,
+                onComplete: () -> Unit,
+                onFailure: (Throwable) -> Unit,
+            ) {
+                events += "seed"
+                onComplete()
+            }
+        }
+
+        prepareSourceWebViewCookieSession(
+            port = port,
+            url = "https://example.com/",
+            cookieHeader = "sid=source",
+            onComplete = { events += "navigate" },
+            onFailure = { events += "failure" },
+        )
+        assertEquals(listOf("clear-start"), events)
+
+        completeClear?.invoke()
+
+        assertEquals(listOf("clear-start", "seed", "navigate"), events)
+    }
+
+    @Test
+    fun newSourceSessionDoesNotSeedOrNavigateWhenSessionClearThrows() {
+        val events = mutableListOf<String>()
+        val port = object : SourceWebViewCookieSessionPort {
+            override fun clearSessionCookies(onComplete: () -> Unit) {
+                events += "clear"
+                throw IllegalStateException("clear failed")
+            }
+
+            override fun seedCookies(
+                url: String,
+                cookieHeader: String,
+                onComplete: () -> Unit,
+                onFailure: (Throwable) -> Unit,
+            ) {
+                events += "seed"
+                onComplete()
+            }
+        }
+
+        prepareSourceWebViewCookieSession(
+            port = port,
+            url = "https://example.com/",
+            cookieHeader = "sid=source",
+            onComplete = { events += "navigate" },
+            onFailure = { events += "failure:${it.message}" },
+        )
+
+        assertEquals(listOf("clear", "failure:clear failed"), events)
+    }
 }
