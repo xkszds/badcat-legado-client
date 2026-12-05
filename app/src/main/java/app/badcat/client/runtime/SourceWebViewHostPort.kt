@@ -17,7 +17,6 @@ import io.legado.app.help.http.StrResponse
 internal fun sourceWebViewAdditionalHeaders(headers: Map<String, String>): Map<String, String> =
     headers.filterKeys { name ->
         !name.equals("User-Agent", true) &&
-            !name.equals("Cookie", true) &&
             !name.equals("CookieJar", true) &&
             !name.equals("proxy", true) &&
             !name.equals("Host", true) &&
