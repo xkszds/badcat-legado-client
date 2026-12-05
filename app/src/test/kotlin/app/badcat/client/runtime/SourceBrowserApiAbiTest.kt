@@ -26,9 +26,9 @@ class SourceBrowserApiAbiTest {
         val type = SourceBrowserJavaJavascriptInterface::class.java
         // The Android Java Bridge exposes returned Java objects as JavaScript proxies.
         // Keep the returned object source-scoped and expose only its annotated facade API.
-        assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
-            it.name == "setContent" && it.parameterTypes.contentEquals(arrayOf(String::class.java))
-        }.returnType)
+        val contentOverloads = type.methods.filter { it.name == "setContent" }
+        assertEquals(setOf(1, 2), contentOverloads.map { it.parameterCount }.toSet())
+        assertTrue(contentOverloads.all { it.returnType == RhinoSourceAnalyzeRuleFacade::class.java })
         assertEquals(RhinoSourceAnalyzeRuleFacade::class.java, type.methods.single {
             it.name == "setBaseUrl" && it.parameterCount == 1
         }.returnType)
