@@ -1280,5 +1280,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Re-read the fixed WebJsExtensions source, not only its RssJsExtensions parent: the subclass explicitly annotates getStringList(rule, content, isUrl) and getString(rule, content, isUrl). The earlier omission is corrected in code and in SourceBrowserApiAbiTest.
 - The selector-list bridge now preserves null for null/empty rules; valid no-match selectors remain [].
-- Current code/test snapshot: 9417e95895371325448c70438c43e2715ac6cf79. Tests remain unrun; no CI/build started. WebView core remains IN PROGRESS / NOT ACCEPTED.
+- Current code/test snapshot: b833face8ad8d6fd2c6cb8c3777712c65cbb02aa. SourceBrowserApiAbiTest now compares the complete local annotated method/arity map for exact equality with the pinned upstream map. Tests remain unrun; no CI/build started. WebView core remains IN PROGRESS / NOT ACCEPTED.
 
