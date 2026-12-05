@@ -78,6 +78,9 @@ class SourceWebViewPreloadPolicyTest {
             "Cache-Control" to "max-age=60",
             "Location" to "https://final.example/",
             "Set-Cookie" to "sid=abc",
+            "Content-Security-Policy" to "script-src 'self'",
+            "Content-Security-Policy-Report-Only" to "default-src 'none'",
+            "X-Content-Security-Policy" to "default-src 'self'",
         )
         val transformed = sourceWebViewResponseHeaders(headers, bodyTransformed = true)
         assertEquals("text/html; charset=utf-8", transformed["Content-Type"])
@@ -87,13 +90,19 @@ class SourceWebViewPreloadPolicyTest {
         assertFalse(transformed.containsKey("Content-Encoding"))
         assertFalse(transformed.containsKey("ETag"))
         assertFalse(transformed.containsKey("Set-Cookie"))
-        assertTrue(sourceWebViewResponseHeaders(headers, bodyTransformed = false).containsKey("Content-Length"))
+        assertFalse(transformed.containsKey("Content-Security-Policy"))
+        assertFalse(transformed.containsKey("Content-Security-Policy-Report-Only"))
+        assertFalse(transformed.containsKey("X-Content-Security-Policy"))
+        val unchanged = sourceWebViewResponseHeaders(headers, bodyTransformed = false)
+        assertTrue(unchanged.containsKey("Content-Length"))
+        assertTrue(unchanged.containsKey("Content-Security-Policy"))
     }
 
     @Test
-    fun insertsScriptAfterHeadAndLeavesHeadlessHtmlUnchanged() {
+    fun insertsScriptAfterHeadOrPrefixesHeadlessAndMalformedHtml() {
         assertEquals("<html><head><script src=\"$preloadUrl\"></script><title>x</title></head></html>", insertSourcePreloadTag("<html><head><title>x</title></head></html>", preloadUrl))
-        assertEquals("<html><body>x</body></html>", insertSourcePreloadTag("<html><body>x</body></html>", preloadUrl))
+        assertEquals("<script src=\"$preloadUrl\"></script><html><body>x</body></html>", insertSourcePreloadTag("<html><body>x</body></html>", preloadUrl))
+        assertEquals("<script src=\"$preloadUrl\"></script><html><head", insertSourcePreloadTag("<html><head", preloadUrl))
     }
     @Test
     fun everyMainFrameNavigationResetsInjectionStateEvenWhenRequestPassesThrough() {
@@ -115,9 +124,9 @@ class SourceWebViewPreloadPolicyTest {
     @Test
     fun classifiesInternalExternalAndUnsafeNavigationSchemes() {
         assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("https://example.org/login"))
-        assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("about:blank"))
-        assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("data:text/html;charset=utf-8,hello"))
-        assertEquals(SourceWebViewNavigationAction.ALLOW_IN_WEBVIEW, sourceWebViewNavigationAction("blob:https://example.org/abc"))
+        assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("about:blank"))
+        assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("data:text/html;charset=utf-8,hello"))
+        assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("blob:https://example.org/abc"))
         assertEquals(SourceWebViewNavigationAction.BLOCK, sourceWebViewNavigationAction("javascript:alert(1)"))
         assertEquals(SourceWebViewNavigationAction.BLOCK, sourceWebViewNavigationAction("file:///etc/passwd"))
         assertEquals(SourceWebViewNavigationAction.CONFIRM_EXTERNAL, sourceWebViewNavigationAction("mailto:help@example.org"))
