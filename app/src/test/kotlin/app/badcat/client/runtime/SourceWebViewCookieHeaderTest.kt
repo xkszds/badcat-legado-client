@@ -66,7 +66,7 @@ class SourceWebViewCookieHeaderTest {
         }
         fun record(target: String) {
             if (!baselines.containsKey(target)) {
-                baselines[target] = Triple("source=sid", webHeader(target), System.currentTimeMillis())
+                baselines[target] = Triple("sid=source", webHeader(target), System.currentTimeMillis())
             }
         }
         val jar = SourceWebViewCookieJar(
