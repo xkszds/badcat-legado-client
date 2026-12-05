@@ -43,11 +43,11 @@ import kotlin.coroutines.CoroutineContext
 private const val MAX_SOURCE_AJAX_RESPONSE_CHARS = 8 * 1024 * 1024
 
 /** Pinned AnalyzeUrl.ajax returns the response body even for non-2xx HTTP status codes. */
-internal fun sourceAjaxResponseBody(response: SourceHttpResponse): String {
+internal fun sourceAjaxResponseBody(response: SourceHttpResponse): String? {
     require(response.body.length <= MAX_SOURCE_AJAX_RESPONSE_CHARS) {
         "java.ajax response exceeds the size limit"
     }
-    return response.body
+    return response.body.takeIf { response.bodyPresent }
 }
 
 class BadcatReadingEngineFactory(
