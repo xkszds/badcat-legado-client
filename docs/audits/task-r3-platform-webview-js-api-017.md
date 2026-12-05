@@ -1277,3 +1277,11 @@
 - **Allowed files:** existing app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt; new pure helper app/src/main/java/app/badcat/client/runtime/SourceBrowserHostConfigCompat.kt; existing app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiContractTest.kt; this audit; docs/required/03-LEGADO-RUNTIME-OVERVIEW.md.
 - **Acceptance:** tests assert exact JSON key names, enum values and color formatting; no Badcat-only key names leak into the pinned API; unsupported reader style fields are omitted rather than filled with invented values. Production code remains limited to these getters.
 - **Validation:** only the three master-approved exact-HEAD checks after full WebView review; no CI yet.
+
+### WEBVIEW-CORE-018 inherited reader/theme config getter correction implementation result
+
+- Added a pure compatibility projection for the pinned ReadBookConfig/ThemeConfig JS shapes. getReadBookConfig now returns only backed pinned fields: tipHeaderLeft, tipHeaderRight and tipFooterRight; unsupported Legado typography/layout properties are omitted rather than replaced with unrelated Badcat keys or invented defaults.
+- getThemeMode now returns the pinned enum strings for the supported Badcat modes: "1" light and "2" dark. System-follow and EInk modes remain unsupported because Badcat does not expose those modes.
+- getThemeConfig now serializes the pinned ThemeConfig.Config key schema using actual Badcat palette colors; the null background image path is omitted by Gson's normal null handling, matching the pinned serializer behavior.
+- Added SourceBrowserApiContractTest coverage for reader-tip mappings, theme-mode enum values, theme-config key names and color formatting. No broad reader/theme UI or new product features were introduced.
+- **Validation:** source/test review only; tests not run. No CI/build/device validation started. Full ReadBookConfig parity remains partial by design because Badcat has no equivalent of Legado's reader typography/layout configuration; this limitation is explicit and no false full parity is claimed.
