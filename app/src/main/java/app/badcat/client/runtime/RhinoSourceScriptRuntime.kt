@@ -550,12 +550,6 @@ class RhinoSourceScriptRuntime(
                                 sourceId = request.sourceId,
                                 sourceKey = request.sourceKey,
                                 bookType = request.bookType,
-                                runScript = { code, runCoroutineContext ->
-                                    require(code.length <= MAX_SCRIPT_CHARS) {
-                                        "WebView run script exceeds the source script size limit"
-                                    }
-                                    RhinoScriptEngine.compile(code).eval(scope, runCoroutineContext)
-                                },
                             ),
                         ))
                     },
