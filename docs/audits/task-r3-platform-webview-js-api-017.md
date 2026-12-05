@@ -581,3 +581,10 @@
 - 最终接口交叉核对发现 `SourceBrowserDialogHostPort.searchBook` 已要求 `bookType`，但 Rhino bridge 调用及 Android host override 仍是旧三参数签名，造成接口编译不一致，并会丢失漫画/综合搜索类型。
 - 现在 bridge 将构造时的 `bookType` 原样传递到 host；host 映射为小说/漫画/综合搜索类别；定向测试使用非默认 `bookType=1` 断言完整传递。
 - 这是源码修复和测试补充，尚未运行授权 CI；不得视为编译或契约测试已通过。状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — 本轮接口差分确认的真实宿主阻断项
+
+- 固定上游 `RssJsExtensions.open` 明确支持 `sort` 和 `rss` 两条路由；当前 Badcat host 对这两项仍显式抛出 `UnsupportedOperationException`。仓库当前没有可复用的原生 `RssSortActivity` / `ReadRssActivity`，因此不能用搜索页或普通 WebView 冒充 RSS 阅读/分类页面。此项仍是继承 API 的真实功能缺口，需先实现并登记相应 RSS UI/provider 后才能称为兼容。
+- `openVideoPlayer(..., isFloat=true)` 当前显式拒绝浮动播放；非浮动模式只交给系统外部播放器。浮动播放 provider 未实现，仍不具备完整上游兼容性。
+- 上述能力不得用 no-op 或假成功补齐；当前仍为 NOT ACCEPTED。此记录是差分结果，不扩展本轮验证范围，也不启动 CI。
