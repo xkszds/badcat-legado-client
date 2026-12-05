@@ -11,6 +11,12 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.URLUtil
+import android.app.DownloadManager
+import android.net.Uri
+import android.os.Environment
+import android.widget.Toast
+import android.graphics.drawable.GradientDrawable
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import android.widget.FrameLayout
@@ -101,7 +107,8 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         webView.settings.userAgentString = request.userAgent.ifBlank { webView.settings.userAgentString }
         config?.webViewInitialScale?.let(webView::setInitialScale)
         config?.webViewCacheMode?.let { webView.settings.cacheMode = it }
-        config?.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = it }
+        // Pinned Legado deliberately disables WebView nested scrolling whenever this option is present.
+        config?.isNestedScrollingEnabled?.let { webView.isNestedScrollingEnabled = false }
         val preloadScript = request.preloadJs?.takeIf(String::isNotEmpty)?.let { preload ->
             "(function(){if(!document.querySelector('script[data-badcat-preload]')){" +
                 "var s=document.createElement('script');s.dataset.badcatPreload='1';" +
@@ -193,6 +200,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         config?.significantVelocityThreshold?.let { behavior.significantVelocityThreshold = it }
         config?.hideFriction?.let { behavior.setHideFriction(it) }
         config?.state?.let { behavior.state = it }
+        config?.maxWidth?.takeIf { it > 0 }?.let { behavior.maxWidth = it }
         val display = activity.resources.displayMetrics
         val widthCandidate = config?.widthPercentage?.takeIf { it > 0f }?.let { (display.widthPixels * it).toInt() }
             ?: ViewGroup.LayoutParams.MATCH_PARENT
@@ -211,11 +219,110 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             if (height > 0) minOf(height, config.maxHeight) else minOf(display.heightPixels, config.maxHeight)
         } else height
         dialog.window?.setLayout(width ?: ViewGroup.LayoutParams.MATCH_PARENT, boundedHeight)
+
+        // Keep the upstream responsive breakpoint behavior while bounding the sheet to the host window.
+        config?.responsiveBreakpoint?.let { breakpoint ->
+            val screenWidth = display.widthPixels
+            if (screenWidth < breakpoint) {
+                if (config.peekHeight == null) behavior.peekHeight = 300
+                if ((config.widthPercentage ?: 0f) > 0.8f) {
+                    behavior.maxWidth = (screenWidth * 0.9f).toInt()
+                }
+            } else {
+                if (config.peekHeight == null) behavior.peekHeight = 400
+                val percentage = config.widthPercentage
+                if (percentage != null && percentage > 0f && percentage < 0.6f) {
+                    val sheet = dialog.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)
+                    sheet?.layoutParams?.let { params ->
+                        params.width = (screenWidth * percentage).toInt()
+                        sheet.layoutParams = params
+                        (params as? FrameLayout.LayoutParams)?.gravity = Gravity.CENTER_HORIZONTAL
+                    }
+                }
+            }
+        }
+
+        // Upstream applies expandedCornersRadius in dp to the top corners of the sheet.
+        config?.expandedCornersRadius?.let { radiusDp ->
+            dialog.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)?.let { sheet ->
+                val radius = dp(activity, radiusDp.toInt()).toFloat()
+                sheet.background = GradientDrawable().apply {
+                    setColor(android.graphics.Color.WHITE)
+                    cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+                }
+                sheet.clipToOutline = radius > 0f
+                if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.S_V2) {
+                    webView.clipToOutline = radius > 0f
+                    webView.outlineProvider = if (radius > 0f) object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
+                            outline.setRoundRect(0, 0, view.width, view.height, radius)
+                        }
+                    } else null
+                }
+            }
+        }
+
+        // Legado defaults both behaviors to enabled on the initial dialog configuration.
+        val scrollNoDraggable = config?.scrollNoDraggable ?: true
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            if (scrollNoDraggable) {
+                webView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+                    behavior.isDraggable = scrollY == 0
+                }
+            } else {
+                webView.setOnScrollChangeListener(null as android.view.View.OnScrollChangeListener?)
+                config?.isDraggable?.let { behavior.isDraggable = it }
+            }
+        }
+        if (config?.longClickSaveImg ?: true) {
+            webView.setOnLongClickListener {
+                val hit = webView.hitTestResult
+                if (hit.type == WebView.HitTestResult.IMAGE_TYPE ||
+                    hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+                    val imageUrl = hit.extra
+                    if (!imageUrl.isNullOrBlank()) {
+                        android.app.AlertDialog.Builder(activity)
+                            .setItems(arrayOf("保存图片")) { _, _ -> saveImage(activity, imageUrl) }
+                            .show()
+                        true
+                    } else false
+                } else false
+            }
+            webView.setDownloadListener { url, _, disposition, _, _ ->
+                saveImage(activity, url, disposition)
+            }
+        }
         if (request.html != null) {
             val html = withPreload(request.html, request.preloadJs != null)
             webView.loadDataWithBaseURL(request.url, html, request.mimeType ?: "text/html", "UTF-8", null)
         } else {
             webView.loadUrl(request.url, request.headers)
+        }
+    }
+
+    private fun saveImage(
+        activity: android.app.Activity,
+        imageUrl: String,
+        contentDisposition: String? = null,
+    ) {
+        val uri = runCatching { Uri.parse(imageUrl) }.getOrNull() ?: return
+        if (uri.scheme != "http" && uri.scheme != "https") {
+            Toast.makeText(activity, "当前图片格式暂不支持直接保存", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val fileName = URLUtil.guessFileName(imageUrl, contentDisposition, null)
+            .replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+            .take(120).ifBlank { "badcat-image" }
+        val request = DownloadManager.Request(uri)
+            .setTitle(fileName)
+            .setDescription("坏坏猫书源图片")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_PICTURES, "Badcat/$fileName")
+        runCatching {
+            (activity.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            Toast.makeText(activity, "已加入图片下载", Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(activity, "图片保存失败", Toast.LENGTH_SHORT).show()
         }
     }
 
