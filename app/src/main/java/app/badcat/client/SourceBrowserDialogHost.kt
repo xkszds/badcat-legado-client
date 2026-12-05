@@ -19,6 +19,9 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import app.badcat.client.runtime.SourceBrowserDialogHostPort
+import app.badcat.client.runtime.badcatReadBookConfigCompat
+import app.badcat.client.runtime.badcatThemeModeCompat
+import app.badcat.client.runtime.badcatThemeConfigCompat
 import app.badcat.client.runtime.SourceBrowserDialogRequest
 import app.badcat.client.runtime.SourceBrowserDialogConfig
 import app.badcat.client.runtime.SourceBrowserBridgeNames
@@ -399,39 +402,33 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         val activity = BadcatApplication.currentResumedActivity()
             ?: throw IllegalStateException("Cannot read reader config: no resumed Badcat Activity")
         val preferences = activity.getSharedPreferences(ReaderSettingsActivity.PREFS, Context.MODE_PRIVATE)
-        org.json.JSONObject()
-            .put("volumePageTurn", preferences.getBoolean(ReaderSettingsActivity.KEY_VOLUME_PAGE, true))
-            .put("lockMinutes", preferences.getInt(ReaderSettingsActivity.KEY_LOCK_MINUTES, 0))
-            .put("showProgress", preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true))
-            .put("progressMode", preferences.getString(ReaderSettingsActivity.KEY_PROGRESS_MODE, "percent"))
-            .put("showTime", preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_TIME, true))
-            .put("showBattery", preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_BATTERY, true))
-            .put("keepStatusBar", preferences.getBoolean(ReaderSettingsActivity.KEY_STATUS_BAR, true))
-            .toString()
+        val config = badcatReadBookConfigCompat(
+            showTime = preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_TIME, true),
+            showBattery = preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_BATTERY, true),
+            showProgress = preferences.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true),
+            progressMode = preferences.getString(ReaderSettingsActivity.KEY_PROGRESS_MODE, "percent"),
+        )
+        com.google.gson.Gson().toJson(config)
     }
 
     override suspend fun getThemeMode(): String = withContext(Dispatchers.Main.immediate) {
         val activity = BadcatApplication.currentResumedActivity()
             ?: throw IllegalStateException("Cannot read theme mode: no resumed Badcat Activity")
-        if (BadcatTheme.isDark(activity)) "dark" else "light"
+        badcatThemeModeCompat(BadcatTheme.isDark(activity))
     }
 
     override suspend fun getThemeConfig(): String = withContext(Dispatchers.Main.immediate) {
         val activity = BadcatApplication.currentResumedActivity()
             ?: throw IllegalStateException("Cannot read theme config: no resumed Badcat Activity")
         val palette = BadcatTheme.palette(activity)
-        fun color(value: Int) = "#%06X".format(java.util.Locale.ROOT, value and 0xFFFFFF)
-        org.json.JSONObject()
-            .put("page", color(palette.page))
-            .put("surface", color(palette.surface))
-            .put("raised", color(palette.raised))
-            .put("text", color(palette.text))
-            .put("muted", color(palette.muted))
-            .put("divider", color(palette.divider))
-            .put("accent", color(palette.accent))
-            .put("field", color(palette.field))
-            .put("fieldStroke", color(palette.fieldStroke))
-            .toString()
+        val config = badcatThemeConfigCompat(
+            isNightTheme = BadcatTheme.isDark(activity),
+            primaryColor = palette.accent,
+            accentColor = palette.accent,
+            backgroundColor = palette.page,
+            bottomBackground = palette.surface,
+        )
+        com.google.gson.Gson().toJson(config)
     }
 
     override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) {
