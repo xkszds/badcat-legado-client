@@ -131,6 +131,7 @@ sealed interface SourceBrowserResult {
 data class SourceVerificationCodeRequest(
     val sourceId: String,
     val sourceName: String,
+    val sourceType: Int = 0,
     val imageUrl: String,
     val headers: Map<String, String> = emptyMap(),
     val cookieHeader: String = "",
