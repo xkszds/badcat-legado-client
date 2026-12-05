@@ -155,7 +155,30 @@ class RhinoSourceLoginExtensions(
     private val sourceKey: String = sourceId,
     private val loginCookieWriter: ((sourceId: String, sourceKey: String, cookieHeader: String) -> Unit)? = null,
     private val loginCookieRemover: ((sourceId: String, sourceKey: String) -> Unit)? = null,
+    private val bookType: Int = 0,
+    private val customButtonKey: String? = null,
+    private val sourceUiNavigationAllowed: () -> Boolean = { true },
+    private val browserDialogLauncher: (suspend (SourceBrowserDialogRequest) -> Unit)? = null,
+    private val browserUserAgent: String = "",
 ) {
+    /** Pinned login browser entry point; shares the same host as java.showBrowser. */
+    fun showBrowser(url: String) = showBrowser(url, null, null, null)
+    fun showBrowser(url: String, html: String?) = showBrowser(url, html, null, null)
+    fun showBrowser(url: String, html: String?, preloadJs: String?) = showBrowser(url, html, preloadJs, null)
+    fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) {
+        require(url.length < 64 * 1024) { "showBrowser parameter url too long" }
+        require(isAllowedSourceWebUrl(url)) { "showBrowser URL must use HTTP(S)" }
+        if (!sourceUiNavigationAllowed()) return
+        val launcher = browserDialogLauncher
+            ?: throw UnsupportedOperationException("source login browser dialog host is not connected")
+        launcher(SourceBrowserDialogRequest(
+            sourceId = sourceId, sourceKey = sourceKey, sourceName = sourceKey,
+            sourceType = 0, bookType = bookType, url = url, html = html,
+            preloadJs = preloadJs, config = SourceBrowserDialogConfig.parse(config),
+            customButtonKey = customButtonKey, userAgent = browserUserAgent,
+        ))
+    }
+
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
 

@@ -694,3 +694,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Added Java bridge `openUrl` overloads with explicit source-attributed HTTP(S) confirmation; unsupported import/custom schemes fail closed until the Badcat receiver is verified.
 - Added four Java `showBrowser` overloads connected to the typed bottom-sheet host. Login browser callback and full preload/config parity remain open.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 5
+
+- Added login bridge `source.showBrowser` overload family and routed it through the same typed browser dialog host with source headers, cookies and user agent.
+- Login request contract carries `bookType/customButtonKey`; current imperative login call site has not yet been wired to provide those values, so parity is still incomplete.

@@ -116,3 +116,10 @@
 - Added `openUrl(String)` / `openUrl(String, String?)` with size/scheme checks, navigation suppression and source-attributed explicit confirmation for HTTP(S). `legado://` and `yuedu://` remain blocked until a verified Badcat import receiver exists; no unsafe implicit handoff.
 - Added the four `showBrowser` overloads and wired them through the typed bottom-sheet host with source headers, cookies and user agent.
 - **Not accepted:** login bridge context/overloads, exact ABI tests, compile/instrumentation, import receiver, network preload timing and remaining Config behavior still need implementation/verification.
+
+
+## 2026-12-05 — implementation slice 5: login browser bridge
+
+- Added `source.showBrowser` overloads (URL; URL+HTML; URL+HTML+preload JS; full config) to the login/session Rhino bridge. They enforce URL bounds/HTTP(S), source-navigation suppression and invoke the same typed dialog host.
+- Runtime now supplies source headers, source-scoped cookies and user agent to login browser requests. The request contract carries `bookType` and `customButtonKey`; current Login UI v2 call site does not yet provide imperative login metadata, so values remain 0/null and exact pinned login parity remains incomplete.
+- No build or API 28/35 instrumentation has been run for these changes. Task remains NOT ACCEPTED.

@@ -587,6 +587,19 @@ class RhinoSourceScriptRuntime(
                         source.id,
                         sourceLoginCookieWriter,
                         sourceLoginCookieRemover,
+                        bookType = 0,
+                        customButtonKey = null,
+                        sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
+                        browserDialogLauncher = { request ->
+                            val headers = sourceWebViewHeaders(request.url)
+                            val dialogHost = sourceBrowserDialogHost
+                                ?: throw UnsupportedOperationException("Android source login browser dialog host is not connected")
+                            dialogHost.showBrowserDialog(request.copy(
+                                headers = headers, cookieHeader = sourceWebViewCookie(request.url),
+                                userAgent = sourceWebViewUserAgent(headers),
+                            ))
+                        },
+                        browserUserAgent = webViewUserAgent,
                     )
                 }
                 scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
