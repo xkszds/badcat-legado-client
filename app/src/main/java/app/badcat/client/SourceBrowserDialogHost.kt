@@ -14,6 +14,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
 import android.webkit.ConsoleMessage
+import androidx.fragment.app.FragmentActivity
+import io.legado.app.ui.association.AddToBookshelfDialog
+import io.legado.app.ui.book.search.SearchActivity
+import io.legado.app.ui.widget.dialog.PhotoDialog
+import io.legado.app.utils.showDialogFragment
+import app.badcat.client.startActivity
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.net.Uri
@@ -71,6 +77,62 @@ import kotlin.coroutines.resumeWithException
  */
 class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
     private val main = Handler(Looper.getMainLooper())
+
+    override suspend fun searchBook(sourceId: String, key: String, searchScope: String?) {
+        require(key.isNotBlank()) { "Book search key must not be blank" }
+        withContext(Dispatchers.Main.immediate) {
+            val activity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot open book search: no resumed Badcat Activity")
+            SearchActivity.start(activity, key, searchScope)
+        }
+    }
+
+    override suspend fun addBook(sourceId: String, bookUrl: String) {
+        require(bookUrl.isNotBlank() && bookUrl.length < 64 * 1024) { "Book URL is invalid" }
+        withContext(Dispatchers.Main.immediate) {
+            val activity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot add book: no resumed Badcat Activity")
+            val fragmentActivity = activity as? FragmentActivity
+                ?: throw IllegalStateException("Cannot add book: current Activity does not host fragments")
+            fragmentActivity.showDialogFragment(AddToBookshelfDialog(bookUrl))
+        }
+    }
+
+    override suspend fun showPhoto(sourceId: String, sourceKey: String, src: String) {
+        require(src.isNotBlank() && src.length < 64 * 1024) { "Photo URL is invalid" }
+        withContext(Dispatchers.Main.immediate) {
+            val activity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot show photo: no resumed Badcat Activity")
+            val fragmentActivity = activity as? FragmentActivity
+                ?: throw IllegalStateException("Cannot show photo: current Activity does not host fragments")
+            fragmentActivity.showDialogFragment(PhotoDialog(src, sourceKey))
+        }
+    }
+
+    override suspend fun open(
+        sourceId: String,
+        sourceKey: String,
+        bookType: Int,
+        name: String,
+        url: String?,
+        title: String?,
+        origin: String?,
+    ) {
+        withContext(Dispatchers.Main.immediate) {
+            val activity = BadcatApplication.currentResumedActivity()
+                ?: throw IllegalStateException("Cannot open '$name': no resumed Badcat Activity")
+            when (name.lowercase()) {
+                "search" -> SearchActivity.start(activity, title)
+                "login" -> activity.startActivity(
+                    android.content.Intent(activity, SourceLoginUiV2Activity::class.java)
+                        .putExtra("sourceId", sourceId),
+                )
+                else -> throw UnsupportedOperationException(
+                    "Inherited WebView open('$name') requires the native RSS/explore route provider",
+                )
+            }
+        }
+    }
 
     override suspend fun confirmOpenUrl(request: SourceOpenUrlRequest) {
         withContext(Dispatchers.Main.immediate) {

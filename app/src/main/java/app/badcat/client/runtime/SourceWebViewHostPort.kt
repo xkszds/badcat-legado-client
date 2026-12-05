@@ -200,6 +200,18 @@ data class SourceOpenUrlRequest(val sourceId:String,val sourceKey:String,val sou
 interface SourceBrowserDialogHostPort {
     suspend fun showBrowserDialog(request: SourceBrowserDialogRequest)
     suspend fun confirmOpenUrl(request: SourceOpenUrlRequest)
+    suspend fun searchBook(sourceId: String, key: String, searchScope: String?) {
+        throw UnsupportedOperationException("Book search UI host is not connected")
+    }
+    suspend fun addBook(sourceId: String, bookUrl: String) {
+        throw UnsupportedOperationException("Add-to-bookshelf UI host is not connected")
+    }
+    suspend fun showPhoto(sourceId: String, sourceKey: String, src: String) {
+        throw UnsupportedOperationException("Photo dialog UI host is not connected")
+    }
+    suspend fun open(sourceId: String, sourceKey: String, bookType: Int, name: String, url: String?, title: String?, origin: String?) {
+        throw UnsupportedOperationException("Inherited WebView open('$name') UI host is not connected")
+    }
 }
 
 /**

@@ -182,6 +182,15 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun inheritedRssUiMethodsFailExplicitlyWhenNoNativeUiHostIsConnected() {
+        val bridge = bridge("source-A")
+        assertTrue(runCatching { bridge.searchBook("book", null) }.exceptionOrNull() is UnsupportedOperationException)
+        assertTrue(runCatching { bridge.addBook("https://example.com/book/1") }.exceptionOrNull() is UnsupportedOperationException)
+        assertTrue(runCatching { bridge.showPhoto("https://example.com/image.jpg") }.exceptionOrNull() is UnsupportedOperationException)
+        assertTrue(runCatching { bridge.open("rss", null, null, null) }.exceptionOrNull() is UnsupportedOperationException)
+    }
+
+    @Test
     fun unsupportedPinnedOperationsFailExplicitly() {
         val error = runCatching {
             kotlinx.coroutines.runBlocking { bridge("source-A").dispatch("notImplementedAwait", emptyList()) }

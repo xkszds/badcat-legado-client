@@ -74,6 +74,10 @@ interface SourceBrowserDialogBridge {
     fun getCookie(tag: String): String
     fun getCookie(tag: String, key: String?): String
     fun openUrl(url: String, mimeType: String?)
+    fun searchBook(key: String, searchScope: String?)
+    fun addBook(bookUrl: String)
+    fun showPhoto(src: String)
+    fun open(name: String, url: String?, title: String?, origin: String?)
     fun login()
     fun loginHeader(): String?
     fun putLoginHeader(value: String)
@@ -104,7 +108,13 @@ class RhinoSourceBrowserDialogBridge(
     private val source: RhinoSourceLoginExtensions,
     private val cache: RhinoSourceCacheExtensions,
     private val evaluateScript: suspend (String) -> Any?,
+    private val uiHost: SourceBrowserDialogHostPort? = null,
+    private val sourceId: String = "",
+    private val sourceKey: String = "",
+    private val bookType: Int = 0,
 ) : SourceBrowserDialogBridge {
+    private fun requireUiHost(): SourceBrowserDialogHostPort =
+        uiHost ?: throw UnsupportedOperationException("Inherited WebView UI APIs have no connected Badcat host")
     override suspend fun dispatch(functionName: String, params: List<String?>): String {
         fun p(index: Int): String? = params.getOrNull(index)
         fun required(index: Int, label: String): String =
@@ -255,6 +265,18 @@ class RhinoSourceBrowserDialogBridge(
     override fun getCookie(tag: String): String = java.getCookie(tag)
     override fun getCookie(tag: String, key: String?): String = java.getCookie(tag, key)
     override fun openUrl(url: String, mimeType: String?) = java.openUrl(url, mimeType)
+    override fun searchBook(key: String, searchScope: String?) {
+        kotlinx.coroutines.runBlocking { requireUiHost().searchBook(sourceId, key, searchScope) }
+    }
+    override fun addBook(bookUrl: String) {
+        kotlinx.coroutines.runBlocking { requireUiHost().addBook(sourceId, bookUrl) }
+    }
+    override fun showPhoto(src: String) {
+        kotlinx.coroutines.runBlocking { requireUiHost().showPhoto(sourceId, sourceKey, src) }
+    }
+    override fun open(name: String, url: String?, title: String?, origin: String?) {
+        kotlinx.coroutines.runBlocking { requireUiHost().open(sourceId, sourceKey, bookType, name, url, title, origin) }
+    }
     override fun login() = source.login()
     override fun loginHeader(): String? = source.getLoginHeaderOrNull()
     override fun putLoginHeader(value: String) { source.putLoginHeader(value) }
@@ -431,6 +453,15 @@ class SourceBrowserJavaJavascriptInterface(
     @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
     @JavascriptInterface fun openUrl(url: String) { ensureActive(); bridge.openUrl(url, null) }
     @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
+    @JavascriptInterface @JvmOverloads
+    fun searchBook(key: String, searchScope: String? = null) { ensureActive(); bridge.searchBook(key, searchScope) }
+    @JavascriptInterface fun addBook(bookUrl: String) { ensureActive(); bridge.addBook(bookUrl) }
+    @JavascriptInterface fun showPhoto(src: String) { ensureActive(); bridge.showPhoto(src) }
+    @JavascriptInterface @JvmOverloads
+    fun open(name: String, url: String? = null, title: String? = null, origin: String? = null) {
+        ensureActive()
+        bridge.open(name, url, title, origin)
+    }
     @JavascriptInterface fun cacheContent(chapter: Any?, content: String): Boolean { ensureActive(); return bridge.cacheContent(chapter, content) }
     @JavascriptInterface fun importScript(path: String): String { ensureActive(); return bridge.importScript(path) }
     @JavascriptInterface fun cacheFile(url: String): String { ensureActive(); return bridge.cacheFile(url) }
