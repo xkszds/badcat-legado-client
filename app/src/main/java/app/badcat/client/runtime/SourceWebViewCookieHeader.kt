@@ -66,6 +66,45 @@ internal fun sourceWebViewCookies(url: HttpUrl, header: String): List<Cookie> =
             .build()
     }
 
+internal class SourceWebViewCookieJar(
+    private val cookieBaselines: MutableMap<String, Triple<String, String, Long>>,
+    private val sourceCookieSnapshot: (String) -> String,
+    private val webViewCookieReader: (String) -> String,
+    private val webViewCookieWriter: (String, String) -> Unit,
+    private val recordCookieBaseline: (String) -> Unit,
+) : okhttp3.CookieJar {
+    private val responseCookies = java.util.concurrent.ConcurrentHashMap<String, Cookie>()
+
+    private fun key(cookie: Cookie): String = "${cookie.domain}\u0000${cookie.path}\u0000${cookie.name}"
+
+    override fun loadForRequest(url: HttpUrl): List<Cookie> {
+        val target = url.toString()
+        recordCookieBaseline(target)
+        val baseline = synchronized(cookieBaselines) { cookieBaselines[target] }
+        val currentWebViewCookies = webViewCookieReader(target)
+        val sourceHeader = baseline?.let {
+            mergeSourceWebViewCookieHeaders(it.first, it.second, currentWebViewCookies)
+        } ?: sourceCookieSnapshot(target)
+        val merged = LinkedHashMap<String, Cookie>()
+        (sourceWebViewCookies(url, sourceHeader) +
+            sourceWebViewCookies(url, currentWebViewCookies) +
+            responseCookies.values.filter { it.matches(url) && it.expiresAt > System.currentTimeMillis() }
+        ).forEach { cookie -> merged[key(cookie)] = cookie }
+        return merged.values.toList()
+    }
+
+    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+        val target = url.toString()
+        recordCookieBaseline(target)
+        cookies.forEach { cookie ->
+            val key = key(cookie)
+            if (cookie.expiresAt <= System.currentTimeMillis()) responseCookies.remove(key)
+            else responseCookies[key] = cookie
+            webViewCookieWriter(target, cookie.toString())
+        }
+    }
+}
+
 internal fun parseSourceWebViewCookiePairs(header: String): List<String> {
     require(header.length <= 16_384) { "WebView cookie header is too large" }
     val pairs = header.split(';')

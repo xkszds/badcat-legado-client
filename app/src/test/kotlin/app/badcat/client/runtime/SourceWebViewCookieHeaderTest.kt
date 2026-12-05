@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class SourceWebViewCookieHeaderTest {
@@ -52,6 +53,49 @@ class SourceWebViewCookieHeaderTest {
         assertEquals(2, cookies.size)
         assertEquals("one=two", cookies.single { it.name == "sid" }.value)
         assertTrue(cookies.all { it.domain == "example.com" && it.path == "/" && it.matches(url) })
+    }
+
+    @Test
+    fun redirectResponseCookiesKeepDomainPathAndSecureMatching() {
+        val baselines = linkedMapOf<String, Triple<String, String, Long>>()
+        val webCookies = mutableListOf<Cookie>()
+        fun webHeader(target: String): String {
+            val url = target.toHttpUrl()
+            return webCookies.filter { it.matches(url) && it.expiresAt > System.currentTimeMillis() }
+                .joinToString("; ") { "${it.name}=${it.value}" }
+        }
+        fun record(target: String) {
+            if (!baselines.containsKey(target)) {
+                baselines[target] = Triple("source=sid", webHeader(target), System.currentTimeMillis())
+            }
+        }
+        val jar = SourceWebViewCookieJar(
+            cookieBaselines = baselines,
+            sourceCookieSnapshot = { "sid=source" },
+            webViewCookieReader = ::webHeader,
+            webViewCookieWriter = { target, setCookie ->
+                val url = target.toHttpUrl()
+                val cookie = requireNotNull(Cookie.parse(url, setCookie))
+                webCookies.removeAll { it.name == cookie.name && it.domain == cookie.domain && it.path == cookie.path }
+                if (cookie.expiresAt > System.currentTimeMillis()) webCookies += cookie
+            },
+            recordCookieBaseline = ::record,
+        )
+        val cookie = Cookie.Builder()
+            .name("session")
+            .value("redirect")
+            .domain("example.com")
+            .path("/private")
+            .secure()
+            .build()
+        jar.saveFromResponse("https://example.com/start".toHttpUrl(), listOf(cookie))
+
+        val secureMatch = jar.loadForRequest("https://example.com/private/chapter".toHttpUrl())
+        assertEquals("redirect", secureMatch.single { it.name == "session" }.value)
+        val insecureMismatch = jar.loadForRequest("http://example.com/private/chapter".toHttpUrl())
+        assertTrue(insecureMismatch.none { it.name == "session" })
+        val pathMismatch = jar.loadForRequest("https://example.com/public/chapter".toHttpUrl())
+        assertTrue(pathMismatch.none { it.name == "session" })
     }
 
     @Test
