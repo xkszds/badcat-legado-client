@@ -63,7 +63,7 @@ class RhinoSourceScriptRuntimeTest {
             id = "https://chapter-context.example/",
             name = "Chapter context source",
             baseUrl = "https://chapter-context.example/",
-            jsLib = "var persistentLibraryMarker = 'kept';",
+            jsLib = "var persistentLibraryMarker = 'kept'; function readBookFromLibrary() { return book.name; }",
         )
         val runtime = RhinoSourceScriptRuntime()
         try {
@@ -71,8 +71,9 @@ class RhinoSourceScriptRuntimeTest {
                 source,
                 "var chapterRuleState = 'persisted'; " +
                     "book.name + '|' + book.bookUrl + '|' + chapter.title + '|' + chapter.index + '|' + " +
-                    "title + '|' + (page + 1) + '|' + (result === 'chapter-body') + '|' + " +
-                    "(src === result) + '|' + typeof bookJson + '|' + typeof chapterJson",
+                    "title + '|' + readBookFromLibrary() + '|' + (page + 1) + '|' + " +
+                    "(result === 'chapter-body') + '|' + (src === result) + '|' + " +
+                    "typeof bookJson + '|' + typeof chapterJson",
                 mapOf(
                     "result" to "chapter-body",
                     "baseUrl" to "https://chapter-context.example/chapter/7",
@@ -83,7 +84,7 @@ class RhinoSourceScriptRuntimeTest {
             )
             assertTrue("Chapter context evaluation should succeed: $result", result is EngineResult.Success)
             assertEquals(
-                "Novel|https://chapter-context.example/book/1|Chapter seven|7|Chapter seven|4|true|true|undefined|undefined",
+                "Novel|https://chapter-context.example/book/1|Chapter seven|7|Chapter seven|Novel|4|true|true|undefined|undefined",
                 (result as EngineResult.Success).value,
             )
 
