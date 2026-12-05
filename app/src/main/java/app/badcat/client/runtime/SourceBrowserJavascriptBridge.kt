@@ -24,16 +24,16 @@ interface SourceBrowserDialogBridge {
     fun sourceDescriptorJson(): String
     fun sourceTag(): String
     fun sourceKey(): String
-    fun sourceVariable(): String
-    fun setSourceVariable(value: String?): String
-    fun loginHeader(): String
-    fun loginHeaderMapJson(): String
-    fun putLoginHeader(value: String): String
-    fun removeLoginHeader()
-    fun loginInfo(): String
-    fun loginInfoMapJson(): String
-    fun putLoginInfo(value: String): String
+    fun login()
+    fun loginHeader(): String?
+    fun putLoginHeader(value: String)
+    fun loginInfo(): String?
+    fun putLoginInfo(value: String): Boolean
     fun removeLoginInfo()
+    fun putVariable(value: String?)
+    fun sourceVariable(): String
+    fun sourcePut(key: String, value: String): String
+    fun sourceGet(key: String): String
     fun cacheGetFromMemory(key: String): String?
     fun cachePutMemory(key: String, value: String): String
     fun cacheDeleteMemory(key: String)
@@ -150,16 +150,16 @@ class RhinoSourceBrowserDialogBridge(
     override fun sourceDescriptorJson(): String = Gson().toJson(java.getSource())
     override fun sourceTag(): String = java.getTag()
     override fun sourceKey(): String = source.getKey()
-    override fun sourceVariable(): String = source.getVariable()
-    override fun setSourceVariable(value: String?): String = source.setVariable(value)
-    override fun loginHeader(): String = source.getLoginHeader()
-    override fun loginHeaderMapJson(): String = Gson().toJson(source.getLoginHeaderMap())
-    override fun putLoginHeader(value: String): String = source.putLoginHeader(value)
-    override fun removeLoginHeader() = source.removeLoginHeader()
-    override fun loginInfo(): String = source.getLoginInfo()
-    override fun loginInfoMapJson(): String = Gson().toJson(source.getLoginInfoMap())
-    override fun putLoginInfo(value: String): String = source.putLoginInfo(value)
+    override fun login() = source.login()
+    override fun loginHeader(): String? = source.getLoginHeaderOrNull()
+    override fun putLoginHeader(value: String) { source.putLoginHeader(value) }
+    override fun loginInfo(): String? = source.getLoginInfoOrNull()
+    override fun putLoginInfo(value: String): Boolean = source.putLoginInfoFromWebView(value)
     override fun removeLoginInfo() = source.removeLoginInfo()
+    override fun putVariable(value: String?) = source.putVariable(value)
+    override fun sourceVariable(): String = source.getVariable()
+    override fun sourcePut(key: String, value: String): String = source.put(key, value)
+    override fun sourceGet(key: String): String = source.get(key)
     override fun cacheGetFromMemory(key: String): String? = cache.getFromMemory(key)?.toString()
     override fun cachePutMemory(key: String, value: String): String {
         cache.putMemory(key, value)
@@ -329,16 +329,16 @@ class SourceBrowserSourceJavascriptInterface(private val bridge: SourceBrowserDi
     @JavascriptInterface fun getSource(): String = bridge.sourceDescriptorJson()
     @JavascriptInterface fun getTag(): String = bridge.sourceTag()
     @JavascriptInterface fun getKey(): String = bridge.sourceKey()
-    @JavascriptInterface fun getVariable(): String = bridge.sourceVariable()
-    @JavascriptInterface fun setVariable(value: String?): String = bridge.setSourceVariable(value)
-    @JavascriptInterface fun getLoginHeader(): String = bridge.loginHeader()
-    @JavascriptInterface fun getLoginHeaderMap(): String = bridge.loginHeaderMapJson()
-    @JavascriptInterface fun putLoginHeader(value: String): String = bridge.putLoginHeader(value)
-    @JavascriptInterface fun removeLoginHeader() = bridge.removeLoginHeader()
-    @JavascriptInterface fun getLoginInfo(): String = bridge.loginInfo()
-    @JavascriptInterface fun getLoginInfoMap(): String = bridge.loginInfoMapJson()
-    @JavascriptInterface fun putLoginInfo(value: String): String = bridge.putLoginInfo(value)
+    @JavascriptInterface fun login() = bridge.login()
+    @JavascriptInterface fun getLoginHeader(): String? = bridge.loginHeader()
+    @JavascriptInterface fun putLoginHeader(value: String) = bridge.putLoginHeader(value)
+    @JavascriptInterface fun getLoginInfo(): String? = bridge.loginInfo()
+    @JavascriptInterface fun putLoginInfo(value: String): Boolean = bridge.putLoginInfo(value)
     @JavascriptInterface fun removeLoginInfo() = bridge.removeLoginInfo()
+    @JavascriptInterface fun putVariable(value: String?) = bridge.putVariable(value)
+    @JavascriptInterface fun getVariable(): String = bridge.sourceVariable()
+    @JavascriptInterface fun put(key: String, value: String): String = bridge.sourcePut(key, value)
+    @JavascriptInterface fun get(key: String): String = bridge.sourceGet(key)
 }
 
 class SourceBrowserCacheJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
