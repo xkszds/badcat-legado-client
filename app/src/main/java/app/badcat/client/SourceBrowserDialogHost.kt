@@ -29,6 +29,8 @@ import io.legado.app.help.config.ThemeConfig
 import io.legado.app.model.VideoPlay
 import io.legado.app.utils.GSON
 import io.legado.app.data.appDb
+import io.legado.app.constant.AppLog
+import io.legado.app.exception.NoStackTraceException
 import io.legado.app.ui.book.explore.ExploreShowActivity
 import io.legado.app.ui.rss.article.RssSortActivity
 import io.legado.app.ui.rss.read.ReadRssActivity
@@ -457,12 +459,14 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             }
 
             override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
-                Log.d(
-                    "BadcatWebView",
-                    "${request.sourceName} ${consoleMessage.messageLevel()}: ${consoleMessage.message()} " +
-                        "(${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})",
+                if (!AppConfig.recordLog) return false
+                val messageLevel = consoleMessage.messageLevel().name
+                val message = consoleMessage.message()
+                AppLog.put(
+                    "${request.sourceName}${messageLevel}: $message",
+                    NoStackTraceException("\n$message\n- Line ${consoleMessage.lineNumber()} of ${consoleMessage.sourceId()}"),
                 )
-                return false
+                return true
             }
         }
         webView.settings.javaScriptEnabled = true
