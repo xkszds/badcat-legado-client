@@ -1249,3 +1249,9 @@
 - **Allowed file:** existing app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt, already in FRAME-CAPABILITY-001 allowlist; existing SourceBrowserJavascriptBridgeTest.kt if needed; this audit.
 - **Acceptance:** cache interface delegates to requireSourceBridgeCapability before every cache read/write/delete; wrong-token and closed-session negative tests remain valid; no cache side effect occurs before validation.
 - **Validation:** source/test review only until the full WebView review batch closes; afterward only the three master-approved checks.
+
+### FRAME-CAPABILITY-001 constant-time cache token check implementation result
+
+- Changed SourceBrowserCacheJavascriptInterface.ensureActive to use the shared requireSourceBridgeCapability verifier, matching Java/source/basic interfaces and MessageDigest.isEqual comparison.
+- Re-read the bridge source: all four native interface classes now route capability checks through the shared verifier; no direct token String equality remains.
+- Existing tests cover wrong-token rejection before cache side effects, valid-token operations, and closed-session rejection. Tests remain unrun; no CI/build/device validation started.
