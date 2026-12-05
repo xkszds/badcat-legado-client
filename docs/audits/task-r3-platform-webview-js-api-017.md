@@ -1347,3 +1347,11 @@
 - **Acceptance:** tests cover `<js>` and `@js:` rules returning JSON strings and Rhino objects, dynamic values reading active source bindings, stored login-header overlay precedence, malformed/throwing header rules falling back to no source header without swallowing cancellation. All WebView/header call sites use the suspend resolver.
 - **Validation:** source/test review only until the complete WebView review batch is closed; afterward only the three master-approved exact-HEAD verification categories.
 
+
+### WEBVIEW-CORE-018-REQUEST-HEADERS-002 implementation result
+
+- **Implementation commits:** active source-scope wiring `52fbc07d28e8e34361f2ef2e19c1b65d35dc1883`; regression test `65e6bac0e373fd8080531a55dae294becdd06d34`.
+- `createSourceWebViewHeaderScope` now accepts the active source `ScriptBindings` as its parent and chains the header evaluation scope to it. The production `sourceWebViewHeaders` resolver passes the currently active scope, so inline header rules can resolve functions and bindings initialized by the source's jsLib/main evaluation rather than only the copied `java`/`source`/`cache`/`cookie` facade objects.
+- Kept `baseUrl = source.id`, matching pinned `BaseSource.evalJS` (`baseUrl = getKey()`); did not substitute the current page URL. Dynamic result normalization, string-only JSON header parsing, static JSON behavior, login-header overlay, and cancellation propagation remain unchanged.
+- Extended `dynamicSourceHeaderRulesEvaluateInTheSourceScopeAndNormalizeRhinoObjects` with a function declared in the parent source scope and asserted that the dynamic header rule can call it.
+- **Validation:** source and test re-read only. Regression test authored but not run; no CI/build/device validation started. This closes the registered scope-isolation gap at source-review level only. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
