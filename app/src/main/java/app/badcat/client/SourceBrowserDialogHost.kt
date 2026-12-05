@@ -43,14 +43,6 @@ import app.badcat.client.runtime.sourceBookImportUrl
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
-import io.legado.app.data.appDb
-import io.legado.app.data.entities.RssReadRecord
-import io.legado.app.help.config.AppConfig
-import io.legado.app.help.source.getSourceType
-import io.legado.app.ui.rss.article.RssSortActivity
-import io.legado.app.ui.rss.read.ReadRssActivity
-import io.legado.app.help.source.SourceHelp
-import io.legado.app.model.VideoPlay
 import android.webkit.URLUtil
 import android.app.DownloadManager
 import android.content.ContentValues
@@ -223,89 +215,9 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                         }
                     })
                 }
-                "sort" -> {
-                    val rssSource = withContext(Dispatchers.IO) {
-                        appDb.rssSourceDao.getByKey(origin ?: sourceKey)
-                    } ?: throw IllegalArgumentException("RSS source was not found")
-                    val sortUrl = when {
-                        url.isNullOrBlank() -> null
-                        runCatching { org.json.JSONObject(url); true }.getOrDefault(false) -> url
-                        title != null -> org.json.JSONObject().put(title, url).toString()
-                        else -> url
-                    }
-                    RssSortActivity.start(activity, sortUrl, rssSource.sourceUrl)
-                }
-                "rss" -> {
-                    val rssSource = withContext(Dispatchers.IO) {
-                        appDb.rssSourceDao.getByKey(origin ?: sourceKey)
-                    } ?: throw IllegalArgumentException("RSS source was not found")
-                    val rssTitle = title ?: rssSource.sourceName
-                    val singleTop = rssSource.sourceUrl == sourceKey
-                    if (url.isNullOrBlank()) {
-                        if (rssSource.singleUrl) {
-                            if (
-                                rssSource.sourceUrl.startsWith("http://", true) ||
-                                rssSource.sourceUrl.startsWith("https://", true)
-                            ) {
-                                ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle)
-                            } else {
-                                confirmOpenUrl(
-                                    SourceOpenUrlRequest(
-                                        sourceId,
-                                        sourceKey,
-                                        rssSource.sourceName,
-                                        rssSource.getSourceType(),
-                                        rssSource.sourceUrl,
-                                        null,
-                                    ),
-                                )
-                            }
-                        } else {
-                            val startHtml = rssSource.startHtml?.let { configuredHtml ->
-                                when {
-                                    configuredHtml.startsWith("@js:") ->
-                                        withContext(Dispatchers.IO) {
-                                            evaluateScript(configuredHtml.substring(4)).toString()
-                                        }
-                                    configuredHtml.startsWith("<js>") -> {
-                                        val end = configuredHtml.lastIndexOf("<")
-                                        require(end > 4) { "RSS startHtml JavaScript block is malformed" }
-                                        withContext(Dispatchers.IO) {
-                                            evaluateScript(configuredHtml.substring(4, end)).toString()
-                                        }
-                                    }
-                                    else -> configuredHtml
-                                }
-                            }
-                            if (startHtml.isNullOrBlank()) {
-                                RssSortActivity.start(activity, null, rssSource.sourceUrl)
-                            } else {
-                                ReadRssActivity.start(
-                                    activity,
-                                    singleTop,
-                                    rssSource.sourceUrl,
-                                    rssTitle,
-                                    startHtml = startHtml,
-                                )
-                            }
-                        }
-                    } else {
-                        val readRecord = withContext(Dispatchers.IO) {
-                            appDb.rssStarDao.get(rssSource.sourceUrl, url)?.toRecord()
-                                ?: appDb.rssArticleDao.getByLink(rssSource.sourceUrl, url)?.toRecord()
-                                ?: RssReadRecord(
-                                    record = url,
-                                    title = rssTitle,
-                                    origin = rssSource.sourceUrl,
-                                    readTime = System.currentTimeMillis(),
-                                )
-                        }
-                        if (AppConfig.enableRssReadRecord) {
-                            withContext(Dispatchers.IO) { appDb.rssReadRecordDao.insertRecord(readRecord) }
-                        }
-                        ReadRssActivity.start(activity, singleTop, rssSource.sourceUrl, rssTitle, url)
-                    }
-                }
+                "rss", "sort" -> throw UnsupportedOperationException(
+                    "RSS navigation is not implemented by this Badcat host",
+                )
                 else -> throw UnsupportedOperationException("Unsupported Badcat source route '$name'")
             }
         }
@@ -315,17 +227,20 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         require(url.isNotBlank() && url.length < 64 * 1024 && app.badcat.client.runtime.isAllowedSourceWebUrl(url)) {
             "Video URL must be a valid HTTP(S) URL"
         }
-        val source = withContext(Dispatchers.IO) { SourceHelp.getSource(sourceKey) }
-            ?: throw IllegalArgumentException("Video source was not found")
+        if (isFloat == true) {
+            throw UnsupportedOperationException("Floating video playback is not available in this Badcat host")
+        }
         withContext(Dispatchers.Main.immediate) {
             val activity = BadcatApplication.currentResumedActivity()
                 ?: throw IllegalStateException("Cannot open video player: no resumed Badcat Activity")
-            SourceHelp.openVideoPlayer(
-                source,
-                url,
-                title,
-                isFloat ?: VideoPlay.defaultFloatWindow,
-            )
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.parse(url), "video/*")
+            }
+            try {
+                activity.startActivity(Intent.createChooser(viewIntent, title.ifBlank { "播放视频" }))
+            } catch (error: Exception) {
+                throw IllegalStateException("No external video player can open this URL", error)
+            }
         }
     }
 
