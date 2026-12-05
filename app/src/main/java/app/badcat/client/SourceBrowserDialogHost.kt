@@ -252,7 +252,6 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
         url: String?,
         title: String?,
         origin: String?,
-        evaluateScript: suspend (String) -> Any?,
     ) {
         // The Badcat WebView host is BookSource-scoped. Pinned RssJsExtensions
         // returns when neither origin nor the active source resolves to RssSource.
