@@ -1035,3 +1035,12 @@
 - **Acceptance:** preload script is inserted before page scripts for normal HTML with or without a head element; transformed responses cannot retain CSP headers that block the injected script; uninstrumented executable main-frame schemes do not silently load with native bridge interfaces present; redirects, POST/data pass-through, attachments, cookies and teardown remain correct and are covered by focused tests.
 - **Validation:** source comparison and focused tests authored first. No CI/build/device validation until the complete WebView review batch is finished. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### WEBVIEW-CORE-018-PRELOAD-COMPAT-001 implementation review result
+
+- **Headless/malformed HTML:** insertSourcePreloadTag now prefixes the preload script when no usable opening head tag exists, matching the pinned upstream fallback. With a head tag it remains inserted immediately after the opening tag.
+- **CSP:** transformed HTML responses now remove Content-Security-Policy, Content-Security-Policy-Report-Only, X-Content-Security-Policy and X-WebKit-CSP headers so the injected virtual script URL is not blocked. Untransformed response headers remain intact apart from existing hop-by-hop/cookie filtering.
+- **Navigation:** about:, data: and blob: top-level/subframe navigations no longer silently load inside the source WebView; they follow the external-confirm path. javascript:, file:, content: and chrome: remain blocked. HTTP(S) navigation remains in WebView.
+- **Regression coverage authored:** script insertion for normal/headless/malformed HTML; CSP header removal only for transformed responses; navigation classification for about/data/blob and unsafe schemes.
+- **Residual boundary:** POST documents remain pass-through, matching pinned upstream; main-document interception failures or body-size-limit failures can also fall back to WebView's normal network load without the preload wrapper. This path still needs a focused fail-open review before accepting the entire preload lifecycle.
+- **Validation:** source comparison and test code review only. Tests/build/CI/device validation not run. Code snapshot before this documentation update: b7c6aacdf6e84985b01a7feb9fae3ab9536d6c0e. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
