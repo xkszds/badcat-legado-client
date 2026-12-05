@@ -255,13 +255,15 @@ class RhinoSafeSourceJavaExtensions(
     fun getSource(): Map<String, Any?> = sourceDescriptor.toMap()
 
     /** Evaluate a Legado selector against the current AnalyzeRule content. */
-    fun getString(rule: String): String = ruleStringReader(rule)
+    fun getString(rule: String): String = if (rule.isEmpty()) "" else ruleStringReader(rule)
 
     /** Legado overload evaluates a selector against an explicitly supplied result fragment. */
-    fun getString(rule: String, content: String): String = ruleStringReaderWithContent(rule, content)
+    fun getString(rule: String, content: String): String =
+        if (rule.isEmpty()) "" else ruleStringReaderWithContent(rule, content)
 
     /** Pinned AnalyzeRule overload: optionally HTML-unescape the selected value. */
     fun getString(rule: String, unescape: Boolean): String {
+        if (rule.isEmpty()) return ""
         val value = ruleStringReader(rule)
         return if (unescape && value.indexOf('&') >= 0) {
             org.jsoup.parser.Parser.unescapeEntities(value, false)
@@ -270,6 +272,7 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Legado AnalyzeRule overload: resolve extracted links against the last redirect URL. */
     fun getString(rule: String, content: Any?, isUrl: Boolean): String {
+        if (rule.isEmpty()) return ""
         val selected = if (content == null) ruleStringReader(rule)
         else ruleStringReaderWithContent(rule, content.toString())
         if (!isUrl) return selected
