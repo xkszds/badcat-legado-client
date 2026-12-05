@@ -19,7 +19,7 @@ import app.badcat.client.runtime.WebViewCookiePersistencePolicy
 import app.badcat.client.runtime.SourceBrowserResult
 import app.badcat.client.runtime.SourceWebViewInteractionCoordinator
 import app.badcat.client.runtime.isAllowedSourceWebUrl
-import app.badcat.client.runtime.setSourceWebViewCookies
+import app.badcat.client.runtime.prepareAndroidSourceWebViewCookieSession
 import org.json.JSONObject
 import org.json.JSONTokener
 
@@ -192,24 +192,20 @@ class SourceBrowserActivity : Activity() {
             }
         }
         CookieManager.getInstance().setAcceptCookie(true)
-        if (cookieHeader.isNotBlank()) {
-            setSourceWebViewCookies(
-                manager = CookieManager.getInstance(),
-                url = currentUrl,
-                cookieHeader = cookieHeader,
-                onComplete = { if (!isFinishing && !isDestroyed) load() },
-                onFailure = { error ->
-                    runOnUiThread {
-                        if (!isFinishing && !isDestroyed) {
-                            status.text = "Cookie 同步失败：${error.message.orEmpty()}"
-                            resultKey?.let { SourceWebViewInteractionCoordinator.failBrowser(it, error) }
-                        }
+        prepareAndroidSourceWebViewCookieSession(
+            manager = CookieManager.getInstance(),
+            url = currentUrl,
+            cookieHeader = cookieHeader,
+            onComplete = { if (!isFinishing && !isDestroyed) load() },
+            onFailure = { error ->
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        status.text = "Cookie 同步失败：${error.message.orEmpty()}"
+                        resultKey?.let { SourceWebViewInteractionCoordinator.failBrowser(it, error) }
                     }
-                },
-            )
-        } else {
-            load()
-        }
+                }
+            },
+        )
     }
 
     private fun returnPageContent() {
