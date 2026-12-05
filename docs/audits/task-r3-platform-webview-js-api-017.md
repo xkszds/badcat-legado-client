@@ -1287,3 +1287,14 @@
 - **Validation:** source/test review only; tests not run. No CI/build/device validation started. Full ReadBookConfig parity remains partial by design because Badcat has no equivalent of Legado's reader typography/layout configuration; this limitation is explicit and no false full parity is claimed.
 
 - Follow-up test hardening: SourceBrowserApiContractTest now also serializes the reader-config projection through Gson and asserts that only the three supported pinned ReadTipConfig keys are emitted. This prevents Badcat-only preference names from reappearing in the JSON bridge contract.
+
+### WEBVIEW-CORE-018-REQUEST-HEADERS-001 preregistration
+
+- **Status:** REGISTERED. **Start HEAD:** `1949318d269e448b38f056097df5b3d21aad7ac1`. Fixed upstream remains LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
+- **Pinned behavior:** upstream `WebViewRequestConfig.toWebViewRequestConfig` removes `User-Agent`, `CookieJar` and `proxy` from additional HTTP headers; User-Agent is applied through WebSettings and cookies through CookieManager.
+- **Finding:** Badcat's background `AndroidSourceWebViewHost` filters User-Agent/Cookie/transport headers but currently forwards `CookieJar` and `proxy` as ordinary request headers. The interactive `SourceBrowserDialogHost` initial load and source-photo request context also forward source header maps without removing these two internal options.
+- **Goal:** centralize a pure source-WebView additional-header filter and apply it to background extraction, interactive dialog initial navigation and source-photo WebView requests. Keep legitimate website headers, keep cookies in CookieManager, and keep User-Agent in WebSettings.
+- **Allowed files:** `app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt`; `app/src/main/java/app/badcat/client/runtime/AndroidSourceWebViewHost.kt`; `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; `app/src/test/kotlin/app/badcat/client/runtime/SourceWebViewCookieHeaderTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** tests prove case-insensitive removal of User-Agent, Cookie, CookieJar, proxy and transport-only headers; preserve unrelated custom headers and insertion order; all three production request paths use the helper. No source cookie or proxy credential is emitted as a website header.
+- **Validation:** source/test review first. No CI/build/device validation until the complete WebView review batch is finished; afterward only the three master-approved exact-HEAD verification categories.
+
