@@ -59,6 +59,7 @@ object LegadoPutRule {
         expression: String,
         document: SourceDocument,
         runtime: SourceScriptRuntime,
+        extraBindings: Map<String, String> = emptyMap(),
     ): EngineResult<String> {
         val parsed = when (val result = parse(expression)) {
             is EngineResult.Failure -> return result
@@ -79,7 +80,7 @@ object LegadoPutRule {
                     when (val evaluated = runtime.evaluate(
                         source,
                         script,
-                        mapOf(
+                        extraBindings + mapOf(
                             "result" to document.body,
                             "baseUrl" to document.url,
                             "sourceUrl" to source.id,
