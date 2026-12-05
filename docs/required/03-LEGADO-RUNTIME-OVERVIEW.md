@@ -1111,3 +1111,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Legacy sources with a WebView login URL and no legacy form now use the existing Badcat `SourceBrowserActivity` through the typed `AndroidSourceWebViewHost`, with safe URL resolution, source headers, stored login headers, source Cookie jar and User-Agent. This fixes the previous behavior that sent every source to the V2-only activity.
 - Old non-v2 declarative login forms are explicitly detected and reported as a separate unsupported login UI capability; no false WebView/V2 fallback is claimed.
 - Added contract tests for source resolution and route classification. Implementation/test snapshot: `91eaa596630df58ae0d7ce59dc3ba41bec3bd8ae`. Tests and CI have not run; WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 showPhoto source-session propagation preregistration
+
+- Registered `WEBVIEW-CORE-018-SHOW-PHOTO-SOURCE-SESSION-001` from HEAD `b484fbeea6e687e052b1bbc57b515caf6203f3a9`.
+- Pinned `PhotoDialog(src, sourceOrigin)` uses source-origin-aware image loading. Badcat's current WebView photo dialog omits source headers/login headers/Cookies/User-Agent, so authenticated source images can fail.
+- The registered fix keeps the existing Badcat dialog and adds bounded source request context plus root-scoped Cookie seeding before image navigation. A pure helper is tested in the existing focused app contract suite.
+- Allowed files: existing `SourceBrowserDialogHost.kt`, existing `SourceBrowserApiContractTest.kt`, this overview and the WebView audit. No new UI or image stack.
+- No code/tests/CI changed for this slice yet. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
