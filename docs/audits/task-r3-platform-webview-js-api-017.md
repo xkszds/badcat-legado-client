@@ -709,3 +709,15 @@
 - The current BookSource-only host returns for `rss`/`sort` when no `RssSource` resolves, matching the pinned upstream no-RssSource branch only. It does not provide RSS UI or data compatibility.
 - Current `setRedirectUrl`, `searchBook`, `addBook`, `showPhoto`, and BookSource `search/login/explore` implementations are present. WebChromeClient fullscreen custom-view handling is not native/floating `openVideoPlayer` parity.
 - This reconciliation does not authorize RSS/media product expansion; WEBVIEW-CORE-018 remains bounded to the existing BookSource runtime and is still IN PROGRESS / NOT ACCEPTED pending validation.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018 legacy WebView login route correction preregistration
+
+- **Task slice:** `WEBVIEW-CORE-018-LOGIN-ROUTE-LEGACY-WEBVIEW-001`; status `REGISTERED`.
+- **Start HEAD:** `fbb98655b5c52c80f85a695cb98c33ec356971ee`; fixed Legado pin remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Finding:** pinned `RssJsExtensions.open("login")` resolves the target BookSource, checks `BaseSource.hasLogin()`, and routes it to `SourceLoginActivity`. Pinned `SourceLoginActivity` selects the Login UI form when one exists, otherwise it opens `WebViewLoginFragment` at the source's `loginUrl`. Badcat currently sends every login route to `SourceLoginUiV2Activity`, which rejects non-v2 sources; ordinary legacy WebView login pages therefore fail to open.
+- **Goal:** keep the existing Login UI v2 route for v2 sources; for legacy sources with no legacy form and a valid HTTP(S) `loginUrl`, reuse the existing `SourceBrowserActivity` and typed `AndroidSourceWebViewHost.openBrowser` path with source headers, stored login headers, source Cookie jar and user agent. Resolve `origin` exactly as pinned: blank origin means current source; a nonblank origin must resolve to that BookSource ID or show not-found.
+- **Allowed files:** `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserApiContractTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Acceptance:** pure source-resolution and login-route classification tests; v2 sources still open `SourceLoginUiV2Activity`; legacy WebView sources open `SourceBrowserActivity` with source headers/cookies/UA and safe absolute login URL; no-login sources show the expected message; old non-v2 declarative login-form sources are not misrouted to WebView or V2 and remain an explicit separate limitation.
+- **Exclusions:** no new login product screen, no legacy login-form UI implementation, no RSS/video/TTS UI, no changes to login session storage format.
+- **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow and registered contract tests; no CI until the complete WebView batch is reviewed.
