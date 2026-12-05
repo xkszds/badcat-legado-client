@@ -912,3 +912,12 @@
 - **Behavior implemented:** `getElement/getElements` now return Badcat-owned wrapper objects whose safe text/HTML/attribute/selection/navigation/list methods are explicitly annotated for the Android Java Bridge. Nested selections and arrays remain wrapped. The AnalyzeRule facade and all nested element/list objects carry the dialog's active guard, so retained references reject calls after teardown.
 - **Regression coverage authored:** wrapper selection/list navigation and arrays; annotation-only exposed surface; closed-session rejection for facade, element and list references.
 - **Validation:** tests authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
+
+### WEBVIEW-CORE-018 JavaScript string-list return adaptation
+
+- **Finding:** both the native `java.getStringList` bridge and the returned AnalyzeRule facade currently return `List<String>` directly. Chromium's Java Bridge exposes custom Java return objects as wrappers whose callable methods must be annotated; Java `List` methods are not annotated, so the WebView page does not receive a normal JavaScript array.
+- **Goal:** serialize string lists as JSON strings at the native boundary and have the injected JavaScript Proxy decode them into native JavaScript arrays for both `java.getStringList` and `AnalyzeRule.getStringList`. Preserve null/empty semantics and avoid returning raw Java collection objects.
+- **Allowed files:** existing `SourceBrowserJavascriptBridge.kt`, `RhinoSafeSourceJavaExtensions.kt`, `SourceBrowserApiAbiTest.kt`, `SourceBrowserJavascriptBridgeTest.kt`, `RhinoSafeSourceJavaExtensionsCompatTest.kt`, this audit and the Runtime overview.
+- **Acceptance:** Java-visible getStringList methods return JSON String; Proxy exposes native arrays for direct and AnalyzeRule-facade calls; null remains null and empty remains an empty array; exact ABI and generated-script tests cover both paths.
+- No external dependencies or validation-category expansion. Existing Gson dependency is used.
