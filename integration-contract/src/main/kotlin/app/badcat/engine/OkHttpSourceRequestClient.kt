@@ -39,7 +39,7 @@ import kotlin.coroutines.resumeWithException
  */
 class OkHttpSourceRequestClient(
     private val connectTimeoutSeconds: Long = 20,
-    private val readTimeoutSeconds: Long = 45,
+    private val readTimeoutSeconds: Long = 60,
     private val writeTimeoutSeconds: Long = 30,
     private val maxResponseBytes: Long = 8L * 1024 * 1024,
     /** Optional host-owned cookie persistence; jars remain isolated by source ID. */
