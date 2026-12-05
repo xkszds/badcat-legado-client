@@ -1,0 +1,112 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.coroutines.EmptyCoroutineContext
+
+class RhinoSourceWebViewExtensionsTest {
+    private fun bridge(
+        capture: (SourceWebViewRequest) -> Unit,
+    ) = RhinoSafeSourceJavaExtensions(
+        sourceId = "source-webview",
+        sourceTag = "测试书源",
+        store = InMemorySourceScriptKeyValueStore,
+        webViewUserAgent = "Badcat-Test-UA",
+        evaluationCoroutineContext = EmptyCoroutineContext,
+        webViewExecutor = { request ->
+            capture(request)
+            SourceWebViewResponse(
+                requestedUrl = request.url,
+                finalUrl = request.url,
+                body = "webview-result",
+            )
+        },
+    )
+
+    @Test
+    fun webViewDefaultOverloadUsesPinnedDefaultCachePolicy() {
+        var captured: SourceWebViewRequest? = null
+        val result = bridge { captured = it }.webView(
+            "<html><body>fixture</body></html>",
+            "https://reader.example/book/1",
+            "document.body.innerText",
+        )
+
+        assertEquals("webview-result", result)
+        val request = requireNotNull(captured)
+        assertEquals("source-webview", request.sourceId)
+        assertEquals("测试书源", request.sourceName)
+        assertEquals("https://reader.example/book/1", request.url)
+        assertEquals("document.body.innerText", request.javascript)
+        assertEquals("Badcat-Test-UA", request.userAgent)
+        assertFalse(request.cacheFirst)
+        assertEquals(0L, request.delayMillis)
+        assertEquals(60_000L, request.timeoutMillis)
+    }
+
+    @Test
+    fun webViewGetSourceSixArgumentOverloadPreservesRegexCacheAndDelay() {
+        var captured: SourceWebViewRequest? = null
+        val result = bridge { captured = it }.webViewGetSource(
+            null,
+            "https://reader.example/list",
+            "document.title",
+            "https://cdn\\.example/.*\\.m3u8",
+            true,
+            1_250L,
+        )
+
+        assertEquals("webview-result", result)
+        val request = requireNotNull(captured)
+        assertEquals("https://cdn\\.example/.*\\.m3u8", request.sourceRegex)
+        assertTrue(request.cacheFirst)
+        assertEquals(1_250L, request.delayMillis)
+        assertEquals(null, request.overrideUrlRegex)
+    }
+
+    @Test
+    fun webViewGetOverrideUrlFourArgumentOverloadUsesPinnedDefaults() {
+        var captured: SourceWebViewRequest? = null
+        bridge { captured = it }.webViewGetOverrideUrl(
+            null,
+            "https://reader.example/start",
+            null,
+            "https://reader\\.example/redirect/.*",
+        )
+
+        val request = requireNotNull(captured)
+        assertEquals("https://reader\\.example/redirect/.*", request.overrideUrlRegex)
+        assertFalse(request.cacheFirst)
+        assertEquals(0L, request.delayMillis)
+    }
+
+    @Test
+    fun sourceWebViewRequestRejectsUnsafeSchemesAndUnboundedInputs() {
+        val unsafeUrl = runCatching {
+            SourceWebViewRequest(
+                sourceId = "source",
+                sourceName = "source",
+                url = "file:///data/data/private.html",
+                html = null,
+                javascript = null,
+                userAgent = "ua",
+            )
+        }.exceptionOrNull()
+        assertTrue(unsafeUrl is IllegalArgumentException)
+
+        val invalidDelay = runCatching {
+            SourceWebViewRequest(
+                sourceId = "source",
+                sourceName = "source",
+                url = "https://reader.example/",
+                html = null,
+                javascript = null,
+                userAgent = "ua",
+                delayMillis = 60_001L,
+            )
+        }.exceptionOrNull()
+        assertTrue(invalidDelay is IllegalArgumentException)
+    }
+}
