@@ -84,6 +84,20 @@ class RhinoSafeSourceJavaExtensions(
         throw UnsupportedOperationException("source WebView host is not connected")
     },
     private val evaluationCoroutineContext: CoroutineContext = EmptyCoroutineContext,
+    private val sourceType: Int = 0,
+    private val browserLauncher: suspend (SourceBrowserRequest) -> Unit = {
+        throw UnsupportedOperationException("source browser host is not connected")
+    },
+    private val browserAwaiter: suspend (SourceBrowserRequest) -> SourceBrowserResult = {
+        throw UnsupportedOperationException("source browser verification host is not connected")
+    },
+    private val verificationCodeRequester: suspend (SourceVerificationCodeRequest) -> String = {
+        throw UnsupportedOperationException("image CAPTCHA host is not connected")
+    },
+    private val browserRefetcher: suspend (String) -> SourceWebViewResponse = {
+        throw UnsupportedOperationException("source browser refetch transport is not connected")
+    },
+    private val sourceUiNavigationAllowed: () -> Boolean = { true },
     private val functionInvoker: (Function) -> Unit = { throw UnsupportedOperationException("source callback invoker is not connected") },
     private val rateLimit: (Boolean) -> Unit = {},
     private val sourceTag: String = sourceId,
@@ -1409,6 +1423,82 @@ class RhinoSafeSourceJavaExtensions(
         ),
     )
 
+
+
+    fun startBrowser(url: String, title: String) = startBrowser(url, title, null)
+
+    fun startBrowser(url: String, title: String, html: String?) {
+        require(url.length < 64 * 1024) { "startBrowser parameter url too long" }
+        require(isAllowedSourceWebUrl(url)) { "startBrowser URL must use HTTP(S)" }
+        if (!sourceUiNavigationAllowed()) return
+        val request = SourceBrowserRequest(
+            sourceId = sourceId,
+            sourceName = sourceTag,
+            sourceType = sourceType,
+            url = url,
+            title = title,
+            html = html,
+            userAgent = webViewUserAgent,
+        )
+        runBlocking(evaluationCoroutineContext) { browserLauncher(request) }
+    }
+
+    fun startBrowserAwait(url: String, title: String): SourceWebViewResponse =
+        startBrowserAwait(url, title, true, null)
+
+    fun startBrowserAwait(
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+    ): SourceWebViewResponse = startBrowserAwait(url, title, refetchAfterSuccess, null)
+
+    fun startBrowserAwait(
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+    ): SourceWebViewResponse {
+        require(url.length < 64 * 1024) { "startBrowserAwait parameter url too long" }
+        require(isAllowedSourceWebUrl(url)) { "startBrowserAwait URL must use HTTP(S)" }
+        if (!sourceUiNavigationAllowed()) {
+            throw IllegalStateException("已阻止当前操作中的书源网页跳转")
+        }
+        val request = SourceBrowserRequest(
+            sourceId = sourceId,
+            sourceName = sourceTag,
+            sourceType = sourceType,
+            url = url,
+            title = title,
+            html = html,
+            userAgent = webViewUserAgent,
+            refetchAfterSuccess = refetchAfterSuccess,
+        )
+        return when (val result = runBlocking(evaluationCoroutineContext) { browserAwaiter(request) }) {
+            is SourceBrowserResult.Response -> SourceWebViewResponse(
+                requestedUrl = url,
+                finalUrl = result.url.ifBlank { url },
+                body = result.body,
+                redirected = result.url.isNotBlank() && !result.url.equals(url, true),
+            )
+            is SourceBrowserResult.Refetch -> runBlocking(evaluationCoroutineContext) {
+                browserRefetcher(url)
+            }
+        }
+    }
+
+    fun getVerificationCode(imageUrl: String): String {
+        require(imageUrl.length < 64 * 1024) { "getVerificationCode parameter URL too long" }
+        require(isAllowedSourceWebUrl(imageUrl)) { "CAPTCHA image URL must use HTTP(S)" }
+        return runBlocking(evaluationCoroutineContext) {
+            verificationCodeRequester(
+                SourceVerificationCodeRequest(
+                    sourceId = sourceId,
+                    sourceName = sourceTag,
+                    imageUrl = imageUrl,
+                ),
+            )
+        }
+    }
 
     /** Legado-compatible, source-scoped cookie lookup. */
     fun getCookie(tag: String): String = cookieReader(tag)
