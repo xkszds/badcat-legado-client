@@ -215,6 +215,7 @@ The 149 pending runs below are superseded and should be cancelled, but **none ha
 
 - Core implementation is mostly complete, not fully verified.
 - Trigger and inspect the three current-code-snapshot workflows after the final consolidated push; inspect exact jobs/steps/logs/artifacts and Android instrumentation output.
+- Production/test code snapshot: `ed2b1067881b987960a08cd224001f8a1e4f4b85`; this final documentation-only commit preserves that code tree and is the exact Actions trigger snapshot.
 - If a build or focused test fails, fix only within the registered allowlist, then use one consolidated commit and re-check the queue.
 - Cancellation of stale runs remains blocked until an authorized GitHub Actions write path or authenticated CLI becomes available.
 - No APK is declared release-ready; no full Legado compatibility claim; no Stage-0/Stage-1 promotion.
