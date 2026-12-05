@@ -105,9 +105,19 @@ class SourceVerificationCodeActivity : Activity() {
                 !name.startsWith("Sec-WebSocket-", true)
         }
         if (cookieHeader.isNotBlank()) {
-            setSourceWebViewCookies(CookieManager.getInstance(), imageUrl, cookieHeader) {
-                image.loadUrl(imageUrl, safeHeaders)
-            }
+            setSourceWebViewCookies(
+                manager = CookieManager.getInstance(),
+                url = imageUrl,
+                cookieHeader = cookieHeader,
+                onComplete = { if (!isFinishing && !isDestroyed) image.loadUrl(imageUrl, safeHeaders) },
+                onFailure = { error ->
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            showError("验证码 Cookie 同步失败：${error.message ?: error.javaClass.simpleName}")
+                        }
+                    }
+                },
+            )
         } else {
             image.loadUrl(imageUrl, safeHeaders)
         }
