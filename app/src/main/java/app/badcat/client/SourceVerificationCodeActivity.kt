@@ -19,6 +19,8 @@ import org.json.JSONObject
 /** Native Badcat image-CAPTCHA prompt; the entered value is returned to the waiting source script. */
 class SourceVerificationCodeActivity : Activity() {
     private var resultKey: String? = null
+    private var sourceId: String = ""
+    private var sourceType: Int = 0
     private var completed = false
     private lateinit var answer: EditText
     private lateinit var message: TextView
@@ -27,6 +29,8 @@ class SourceVerificationCodeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         resultKey = intent.getStringExtra(EXTRA_RESULT_KEY)
+        sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
+        sourceType = intent.getIntExtra(EXTRA_SOURCE_TYPE, 0)
         val imageUrl = intent.getStringExtra(EXTRA_IMAGE_URL).orEmpty()
         val sourceName = intent.getStringExtra(EXTRA_SOURCE_NAME).orEmpty()
         if (!isAllowedSourceWebUrl(imageUrl)) {
@@ -190,6 +194,8 @@ class SourceVerificationCodeActivity : Activity() {
 
     companion object {
         const val EXTRA_RESULT_KEY = "captcha_result_key"
+        const val EXTRA_SOURCE_ID = "captcha_source_id"
+        const val EXTRA_SOURCE_TYPE = "captcha_source_type"
         const val EXTRA_IMAGE_URL = "captcha_image_url"
         const val EXTRA_SOURCE_NAME = "captcha_source_name"
         const val EXTRA_HEADERS = "captcha_headers"
