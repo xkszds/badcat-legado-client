@@ -1340,7 +1340,7 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
             OkHttpClient.Builder()
                 .followRedirects(true)
                 .followSslRedirects(true)
-                .callTimeout(45, TimeUnit.SECONDS)
+                .callTimeout(60, TimeUnit.SECONDS)
                 .build()
         }
     }
