@@ -805,6 +805,17 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(error is UnsupportedOperationException)
     }
     @Test
+    fun bridgeCapabilityValidationRejectsWrongTokensAndClosedDialogs() {
+        requireSourceBridgeCapability("per-dialog-secret", "per-dialog-secret", active = true)
+        assertTrue(runCatching {
+            requireSourceBridgeCapability("per-dialog-secret", "wrong-secret", active = true)
+        }.isFailure)
+        assertTrue(runCatching {
+            requireSourceBridgeCapability("per-dialog-secret", "per-dialog-secret", active = false)
+        }.isFailure)
+    }
+
+    @Test
     fun sourceCacheAndBasicInterfacesRejectLateCallsAfterDialogDismissal() {
         val bridge = bridge("source-lifecycle")
         val active = AtomicBoolean(true)
