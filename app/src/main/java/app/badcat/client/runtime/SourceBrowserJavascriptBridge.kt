@@ -656,12 +656,14 @@ class SourceBrowserJavaJavascriptInterface(
     }
     @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.put(key, value) }
     @JavascriptInterface fun get(urlOrKey: String): String { ensureActive(); return bridge.get(urlOrKey) }
-    // Pinned RssJsExtensions keeps this selector overload off the WebView Java Bridge.
+    // Pinned WebJsExtensions explicitly exposes this three-argument overload.
+    @JavascriptInterface
     fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return Gson().toJson(bridge.getStringList(rule, content, isUrl))
     }
-    // Pinned RssJsExtensions keeps this selector overload off the WebView Java Bridge.
+    // Pinned WebJsExtensions explicitly exposes this three-argument overload.
+    @JavascriptInterface
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return bridge.getString(rule, content, isUrl)
