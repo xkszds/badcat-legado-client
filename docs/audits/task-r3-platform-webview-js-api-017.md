@@ -426,3 +426,8 @@
 
 - The intermediate 98873ea7 commit placed the new scheme-classification test after the test class closing brace. The test is moved inside SourceWebViewPreloadPolicyTest; the intent:// MIME override also now preserves the parsed intent data instead of clearing it.
 - 98873ea7 is superseded and is not acceptance evidence. The next exact-HEAD run is the first candidate for validating the navigation policy and preload reset changes together.
+
+## 2026-12-05 — navigation coroutine import correction
+
+- The intermediate 7b0a1d8b commit moved the scheme-classification test into its class and fixed intent MIME handling, but the new host confirmation callback also requires the kotlinx.coroutines.launch import. Added before accepting the navigation change.
+- 7b0a1d8b is superseded and is not acceptance evidence. The next exact-HEAD focused run validates the corrected import, scheme policy and preload reset together.

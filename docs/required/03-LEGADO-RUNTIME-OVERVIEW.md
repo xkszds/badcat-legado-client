@@ -908,3 +908,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Corrected the navigation-policy test placement so it is part of SourceWebViewPreloadPolicyTest. Fixed intent:// MIME handling to preserve the parsed data URI when a MIME type is supplied.
 - Intermediate 98873ea7 is superseded and not acceptance evidence; the next exact-HEAD focused run is the validation candidate.
+
+## 2026-12-05 — navigation coroutine import correction
+
+- Added the missing kotlinx.coroutines.launch import required by the external-navigation confirmation coroutine. The intermediate 7b0a1d8b commit is superseded; the next exact-HEAD focused run is the validation candidate.
