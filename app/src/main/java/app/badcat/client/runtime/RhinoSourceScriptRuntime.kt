@@ -492,10 +492,15 @@ class RhinoSourceScriptRuntime(
                     }
                 }
                 bindings.forEach { (name, value) ->
+                    if (name == "bookJson" || name == "chapterJson") return@forEach
                     // Legado AnalyzeUrl binds page as an integer, not a string.
                     // Keep arithmetic such as page + 1 numeric in embedded URL scripts.
                     scope[name] = if (name == "page") value.toIntOrNull() ?: value else value
                 }
+                // AnalyzeRule.evalJS builds a request-local VarScope chained to
+                // the persistent source/jsLib scope. Keep callbacks on that same
+                // active child so Book/BookChapter context never leaks between rules.
+                var currentRuleScope: ScriptBindings = scope
                 // Common, low-risk Legado helpers are exposed through a narrow
                 // source-scoped bridge. This shadows Rhino's package namespace;
                 // untrusted rules still cannot reach java.lang or Android APIs.
@@ -513,7 +518,7 @@ class RhinoSourceScriptRuntime(
                         cookie = scope["cookie"],
                         sourceKey = source.id,
                         sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
-                        parentScope = scope,
+                        parentScope = currentRuleScope,
                     )
                     val sourceHeaders = resolveSourceWebViewHeaderObject(
                         source.header,
@@ -700,12 +705,23 @@ class RhinoSourceScriptRuntime(
                             }
                         }.getOrDefault(LegadoSourceElementList(emptyList()))
                     },
-                    contentWriter = { content -> currentRuleContent = content },
+                    contentWriter = { content ->
+                        currentRuleContent = content
+                        currentRuleScope["src"] = content
+                    },
                     currentContentReader = { currentRuleContent },
-                    baseUrlWriter = { baseUrl -> if (baseUrl != null) currentRuleBaseUrl = baseUrl },
+                    baseUrlWriter = { baseUrl ->
+                        if (baseUrl != null) {
+                            currentRuleBaseUrl = baseUrl
+                            currentRuleScope["baseUrl"] = baseUrl
+                        }
+                    },
                     baseUrlReader = { currentRuleBaseUrl },
                     redirectUrlReader = { currentRuleRedirectUrl },
-                    redirectUrlWriter = { url -> currentRuleRedirectUrl = url },
+                    redirectUrlWriter = { url ->
+                        currentRuleRedirectUrl = url
+                        currentRuleScope["redirectUrl"] = url
+                    },
                     fileStore = sourceFileCacheStore,
                     fileRoot = sourceFileRoot?.let { ensureSourcePhysicalCacheDirectory(it, source.id) },
                     webViewUserAgent = webViewUserAgent,
@@ -833,7 +849,7 @@ class RhinoSourceScriptRuntime(
                     },
                     sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
                     functionInvoker = { action ->
-                        val callbackScope = action.parentScope as? ScriptBindings ?: scope
+                        val callbackScope = action.parentScope as? ScriptBindings ?: currentRuleScope
                         RhinoScriptEngine.callSourceFunction(action, callbackScope)
                     },
                 )
@@ -922,7 +938,7 @@ class RhinoSourceScriptRuntime(
                                 ?: loginRule
                             RhinoScriptEngine.evalSuspend(
                                 "$loginJs\nif(typeof login=='function'){login.apply(this)}else{throw('Function login not implements!!!')}",
-                                scope,
+                                currentRuleScope,
                             )
                         }
                     },
@@ -951,11 +967,42 @@ class RhinoSourceScriptRuntime(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                             sourceMainJsHashes[source.id] = mainJsHash
                         }
-                        RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope)
+                        val evaluationScope = ScriptBindings().apply {
+                            chainTo(
+                                scope,
+                                ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
+                            )
+                        }
+                        bindings.forEach { (name, value) ->
+                            if (name == "bookJson" || name == "chapterJson") return@forEach
+                            evaluationScope[name] =
+                                if (name == "page") value.toIntOrNull() ?: value else value
+                        }
+                        evaluationScope["result"] = bindings["result"]
+                        evaluationScope["src"] = currentRuleContent
+                        evaluationScope["baseUrl"] = currentRuleBaseUrl
+                        evaluationScope["redirectUrl"] = currentRuleRedirectUrl
+                        evaluationScope["key"] = currentRuleKey
+                        evaluationScope["page"] = currentRulePageBinding
+                        evaluationScope["rule"] = bindings["rule"].orEmpty()
+                        bindWebViewContextObjects(
+                            evaluationScope,
+                            bindings["bookJson"],
+                            bindings["chapterJson"],
+                        )
+                        currentRuleScope = evaluationScope
+                        try {
+                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), evaluationScope)
+                        } finally {
+                            currentRuleScope = scope
+                        }
                     }
                 } finally {
                     // Request bindings must not leak into the persistent source scope.
-                    bindings.keys.forEach(scope::delete)
+                    currentRuleScope = scope
+                    bindings.keys
+                        .filterNot { it == "bookJson" || it == "chapterJson" }
+                        .forEach(scope::delete)
                 }
                 when (result) {
                     null -> EngineResult.Success("")
