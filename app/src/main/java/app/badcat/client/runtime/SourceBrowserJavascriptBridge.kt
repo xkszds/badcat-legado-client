@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import android.webkit.JavascriptInterface
 import com.google.gson.Gson
+import java.net.URL
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
 import kotlin.coroutines.CoroutineContext
@@ -25,7 +26,7 @@ interface SourceBrowserDialogBridge {
     fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String>?
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
     fun getString(rule: String?, unescape: Boolean): String
-    fun setRedirectUrl(url: String): String?
+    fun setRedirectUrl(url: String): URL?
     fun setContent(content: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade
     fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade
     fun cacheContent(chapter: Any?, content: String): Boolean
@@ -230,7 +231,7 @@ class RhinoSourceBrowserDialogBridge(
         java.getString(rule.orEmpty(), content, isUrl)
     override fun getString(rule: String?, unescape: Boolean): String =
         java.getString(rule.orEmpty(), unescape)
-    override fun setRedirectUrl(url: String): String? = java.setRedirectUrl(url)
+    override fun setRedirectUrl(url: String): URL? = java.setRedirectUrl(url)
     override fun setContent(content: String, baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
         java.setContent(content, baseUrl)
     override fun setBaseUrl(baseUrl: String?): RhinoSourceAnalyzeRuleFacade =
@@ -677,7 +678,7 @@ class SourceBrowserJavaJavascriptInterface(
         ensureActive()
         return bridge.setBaseUrl(baseUrl).guardedBy(::ensureActive)
     }
-    @JavascriptInterface fun setRedirectUrl(url: String): String? {
+    @JavascriptInterface fun setRedirectUrl(url: String): URL? {
         ensureActive()
         return bridge.setRedirectUrl(url)
     }
