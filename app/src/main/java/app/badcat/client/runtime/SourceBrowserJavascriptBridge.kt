@@ -439,16 +439,27 @@ data class SourceBrowserBridgeNames(
                   const parse = () => new DOMParser().parseFromString(response.body, 'text/html').body;
                   return {
                     body: () => response.body,
+                    getBody: () => response.body,
                     code: () => response.code,
+                    getCode: () => response.code,
                     statusCode: () => response.code,
                     message: () => response.message,
                     url: () => response.url,
+                    getUrl: () => response.url,
                     callTime: () => response.callTime,
+                    getCallTime: () => response.callTime,
                     charset: () => response.charset || 'UTF-8',
                     isSuccessful: () => response.code >= 200 && response.code < 300,
                     header,
                     headers: name => name ? header(name) : headers,
                     raw: () => ({
+                      request: () => ({ url: () => response.url }),
+                      code: () => response.code,
+                      message: () => response.message,
+                      headers: () => headers,
+                      isSuccessful: () => response.code >= 200 && response.code < 300
+                    }),
+                    getRaw: () => ({
                       request: () => ({ url: () => response.url }),
                       code: () => response.code,
                       message: () => response.message,
