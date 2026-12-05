@@ -1053,3 +1053,12 @@
 - **Allowed files:** existing SourceBrowserJavascriptBridge.kt; existing RhinoSafeSourceJavaExtensions.kt; existing SourceBrowserApiAbiTest.kt; existing SourceBrowserJavascriptBridgeTest.kt; this audit; docs/required/03-LEGADO-RUNTIME-OVERVIEW.md.
 - **Acceptance:** connect returns String from the annotated JavaScript method; setContent accepts Object/Any? and still returns the guarded safe facade; head JSON matches pinned OkHttp Headers namesAndValues shape including repeated values; tests verify Java return/parameter types and serialized output. Overall WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
 
+### WEBVIEW-CORE-018-SYNC-JAVA-ABI-002 return-type adapter implementation result
+
+- The annotated WebView java.connect overload now returns String via the safe StrResponse facade's toString(), matching pinned WebJsExtensions.connect. The richer RhinoSourceHttpResponse remains available to internal Rhino source scripts but is no longer returned by the WebView Java bridge.
+- The annotated setContent parameter now accepts Any?/Java Object and forwards it to the existing safe AnalyzeRule adapter, which rejects null content and bounds stringified content. The returned object remains a guarded RhinoSourceAnalyzeRuleFacade rather than leaking the upstream AnalyzeRule instance.
+- java.head now serializes the response header pairs as the OkHttp Headers namesAndValues field shape used by pinned GSON serialization. Repeated header values are preserved.
+- Regression tests now assert connect's Java return type, setContent's Object parameter, response-string formatting, and head's JSON shape.
+- **Intentional safe adapters retained:** getStringList crosses the Android bridge as JSON text and the injected Proxy decodes it to a JavaScript array/null; setContent/setBaseUrl return the restricted annotated AnalyzeRule facade; no raw OkHttp or AnalyzeRule implementation objects escape.
+- **Validation:** source and test review only; tests/build/CI/device validation not run. Code snapshot before this documentation update: 067f022291fbab4279a81434a63203b66be15cbc. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED.
+
