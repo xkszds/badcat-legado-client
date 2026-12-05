@@ -357,3 +357,13 @@
 - 已登记专用 workflow：`.github/workflows/webview-rhino-focused-validation.yml`；原 `android-build.yml` 不再对本分支 push 自动触发，避免重新启动超出范围的整套工作流。
 - 旧范围活动 run（SHA `e725f98509cffa677ae4222c0d47ed39405dd35a`，最后检查仍 in_progress）：Android Debug Build `47529601201`；HtmlUnit PoC `47529601186`；Room/model `47529601193`。新专用工作流负责请求取消并复核这些旧范围活动 run。当前不能把请求视为已取消；必须查询 API 终态。
 - 状态：本次仅调整验证计划和 CI 范围；三项新范围验证尚未取得 exact-HEAD 结果。WebView 核心仍 IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-05 — WEBVIEW-JSBRIDGE-016 lifecycle gate correction
+
+- Evidence: the exact pinned WebView installs Java/source/cache/basic JavascriptInterface objects and dispatches Promise callbacks asynchronously. Badcat already had per-dialog randomized names, four bridge registrations, Promise result cache handoff and teardown, but synchronous Java/source/cache interface methods did not all consult the dialog active flag. A call already queued by WebView could therefore mutate source login state or cache after dismissal; request could also enter its coroutine after deactivation.
+- Correction: share the per-dialog AtomicBoolean with Java/source/cache/basic interfaces; reject synchronous Java/source/cache operations once the dialog is closed; ignore orientation/close after deactivation; and stop async dispatch before executing if the dialog has already closed. The existing post-dispatch active check remains the final guard before cache/result delivery.
+- Regression coverage: added a focused JVM test proving late source writes, login-info writes and cache mutations are rejected and basic orientation/close callbacks are ignored after deactivation.
+- Scope: only WEBVIEW-JSBRIDGE-016 source/cache/basic bridge lifecycle. No unrelated runtime, UI, persistence or API surface changes.
+- Validation: run only the three user-authorized checks on the resulting exact HEAD: contract tests, fixed-version Rhino dependency verification, and restricted Rhino host/bridge tests. No production build, full Android build, device matrix, Room/model, HtmlUnit PoC, broad suite or real-source scan.
+- Status: implementation slice recorded; exact-HEAD focused CI pending. Overall WebView core remains IN PROGRESS / NOT ACCEPTED.

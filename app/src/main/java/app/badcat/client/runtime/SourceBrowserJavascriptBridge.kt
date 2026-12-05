@@ -276,34 +276,52 @@ class SourceBrowserJavaJavascriptInterface(
         // Upstream logs malformed config and keeps the current dialog alive.
         runCatching { configUpdater(config) }
     }
-    @JavascriptInterface fun toast(message: String?) { bridge.toast(message) }
-    @JavascriptInterface fun longToast(message: String?) { bridge.longToast(message) }
-    @JavascriptInterface fun log(message: String?): String = bridge.log(message)
+    private fun ensureActive() {
+        check(active.get()) { "WebView bridge is closed" }
+    }
+
+    @JavascriptInterface fun toast(message: String?) { ensureActive(); bridge.toast(message) }
+    @JavascriptInterface fun longToast(message: String?) { ensureActive(); bridge.longToast(message) }
+    @JavascriptInterface fun log(message: String?): String { ensureActive(); return bridge.log(message) }
     @JavascriptInterface @JvmOverloads
-    fun ajax(url: String, callTimeout: Int = 9000): String =
-        bridge.ajax(url, callTimeout)
+    fun ajax(url: String, callTimeout: Int = 9000): String {
+        ensureActive()
+        return bridge.ajax(url, callTimeout)
+    }
     @JavascriptInterface @JvmOverloads
-    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String =
-        bridge.connect(url, header, callTimeout)
+    fun connect(url: String, header: String? = null, callTimeout: Int? = 9000): String {
+        ensureActive()
+        return bridge.connect(url, header, callTimeout)
+    }
     @JavascriptInterface @JvmOverloads
-    fun get(url: String, header: String, timeout: Int? = 9000): String =
-        bridge.get(url, header, timeout)
+    fun get(url: String, header: String, timeout: Int? = 9000): String {
+        ensureActive()
+        return bridge.get(url, header, timeout)
+    }
     @JavascriptInterface @JvmOverloads
-    fun post(url: String, body: String, header: String, timeout: Int? = 9000): String =
-        bridge.post(url, body, header, timeout)
+    fun post(url: String, body: String, header: String, timeout: Int? = 9000): String {
+        ensureActive()
+        return bridge.post(url, body, header, timeout)
+    }
     @JavascriptInterface @JvmOverloads
-    fun head(url: String, header: String, timeout: Int? = 9000): String =
-        bridge.head(url, header, timeout)
+    fun head(url: String, header: String, timeout: Int? = 9000): String {
+        ensureActive()
+        return bridge.head(url, header, timeout)
+    }
     @JavascriptInterface
-    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): Array<String> =
-        bridge.getStringList(rule, content, isUrl)
+    fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): Array<String> {
+        ensureActive()
+        return bridge.getStringList(rule, content, isUrl)
+    }
     @JavascriptInterface
-    fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String =
-        bridge.getString(rule, content, isUrl)
-    @JavascriptInterface fun getCookie(tag: String): String = bridge.getCookie(tag)
-    @JavascriptInterface fun getCookie(tag: String, key: String?): String = bridge.getCookie(tag, key)
-    @JavascriptInterface fun openUrl(url: String) = bridge.openUrl(url, null)
-    @JavascriptInterface fun openUrl(url: String, mimeType: String?) = bridge.openUrl(url, mimeType)
+    fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
+        ensureActive()
+        return bridge.getString(rule, content, isUrl)
+    }
+    @JavascriptInterface fun getCookie(tag: String): String { ensureActive(); return bridge.getCookie(tag) }
+    @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
+    @JavascriptInterface fun openUrl(url: String) { ensureActive(); bridge.openUrl(url, null) }
+    @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
     @JavascriptInterface
     fun request(functionName: String, jsParam: Array<String?>?, id: String?) {
         val requestId = id ?: return
@@ -336,6 +354,7 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
     validationError: String? = null,
 ) {
     launch {
+        if (!active.get()) return@launch
         var success = validationError == null
         var value = validationError.orEmpty()
         if (success) {
@@ -364,38 +383,63 @@ private fun kotlinx.coroutines.CoroutineScope.launchRequest(
     }
 }
 
-class SourceBrowserSourceJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
-    @JavascriptInterface fun login() = bridge.login()
-    @JavascriptInterface fun getLoginHeader(): String? = bridge.loginHeader()
-    @JavascriptInterface fun getLoginInfo(): String? = bridge.loginInfo()
-    @JavascriptInterface fun putLoginInfo(value: String): Boolean = bridge.putLoginInfo(value)
-    @JavascriptInterface fun removeLoginInfo() = bridge.removeLoginInfo()
-    @JavascriptInterface fun putVariable(value: String?) = bridge.putVariable(value)
-    @JavascriptInterface fun getVariable(): String = bridge.sourceVariable()
-    @JavascriptInterface fun put(key: String, value: String): String = bridge.sourcePut(key, value)
-    @JavascriptInterface fun get(key: String): String = bridge.sourceGet(key)
-    @JavascriptInterface fun getCookie(tag: String): String = bridge.getCookie(tag)
-    @JavascriptInterface fun getCookie(tag: String, key: String?): String = bridge.getCookie(tag, key)
-    @JavascriptInterface fun openUrl(url: String) = bridge.openUrl(url, null)
-    @JavascriptInterface fun openUrl(url: String, mimeType: String?) = bridge.openUrl(url, mimeType)
+class SourceBrowserSourceJavascriptInterface(
+    private val bridge: SourceBrowserDialogBridge,
+    private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
+) {
+    private fun ensureActive() {
+        check(active.get()) { "WebView bridge is closed" }
+    }
+
+    @JavascriptInterface fun login() { ensureActive(); bridge.login() }
+    @JavascriptInterface fun getLoginHeader(): String? { ensureActive(); return bridge.loginHeader() }
+    @JavascriptInterface fun getLoginInfo(): String? { ensureActive(); return bridge.loginInfo() }
+    @JavascriptInterface fun putLoginInfo(value: String): Boolean { ensureActive(); return bridge.putLoginInfo(value) }
+    @JavascriptInterface fun removeLoginInfo() { ensureActive(); bridge.removeLoginInfo() }
+    @JavascriptInterface fun putVariable(value: String?) { ensureActive(); bridge.putVariable(value) }
+    @JavascriptInterface fun getVariable(): String { ensureActive(); return bridge.sourceVariable() }
+    @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.sourcePut(key, value) }
+    @JavascriptInterface fun get(key: String): String { ensureActive(); return bridge.sourceGet(key) }
+    @JavascriptInterface fun getCookie(tag: String): String { ensureActive(); return bridge.getCookie(tag) }
+    @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
+    @JavascriptInterface fun openUrl(url: String) { ensureActive(); bridge.openUrl(url, null) }
+    @JavascriptInterface fun openUrl(url: String, mimeType: String?) { ensureActive(); bridge.openUrl(url, mimeType) }
 }
 
-class SourceBrowserCacheJavascriptInterface(private val bridge: SourceBrowserDialogBridge) {
-    @JavascriptInterface fun getFromMemory(key: String): String? = bridge.cacheGetFromMemory(key)
-    @JavascriptInterface fun putMemory(key: String, value: String) = bridge.cachePutMemory(key, value)
-    @JavascriptInterface fun deleteMemory(key: String) = bridge.cacheDeleteMemory(key)
-    @JavascriptInterface fun get(key: String): String? = bridge.cacheGet(key)
-    @JavascriptInterface fun get(key: String, onlyDisk: Boolean): String? = bridge.cacheGet(key, onlyDisk)
-    @JavascriptInterface @JvmOverloads fun put(key: String, value: String, saveTime: Int = 0) = bridge.cachePut(key, value, saveTime)
-    @JavascriptInterface fun delete(key: String) = bridge.cacheDelete(key)
-    @JavascriptInterface fun getFile(key: String): String? = bridge.cacheGetFile(key)
-    @JavascriptInterface @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0) = bridge.cachePutFile(key, value, saveTime)
+class SourceBrowserCacheJavascriptInterface(
+    private val bridge: SourceBrowserDialogBridge,
+    private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
+) {
+    private fun ensureActive() {
+        check(active.get()) { "WebView bridge is closed" }
+    }
+
+    @JavascriptInterface fun getFromMemory(key: String): String? { ensureActive(); return bridge.cacheGetFromMemory(key) }
+    @JavascriptInterface fun putMemory(key: String, value: String) { ensureActive(); bridge.cachePutMemory(key, value) }
+    @JavascriptInterface fun deleteMemory(key: String) { ensureActive(); bridge.cacheDeleteMemory(key) }
+    @JavascriptInterface fun get(key: String): String? { ensureActive(); return bridge.cacheGet(key) }
+    @JavascriptInterface fun get(key: String, onlyDisk: Boolean): String? { ensureActive(); return bridge.cacheGet(key, onlyDisk) }
+    @JavascriptInterface @JvmOverloads fun put(key: String, value: String, saveTime: Int = 0) {
+        ensureActive()
+        bridge.cachePut(key, value, saveTime)
+    }
+    @JavascriptInterface fun delete(key: String) { ensureActive(); bridge.cacheDelete(key) }
+    @JavascriptInterface fun getFile(key: String): String? { ensureActive(); return bridge.cacheGetFile(key) }
+    @JavascriptInterface @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0) {
+        ensureActive()
+        bridge.cachePutFile(key, value, saveTime)
+    }
 }
 
 class SourceBrowserBasicJavascriptInterface(
     private val close: () -> Unit,
     private val orientation: (String) -> Unit,
+    private val active: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(true),
 ) {
-    @JavascriptInterface fun lockOrientation(value: String) = orientation(value)
-    @JavascriptInterface fun onCloseRequested() = close()
+    @JavascriptInterface fun lockOrientation(value: String) {
+        if (active.get()) orientation(value)
+    }
+    @JavascriptInterface fun onCloseRequested() {
+        if (active.get()) close()
+    }
 }

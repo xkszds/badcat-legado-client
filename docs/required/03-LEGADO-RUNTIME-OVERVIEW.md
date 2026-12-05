@@ -847,3 +847,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 不再运行独立生产编译、Android Debug Build 全流程、API 28/35 仿真器矩阵、Room/model、HtmlUnit PoC、G2d 编译探针、全量第三类测试、真实书源扫描或其他验证。单元测试任务内部必要的 Kotlin 编译只是测试执行前置，不是独立生产编译验收。新增专用工作流 `.github/workflows/webview-rhino-focused-validation.yml`；旧 Android Debug Build 自动触发已从该分支移除。
 
 旧范围在途 run（SHA `e725f98509cffa677ae4222c0d47ed39405dd35a`，最后检查均为 in_progress）：Android Debug Build `47529601201`、HtmlUnit PoC `47529601186`、Room/model `47529601193`。专用工作流会在新提交上请求取消这些过时/不再允许的活动 run，并查询确认终态；未确认前保留为 pending，不记作取消成功。WebView 仍 IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-05 — WebView Bridge late-call lifecycle correction
+
+- Task: WEBVIEW-JSBRIDGE-016; starting HEAD b9aa51cbeddfff0c8e894b130ee4ad6288645326; upstream pin remains 330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Source review found that WebView could have synchronous Java/source/cache interface calls already queued when the dialog dismissed. Those methods did not consistently check the per-dialog active flag; late calls could still write source variables/login info or mutate cache. An async request coroutine could also start dispatch after deactivation.
+- Updated the per-dialog gate to be shared by Java/source/cache/basic interfaces. Closed Java/source/cache calls now fail closed, orientation/close callbacks are ignored after closure, and async dispatch checks the gate before executing. Added a targeted JVM regression test for late source/login/cache mutations and basic callbacks.
+- No changes to unrelated WebView APIs or data ownership. Validation remains strictly limited to contract tests, fixed-version Rhino dependency verification and restricted Rhino host/bridge tests.
+- Exact-HEAD CI is pending; this change does not mark WebView accepted.

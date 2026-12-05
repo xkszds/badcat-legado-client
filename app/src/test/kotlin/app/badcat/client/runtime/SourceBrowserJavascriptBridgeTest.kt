@@ -5,6 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicBoolean
 
 class SourceBrowserJavascriptBridgeTest {
     private fun bridge(sourceId: String): RhinoSourceBrowserDialogBridge {
@@ -152,4 +153,37 @@ class SourceBrowserJavascriptBridgeTest {
         }.exceptionOrNull()
         assertTrue(error is UnsupportedOperationException)
     }
+    @Test
+    fun sourceCacheAndBasicInterfacesRejectLateCallsAfterDialogDismissal() {
+        val bridge = bridge("source-lifecycle")
+        val active = AtomicBoolean(true)
+        val source = SourceBrowserSourceJavascriptInterface(bridge, active)
+        val cache = SourceBrowserCacheJavascriptInterface(bridge, active)
+        var closeCount = 0
+        var orientationCount = 0
+        val basic = SourceBrowserBasicJavascriptInterface(
+            close = { closeCount++ },
+            orientation = { orientationCount++ },
+            active = active,
+        )
+
+        source.put("before-close", "kept")
+        cache.put("before-close", "kept", 0)
+        active.set(false)
+
+        assertTrue(runCatching { source.put("after-close", "blocked") }.isFailure)
+        assertTrue(runCatching { source.putLoginInfo("{\"late\":true}") }.isFailure)
+        assertTrue(runCatching { cache.put("after-close", "blocked", 0) }.isFailure)
+        assertTrue(runCatching { cache.delete("before-close") }.isFailure)
+        basic.lockOrientation("landscape")
+        basic.onCloseRequested()
+
+        assertEquals("kept", bridge.sourceGet("before-close"))
+        assertEquals("", bridge.sourceGet("after-close"))
+        assertEquals("kept", bridge.cacheGet("before-close"))
+        assertEquals(null, bridge.cacheGet("after-close"))
+        assertEquals(0, orientationCount)
+        assertEquals(0, closeCount)
+    }
+
 }
