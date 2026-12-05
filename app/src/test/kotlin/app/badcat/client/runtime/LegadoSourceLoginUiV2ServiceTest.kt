@@ -81,12 +81,14 @@ class LegadoSourceLoginUiV2ServiceTest {
         assertTrue(service.render(source(), invocation = invocation) is EngineResult.Success)
         val expected = invocation.toJson()
         assertEquals(expected, renderRuntime.capturedBindings["__badcatLoginInvocation"])
+        assertEquals("40", renderRuntime.capturedBindings["bookType"])
 
         val actionRuntime = RecordingRuntime(ArrayDeque(listOf("""{"state":{},"close":false}""")))
         val actionResult = LegadoSourceLoginUiV2Service(actionRuntime)
             .dispatchAction(source(), "next", "{}", "{}", invocation)
         assertTrue(actionResult is EngineResult.Success)
         assertEquals(expected, actionRuntime.capturedBindings["__badcatLoginInvocation"])
+        assertEquals("40", actionRuntime.capturedBindings["bookType"])
     }
 
     @Test
