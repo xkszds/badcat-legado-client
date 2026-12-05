@@ -1,17 +1,32 @@
 package app.badcat.client.runtime
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Process-local rendezvous between source-script worker threads and Badcat-owned
  * browser/CAPTCHA Activities. Android UI objects never cross into Rhino.
+ *
+ * The pinned verification helper serializes interactive UI and coalesces
+ * same-source/same-origin browser verification when the successful path refetches.
  */
 internal object SourceWebViewInteractionCoordinator {
     private val browserWaiters = ConcurrentHashMap<String, CompletableDeferred<SourceBrowserResult>>()
     private val captchaWaiters = ConcurrentHashMap<String, CompletableDeferred<String>>()
     private val closeActions = ConcurrentHashMap<String, () -> Unit>()
+    private val interactiveUiMutex = Mutex()
+    private val browserFlights = ConcurrentHashMap<String, CompletableDeferred<BrowserFlightOutcome>>()
+
+    private sealed interface BrowserFlightOutcome {
+        data object Completed : BrowserFlightOutcome
+        data object Retry : BrowserFlightOutcome
+        data class Failed(val error: Throwable) : BrowserFlightOutcome
+    }
 
     data class BrowserTicket(val key: String, val result: CompletableDeferred<SourceBrowserResult>)
     data class CaptchaTicket(val key: String, val result: CompletableDeferred<String>)
@@ -28,6 +43,61 @@ internal object SourceWebViewInteractionCoordinator {
         val result = CompletableDeferred<String>()
         captchaWaiters[key] = result
         return CaptchaTicket(key, result)
+    }
+
+    suspend fun <T> withInteractiveUi(block: suspend () -> T): T =
+        interactiveUiMutex.withLock { block() }
+
+    /**
+     * Mirrors pinned canJoinVerificationFlight: only browser + refetch + no
+     * preloaded HTML joins a flight. Followers do not launch duplicate UI and
+     * refetch the original URL after the owner completes.
+     */
+    suspend fun awaitBrowser(
+        request: SourceBrowserRequest,
+        block: suspend () -> SourceBrowserResult,
+    ): SourceBrowserResult {
+        if (!request.refetchAfterSuccess || request.html != null) {
+            return withInteractiveUi(block)
+        }
+        val flightKey = browserFlightKey(request)
+        while (true) {
+            val mine = CompletableDeferred<BrowserFlightOutcome>()
+            val existing = browserFlights.putIfAbsent(flightKey, mine)
+            if (existing != null) {
+                when (val outcome = existing.await()) {
+                    BrowserFlightOutcome.Completed -> return SourceBrowserResult.Refetch()
+                    BrowserFlightOutcome.Retry -> continue
+                    is BrowserFlightOutcome.Failed -> throw outcome.error
+                }
+            }
+            try {
+                val result = withInteractiveUi(block)
+                mine.complete(BrowserFlightOutcome.Completed)
+                return result
+            } catch (error: CancellationException) {
+                mine.complete(BrowserFlightOutcome.Retry)
+                throw error
+            } catch (error: Throwable) {
+                mine.complete(BrowserFlightOutcome.Failed(error))
+                throw error
+            } finally {
+                browserFlights.remove(flightKey, mine)
+            }
+        }
+    }
+
+    private fun browserFlightKey(request: SourceBrowserRequest): String {
+        val candidate = request.url.substringBefore("@js:", request.url)
+        val url = candidate.toHttpUrlOrNull()
+            ?: throw IllegalArgumentException("Browser verification URL must be a valid HTTP(S) URL")
+        return listOf(
+            request.sourceType.toString(),
+            request.sourceId,
+            url.scheme,
+            url.host,
+            url.port.toString(),
+        ).joinToString("\u0000")
     }
 
     fun attachUi(key: String?, close: () -> Unit): Boolean {
@@ -58,7 +128,7 @@ internal object SourceWebViewInteractionCoordinator {
     }
 
     fun cancel(key: String, reason: String) {
-        val error = kotlinx.coroutines.CancellationException(reason)
+        val error = CancellationException(reason)
         browserWaiters.remove(key)?.cancel(error)
         captchaWaiters.remove(key)?.cancel(error)
         closeActions.remove(key)?.invoke()
