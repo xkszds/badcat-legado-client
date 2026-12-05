@@ -43,6 +43,8 @@ class SourceBrowserApiAbiTest {
             "get" to setOf(2, 3),
             "post" to setOf(3, 4),
             "head" to setOf(2, 3),
+            "put" to setOf(2),
+            "get" to setOf(1, 2, 3),
             "getStringList" to setOf(3),
             "getString" to setOf(2, 3),
             "setContent" to setOf(1, 2),

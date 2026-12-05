@@ -19,6 +19,8 @@ interface SourceBrowserDialogBridge {
     fun get(url: String, header: String, timeout: Int?): String
     fun post(url: String, body: String, header: String, timeout: Int?): String
     fun head(url: String, header: String, timeout: Int?): String
+    fun put(key: String, value: String): String
+    fun get(urlOrKey: String): String
     fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String>?
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
     fun getString(rule: String?, unescape: Boolean): String
@@ -208,6 +210,21 @@ class RhinoSourceBrowserDialogBridge(
         java.post(url, body, java.parseJsRequestHeaders(header), timeout).body()
     override fun head(url: String, header: String, timeout: Int?): String =
         Gson().toJson(java.head(url, java.parseJsRequestHeaders(header), timeout).headers())
+    override fun put(key: String, value: String): String = java.put(key, value)
+    override fun get(urlOrKey: String): String = when (val value = java.get(urlOrKey)) {
+        is RhinoSourceHttpResponse -> Gson().toJson(
+            mapOf(
+                "__badcatResponse" to true,
+                "body" to value.body(),
+                "code" to value.code(),
+                "message" to value.message(),
+                "url" to value.url(),
+                "callTime" to value.callTime(),
+                "headers" to value.headers(),
+            ),
+        )
+        else -> value.toString()
+    }
     override fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String> =
         java.getStringList(rule.orEmpty(), content, isUrl).toList()
     override fun getString(rule: String?, content: String?, isUrl: Boolean): String =
@@ -354,7 +371,37 @@ data class SourceBrowserBridgeNames(
             (success ? callback.resolve : callback.reject)(value);
             delete callbacks[id];
           };
-          window.java = nativeJava;
+          const javaApi = new Proxy(nativeJava, {
+            get(target, property) {
+              if (property === 'setContent' || property === 'setBaseUrl' || property === 'setRedirectUrl') {
+                return (...args) => { target[property](...args); return javaApi; };
+              }
+              if (property === 'get') {
+                return (...args) => {
+                  const value = target.get(...args);
+                  if (typeof value !== 'string') return value;
+                  let response;
+                  try { response = JSON.parse(value); } catch (_) { return value; }
+                  if (!response || response.__badcatResponse !== true) return value;
+                  const headers = response.headers || {};
+                  return {
+                    body: () => response.body,
+                    code: () => response.code,
+                    statusCode: () => response.code,
+                    message: () => response.message,
+                    url: () => response.url,
+                    callTime: () => response.callTime,
+                    isSuccessful: () => response.code >= 200 && response.code < 300,
+                    headers: name => name ? ((Object.entries(headers).find(([key]) => key.toLowerCase() === String(name).toLowerCase()) || [null, []])[1][0] || '') : headers,
+                    toString: () => 'HTTP ' + response.code + ' ' + response.message + ' ' + response.url
+                  };
+                };
+              }
+              const value = target[property];
+              return typeof value === 'function' ? value.bind(target) : value;
+            }
+          });
+          window.java = javaApi;
           window.source = nativeSource;
           window.cache = nativeCache;
           window.run = code => invoke('run', [String(code)]);
@@ -434,6 +481,8 @@ class SourceBrowserJavaJavascriptInterface(
         ensureActive()
         return bridge.head(url, header, timeout)
     }
+    @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.put(key, value) }
+    @JavascriptInterface fun get(urlOrKey: String): String { ensureActive(); return bridge.get(urlOrKey) }
     @JavascriptInterface
     fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): List<String>? {
         ensureActive()

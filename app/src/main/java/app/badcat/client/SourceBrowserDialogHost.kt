@@ -18,7 +18,6 @@ import androidx.fragment.app.FragmentActivity
 import io.legado.app.ui.association.AddToBookshelfDialog
 import io.legado.app.ui.book.search.SearchActivity
 import io.legado.app.ui.widget.dialog.PhotoDialog
-import io.legado.app.help.book.BookHelp
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig

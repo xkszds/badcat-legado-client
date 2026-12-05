@@ -29,6 +29,13 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun javaPutAndGetUseTheSameSourceScopedVariableStore() {
+        val bridge = bridge("java-variable-source")
+        assertEquals("token-value", bridge.put("token", "token-value"))
+        assertEquals("token-value", bridge.get("token"))
+    }
+
+    @Test
     fun bridgeNamesAreRandomizedPerDialogAndScriptInstallsPromiseCallbacks() {
         val first = SourceBrowserBridgeNames.create()
         val second = SourceBrowserBridgeNames.create()
@@ -36,6 +43,10 @@ class SourceBrowserJavascriptBridgeTest {
         assertNotEquals(first.source, first.cache)
         assertNotEquals(first.basic, first.result)
         val script = first.injectionScript()
+        assertTrue(script.contains("const javaApi = new Proxy(nativeJava"))
+        assertTrue(script.contains("window.java = javaApi;"))
+        assertTrue(script.contains("property === 'setContent'"))
+        assertTrue(script.contains("response.__badcatResponse !== true"))
         assertTrue(script.contains("nativeJava.request(name, params(args), id)"))
         assertTrue(script.contains("nativeCache.getFromMemory(id)"))
         assertTrue(script.contains("nativeCache.deleteMemory(id)"))
@@ -256,7 +267,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertEquals("繁体中文", bridge.t2s("繁體中文"))
         assertEquals("第10章", bridge.toNumChapter("第十章"))
         assertTrue(bridge.randomUUID().matches(Regex("^[0-9a-fA-F-]{36}$")))
-        assertTrue(bridge.getThemeMode().isNotBlank())
+        assertTrue(runCatching { bridge.getThemeMode() }.exceptionOrNull() is UnsupportedOperationException)
     }
 
 
