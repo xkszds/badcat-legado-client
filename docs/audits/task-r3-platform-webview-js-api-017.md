@@ -1285,3 +1285,5 @@
 - getThemeConfig now serializes the pinned ThemeConfig.Config key schema using actual Badcat palette colors; the null background image path is omitted by Gson's normal null handling, matching the pinned serializer behavior.
 - Added SourceBrowserApiContractTest coverage for reader-tip mappings, theme-mode enum values, theme-config key names and color formatting. No broad reader/theme UI or new product features were introduced.
 - **Validation:** source/test review only; tests not run. No CI/build/device validation started. Full ReadBookConfig parity remains partial by design because Badcat has no equivalent of Legado's reader typography/layout configuration; this limitation is explicit and no false full parity is claimed.
+
+- Follow-up test hardening: SourceBrowserApiContractTest now also serializes the reader-config projection through Gson and asserts that only the three supported pinned ReadTipConfig keys are emitted. This prevents Badcat-only preference names from reappearing in the JSON bridge contract.
