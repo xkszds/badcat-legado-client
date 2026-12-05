@@ -187,9 +187,10 @@ internal fun createSourceWebViewHeaderScope(
     cookie: Any?,
     sourceKey: String,
     sharedGlobalState: SharedGlobalStateHandle? = null,
+    parentScope: ScriptBindings? = null,
 ): ScriptBindings {
     val scope = ScriptBindings().apply {
-        chainTo(RhinoScriptEngine.newStandardTopLevel(), sharedGlobalState)
+        chainTo(parentScope ?: RhinoScriptEngine.newStandardTopLevel(), sharedGlobalState)
     }
     scope["java"] = java
     scope["source"] = source
@@ -496,6 +497,7 @@ class RhinoSourceScriptRuntime(
                         cookie = scope["cookie"],
                         sourceKey = source.id,
                         sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
+                        parentScope = scope,
                     )
                     val sourceHeaders = resolveSourceWebViewHeaderObject(
                         source.header,
