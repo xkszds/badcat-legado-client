@@ -811,26 +811,36 @@ class SourceBrowserJavascriptBridgeTest {
 
         source.put(capability, "before-close", "kept")
         cache.put(capability, "before-close", "kept", 0)
-        active.set(false)
 
+        // Invalid capabilities must be rejected while the dialog is active,
+        // before source/cache mutations or native UI callbacks can run.
         assertTrue(runCatching { source.put("wrong-capability", "after-close", "blocked") }.isFailure)
-        assertTrue(runCatching { source.put(capability, "after-close", "blocked") }.isFailure)
-        assertTrue(runCatching { source.putLoginInfo(capability, "{\"late\":true}") }.isFailure)
+        assertTrue(runCatching { source.putLoginInfo("wrong-capability", "{\\"late\\":true}") }.isFailure)
         assertTrue(runCatching { cache.put("wrong-capability", "after-close", "blocked", 0) }.isFailure)
-        assertTrue(runCatching { cache.put(capability, "after-close", "blocked", 0) }.isFailure)
         assertTrue(runCatching { cache.delete("wrong-capability", "before-close") }.isFailure)
-        assertTrue(runCatching { cache.delete(capability, "before-close") }.isFailure)
         assertTrue(runCatching { basic.lockOrientation("wrong-capability", "landscape") }.isFailure)
         assertTrue(runCatching { basic.onCloseRequested("wrong-capability") }.isFailure)
-        assertTrue(runCatching { basic.lockOrientation(capability, "landscape") }.isFailure)
+
+        // A valid capability still reaches the intended native operations.
+        basic.lockOrientation(capability, "landscape")
+        basic.onCloseRequested(capability)
+        assertEquals(1, orientationCount)
+        assertEquals(1, closeCount)
+
+        active.set(false)
+        assertTrue(runCatching { source.put(capability, "after-close", "blocked") }.isFailure)
+        assertTrue(runCatching { source.putLoginInfo(capability, "{\\"late\\":true}") }.isFailure)
+        assertTrue(runCatching { cache.put(capability, "after-close", "blocked", 0) }.isFailure)
+        assertTrue(runCatching { cache.delete(capability, "before-close") }.isFailure)
+        assertTrue(runCatching { basic.lockOrientation(capability, "portrait") }.isFailure)
         assertTrue(runCatching { basic.onCloseRequested(capability) }.isFailure)
 
         assertEquals("kept", bridge.sourceGet("before-close"))
         assertEquals("", bridge.sourceGet("after-close"))
         assertEquals("kept", bridge.cacheGet("before-close"))
         assertEquals(null, bridge.cacheGet("after-close"))
-        assertEquals(0, orientationCount)
-        assertEquals(0, closeCount)
+        assertEquals(1, orientationCount)
+        assertEquals(1, closeCount)
     }
 
     @Test
