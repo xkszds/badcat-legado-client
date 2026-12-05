@@ -687,13 +687,54 @@ class SourceChapterActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val engineFactory = BadcatReadingEngineFactory(applicationContext)
-        engine = engineFactory.create()
-        webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         bookUrl = intent.getStringExtra(EXTRA_BOOK_URL).orEmpty()
         bookName = intent.getStringExtra(EXTRA_BOOK_NAME).orEmpty()
         currentChapterUrl = intent.getStringExtra(EXTRA_CHAPTER_URL).orEmpty()
+        val hostEventListener = object : SourceWebViewHostEventListener {
+            override fun onUpConfig(eventSourceId: String, config: String) {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("界面配置请求与当前阅读器书源不匹配")
+                throw UnsupportedOperationException("当前阅读器暂不支持书源界面配置")
+            }
+
+            override suspend fun onGetVerificationCode(eventSourceId: String, imageUrl: String): String {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("验证码请求与当前阅读器书源不匹配")
+                return awaitSourceVerificationCode(eventSourceId, imageUrl)
+            }
+
+            override fun onStartBrowser(eventSourceId: String, url: String, title: String, html: String?) {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("浏览器请求与当前阅读器书源不匹配")
+                SourceLegacyLoginActivity.launchBrowser(this@SourceChapterActivity, eventSourceId, url, title, html)
+            }
+
+            override suspend fun onStartBrowserAwait(
+                eventSourceId: String,
+                eventSourceType: Int,
+                callbackId: String,
+                url: String,
+                title: String,
+                refetchAfterSuccess: Boolean,
+                html: String?,
+            ): app.badcat.client.runtime.SourceBrowserAwaitResult {
+                if (eventSourceId != sourceId) throw IllegalArgumentException("浏览器验证请求与当前阅读器书源不匹配")
+                return SourceLegacyLoginActivity.awaitBrowserResult(
+                    this@SourceChapterActivity,
+                    eventSourceId,
+                    eventSourceType,
+                    callbackId,
+                    url,
+                    title,
+                    refetchAfterSuccess,
+                    html,
+                )
+            }
+        }
+        val engineFactory = BadcatReadingEngineFactory(
+            applicationContext,
+            webViewHostEventListener = hostEventListener,
+        )
+        engine = engineFactory.create()
+        webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
         val chapterTitle = intent.getStringExtra(EXTRA_CHAPTER_TITLE).orEmpty()
         if (currentChapterUrl.isBlank()) {
             currentChapterUrl = preferences.getString(readingProgressKey(sourceId, bookUrl), "").orEmpty()

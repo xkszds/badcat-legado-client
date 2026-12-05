@@ -653,6 +653,38 @@ class SourceCatalogActivity : Activity() {
             throw UnsupportedOperationException("当前书源管理页暂不支持书源界面配置")
         }
 
+        override suspend fun onGetVerificationCode(sourceId: String, imageUrl: String): String {
+            requireCurrentSource(sourceId)
+            return awaitSourceVerificationCode(sourceId, imageUrl)
+        }
+
+        override fun onStartBrowser(sourceId: String, url: String, title: String, html: String?) {
+            requireCurrentSource(sourceId)
+            SourceLegacyLoginActivity.launchBrowser(this@SourceCatalogActivity, sourceId, url, title, html)
+        }
+
+        override suspend fun onStartBrowserAwait(
+            sourceId: String,
+            sourceType: Int,
+            callbackId: String,
+            url: String,
+            title: String,
+            refetchAfterSuccess: Boolean,
+            html: String?,
+        ): app.badcat.client.runtime.SourceBrowserAwaitResult {
+            requireCurrentSource(sourceId)
+            return SourceLegacyLoginActivity.awaitBrowserResult(
+                this@SourceCatalogActivity,
+                sourceId,
+                sourceType,
+                callbackId,
+                url,
+                title,
+                refetchAfterSuccess,
+                html,
+            )
+        }
+
         override fun onSearchBook(sourceId: String, key: String, searchScope: String?) {
             requireCurrentSource(sourceId)
             startActivity(Intent(this@SourceCatalogActivity, SourceSearchActivity::class.java).apply {

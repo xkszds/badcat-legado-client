@@ -1496,3 +1496,9 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - `startBrowserAwait` overloads, JS `StrResponse` hydration, request-correlated foreground UI, source CookieJar synchronization, ordinary HTTP refetch, cancellation cleanup, serialized browser UI and same-origin coalescing are implemented in commit `9b4d8abc`.
 - Core CI #4949 and Workflow lint #766 passed on that commit, including Debug APK assembly. This is host/CI validation only; real Android WebView JavaScript-interface dispatch, Messenger IPC, API 28 emulator/physical-device behavior and real-site challenge flows remain open.
 - The follow-up now being prepared aligns flight-key source type/URL-option normalization and upstream cancellation/failure semantics; it is pending its own CI.
+
+## 2026-12-05 WebView foreground-host coverage expansion — pending CI
+
+- Added source-validated foreground listener support to SourceChapterActivity chapter-content requests and SourceCatalogActivity exploration requests.
+- Both now route getVerificationCode, non-blocking startBrowser, and cancellable startBrowserAwait through the existing source-isolated browser/dialog UI.
+- Core CI #4950 exposed a test-harness issue in the ordinary-failure flight test (structured-concurrency parent cancellation); the test is corrected with supervisorScope. Await a fresh Core CI before claiming this increment validated.

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,39 +84,41 @@ class SourceBrowserAwaitCoordinatorTest {
 
     @Test
     fun sameOriginFollowerReceivesOrdinaryOwnerFailureWithoutOpeningAnotherBrowser() = runBlocking {
-        val entered = CompletableDeferred<Unit>()
-        val release = CompletableDeferred<Unit>()
-        var launches = 0
-        val owner = async {
-            SourceBrowserAwaitCoordinator.await(
-                "source-flight-failure", 0, "https://flight.example.test/challenge/one",
-                refetchAfterSuccess = true, html = null,
-            ) {
-                launches++
-                entered.complete(Unit)
-                release.await()
-                error("browser result failed")
+        supervisorScope {
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            var launches = 0
+            val owner = async {
+                SourceBrowserAwaitCoordinator.await(
+                    "source-flight-failure", 0, "https://flight.example.test/challenge/one",
+                    refetchAfterSuccess = true, html = null,
+                ) {
+                    launches++
+                    entered.complete(Unit)
+                    release.await()
+                    error("browser result failed")
+                }
             }
-        }
-        entered.await()
-        val followerStarted = CompletableDeferred<Unit>()
-        val follower = async {
-            followerStarted.complete(Unit)
-            SourceBrowserAwaitCoordinator.await(
-                "source-flight-failure", 0, "https://flight.example.test/challenge/two",
-                refetchAfterSuccess = true, html = null,
-            ) {
-                launches++
-                "unexpected-second-browser"
+            entered.await()
+            val followerStarted = CompletableDeferred<Unit>()
+            val follower = async {
+                followerStarted.complete(Unit)
+                SourceBrowserAwaitCoordinator.await(
+                    "source-flight-failure", 0, "https://flight.example.test/challenge/two",
+                    refetchAfterSuccess = true, html = null,
+                ) {
+                    launches++
+                    "unexpected-second-browser"
+                }
             }
-        }
-        followerStarted.await()
-        yield()
-        release.complete(Unit)
+            followerStarted.await()
+            yield()
+            release.complete(Unit)
 
-        assertFailsWith<IllegalStateException> { owner.await() }
-        assertFailsWith<IllegalStateException> { follower.await() }
-        assertEquals(1, launches)
+            assertFailsWith<IllegalStateException> { owner.await() }
+            assertFailsWith<IllegalStateException> { follower.await() }
+            assertEquals(1, launches)
+        }
     }
 
     @Test
