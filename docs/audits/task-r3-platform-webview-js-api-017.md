@@ -123,3 +123,10 @@
 - Added `source.showBrowser` overloads (URL; URL+HTML; URL+HTML+preload JS; full config) to the login/session Rhino bridge. They enforce URL bounds/HTTP(S), source-navigation suppression and invoke the same typed dialog host.
 - Runtime now supplies source headers, source-scoped cookies and user agent to login browser requests. The request contract carries `bookType` and `customButtonKey`; current Login UI v2 call site does not yet provide imperative login metadata, so values remain 0/null and exact pinned login parity remains incomplete.
 - No build or API 28/35 instrumentation has been run for these changes. Task remains NOT ACCEPTED.
+
+
+## 2026-12-05 — implementation slice 6: public ABI guard
+
+- Added reflection-based JVM tests asserting the exact public Java-visible String overload arities for `java.openUrl`, `java.showBrowser` and login `source.showBrowser`.
+- Changed the source login extension object to be recreated for each Rhino evaluation while retaining its source-scoped storage. This avoids retaining an old evaluation's coroutine context/navigation gate in a cached extension instance.
+- Tests are authored but have not yet run. Task remains IN PROGRESS / NOT ACCEPTED.

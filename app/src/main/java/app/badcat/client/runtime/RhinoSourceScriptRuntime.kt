@@ -579,8 +579,7 @@ class RhinoSourceScriptRuntime(
                     cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     cookieKeyRemover = { url, key -> sourceCookieKeyRemover(source.id, url, key) },
                 )
-                scope["source"] = sourceExtensions.computeIfAbsent(source.id) {
-                    RhinoSourceLoginExtensions(
+                scope["source"] = RhinoSourceLoginExtensions(
                         source.id,
                         sourceLoginSessionStore,
                         sourceKeyValueStore,
@@ -601,7 +600,7 @@ class RhinoSourceScriptRuntime(
                         },
                         browserUserAgent = webViewUserAgent,
                     )
-                }
+                sourceExtensions[source.id] = scope["source"] as RhinoSourceLoginExtensions
                 scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
                 val result = try {
                     withTimeout(timeoutMillis) {

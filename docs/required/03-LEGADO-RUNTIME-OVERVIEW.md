@@ -700,3 +700,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Added login bridge `source.showBrowser` overload family and routed it through the same typed browser dialog host with source headers, cookies and user agent.
 - Login request contract carries `bookType/customButtonKey`; current imperative login call site has not yet been wired to provide those values, so parity is still incomplete.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — implementation slice 6
+
+- Added JVM ABI regression tests for the public Java-visible `openUrl` and `showBrowser` overload families. Login extension instances are now evaluation-scoped so callbacks do not retain stale evaluation context.
+- Tests are pending execution; browser parity remains incomplete.
