@@ -1083,3 +1083,10 @@
 - **Goal:** remove these stale top-level Proxy branches and the dead response-envelope conversion; retain getStringList decoding only on the guarded AnalyzeRule facade returned by setContent/setBaseUrl.
 - **Acceptance:** top-level get(key) remains a raw string; top-level getStringList is not fabricated by the Proxy; returned AnalyzeRule facade getStringList still decodes JSON null/arrays.
 
+### WEBVIEW-CORE-018 upConfig duplicate-forwarding correction amendment
+
+- **Finding:** pinned WebJsExtensions.upConfig suppresses repeated identical config payloads. The local Java bridge currently forwards every repeated payload to the host callback.
+- **Goal:** preserve per-dialog last-forwarded config semantics while retaining the local active-state and 64 KiB guards.
+- **Allowed files:** existing SourceBrowserJavascriptBridge.kt; existing SourceBrowserJavascriptBridgeTest.kt; this audit.
+- **Acceptance:** identical consecutive config payloads are forwarded once; changed payloads are forwarded; inactive or oversized payloads are ignored.
+
