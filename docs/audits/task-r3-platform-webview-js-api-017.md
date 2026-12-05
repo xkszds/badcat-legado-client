@@ -751,3 +751,12 @@
 - Added a regression assertion for same-name override and preservation of unrelated cookie pairs.
 - Correction commits: helper `9f782bddd080e0f86abcdb5d478ac0cd2347dc06`; test `9733080a37f6de3dd880b2cf53df81bfe8d6309a`; test import `910298ae96ab748e9bec536fcad6a5a06f016477`.
 - **Current implementation/test snapshot:** `910298ae96ab748e9bec536fcad6a5a06f016477`. Tests remain unrun; no CI/build/device validation started.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-SHOW-PHOTO-SOURCE-SESSION-001 implementation result
+
+- **Implementation/test HEAD:** `c72ba695d3396b4c587700a0d924eb2385954a18`.
+- **Commits:** audit preregistration `3224caf02420f3e0e5eed80d62561c1d7bc06a4e`; overview preregistration `7f44fc7a34ba9757085ffa6ea05e015f10d83eb2`; pure source photo context helper `ee73c78c46126686235f758388d317be2e4784ff`; production `showPhoto` source-session wiring `e62b69fad354a0c59f8224323eed10b78315d5fa`; request-context tests `9fa835590df6df925611a65a26e57ea3b5baaefc`; User-Agent bound `3daf6aaf88407038b4a8cafbe1f234718a814ebe`; oversized-UA regression `c72ba695d3396b4c587700a0d924eb2385954a18`.
+- **Behavior implemented:** existing photo dialog now resolves the active BookSource on IO, merges source headers with stored login headers (login header wins), merges Cookie-jar pairs with the effective Cookie header without persisting the temporary merge, applies a bounded source User-Agent, seeds CookieManager at origin root before loading the image with filtered request headers, and tears down WebView on dismiss. If source metadata cannot be resolved, the public-image fallback has no source Cookie/header context.
+- **Regression coverage:** source/login header precedence; Cookie pair merge by name; User-Agent selection/default and oversized-value fallback. The test is in the existing authorized `SourceBrowserApiContractTest`.
+- **Validation:** tests are authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation and remaining source review.
