@@ -84,6 +84,38 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun inheritedRuleContextMutatorsUpdateTheLiveSourceParserState() {
+        val store = InMemorySourceScriptKeyValueStore
+        var currentContent = ""
+        var currentBaseUrl = "https://example.com/original"
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "rule-context-source",
+            store = store,
+            ruleStringReader = { "content=$currentContent;rule=$it;base=$currentBaseUrl" },
+            contentWriter = { currentContent = it },
+            baseUrlWriter = { if (!it.isNullOrBlank()) currentBaseUrl = it },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "rule-context-source",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("rule-context-source", store),
+        ) { error("not used") }
+
+        assertEquals("<html>login</html>", bridge.setContent("<html>login</html>", "https://example.com/login"))
+        assertEquals("https://example.com/login", currentBaseUrl)
+        assertEquals("https://example.com/next", bridge.setBaseUrl("https://example.com/next"))
+        assertEquals(
+            "content=<html>login</html>;rule=title;base=https://example.com/next",
+            bridge.getString("title", null, false),
+        )
+    }
+
+    @Test
     fun sourceAndCacheCapabilitiesRemainSourceScoped() {
         val first = bridge("source-A")
         val second = bridge("source-B")
