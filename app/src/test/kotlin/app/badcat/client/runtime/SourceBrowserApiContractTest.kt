@@ -17,6 +17,75 @@ import app.badcat.engine.SourceSearchOperationKind
 
 class SourceBrowserApiContractTest {
     @Test
+    fun readerConfigProjectionUsesOnlyPinnedReadTipFieldsBackedByBadcatSettings() {
+        assertEquals(
+            mapOf("tipHeaderLeft" to 2, "tipHeaderRight" to 0, "tipFooterRight" to 6),
+            badcatReadBookConfigCompat(
+                showTime = true,
+                showBattery = false,
+                showProgress = true,
+                progressMode = "pages",
+            ),
+        )
+        assertEquals(
+            mapOf("tipHeaderLeft" to 0, "tipHeaderRight" to 3, "tipFooterRight" to 5),
+            badcatReadBookConfigCompat(
+                showTime = false,
+                showBattery = true,
+                showProgress = true,
+                progressMode = "percent",
+            ),
+        )
+        assertEquals(
+            mapOf("tipHeaderLeft" to 2, "tipHeaderRight" to 3, "tipFooterRight" to 0),
+            badcatReadBookConfigCompat(true, true, false, "pages"),
+        )
+    }
+
+    @Test
+    fun themeModeProjectionUsesPinnedLegadoEnumValues() {
+        assertEquals("1", badcatThemeModeCompat(isDark = false))
+        assertEquals("2", badcatThemeModeCompat(isDark = true))
+    }
+
+    @Test
+    fun themeConfigProjectionUsesPinnedThemeConfigSchemaAndActualColors() {
+        val config = badcatThemeConfigCompat(
+            isNightTheme = true,
+            primaryColor = android.graphics.Color.rgb(1, 2, 3),
+            accentColor = android.graphics.Color.rgb(4, 5, 6),
+            backgroundColor = android.graphics.Color.rgb(7, 8, 9),
+            bottomBackground = android.graphics.Color.rgb(10, 11, 12),
+        )
+        assertEquals(
+            setOf(
+                "themeName", "isNightTheme", "primaryColor", "accentColor",
+                "backgroundColor", "bottomBackground", "transparentNavBar",
+                "backgroundImgPath", "backgroundImgBlur",
+            ),
+            config.keys,
+        )
+        assertEquals("Badcat Dark", config["themeName"])
+        assertEquals("#010203", config["primaryColor"])
+        assertEquals("#040506", config["accentColor"])
+        assertEquals("#070809", config["backgroundColor"])
+        assertEquals("#0A0B0C", config["bottomBackground"])
+        assertEquals(false, config["transparentNavBar"])
+        assertNull(config["backgroundImgPath"])
+        assertEquals(0, config["backgroundImgBlur"])
+
+        val serialized = com.google.gson.JsonParser.parseString(
+            com.google.gson.Gson().toJson(config),
+        ).asJsonObject
+        assertEquals(
+            setOf(
+                "themeName", "isNightTheme", "primaryColor", "accentColor",
+                "backgroundColor", "bottomBackground", "transparentNavBar", "backgroundImgBlur",
+            ),
+            serialized.keySet(),
+        )
+    }
+    @Test
     fun showBrowserPreservesOptionalArgumentsAndSourceContext() {
         val captured = AtomicReference<SourceBrowserDialogRequest?>()
         val bridge = RhinoSafeSourceJavaExtensions(
