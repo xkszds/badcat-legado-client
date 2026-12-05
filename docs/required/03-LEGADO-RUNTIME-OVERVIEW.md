@@ -1492,3 +1492,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Registered run-context semantic correction and chapter-context propagation through direct, embedded, @put and replacement JS paths. Only known book fields will be serialized; no missing metadata will be fabricated.
 - Scope and acceptance are recorded in task-r3-platform-webview-js-api-017.md. No production code changed in this registration.
 
+
+
+### 2026-12-06 — WebView browser/login implementation status reconciliation
+
+- Rechecked current source and caller wiring: `java.openUrl` and all `java.showBrowser` overloads are present; the source-scoped login bridge also exposes all four `showBrowser` overloads with `bookType`/`customButtonKey`; runtime wires the typed dialog host with source headers, cookies and UA. The bottom-sheet config projection includes all 31 pinned fields and preload JS is consumed. This supersedes the older note that these entry points/config were absent.
+- Narrow remaining difference: `customButtonKey` is passed through but not used for the upstream `handlesCustomButton` duplicate-dialog suppression. Broader login UI callback methods are not claimed as implemented. Current exact HEAD has no validation run; WebView remains IN PROGRESS / NOT ACCEPTED.
