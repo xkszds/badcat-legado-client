@@ -819,3 +819,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - API 28 CookieManager and WebView provider instrumentation steps completed successfully (emulator provider Chrome 69.0.3497.100); API 35 was still running. These successes do not supersede 96 JVM test failures.
 - Next: retrieve JUnit/stack traces, cluster and repair the shared runtime regressions before further WebView bridge implementation/acceptance. No Android build or WebView pass is claimed.
 - Detail and artifact/run IDs are recorded in `docs/audits/task-r3-platform-webview-js-api-017.md`.
+
+
+### 2026-12-05 — WebView 修复优先级与 Bridge 阻断复核
+
+- 当前按正常使用影响排序：闪退/白屏/页面打不开、书源搜索或解析失败、登录失败、正文加载失败、数据丢失、功能不可操作优先；罕见触发且不影响主要流程的小问题暂缓，不为此做大范围重构。
+- 固定上游差分已确认 WebView 缺少真实的 java/source/cache/basic JavascriptInterface 注册及 Promise 异步结果回传，这是正常登录/浏览脚本的主要功能阻断。POST 与 data:text/html 预加载绕过已由现有策略和契约测试覆盖，不再重复登记为缺陷。
+- 详细 API 清单、证据与下一代码切片见 docs/audits/task-r3-platform-webview-js-api-017.md。WebView 核心仍 IN PROGRESS / NOT ACCEPTED；本次为审计记录，不代表生产代码或验证已通过。
