@@ -597,9 +597,11 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     .onFailure { Log.w("BadcatWebView", "Unable to read source cookies for navigation", it) }
                     .getOrDefault("")
                 val loadWithSourceCookies = {
-                    recordCookieBaseline(url)
-                    val headers = request.requestHeaders.filterKeys { !it.equals("Cookie", ignoreCase = true) }
-                    view.loadUrl(url, headers)
+                    if (bridgeActive.get()) {
+                        recordCookieBaseline(url)
+                        val headers = request.requestHeaders.filterKeys { !it.equals("Cookie", ignoreCase = true) }
+                        view.loadUrl(url, headers)
+                    }
                 }
                 if (sourceCookie.isBlank()) {
                     loadWithSourceCookies()
