@@ -21,6 +21,8 @@ interface SourceBrowserDialogBridge {
     fun head(url: String, header: String, timeout: Int?): String
     fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String>?
     fun getString(rule: String?, content: String?, isUrl: Boolean): String
+    fun setContent(content: String, baseUrl: String?): String
+    fun setBaseUrl(baseUrl: String?): String?
     fun cacheContent(chapter: Any?, content: String): Boolean
     fun importScript(path: String): String
     fun cacheFile(url: String): String
@@ -198,6 +200,8 @@ class RhinoSourceBrowserDialogBridge(
         java.getStringList(rule.orEmpty(), content, isUrl).toList()
     override fun getString(rule: String?, content: String?, isUrl: Boolean): String =
         java.getString(rule.orEmpty(), content, isUrl)
+    override fun setContent(content: String, baseUrl: String?): String = java.setContent(content, baseUrl)
+    override fun setBaseUrl(baseUrl: String?): String? = java.setBaseUrl(baseUrl)
     override fun cacheContent(chapter: Any?, content: String): Boolean = java.cacheContent(chapter, content)
     override fun importScript(path: String): String = java.importScript(path)
     override fun cacheFile(url: String): String = java.cacheFile(url)
@@ -405,6 +409,15 @@ class SourceBrowserJavaJavascriptInterface(
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return bridge.getString(rule, content, isUrl)
+    }
+    @JavascriptInterface @JvmOverloads
+    fun setContent(content: String, baseUrl: String? = null): String {
+        ensureActive()
+        return bridge.setContent(content, baseUrl)
+    }
+    @JavascriptInterface fun setBaseUrl(baseUrl: String?): String? {
+        ensureActive()
+        return bridge.setBaseUrl(baseUrl)
     }
     @JavascriptInterface fun getCookie(tag: String): String { ensureActive(); return bridge.getCookie(tag) }
     @JavascriptInterface fun getCookie(tag: String, key: String?): String { ensureActive(); return bridge.getCookie(tag, key) }
