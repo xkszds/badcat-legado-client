@@ -29,6 +29,42 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun javaGetHttpResponseIsSerializedForTheJavascriptResponseFacade() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "java-get-response",
+            store = store,
+            httpGet = { url, _ ->
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 201,
+                    finalUrl = url,
+                    headers = mapOf("Content-Type" to listOf("text/html; charset=UTF-8")),
+                    body = "<html><body>response</body></html>",
+                    contentType = "text/html; charset=UTF-8",
+                    statusMessage = "Created",
+                    callTime = 17,
+                )
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "java-get-response",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("java-get-response", store),
+        ) { error("not used") }
+        val result = bridge.get("https://example.com/page")
+        assertTrue(result.contains("\"__badcatResponse\":true"))
+        assertTrue(result.contains("\"code\":201"))
+        assertTrue(result.contains("\"message\":\"Created\""))
+        assertTrue(result.contains("\"charset\":\"UTF-8\""))
+        assertTrue(result.contains("\"callTime\":17"))
+    }
+
+    @Test
     fun javaPutAndGetUseTheSameSourceScopedVariableStore() {
         val bridge = bridge("java-variable-source")
         assertEquals("token-value", bridge.put("token", "token-value"))
@@ -47,6 +83,9 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("window.java = javaApi;"))
         assertTrue(script.contains("property === 'setContent'"))
         assertTrue(script.contains("response.__badcatResponse !== true"))
+        assertTrue(script.contains("new DOMParser()"))
+        assertTrue(script.contains("response.parse"))
+        assertTrue(script.contains("response.raw"))
         assertTrue(script.contains("nativeJava.request(name, params(args), id)"))
         assertTrue(script.contains("nativeCache.getFromMemory(id)"))
         assertTrue(script.contains("nativeCache.deleteMemory(id)"))
