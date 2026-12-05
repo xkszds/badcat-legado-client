@@ -1422,7 +1422,7 @@ internal fun sourcePhotoRequestContext(
         mergedHeaders.entries.firstOrNull { it.key.equals("Cookie", true) }?.value.orEmpty(),
     )
     val userAgent = mergedHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
-        ?.takeIf(String::isNotBlank)
+        ?.takeIf { it.isNotBlank() && it.length <= 2_048 && it.none { char -> char == '\\r' || char == '\\n' } }
         ?: defaultUserAgent
     val requestHeaders = mergedHeaders.filterKeys { name ->
         !name.equals("User-Agent", true) &&
