@@ -1458,3 +1458,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Dynamic BookSource header rules were found to be ignored by the WebView host: local code parses source.header as static JSON, while pinned BaseSource.getHeaderMap(true) evaluates <js>/@js: rules in the source AnalyzeRule scope.
 - Registered active-scope JS evaluation, JsSourceEngine normalization and login-header overlay parity. Allowed files and acceptance are in task-r3-platform-webview-js-api-017.md. No production code changed in this registration.
 
+
+### 2026-12-06 — WebView dynamic BookSource header scope correction
+
+- Dynamic `<js>` / `@js:` request-header rules now evaluate in a child scope chained to the active source Rhino scope, preserving access to source-loaded jsLib functions and active bindings. `baseUrl` remains the BookSource key, matching pinned `BaseSource.evalJS`.
+- Added regression coverage proving a header rule can call a function declared in the parent source scope. Test remains unrun; no CI/build/device validation started. WebView core remains IN PROGRESS / NOT ACCEPTED.
