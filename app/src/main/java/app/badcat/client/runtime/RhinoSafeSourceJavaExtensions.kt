@@ -2574,9 +2574,9 @@ class RhinoSourceElementJavascriptFacade internal constructor(
     @JavascriptInterface fun size(): Int { ensureActive(); return element.size() }
     @JavascriptInterface fun getLength(): Int { ensureActive(); return element.getLength() }
     @JavascriptInterface fun get(index: Int): RhinoSourceElementJavascriptFacade { ensureActive(); return RhinoSourceElementJavascriptFacade(element.get(index), activeGuard) }
-    @JavascriptInterface fun toArray(): Array<RhinoSourceElementJavascriptFacade> {
+    @JavascriptInterface fun toArray(): String {
         ensureActive()
-        return element.toArray().map { RhinoSourceElementJavascriptFacade(it, activeGuard) }.toTypedArray()
+        return com.google.gson.Gson().toJson((0 until element.size()).toList())
     }
     @JavascriptInterface fun tagName(): String { ensureActive(); return element.tagName() }
     @JavascriptInterface fun className(): String { ensureActive(); return element.className() }
@@ -2601,8 +2601,8 @@ class RhinoSourceElementListJavascriptFacade internal constructor(
     @JavascriptInterface fun get(index: Int): RhinoSourceElementJavascriptFacade { ensureActive(); return RhinoSourceElementJavascriptFacade(elements[index], activeGuard) }
     @JavascriptInterface fun first(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(elements.first()) }
     @JavascriptInterface fun last(): RhinoSourceElementJavascriptFacade? { ensureActive(); return wrap(elements.last()) }
-    @JavascriptInterface fun toArray(): Array<RhinoSourceElementJavascriptFacade> {
+    @JavascriptInterface fun toArray(): String {
         ensureActive()
-        return elements.map { RhinoSourceElementJavascriptFacade(it, activeGuard) }.toTypedArray()
+        return com.google.gson.Gson().toJson((0 until elements.size).toList())
     }
 }
