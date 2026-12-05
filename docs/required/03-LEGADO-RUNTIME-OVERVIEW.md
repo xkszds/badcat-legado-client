@@ -917,3 +917,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - Fixed scrollNoDraggable and longClickSaveImg persistence across partial upConfig updates by applying merged dialog configuration rather than the latest partial payload/default.
 - Added a targeted merge regression test and included SourceBrowserDialogConfigTest in the restricted focused workflow. Exact-HEAD focused validation is pending; scope remains only contract tests, fixed Rhino dependency verification and restricted Rhino host/bridge tests. WebView remains IN PROGRESS / NOT ACCEPTED.
+
+
+### 2026-12-06 — WebView inherited rule-context API slice
+
+- Added source-scoped WebView bridge methods setContent(content[, baseUrl]) and setBaseUrl(baseUrl), backed by RhinoSafeSourceJavaExtensions live rule content/base URL state rather than no-op placeholders.
+- Added a regression test proving subsequent selector evaluation observes the updated content/base URL, and ABI arity assertions. These tests are included in the restricted focused workflow.
+- Exact-HEAD validation is pending after the documentation update. Only contract tests, fixed-version Rhino dependency verification and restricted Rhino host/bridge tests are allowed.
+- Remaining inherited WebView blockers: setRedirectUrl and RssJsExtensions UI operations searchBook/addBook/showPhoto/open need genuine host ports. WebView remains IN PROGRESS / NOT ACCEPTED.
