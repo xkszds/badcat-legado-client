@@ -2317,63 +2317,46 @@ internal fun boundedAjaxUrlValues(
     return values
 }
 
-/** Read-only StrResponse facade returned by Legado java.connect. */
+/** Read-only response facade used inside the source Rhino runtime. */
 class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
-    @JavascriptInterface fun body(): String = response.body
-    @JavascriptInterface fun code(): Int = response.statusCode
-    @JavascriptInterface fun isSuccessful(): Boolean = response.statusCode in 200..299
-    @JavascriptInterface fun message(): String = response.statusMessage
-    @JavascriptInterface fun callTime(): Int = response.callTime
-    @JavascriptInterface fun url(): String = response.finalUrl
-    @JavascriptInterface fun headers(): RhinoSourceHttpHeaders = RhinoSourceHttpHeaders(response.headers)
-    @JavascriptInterface fun raw(): RhinoSourceRawResponse = RhinoSourceRawResponse(response)
-    @JavascriptInterface override fun toString(): String =
-        "Response{protocol=http/1.1, code=${response.statusCode}, message=${response.statusMessage}, url=${response.finalUrl}}"
-
-    fun getBody(): String = body()
-    fun statusCode(): Int = code()
-    fun getCallTime(): Int = callTime()
-    fun getUrl(): String = url()
-    fun header(name: String): String = headers().get(name).orEmpty()
+    fun body(): String = response.body
+    fun getBody(): String = response.body
+    fun code(): Int = response.statusCode
+    fun statusCode(): Int = response.statusCode
+    fun isSuccessful(): Boolean = response.statusCode in 200..299
+    fun message(): String = response.statusMessage
+    /** Elapsed HTTP request time in milliseconds, as on Legado StrResponse. */
+    fun callTime(): Int = response.callTime
+    fun getCallTime(): Int = response.callTime
+    fun url(): String = response.finalUrl
+    fun getUrl(): String = response.finalUrl
+    fun header(name: String): String =
+        response.headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
+            ?.value?.firstOrNull().orEmpty()
     fun headers(name: String): String = header(name)
+    fun headers(): Map<String, List<String>> = response.headers
+    internal fun headersNamesAndValues(): List<String> =
+        response.headers.entries.flatMap { (name, values) -> values.flatMap { listOf(name, it) } }
+    fun raw(): RhinoSourceRawResponse = RhinoSourceRawResponse(response)
     fun getRaw(): RhinoSourceRawResponse = raw()
     fun parse(): LegadoSourceElement = LegadoSourceElement(response.body, response.finalUrl)
     fun select(selector: String): LegadoSourceElement = parse().select(selector)
     fun charset(): String = response.contentType.orEmpty().substringAfter("charset=", "UTF-8").trim().trim('"')
-}
-
-/** Safe read-only header facade; copied values only, no OkHttp internals escape. */
-class RhinoSourceHttpHeaders(private val entries: Map<String, List<String>>) {
-    /** OkHttp Headers' Gson-visible field layout used by WebJsExtensions.head(). */
-    internal fun namesAndValues(): List<String> =
-        entries.flatMap { (name, values) -> values.flatMap { value -> listOf(name, value) } }
-
-    @JavascriptInterface fun get(name: String): String? =
-        entries.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.lastOrNull()
-    @JavascriptInterface fun names(): Array<String> = entries.keys.toTypedArray()
-    @JavascriptInterface fun values(name: String): Array<String> =
-        entries.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value.orEmpty().toTypedArray()
-    @JavascriptInterface fun size(): Int = entries.values.sumOf { it.size }
-    @JavascriptInterface fun name(index: Int): String? =
-        entries.entries.flatMap { entry -> entry.value.map { entry.key } }.getOrNull(index)
-    @JavascriptInterface fun value(index: Int): String? = entries.values.flatten().getOrNull(index)
-    @JavascriptInterface override fun toString(): String =
-        entries.entries.flatMap { (name, values) -> values.map { "$name: $it" } }.joinToString("\n")
+    override fun toString(): String =
+        "Response{protocol=http/1.1, code=${response.statusCode}, message=${response.statusMessage}, url=${response.finalUrl}}"
 }
 
 /** Safe read-only raw-response metadata; no sockets or streams are exposed. */
 class RhinoSourceRawResponse(private val response: SourceHttpResponse) {
-    @JavascriptInterface fun request(): RhinoSourceRawRequest = RhinoSourceRawRequest(response.finalUrl)
-    @JavascriptInterface fun code(): Int = response.statusCode
-    @JavascriptInterface fun message(): String = response.statusMessage
-    @JavascriptInterface fun headers(): RhinoSourceHttpHeaders = RhinoSourceHttpHeaders(response.headers)
-    @JavascriptInterface fun isSuccessful(): Boolean = response.statusCode in 200..299
-    @JavascriptInterface override fun toString(): String =
-        "Response{code=${response.statusCode}, message=${response.statusMessage}}"
+    fun request(): RhinoSourceRawRequest = RhinoSourceRawRequest(response.finalUrl)
+    fun code(): Int = response.statusCode
+    fun message(): String = response.statusMessage
+    fun headers(): Map<String, List<String>> = response.headers
+    fun isSuccessful(): Boolean = response.statusCode in 200..299
 }
 
 class RhinoSourceRawRequest(private val requestUrl: String) {
-    @JavascriptInterface fun url(): String = requestUrl
+    fun url(): String = requestUrl
 }
 
 /** Legado JsURL metadata surface; deliberately excludes connection and stream methods. */
