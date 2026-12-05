@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.http.SslError
 import android.os.Handler
@@ -13,7 +14,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import app.badcat.client.SourceBrowserActivity
+import app.badcat.client.SourceVerificationCodeActivity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,6 +43,83 @@ class AndroidSourceWebViewHost(
 ) : SourceWebViewHostPort {
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    override suspend fun openBrowser(request: SourceBrowserRequest) {
+        validateBrowserRequest(request)
+        withContext(Dispatchers.Main.immediate) {
+            appContext.startActivity(browserIntent(request, null))
+        }
+    }
+
+    override suspend fun awaitBrowser(request: SourceBrowserRequest): SourceBrowserResult {
+        validateBrowserRequest(request)
+        val ticket = SourceWebViewInteractionCoordinator.createBrowserTicket()
+        try {
+            withContext(Dispatchers.Main.immediate) {
+                appContext.startActivity(browserIntent(request, ticket.key))
+            }
+            val result = withTimeout(INTERACTIVE_TIMEOUT_MILLIS) { ticket.result.await() }
+            when (result) {
+                is SourceBrowserResult.Response -> {
+                    if (result.cookieHeader.isNotBlank()) {
+                        cookieWriter(request.sourceId, result.url, result.cookieHeader)
+                    }
+                }
+                is SourceBrowserResult.Refetch -> {
+                    if (result.cookieHeader.isNotBlank()) {
+                        cookieWriter(request.sourceId, request.url, result.cookieHeader)
+                    }
+                }
+            }
+            return result
+        } catch (error: Throwable) {
+            SourceWebViewInteractionCoordinator.cancel(ticket.key, "source browser wait ended")
+            throw error
+        }
+    }
+
+    override suspend fun requestVerificationCode(request: SourceVerificationCodeRequest): String {
+        require(request.sourceId.isNotBlank()) { "CAPTCHA source identity is required" }
+        require(isAllowedSourceWebUrl(request.imageUrl)) { "CAPTCHA image URL must use HTTP(S)" }
+        val ticket = SourceWebViewInteractionCoordinator.createCaptchaTicket()
+        try {
+            withContext(Dispatchers.Main.immediate) {
+                appContext.startActivity(
+                    Intent(appContext, SourceVerificationCodeActivity::class.java)
+                        .putExtra(SourceVerificationCodeActivity.EXTRA_RESULT_KEY, ticket.key)
+                        .putExtra(SourceVerificationCodeActivity.EXTRA_IMAGE_URL, request.imageUrl)
+                        .putExtra(SourceVerificationCodeActivity.EXTRA_SOURCE_NAME, request.sourceName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            return withTimeout(INTERACTIVE_TIMEOUT_MILLIS) { ticket.result.await() }
+        } catch (error: Throwable) {
+            SourceWebViewInteractionCoordinator.cancel(ticket.key, "image CAPTCHA wait ended")
+            throw error
+        }
+    }
+
+    private fun validateBrowserRequest(request: SourceBrowserRequest) {
+        require(request.sourceId.isNotBlank()) { "Browser source identity is required" }
+        require(isAllowedSourceWebUrl(request.url)) { "Browser URL must use HTTP(S)" }
+        require(request.title.length <= 512) { "Browser title is too long" }
+        require(request.html == null || request.html.length <= 4 * 1024 * 1024) {
+            "Browser HTML exceeds the configured limit"
+        }
+        require(request.cookieHeader.length <= 16_384) { "Browser cookie header is too large" }
+    }
+
+    private fun browserIntent(request: SourceBrowserRequest, resultKey: String?): Intent =
+        Intent(appContext, SourceBrowserActivity::class.java)
+            .putExtra(SourceBrowserActivity.EXTRA_RESULT_KEY, resultKey)
+            .putExtra(SourceBrowserActivity.EXTRA_URL, request.url)
+            .putExtra(SourceBrowserActivity.EXTRA_TITLE, request.title)
+            .putExtra(SourceBrowserActivity.EXTRA_HTML, request.html)
+            .putExtra(SourceBrowserActivity.EXTRA_HEADERS, org.json.JSONObject(request.headers).toString())
+            .putExtra(SourceBrowserActivity.EXTRA_COOKIE, request.cookieHeader)
+            .putExtra(SourceBrowserActivity.EXTRA_USER_AGENT, request.userAgent)
+            .putExtra(SourceBrowserActivity.EXTRA_REFETCH, request.refetchAfterSuccess)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     override suspend fun execute(request: SourceWebViewRequest): SourceWebViewResponse {
         require(!Looper.getMainLooper().isCurrentThread) {
@@ -351,6 +432,7 @@ class AndroidSourceWebViewHost(
         const val DEFAULT_HTML_SCRIPT = "document.documentElement.outerHTML"
         const val MAX_JS_RETRIES = 30
         val RETRY_INTERVALS = listOf(200L, 400L, 600L, 800L, 1_000L)
+        const val INTERACTIVE_TIMEOUT_MILLIS = 5 * 60_000L
         val webViewMutex = Mutex()
     }
 }
