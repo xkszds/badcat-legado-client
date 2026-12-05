@@ -36,6 +36,7 @@ import org.htmlunit.corejs.javascript.Function
 import org.htmlunit.corejs.javascript.Undefined
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.runBlocking
 
 /**
  * Explicitly allow-listed subset of Legado's `java` helper for source scripts.
@@ -79,6 +80,10 @@ class RhinoSafeSourceJavaExtensions(
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val fileRoot: java.io.File? = null,
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
+    private val webViewExecutor: suspend (SourceWebViewRequest) -> SourceWebViewResponse = {
+        throw UnsupportedOperationException("source WebView host is not connected")
+    },
+    private val evaluationCoroutineContext: CoroutineContext = EmptyCoroutineContext,
     private val functionInvoker: (Function) -> Unit = { throw UnsupportedOperationException("source callback invoker is not connected") },
     private val rateLimit: (Boolean) -> Unit = {},
     private val sourceTag: String = sourceId,
@@ -1309,6 +1314,101 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Stable mobile WebView-compatible UA for rules that request the host UA. */
     fun getWebViewUA(): String = webViewUserAgent
+
+    /**
+     * Pinned Legado BackstageWebView extraction. The blocking bridge mirrors
+     * the upstream synchronous Rhino API while inheriting the evaluation Job,
+     * so source timeout/cancellation reaches the Android WebView owner.
+     */
+    private fun executeWebView(request: SourceWebViewRequest): String? =
+        runBlocking(evaluationCoroutineContext) {
+            webViewExecutor(request).body
+        }
+
+    fun webView(html: String?, url: String?, js: String?): String? =
+        webView(html, url, js, false)
+
+    fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String? =
+        executeWebView(
+            SourceWebViewRequest(
+                sourceId = sourceId,
+                sourceName = sourceTag,
+                url = url,
+                html = html,
+                javascript = js,
+                userAgent = webViewUserAgent,
+                cacheFirst = cacheFirst,
+            ),
+        )
+
+    fun webViewGetSource(html: String?, url: String?, js: String?, sourceRegex: String): String? =
+        webViewGetSource(html, url, js, sourceRegex, false, 0L)
+
+    fun webViewGetSource(
+        html: String?,
+        url: String?,
+        js: String?,
+        sourceRegex: String,
+        cacheFirst: Boolean,
+    ): String? = webViewGetSource(html, url, js, sourceRegex, cacheFirst, 0L)
+
+    fun webViewGetSource(
+        html: String?,
+        url: String?,
+        js: String?,
+        sourceRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? = executeWebView(
+        SourceWebViewRequest(
+            sourceId = sourceId,
+            sourceName = sourceTag,
+            url = url,
+            html = html,
+            javascript = js,
+            userAgent = webViewUserAgent,
+            cacheFirst = cacheFirst,
+            delayMillis = delayTime,
+            sourceRegex = sourceRegex,
+        ),
+    )
+
+    fun webViewGetOverrideUrl(
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+    ): String? = webViewGetOverrideUrl(html, url, js, overrideUrlRegex, false, 0L)
+
+    fun webViewGetOverrideUrl(
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+    ): String? = webViewGetOverrideUrl(html, url, js, overrideUrlRegex, cacheFirst, 0L)
+
+    fun webViewGetOverrideUrl(
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? = executeWebView(
+        SourceWebViewRequest(
+            sourceId = sourceId,
+            sourceName = sourceTag,
+            url = url,
+            html = html,
+            javascript = js,
+            userAgent = webViewUserAgent,
+            cacheFirst = cacheFirst,
+            delayMillis = delayTime,
+            overrideUrlRegex = overrideUrlRegex,
+        ),
+    )
+
 
     /** Legado-compatible, source-scoped cookie lookup. */
     fun getCookie(tag: String): String = cookieReader(tag)
