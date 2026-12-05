@@ -93,6 +93,8 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("const javaApi = new Proxy(nativeJava"))
         assertTrue(script.contains("window.java = javaApi;"))
         assertTrue(script.contains("property === 'setContent' || property === 'setBaseUrl'"))
+        assertTrue(script.contains("return (...args) => target[property](...args);"))
+        assertTrue(!script.contains("return (...args) => { target[property](...args); return javaApi; }"))
         assertTrue(!script.contains("property === 'setRedirectUrl'"))
         assertTrue(script.contains("response.__badcatResponse !== true"))
         assertTrue(script.contains("new DOMParser()"))
@@ -269,6 +271,7 @@ class SourceBrowserJavascriptBridgeTest {
             sourceId = "rule-context-source",
             store = store,
             ruleStringReader = { "content=$currentContent;rule=$it;base=$currentBaseUrl" },
+            ruleStringReaderWithContent = { rule, content -> "content=$content;rule=$rule;base=$currentBaseUrl" },
             contentWriter = { currentContent = it },
             baseUrlWriter = { if (!it.isNullOrBlank()) currentBaseUrl = it },
         )
@@ -283,9 +286,11 @@ class SourceBrowserJavascriptBridgeTest {
             RhinoSourceCacheExtensions("rule-context-source", store),
         ) { error("not used") }
 
-        assertEquals("<html>login</html>", bridge.setContent("<html>login</html>", "https://example.com/login"))
+        val facade = bridge.setContent("<html>login</html>", "https://example.com/login")
+        assertEquals("<html>login</html>", facade.content())
         assertEquals("https://example.com/login", currentBaseUrl)
-        assertEquals("https://example.com/next", bridge.setBaseUrl("https://example.com/next"))
+        assertEquals("https://example.com/next", facade.setBaseUrl("https://example.com/next").let { currentBaseUrl })
+        assertEquals(facade, facade.setBaseUrl("https://example.com/next"))
         assertEquals(
             "content=<html>login</html>;rule=title;base=https://example.com/next",
             bridge.getString("title", null, false),
