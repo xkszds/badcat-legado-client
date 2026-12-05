@@ -65,6 +65,44 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun webViewHttpMethodsTreatInvalidHeaderJsonAsAnEmptyHeaderMap() {
+        val seenHeaders = mutableListOf<Map<String, String>>()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "webview-header-fallback",
+            store = InMemorySourceScriptKeyValueStore,
+            httpRequest = { _, url, _, headers ->
+                seenHeaders += headers
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "ok",
+                )
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "webview-header-fallback",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = InMemorySourceScriptKeyValueStore,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("webview-header-fallback", InMemorySourceScriptKeyValueStore),
+        )
+        val url = "https://example.com/"
+
+        bridge.get(url, "", null)
+        bridge.post(url, "body", "not-json", null)
+        bridge.head(url, "[]", null)
+        bridge.connect(url, "{broken", null)
+        kotlinx.coroutines.runBlocking {
+            bridge.dispatch("connectAwait", listOf(url, "{broken", null))
+        }
+
+        assertEquals(List(5) { emptyMap<String, String>() }, seenHeaders)
+    }
+
+    @Test
     fun sourceNavigationContextCarriesTheActiveEvaluationJob() {
         val job = kotlinx.coroutines.Job()
         val java = RhinoSafeSourceJavaExtensions(
