@@ -206,3 +206,12 @@
 - No production code, catalog format, schema, settings, UI, network or WebView behavior changed.
 - Exact implementation HEAD run #3080 / ID `44823406608` is present with job record; the run is `in_progress`. A separate documentation-registration run #3079 / ID `44823353123` is also in progress. The exact-HEAD #3080 focused unit-test step has not yet been confirmed complete at this checkpoint.
 - Fourth-2.8 acceptance remains pending until focused tests pass and the exact-HEAD workflow reaches terminal success. Robolectric coverage does not substitute for device/process-kill validation.
+
+
+## 统一缺陷修复优先级（所有模块强制）
+
+- **只修复影响正常使用的 Bug。** 优先处理正常使用时会导致闪退、白屏、页面打不开、书源搜索或解析失败、登录失败、正文无法加载、数据丢失，或导致主要功能无法操作的问题。
+- **暂缓不影响使用的低频 Bug。** 对触发条件苛刻、正常使用基本遇不到、且不影响主要功能的问题，不投入当前修复主线；可简要登记，等主线完成或出现真实影响证据后再评估。
+- **不扩大修复范围。** 不为难触发、无实际使用影响的小 Bug 引入大改动或重构。优先局部修复，保护原有功能、用户数据和兼容性。
+- **例外。** 即使触发频率低，只要可能造成数据丢失、隐私/安全风险或不可恢复损害，仍按高优先级处理。
+- **验收原则。** 以正常用户流程是否恢复为准；低优先级暂缓项不得阻塞主要功能交付，也不得将暂缓项写成已修复。
