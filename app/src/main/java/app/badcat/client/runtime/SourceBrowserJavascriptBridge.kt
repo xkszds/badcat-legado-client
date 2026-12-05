@@ -147,7 +147,7 @@ class RhinoSourceBrowserDialogBridge(
             "connectAwait" -> java.connect(
                 required(0, "URL"),
                 headers(1),
-                p(2)?.toLongOrNull(),
+                p(2)?.toIntOrNull()?.toLong(),
             ).toString()
             "getAwait" -> java.get(
                 required(0, "URL"),
