@@ -141,22 +141,28 @@ class SourceBrowserJavascriptBridgeTest {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "url-extraction-context",
             store = InMemorySourceScriptKeyValueStore,
-            ruleStringReaderWithContent = { _, content -> "$content/../chapter/2" },
-            ruleStringListReaderWithContent = { _, content -> listOf("$content/1", "$content/2") },
+            ruleStringReaderWithContent = { _, content ->
+                assertEquals("<html/>", content)
+                "../chapter/2"
+            },
+            ruleStringListReaderWithContent = { _, content ->
+                assertEquals("<html/>", content)
+                listOf("../chapter/1", "../chapter/2")
+            },
             baseUrlReader = { "https://example.com/base/" },
-            redirectUrlReader = { "https://example.com/login/page" },
+            redirectUrlReader = { "https://example.com/login/dir/page" },
             httpGet = { url, _ ->
                 httpFetches++
                 app.badcat.engine.SourceHttpResponse(200, url, body = "unused")
             },
         )
         assertEquals(
-            "https://example.com/chapter/2",
-            java.getString("url", "https://example.com/login", true),
+            "https://example.com/login/chapter/2",
+            java.getString("url", "<html/>", true),
         )
         assertEquals(
-            listOf("https://example.com/login/1", "https://example.com/login/2"),
-            java.getStringList("url", "https://example.com/login", true).toList(),
+            listOf("https://example.com/login/chapter/1", "https://example.com/login/chapter/2"),
+            java.getStringList("url", "<html/>", true).toList(),
         )
         assertEquals(0, httpFetches)
     }
