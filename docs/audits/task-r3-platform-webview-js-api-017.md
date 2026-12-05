@@ -547,3 +547,12 @@
 - 专用 workflow 的任务集合已核对：仅 integration-contract 契约测试、固定 Rhino 版本/工件验证、受限 Rhino host + WebView bridge 定向 JVM 测试；不含生产 APK 构建、完整 Debug Build、设备矩阵或全量测试。
 - 代码审查阶段未发现重复 import；尚未执行验证。后续只有在最终代码复核通过后才触发上述唯一工作流。
 - 状态：IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
+
+
+## 2026-12-06 — Cookie baseline 并发一致性修复
+
+- **实现 HEAD：** `bb5b763876f1684db49747d0ef3aa7c298c5ec7c`。
+- WebView 主文档/导航与 OkHttp preload 可能并发回调；此前 source Cookie 与 WebView Cookie baseline 使用 contains-then-write，多个回调可能重复采样并覆盖彼此，造成同一 URL 的会话差分基准不稳定。
+- 新增 `recordSourceWebViewCookieBaseline`：以共享 baseline map 为锁，对每个 URL 原子地只采集并保存第一次 source/WebView Cookie 快照；后续并发回调复用同一快照。
+- Dialog host 的主导航 baseline 改用该原子 helper；新增并发回归测试，断言两个并发回调取得同一 baseline，source/WebView 各只读取一次。
+- 未启动 CI；只增加已授权的 Cookie 定向 JVM 测试。状态仍为 IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED。
