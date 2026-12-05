@@ -811,3 +811,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Exact-HEAD CI snapshot `5255418a6565224ab9bfb44e625a58744d4d1c2c`: Room/model run `47520082029` passed; duplicate cleanup `47520081979` passed; HtmlUnit API 28 PoC `47520082003` was still in progress; Android debug run `47520081977` was still in progress but its Third-category unit-test step had failed. API 28 WebView provider instrumentation completed successfully, API 35 was still running. No Android build pass or WebView acceptance is claimed.
 - While WebView remains incomplete, keep CI limited to Android debug, Room/model and HtmlUnit API 28 workflows on each implementation HEAD.
 - Detailed source comparison, run/job IDs, remaining work and validation rules: `docs/audits/task-r3-platform-webview-js-api-017.md`.
+
+
+### R3-PLATFORM-WEBVIEW-JS-API-017 — Android unit suite failure evidence (2026-12-05)
+
+- Inspected Android run `47520081977` diagnostic artifact `15932728675` for exact SHA `5255418a6565224ab9bfb44e625a58744d4d1c2c`: `:app:testDebugUnitTest` ran 416 tests and reported 96 failures. Main/test Kotlin compilation succeeded; failures span Rhino runtime contracts, HTTP/ajax, login UI v2 scope/dispatch, crypto, source metadata/cache/selector and imported Nyasama source parsing. Retry policy correctly classified this as non-retryable Gradle test failure, not a dependency 429.
+- API 28 CookieManager and WebView provider instrumentation steps completed successfully (emulator provider Chrome 69.0.3497.100); API 35 was still running. These successes do not supersede 96 JVM test failures.
+- Next: retrieve JUnit/stack traces, cluster and repair the shared runtime regressions before further WebView bridge implementation/acceptance. No Android build or WebView pass is claimed.
+- Detail and artifact/run IDs are recorded in `docs/audits/task-r3-platform-webview-js-api-017.md`.
