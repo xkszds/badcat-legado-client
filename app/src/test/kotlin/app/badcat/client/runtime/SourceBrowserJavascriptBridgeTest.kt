@@ -103,6 +103,43 @@ class SourceBrowserJavascriptBridgeTest {
     }
 
     @Test
+    fun javaConnectReturnsSafeStrResponseAndRawRequestFacades() {
+        val store = InMemorySourceScriptKeyValueStore
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "connect-response-facade",
+            store = store,
+            httpGet = { url, _ ->
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 201,
+                    finalUrl = url,
+                    headers = mapOf("X-Session" to listOf("token-1", "token-2")),
+                    body = "{\\"statusCode\\":200}",
+                    statusMessage = "Created",
+                    callTime = 23,
+                )
+            },
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "connect-response-facade",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+        )
+        val bridge = RhinoSourceBrowserDialogBridge(
+            java,
+            source,
+            RhinoSourceCacheExtensions("connect-response-facade", store),
+        )
+
+        val response = bridge.connect("https://example.com/api", "{}", null)
+        assertEquals("{\\"statusCode\\":200}", response.body())
+        assertEquals(201, response.code())
+        assertEquals("Created", response.message())
+        assertEquals(23, response.callTime())
+        assertEquals("token-2", response.headers().get("x-session"))
+        assertEquals("https://example.com/api", response.raw().request().url())
+    }
+
+    @Test
     fun sourceNavigationContextCarriesTheActiveEvaluationJob() {
         val job = kotlinx.coroutines.Job()
         val java = RhinoSafeSourceJavaExtensions(
