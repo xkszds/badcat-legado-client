@@ -36,6 +36,8 @@ data class SourceHttpResponse(
     val callTime: Int = 0,
     /** Original response octets, retained for file/archive helpers that need byte fidelity. */
     val bodyBytes: ByteArray? = null,
+    /** Distinguishes an absent HTTP entity from a present but empty response body. */
+    val bodyPresent: Boolean = true,
 )
 
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */
