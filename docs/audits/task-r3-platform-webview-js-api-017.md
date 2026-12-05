@@ -818,3 +818,12 @@
 - **Allowed files:** existing `app/src/main/java/app/badcat/client/runtime/SourceBrowserJavascriptBridge.kt`; existing `app/src/main/java/app/badcat/client/SourceBrowserDialogHost.kt`; existing `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Acceptance:** page-start callback injects the basic script for GET/POST/data navigation; script exposes orientation lock/unlock and window.close using the randomized native basic interface; full GET preload remains unchanged and can safely reinitialize the same helpers.
 - **Validation:** only the previously authorized restricted Rhino/WebView focused JVM workflow. No CI until the full WebView batch review is complete.
+
+
+## 2026-12-06 — WEBVIEW-CORE-018-BASIC-JS-PAGE-START-001 implementation result
+
+- **Implementation/test HEAD:** `c44d9e46ec7e8e25c678fb032a9ec3234f96e8d7`.
+- **Commits:** audit preregistration `f9ca54f8ffe7f1ada7fe78552c5a7d5e69c0bdfb`; overview preregistration `5c7a5136a1822fd257b68f7bda33da4f75239eef`; basic script helper `713fcf34effe77292500f3140e7bcd78e70f8133`; WebView `onPageStarted` injection `8397b96bf526dee5e6b04500e019debfee192836`; regression test `c44d9e46ec7e8e25c678fb032a9ec3234f96e8d7`.
+- **Behavior implemented:** a basic-only script captures the randomized native basic interface and exposes `screen.orientation.lock/unlock` and `window.close`. The browser host evaluates it on every page start while the bridge remains active, matching pinned `basicJs` lifecycle for GET, POST and data navigations. The existing full GET preload and Promise bridge remain unchanged.
+- **Regression coverage:** generated script references the randomized basic name and both orientation and close callbacks.
+- **Validation:** test authored but not run. No CI/build/device validation started. WEBVIEW-CORE-018 remains IN PROGRESS / NOT ACCEPTED pending final exact-HEAD focused validation.
