@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
 /**
  * Typed request for the pinned Legado BackstageWebView extraction path.
  *
@@ -94,9 +96,9 @@ data class SourceVerificationCodeRequest(
 )
 
 fun isAllowedSourceWebUrl(value: String): Boolean {
-    val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return false
-    return (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) &&
-        !uri.host.isNullOrBlank() && uri.rawUserInfo == null
+    val url = value.toHttpUrlOrNull() ?: return false
+    return (url.scheme == "http" || url.scheme == "https") &&
+        url.username.isEmpty() && url.password.isEmpty()
 }
 
 /** Narrow platform boundary; Rhino receives only the resulting string. */
