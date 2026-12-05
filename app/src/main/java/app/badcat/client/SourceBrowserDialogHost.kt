@@ -211,6 +211,10 @@ class SourceBrowserDialogHost : SourceBrowserDialogHostPort {
                     })
                 }
                 "login" -> {
+                    if (activity is SourceLoginUiV2Activity) {
+                        Toast.makeText(activity, "已在登录界面", Toast.LENGTH_SHORT).show()
+                        return@withContext
+                    }
                     val sourceResult = withContext(Dispatchers.IO) {
                         BadcatReadingEngineFactory(activity.applicationContext).create().sources()
                     }
