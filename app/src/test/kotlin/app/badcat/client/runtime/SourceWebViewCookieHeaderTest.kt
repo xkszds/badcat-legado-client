@@ -180,6 +180,10 @@ class SourceWebViewCookieHeaderTest {
             "https://example.com",
             sourceWebViewCookieBaseUrl("https://example.com/login@js:'data:text/html'"),
         )
+        assertEquals(
+            "https://example.com",
+            sourceWebViewCookieBaseUrl("https://example.com/login@JS:'data:text/html'"),
+        )
     }
 
     @Test
