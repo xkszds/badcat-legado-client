@@ -226,8 +226,8 @@ class RhinoSourceBrowserDialogBridge(
         )
         else -> value.toString()
     }
-    override fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String> =
-        java.getStringList(rule.orEmpty(), content, isUrl).toList()
+    override fun getStringList(rule: String?, content: String?, isUrl: Boolean): List<String>? =
+        if (rule.isNullOrEmpty()) null else java.getStringList(rule, content, isUrl).toList()
     override fun getString(rule: String?, content: String?, isUrl: Boolean): String =
         java.getString(rule.orEmpty(), content, isUrl)
     override fun getString(rule: String?, unescape: Boolean): String =
@@ -659,12 +659,14 @@ class SourceBrowserJavaJavascriptInterface(
     }
     @JavascriptInterface fun put(key: String, value: String): String { ensureActive(); return bridge.put(key, value) }
     @JavascriptInterface fun get(urlOrKey: String): String { ensureActive(); return bridge.get(urlOrKey) }
-    // Pinned RssJsExtensions does not expose this overload through the WebView Java Bridge.
+    // WebJsExtensions explicitly exposes the three-argument selector overload to WebView JS.
+    @JavascriptInterface
     fun getStringList(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return Gson().toJson(bridge.getStringList(rule, content, isUrl))
     }
-    // Only getString(rule, unescape) is @JavascriptInterface in the pinned upstream.
+    // WebJsExtensions explicitly exposes the three-argument selector overload to WebView JS.
+    @JavascriptInterface
     fun getString(rule: String?, content: String? = null, isUrl: Boolean = false): String {
         ensureActive()
         return bridge.getString(rule, content, isUrl)
