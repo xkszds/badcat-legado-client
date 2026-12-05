@@ -1205,3 +1205,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - **AnalyzeRule ABI test-scope amendment:** added the existing `SourceBrowserApiAbiTest.kt` to the registered facade-return task's allowlist. Its old primitive/String-only assertion encoded the previous JS Proxy workaround and must now assert the supported Java-object return contract for `setContent/setBaseUrl`, preserving String return for `setRedirectUrl`. Scope amendment commit: `adc79581b023262bd821123b25f35d8049a5f6b0`.
+
+
+- Updated the existing WebView ABI guard after the facade-return change: it now expects the explicitly annotated `RhinoSourceAnalyzeRuleFacade` from `setContent/setBaseUrl`, keeps `setRedirectUrl` as String, and checks that the JS Proxy returns the facade directly. Test snapshot `014a02f7559cd2f6fef19b50b94980d27e9c8609`; not run, no CI started.
