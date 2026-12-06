@@ -17,6 +17,7 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -261,6 +262,80 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         assertEquals("Every imported source must receive a real search attempt", expectedSources, searchAttempts)
         assertEquals("No source in the reviewed campaign may require a security bypass", 0, securityBlocked)
         assertTrue("At least one real source must complete search -> detail -> TOC -> content", fullE2ePasses > 0)
+    }
+
+    @Test
+    fun parsesPinnedJsonExploreKindsAndOnlyKeepsUrlCategories() {
+        val source = JSONObject().put(
+            "exploreUrl",
+            """[
+                {"title":"榜单","url":"/top/{{page}}"},
+                {"title":"标签输入","type":"text","url":"/tags"},
+                {"title":"空分类","type":"url","url":" "}
+            ]""".trimIndent(),
+        )
+        val targets = parseExploreTargets(source)
+        assertEquals(listOf("榜单"), targets.map { it.title })
+        assertEquals(listOf("/top/{{page}}"), targets.map { it.url })
+    }
+
+    @Test
+    fun parsesPinnedLegacyTitleUrlExploreKinds() {
+        val source = JSONObject().put(
+            "exploreUrl",
+            "热门::/top?page={{page}}&&最新::/new\n分类::/category",
+        )
+        val targets = parseExploreTargets(source)
+        assertEquals(listOf("热门", "最新", "分类"), targets.map { it.title })
+        assertEquals(listOf("/top?page={{page}}", "/new", "/category"), targets.map { it.url })
+    }
+
+    @Test
+    fun doesNotTreatBareExploreUrlAsAResolvedCategory() {
+        val source = JSONObject().put("exploreUrl", "https://reader.example/explore")
+        assertTrue(parseExploreTargets(source).isEmpty())
+    }
+
+    @Test
+    fun securityPreflightFindsCredentialsInsideJsonEncodedHeader() {
+        val source = JSONObject().put(
+            "header",
+            """{"User-Agent":"Badcat test","Cookie":"session=private-value"}""",
+        )
+        assertEquals("embedded_sensitive_field_cookie", securityBlockReason(source))
+    }
+
+    @Test
+    fun securityPreflightFindsSensitiveUrlQueryParameters() {
+        val source = JSONObject().put(
+            "searchUrl",
+            "https://reader.example/search?api_key=private-value&keyword={{key}}",
+        )
+        assertEquals("embedded_sensitive_url_parameter_apikey", securityBlockReason(source))
+    }
+
+    @Test
+    fun securityPreflightFindsRawSensitiveHeaderLines() {
+        val source = JSONObject().put("header", "User-Agent: test\\nAuthorization: Bearer private-value")
+        assertEquals("embedded_sensitive_header_authorization", securityBlockReason(source))
+    }
+
+    @Test
+    fun securityPreflightAllowsOrdinarySearchAndUserAgentFields() {
+        val source = JSONObject()
+            .put("header", """{"User-Agent":"Badcat test"}""")
+            .put("searchUrl", "https://reader.example/search?keyword={{key}}")
+        assertEquals(null, securityBlockReason(source))
+    }
+
+    @Test
+    fun diagnosticsRedactUrlsAndCredentialBearingHeaders() {
+        val diagnostic = sanitizeDiagnostic(
+            "HTTP 403 https://reader.example/search?api_key=private-value Cookie: session=private-value",
+        )
+        assertTrue(diagnostic.contains("<url>"))
+        assertTrue(diagnostic.contains("<redacted>"))
+        assertFalse(diagnostic.contains("private-value"))
     }
 
     private data class ExploreTarget(val title: String, val url: String)
