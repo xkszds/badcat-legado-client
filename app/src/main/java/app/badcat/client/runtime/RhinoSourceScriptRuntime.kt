@@ -356,10 +356,14 @@ private suspend fun bindWebViewContextObjects(
     } else if (parentTitle == null || parentTitle === missing) {
         scope["title"] = null
     }
-    if (ScriptableObject.getProperty(scope, "chapters") == null) scope["chapters"] = null
-    if (ScriptableObject.getProperty(scope, "nextChapterUrl") == null) scope["nextChapterUrl"] = null
-    if (ScriptableObject.getProperty(scope, "fromBookInfo") == null) scope["fromBookInfo"] = false
-    if (ScriptableObject.getProperty(scope, "rssArticle") == null) scope["rssArticle"] = null
+    fun isMissingOrNull(name: String): Boolean {
+        val value = ScriptableObject.getProperty(scope, name)
+        return value == null || value === missing
+    }
+    if (isMissingOrNull("chapters")) scope["chapters"] = null
+    if (isMissingOrNull("nextChapterUrl")) scope["nextChapterUrl"] = null
+    if (isMissingOrNull("fromBookInfo")) scope["fromBookInfo"] = false
+    if (isMissingOrNull("rssArticle")) scope["rssArticle"] = null
 }
 
 private data class ScriptScopeBindingSnapshot(val existed: Boolean, val value: Any?)

@@ -156,3 +156,5 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Large in-app real-source E2E steps were skipped. No broad source-corpus acceptance is claimed. Runtime compatibility remains IN PROGRESS / NOT ACCEPTED.
 
 - CookieJar follow-up review before #5165 test execution: the response-cookie delta can be present in both `currentWebViewCookies` and the merged `sourceHeader`. The duplicate filter now excludes matching response name/value pairs from both synthetic sources while retaining the original scoped response Cookie. This is included in the next exact-HEAD run; #5165 is superseded and must not be used as validation evidence.
+
+- Final WebView AnalyzeRule context audit before the next validation run found the same Rhino `Scriptable.NOT_FOUND` distinction also affected absent `chapters`, `nextChapterUrl`, `fromBookInfo`, and `rssArticle` bindings. Those defaults now explicitly initialize for absent properties, and the context-free regression assertion covers all six default object/flag bindings.
