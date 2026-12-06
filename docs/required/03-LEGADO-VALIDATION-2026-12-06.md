@@ -311,3 +311,13 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Minimal correction: use the existing SourceRequestFactory.create(source, resolved: LegadoResolvedUrl, sourceHeaders) overload at those four call sites. Do not convert the resolved object to a plain URL string because that would discard method, headers, body, timeout, redirect, retry and charset options.
 - Allowed files: app/src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt; app/src/test/kotlin/app/badcat/client/runtime/BadcatSourceHttpGatewayFactoryTest.kt only if a focused regression is required; this validation checklist, the third-category overview and the R10 import audit.
 - Acceptance: App Kotlin compilation succeeds; the third-category JVM suite executes and reports JUnit counts; then API 35 reaches the live network aggregate import test. This is a build prerequisite only, not a claim that dynamic headers or network imports have passed.
+
+
+## R3 multi-format BookSource import compatibility — registration (2026-12-06)
+
+- Task ID: `R3-SOURCE-IMPORT-FORMAT-COMPAT-20261206-002`; starting HEAD: `8052b53503eb8161cf7e9758017026e033ea6c2b`; branch remains `integration/legado-upstream-runtime`; pinned Legado SHA unchanged.
+- Audit: `docs/audits/task-r3-source-import-format-compat-20261206-002.md`.
+- Confirmed against pinned `ImportBookSourceViewModel.kt`, `BookSourceImport.kt`, `JsSourceConfig.kt`, and `GsonExtensions.kt`: import dispatch supports JSON object/array, absolute URL, URI/local text, and pure-JS source text; fetched/local text is content-sniffed; sourceUrls manifests fetch children sequentially; JS extraction executes top-level config code in the pinned Rhino scope and validates required functions; custom StringJsonDeserializer converts primitive/object/array field values to strings/compact JSON.
+- Host gaps confirmed: catalog production path rejects sourceUrls manifests despite a parser branch; no JS-source extraction path; known string fields reject upstream-supported non-string JSON values; fetched network content is returned as text without format dispatch.
+- Allowed files, security constraints, bounded manifest recursion, duplicate-ID investigation, test matrix and acceptance are defined in the audit note. No code changes or test results are claimed by this registration.
+- Separate CI state at registration: branch HEAD `8052b53503eb8161cf7e9758017026e033ea6c2b`, Run #5222 / ID `47653481864` failed in the duplicate-cancellation guard because it could not confirm cancellation of superseded Run #5221 / ID `47652784231`; all substantive validation jobs were skipped. Run #5221 was still reported in progress at inspection time. Neither run validates the importer.
