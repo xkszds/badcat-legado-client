@@ -19,6 +19,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import app.badcat.client.runtime.SourceBrowserDialogHostPort
+import app.badcat.client.runtime.SourceWebViewCookieJar
 import app.badcat.client.runtime.badcatReadBookConfigCompat
 import app.badcat.client.runtime.badcatThemeModeCompat
 import app.badcat.client.runtime.badcatThemeConfigCompat
@@ -1386,7 +1387,7 @@ private fun parseSourceLoginHeaders(raw: String?): Map<String, String> {
                 !value.isJsonPrimitive || !value.asJsonPrimitive.isString
             ) return@mapNotNull null
             val headerValue = value.asString
-            if (headerValue.length > 8_192 || headerValue.any { it == '\\r' || it == '\\n' }) {
+            if (headerValue.length > 8_192 || headerValue.any { it == '\r' || it == '\n' }) {
                 null
             } else {
                 name to headerValue
@@ -1444,7 +1445,7 @@ internal fun sourcePhotoRequestContext(
         mergedHeaders.entries.firstOrNull { it.key.equals("Cookie", true) }?.value.orEmpty(),
     )
     val userAgent = mergedHeaders.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
-        ?.takeIf { it.isNotBlank() && it.length <= 2_048 && it.none { char -> char == '\\r' || char == '\\n' } }
+        ?.takeIf { it.isNotBlank() && it.length <= 2_048 && it.none { char -> char == '\r' || char == '\n' } }
         ?: defaultUserAgent
     val requestHeaders = sourceWebViewAdditionalHeaders(mergedHeaders)
         .filterKeys { !it.equals("Cookie", true) }
