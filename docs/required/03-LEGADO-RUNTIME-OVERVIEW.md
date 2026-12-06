@@ -1589,3 +1589,21 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 末尾 aggregate job 统一检查全部验证 job；任何失败、取消、跳过或缺失均使本次 Build 总体验证失败。旧 `comprehensive-compatibility.yml` 入口删除，避免双重触发。
 - Build 的去重步骤会清理同一分支上被新 exact SHA 替代的旧 Android Build、旧 comprehensive 和旧拆分验证 run；只取消旧快照，不改写历史、不创建分支。
 - 注意：Reusable job 仍按独立 job 显示，但不再创建独立 workflow run；所有结果归属于同一个 Android Build Run ID。
+
+
+### 2026-12-06 — CI #5184：WebView 核心与 80 源首轮统一验证结果
+
+- Run ID 47632281448，exact HEAD a8fcf047ffd513c11d79019016d19bcf9bb4f6a0；同一 Android Build Run 的 9 个 jobs 全部 success。
+- 固定 Legado SHA、模型/生命周期契约、依赖/API 检查、Rhino/RuleAnalyzer、API 28/API 35 WebView provider 与 instrumentation、Debug APK、RuleAnalyzer DEX、App 全量 JVM 单测、第三类单测及持久化/HtmlUnit 验证均通过。
+- API 35 真实书源报告：80/80 导入、80/80 搜索请求；搜索失败 48、搜索无结果 10、详情失败 4、目录失败 14、完整搜索→详情→目录→正文 4。HTTP/TLS/解析器分类必须逐源区分，不能将 80 次搜索尝试写成 80 条完整通过。
+- 该结果不是 WebView/Legado 完整验收：逐源复核发现探索测试将整个 exploreUrl 分类菜单误当请求 URL；安全预检未识别部分嵌套在 URL/请求体中的设备标识、API 凭据和 Cookie。#5184 仅作为首轮执行证据，不能作为修正后安全语料和 Explore 链路的最终验收。
+- 旧中间提交 CI #5181–#5183 已被 #5184 去重取消；不重复运行这些旧快照。
+
+### 2026-12-06 — R9 真实书源 Explore 与安全预检纠正注册
+
+- Task ID：R3-PUBLIC-SOURCE-CAMPAIGN-EXPLORE-PREFLIGHT-20261206-001；起始 exact HEAD a8fcf047ffd513c11d79019016d19bcf9bb4f6a0；仅使用现有分支 integration/legado-upstream-runtime。
+- #5184 报告的 Explore 失败不能直接归因于解析器：测试错误地把整个 exploreUrl 菜单字符串传给 engine.explore。固定 Legado 先把 JSON/文本菜单解析为 ExploreKind(type=url) 分类，再以分类 URL 执行 Explore。修正为解析首个静态 URL 分类并调用显式 Explore URL 入口；记录尝试/成功/跳过数量。
+- 安全预检扩大到嵌套 JSON、请求 URL/请求体、Header 中的 Cookie/Authorization、API key/secret、token、IMEI、Android ID、OpenUDID、device ID、UID 等标识；阻止未审查的动态 JS、远程脚本和可执行插值。替换语料中含静态凭据/设备标识的描述符，保持 80 个不同主机并保留来源归属。
+- 增加脱敏失败诊断，记录 EngineErrorCode、分类、耗时和清理后的有限长度错误信息；不输出完整 URL、Cookie、令牌或凭据。对书源超时继续按用户既定口径视为解析器/规则执行缺陷，必须结合诊断定位，不得直接归咎于网站。
+- 验收：80 条安全描述符全部导入并实际搜索；对启用且存在静态 URL 分类的源执行 Explore；分页按源配置执行；安全拦截数为 0；至少一条真实源完成搜索→详情→目录→正文；逐源审查超时、UNSUPPORTED_RULE、解析失败和 HTTP/TLS 站点错误。所有测试仍统一由 Android Build 的 build 流程执行，不新开分支、不拆分总验证入口。
+- 状态：已注册，待实现并触发一次 exact-HEAD Android Build；WebView 核心仍 IN PROGRESS / NOT ACCEPTED。
