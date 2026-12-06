@@ -969,17 +969,19 @@ class SourceBrowserJavascriptBridgeTest {
             cache = "cache-api",
             cookie = "cookie-api",
             baseUrl = "https://example.com/base",
-            result = "current result",
+            content = "current content",
             key = "keyword",
             page = 3,
             rule = "chapter rule",
+            bookJson = null,
+            chapterJson = null,
         )
         val result = RhinoScriptEngine.eval(
-            "typeof book + '|' + typeof chapter + '|' + result + '|' + key + '|' + page + '|' + rule + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
+            "typeof book + '|' + typeof chapter + '|' + result + '|' + src + '|' + key + '|' + page + '|' + rule + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
             scope,
         )
         assertEquals(
-            "undefined|undefined|current result|keyword|3|chapter rule|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
+            "undefined|undefined|null|current content|keyword|3|chapter rule|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
             result,
         )
     }
