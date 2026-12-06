@@ -1,4 +1,5 @@
 name: Pinned upstream model and lifecycle contract tests
+# One-time R6 full-validation trigger; test steps and assertions unchanged.
 
 on:
   push:

@@ -1562,3 +1562,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Run ID 47600115847, exact HEAD f7be87683e1b19b5a9a16e298788735ebe25920d: dependency restoration and Kotlin compilation succeeded; all 543 App unit tests executed, 542 passed and one failed.
 - JUnit XML showed the remaining assertion expected raw nested markup from Jsoup Element.text(); actual normalized text is `items: first`. The two assertions for the same ElementList wrapper are corrected to compare the normalized text. No production code changed.
 - Current App-only rerun is required; no other validation categories are included.
+
+
+### 2026-12-06 — R6 comprehensive compatibility validation registered
+
+- Task: `R6-COMPREHENSIVE-CI-VALIDATION-20261206-001`, branch `integration/legado-upstream-runtime`, starting HEAD `d6c1592847653d0f276947e36c2a1f136a1a077d`.
+- User expanded scope beyond App-only tests to all applicable integration-branch validation layers: contracts, Legado runtime, App and third-category unit suites, ABI/dependency checks, API 28/35 instrumentation, APK/DEX, HtmlUnit API 28 PoC, and Room/model persistence.
+- Exact workflow matrix, branch-specific exclusions, trigger strategy and acceptance rules are in `03-LEGADO-VALIDATION-2026-12-06.md`. No full-pipeline result is claimed until exact-HEAD runs finish and reports are inspected.

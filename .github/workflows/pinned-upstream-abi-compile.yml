@@ -1,4 +1,5 @@
 name: Pinned upstream App compile and JVM ABI proof
+# One-time R6 full-validation trigger; test steps and assertions unchanged.
 
 on:
   push:
