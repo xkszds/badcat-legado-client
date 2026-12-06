@@ -62,3 +62,13 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Commits created in order: `b99b0dba365a32c53c74fcbde856ee03e35315d0` (registration), `ff698f270e379ba50471f27bb6aa9dcc4f8addac` (script fixture), `10685ce65880db8e33d497de5698109be21ee40e` (HTTP tests/timeout contract), `f8adf3d0c3e1dd8bead4ff6afbb8e88e1b960e0b` (transport semantics), `341ab6678c94424f57a40bb3cc2381ee10484981` (HTTP fixture CRLF correction).
 - Diff review against the registered starting HEAD confirms only this task registration and the three allowlisted source/test files changed. Branch HEAD verified as `341ab6678c94424f57a40bb3cc2381ee10484981`.
 - Test execution is still pending at this snapshot; source edits are not yet counted as passing. The next workflow run must validate this exact HEAD (or a later checklist-only child commit) and provide JUnit/job/artifact evidence.
+
+
+## Run #5147 findings and next blocker (2026-12-06)
+
+- Run #5147 / ID `47588080020` validated exact SHA `c3ad760eb64f05b98508e2ca49e9c362b5edc367`; final conclusion: failure.
+- Positive gates: pinned upstream verification, `:integration-contract:test`, authentic Legado runtime model contract tests, JS API inventory, source dependency closure, pinned Rhino artifact verification, RuleAnalyzer Android runtime classpath, and G2d stage-1 source manifest/compiler probe all completed successfully.
+- Blocking gate: Third-category app unit suite and every later Android/WebView/APK job failed because `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt:544` did not compile: `No value passed for parameter 'p1'`. The repeated error was the same `ScriptBindings`/Rhino `ScriptableObject.get` operator misuse in the WebView header scope lookup; instrumentation did not reach its assertions and APK was not assembled.
+- Corrective change committed as `d3db49a2a2bf9ce8a39cb7972f0593b02ebc5c82`: use `ScriptableObject.getProperty(scope, ...)` for the four Java/source/cache/cookie lookups passed to `createSourceWebViewHeaderScope`. This preserves the runtime values and avoids invoking the two-argument Rhino Scriptable getter as Kotlin indexing.
+- Run #5147 did **not** produce a Debug APK, device-level WebView/CookieManager evidence, or real-source in-app E2E. The source smoke steps were skipped because APK build was blocked.
+- Next: run full workflow on the post-fix exact HEAD. If app unit suite passes, proceed to API 28/35 instrumentation and APK/DEX gates. Keep the large real-source in-app campaign outstanding; current Python endpoint probes do not satisfy it.
