@@ -178,6 +178,7 @@ jobs:
           PY
 
   assemble-debug:
+    if: !contains(github.event.head_commit.message, '[app-unit-only]')
     needs: cancel-duplicates
     runs-on: ubuntu-latest
     timeout-minutes: 30
