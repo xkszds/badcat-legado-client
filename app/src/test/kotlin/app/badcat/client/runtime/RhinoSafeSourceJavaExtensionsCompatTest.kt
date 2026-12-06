@@ -381,8 +381,8 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         assertEquals("first", element.selectFirst("span")?.text())
         val elements = facade.getElements("items")
         assertEquals(1, elements.size())
-        assertEquals("items:<main>first</main>", elements.first()?.text())
-        assertEquals("items:<main>first</main>", elements.get(0).text())
+        assertEquals("items: first", elements.first()?.text())
+        assertEquals("items: first", elements.get(0).text())
         assertEquals("[0]", elements.toArray())
 
         val sameFacade = facade.setBaseUrl("https://example.com/next/")

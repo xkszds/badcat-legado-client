@@ -1555,3 +1555,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Dependency preparation succeeded, including SHA-256 verification of the exact pinned htmlunit-core-js-5.3.0-legado.4.jar; this run reached actual unit-test execution.
 - JUnit XML identified three incorrect test fixtures/expectations: duplicate records were passed through encode() (which correctly rejects duplicates before import); server-script test expected markRules from a different fixture than the payload; Jsoup .text() was expected to return markup rather than decoded text.
 - Registered R3-APP-UNIT-TEST-ADMARK-RHINO-FIX-20261206-001. Fixes are test-only and must be re-run on a new exact HEAD. No production code changed; no other validation categories are in scope.
+
+
+### 2026-12-06 — App-only CI #5176: one remaining assertion
+
+- Run ID 47600115847, exact HEAD f7be87683e1b19b5a9a16e298788735ebe25920d: dependency restoration and Kotlin compilation succeeded; all 543 App unit tests executed, 542 passed and one failed.
+- JUnit XML showed the remaining assertion expected raw nested markup from Jsoup Element.text(); actual normalized text is `items: first`. The two assertions for the same ElementList wrapper are corrected to compare the normalized text. No production code changed.
+- Current App-only rerun is required; no other validation categories are included.
