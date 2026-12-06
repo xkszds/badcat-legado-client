@@ -80,3 +80,12 @@ C. HtmlUnit SlotMap API 28/35 evidence gate:
 ## Result log
 
 Pending. No source code changes have been made in this task at registration time.
+
+## Execution update — 2026-12-07
+
+- The previously registered production/test repairs and SlotMap evidence-gate corrections are present on the integration branch; this update does not change their scope.
+- Run #5233 / Run ID `47684033479`, exact HEAD `2a32f6d77b345917229d701d3bf1094d20ebb696`, ended `failure` before any validation suite ran. The `cancel-duplicates` job cancelled three superseded runs immediately, but its bounded polling did not observe three other cancellations before timeout; the authoritative GitHub run states were subsequently rechecked and all three are now `completed/cancelled`. As the cleanup job failed, every validation job was skipped and the aggregate job failed. This is a CI cleanup-gate failure, not a product-test result.
+- Old runs #5227–#5232 (Run IDs `47683542135`, `47683560935`, `47683567065`, `47683694554`, `47683740686`, `47683886190`) are now all confirmed `completed/cancelled`; none is accepted as validation evidence.
+- Workflow-only repair committed on the same branch: `4a06f47ab001e9a4c16fd7d11d01c81aecca5f33`. The cleanup gate now performs one final authoritative status read after the normal/force-cancel polling window, so a cancellation completing just after that window is not misreported as an active-run failure. The change is limited to `.github/workflows/android-build.yml` and does not alter test commands or acceptance gates.
+- Workflow #5234 / Run ID `47697411828` was triggered on exact HEAD `4a06f47ab001e9a4c16fd7d11d01c81aecca5f33`. At this update, `cancel-duplicates` is still in progress and validation jobs have not yet been accepted as started. Inspect all jobs, steps, JUnit/reports and artifacts when terminal.
+- Delivery remains withheld. No APK from #5226 or #5233 is a deliverable; package only after every required gate passes on one exact HEAD.
