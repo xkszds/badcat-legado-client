@@ -276,7 +276,10 @@ object LegadoRuleExpressionDispatcher {
             "@${it.groupValues[1]}"
         }
         return when {
-            normalized.startsWith("@@") -> "@CSS:${normalized.substring(2).trim()}"
+            // Pinned AnalyzeByJSoup treats only @CSS: as explicit CSS mode.
+            // A leading @@ is consumed by RuleAnalyzer.trim(), so the rule
+            // remains in default mode and @-separated selector steps must run.
+            normalized.startsWith("@@") -> normalized.substring(2).trim()
             normalized.startsWith("@css:", ignoreCase = true) -> normalized
             else -> normalized
         }
@@ -297,8 +300,8 @@ object LegadoRuleExpressionDispatcher {
         if (raw.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado rule expression is blank")
         }
-        // In upstream AnalyzeRule, a leading "@@" forces the default
-        // JSoup/CSS mode and is removed before selector evaluation.
+        // In pinned AnalyzeByJSoup, only @CSS: selects explicit CSS mode.
+        // Leading @@ is trimmed by RuleAnalyzer and stays in default mode.
         if (raw.startsWith("@@")) {
             val body = raw.substring(2).trim()
             if (body.isEmpty()) {

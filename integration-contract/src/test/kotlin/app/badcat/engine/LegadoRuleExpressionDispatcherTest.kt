@@ -171,7 +171,7 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
-    fun resolvesDoubleAtAsLegadoForcedCssMode() {
+    fun resolvesDoubleAtAsDefaultModeSelectorMarker() {
         val forcedCss = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
             LegadoRuleExpressionDispatcher.resolve("@@div.book > a.title"),
         ).value
@@ -184,6 +184,75 @@ class LegadoRuleExpressionDispatcherTest {
                 LegadoRuleExpressionDispatcher.resolve("@@"),
             ).code,
         )
+    }
+
+    @Test
+    fun doubleAtScalarRuleKeepsPinnedDefaultModeChainedSelectorSemantics() {
+        val document = SourceDocument(
+            url = "https://reader.example/detail",
+            body = """
+                <a class="highlight"><span class="text">First Author</span></a>
+                <a class="highlight"><span class="text">Second Author</span></a>
+            """.trimIndent(),
+        )
+        val rule = "@@a.highlight@span.text@text"
+        val expected = io.legado.app.model.analyzeRule.UpstreamLegadoCssRuleEvaluator.getStringList(
+            document.body,
+            document.url,
+            rule,
+        )
+        val actual = assertIs<EngineResult.Success<List<String>>>(
+            LegadoRuleExpressionDispatcher.evaluate(document, rule),
+        ).value
+
+        assertEquals(listOf("First Author", "Second Author"), expected)
+        assertEquals(expected, actual)
+    }
+
+    @Test
+    fun doubleAtCollectionRuleKeepsPinnedDefaultModeChainedElementSemantics() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """
+                <a class="highlight"><span class="text">First</span></a>
+                <a class="highlight"><span class="text">Second</span></a>
+            """.trimIndent(),
+        )
+        val rule = "@@a.highlight@span.text"
+        val expected = io.legado.app.model.analyzeRule.UpstreamLegadoCssRuleEvaluator.getElementHtmlList(
+            document.body,
+            document.url,
+            rule,
+        )
+        val actual = assertIs<EngineResult.Success<List<String>>>(
+            LegadoRuleExpressionDispatcher.evaluateElements(document, rule),
+        ).value
+
+        assertEquals(2, expected.size)
+        assertEquals(expected, actual)
+    }
+
+    @Test
+    fun explicitCssPrefixRetainsPinnedDirectSelectorSemantics() {
+        val document = SourceDocument(
+            url = "https://reader.example/detail",
+            body = """
+                <div class="outer"><span class="text">Nested</span></div>
+                <span class="text">Direct</span>
+            """.trimIndent(),
+        )
+        val rule = "@CSS: div.outer span.text@text"
+        val expected = io.legado.app.model.analyzeRule.UpstreamLegadoCssRuleEvaluator.getStringList(
+            document.body,
+            document.url,
+            rule,
+        )
+        val actual = assertIs<EngineResult.Success<List<String>>>(
+            LegadoRuleExpressionDispatcher.evaluate(document, rule),
+        ).value
+
+        assertEquals(expected, actual)
+        assertEquals(listOf("Nested"), actual)
     }
 
     @Test
