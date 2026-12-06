@@ -33,3 +33,21 @@ directory and preserved in the source tree:
   them; Android packaging includes this directory unchanged in the APK assets.
 
 The corresponding source remains available from the exact revisions above.
+
+## Badcat API 28 compatibility derivative
+
+The production artifact coordinate is `org.htmlunit:htmlunit-core-js:5.3.0-legado.4-badcat.1`.
+It is rebuilt from the exact two source revisions above, applying `SlotMapOwner.patch` only.
+The patch removes the API-33-only `VarHandle.compareAndExchange` linkage from
+`SlotMapOwner.ThreadedAccess`, uses a volatile slot-map reference, and performs the
+compare-and-replace under the owner monitor. The method preserves compare-and-exchange
+witness semantics: it returns the previous/current map and only publishes the replacement
+when the observed map is the expected old map.
+
+The reproducible restore/build entry point is
+`.github/scripts/restore-api28-safe-pinned-rhino.sh`. It verifies both upstream commits,
+applies the checked-in patch, rebuilds the repackaged HtmlUnit JAR, checks the resulting
+bytecode for unsupported VarHandle linkage, and writes the artifact into the local Maven
+repository. The exact generated JAR SHA-256 is recorded per CI run in
+`build/pinned-htmlunit-slotmap-api28/artifact.sha256`; it is not a fixed hash because the
+Maven manifest includes the build timestamp.
