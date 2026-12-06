@@ -72,3 +72,18 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Corrective change committed as `d3db49a2a2bf9ce8a39cb7972f0593b02ebc5c82`: use `ScriptableObject.getProperty(scope, ...)` for the four Java/source/cache/cookie lookups passed to `createSourceWebViewHeaderScope`. This preserves the runtime values and avoids invoking the two-argument Rhino Scriptable getter as Kotlin indexing.
 - Run #5147 did **not** produce a Debug APK, device-level WebView/CookieManager evidence, or real-source in-app E2E. The source smoke steps were skipped because APK build was blocked.
 - Next: run full workflow on the post-fix exact HEAD. If app unit suite passes, proceed to API 28/35 instrumentation and APK/DEX gates. Keep the large real-source in-app campaign outstanding; current Python endpoint probes do not satisfy it.
+
+
+## Run #5149 result — app compilation blocker (2026-12-06)
+
+- Run #5149 / Run ID `47589560462` executed against exact branch HEAD `e0eaa9d5b3fcf277960330685020fad452c4be56`; final conclusion: FAILURE.
+- Positive gates: checkout and exact pinned upstream SHA verification succeeded; `:integration-contract:test`, authentic Legado runtime model contracts, JS API inventory, source dependency closure, pinned Rhino artifact, RuleAnalyzer Android runtime classpath, G2d stage-1 source manifest/compiler probe, and Maven 429 retry classification completed successfully.
+- Blocking task: `:app:compileDebugKotlin` failed. The compiler reported:
+  - `SourceBrowserDialogHost.kt`: missing import for existing runtime `SourceWebViewCookieJar`; invalid escaped CR/LF character literals in header validation.
+  - `BadcatReadingEngineFactory.kt`: two `sourceAjaxResponseBody` nullable String results supplied to callbacks requiring non-null String.
+  - `RhinoSafeSourceJavaExtensions.kt`: `io.legado.app.constant.EventBus` and `io.legado.app.utils.postEvent` are not present on this app's selected pinned-runtime compile classpath; do not paper over by silently disabling refresh callbacks. Replace with an explicit Badcat-owned host event adapter or another supported integration and test the three refresh actions.
+  - `RhinoSourceScriptRuntime.kt`: `ScriptBindings` is a Rhino ScriptableObject; its remaining `scope["name"]` reads compile as incompatible two-argument Rhino getters. Use the explicit Scriptable property API for all reads while preserving the existing binding writes and null/undefined semantics.
+- API 28 CookieManager, API 28 RuleAnalyzer, API 35 WebView/RuleAnalyzer, compiled host bridge ABI, APK assembly/DEX, and live source steps did not reach valid execution. Later steps marked failed were blocked by compilation, not evidence that the emulator assertions themselves failed. APK and live-source artifacts were not produced.
+- `SourceWebViewCookieJar` already exists in `app/src/main/java/app/badcat/client/runtime/SourceWebViewCookieHeader.kt`; this is an import/integration omission, not a missing implementation.
+- Next repair scope: correct the compile issues above, add/adjust focused unit tests for response-body null semantics and refresh-event dispatch, then rerun the comprehensive workflow on the new exact HEAD. Do not claim Android, APK or source-campaign acceptance until those gates actually execute and pass.
+- Current acceptance remains IN PROGRESS / NOT ACCEPTED. The real-source campaign remains outstanding; existing Python endpoint smoke scripts are not app-runtime E2E.
