@@ -4,13 +4,13 @@
 # keeping state and heredocs in this checked-in script prevents lost statuses.
 set +e
 
-api_level="\${1:-}"
+api_level="${1:-}"
 if [[ "$api_level" != "28" && "$api_level" != "35" ]]; then
   echo "Usage: $0 <28|35>" >&2
   exit 64
 fi
 
-diagnostics_dir="build/runtime-2.3-webview-api\${api_level}"
+diagnostics_dir="build/runtime-2.3-webview-api${api_level}"
 mkdir -p "$diagnostics_dir"
 
 # Wait for ADB transport and Android boot completion instead of treating the
