@@ -37,3 +37,16 @@
 ## Current phase result
 
 Execution has not yet produced a new run result. This registration authorizes the comprehensive validation scope and the workflow enablement needed to start it. Status remains IN PROGRESS / NOT ACCEPTED.
+
+
+## Repair subtask — first exact-HEAD contract gate failures (2026-12-06)
+
+- Task ID: `R3-CONTRACT-FAILURES-20261206-001`
+- Registered from starting HEAD: `2c3fb404ba562cd1d25665afd4e145cc2c0c907f`.
+- Allowed files: `integration-contract/src/test/kotlin/app/badcat/engine/CssChapterContentParserTest.kt`, `integration-contract/src/test/kotlin/app/badcat/engine/OkHttpSourceRequestClientTest.kt`, and only if protocol behavior requires it `integration-contract/src/main/kotlin/app/badcat/engine/OkHttpSourceRequestClient.kt`; this checklist for registration/results. No UI, database, TLS-policy or unrelated runtime refactor.
+- Pinned source evidence: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`, `app/src/main/java/io/legado/app/help/http/HttpHelper.kt` configures readTimeout=60s and callTimeout=60s. Therefore production 60s read timeout is upstream-aligned; correct the stale 45s test expectation, do not weaken production timeout.
+- Failure 1 risk/callers: the parser invokes `SourceScriptRuntime.putString/getString` for `@put/@get`; default interface methods intentionally fail closed. The regression fixture must provide a source-scoped key/value implementation and assert book/chapter bindings still reach all script stages. Production `RhinoSourceScriptRuntime` already delegates to its source-scoped key/value store; do not add a duplicate production shim.
+- Failure 2 risk/callers: OkHttp can expose a non-null empty ResponseBody for protocol responses that have no entity. Define `bodyPresent` by HTTP semantics: false for HEAD, 1xx, 204, 205 and 304; true for a normal 200 with Content-Length: 0. Preserve body text/bytes and status handling.
+- Tests: focused parser context/@put persistence test; local-server protocol matrix for 204/205/304/HEAD and 200-empty; timeout contract asserts the pinned 60s read default plus existing connect/write/call settings. Then run `:integration-contract:test`, full workflow on the new exact HEAD, and inspect JUnit, jobs and artifacts.
+- Acceptance: all three initial failures resolved for the correct reason; no test disabled/ignored, no fail-open behavior, no fabricated source E2E; exact branch HEAD and new CI run recorded. Any newly exposed normal-use blocker is registered before expanding scope.
+- Initial investigation: 517/520 contract tests passed on Run #5141; the three failures are the above test-fixture/protocol-semantics/stale-expectation cases. Run #5141 exact SHA is `2c3fb404ba562cd1d25665afd4e145cc2c0c907f`; no Android instrumentation, APK or real-source E2E was reached because the contract gate stopped the job.
