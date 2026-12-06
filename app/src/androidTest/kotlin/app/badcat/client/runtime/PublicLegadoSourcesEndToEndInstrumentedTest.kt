@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
@@ -23,104 +24,102 @@ import org.junit.runner.RunWith
 import java.security.MessageDigest
 
 /**
- * Exercises public, immutable BookSource snapshots through the app's real
- * BadcatReadingEngineFactory graph. This is not a full upstream Legado parity test.
- *
- * The BQG snapshot contains an obfuscated <js> search rule which performs
- * additional remote code/API requests. It is imported and inspected, but is
- * deliberately not executed until that third-party script has been reviewed.
+ * Large public-source campaign through the production BadcatReadingEngineFactory graph.
+ * Only statically reviewable descriptors are included; no third-party JS is executed.
  */
 @RunWith(AndroidJUnit4::class)
 class PublicLegadoSourcesEndToEndInstrumentedTest {
-    private data class Fixture(val file: String, val expectedHost: String)
-
-    private val fixtures = listOf(
-        Fixture("tangsan-chinese.json", "xtangsanshu.com"),
-        Fixture("bqg-fun.json", "bqg.fun"),
-        Fixture("jinghua-shuge.json", "jhsssd.com"),
-        Fixture("lingling-xiaoshuo.json", "00shu.la"),
-    )
 
     @Test
-    fun importsAndExercisesPublicSourcesThroughProductionIntegratedEngine() = runBlocking {
-        // Run live public-site traffic once, on the API 35 emulator. API 28 keeps
-        // the existing WebView/cookie coverage without duplicating site requests.
-        assumeTrue("Public source E2E is assigned to API 35", Build.VERSION.SDK_INT >= 35)
+    fun importsAndExercisesLargePublicSourceCampaignThroughProductionEngine() = runBlocking {
+        assumeTrue("Live public-source campaign is assigned to API 35", Build.VERSION.SDK_INT >= 35)
 
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val assetContext = instrumentation.context
         val appContext = instrumentation.targetContext.applicationContext
+        val rawCorpus = assetContext.assets.open(
+            "legado-sources/public-source-campaign-20261206.json",
+        ).use { it.readBytes() }
+        val corpus = JSONArray(String(rawCorpus, Charsets.UTF_8))
+        val expectedSources = corpus.length()
+        assertTrue("Campaign must contain a broad source set", expectedSources >= 50)
+
         val factory = BadcatReadingEngineFactory(appContext)
         val engine = factory.create()
         val report = JSONObject()
-            .put("task", "Runtime-3.2f.45")
+            .put("task", "R3-PUBLIC-SOURCE-CAMPAIGN-20261206-001")
             .put("sdkInt", Build.VERSION.SDK_INT)
+            .put("sourceCorpusSha256", sha256(rawCorpus))
+            .put("expectedSources", expectedSources)
             .put("startedAtEpochMillis", System.currentTimeMillis())
         val sourceReports = JSONArray()
+        var importedCount = 0
+        var searchAttempts = 0
+        var fullE2ePasses = 0
+        var securityBlocked = 0
 
         try {
-            for ((index, fixture) in fixtures.withIndex()) {
-                val rawBytes = assetContext.assets.open("legado-sources/" + fixture.file).use { it.readBytes() }
-                val rawJson = String(rawBytes, Charsets.UTF_8)
-                val sourceArray = JSONArray(rawJson)
-                assertEquals("Fixture must contain exactly one source: " + fixture.file, 1, sourceArray.length())
-                val sourceObject = sourceArray.getJSONObject(0)
-                val sourceId = sourceObject.getString("bookSourceUrl")
-                val sourceName = sourceObject.optString("bookSourceName", fixture.file)
-                assertTrue("Fixture source host does not match provenance: " + fixture.file,
-                    sourceId.contains(fixture.expectedHost, ignoreCase = true))
-
+            for (index in 0 until expectedSources) {
+                val sourceObject = corpus.getJSONObject(index)
+                val sourceJson = sourceObject.toString()
+                val sourceId = sourceObject.optString("bookSourceUrl")
+                val sourceName = sourceObject.optString("bookSourceName", "unnamed-source")
+                val sourceHost = Uri.parse(sourceId).host.orEmpty()
                 val sourceReport = JSONObject()
-                    .put("fixture", fixture.file)
-                    .put("fixtureSha256", sha256(rawBytes))
-                    .put("sourceId", sourceId)
+                    .put("index", index + 1)
                     .put("sourceName", sourceName)
+                    .put("sourceHost", sourceHost)
+                    .put("sourceDescriptorSha256", sha256(sourceJson.toByteArray(Charsets.UTF_8)))
                 val stages = JSONArray()
                 sourceReport.put("stages", stages)
                 sourceReports.put(sourceReport)
 
-                val importStarted = SystemClock.elapsedRealtime()
-                val imported = factory.sourceCatalog().importJson(rawJson)
-                if (imported !is EngineResult.Success || imported.value != 1) {
-                    addStage(stages, "import", "fail", SystemClock.elapsedRealtime() - importStarted,
-                        if (imported is EngineResult.Failure) classify(imported) else "fixture_import_count_mismatch")
-                    sourceReport.put("e2eStatus", "fixture_import_failure")
+                val securityBlock = securityBlockReason(sourceJson)
+                if (securityBlock != null) {
+                    securityBlocked++
+                    addStage(stages, "security_preflight", "blocked", 0L, securityBlock)
+                    sourceReport.put("e2eStatus", "blocked_by_security_preflight")
                     continue
                 }
+
+                val importJson = JSONArray().put(sourceObject).toString()
+                val importStarted = SystemClock.elapsedRealtime()
+                val imported = factory.sourceCatalog().importJson(importJson)
+                if (imported !is EngineResult.Success || imported.value != 1) {
+                    addStage(
+                        stages,
+                        "import",
+                        "fail",
+                        SystemClock.elapsedRealtime() - importStarted,
+                        if (imported is EngineResult.Failure) classify(imported) else "import_count_mismatch",
+                    )
+                    sourceReport.put("e2eStatus", "import_failed")
+                    continue
+                }
+                importedCount++
                 addStage(stages, "import", "pass", SystemClock.elapsedRealtime() - importStarted)
 
-                val ruleSearch = sourceObject.optJSONObject("ruleSearch") ?: JSONObject()
-                val bookListRule = ruleSearch.optString("bookList")
-                val containsExecutableJs = bookListRule.contains("<js>", ignoreCase = true)
-                val containsDynamicCodeConstruction = bookListRule.contains("Function(", ignoreCase = true) ||
-                    bookListRule.contains("eval(", ignoreCase = true)
-                if (fixture.file == "bqg-fun.json" && containsExecutableJs && containsDynamicCodeConstruction) {
-                    addStage(stages, "security_preflight", "blocked", 0L,
-                        "unreviewed_obfuscated_source_js_with_remote_code_or_api_calls")
-                    listOf("search", "detail", "toc", "content_1", "content_2").forEach { stage ->
-                        addStage(stages, stage, "blocked", 0L, "blocked_by_source_js_security_preflight")
-                    }
-                    sourceReport.put("e2eStatus", "blocked_unreviewed_obfuscated_source_js")
-                    continue
-                }
-
-                // Conservative spacing between unrelated public hosts.
-                if (index > 0) delay(1500L)
-
+                if (index > 0) delay(350L)
+                searchAttempts++
                 val search = runStage(stages, "search") {
-                    engine.search(sourceId, "剑来")
+                    engine.search(sourceId, "斗罗大陆")
                 }
                 if (search == null) {
                     sourceReport.put("e2eStatus", "search_failed")
                     continue
                 }
                 if (search.isEmpty()) {
-                    addStage(stages, "search_result_validation", "fail", 0L,
-                        "unsupported_search_keyword_or_empty_results")
+                    addStage(stages, "search_result_validation", "fail", 0L, "site_no_match_or_search_rule_mismatch")
                     sourceReport.put("e2eStatus", "empty_search_results")
                     continue
                 }
+
                 val candidate = search.first()
+                if (candidate.bookUrl.isBlank() || candidate.name.isBlank()) {
+                    addStage(stages, "search_result_validation", "fail", 0L, "invalid_book_candidate")
+                    sourceReport.put("e2eStatus", "invalid_search_candidate")
+                    continue
+                }
 
                 val detail = runStage(stages, "detail") {
                     engine.bookDetailWithFallback(sourceId, candidate.bookUrl, candidate.name)
@@ -142,14 +141,14 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     sourceReport.put("e2eStatus", "toc_failed")
                     continue
                 }
-                if (chapters.size < 2) {
-                    addStage(stages, "toc_validation", "fail", 0L, "fewer_than_two_chapters")
-                    sourceReport.put("e2eStatus", "insufficient_toc")
+                if (chapters.isEmpty()) {
+                    addStage(stages, "toc_validation", "fail", 0L, "empty_table_of_contents")
+                    sourceReport.put("e2eStatus", "empty_toc")
                     continue
                 }
 
                 var contentPasses = 0
-                for (chapterIndex in 0..1) {
+                for (chapterIndex in 0 until minOf(2, chapters.size)) {
                     val chapter: BookChapter = chapters[chapterIndex]
                     val content = runStage(stages, "content_" + (chapterIndex + 1)) {
                         engine.chapterContent(sourceId, detail.bookUrl, chapter, detail.name)
@@ -157,27 +156,58 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     if (content != null && content.text.isNotBlank()) {
                         contentPasses++
                     } else if (content != null) {
-                        addStage(stages, "content_validation_" + (chapterIndex + 1), "fail", 0L,
-                            "empty_chapter_body")
+                        addStage(stages, "content_validation_" + (chapterIndex + 1), "fail", 0L, "empty_chapter_body")
                     }
                 }
-                sourceReport.put("e2eStatus", if (contentPasses == 2) "pass" else "content_incomplete")
                 sourceReport.put("contentBodiesPassed", contentPasses)
+                if (contentPasses > 0) {
+                    fullE2ePasses++
+                    sourceReport.put("e2eStatus", "pass")
+                } else {
+                    sourceReport.put("e2eStatus", "content_incomplete")
+                }
             }
         } finally {
             report.put("finishedAtEpochMillis", System.currentTimeMillis())
+            report.put("sourcesImported", importedCount)
+            report.put("searchAttempts", searchAttempts)
+            report.put("fullE2ePasses", fullE2ePasses)
+            report.put("securityBlocked", securityBlocked)
             report.put("sources", sourceReports)
-            val bytes = report.toString(2).toByteArray(Charsets.UTF_8)
-            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            val encoded = Base64.encodeToString(report.toString(2).toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
             val chunks = encoded.chunked(2500)
             Log.i("BadcatLegadoE2E", "REPORT_PARTS=" + chunks.size)
-            chunks.forEachIndexed { index, chunk ->
-                Log.i("BadcatLegadoE2E", "REPORT_PART=" + index + "/" + chunks.size + ":" + chunk)
+            chunks.forEachIndexed { partIndex, chunk ->
+                Log.i("BadcatLegadoE2E", "REPORT_PART=" + partIndex + "/" + chunks.size + ":" + chunk)
             }
+            Log.i(
+                "BadcatLegadoE2E",
+                "SUMMARY sources=" + expectedSources +
+                    " imported=" + importedCount +
+                    " searchAttempts=" + searchAttempts +
+                    " fullE2ePasses=" + fullE2ePasses +
+                    " securityBlocked=" + securityBlocked,
+            )
         }
 
-        assertEquals("All four public source fixtures must be represented", 4, sourceReports.length())
-        assertTrue("The sanitized E2E report must contain four source outcomes", report.has("finishedAtEpochMillis"))
+        assertEquals("Every reviewed static source descriptor must import", expectedSources, importedCount)
+        assertEquals("Every imported source must receive a real search attempt", expectedSources, searchAttempts)
+        assertEquals("No source in the reviewed campaign may require a security bypass", 0, securityBlocked)
+        assertTrue("At least one real source must complete search -> detail -> TOC -> content", fullE2ePasses > 0)
+    }
+
+    private fun securityBlockReason(sourceJson: String): String? {
+        if (Regex("(?is)<\\s*js\\s*>|@js:").containsMatchIn(sourceJson)) return "executable_source_js_not_reviewed"
+        if (Regex("(?i)\\b(eval|Function|fetch|XMLHttpRequest|WebSocket)\\s*\\(").containsMatchIn(sourceJson)) {
+            return "dynamic_code_or_remote_network_execution_marker"
+        }
+        if (Regex("(?i)https?://[^\\s\"']+\\.js(?:[?#][^\\s\"']*)?").containsMatchIn(sourceJson)) {
+            return "remote_script_reference_not_reviewed"
+        }
+        if (Regex("(?i)\"(password|authorization|accessToken|apiKey|secret|cookie)\"\\s*:").containsMatchIn(sourceJson)) {
+            return "embedded_credential_or_cookie_field"
+        }
+        return null
     }
 
     private suspend fun <T> runStage(
@@ -186,8 +216,9 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         action: suspend () -> EngineResult<T>,
     ): T? {
         val started = SystemClock.elapsedRealtime()
+        val timeoutMillis = if (stageName == "search") 20_000L else 15_000L
         return try {
-            when (val result = withTimeout(45_000L) { action() }) {
+            when (val result = withTimeout(timeoutMillis) { action() }) {
                 is EngineResult.Success -> {
                     addStage(stages, stageName, "pass", SystemClock.elapsedRealtime() - started)
                     result.value
@@ -198,17 +229,15 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 }
             }
         } catch (timeout: TimeoutCancellationException) {
-            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "runtime_or_network_timeout")
+            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "stage_timeout_network_or_runtime_unresolved")
             null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: LinkageError) {
-            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started,
-                "runtime_missing_class_" + error.javaClass.simpleName)
+            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "runtime_missing_class_" + error.javaClass.simpleName)
             null
         } catch (error: Exception) {
-            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started,
-                "runtime_js_session_failure_" + error.javaClass.simpleName)
+            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "runtime_exception_" + error.javaClass.simpleName)
             null
         }
     }
@@ -233,15 +262,16 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
             app.badcat.engine.EngineErrorCode.NETWORK -> {
                 val match = Regex("HTTP\\s+(\\d{3})", RegexOption.IGNORE_CASE).find(failure.message)
                 if (match != null) "http_site_response_" + match.groupValues[1]
+                else if (Regex("(?i)TLS|SSL|certificate").containsMatchIn(failure.message)) "tls_handshake_or_certificate"
                 else "network_transport_dns_tls_or_timeout"
             }
             app.badcat.engine.EngineErrorCode.PARSE,
-            app.badcat.engine.EngineErrorCode.NOT_FOUND -> "source_rule_failure"
-            app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE -> "unsupported_rule_or_runtime_js"
-            app.badcat.engine.EngineErrorCode.RULE_TIMEOUT -> "runtime_js_rule_timeout"
+            app.badcat.engine.EngineErrorCode.NOT_FOUND -> "source_rule_or_resource_failure"
+            app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE -> "unsupported_rule_or_runtime_api"
+            app.badcat.engine.EngineErrorCode.RULE_TIMEOUT -> "runtime_rule_timeout"
             app.badcat.engine.EngineErrorCode.INVALID_SOURCE -> "invalid_source_or_rule"
             app.badcat.engine.EngineErrorCode.CANCELLED -> "cancelled"
-            app.badcat.engine.EngineErrorCode.UNKNOWN -> "runtime_js_session_failure"
+            app.badcat.engine.EngineErrorCode.UNKNOWN -> "runtime_failure"
         }
     }
 

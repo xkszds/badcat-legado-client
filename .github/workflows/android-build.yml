@@ -596,7 +596,16 @@ jobs:
           disable-animations: false
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
-          script: RUNTIME_WEBVIEW_REPORT_DIR=build/runtime-2.3-webview-api35 EXPECTED_WEBVIEW_SDK=35 SKIP_PUBLIC_LEGADO_E2E=1 bash .github/scripts/runtime-webview-provider-probe.sh && bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh 35 && gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
+          timeout-minutes: 60
+           script: |
+             set -euo pipefail
+             mkdir -p build/public-source-e2e-api35
+             trap 'adb logcat -d -s BadcatLegadoE2E:I > build/public-source-e2e-api35/logcat-report.txt 2>&1 || true' EXIT
+             RUNTIME_WEBVIEW_REPORT_DIR=build/runtime-2.3-webview-api35 EXPECTED_WEBVIEW_SDK=35 SKIP_PUBLIC_LEGADO_E2E=1 bash .github/scripts/runtime-webview-provider-probe.sh
+             bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh 35
+             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
+             adb logcat -c
+             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest
 
       - name: Upload API 35 WebView emulator ADB diagnostics
         if: always()
@@ -626,6 +635,15 @@ jobs:
           name: legado-webview-provider-runtime-2.3-api35
           path: build/runtime-2.3-webview-api35/runtime-2.3-webview-report.json
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload large public-source Android E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcat-public-source-e2e-api35
+          path: build/public-source-e2e-api35/logcat-report.txt
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Capture compiled host JavaScript bridge JVM ABI
