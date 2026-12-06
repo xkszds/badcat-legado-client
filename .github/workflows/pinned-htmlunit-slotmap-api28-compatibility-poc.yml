@@ -107,134 +107,15 @@ jobs:
             sha256sum upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.pom
           } | tee build/pinned-htmlunit-slotmap-api28/upstream-source-identity.txt
 
-      - name: Apply ephemeral synchronized-promotion patch and focused source tests
+      - name: Apply checked-in API 28 SlotMap patch and focused source tests
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("external/htmlunit-rhino-fork/rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java")
-          s = p.read_text()
-          old_imports = "import java.lang.invoke.MethodHandles;\nimport java.lang.invoke.VarHandle;\n"
-          assert s.count(old_imports) == 1, "unexpected exact pinned imports"
-          s = s.replace(old_imports, "")
-          old_field = "    private SlotMap<T> slotMap;\n"
-          new_field = "    private volatile SlotMap<T> slotMap;\n"
-          assert s.count(old_field) == 1, "unexpected exact pinned slotMap field"
-          s = s.replace(old_field, new_field)
-          start = s.index('    @SuppressWarnings("AndroidJdkLibsChecker")')
-          end = s.index("    private static class EmptySlotMap", start)
-          replacement = """    // API-28-compatible linearizable promotion with volatile publication.
-              static final class ThreadedAccess {
-                  static <T extends PropHolder<T>> SlotMap<T> checkAndReplaceMap(
-                          SlotMapOwner<T> owner, SlotMap<T> oldMap, SlotMap<T> newMap) {
-                      synchronized (owner) {
-                          SlotMap<T> witness = owner.slotMap;
-                          if (witness == oldMap) {
-                              owner.slotMap = newMap;
-                          }
-                          return witness;
-                      }
-                  }
-              }
-
-          """
-          s = s[:start] + replacement + s[end:]
-          assert "VarHandle" not in s
-          assert "MethodHandle" not in s
-          assert "AtomicReferenceFieldUpdater" not in s
-          assert "synchronized (owner)" in s
-          p.write_text(s)
-
-          test = Path("external/htmlunit-rhino-fork/rhino/src/test/java/org/mozilla/javascript/SlotMapApi28SynchronizedPromotionTest.java")
-          test.write_text("""package org.mozilla.javascript;
-
-          import static org.junit.jupiter.api.Assertions.assertEquals;
-          import static org.junit.jupiter.api.Assertions.assertNotSame;
-          import static org.junit.jupiter.api.Assertions.assertSame;
-          import static org.junit.jupiter.api.Assertions.assertTrue;
-
-          import java.util.ArrayList;
-          import java.util.List;
-          import java.util.concurrent.CountDownLatch;
-          import java.util.concurrent.ExecutorService;
-          import java.util.concurrent.Executors;
-          import java.util.concurrent.Future;
-          import java.util.concurrent.TimeUnit;
-          import org.junit.jupiter.api.Test;
-
-          class SlotMapApi28SynchronizedPromotionTest {
-              private static final class TestObject extends ScriptableObject {
-                  @Override
-                  public String getClassName() {
-                      return "slot-map-api28-probe";
-                  }
-              }
-
-              @Test
-              @SuppressWarnings("unchecked")
-              void compareAndExchangePreservesWitnessAndMismatchBehavior() {
-                  TestObject owner = new TestObject();
-                  SlotMap<Scriptable> initial =
-                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
-                  SlotMap<Scriptable> replacement = new ThreadSafeEmbeddedSlotMap<>();
-                  owner.setMap(initial);
-
-                  assertSame(initial, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, replacement));
-                  assertSame(replacement, owner.getMap());
-
-                  SlotMap<Scriptable> unused = new ThreadSafeEmbeddedSlotMap<>();
-                  assertSame(replacement, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, unused));
-                  assertSame(replacement, owner.getMap());
-              }
-
-              @Test
-              @SuppressWarnings("unchecked")
-              void contendedPromotionHasOneWinnerAndReturnsTheWinningWitness() throws Exception {
-                  TestObject owner = new TestObject();
-                  SlotMap<Scriptable> initial =
-                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
-                  owner.setMap(initial);
-
-                  int count = 12;
-                  ExecutorService pool = Executors.newFixedThreadPool(count);
-                  CountDownLatch ready = new CountDownLatch(count);
-                  CountDownLatch start = new CountDownLatch(1);
-                  List<Future<SlotMap<Scriptable>>> futures = new ArrayList<>();
-                  try {
-                      for (int i = 0; i < count; i++) {
-                          SlotMap<Scriptable> candidate = new ThreadSafeEmbeddedSlotMap<>();
-                          futures.add(pool.submit(() -> {
-                              ready.countDown();
-                              assertTrue(start.await(10, TimeUnit.SECONDS));
-                              return SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, candidate);
-                          }));
-                      }
-                      assertTrue(ready.await(10, TimeUnit.SECONDS));
-                      start.countDown();
-
-                      List<SlotMap<Scriptable>> witnesses = new ArrayList<>();
-                      for (Future<SlotMap<Scriptable>> future : futures) {
-                          witnesses.add(future.get(10, TimeUnit.SECONDS));
-                      }
-                      SlotMap<Scriptable> winner = owner.getMap();
-                      assertNotSame(initial, winner);
-                      assertEquals(1L, witnesses.stream().filter(value -> value == initial).count());
-                      for (SlotMap<Scriptable> witness : witnesses) {
-                          if (witness != initial) {
-                              assertSame(winner, witness);
-                          }
-                      }
-                  } finally {
-                      pool.shutdownNow();
-                  }
-              }
-          }
-          """)
-          PY
-          mkdir -p build/pinned-htmlunit-slotmap-api28
+          patch="$GITHUB_WORKSPACE/third_party/htmlunit-core-js-5.3.0-legado.4/SlotMapOwner.patch"
+          git -C external/htmlunit-rhino-fork apply --check "$patch"
+          git -C external/htmlunit-rhino-fork apply "$patch"
           git -C external/htmlunit-rhino-fork diff -- rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java > build/pinned-htmlunit-slotmap-api28/SlotMapOwner.patch
-          git -C external/htmlunit-rhino-fork diff --no-index /dev/null rhino/src/test/java/org/mozilla/javascript/SlotMapApi28SynchronizedPromotionTest.java >> build/pinned-htmlunit-slotmap-api28/SlotMapOwner.patch || test "$?" -eq 1
-          sha256sum build/pinned-htmlunit-slotmap-api28/SlotMapOwner.patch | tee build/pinned-htmlunit-slotmap-api28/source-patch.sha256
+          sha256sum "$patch" | tee build/pinned-htmlunit-slotmap-api28/source-patch.sha256
+          test -f external/htmlunit-rhino-fork/rhino/src/test/java/org/mozilla/javascript/SlotMapApi28SynchronizedPromotionTest.java
 
       - name: Run exact fork SlotMap concurrency tests
         run: |
@@ -258,7 +139,7 @@ jobs:
           javap -classpath "$jarfile" -p -v org.htmlunit.corejs.javascript.SlotMapOwner > ../../build/pinned-htmlunit-slotmap-api28/patched-slotmap-owner.javap
           grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' ../../build/pinned-htmlunit-slotmap-api28/patched-slotmap-owner.javap
 
-      - name: Prepare ephemeral original and patched Maven artifacts plus Android probe
+      - name: Prepare ephemeral original and patched Maven artifacts plus checked-in Android probe
         run: |
           set -euo pipefail
           base=third_party/maven/org/htmlunit/htmlunit-core-js
@@ -270,147 +151,14 @@ jobs:
           done
           cp "$upstream_dir/htmlunit-core-js-5.3.0-legado.4.jar" "$base/5.3.0-legado.4-api28-original/htmlunit-core-js-5.3.0-legado.4-api28-original.jar"
           cp build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar "$base/5.3.0-legado.4-api28-poc/htmlunit-core-js-5.3.0-legado.4-api28-poc.jar"
-          mkdir -p app/src/debug/java/org/htmlunit/corejs/javascript
-          mkdir -p app/src/androidTest/java/app/badcat/client/runtime
-          cat > app/src/debug/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java <<'JAVA'
-          package org.htmlunit.corejs.javascript;
-
-          import java.util.ArrayList;
-          import java.util.List;
-          import java.util.concurrent.CountDownLatch;
-          import java.util.concurrent.ExecutorService;
-          import java.util.concurrent.Executors;
-          import java.util.concurrent.Future;
-          import java.util.concurrent.TimeUnit;
-
-          public final class SlotMapApi28CompatibilityProbe {
-              private SlotMapApi28CompatibilityProbe() {}
-
-              private static final class TestObject extends ScriptableObject {
-                  @Override
-                  public String getClassName() {
-                      return "slot-map-api28-probe";
-                  }
-              }
-
-              @SuppressWarnings("unchecked")
-              public static void verifyWitnessAndMismatch() {
-                  TestObject owner = new TestObject();
-                  SlotMap<Scriptable> initial =
-                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
-                  SlotMap<Scriptable> replacement = new ThreadSafeEmbeddedSlotMap<>();
-                  owner.setMap(initial);
-
-                  if (SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, replacement) != initial) {
-                      throw new AssertionError("successful compare-exchange must return the old-map witness");
-                  }
-                  if (owner.getMap() != replacement) {
-                      throw new AssertionError("successful compare-exchange did not publish replacement");
-                  }
-
-                  SlotMap<Scriptable> unused = new ThreadSafeEmbeddedSlotMap<>();
-                  if (SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, unused) != replacement) {
-                      throw new AssertionError("mismatch must return the current-map witness");
-                  }
-                  if (owner.getMap() != replacement) {
-                      throw new AssertionError("mismatch must not replace current map");
-                  }
-              }
-
-              @SuppressWarnings("unchecked")
-              public static void verifyContendedPromotion() throws Exception {
-                  TestObject owner = new TestObject();
-                  SlotMap<Scriptable> initial =
-                          (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
-                  owner.setMap(initial);
-
-                  int count = 16;
-                  ExecutorService pool = Executors.newFixedThreadPool(count);
-                  CountDownLatch ready = new CountDownLatch(count);
-                  CountDownLatch start = new CountDownLatch(1);
-                  List<Future<SlotMap<Scriptable>>> futures = new ArrayList<>();
-                  try {
-                      for (int i = 0; i < count; i++) {
-                          SlotMap<Scriptable> candidate = new ThreadSafeEmbeddedSlotMap<>();
-                          futures.add(pool.submit(() -> {
-                              ready.countDown();
-                              if (!start.await(10, TimeUnit.SECONDS)) {
-                                  throw new AssertionError("contended start gate timed out");
-                              }
-                              return SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, candidate);
-                          }));
-                      }
-                      if (!ready.await(10, TimeUnit.SECONDS)) {
-                          throw new AssertionError("workers did not become ready");
-                      }
-                      start.countDown();
-
-                      List<SlotMap<Scriptable>> witnesses = new ArrayList<>();
-                      for (Future<SlotMap<Scriptable>> future : futures) {
-                          witnesses.add(future.get(10, TimeUnit.SECONDS));
-                      }
-                      SlotMap<Scriptable> winner = owner.getMap();
-                      if (winner == initial) {
-                          throw new AssertionError("no candidate won promotion");
-                      }
-                      long winners = witnesses.stream().filter(value -> value == initial).count();
-                      if (winners != 1) {
-                          throw new AssertionError("expected exactly one winner, got " + winners);
-                      }
-                      for (SlotMap<Scriptable> witness : witnesses) {
-                          if (witness != initial && witness != winner) {
-                              throw new AssertionError("loser did not observe the winning map");
-                          }
-                      }
-                  } finally {
-                      pool.shutdownNow();
-                  }
-              }
-          }
-          JAVA
-          cat > app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java <<'JAVA'
-          package app.badcat.client.runtime;
-
-          import static org.junit.Assert.assertEquals;
-
-          import androidx.test.ext.junit.runners.AndroidJUnit4;
-          import org.htmlunit.corejs.javascript.Context;
-          import org.htmlunit.corejs.javascript.TopLevel;
-          import org.htmlunit.corejs.javascript.SlotMapApi28CompatibilityProbe;
-          import org.junit.Test;
-          import org.junit.runner.RunWith;
-
-          @RunWith(AndroidJUnit4.class)
-          public class SlotMapApi28CompatibilityProbeTest {
-              @Test
-              public void standardRhinoScopeExecutesOnDevice() {
-                  Context cx = Context.enter();
-                  try {
-                      TopLevel scope = cx.initStandardObjects();
-                      Object result = cx.evaluateString(scope, "var n = 40; n + 2;", "api28-slotmap", 1, null);
-                      assertEquals(42.0, Context.toNumber(result), 0.0);
-                  } finally {
-                      Context.exit();
-                  }
-              }
-
-              @Test
-              public void compareExchangePreservesWitnessAndMismatch() {
-                  SlotMapApi28CompatibilityProbe.verifyWitnessAndMismatch();
-              }
-
-              @Test
-              public void contendedPromotionHasSingleWinnerAndPublishesWinner() throws Exception {
-                  SlotMapApi28CompatibilityProbe.verifyContendedPromotion();
-              }
-          }
-          JAVA
-          sha256sum app/src/debug/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java | tee build/pinned-htmlunit-slotmap-api28/generated-probes.sha256
+          sha256sum app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java \
+            app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java \
+            | tee build/pinned-htmlunit-slotmap-api28/checked-in-probes.sha256
 
       - name: Classify unmodified pinned jar on Badcat minSdk 28
         run: |
           set -euo pipefail
-          sed -i 's/5.3.0-legado.4"/5.3.0-legado.4-api28-original"/' legado-rhino/build.gradle.kts
+          sed -i 's/5.3.0-legado.4-badcat.1/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
           grep -F 'minSdk = 28' app/build.gradle.kts
           grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-original")' legado-rhino/build.gradle.kts
           set +e
