@@ -333,9 +333,9 @@ private suspend fun bindWebViewContextObjects(
     bookJson: String?,
     chapterJson: String?,
 ) {
-    val parentBook = scope["book"]
-    val parentChapter = scope["chapter"]
-    val parentTitle = scope["title"]
+    val parentBook = ScriptableObject.getProperty(scope, "book")
+    val parentChapter = ScriptableObject.getProperty(scope, "chapter")
+    val parentTitle = ScriptableObject.getProperty(scope, "title")
     val bookElement = parseWebViewContextObject(bookJson)
     val chapterElement = parseWebViewContextObject(chapterJson)
     if (bookElement != null) {
@@ -355,10 +355,10 @@ private suspend fun bindWebViewContextObjects(
     } else if (parentTitle == null) {
         scope["title"] = null
     }
-    if (scope["chapters"] == null) scope["chapters"] = null
-    if (scope["nextChapterUrl"] == null) scope["nextChapterUrl"] = null
-    if (scope["fromBookInfo"] == null) scope["fromBookInfo"] = false
-    if (scope["rssArticle"] == null) scope["rssArticle"] = null
+    if (ScriptableObject.getProperty(scope, "chapters") == null) scope["chapters"] = null
+    if (ScriptableObject.getProperty(scope, "nextChapterUrl") == null) scope["nextChapterUrl"] = null
+    if (ScriptableObject.getProperty(scope, "fromBookInfo") == null) scope["fromBookInfo"] = false
+    if (ScriptableObject.getProperty(scope, "rssArticle") == null) scope["rssArticle"] = null
 }
 
 private data class ScriptScopeBindingSnapshot(val existed: Boolean, val value: Any?)
