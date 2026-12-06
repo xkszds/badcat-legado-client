@@ -52,7 +52,7 @@ for source in sources:
     if not isinstance(expected_for_source, int) or not isinstance(attempted_for_source, int):
         raise SystemExit("Explore target counters are malformed")
     if expected_for_source != attempted_for_source:
-        raise SystemExit("Not every enabled static Explore URL category was attempted")
+        raise SystemExit("The first valid Explore URL category was not attempted for an enabled source")
     explore_expected += expected_for_source
     explore_attempted += attempted_for_source
     for stage in stages:

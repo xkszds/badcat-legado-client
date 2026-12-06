@@ -124,7 +124,8 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     )
                     emptyList()
                 }
-                val activeExploreTargets = if (exploreEnabled) exploreTargets else emptyList()
+                // Match the pinned Legado source-check path: probe only the first valid URL category per source.
+                val activeExploreTargets = if (exploreEnabled) exploreTargets.take(1) else emptyList()
                 sourceReport.put(
                     "exploreConfigStatus",
                     when {
@@ -316,7 +317,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
 
     @Test
     fun securityPreflightFindsRawSensitiveHeaderLines() {
-        val source = JSONObject().put("header", "User-Agent: test\\nAuthorization: Bearer private-value")
+        val source = JSONObject().put("header", "User-Agent: test\nAuthorization: Bearer private-value")
         assertEquals("embedded_sensitive_header_authorization", securityBlockReason(source))
     }
 
@@ -336,6 +337,18 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         assertTrue(diagnostic.contains("<url>"))
         assertTrue(diagnostic.contains("<redacted>"))
         assertFalse(diagnostic.contains("private-value"))
+    }
+
+    @Test
+    fun campaignUsesOnlyTheFirstValidExploreUrlCategoryPerSource() {
+        val source = JSONObject().put(
+            "exploreUrl",
+            """[
+                {"title":"first","url":"/first"},
+                {"title":"second","url":"/second"}
+            ]""".trimIndent(),
+        )
+        assertEquals("/first", parseExploreTargets(source).first().url)
     }
 
     private data class ExploreTarget(val title: String, val url: String)

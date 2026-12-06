@@ -254,7 +254,7 @@ Execution has not yet produced a new run result. This registration authorizes th
 ## R9 — ExploreKind category execution, source preflight and failure diagnostics
 
 - Implemented on the existing branch `integration/legado-upstream-runtime`; no new branch or separate workflow was created.
-- The API 35 source campaign now mirrors pinned `BookSource.exploreKinds()` semantics for static JSON arrays and legacy `title::url` lines. It calls the explicit URL engine entry point for each enabled `type=url` category and records expected/attempted/pass/fail counts.
+- The API 35 source campaign now mirrors pinned `BookSource.exploreKinds()` semantics for static JSON arrays and legacy `title::url` lines. It calls the explicit URL engine entry point for the first enabled `type=url` category per source and records expected/attempted/pass/fail counts.
 - Security preflight recursively checks JSON objects/arrays and nested JSON strings, plus URL query keys and header names. Static secrets, cookies, authorization values and device identifiers block execution; executable JS remains excluded.
 - All failed source stages now include classification, error code, redacted diagnostic and elapsed time. Timeout diagnostics explicitly prioritize parser/rule investigation.
 - Report validation enforces complete Explore category attempt coverage and complete sanitized failure diagnostics, in addition to the original 80 imports/searches, zero security blocks and at least one full-chain pass.

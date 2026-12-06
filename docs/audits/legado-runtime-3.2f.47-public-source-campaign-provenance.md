@@ -52,3 +52,15 @@
 - Explore 语义按固定 Legado：exploreUrl 是分类菜单（JSON ExploreKind[] 或换行/&& 分隔的 title::url），只请求第一个非空且 type=url 的分类 URL；菜单标题、空分类和 button/text/toggle/select 不作为 HTTP URL。
 - 报告扩展 Explore 实际尝试/成功/跳过计数，以及脱敏后的 EngineErrorCode/错误信息；不输出完整 URL、Cookie、令牌、设备标识或凭据。
 - R9 修正后的语料 SHA-256 与最终 80 源列表将在实现提交后重新计算并登记；本节不提前声称修正后测试已通过。
+
+
+## 2026-12-06 R9 source-corpus security refresh
+
+- The R9 preflight found four descriptors in the original 80-source campaign with embedded static sensitive values: `fiction.fengduxiaoshuo.com` (token query parameter), `touchlife.cootekservice.com` (token query parameter), `www.20xs.org` (cookie field), and `api.doufu.me` (cookie field). They were removed from the executable campaign rather than having credentials silently rewritten or security checks bypassed.
+- Replacements preserve the 80-source / 80-distinct-host count and use unmodified, statically reviewable descriptors from the same immutable `liufuyou/read` repository snapshot (`69a7c2300d5f8abbd47eaba21e8f80c36bd30279`):
+  - `熊猫文学（优+）` — `www.dxmwx.org`, from `sources/yck-novel.json` blob `f7923ead448b27b9876aaa19692d6096032497f0`.
+  - `天地中文` — `www.tiandizw.com`, from `sources/yck-novel.json` blob `f7923ead448b27b9876aaa19692d6096032497f0`.
+  - `蚂蚁阅读（优）` — `www.mayitxt.org`, from `sources/yiove-novel.json` blob `93ddf4dce956331b3432591f5343716fcedd74d6`.
+  - `九五书包` — `www.95dushu.net`, from `sources/yiove-novel.json` blob `93ddf4dce956331b3432591f5343716fcedd74d6`.
+- Pinned source parsing behavior confirmed from `BookSourceExtensions.exploreKinds()`: JSON arrays are decoded as `ExploreKind`; legacy entries split on `&&` or newlines and then `title::url`. The campaign now requests only the first nonblank `type=url` category for each enabled source, matching the R9 acceptance wording and avoiding a 1,024-request category fan-out. Other menu item types are not sent as URLs.
+- Corpus refresh does not execute source JS, alter source rule values, or bypass the sensitive-data preflight. The 80-source campaign remains pending exact-HEAD execution.
