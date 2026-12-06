@@ -45,6 +45,7 @@ B. Production network aggregate BookSource import:
 
 C. HtmlUnit SlotMap API 28/35 evidence gate:
 - .github/workflows/pinned-htmlunit-slotmap-api28-compatibility-poc.yml
+- .github/workflows/android-build.yml (only branch-scoped concurrency and superseded-run cancellation matching; no unrelated job/test-scope changes).
 - app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java
 - app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java
 - third_party/htmlunit-core-js-5.3.0-legado.4/SlotMapOwner.patch
