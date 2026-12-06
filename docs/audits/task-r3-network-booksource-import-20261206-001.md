@@ -57,3 +57,10 @@ Pending. No live URL has yet been fetched through the production Android import 
 - Added JVM tests for redirect handling, HTTPS downgrade rejection, credential rejection, HTTP status reporting, gzip decoding and response-size enforcement.
 - Added an API 28/35-independent live Android import campaign that attempts all five public aggregate URLs through the production importer, performs standalone and sequential imports into isolated test-package storage, and records byte size, SHA-256, descriptor count, duplicate IDs, import outcomes and persisted catalog size. It never executes third-party JS or requests book-site URLs.
 - Status: implementation pending GitHub Build, JUnit and Android instrumentation. No live import result is claimed yet.
+
+
+## Unified Android Build wiring
+
+- The API 35 path in `.github/scripts/runtime-webview-emulator-suite.sh` now invokes `NetworkBookSourceImportInstrumentedTest` after the 80-source runtime E2E and preserves its JUnit XML and report logcat in `build/public-source-e2e-api35/network-import/`.
+- The existing Android Build artifact upload already covers `build/public-source-e2e-api35/**`; no new workflow, branch or independent CI entry was added.
+- This wiring is authored but not yet validated on a terminal exact-HEAD run.

@@ -79,6 +79,9 @@ preserve_android_test_results "$diagnostics_dir/webview-host-results" || webview
 source_e2e_status=0
 source_report_status=0
 source_evidence_status=0
+network_import_status=0
+network_import_report_status=0
+network_import_evidence_status=0
 if [[ "$api_level" == "35" ]]; then
   source_dir="build/public-source-e2e-api35"
   mkdir -p "$source_dir"
@@ -97,15 +100,31 @@ if [[ "$api_level" == "35" ]]; then
       "$source_dir/logcat-report.txt" "$source_dir/report.json"
     source_report_status=$?
   fi
+
+  network_dir="$source_dir/network-import"
+  mkdir -p "$network_dir"
+  adb logcat -c
+  gradle --no-daemon :app:connectedDebugAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.NetworkBookSourceImportInstrumentedTest
+  network_import_status=$?
+  preserve_android_test_results "$network_dir/instrumentation-results" || network_import_evidence_status=$?
+  adb logcat -d -s BadcatBookSourceImport:I > "$network_dir/logcat-report.txt" 2>&1
+  network_capture_status=$?
+  if [[ $network_capture_status -ne 0 || ! -s "$network_dir/logcat-report.txt" ]] || \
+     ! grep -q "REPORT_PART=" "$network_dir/logcat-report.txt"; then
+    echo "Network aggregate import report capture failed"
+    network_import_report_status=1
+  fi
 fi
 
-printf 'API%s_PROBE_STATUS=%s RULE_ANALYZER_STATUS=%s RULE_EVIDENCE_STATUS=%s SLOTMAP_STATUS=%s SLOTMAP_EVIDENCE_STATUS=%s WEBVIEW_INSTRUMENTATION_STATUS=%s WEBVIEW_EVIDENCE_STATUS=%s SOURCE_E2E_STATUS=%s SOURCE_EVIDENCE_STATUS=%s SOURCE_REPORT_STATUS=%s\n' \
-  "$api_level" "$probe_status" "$rule_status" "$rule_evidence_status" "$slotmap_status" "$slotmap_evidence_status" "$webview_status" "$webview_evidence_status" "$source_e2e_status" "$source_evidence_status" "$source_report_status"
+printf 'API%s_PROBE_STATUS=%s RULE_ANALYZER_STATUS=%s RULE_EVIDENCE_STATUS=%s SLOTMAP_STATUS=%s SLOTMAP_EVIDENCE_STATUS=%s WEBVIEW_INSTRUMENTATION_STATUS=%s WEBVIEW_EVIDENCE_STATUS=%s SOURCE_E2E_STATUS=%s SOURCE_EVIDENCE_STATUS=%s SOURCE_REPORT_STATUS=%s NETWORK_IMPORT_STATUS=%s NETWORK_IMPORT_EVIDENCE_STATUS=%s NETWORK_IMPORT_REPORT_STATUS=%s\n' \
+  "$api_level" "$probe_status" "$rule_status" "$rule_evidence_status" "$slotmap_status" "$slotmap_evidence_status" "$webview_status" "$webview_evidence_status" "$source_e2e_status" "$source_evidence_status" "$source_report_status" "$network_import_status" "$network_import_evidence_status" "$network_import_report_status"
 
 if [[ $probe_status -ne 0 || $rule_status -ne 0 || $rule_evidence_status -ne 0 || \
       $slotmap_status -ne 0 || $slotmap_evidence_status -ne 0 || \
       $webview_status -ne 0 || $webview_evidence_status -ne 0 || \
-      $source_e2e_status -ne 0 || $source_evidence_status -ne 0 || $source_report_status -ne 0 ]]; then
+      $source_e2e_status -ne 0 || $source_evidence_status -ne 0 || $source_report_status -ne 0 || \
+      $network_import_status -ne 0 || $network_import_evidence_status -ne 0 || $network_import_report_status -ne 0 ]]; then
   adb -s "$ANDROID_SERIAL" logcat -d -b all -t 5000 \
     > "$diagnostics_dir/adb-failure-logcat.txt" 2>&1
   exit 1
