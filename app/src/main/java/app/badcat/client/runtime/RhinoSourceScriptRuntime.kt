@@ -582,16 +582,24 @@ class RhinoSourceScriptRuntime(
                 val currentRuleKey = bindings["key"].orEmpty()
                 val currentRulePageBinding: Any = bindings["page"]?.let { it.toIntOrNull() ?: it } ?: 1
                 val currentRulePage = currentRulePageBinding as? Int ?: 1
+                // The AnalyzeRule request scope is a child ScriptBindings whose source
+                // globals are not ordinary own-properties. Keep the host bridges directly
+                // so dynamic header evaluation receives the same source-scoped APIs as the
+                // rule script instead of Scriptable.NOT_FOUND from property lookup.
+                var javaBridge: RhinoSafeSourceJavaExtensions? = null
+                var sourceBridge: RhinoSourceLoginExtensions? = null
+                var cacheBridge: RhinoSourceCacheExtensions? = null
+                var cookieBridge: RhinoSourceCookieExtensions? = null
                 var resolvingSourceHeaders = false
                 fun sourceRequestHeaders(): Map<String, String> {
                     check(!resolvingSourceHeaders) { "Recursive HTTP requests are not allowed while resolving source headers" }
                     resolvingSourceHeaders = true
                     try {
                         val headerScope = createSourceWebViewHeaderScope(
-                            java = ScriptableObject.getProperty(currentRuleScope, "java"),
-                            source = ScriptableObject.getProperty(currentRuleScope, "source"),
-                            cache = ScriptableObject.getProperty(currentRuleScope, "cache"),
-                            cookie = ScriptableObject.getProperty(currentRuleScope, "cookie"),
+                            java = requireNotNull(javaBridge),
+                            source = requireNotNull(sourceBridge),
+                            cache = requireNotNull(cacheBridge),
+                            cookie = requireNotNull(cookieBridge),
                             sourceKey = source.id,
                             sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
                             parentScope = currentRuleScope,
@@ -639,10 +647,6 @@ class RhinoSourceScriptRuntime(
                 fun sourceWebViewUserAgent(headers: Map<String, String>): String =
                     headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
                         ?: webViewUserAgent
-                var javaBridge: RhinoSafeSourceJavaExtensions? = null
-                var sourceBridge: RhinoSourceLoginExtensions? = null
-                var cacheBridge: RhinoSourceCacheExtensions? = null
-                var cookieBridge: RhinoSourceCookieExtensions? = null
                 javaBridge = RhinoSafeSourceJavaExtensions(
                     sourceId = source.id,
                     sourceTag = source.name,
