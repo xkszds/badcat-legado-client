@@ -95,7 +95,7 @@ class NetworkBookSourceImportInstrumentedTest {
                             .put("duplicateIds", shape.optInt("duplicateIds"))
 
                         val standalone = FileBookSourceCatalog(
-                            isolatedContext(instrumentationContext, File(root, "standalone-$index")),
+                            isolatedContext(targetContext, File(root, "standalone-$index")),
                         )
                         when (val imported = standalone.importJson(json)) {
                             is EngineResult.Success -> {
