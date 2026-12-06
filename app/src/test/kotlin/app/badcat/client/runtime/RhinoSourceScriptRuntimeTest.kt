@@ -3002,7 +3002,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             },
             sourceHttpRequestWithTimeoutAndResolvedHeaders = { _, _, _, url, _, _, timeout, sourceHeaders ->
                 seenHeaders[url] = sourceHeaders
-                assertEquals(null, timeout)
+                assertEquals("Unexpected timeout for $url", if (url.startsWith("/test-")) 123L else null, timeout)
                 SourceHttpResponse(200, url, body = "connect")
             },
         )
