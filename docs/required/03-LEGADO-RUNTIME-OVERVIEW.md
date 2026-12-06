@@ -1540,3 +1540,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Triage found a mix of production defects and stale test assumptions: Rhino NOT_FOUND context binding and Scriptable result conversion outside active Context; Login UI v2 action bookType missing; WebView CookieJar duplicate scoped/synthetic cookies; facade fixtures without live content readers; tests confusing one-argument java.get(key) with HTTP java.get(url, headers); incorrect AnalyzeRule selector URL expectations; and stale bridge expected values.
 - Production/test-only repairs are registered in R3-APP-UNIT-TEST-15FAIL-20261206-001 and documented in 03-LEGADO-VALIDATION-2026-12-06.md. All changes require a new exact-HEAD workflow run.
 - CI #5164's API 28/35 instrumentation, contracts, dependency checks, APK assembly and DEX verification passed; App unit suite did not pass. Live real-source smoke steps remain skipped. No full compatibility or release acceptance claim.
+
+
+### 2026-12-06 — CI #5167 and three-test repair registration
+
+- CI #5167 / Run ID 47596973686 used exact HEAD `8a340c69a577a38c66593f8f0cea2ff3d045de4a`. All upstream pin, contract/model, dependency/API, Rhino/RuleAnalyzer, G2d probe, API 28/35 instrumentation, bridge ABI, Debug APK and DEX checks passed. App unit suite executed 517 tests: 514 passed, 3 failed. See `03-LEGADO-VALIDATION-2026-12-06.md` for exact JUnit failures.
+- Registered `R3-APP-UNIT-TEST-3FAIL-20261206-001`: repair WebView source-header context projection; correct the invalid-URL AnalyzeRule test fixture; assert that absent book/chapter are explicit JS null values. No tests are weakened or skipped.
+- Real imported-source E2E steps were skipped. Full compatibility remains IN PROGRESS / NOT ACCEPTED.
