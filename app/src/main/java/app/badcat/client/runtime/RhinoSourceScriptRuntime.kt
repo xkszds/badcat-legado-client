@@ -470,8 +470,11 @@ class RhinoSourceScriptRuntime(
         { source, baseUrl, url, headers, _ -> sourceGet(source, baseUrl, url, headers) },
     private val sourceHttpRequestWithResolvedHeaders: (BookSource, String, String, String, String?, Map<String, String>, Map<String, String>) -> SourceHttpResponse =
         { source, baseUrl, method, url, body, headers, _ -> sourceHttpRequest(source, baseUrl, method, url, body, headers) },
-    private val sourceHttpRequestWithTimeoutAndResolvedHeaders: (BookSource, String, String, String, String?, Map<String, String>, Long, Map<String, String>) -> SourceHttpResponse =
-        { source, baseUrl, method, url, body, headers, timeout, _ -> sourceHttpRequestWithTimeout(source, baseUrl, method, url, body, headers, timeout) },
+    private val sourceHttpRequestWithTimeoutAndResolvedHeaders: (BookSource, String, String, String, String?, Map<String, String>, Long?, Map<String, String>) -> SourceHttpResponse =
+        { source, baseUrl, method, url, body, headers, timeout, _ ->
+            if (timeout == null) sourceGet(source, baseUrl, url, headers)
+            else sourceHttpRequestWithTimeout(source, baseUrl, method, url, body, headers, timeout)
+        },
     private val sourceHttpRequestNoRedirectWithResolvedHeaders: (BookSource, String, String, String, String?, Map<String, String>, Long?, Map<String, String>) -> SourceHttpResponse =
         { source, baseUrl, method, url, body, headers, timeout, _ ->
             if (timeout == null) sourceHttpRequest(source, baseUrl, method, url, body, headers)
