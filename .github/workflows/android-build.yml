@@ -1,4 +1,5 @@
 name: Android debug build
+run-name: Full compatibility validation + Debug APK (${{ github.sha }})
 
 on:
   push:
