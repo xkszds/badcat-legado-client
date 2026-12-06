@@ -1749,3 +1749,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Run #5221 / Run ID 47652784231 exposed four compile-time mismatches in BadcatSourceHttpGatewayFactory.kt: a LegadoResolvedUrl was passed using the url: String argument.
 - Minimal fix is to call the existing resolved: LegadoResolvedUrl overload at all four call sites, preserving the resolved HTTP options.
 - Task: R3-IMPORT-BUILD-PREREQ-20261206-001; starting HEAD 6d739cddd3a8df1e1944556d87534315c45617d0. Import validation remains pending until this prerequisite compiles and the new exact-HEAD Build runs.
+
+
+## R11 — Multi-format BookSource import compatibility (2026-12-06)
+
+- Task: `R3-SOURCE-IMPORT-FORMAT-COMPAT-20261206-002`; registration starting HEAD `8052b53503eb8161cf7e9758017026e033ea6c2b`; same integration branch and fixed Legado SHA.
+- Audit: `docs/audits/task-r3-source-import-format-compat-20261206-002.md`.
+- Confirmed pinned import forms: JSON object/array, sourceUrls manifest, absolute URL, URI/local text, and pure JavaScript single-file source. Content is re-dispatched after URL/URI fetch; sourceUrls children are imported sequentially; JS extraction uses pinned Rhino and validates source functions. This is not evidence for NDJSON/YAML/XML support.
+- Confirmed host gaps: sourceUrls is parsed but blocked by the production catalog call; JS source extraction is absent; known string-field coercion differs from pinned Gson; network fetch has no format-dispatch handoff.
+- Status: REGISTERED / IN PROGRESS; no implementation or validation accepted yet. Exact allowlist and tests are in the audit note. No new branch or workflow.
+- CI note: Run #5222 / ID `47653481864` at exact SHA `8052b53503eb8161cf7e9758017026e033ea6c2b` failed in duplicate-cancellation guard; substantive validation jobs were skipped. Superseded Run #5221 / ID `47652784231` was still in progress when checked. Neither is importer evidence.
