@@ -406,24 +406,30 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Restore pinned Legado Rhino artifact
+      - name: Install Maven for pinned Rhino source rebuild
         run: |
-          upstream_commit="330e606c4d57e08adc056ff8ab7a4132c784da9"
-          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
-          mkdir -p "$(dirname "$artifact")"
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://raw.githubusercontent.com/LegadoTeam/legado/$upstream_commit/$artifact" \
-            --output "$artifact"
+          sudo apt-get update
+          sudo apt-get install -y maven
+          mvn -version
 
-      - name: Verify pinned Legado Rhino artifact
+      - name: Restore API 28-safe pinned Legado Rhino artifact
+        run: bash .github/scripts/restore-api28-safe-pinned-rhino.sh
+
+      - name: Verify API 28-safe pinned Legado Rhino artifact
         run: |
-          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
-          actual_size="$(wc -c < "$artifact" | tr -d " ")"
-          actual_blob="$(git hash-object "$artifact")"
-          echo "Artifact size: $actual_size bytes"
-          echo "Git blob SHA-1: $actual_blob"
-          test "$actual_size" = "1900654"
-          test "$actual_blob" = "d240cdd66f5269ed33da53cde7e4e690cee6e162"
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-badcat.1/htmlunit-core-js-5.3.0-legado.4-badcat.1.jar"
+          test -s "$artifact"
+          sha256sum "$artifact" | tee build/pinned-htmlunit-slotmap-api28/production-artifact.sha256
+          javap -classpath "$artifact" -p -c 'org.htmlunit.corejs.javascript.SlotMapOwner$ThreadedAccess' \
+            > build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          ! grep -E 'VarHandle|MethodHandle|findVarHandle|compareAndExchange|AtomicReferenceFieldUpdater' \
+            build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorenter' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorexit' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          javap -classpath "$artifact" -p -v org.htmlunit.corejs.javascript.SlotMapOwner \
+            > build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+          grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' \
+            build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
 
       - name: Verify pinned RuleAnalyzer on Android runtime classpath
         run: gradle --no-daemon :app:verifyPinnedLegadoRuleAnalyzerRuntimeClasspath
