@@ -221,13 +221,13 @@ jobs:
               echo "::error::Unmodified VarHandle artifact unexpectedly passed API28; re-evaluate whether the affected path was reached."
               exit 1
             fi
-            if ! grep -R -E 'java/lang/invoke/VarHandle|java\.lang\.invoke\.VarHandle' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports; then
+            if ! grep -R -q 'java.lang.VerifyError: Verifier rejected class org.htmlunit.corejs.javascript.SlotMapOwner\$ThreadedAccess' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports               || ! grep -R -q 'register v1 has type Reference: org.htmlunit.corejs.javascript.SlotMapOwner but expected Reference: java.lang.Object' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports; then
               echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=UNCLASSIFIED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
-              echo "::error::Original API28 runtime failed without explicit VarHandle evidence; refusing false classification."
+              echo "::error::Original API28 runtime did not reproduce the preregistered SlotMapOwner verifier signature; refusing false classification."
               exit 1
             fi
-            grep -R -E 'NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|ExceptionInInitializerError' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports || true
-            echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+            grep -R -E 'java.lang.VerifyError|register v1 has type Reference: org.htmlunit.corejs.javascript.SlotMapOwner' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports || true
+            echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_API28_VERIFY_ERROR" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
           else
             echo "ORIGINAL_JAR_API28_RUNTIME=NOT_RUN_ORIGINAL_D8_BLOCKED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
           fi
@@ -269,11 +269,16 @@ jobs:
           cases = root.findall(".//testcase")
           totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
           names = {case.attrib.get("name") for case in cases}
-          expected = {"standardRhinoScopeExecutesOnDevice", "compareExchangePreservesWitnessAndMismatch", "contendedPromotionHasSingleWinnerAndPublishesWinner"}
-          if len(cases) != 3 or names != expected or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+          expected = {
+              "standardRhinoScopeExecutesOnDevice",
+              "propertyPromotionPreservesValuesAndVisibility",
+              "compareExchangePreservesWitnessAndMismatch",
+              "contendedPromotionHasSingleWinnerAndPublishesWinner",
+          }
+          if len(cases) != 4 or names != expected or totals != {"tests": 4, "failures": 0, "errors": 0, "skipped": 0}:
               raise SystemExit(f"API28 patched instrumentation mismatch: names={names}, totals={totals}")
           Path("build/pinned-htmlunit-slotmap-api28/api28-patched-result.txt").write_text(
-              "PATCHED_JAR_API28_RUNTIME=PASS\nTESTS=3\nFAILURES=0\nERRORS=0\nSKIPPED=0\n")
+              "PATCHED_JAR_API28_RUNTIME=PASS\nTESTS=4\nFAILURES=0\nERRORS=0\nSKIPPED=0\n")
           PY
           API28_SCRIPT
           bash -n build/pinned-htmlunit-slotmap-api28/api28-runtime.sh
@@ -330,10 +335,7 @@ jobs:
           variant = sys.argv[3].upper()
           expected = {
               "standardRhinoScopeExecutesOnDevice",
-              "compareExchangePreservesWitnessAndMismatch",
-              "contendedPromotionHasSingleWinnerAndPublishesWinner",
-          }
-          expected_original_failures = {
+              "propertyPromotionPreservesValuesAndVisibility",
               "compareExchangePreservesWitnessAndMismatch",
               "contendedPromotionHasSingleWinnerAndPublishesWinner",
           }
@@ -364,42 +366,26 @@ jobs:
               for case in cases
               if case.find("failure") is not None or case.find("error") is not None
           }
-          failure_by_test = {
-              case.attrib.get("name"): (case.find("failure").text or "")
-              for case in cases
-              if case.find("failure") is not None
-          }
           standard_scope_passed = (
               any(case.attrib.get("name") == "standardRhinoScopeExecutesOnDevice"
                   and case.find("failure") is None and case.find("error") is None
                   for case in cases)
           )
-          private_lookup_cause = (
-              set(failure_by_test) == expected_original_failures
-              and all(
-                  "java.lang.IllegalAccessException" in failure
-                  and "MethodHandles$Lookup.findVarHandle" in failure
-                  and "SlotMapOwner$ThreadedAccess.getSlotMapHandle" in failure
-                  for failure in failure_by_test.values()
-              )
-          )
-
           if variant == "ORIGINAL":
-              expected_failure = (
-                  len(cases) == 3
-                  and names == expected
-                  and failed_names == expected_original_failures
-                  and totals == {"tests": 3, "failures": 2, "errors": 0, "skipped": 0}
-                  and standard_scope_passed
-                  and private_lookup_cause
-              )
-              result = "EXPECTED_PRIVATE_LOOKUP_FAILURE" if expected_failure else "FAIL"
-          elif variant == "PATCHED":
-              patched_pass = (
-                  len(cases) == 3
+              original_pass = (
+                  len(cases) == 4
                   and names == expected
                   and not failed_names
-                  and totals == {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}
+                  and totals == {"tests": 4, "failures": 0, "errors": 0, "skipped": 0}
+                  and standard_scope_passed
+              )
+              result = "PASS" if original_pass else "FAIL"
+          elif variant == "PATCHED":
+              patched_pass = (
+                  len(cases) == 4
+                  and names == expected
+                  and not failed_names
+                  and totals == {"tests": 4, "failures": 0, "errors": 0, "skipped": 0}
               )
               result = "PASS" if patched_pass else "FAIL"
           else:
@@ -412,7 +398,6 @@ jobs:
               "TEST_NAMES=" + ",".join(sorted(names)),
               "FAILED_TEST_NAMES=" + ",".join(sorted(x for x in failed_names if x)),
               f"STANDARD_RHINO_SCOPE_PASSED={str(standard_scope_passed).upper()}",
-              f"PRIVATE_LOOKUP_CAUSE_MATCH={str(private_lookup_cause).upper()}",
           ]
           summary.write_text("\n".join(lines) + "\n")
           print(summary.read_text(), end="")
@@ -436,17 +421,17 @@ jobs:
           run_variant original
           run_variant patched
 
-          if grep -q '^API35_ORIGINAL=EXPECTED_PRIVATE_LOOKUP_FAILURE$' build/pinned-htmlunit-slotmap-api28/api35-original-result.txt \
+          if grep -q '^API35_ORIGINAL=PASS$' build/pinned-htmlunit-slotmap-api28/api35-original-result.txt \
             && grep -q '^API35_PATCHED=PASS$' build/pinned-htmlunit-slotmap-api28/api35-patched-result.txt; then
             {
-              echo "API35_ORIGINAL_FAILURE_CLASSIFICATION=EXPECTED_PRIVATE_LOOKUP_FAILURE"
+              echo "API35_ORIGINAL_RUNTIME=PASS"
               echo "API35_PATCHED_RUNTIME=PASS"
-              echo "API35_ORIGINAL_FAILURE_CLASSIFICATION_AND_PATCHED_RUNTIME=PASS"
+              echo "API35_ORIGINAL_AND_PATCHED_RUNTIME=PASS"
               echo "API35_GATE=PASS"
             } | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
           else
             echo "API35_GATE=FAIL" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
-            echo "::error::API35 original failure did not match the preregistered private-lookup baseline or patched runtime did not pass; both variants' evidence was preserved."
+            echo "::error::Both original and patched SlotMap runtimes must pass all four API35 instrumentation probes; both variants' evidence was preserved."
             exit 1
           fi
           API35_SCRIPT
@@ -644,7 +629,7 @@ jobs:
               "PATCHED_JAR_API28_RUNTIME=" + read("api28-patched-result.txt"),
               "API35_ORIGINAL=" + read("api35-original-result.txt"),
               "API35_PATCHED=" + read("api35-patched-result.txt"),
-              "API35_ORIGINAL_FAILURE_CLASSIFICATION_AND_PATCHED_RUNTIME=" + api35,
+              "API35_ORIGINAL_AND_PATCHED_RUNTIME=" + api35,
               "ROOT_APP_UNIT_TESTS=" + root_tests,
               "PINNED_LEGADO_WORKTREE=" + read("submodule-cleanup.txt"),
               "REQUIRED_EVIDENCE_MISSING=" + (",".join(sorted(set(missing))) if missing else "NONE"),
