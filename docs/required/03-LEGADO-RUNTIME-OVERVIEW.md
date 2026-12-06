@@ -1785,3 +1785,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Overall Android workflow #5225 failed only in separate broader gates (full App suite, API 28 CookieManager, API 35 WebView, SlotMap API 28 proof); the focused BookSource job itself succeeded.
 - Separate open compatibility gap: review/reply function pairing is validated during JS import, but upstream `JsSourceReview` also registers in-memory review/reply capabilities. Badcat has no equivalent capability cache/consumer yet; retain as an explicit Runtime-3.0 blocker and do not claim review parity.
 
+
+
+## R3 full Android validation and Debug APK — 2026-12-07
+
+- Task: `R3-FULL-ANDROID-VALIDATION-APK-20261207-001`; audit: `docs/audits/task-r3-full-android-validation-apk-20261207-001.md`.
+- Registration starting HEAD: `26bb1ce0a5f9ff23289271994913d5c13fc06675`; branch `integration/legado-upstream-runtime`; fixed Legado SHA unchanged.
+- Requested scope: existing complete Android Build workflow, including all currently configured unit/contract/upstream/ABI/API28/API35/WebView/CookieManager/RuleAnalyzer/SlotMap/public-source E2E checks, Debug APK assembly and DEX verification. No production code changes are included in the validation task.
+- Prior run #5225 is not current-HEAD evidence: its BookSource-only job passed 72/72 on SHA `8a17477ec13d91cf3eefe79a2b7a0c1a31fa4565`, while the overall workflow failed in separate broader gates.
+- Status: REGISTERED / IN PROGRESS; require exact-HEAD CI, per-job and artifact inspection, and APK from the same run before acceptance.
