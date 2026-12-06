@@ -61,7 +61,25 @@ class BadcatSourceHttpGatewayFactoryTest {
         val client = RecordingClient()
         val sourceStore = InMemorySourceScriptKeyValueStore
         sourceStore.clearSource(source.id)
-        val runtime = RhinoSourceScriptRuntime(sourceKeyValueStore = sourceStore)
+        val runtime = RhinoSourceScriptRuntime(
+            sourceKeyValueStore = sourceStore,
+            sourceAjaxWithResolvedHeaders = { requestSource, baseUrl, raw, sourceHeaders ->
+                val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, raw)) {
+                    is EngineResult.Success -> result.value
+                    is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                }
+                val request = when (val result = SourceRequestFactory.create(requestSource, resolved, sourceHeaders)) {
+                    is EngineResult.Success -> result.value
+                    is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+                }
+                when (val response = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                    client.execute(request)
+                }) {
+                    is EngineResult.Success -> response.value.body
+                    is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+                }
+            },
+        )
         val gateway = BadcatSourceHttpGatewayFactory(client = client, scriptRuntime = runtime).forSource(source)
 
         try {
