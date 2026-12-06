@@ -1617,3 +1617,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Expanded preflight to inspect nested JSON and JSON encoded inside string fields, URL query parameter names and HTTP header lines for static credentials/device identifiers/cookies. Executable source JS and remote script references remain excluded; no security preflight is bypassed.
 - Every failed stage now records a stable error code, sanitized and length-limited diagnostic, classification and elapsed time. URLs and credential-bearing header/query values are redacted. Stage timeouts explicitly direct diagnosis toward source-rule/parser execution before external-site attribution.
 - **Validation state:** implementation and regression coverage are committed below; this task remains pending the next exact-HEAD Android Build. #5184 is diagnostic baseline only, not R9 acceptance.
+
+
+- Follow-up corpus review removed `lnovel.tw` as well: its ExploreKind JSON has a trailing comma, which pinned Legado's Gson array decoder rejects. It was replaced with the reviewed `www.xxsy.net` descriptor. The campaign remains 80 distinct hosts.

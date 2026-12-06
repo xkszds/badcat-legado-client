@@ -259,3 +259,6 @@ Execution has not yet produced a new run result. This registration authorizes th
 - All failed source stages now include classification, error code, redacted diagnostic and elapsed time. Timeout diagnostics explicitly prioritize parser/rule investigation.
 - Report validation enforces complete Explore category attempt coverage and complete sanitized failure diagnostics, in addition to the original 80 imports/searches, zero security blocks and at least one full-chain pass.
 - Status: implementation committed; exact-HEAD tests and the large source campaign are pending the next unified Android Build. No compatibility acceptance is claimed.
+
+
+- Corpus review also replaced `lnovel.tw` because its ExploreKind JSON has a trailing comma rejected by pinned Legado's `GSON.fromJsonArray`; the replacement is `www.xxsy.net`. The reviewed corpus remains exactly 80 distinct hosts.

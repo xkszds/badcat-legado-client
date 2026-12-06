@@ -64,3 +64,6 @@
   - `九五书包` — `www.95dushu.net`, from `sources/yiove-novel.json` blob `93ddf4dce956331b3432591f5343716fcedd74d6`.
 - Pinned source parsing behavior confirmed from `BookSourceExtensions.exploreKinds()`: JSON arrays are decoded as `ExploreKind`; legacy entries split on `&&` or newlines and then `title::url`. The campaign now requests only the first nonblank `type=url` category for each enabled source, matching the R9 acceptance wording and avoiding a 1,024-request category fan-out. Other menu item types are not sent as URLs.
 - Corpus refresh does not execute source JS, alter source rule values, or bypass the sensitive-data preflight. The 80-source campaign remains pending exact-HEAD execution.
+
+
+- Additional source-rule hygiene: `轻说百科（优++）` (`lnovel.tw`) was removed because its JSON ExploreKind list contains a trailing comma. Pinned Legado `GSON.fromJsonArray<ExploreKind>()` rejects the resulting null list element; it is not a valid static URL category menu. It was replaced by `潇湘书院` (`www.xxsy.net`) from the same immutable `sources/yiove-novel.json` blob `93ddf4dce956331b3432591f5343716fcedd74d6`. Source rules were not rewritten.
