@@ -59,20 +59,28 @@ class BadcatSourceHttpGatewayFactoryTest {
             header = """<js>JSON.stringify({'X-Source-Token': java.get('header-token')})</js>""",
         )
         val client = RecordingClient()
-        val gateway = BadcatSourceHttpGatewayFactory(client = client).forSource(source)
+        val sourceStore = InMemorySourceScriptKeyValueStore
+        sourceStore.clearSource(source.id)
+        val runtime = RhinoSourceScriptRuntime(sourceKeyValueStore = sourceStore)
+        val gateway = BadcatSourceHttpGatewayFactory(client = client, scriptRuntime = runtime).forSource(source)
 
-        val result = gateway.execute(
-            source = source,
-            ruleUrl = """@js:java.put('header-token','active-value'); java.ajax('/form'); 'https://reader.example/search?q=cat'""",
-            key = "cat",
-        )
+        try {
+            val result = gateway.execute(
+                source = source,
+                ruleUrl = """@js:java.put('header-token','active-value'); java.ajax('/form'); 'https://reader.example/search?q=cat'""",
+                key = "cat",
+            )
 
-        assertTrue("URL script with dynamic source headers failed: $result", result is EngineResult.Success)
-        assertEquals(2, client.requests.size)
-        client.requests.forEach { request ->
-            assertEquals("active-value", request.headers.entries.firstOrNull {
-                it.key.equals("X-Source-Token", ignoreCase = true)
-            }?.value)
+            assertTrue("URL script with dynamic source headers failed: $result", result is EngineResult.Success)
+            assertEquals("URL script must persist java.put state for subsequent header evaluation", "active-value", sourceStore.get(source.id, "header-token"))
+            assertEquals(2, client.requests.size)
+            client.requests.forEach { request ->
+                assertEquals("Missing active-scope source header on ${request.url}", "active-value", request.headers.entries.firstOrNull {
+                    it.key.equals("X-Source-Token", ignoreCase = true)
+                }?.value)
+            }
+        } finally {
+            runtime.clearSourceState(source.id)
         }
     }
 
