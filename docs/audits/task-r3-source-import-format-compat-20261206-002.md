@@ -152,3 +152,16 @@ The JS extractor now also mirrors the pinned `JsSourceConfig` normalization for:
 
 
 > Supersedes the earlier “Remaining compatibility gaps before claiming full JS parity” list above: CryptoJS extraction/runtime installation, loginUi/exploreUrl normalization, maxBatchSize pairing, and the listed network cancellation/encoding/redirect/compression tests have since been implemented and locally verified. The remaining review-capability registration gap and the GitHub/Robolectric verification gate are listed in the latest section.
+
+## 2026-12-06 — exact-HEAD GitHub import acceptance
+
+- GitHub exact source HEAD: `8a17477ec13d91cf3eefe79a2b7a0c1a31fa4565`; fixed Legado pin unchanged.
+- Workflow run #5225 / ID `47669570121`; focused job `BookSource import-focused tests` / job ID `146145396858`: **success**.
+- Uploaded artifact `booksource-import-tests` / artifact ID `15996182019` was downloaded and its JUnit XML inspected directly.
+- Exact result: **72 tests, 0 failures, 0 errors, 0 skipped**. Breakdown: Codec 22; coordinator 6; network importer 11; catalog lifecycle 16; catalog order 1; JS extractor 12; persistent-runtime CryptoJS 1; URI import 3.
+- The duplicate-ID test `importUsesPinnedDaoReplaceSemanticsForDuplicateSourceIds` is present in the uploaded lifecycle XML and passed. Atomic-write recovery, cleanup retry, source invalidation and order tests also passed.
+- This completes the R11 **Badcat-owned BookSource import-focused test gate** on GitHub. It does not establish full Legado compatibility.
+- Overall Android workflow #5225 remains failed because separate broad App unit, API 28 CookieManager, API 35 WebView and SlotMap jobs failed. Those are outside this import-only acceptance result and are not counted as importer failures.
+- Separate remaining compatibility gap: pinned `JsSourceConfig.extract()` registers in-memory review/reply capability through `JsSourceReview.rememberReviewCapability()` and `rememberReviewRepliesCapability()`; Badcat currently validates review function pairs but has no equivalent capability cache/consumer. Do not claim review feature parity; register and validate that as a separate runtime feature task.
+- Status: **R11 import-focused acceptance PASS**; full Legado/JS review parity remains open.
+

@@ -1775,3 +1775,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Task `R3-IMPORT-GITHUB-RHINO-RESTORE-20261206-001` is registered to repair the reusable App test workflow's Rhino artifact restoration and narrow its App test invocation to Badcat-owned BookSource import tests.
 - CI #5223 failed before test execution because the reusable workflow fetched upstream Rhino `5.3.0-legado.4`, while the Android module requires `5.3.0-legado.4-badcat.1`. The main assemble workflow already contains the correct pinned-source rebuild script; the reusable App test workflow did not invoke it.
 - No production importer code is changed by this prerequisite. The BookSource multi-format import task remains IN PROGRESS.
+
+## 4.7 2026-12-06 — R11 BookSource import-focused GitHub acceptance
+
+- Exact HEAD `8a17477ec13d91cf3eefe79a2b7a0c1a31fa4565`, workflow #5225 / Run ID `47669570121`.
+- Dedicated BookSource import job ID `146145396858` passed. Uploaded JUnit artifact `booksource-import-tests` (ID `15996182019`) confirms 72/72 tests passed, 0 failures/errors/skips.
+- Coverage includes codec (22), coordinator (6), network importer (11), catalog lifecycle (16), catalog order (1), JS extractor (12), persistent-runtime CryptoJS (1), and URI import (3). The duplicate source-ID DAO-replace lifecycle testcase ran and passed.
+- R11 Badcat-owned BookSource import-focused gate: **PASS**. This does not close Runtime-3.0 or establish full Legado compatibility.
+- Overall Android workflow #5225 failed only in separate broader gates (full App suite, API 28 CookieManager, API 35 WebView, SlotMap API 28 proof); the focused BookSource job itself succeeded.
+- Separate open compatibility gap: review/reply function pairing is validated during JS import, but upstream `JsSourceReview` also registers in-memory review/reply capabilities. Badcat has no equivalent capability cache/consumer yet; retain as an explicit Runtime-3.0 blocker and do not claim review parity.
+

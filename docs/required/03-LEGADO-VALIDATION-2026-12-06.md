@@ -366,3 +366,15 @@ Required implementation and focused verification:
 **Current evidence (server snapshot only):** 55 focused non-Robolectric tests passed. Robolectric catalog lifecycle/order tests remain pending on the server because the Android framework artifact download did not complete. The latest GitHub run before these changes passed 46 baseline tests only; it does not validate R11.
 
 **Completion gate:** R11 remains in progress until the expanded book-source-only GitHub Actions job passes on the new commit and the duplicate-ID catalog lifecycle test is included in that run. Review capability registration is still a known model/runtime gap and must not be represented as supported parity.
+
+## R11 exact-HEAD GitHub result — 2026-12-06
+
+- Exact HEAD: `8a17477ec13d91cf3eefe79a2b7a0c1a31fa4565`; workflow #5225 / Run ID `47669570121`.
+- Dedicated `BookSource import-focused tests` job ID `146145396858`: **success**.
+- Artifact `booksource-import-tests` (ID `15996182019`) inspected: **72 tests, 0 failures, 0 errors, 0 skipped**.
+- JUnit breakdown: codec 22; import coordinator 6; network importer 11; catalog lifecycle 16; catalog order 1; JS extractor 12; persistent source-runtime CryptoJS 1; URI import 3.
+- Confirmed the exact lifecycle testcase `importUsesPinnedDaoReplaceSemanticsForDuplicateSourceIds` executed and passed; this closes the previously pending Robolectric duplicate-ID verification.
+- R11 Badcat-owned BookSource import-focused acceptance is **PASS** on GitHub. Do not generalize this to full Legado compatibility.
+- Parent Android workflow #5225 overall is **FAILURE** because independent broader jobs failed (third-category full App suite, API 28 CookieManager, API 35 WebView and SlotMap API 28 proof). These are outside R11 import-only scope.
+- Review/reply capability registration remains a separate open runtime gap: pinned upstream stores review/reply capability in `JsSourceReview`; current Badcat validates function pairing but has no equivalent capability cache/consumer. Do not claim review feature parity.
+
