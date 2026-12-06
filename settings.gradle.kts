@@ -4,6 +4,16 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+    // Resolve Parcelize from the already pinned Kotlin Gradle plugin artifact.
+    // This avoids depending on the separately published plugin-marker metadata,
+    // while keeping the implementation version exactly aligned with Kotlin.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "org.jetbrains.kotlin.plugin.parcelize") {
+                useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+            }
+        }
+    }
 }
 
 dependencyResolutionManagement {
