@@ -111,6 +111,13 @@ class NetworkBookSourceImportInstrumentedTest {
                                 sequentialImports++
                                 row.put("sequentialImport", "pass")
                                     .put("sequentialImportedCount", imported.value)
+                                if (bundle.label == "YCK-novel" || bundle.label == "Yiove-novel") {
+                                    val beforeCount = (combinedCatalog.all() as? EngineResult.Success)?.value?.size
+                                    val repeated = combinedCatalog.importJson(json)
+                                    val afterCount = (combinedCatalog.all() as? EngineResult.Success)?.value?.size
+                                    row.put("repeatImport", if (repeated is EngineResult.Success) "pass" else "fail")
+                                        .put("repeatCountStable", beforeCount != null && beforeCount == afterCount)
+                                }
                             }
                             is EngineResult.Failure -> row.put("sequentialImport", "fail")
                                 .put("sequentialFailureCode", imported.code.name)

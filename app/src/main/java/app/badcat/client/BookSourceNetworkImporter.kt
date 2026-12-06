@@ -7,7 +7,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -138,7 +137,7 @@ class BookSourceNetworkImporter(
 
     private fun readBounded(input: InputStream): ByteArray {
         val output = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        val buffer = ByteArray(16 * 1024)
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break

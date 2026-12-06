@@ -450,7 +450,7 @@ class SourceCatalogActivity : Activity() {
                             val count = stream.read(buffer)
                             if (count < 0) break
                             require(output.size() + count <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-                                "书源文件超过 5 MiB 导入限制"
+                                "书源文件超过 32 MiB 导入限制"
                             }
                             output.write(buffer, 0, count)
                         }
