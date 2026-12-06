@@ -1671,3 +1671,15 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Validation:** focused contract tests, full `:integration-contract:test`, app unit suite and the existing Android API 35 public-source campaign on the exact final HEAD. Inspect the JSON report and logcat; use the resulting field+stack evidence to register a separate behavior-fix task before changing the pinned parser semantics.
 - **Exclusions:** no selector behavior change, no blanket catch-and-ignore, no response/body dump, no source corpus modification, no TLS bypass, no broad parser rewrite.
 - **Acceptance/exit:** each reproduced parser failure identifies the precise field and first relevant parser frame while diagnostics remain secret-safe. Root-cause code repair is deliberately deferred to a separate task.
+
+
+### Task 018 validation progress — 2026-12-06
+
+- Implementation commit under validation: `ef2a8fde3a49d40fe3f10c780f1bb725836faf14`.
+- Exact GitHub Actions run: `47645691326`.
+- `:integration-contract:test`: passed on the implementation commit.
+- Third-category app unit suite: passed on the implementation commit.
+- Separate complete App JVM unit-test job: passed.
+- Pinned upstream source verification, RuleAnalyzer Android classpath check, G2d stage-1 manifest verification and compile probe: passed.
+- API 28 CookieManager/WebView instrumentation: running at the time of this update. API 35 provider instrumentation, 80-source E2E report, Debug APK assembly and DEX verification remain pending.
+- Do not mark Task 018 fully validated until the exact run completes and its reports/artifacts are inspected.

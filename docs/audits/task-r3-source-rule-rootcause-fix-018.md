@@ -16,3 +16,15 @@
 - Scope: only dispatcher, its focused test, this note and the third-category overview. No network/TLS/WebView/UI/data behavior changed.
 - Validation: pending exact-HEAD focused contract tests, full `:integration-contract:test`, Android app unit tests and Debug APK build. No pass is claimed until GitHub Actions logs/JUnit/artifacts are inspected.
 - Status: IMPLEMENTED / VALIDATION PENDING. This is one confirmed parser root-cause fix, not a complete source-compatibility claim.
+
+
+## Exact-HEAD GitHub validation update
+
+- Run: `47645691326`
+- Tested code HEAD: `ef2a8fde3a49d40fe3f10c780f1bb725836faf14`
+- `:integration-contract:test`: SUCCESS.
+- Third-category app unit suite: SUCCESS.
+- Separate complete App JVM unit-test job: SUCCESS.
+- Pinned Legado source verification, Android RuleAnalyzer classpath check, G2d stage-1 source manifest and compile probe: SUCCESS.
+- At update time, API 28 CookieManager/WebView instrumentation was still running; API 35 instrumentation, large public-source E2E, Debug APK assembly and DEX verification were not yet complete.
+- Status remains **IMPLEMENTED / PARTIALLY VALIDATED**. No complete Build/APK/API28/API35 or source-compatibility pass is claimed.
