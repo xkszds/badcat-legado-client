@@ -98,3 +98,15 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Public Gradle Plugin Portal metadata lists Kotlin Parcelize plugin 2.4.20, so do not downgrade or arbitrarily change Kotlin versions on the basis of this one resolution failure. Next exact-HEAD run must collect direct endpoint HTTP status and artifact integrity evidence; distinguish repository/network outage from a missing or invalid artifact.
 - Source repairs at HEAD `e82789d7b36dedbcb072c3a135f632ac89d22a7b` remain unvalidated until Gradle configuration succeeds and the app compile/tests execute.
 - Acceptance remains IN PROGRESS / NOT ACCEPTED.
+
+
+## Run #5156 result and Gradle plugin resolution repair — 2026-12-06
+
+- Run #5156 / Run ID `47591008166` used exact SHA `e82789d7b36dedbcb072c3a135f632ac89d22a7b`; failed during Gradle configuration before any Kotlin source compilation.
+- Root cause from runner log: Gradle could not resolve plugin marker `org.jetbrains.kotlin.plugin.parcelize:org.jetbrains.kotlin.plugin.parcelize.gradle.plugin:2.4.20` from Google, Maven Central, or Plugin Portal. The job's contract test step therefore never started; app tests, API 28/35 instrumentation, APK/DEX and live-source steps were skipped. These are infrastructure/dependency-resolution blockers, not source-code test failures.
+- External plugin registry confirms Kotlin Parcelize 2.4.20 is a published release (Gradle Plugin Portal and Maven Central), so the next diagnostic/fix is to bypass marker metadata and resolve the plugin implementation directly from the already pinned `org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20`.
+- Applied in `settings.gradle.kts` via pluginManagement resolutionStrategy for only `org.jetbrains.kotlin.plugin.parcelize`; exact branch commit: `407b9a64ab3fbe237a190d709e5cc9abbaf385f4`.
+- A subsequent workflow run must verify this mapping resolves successfully before judging source compilation. If it still fails, capture Gradle `--info`/repository response diagnostics and fix the actual repository transport/metadata issue rather than changing Kotlin versions speculatively.
+- Code repairs in commits `b02b64a`, `1fe102a`, `f04f388`, `ce5cacd`, `7fa3b46`, and `e82789d` are not yet compiler-validated because the run stopped at plugin resolution.
+- The package-scoped refresh broadcasts are currently dispatch-only; no receiver/consumer has yet been validated. Do not claim book-info/TOC/content refresh integration complete until a host receiver routes these actions into the corresponding UI refresh operations and tests cover the dispatch-to-consumer path.
+- Overall compatibility remains IN PROGRESS / NOT ACCEPTED.
