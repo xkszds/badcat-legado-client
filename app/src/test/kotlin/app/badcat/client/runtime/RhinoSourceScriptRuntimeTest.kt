@@ -2940,4 +2940,67 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         }
     }
 
+    @Test
+    fun dynamicSourceHeadersAreResolvedInTheActiveScopeForAllJavaHttpHelpers() = runBlocking {
+        val source = BookSource(
+            id = "https://dynamic-header.example/",
+            name = "Dynamic header helper compatibility",
+            baseUrl = "https://dynamic-header.example/",
+            header = """<js>JSON.stringify({'X-Source-Token': java.get('header-token')})</js>""",
+        )
+        val seenHeaders = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+        val runtime = RhinoSourceScriptRuntime(
+            webViewUserAgent = "Badcat-Test-UA",
+            sourceAjaxWithResolvedHeaders = { _, _, raw, sourceHeaders ->
+                seenHeaders[raw] = sourceHeaders
+                "ajax"
+            },
+            sourceAjaxWithTimeoutAndResolvedHeaders = { _, _, raw, _, sourceHeaders ->
+                seenHeaders[raw] = sourceHeaders
+                "ajax-timeout"
+            },
+            sourceGetWithResolvedHeaders = { _, _, url, requestHeaders, sourceHeaders ->
+                seenHeaders[url] = sourceHeaders
+                assertTrue(requestHeaders.isEmpty())
+                SourceHttpResponse(200, url, body = "get")
+            },
+            sourceHttpRequestNoRedirectWithResolvedHeaders = { _, _, method, url, _, _, timeout, sourceHeaders ->
+                seenHeaders[url] = sourceHeaders
+                if (method == "POST") assertEquals(null, timeout)
+                SourceHttpResponse(200, url, body = method.lowercase())
+            },
+            sourceHttpRequestWithTimeoutAndResolvedHeaders = { _, _, _, url, _, _, timeout, sourceHeaders ->
+                seenHeaders[url] = sourceHeaders
+                assertEquals(null, timeout)
+                SourceHttpResponse(200, url, body = "connect")
+            },
+        )
+
+        val result = runtime.evaluate(
+            source,
+            """
+                java.put('header-token', 'active-scope-value');
+                java.ajax('/ajax') + '|' +
+                java.ajax('/ajax-timeout', 123) + '|' +
+                java.get('/get', {}).body() + '|' +
+                java.post('/post', 'payload', {}).body() + '|' +
+                java.connect('/connect').body() + '|' +
+                java.ajaxAll(['/batch-a', '/batch-b']).length + '|' +
+                java.ajaxTestAll(['/test-a', '/test-b'], 123).length;
+            """.trimIndent(),
+        )
+
+        assertTrue("Dynamic source-header Java helper requests failed: $result", result is EngineResult.Success)
+        assertEquals("ajax|ajax-timeout|get|post|connect|2|2", (result as EngineResult.Success).value)
+        listOf(
+            "/ajax", "/ajax-timeout", "/get", "/post", "/connect",
+            "/batch-a", "/batch-b", "/test-a", "/test-b",
+        ).forEach { url ->
+            val headers = seenHeaders[url]
+            assertEquals("active-scope-value", headers?.get("X-Source-Token"))
+            assertEquals("Badcat-Test-UA", headers?.get("User-Agent"))
+        }
+        runtime.clearSourceState(source.id)
+    }
+
 }
