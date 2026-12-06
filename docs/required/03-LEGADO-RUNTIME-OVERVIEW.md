@@ -1759,3 +1759,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Confirmed host gaps: sourceUrls is parsed but blocked by the production catalog call; JS source extraction is absent; known string-field coercion differs from pinned Gson; network fetch has no format-dispatch handoff.
 - Status: REGISTERED / IN PROGRESS; no implementation or validation accepted yet. Exact allowlist and tests are in the audit note. No new branch or workflow.
 - CI note: Run #5222 / ID `47653481864` at exact SHA `8052b53503eb8161cf7e9758017026e033ea6c2b` failed in duplicate-cancellation guard; substantive validation jobs were skipped. Superseded Run #5221 / ID `47652784231` was still in progress when checked. Neither is importer evidence.
+
+
+## 4.5 2026-12-06 — BookSource import build prerequisite result
+
+- Task: `R3-IMPORT-BUILD-PREREQ-20261206-001`; source fix is limited to `BadcatSourceHttpGatewayFactory.kt` and its resolved-header callbacks.
+- The App production Kotlin and Java compile stages now pass on the local snapshot derived from `e5f5c348b01632314a489ff1446612f27497a29f` after preserving resolved URL options and explicitly merging callback method/body/headers.
+- Focused JVM result: 11/12 passed. Network importer 6/6, catalog ordering 1/1, import URI routing 3/3; gateway test 1/2. The remaining failure is dynamic source-header propagation, not an importer assertion.
+- Robolectric catalog lifecycle tests remain pending because the server dependency download stalled. GitHub Actions exact-HEAD validation is the next validation environment. No APK or full compatibility claim is made.
+- The multi-format import task `R3-SOURCE-IMPORT-FORMAT-COMPAT-20261206-002` remains IN PROGRESS; JSON manifest, pure-JS source extraction, production format dispatch and Gson coercion gaps remain open.

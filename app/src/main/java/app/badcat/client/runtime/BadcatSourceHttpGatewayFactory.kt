@@ -106,20 +106,19 @@ class BadcatSourceHttpGatewayFactory(
             }
         },
         sourceGetWithResolvedHeaders = { source, baseUrl, url, requestHeaders, sourceHeaders ->
-            val request = when (val result = SourceRequestFactory.create(
-                source = source,
-                resolved = LegadoUrlResolver.resolve(baseUrl, url).let {
-                    when (it) {
-                        is EngineResult.Success -> it.value
-                        is EngineResult.Failure -> throw IllegalArgumentException(it.message, it.cause)
-                    }
-                },
-                headers = requestHeaders,
-                sourceHeaders = sourceHeaders,
-            )) {
-                is EngineResult.Success -> result.value.copy(followRedirects = true, retryCount = 1)
+            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, url)) {
+                is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
             }
+            val baseRequest = when (val result = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val request = baseRequest.copy(
+                headers = mergeHeadersCaseInsensitive(baseRequest.headers, requestHeaders),
+                followRedirects = true,
+                retryCount = maxOf(baseRequest.retryCount, 1),
+            )
             when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
                 is EngineResult.Success -> response.value
                 is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
@@ -130,21 +129,21 @@ class BadcatSourceHttpGatewayFactory(
                 is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
             }
-            val request = when (val result = SourceRequestFactory.create(
-                source = source,
-                resolved = resolved,
-                method = method,
-                headers = requestHeaders,
-                body = body,
-                sourceHeaders = sourceHeaders,
-            )) {
-                is EngineResult.Success -> result.value.copy(
-                    timeoutMillis = 30_000L,
-                    followRedirects = false,
-                    retryCount = if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
-                )
+            val baseRequest = when (val result = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
             }
+            val request = baseRequest.copy(
+                method = method,
+                body = body,
+                headers = mergeHeadersCaseInsensitive(baseRequest.headers, requestHeaders),
+                timeoutMillis = 30_000L,
+                followRedirects = false,
+                retryCount = maxOf(
+                    baseRequest.retryCount,
+                    if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                ),
+            )
             when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
                 is EngineResult.Success -> response.value
                 is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
@@ -155,21 +154,21 @@ class BadcatSourceHttpGatewayFactory(
                 is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
             }
-            val request = when (val result = SourceRequestFactory.create(
-                source = source,
-                resolved = resolved,
-                method = method,
-                headers = requestHeaders,
-                body = body,
-                sourceHeaders = sourceHeaders,
-            )) {
-                is EngineResult.Success -> result.value.copy(
-                    timeoutMillis = timeout ?: result.value.timeoutMillis,
-                    followRedirects = true,
-                    retryCount = if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
-                )
+            val baseRequest = when (val result = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
             }
+            val request = baseRequest.copy(
+                method = method,
+                body = body,
+                headers = mergeHeadersCaseInsensitive(baseRequest.headers, requestHeaders),
+                timeoutMillis = timeout ?: baseRequest.timeoutMillis,
+                followRedirects = true,
+                retryCount = maxOf(
+                    baseRequest.retryCount,
+                    if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                ),
+            )
             when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
                 is EngineResult.Success -> response.value
                 is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
@@ -180,21 +179,21 @@ class BadcatSourceHttpGatewayFactory(
                 is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
             }
-            val request = when (val result = SourceRequestFactory.create(
-                source = source,
-                resolved = resolved,
-                method = method,
-                headers = requestHeaders,
-                body = body,
-                sourceHeaders = sourceHeaders,
-            )) {
-                is EngineResult.Success -> result.value.copy(
-                    timeoutMillis = timeout ?: 30_000L,
-                    followRedirects = false,
-                    retryCount = if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
-                )
+            val baseRequest = when (val result = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                is EngineResult.Success -> result.value
                 is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
             }
+            val request = baseRequest.copy(
+                method = method,
+                body = body,
+                headers = mergeHeadersCaseInsensitive(baseRequest.headers, requestHeaders),
+                timeoutMillis = timeout ?: 30_000L,
+                followRedirects = false,
+                retryCount = maxOf(
+                    baseRequest.retryCount,
+                    if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                ),
+            )
             when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
                 is EngineResult.Success -> response.value
                 is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
