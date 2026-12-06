@@ -1742,3 +1742,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Production network import now delegates to `BookSourceNetworkImporter`; response compression, redirects, timeouts and error categories are explicit and bounded.
 - Candidate limits are 32 MiB and 5,000 descriptors; Android live tests will attempt five public aggregate bundles, both individually and sequentially, using isolated test storage only.
 - Current status: implementation authored; exact-HEAD GitHub Build, importer JUnit, Android live-import report and final measured bundle outcomes are still pending. Do not mark import compatibility accepted yet.
+
+
+## R10 prerequisite — App compile blocker
+
+- Run #5221 / Run ID 47652784231 exposed four compile-time mismatches in BadcatSourceHttpGatewayFactory.kt: a LegadoResolvedUrl was passed using the url: String argument.
+- Minimal fix is to call the existing resolved: LegadoResolvedUrl overload at all four call sites, preserving the resolved HTTP options.
+- Task: R3-IMPORT-BUILD-PREREQ-20261206-001; starting HEAD 6d739cddd3a8df1e1944556d87534315c45617d0. Import validation remains pending until this prerequisite compiles and the new exact-HEAD Build runs.

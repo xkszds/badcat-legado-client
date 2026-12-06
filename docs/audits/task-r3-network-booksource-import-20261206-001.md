@@ -64,3 +64,9 @@ Pending. No live URL has yet been fetched through the production Android import 
 - The API 35 path in `.github/scripts/runtime-webview-emulator-suite.sh` now invokes `NetworkBookSourceImportInstrumentedTest` after the 80-source runtime E2E and preserves its JUnit XML and report logcat in `build/public-source-e2e-api35/network-import/`.
 - The existing Android Build artifact upload already covers `build/public-source-e2e-api35/**`; no new workflow, branch or independent CI entry was added.
 - This wiring is authored but not yet validated on a terminal exact-HEAD run.
+
+
+## R10 prerequisite compile blocker discovered
+
+- Run #5221 / Run ID 47652784231 failed in :app:compileDebugKotlin before JUnit execution. Four calls in BadcatSourceHttpGatewayFactory.kt used url = with a LegadoResolvedUrl result; SourceRequestFactory.create has a dedicated resolved = overload.
+- A narrowly scoped compile-only correction is registered in docs/required/03-LEGADO-VALIDATION-2026-12-06.md. Preserve the complete resolved request options; do not reduce the object to .url.

@@ -108,7 +108,7 @@ class BadcatSourceHttpGatewayFactory(
         sourceGetWithResolvedHeaders = { source, baseUrl, url, requestHeaders, sourceHeaders ->
             val request = when (val result = SourceRequestFactory.create(
                 source = source,
-                url = LegadoUrlResolver.resolve(baseUrl, url).let {
+                resolved = LegadoUrlResolver.resolve(baseUrl, url).let {
                     when (it) {
                         is EngineResult.Success -> it.value
                         is EngineResult.Failure -> throw IllegalArgumentException(it.message, it.cause)
@@ -132,7 +132,7 @@ class BadcatSourceHttpGatewayFactory(
             }
             val request = when (val result = SourceRequestFactory.create(
                 source = source,
-                url = resolved,
+                resolved = resolved,
                 method = method,
                 headers = requestHeaders,
                 body = body,
@@ -157,7 +157,7 @@ class BadcatSourceHttpGatewayFactory(
             }
             val request = when (val result = SourceRequestFactory.create(
                 source = source,
-                url = resolved,
+                resolved = resolved,
                 method = method,
                 headers = requestHeaders,
                 body = body,
@@ -182,7 +182,7 @@ class BadcatSourceHttpGatewayFactory(
             }
             val request = when (val result = SourceRequestFactory.create(
                 source = source,
-                url = resolved,
+                resolved = resolved,
                 method = method,
                 headers = requestHeaders,
                 body = body,

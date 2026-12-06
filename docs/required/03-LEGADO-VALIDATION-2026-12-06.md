@@ -301,3 +301,13 @@ Execution has not yet produced a new run result. This registration authorizes th
 
 
 - **Build integration follow-up:** API 35's existing emulator suite now runs `NetworkBookSourceImportInstrumentedTest` after the public-source runtime campaign and preserves its instrumentation XML plus `BadcatBookSourceImport` logcat report under the already-uploaded `build/public-source-e2e-api35/**` artifact path. No separate workflow or branch is created.
+
+
+## R10 prerequisite — repair pre-existing App compile blocker (2026-12-06)
+
+- Task ID: R3-IMPORT-BUILD-PREREQ-20261206-001.
+- Starting HEAD: 6d739cddd3a8df1e1944556d87534315c45617d0; same branch and pinned Legado SHA.
+- Evidence: Run #5221 / Run ID 47652784231, third-category unit profile stopped before executing tests because BadcatSourceHttpGatewayFactory.kt passed LegadoResolvedUrl to the String-only url parameter at four call sites (lines 111, 135, 160, 185). This is a compile blocker in the previously edited dynamic-header bridge; no importer test executed in that attempt.
+- Minimal correction: use the existing SourceRequestFactory.create(source, resolved: LegadoResolvedUrl, sourceHeaders) overload at those four call sites. Do not convert the resolved object to a plain URL string because that would discard method, headers, body, timeout, redirect, retry and charset options.
+- Allowed files: app/src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt; app/src/test/kotlin/app/badcat/client/runtime/BadcatSourceHttpGatewayFactoryTest.kt only if a focused regression is required; this validation checklist, the third-category overview and the R10 import audit.
+- Acceptance: App Kotlin compilation succeeds; the third-category JVM suite executes and reports JUnit counts; then API 35 reaches the live network aggregate import test. This is a build prerequisite only, not a claim that dynamic headers or network imports have passed.
