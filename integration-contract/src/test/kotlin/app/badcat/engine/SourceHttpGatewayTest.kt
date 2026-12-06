@@ -256,6 +256,6 @@ class SourceHttpGatewayTest {
         val result = kotlinx.coroutines.runBlocking { gateway.execute(source(), "/search") }
         assertIs<EngineResult.Success<SourceHttpResponse>>(result)
         assertEquals("Legado-UA", requireNotNull(client.captured).headers["User-Agent"])
-        assertEquals("https://reader.example/", requireNotNull(client.captured).headers["X-Source"])
+        assertEquals("fixture-source", requireNotNull(client.captured).headers["X-Source"])
     }
 }

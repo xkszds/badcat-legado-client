@@ -412,5 +412,6 @@ class SourceRequestFactoryTest {
             SourceRequestFactory.resolveSourceHeaders(source(header = "<js>({ 'X-Test': 'value' })</js>"), runtime, "Legado-UA")
         }.exceptionOrNull()
         assertIs<kotlinx.coroutines.CancellationException>(error)
+        Unit
     }
 }
