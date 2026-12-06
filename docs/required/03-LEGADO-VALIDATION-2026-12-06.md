@@ -50,3 +50,15 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Tests: focused parser context/@put persistence test; local-server protocol matrix for 204/205/304/HEAD and 200-empty; timeout contract asserts the pinned 60s read default plus existing connect/write/call settings. Then run `:integration-contract:test`, full workflow on the new exact HEAD, and inspect JUnit, jobs and artifacts.
 - Acceptance: all three initial failures resolved for the correct reason; no test disabled/ignored, no fail-open behavior, no fabricated source E2E; exact branch HEAD and new CI run recorded. Any newly exposed normal-use blocker is registered before expanding scope.
 - Initial investigation: 517/520 contract tests passed on Run #5141; the three failures are the above test-fixture/protocol-semantics/stale-expectation cases. Run #5141 exact SHA is `2c3fb404ba562cd1d25665afd4e145cc2c0c907f`; no Android instrumentation, APK or real-source E2E was reached because the contract gate stopped the job.
+
+
+### Repair subtask implementation snapshot (2026-12-06)
+
+- Starting point was registered before code changes at `2c3fb404ba562cd1d25665afd4e145cc2c0c907f`.
+- Implemented on the same integration branch:
+  - `CssChapterContentParserTest.kt`: the script-runtime test fake now implements source-keyed `putString/getString`, matching the actual `SourceScriptRuntime` contract instead of inheriting its intentional fail-closed defaults. Production `RhinoSourceScriptRuntime` already persists source variables through `SourceScriptKeyValueStore`; no production script-runtime change was needed.
+  - `OkHttpSourceRequestClient.kt`: `bodyPresent` is now false for HEAD, informational, 204, 205 and 304 responses even if OkHttp returns an empty non-null ResponseBody; normal 200 with Content-Length: 0 remains present.
+  - `OkHttpSourceRequestClientTest.kt`: expanded the local HTTP fixture to cover 204/205/304/HEAD and 200-empty separately. Corrected the default read-timeout assertion from 45s to 60s after reading the exact pinned upstream `HttpHelper.kt` at the fixed SHA; upstream sets `readTimeout(60, SECONDS)` and `callTimeout(60, SECONDS)`. Production 60s behavior was retained.
+- Commits created in order: `b99b0dba365a32c53c74fcbde856ee03e35315d0` (registration), `ff698f270e379ba50471f27bb6aa9dcc4f8addac` (script fixture), `10685ce65880db8e33d497de5698109be21ee40e` (HTTP tests/timeout contract), `f8adf3d0c3e1dd8bead4ff6afbb8e88e1b960e0b` (transport semantics), `341ab6678c94424f57a40bb3cc2381ee10484981` (HTTP fixture CRLF correction).
+- Diff review against the registered starting HEAD confirms only this task registration and the three allowlisted source/test files changed. Branch HEAD verified as `341ab6678c94424f57a40bb3cc2381ee10484981`.
+- Test execution is still pending at this snapshot; source edits are not yet counted as passing. The next workflow run must validate this exact HEAD (or a later checklist-only child commit) and provide JUnit/job/artifact evidence.
