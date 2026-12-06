@@ -1311,7 +1311,7 @@ jobs:
           retention-days: 7
 
   app-unit-tests:
-    name: Complete App JVM unit tests
+    name: BookSource import-focused tests
     needs: cancel-duplicates
     uses: ./.github/workflows/app-unit-tests-only.yml
     permissions:
