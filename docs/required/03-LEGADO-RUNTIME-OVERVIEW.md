@@ -1794,3 +1794,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Requested scope: existing complete Android Build workflow, including all currently configured unit/contract/upstream/ABI/API28/API35/WebView/CookieManager/RuleAnalyzer/SlotMap/public-source E2E checks, Debug APK assembly and DEX verification. No production code changes are included in the validation task.
 - Prior run #5225 is not current-HEAD evidence: its BookSource-only job passed 72/72 on SHA `8a17477ec13d91cf3eefe79a2b7a0c1a31fa4565`, while the overall workflow failed in separate broader gates.
 - Status: REGISTERED / IN PROGRESS; require exact-HEAD CI, per-job and artifact inspection, and APK from the same run before acceptance.
+
+
+## R3 full Android validation result — Run #5226 (2026-12-07)
+
+- Task R3-FULL-ANDROID-VALIDATION-APK-20261207-001; [GitHub Actions #5226](https://github.com/xkszds/badcat-legado-client/actions/runs/47679416698); exact HEAD 9c5c88746fd140dce9818922c5d08d6c203409b8; overall FAILURE / NOT ACCEPTED.
+- Passed: focused BookSource import tests; pinned chapter identity/ReadConfig; pinned model/lifecycle; upstream App compile/JVM ABI; Room/RuleData API35 persistence; Debug APK assembly and RuleAnalyzer DEX verification.
+- Blocking failures: 550 App unit tests / 2 active-scope dynamic-header assertions; Android aggregate import instrumentation failed with “No public aggregate descriptor bundle could be imported”; SlotMap API28 patched-runtime gate had a test-name/evidence mismatch after four actual probe methods passed, so patched API28 acceptance is inconclusive and API35 proof was skipped.
+- Public-source report: 54 explore attempts / 11 passes / 43 failures; 5 full E2E passes. Not broad-source acceptance.
+- Debug APK artifact ID 16001590510; APK SHA-256 ccd84e7a8431988d6f20f3fdc41a9f0970f79014b705dce97b80c9dab8c9aa5c; 16 DEX files; RuleAnalyzer class verified. Build artifact exists but must not be described as a fully accepted compatibility APK.
+- Next: fix the dynamic-header test/runtime contract, diagnose production aggregate bundle import failure, repair SlotMap proof's test-name/evidence gate, and rerun the full required validation graph on the new exact HEAD.
