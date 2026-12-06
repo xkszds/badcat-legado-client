@@ -110,3 +110,16 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Code repairs in commits `b02b64a`, `1fe102a`, `f04f388`, `ce5cacd`, `7fa3b46`, and `e82789d` are not yet compiler-validated because the run stopped at plugin resolution.
 - The package-scoped refresh broadcasts are currently dispatch-only; no receiver/consumer has yet been validated. Do not claim book-info/TOC/content refresh integration complete until a host receiver routes these actions into the corresponding UI refresh operations and tests cover the dispatch-to-consumer path.
 - Overall compatibility remains IN PROGRESS / NOT ACCEPTED.
+
+
+## Run #5160 result and WebView run-scope unit-test repair — 2026-12-06
+
+- Run #5160 / Run ID `47591322879` ran exact SHA `9f48b74f948e15be1cdb9b7b753cf4ca6b38aa1f`; Parcelize plugin resolution repair worked.
+- Passed: contract unit tests; authentic Legado runtime model contract tests; pinned JS API inventory; pinned source dependency closure; pinned Rhino artifact and RuleAnalyzer Android runtime classpath; G2d stage-1 source manifest/compiler probe; transient Maven 429 classification; compiled host Rhino surface inventory; API 28 CookieManager/WebView provider/RuleAnalyzer instrumentation; API 35 WebView provider/RuleAnalyzer instrumentation; debug APK assembly; pinned RuleAnalyzer class-definition verification in APK DEX.
+- The debug APK was generated and uploaded. API 28 and API 35 instrumentation steps both completed successfully.
+- The app's Third-category Runtime unit-suite step failed at test-source compilation, not production-source compilation. Exact diagnostics in `SourceBrowserJavascriptBridgeTest.kt` around line 966: missing required `bookJson` and `chapterJson`, and obsolete named argument `result`.
+- Root cause: test still targeted an earlier `createWebViewRunScope` signature. Current pinned AnalyzeRule/WebJsExtensions behavior takes `content` as `src` and initializes `result` to null; the old test expected `result = "current result"`. Updated the test to pass `content`, `bookJson = null`, `chapterJson = null`, and assert the current `src` and null-result contract.
+- Fix commit: `241e4ed98dc15d2e68d03a3687fcf5b630325c22`. Await a new exact-HEAD CI run to validate all unit tests; this test-only fix has not yet been verified.
+- Public imported-source end-to-end smoke steps were skipped in #5160. Passing API 28/35 WebView instrumentation is not a substitute for real Legado search/detail/TOC/content/page-turn/cache flows against a large source corpus. Large-scale real source validation remains outstanding.
+- The refresh callbacks currently emit package-scoped broadcasts but no verified receiver-to-UI refresh path exists yet; do not mark refresh-book-info/TOC/content integration complete until consumers and dispatch tests are implemented.
+- Overall compatibility remains IN PROGRESS / NOT ACCEPTED.
