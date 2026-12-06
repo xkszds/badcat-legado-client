@@ -57,3 +57,26 @@ No new branch, no new workflow, no original APK/data access, no UI redesign, no 
 - Host catalog import has no `JsSourceConfig.extract()` path.
 - R10 network importer fetches bounded text but does not itself dispatch fetched content into JSON/manifest/JS parsing.
 - Current exact-HEAD validation blocker is tracked separately below; do not count the latest failed aggregate workflow as parser test evidence.
+
+
+## Focused self-function validation inventory (2026-12-06)
+
+User scope confirmed: validate only Badcat-owned BookSource import functions; do not run unrelated upstream/WebView/reader/login/cookie/full compatibility suites or public-source campaigns.
+
+### Existing tests found (test definitions inspected; execution not confirmed)
+
+- `integration-contract/src/test/kotlin/app/badcat/engine/LegadoBookSourceCodecTest.kt`: JSON single/array, UTF-8 and size guards, sourceUrls manifest parsing/coercion, malformed manifest rejection, field preservation/defaults, enabled toggle and round-trip checks.
+- `app/src/test/kotlin/app/badcat/client/BookSourceNetworkImporterTest.kt`: relative redirects, HTTPS downgrade rejection, credential URL rejection, sanitized HTTP status, gzip decompression, decompressed byte limit. Six focused tests currently exist; no explicit timeout, unsupported encoding, malformed UTF-8 response, redirect loop/max, or content-dispatch test was observed in this test file.
+- `app/src/androidTest/kotlin/app/badcat/client/NetworkBookSourceImportInstrumentedTest.kt`: five public aggregate endpoints; explicitly excluded from this user-requested round because it is a public-source campaign, not a self-function-only test.
+- `SourceCatalogActivity` local picker currently advertises only `application/json`; network and file paths both call `catalog.importJson()`; network fetch returns text and no format dispatcher exists. This is a code inspection finding, not a runtime test result.
+- `FileBookSourceCatalog.importJson()` only calls codec `decode()`; sourceUrls manifest is therefore rejected in the production path even though codec `decodeImportDocument()` can parse it. JS source extraction is absent from production import path.
+
+### Existing CI evidence inspected
+
+- Run #5222 / ID `47653481864` at HEAD `8052b53503eb8161cf7e9758017026e033ea6c2b`: duplicate-cancellation guard failed; all substantive jobs including App JVM unit tests were skipped. No test evidence.
+- Run #5221 / ID `47652784231` at HEAD `6d739cddd3a8df1e1944556d87534315c45617d0`: duplicate guard passed; third-category App unit suite failed, API 28 CookieManager and RuleAnalyzer instrumentation failed, and later jobs were cancelled. Its source SHA predates the resolved-URL compile fix. The App unit job artifact exists, but its job log endpoint returned BlobNotFound during inspection; no individual BookSource test outcomes could be verified. Do not treat this run as a pass.
+- Current branch HEAD is documentation-only commits after those runs; there is no CI run on current HEAD. The checked-in `app-unit-tests-only.yml` is `workflow_call` only and cannot be independently dispatched; the parent Android workflow also runs unrelated jobs. No targeted CI dispatch/write action is available in the current GitHub connection.
+
+### Result
+
+No test execution is claimed in this round. Existing focused test definitions were audited; runtime validation remains BLOCKED pending a targeted invocation on the current source revision. Do not broaden into public aggregate endpoints or unrelated app suites. Next run should invoke only `LegadoBookSourceCodecTest` and `BookSourceNetworkImporterTest`, then add/run focused local-file/catalog import tests after format dispatch is implemented.
