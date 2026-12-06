@@ -171,3 +171,13 @@ Execution has not yet produced a new run result. This registration authorizes th
 - **Repair task registered:** `R3-APP-UNIT-TEST-3FAIL-20261206-001`. Starting HEAD `8a340c69a577a38c66593f8f0cea2ff3d045de4a`; pinned upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`. Allowed files: `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`, `app/src/test/kotlin/app/badcat/client/runtime/RhinoSafeSourceJavaExtensionsCompatTest.kt`, `app/src/test/kotlin/app/badcat/client/runtime/RhinoSourceScriptRuntimeTest.kt`, `app/src/test/kotlin/app/badcat/client/runtime/SourceBrowserJavascriptBridgeTest.kt`, this validation record and `03-LEGADO-RUNTIME-OVERVIEW.md`. No TLS policy, UI/product, persistence, unrelated runtime APIs or workflow changes.
 - Acceptance: preserve the source-header rule's access to the active AnalyzeRule context and verify real Book/Chapter properties in the WebView request; keep invalid extracted URLs rejected and correct the fixture to return a valid URL; assert explicit null Book/Chapter semantics without weakening the contract; run focused tests and then the comprehensive workflow on a new exact HEAD. No test skipping or broad exception swallowing.
 - Live source steps #5167 were skipped; no imported-source E2E campaign was executed. APK is diagnostic only. Compatibility remains IN PROGRESS / NOT ACCEPTED.
+
+
+## App 单元测试全量重跑登记 — 2026-12-06
+
+- Task ID: R5-APP-UNIT-TEST-FULL-RERUN-20261206-001.
+- Starting HEAD: `39412f3772344628d1ebe01c43c740e79a6ab400`; branch: `integration/legado-upstream-runtime`.
+- Scope: rerun the complete App JVM unit-test task only: `:app:testDebugUnitTest`. The dedicated workflow restores the exact pinned Legado Rhino fork JAR and verifies its SHA-256 before running Gradle.
+- Exclusions: no WebView instrumentation, integration/contract suites, APK/DEX build, device validation, HTTP probes, or real-source E2E. This preserves the current App-unit-only validation scope.
+- Trigger: this registration commit uses `[app-unit-only]` so the dedicated App-only workflow runs on the resulting exact HEAD; the broad Android workflow's assemble job is skipped by its existing commit-message guard.
+- Acceptance: inspect the new run's exact HEAD, terminal workflow/job status, and all JUnit XML; report tests/failures/errors/skipped separately. The previous 543/543 result is not reused as this run's result.
