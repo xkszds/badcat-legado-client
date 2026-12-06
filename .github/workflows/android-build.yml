@@ -585,7 +585,7 @@ jobs:
 
       - name: Run real Android WebView provider instrumentation (API 35)
         if: ${{ always() && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure') }}
-        timeout-minutes: 60
+        timeout-minutes: 120
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35

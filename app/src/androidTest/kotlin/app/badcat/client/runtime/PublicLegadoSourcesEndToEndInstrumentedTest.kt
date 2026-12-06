@@ -70,6 +70,8 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     .put("sourceName", sourceName)
                     .put("sourceHost", sourceHost)
                     .put("sourceDescriptorSha256", sha256(sourceJson.toByteArray(Charsets.UTF_8)))
+                    .put("nextTocPaginationConfigured", sourceObject.optJSONObject("ruleToc")?.optString("nextTocUrl").orEmpty().isNotBlank())
+                    .put("nextContentPaginationConfigured", sourceObject.optJSONObject("ruleContent")?.optString("nextContentUrl").orEmpty().isNotBlank())
                 val stages = JSONArray()
                 sourceReport.put("stages", stages)
                 sourceReports.put(sourceReport)
@@ -99,6 +101,14 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 importedCount++
                 addStage(stages, "import", "pass", SystemClock.elapsedRealtime() - importStarted)
 
+                val exploreRule = sourceObject.optJSONObject("ruleExplore")
+                if (exploreRule != null && sourceObject.optString("exploreUrl").isNotBlank()) {
+                    val explore = runStage(stages, "explore") {
+                        engine.explore(sourceId, "", 1)
+                    }
+                    sourceReport.put("exploreResultCount", explore?.size ?: -1)
+                }
+
                 if (index > 0) delay(350L)
                 searchAttempts++
                 val search = runStage(stages, "search") {
@@ -112,6 +122,13 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     addStage(stages, "search_result_validation", "fail", 0L, "site_no_match_or_search_rule_mismatch")
                     sourceReport.put("e2eStatus", "empty_search_results")
                     continue
+                }
+
+                if (sourceObject.optString("searchUrl").contains("{{page}}", ignoreCase = true)) {
+                    val pageTwo = runStage(stages, "search_page_2") {
+                        engine.searchPage(sourceId, "斗罗大陆", 2)
+                    }
+                    sourceReport.put("searchPage2ResultCount", pageTwo?.size ?: -1)
                 }
 
                 val candidate = search.first()
