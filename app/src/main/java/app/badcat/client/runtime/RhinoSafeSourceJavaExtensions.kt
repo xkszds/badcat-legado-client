@@ -1,8 +1,6 @@
 package app.badcat.client.runtime
 
 import io.legado.app.help.http.StrResponse
-import io.legado.app.constant.EventBus
-import io.legado.app.utils.postEvent
 
 import android.webkit.JavascriptInterface
 import android.util.Base64 as AndroidBase64
@@ -116,9 +114,9 @@ class RhinoSafeSourceJavaExtensions(
     private val rateLimit: (Boolean) -> Unit = {},
     private val sourceTag: String = sourceId,
     private val bookType: Int = 0,
-    private val refreshBookInfoAction: () -> Unit = { postEvent(EventBus.REFRESH_BOOK_INFO, true) },
-    private val refreshBookTocAction: () -> Unit = { postEvent(EventBus.REFRESH_BOOK_TOC, true) },
-    private val refreshContentAction: () -> Unit = { postEvent(EventBus.REFRESH_BOOK_CONTENT, true) },
+    private val refreshBookInfoAction: () -> Unit = { throw UnsupportedOperationException("Book-info refresh is not connected to the host") },
+    private val refreshBookTocAction: () -> Unit = { throw UnsupportedOperationException("Book-TOC refresh is not connected to the host") },
+    private val refreshContentAction: () -> Unit = { throw UnsupportedOperationException("Chapter-content refresh is not connected to the host") },
     private val androidIdProvider: () -> String = { throw UnsupportedOperationException("java.androidId is not connected to the Android host") },
     private val toastPresenter: (String, Boolean) -> Unit = { _, _ -> throw UnsupportedOperationException("java.toast is not connected to the Android host") },
     private val sourceDescriptor: Map<String, Any?> = emptyMap(),
