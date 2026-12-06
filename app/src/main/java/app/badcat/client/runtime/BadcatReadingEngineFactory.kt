@@ -268,7 +268,6 @@ class BadcatReadingEngineFactory(
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
-            defaultUserAgent = { AppConfig.userAgent },
         ).create()
 
         return SourceReadingEngine(
