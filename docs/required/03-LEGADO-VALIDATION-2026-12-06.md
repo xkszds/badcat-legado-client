@@ -389,3 +389,13 @@ Required implementation and focused verification:
 - The previous #5225 run is historical evidence for SHA `8a17477ec13d91cf3eefe79a2b7a0c1a31fa4565`, not acceptance evidence for the current HEAD. Its import-focused job passed 72/72; the overall workflow failed in independent broader jobs.
 - Acceptance requires all required jobs passing and the APK artifact inspected on the same exact HEAD. A failed full workflow cannot be called complete acceptance.
 - Status: REGISTERED / IN PROGRESS.
+
+
+## R3 full Android validation result — Run #5226 (2026-12-07)
+
+- Task R3-FULL-ANDROID-VALIDATION-APK-20261207-001; exact branch HEAD 9c5c88746fd140dce9818922c5d08d6c203409b8; [Run #5226](https://github.com/xkszds/badcat-legado-client/actions/runs/47679416698); overall FAILURE / NOT ACCEPTED.
+- Passed: BookSource focused tests; pinned chapter identity/ReadConfig contracts; pinned upstream model/lifecycle contracts; pinned upstream App compile/JVM ABI; Room/RuleData API35 persistence; APK assemble and DEX RuleAnalyzer class-definition check.
+- Failed: 550 App unit tests had 2 dynamic-source-header assertions fail (RhinoSourceScriptRuntimeTest.kt:2975, BadcatSourceHttpGatewayFactoryTest.kt:54); API28/API35 combined Android runs each exposed NetworkBookSourceImportInstrumentedTest.attemptsPublicAggregateBundlesThroughProductionNetworkImporter failing with “No public aggregate descriptor bundle could be imported”; SlotMap POC gate rejected the patched API28 run because expected JUnit test names did not match the four actual 4/4-passing probe methods. Original SlotMap artifact's API28 VerifyError was reproduced; patched API35 and root unit proof were skipped, so patch acceptance remains inconclusive.
+- Public-source campaign report: 54 explore attempts / 11 passes / 43 failures; 5 full E2E passes. Not a broad-source acceptance result.
+- APK: artifact badcat-legado-debug, ID 16001590510, exact same run/SHA; 42,311,287-byte APK; SHA-256 ccd84e7a8431988d6f20f3fdc41a9f0970f79014b705dce97b80c9dab8c9aa5c; 16 DEX files; RuleAnalyzer class verification passed. Artifact ZIP digest ac88e9045f3a7ba914ecea0fa19e1fbe4d425482585f5dede4eacb00315ccbbf.
+- No production code changed in this validation task. APK is a Debug test build only; full compatibility/release acceptance is blocked. Fix dynamic-header tests, production aggregate-import failures and SlotMap POC evidence gate, then rerun all gates on a new exact HEAD.
