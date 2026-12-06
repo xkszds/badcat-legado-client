@@ -585,6 +585,7 @@ jobs:
 
       - name: Run real Android WebView provider instrumentation (API 35)
         if: ${{ always() && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure') }}
+        timeout-minutes: 60
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -596,8 +597,7 @@ jobs:
           disable-animations: false
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
-          timeout-minutes: 60
-           script: |
+          script: |
              set -euo pipefail
              mkdir -p build/public-source-e2e-api35
              trap 'adb logcat -d -s BadcatLegadoE2E:I > build/public-source-e2e-api35/logcat-report.txt 2>&1 || true' EXIT
