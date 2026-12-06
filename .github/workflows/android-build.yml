@@ -551,7 +551,16 @@ jobs:
           disable-animations: false
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
-          script: RUNTIME_WEBVIEW_REPORT_DIR=build/runtime-2.3-webview-api28 EXPECTED_WEBVIEW_SDK=28 SKIP_PUBLIC_LEGADO_E2E=1 bash .github/scripts/runtime-webview-provider-probe.sh && bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh 28 && gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
+          script: |
+             set +e
+             RUNTIME_WEBVIEW_REPORT_DIR=build/runtime-2.3-webview-api28 EXPECTED_WEBVIEW_SDK=28 SKIP_PUBLIC_LEGADO_E2E=1 bash .github/scripts/runtime-webview-provider-probe.sh
+             probe_status=$?
+             bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh 28
+             rule_status=$?
+             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
+             instrumentation_status=$?
+             echo "API28_PROBE_STATUS=$probe_status RULE_ANALYZER_STATUS=$rule_status WEBVIEW_INSTRUMENTATION_STATUS=$instrumentation_status"
+             test "$probe_status" -eq 0 && test "$rule_status" -eq 0 && test "$instrumentation_status" -eq 0
 
       - name: Upload API 28 WebView emulator ADB diagnostics
         if: always()
@@ -598,14 +607,20 @@ jobs:
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
           script: |
-             set -euo pipefail
+             set +e
              mkdir -p build/public-source-e2e-api35
              trap 'adb logcat -d -s BadcatLegadoE2E:I > build/public-source-e2e-api35/logcat-report.txt 2>&1 || true' EXIT
              RUNTIME_WEBVIEW_REPORT_DIR=build/runtime-2.3-webview-api35 EXPECTED_WEBVIEW_SDK=35 SKIP_PUBLIC_LEGADO_E2E=1 bash .github/scripts/runtime-webview-provider-probe.sh
+             probe_status=$?
              bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh 35
+             rule_status=$?
              gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
+             webview_status=$?
              adb logcat -c
              gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest
+             source_e2e_status=$?
+             echo "API35_PROBE_STATUS=$probe_status RULE_ANALYZER_STATUS=$rule_status WEBVIEW_INSTRUMENTATION_STATUS=$webview_status SOURCE_E2E_STATUS=$source_e2e_status"
+             test "$probe_status" -eq 0 && test "$rule_status" -eq 0 && test "$webview_status" -eq 0 && test "$source_e2e_status" -eq 0
 
       - name: Upload API 35 WebView emulator ADB diagnostics
         if: always()
