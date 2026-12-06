@@ -51,15 +51,17 @@ class OkHttpSourceRequestClientTest {
         ServerSocket(0).use { server ->
             server.soTimeout = 5_000
             val worker = thread {
-                repeat(2) { index ->
+                repeat(5) { index ->
                     server.accept().use { socket ->
                         socket.soTimeout = 5_000
                         val reader = socket.getInputStream().bufferedReader(StandardCharsets.UTF_8)
                         while (reader.readLine()?.isNotEmpty() == true) Unit
-                        val response = if (index == 0) {
-                            "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
-                        } else {
-                            "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        val response = when (index) {
+                            0 -> "HTTP/1.1 204 No Content\\r\\nConnection: close\\r\\n\\r\\n"
+                            1 -> "HTTP/1.1 205 Reset Content\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                            2 -> "HTTP/1.1 304 Not Modified\\r\\nConnection: close\\r\\n\\r\\n"
+                            3 -> "HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                            else -> "HTTP/1.1 200 OK\\r\\nContent-Length: 10\\r\\nConnection: close\\r\\n\\r\\n"
                         }
                         socket.getOutputStream().apply {
                             write(response.toByteArray(StandardCharsets.US_ASCII))
@@ -69,24 +71,28 @@ class OkHttpSourceRequestClientTest {
                 }
             }
             val client = OkHttpSourceRequestClient()
-            val absent = (client.execute(
-                SourceHttpRequest(
-                    sourceId = "absent-body-fixture",
-                    url = "http://127.0.0.1:${server.localPort}/no-content",
-                    useCookieJar = false,
-                ),
-            ) as EngineResult.Success).value
-            val empty = (client.execute(
-                SourceHttpRequest(
-                    sourceId = "empty-body-fixture",
-                    url = "http://127.0.0.1:${server.localPort}/empty",
-                    useCookieJar = false,
-                ),
-            ) as EngineResult.Success).value
+            suspend fun fetch(path: String, method: String = "GET") =
+                (client.execute(
+                    SourceHttpRequest(
+                        sourceId = "body-fixture-$path",
+                        url = "http://127.0.0.1:${server.localPort}/$path",
+                        method = method,
+                        useCookieJar = false,
+                    ),
+                ) as EngineResult.Success).value
+
+            val absent204 = fetch("no-content-204")
+            val absent205 = fetch("no-content-205")
+            val absent304 = fetch("no-content-304")
+            val empty = fetch("empty-200")
+            val head = fetch("head", "HEAD")
             worker.join(5_000)
             assertTrue(!worker.isAlive, "HTTP fixture server should finish")
-            assertEquals("", absent.body)
-            assertEquals(false, absent.bodyPresent)
+
+            listOf(absent204, absent205, absent304, head).forEach { response ->
+                assertEquals("", response.body)
+                assertEquals(false, response.bodyPresent)
+            }
             assertEquals("", empty.body)
             assertEquals(true, empty.bodyPresent)
         }
@@ -375,7 +381,8 @@ class OkHttpSourceRequestClientTest {
             SourceHttpRequest(sourceId = "default-timeout-fixture", url = "https://reader.example/"),
         )
         assertEquals(20_000, client.connectTimeoutMillis)
-        assertEquals(45_000, client.readTimeoutMillis)
+        // The pinned Legado HttpHelper configures a 60-second read timeout.
+        assertEquals(60_000, client.readTimeoutMillis)
         assertEquals(30_000, client.writeTimeoutMillis)
         assertEquals(60_000, client.callTimeoutMillis)
     }
