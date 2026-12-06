@@ -10,8 +10,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: badcat-android-build-run-${{ github.run_id }}
-  cancel-in-progress: false
+  # Only the newest push on this integration branch should consume the full
+  # emulator/build matrix; superseded exact-head validations are cancelled.
+  group: badcat-android-build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   actions: write
@@ -28,6 +30,7 @@ jobs:
           GH_REPOSITORY: ${{ github.repository }}
           GH_BRANCH: ${{ github.ref_name }}
           GH_WORKFLOW: ${{ github.workflow }}
+          GH_WORKFLOW_PATH: .github/workflows/android-build.yml
           GH_SHA: ${{ github.sha }}
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
@@ -42,6 +45,7 @@ jobs:
           repo = os.environ["GH_REPOSITORY"]
           branch = os.environ["GH_BRANCH"]
           workflow_name = os.environ["GH_WORKFLOW"]
+          workflow_path = os.environ["GH_WORKFLOW_PATH"]
           current_sha = os.environ["GH_SHA"]
           current = int(os.environ["CURRENT_RUN_ID"])
           token = os.environ["GH_TOKEN"]
@@ -74,16 +78,19 @@ jobs:
               for run in runs:
                   if (
                       run["id"] != current
-                      and run.get("name") in {
-                          workflow_name,
-                          "Comprehensive compatibility validation",
-                          "App unit tests only",
-                          "Pinned upstream App compile and JVM ABI proof",
-                          "Pinned upstream chapter identity and ReadConfig contract tests",
-                          "Pinned upstream model and lifecycle contract tests",
-                          "HtmlUnit SlotMap API 28 compatibility source PoC",
-                          "Pinned upstream Room and model persistence contracts",
-                      }
+                      and (
+                          run.get("path") == workflow_path
+                          or run.get("name") in {
+                              workflow_name,
+                              "Comprehensive compatibility validation",
+                              "App unit tests only",
+                              "Pinned upstream App compile and JVM ABI proof",
+                              "Pinned upstream chapter identity and ReadConfig contract tests",
+                              "Pinned upstream model and lifecycle contract tests",
+                              "HtmlUnit SlotMap API 28 compatibility source PoC",
+                              "Pinned upstream Room and model persistence contracts",
+                          }
+                      )
                       and run.get("status") in ("queued", "pending", "in_progress")
                   ):
                       candidates[run["id"]] = run
