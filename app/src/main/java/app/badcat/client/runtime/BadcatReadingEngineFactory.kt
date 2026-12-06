@@ -262,6 +262,134 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
+            sourceAjaxWithResolvedHeaders = { source, baseUrl, urlAndOptions, sourceHeaders ->
+                val resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
+                    is EngineResult.Failure -> throw parsed.cause ?: IllegalArgumentException(parsed.message)
+                    is EngineResult.Success -> parsed.value
+                }
+                val request = when (val created = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                    is EngineResult.Failure -> throw created.cause ?: IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(retryCount = created.value.retryCount.coerceAtMost(3))
+                }
+                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                    is EngineResult.Failure -> throw result.cause ?: IllegalStateException(result.message)
+                    is EngineResult.Success -> sourceAjaxResponseBody(result.value).orEmpty()
+                }
+            },
+            sourceAjaxWithTimeoutAndResolvedHeaders = { source, baseUrl, urlAndOptions, timeout, sourceHeaders ->
+                require(timeout in 1L..120_000L) { "java.ajax timeout must be between 1ms and 120000ms" }
+                val resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
+                    is EngineResult.Failure -> throw parsed.cause ?: IllegalArgumentException(parsed.message)
+                    is EngineResult.Success -> parsed.value
+                }
+                val request = when (val created = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                    is EngineResult.Failure -> throw created.cause ?: IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(
+                        timeoutMillis = timeout,
+                        retryCount = created.value.retryCount.coerceAtMost(3),
+                    )
+                }
+                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                    is EngineResult.Failure -> throw result.cause ?: IllegalStateException(result.message)
+                    is EngineResult.Success -> sourceAjaxResponseBody(result.value).orEmpty()
+                }
+            },
+            sourceGetWithResolvedHeaders = { source, baseUrl, url, requestHeaders, sourceHeaders ->
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    headers = requestHeaders,
+                    sourceHeaders = sourceHeaders,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(
+                        followRedirects = true,
+                        retryCount = maxOf(created.value.retryCount, 1),
+                    )
+                }
+                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
+            sourceHttpRequestWithResolvedHeaders = { source, baseUrl, method, url, body, requestHeaders, sourceHeaders ->
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    method = method,
+                    headers = requestHeaders,
+                    body = body,
+                    sourceHeaders = sourceHeaders,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(
+                        timeoutMillis = 30_000L,
+                        followRedirects = false,
+                        retryCount = maxOf(
+                            created.value.retryCount,
+                            if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                        ),
+                    )
+                }
+                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
+            sourceHttpRequestWithTimeoutAndResolvedHeaders = { source, baseUrl, method, url, body, requestHeaders, timeout, sourceHeaders ->
+                if (timeout != null) require(timeout in 1L..Int.MAX_VALUE.toLong()) {
+                    "connect callTimeout must be between 1ms and ${Int.MAX_VALUE}ms"
+                }
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    method = method,
+                    headers = requestHeaders,
+                    body = body,
+                    sourceHeaders = sourceHeaders,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(
+                        timeoutMillis = timeout ?: created.value.timeoutMillis,
+                        followRedirects = true,
+                        retryCount = maxOf(
+                            created.value.retryCount,
+                            if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                        ),
+                    )
+                }
+                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
+            sourceHttpRequestNoRedirectWithResolvedHeaders = { source, baseUrl, method, url, body, requestHeaders, timeout, sourceHeaders ->
+                if (timeout != null) require(timeout in 1L..Int.MAX_VALUE.toLong()) {
+                    "HTTP timeout must be between 1ms and ${Int.MAX_VALUE}ms"
+                }
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    method = method,
+                    headers = requestHeaders,
+                    body = body,
+                    sourceHeaders = sourceHeaders,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(
+                        timeoutMillis = timeout ?: 30_000L,
+                        followRedirects = false,
+                        retryCount = maxOf(
+                            created.value.retryCount,
+                            if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                        ),
+                    )
+                }
+                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
         )
         HostSourceLifecycleCoordinator.registerRuntime(activeScriptRuntime)
 
