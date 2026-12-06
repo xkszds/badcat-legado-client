@@ -417,3 +417,11 @@ WebView 核心未完成期间，唯一允许执行的验证仅有以下三项：
 - 本规则立即替代此前 WebView 验证范围中包含的生产编译、Rhino 文件校验及固定上游源码验证等旧表述；固定上游 SHA 只作为 Rhino 依赖身份校验前提，不另启动独立验证任务。
 - 仅在 exact HEAD 的三项验证全部完成并取得日志/报告后，才能记录各项通过；pending、cancelled、skipped 均不算通过。
 - 当前在途旧范围 runs（均为 SHA `e725f98509cffa677ae4222c0d47ed39405dd35a`，最后检查仍 in_progress）：Android Debug Build `47529601201`、HtmlUnit PoC `47529601186`、Room/model `47529601193`。新范围工作流负责在新提交上取消这些已不符合用户验证范围的活动运行，并复核取消状态；未取得 API 终态前不声称已取消。
+
+## 2026-12-06 用户确认：第三类完整验证与大量真实书源
+
+- 本轮第三类验证不再限定为历史 WebView 三项定向检查。按完整兼容验收范围执行模型/序列化、规则、Rhino/JsExtensions、HTTP/Cookie/登录、WebView/生命周期、搜索至正文全链路、章节身份/批量/缓存、Android 兼容、构建与发布检查。
+- 书源验证必须进行大规模、多类型真实书源测试，按搜索、详情、目录、正文、多页/分页、登录/Cookie 等阶段记录结果和失败原因；区分引擎缺陷与站点/网络故障。
+- Python 直接请求网站的 smoke 只算站点端点/规则形态诊断，不得冒充 Badcat app 内 Legado runtime E2E。少数样本或只下载 235 条描述但只执行 4 条，均不算大规模书源验收。
+- 当前任务注册与验收口径见 `docs/required/03-LEGADO-VALIDATION-2026-12-06.md`。该文件是本轮第三类验证执行补充清单；原第三类总框架及其他前置门禁仍有效。
+- 任何结果必须绑定当前 integration 分支 exact HEAD；旧 SHA、main 分支、cancelled/skipped/best-effort-only 结果不能转作当前分支通过证据。
