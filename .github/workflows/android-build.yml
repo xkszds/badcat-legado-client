@@ -228,9 +228,11 @@ jobs:
       - name: Diagnose Kotlin Parcelize Maven endpoints
         id: parcelize_endpoint_diagnostic
         continue-on-error: true
+        if: always()
         run: |
           set -u
           artifact_path="org/jetbrains/kotlin/kotlin-parcelize-runtime/2.4.20/kotlin-parcelize-runtime-2.4.20"
+          plugin_marker_path="org/jetbrains/kotlin/plugin/parcelize/org.jetbrains.kotlin.plugin.parcelize.gradle.plugin/2.4.20/org.jetbrains.kotlin.plugin.parcelize.gradle.plugin-2.4.20.pom"
           work_dir="build/parcelize-endpoint-diagnostic"
           mkdir -p "$work_dir"
           report="$work_dir/report.txt"
@@ -323,6 +325,21 @@ jobs:
               fi
             fi
           }
+
+          for endpoint in \
+            "central-plugin-marker|https://repo.maven.apache.org/maven2/${plugin_marker_path}" \
+            "plugin-portal-marker|https://plugins.gradle.org/m2/${plugin_marker_path}"; do
+            label="${endpoint%%|*}"
+            url="${endpoint#*|}"
+            body="$work_dir/${label}.pom"
+            status="$(curl --location --max-redirs 5 --connect-timeout 15 --max-time 45 --silent --show-error --output "$body" --write-out '%{http_code}' "$url" 2>>"$report" || true)"
+            echo "PLUGIN_MARKER_ENDPOINT=$label HTTP_STATUS=$status URL=$url" | tee -a "$report"
+            if [ "$status" = "200" ] && [ -s "$body" ]; then
+              sha256sum "$body" | tee -a "$report"
+            else
+              overall=1
+            fi
+          done
 
           for endpoint in \
             "central|https://repo.maven.apache.org/maven2/" \
