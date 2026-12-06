@@ -295,7 +295,12 @@ class OkHttpSourceRequestClient(
             contentType = responseBody?.contentType()?.toString(),
             statusMessage = response.message,
             bodyBytes = bytes,
-            bodyPresent = responseBody != null,
+            // HEAD and protocol-defined no-content responses have no HTTP entity,
+            // even when OkHttp exposes a non-null empty ResponseBody wrapper.
+            bodyPresent = response.request.method != "HEAD" &&
+                response.code !in setOf(204, 205, 304) &&
+                response.code !in 100..199 &&
+                responseBody != null,
         )
     }
 
