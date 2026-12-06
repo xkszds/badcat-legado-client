@@ -1,6 +1,5 @@
 package app.badcat.client.runtime
 
-import io.legado.app.help.config.AppConfig
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUrlResolver
@@ -23,7 +22,7 @@ import kotlinx.coroutines.runBlocking
 class BadcatSourceHttpGatewayFactory(
     private val client: SourceRequestClient = OkHttpSourceRequestClient(),
     scriptRuntime: SourceScriptRuntime? = null,
-    private val defaultUserAgent: () -> String = { AppConfig.userAgent },
+    private val defaultUserAgent: () -> String = { RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT },
 ) {
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
         sourceAjax = { source, baseUrl, raw ->
