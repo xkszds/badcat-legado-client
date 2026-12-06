@@ -1,0 +1,39 @@
+# 第三类完整验证任务注册（2026-12-06）
+
+- Task ID: `R3-VALIDATION-COMPREHENSIVE-20261206-001`
+- Status: REGISTERED / EXECUTION STARTED; no result is assumed before exact-HEAD evidence.
+- Branch: `integration/legado-upstream-runtime` only. Never write to `main`.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- User direction: validate **all applicable requirements**, not only the former three WebView checks; perform broad, multi-source validation.
+
+## Scope
+
+1. **Static/API/ABI:** inventory pinned upstream source-facing declarations, overloads, return/null semantics, bridge signatures, runtime dependency closure and exact artifact hashes.
+2. **Models/data:** BookSource, Book, BookChapter, all rule models, import/export, null/default/unknown-field round trips, identity, persistence and migration contracts.
+3. **Rules/content:** CSS, XPath, JSONPath, regex, JS, chained selectors, variables, replacement, URL resolution, pagination, multi-page content and errors, compared against pinned fixtures.
+4. **Rhino/WebView/lifecycle:** script scope, jsLib/mainJs, time/resource limits, bridge capability, preload, redirects, cookies, headers, login/browser callbacks, teardown and source isolation.
+5. **HTTP/session:** GET/POST/HEAD, dynamic headers, explicit Cookie, CookieJar, redirects, status/body/error, charset, timeout/cancellation, TLS policy and source/domain isolation.
+6. **Business flow:** import -> search/explore -> detail -> TOC -> chapter content -> next/multi-page content -> cache/reopen. Include chapter index identity, duplicate URLs, batch context, invalidation and restart behavior.
+7. **Android integration:** full applicable unit/contract/instrumentation tests; API 28 minimum compatibility and current supported API instrumentation; WebView provider, CookieManager, app install/launch and data-preserving upgrade checks where device/emulator facilities exist.
+8. **Build/release:** exact pinned submodule, full relevant Gradle tests, Debug APK, DEX/runtime class presence, manifest/minSdk, artifact hashes and test report inspection.
+9. **Large real-source campaign:** build a broad and diverse corpus from legally/publicly accessible BookSource descriptors. Stratify by GET/POST, CSS/XPath/JSONPath/regex/JS, static/dynamic headers, charset, pagination, login/cookie and multi-page content. Record each source's sanitized descriptor identity/hash, rule shape, attempted stage, result and failure classification. Prefer real in-app Legado runtime execution for end-to-end claims. External Python/site probes are only endpoint/rule-shape diagnostics and MUST NOT be reported as app-runtime E2E. Distinguish engine defects from site 403/404/429/5xx, TLS, DNS and timeout failures. Do not expose credentials, private cookies or signing secrets.
+
+## Execution order and acceptance
+
+- Establish the current branch HEAD and pinned upstream SHA before each run.
+- Run all existing relevant test suites and Android instrumentation, not just the former WebView-focused three checks.
+- Run a large, repeatable source campaign; report attempted/pass/fail/blocked counts and stage-specific reasons. A 4-source smoke or a 235-entry descriptor file with only 4 candidates executed is not a large-source pass.
+- Add tests for any reproducible normal-use engine defect, then rerun affected tests and broad suites on the new exact HEAD.
+- Inspect job steps, JUnit XML, emulator diagnostics, APK and source reports. A cancelled, skipped, best-effort-only or stale-SHA run is not a pass.
+- No final compatibility/release acceptance until all blocking contracts and required real-source/device gates pass. Preserve the original Badcat APK and user data.
+
+## Initial evidence / known limitations
+
+- The branch's `.github/workflows/android-build.yml` currently runs the broad third-category app unit profile, API 28 CookieManager/WebView instrumentation, API 35 WebView instrumentation, APK/DEX checks, and two real-source Python endpoint-reading smoke scripts. The workflow push filter currently excludes this integration branch; the validation start must make this branch executable.
+- Those Python smoke scripts manually fetch/parse websites; they do not execute the app's Legado runtime. They are endpoint/rule-shape evidence only.
+- Historical main-branch run #4162 (Run ID `46649875314`, SHA `26bb1ce0a5f9ff23289271994913d5c13fc06675`) is cancelled and is not evidence for this branch. Its 235-source corpus step was cancelled; an earlier successful corpus attempt executed only 4 candidates and passed 1/4. Neither counts as broad-source acceptance.
+- No exact-current-HEAD validation result is recorded at registration time.
+
+## Current phase result
+
+Execution has not yet produced a new run result. This registration authorizes the comprehensive validation scope and the workflow enablement needed to start it. Status remains IN PROGRESS / NOT ACCEPTED.
