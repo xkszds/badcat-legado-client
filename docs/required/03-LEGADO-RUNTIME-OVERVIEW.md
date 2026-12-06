@@ -1811,4 +1811,4 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Starting HEAD: d780249f0383e673b3ee6bc5737339401edd8e76; same integration branch and pinned Legado SHA.
 - User delivery rule: no APK delivery until all required gates pass on the same exact HEAD.
 - Scope: repair Run #5226's two dynamic-source-header JVM regressions, diagnose and fix public aggregate import failure through the production Android importer/catalog, and reconcile SlotMap API28/35 JUnit evidence with the actual four checked-in instrumentation methods. Exact files and acceptance are listed in the audit.
-- No source changes yet. Status: REGISTERED / INVESTIGATION IN PROGRESS.
+- Scope amended to include android-build.yml solely to make same-branch runs mutually exclusive and ensure the cancellation guard identifies the workflow by its path; no unrelated CI behavior changes. Status: REPAIR IN PROGRESS.
