@@ -265,3 +265,6 @@ Execution has not yet produced a new run result. This registration authorizes th
 
 
 - API 28/35 instrumentation evidence integrity follow-up: preserve RuleAnalyzer, WebView host and API 35 source-campaign XML separately within the same Android Build run. The RuleAnalyzer report now references its preserved XML rather than the mutable Gradle output path. Exact-HEAD verification pending.
+
+
+- Artifact uploads now include the full per-API WebView evidence folders and the recursive API 35 source-campaign evidence folder, so preserved RuleAnalyzer/WebView Host/source instrumentation XML is retained with the same Android Build run.

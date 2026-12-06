@@ -573,7 +573,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: legado-webview-emulator-diagnostics-api28
-          path: build/runtime-2.3-webview-api28/adb-*.txt
+          path: build/runtime-2.3-webview-api28/**
           if-no-files-found: warn
           retention-days: 14
 
@@ -618,7 +618,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: legado-webview-emulator-diagnostics-api35
-          path: build/runtime-2.3-webview-api35/adb-*.txt
+          path: build/runtime-2.3-webview-api35/**
           if-no-files-found: warn
           retention-days: 14
 
@@ -648,7 +648,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: badcat-public-source-e2e-api35
-          path: build/public-source-e2e-api35/*
+          path: build/public-source-e2e-api35/**
           if-no-files-found: warn
           retention-days: 14
 
