@@ -1726,3 +1726,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Validation:** focused fork tests; Gradle dependency resolution; API 28 + API 35 emulator instrumentation using the production coordinate; full fixed-version Rhino dependency verification; exact-HEAD CI; inspect JUnit/logcat and final APK DEX/runtime dependency evidence.
 - **Acceptance:** app production dependency resolves only the patched fixed-fork artifact; original POC workflow no longer mutates dependency coordinates or sources transiently; API 28 and 35 tests pass against the exact committed artifact; source/license provenance and checksums are recorded. If the synchronized replacement fails stress or upstream semantic comparison, do not ship it.
 - **Exclusions:** no TLS/request policy changes, no UI/Reader changes, no source-specific hacks, no new branch, no stock Rhino substitution, no full compatibility/release claim based on this task alone.
+
+
+## R10 — Network aggregate BookSource import
+
+- Task: `R3-NETWORK-BOOKSOURCE-IMPORT-20261206-001`; registration and exact allowlist: `docs/required/03-LEGADO-VALIDATION-2026-12-06.md` and `docs/audits/task-r3-network-booksource-import-20261206-001.md`.
+- Starting HEAD: `f7242f7277bf2779f47c34d4b5b50492e5d56ecd`; branch remains `integration/legado-upstream-runtime`; pinned Legado SHA unchanged.
+- Confirmed importer bounds/gaps: 5 MiB per network response and whole catalog; 2,000 sources per JSON; duplicate `bookSourceUrl` entries rejected; `sourceUrls` manifest parser is not connected to the production import path; save errors hide the underlying size/count/storage cause.
+- Selected public import sets: XIU2 22/163 KB; YCK 267; Yiove 714; Shidahuilang backup 2,973/about 16.1 MB (metadata-only isolated stress; never execute scripts); cjj aggregate (measure at run time).
+- Status: REGISTERED / IN PROGRESS. No live URL import has yet been executed by the production Android importer. Preserve TLS/redirect/credential safety, isolate test storage, and inspect the exact Android Build evidence before claiming success.
