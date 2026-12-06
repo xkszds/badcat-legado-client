@@ -1,0 +1,48 @@
+# R3 Network BookSource Import Compatibility — 2026-12-06
+
+- Task: `R3-NETWORK-BOOKSOURCE-IMPORT-20261206-001`
+- Starting branch/HEAD: `integration/legado-upstream-runtime` / `f7242f7277bf2779f47c34d4b5b50492e5d56ecd`
+- Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`
+- Status: REGISTERED / NOT YET EXECUTED.
+
+## Starting implementation facts
+
+- `SourceCatalogActivity.importFromNetwork` reads one HTTP(S) response, with 12-second connect and 18-second read timeouts, at most five redirects, no HTTPS-to-HTTP downgrade, no URL credentials, and a 5 MiB response cap.
+- `LegadoBookSourceCodec.MAX_IMPORT_BYTES` is 5 MiB; `MAX_SOURCES` is 2,000.
+- `FileBookSourceCatalog.writeSources` serializes the entire catalog and applies the same 5 MiB cap, so individually valid imports can fail when the cumulative catalog crosses that bound.
+- `LegadoBookSourceCodec.decodeSourceEntries` rejects any repeated `bookSourceUrl` within one incoming JSON document. Whether that exactly matches the pinned DAO upsert behavior needs source-level confirmation.
+- The catalog currently converts write exceptions into a generic “Unable to save imported book sources” message, obscuring whether the real cause was the aggregate byte cap, source count, disk/AtomicFile, or another error.
+- The codec has a parser for a `sourceUrls` wrapper, but the production catalog calls `decode()`, which explicitly rejects that manifest. No recursive network fetch is wired.
+
+## Public bundles selected for the attempt
+
+| Set | Public descriptor | Published size/count | Safety boundary |
+|---|---|---:|---|
+| XIU2/Yuedu | `https://bitbucket.org/xiu2/yuedu/raw/master/shuyuan` and public mirrors | 163 KB / 22 | Import descriptors only |
+| YCK novel | `https://raw.githubusercontent.com/liufuyou/read/main/sources/yck-novel.json` | 267 | CC BY-SA 4.0; preserve attribution |
+| Yiove novel | `https://raw.githubusercontent.com/liufuyou/read/main/sources/yiove-novel.json` | 714 | CC BY-SA 4.0; preserve attribution |
+| Shidahuilang backup | `https://raw.githubusercontent.com/shidahuilang/shuyuan-bak/main/good.json` | 16.1 MB / about 2,973 | Isolated metadata-only stress test; no script execution or book-site requests |
+| cjj aggregate | `https://raw.githubusercontent.com/cjj200011222/legado-booksource/master/all.json` | Verify at run time | Import descriptors only |
+
+The source-index evidence reports the two liufuyou/read novel files as about 3 MB each and 888 distinct entries after cross-list deduplication. The Shidahuilang backup is reported as about 16.1 MB / 2,973 descriptors and contains many HTTP endpoints. These published values are test-selection hints, not measured importer results; the Android run must record actual bytes and counts.
+
+## Required experiment
+
+1. Exercise the same production network importer used by the source-management screen.
+2. Run each public bundle independently in isolated test-app storage.
+3. Run the small and medium sets sequentially in one isolated catalog to test cumulative size/count limits and repeated imports.
+4. Record response bytes, HTTP/redirect outcome, root JSON shape, decoded count, duplicate IDs, parse result, import result, persisted catalog count/bytes and sanitized failure cause.
+5. Never execute third-party JS, login scripts, or source requests during import validation. The large backup is parser/storage stress only.
+6. Keep the original Badcat APK and all user app data untouched.
+
+## Non-goals / gates
+
+- Do not disable TLS verification or permit HTTPS downgrade.
+- Do not remove size/count limits without measured Android memory/storage evidence.
+- Do not change duplicate-ID semantics until the exact pinned Legado import/DAO path is verified.
+- Do not implement recursive `sourceUrls` fetching until upstream recursion, redirect, cycles, duplicate handling, partial failures and security boundaries are confirmed.
+- No UI redesign or unrelated reading-runtime changes.
+
+## Result
+
+Pending. No live URL has yet been fetched through the production Android import path for this task.
