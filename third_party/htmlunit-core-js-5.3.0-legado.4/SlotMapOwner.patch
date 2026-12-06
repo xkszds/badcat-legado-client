@@ -1,0 +1,145 @@
+diff --git a/rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java b/rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java
+index 7f43b080a..7142cb7ce 100644
+--- a/rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java
++++ b/rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java
+@@ -5,8 +5,6 @@ import static org.mozilla.javascript.ScriptableObject.DONTENUM;
+ import java.io.IOException;
+ import java.io.ObjectInputStream;
+ import java.io.ObjectOutputStream;
+-import java.lang.invoke.MethodHandles;
+-import java.lang.invoke.VarHandle;
+ import java.util.Arrays;
+ import java.util.Collections;
+ import java.util.HashMap;
+@@ -28,25 +26,17 @@ public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolde
+ 
+     static final SlotMap<?> THREAD_SAFE_EMPTY_SLOT_MAP = new ThreadSafeEmptySlotMap<>();
+ 
+-    @SuppressWarnings("AndroidJdkLibsChecker")
+-    // https://developer.android.com/reference/java/lang/invoke/VarHandle added in API level 33
+-    // Note: Due presence of this class, dexing of rhino will not be possible for APIs < 26
++    // API-28-compatible linearizable promotion with volatile publication.
+     static final class ThreadedAccess {
+-
+-        private static final VarHandle SLOT_MAP = getSlotMapHandle();
+-
+-        private static VarHandle getSlotMapHandle() {
+-            try {
+-                return MethodHandles.lookup()
+-                        .findVarHandle(SlotMapOwner.class, "slotMap", SlotMap.class);
+-            } catch (NoSuchFieldException | IllegalAccessException e) {
+-                throw new Error(e);
+-            }
+-        }
+-
+         static <T extends PropHolder<T>> SlotMap<T> checkAndReplaceMap(
+                 SlotMapOwner<T> owner, SlotMap<T> oldMap, SlotMap<T> newMap) {
+-            return (SlotMap<T>) SLOT_MAP.compareAndExchange(owner, oldMap, newMap);
++            synchronized (owner) {
++                SlotMap<T> witness = owner.slotMap;
++                if (witness == oldMap) {
++                    owner.slotMap = newMap;
++                }
++                return witness;
++            }
+         }
+     }
+ 
+@@ -309,7 +299,7 @@ public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolde
+      * This holds all the slots. It may or may not be thread-safe, and may expand itself to a
+      * different data structure depending on the size of the object.
+      */
+-    private SlotMap<T> slotMap;
++    private volatile SlotMap<T> slotMap;
+ 
+     protected SlotMapOwner() {
+         slotMap = createSlotMap(0);
+diff --git a/rhino/src/test/java/org/mozilla/javascript/SlotMapApi28SynchronizedPromotionTest.java b/rhino/src/test/java/org/mozilla/javascript/SlotMapApi28SynchronizedPromotionTest.java
+new file mode 100644
+index 000000000..81562e31c
+--- /dev/null
++++ b/rhino/src/test/java/org/mozilla/javascript/SlotMapApi28SynchronizedPromotionTest.java
+@@ -0,0 +1,83 @@
++package org.mozilla.javascript;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotSame;
++import static org.junit.jupiter.api.Assertions.assertSame;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++import java.util.concurrent.TimeUnit;
++import org.junit.jupiter.api.Test;
++
++class SlotMapApi28SynchronizedPromotionTest {
++    private static final class TestObject extends ScriptableObject {
++        @Override
++        public String getClassName() {
++            return "slot-map-api28-probe";
++        }
++    }
++
++    @Test
++    @SuppressWarnings("unchecked")
++    void compareAndExchangePreservesWitnessAndMismatchBehavior() {
++        TestObject owner = new TestObject();
++        SlotMap<Scriptable> initial =
++                (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
++        SlotMap<Scriptable> replacement = new ThreadSafeEmbeddedSlotMap<>();
++        owner.setMap(initial);
++
++        assertSame(initial, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, replacement));
++        assertSame(replacement, owner.getMap());
++
++        SlotMap<Scriptable> unused = new ThreadSafeEmbeddedSlotMap<>();
++        assertSame(replacement, SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, unused));
++        assertSame(replacement, owner.getMap());
++    }
++
++    @Test
++    @SuppressWarnings("unchecked")
++    void contendedPromotionHasOneWinnerAndReturnsTheWinningWitness() throws Exception {
++        TestObject owner = new TestObject();
++        SlotMap<Scriptable> initial =
++                (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP;
++        owner.setMap(initial);
++
++        int count = 12;
++        ExecutorService pool = Executors.newFixedThreadPool(count);
++        CountDownLatch ready = new CountDownLatch(count);
++        CountDownLatch start = new CountDownLatch(1);
++        List<Future<SlotMap<Scriptable>>> futures = new ArrayList<>();
++        try {
++            for (int i = 0; i < count; i++) {
++                SlotMap<Scriptable> candidate = new ThreadSafeEmbeddedSlotMap<>();
++                futures.add(pool.submit(() -> {
++                    ready.countDown();
++                    assertTrue(start.await(10, TimeUnit.SECONDS));
++                    return SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, initial, candidate);
++                }));
++            }
++            assertTrue(ready.await(10, TimeUnit.SECONDS));
++            start.countDown();
++
++            List<SlotMap<Scriptable>> witnesses = new ArrayList<>();
++            for (Future<SlotMap<Scriptable>> future : futures) {
++                witnesses.add(future.get(10, TimeUnit.SECONDS));
++            }
++            SlotMap<Scriptable> winner = owner.getMap();
++            assertNotSame(initial, winner);
++            assertEquals(1L, witnesses.stream().filter(value -> value == initial).count());
++            for (SlotMap<Scriptable> witness : witnesses) {
++                if (witness != initial) {
++                    assertSame(winner, witness);
++                }
++            }
++        } finally {
++            pool.shutdownNow();
++        }
++    }
++}
