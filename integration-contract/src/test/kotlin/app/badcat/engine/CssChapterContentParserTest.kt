@@ -286,6 +286,7 @@ class CssChapterContentParserTest {
         val bookJson = """{"bookUrl":"https://reader.example/book/1","origin":"https://reader.example/","originName":"Fixture source","name":"Novel title"}"""
         val chapterJson = """{"url":"https://reader.example/chapter/7","title":"Fallback","baseUrl":"https://reader.example/toc","bookUrl":"https://reader.example/book/1","index":7,"isVip":true,"isPay":false,"tag":"updated"}"""
         val calls = mutableListOf<Pair<String, Map<String, String>>>()
+        val sourceVariables = mutableMapOf<Pair<String, String>, String>()
         val runtime = object : SourceScriptRuntime {
             override suspend fun evaluate(
                 source: BookSource,
@@ -302,6 +303,14 @@ class CssChapterContentParserTest {
                         else -> error("Unexpected chapter script: $script")
                     },
                 )
+            }
+
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(sourceVariables[source.id to key])
+
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
+                sourceVariables[source.id to key] = value
+                return EngineResult.Success(Unit)
             }
         }
 
