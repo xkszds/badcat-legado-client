@@ -75,6 +75,131 @@ class BadcatSourceHttpGatewayFactory(
                 is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
             }
         },
+        sourceAjaxWithResolvedHeaders = { source, baseUrl, raw, sourceHeaders ->
+            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, raw)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val request = when (val result = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
+                is EngineResult.Success -> response.value.body
+                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+            }
+        },
+        sourceAjaxWithTimeoutAndResolvedHeaders = { source, baseUrl, raw, timeout, sourceHeaders ->
+            require(timeout in 1L..120_000L) { "java.ajax timeout must be between 1ms and 120000ms" }
+            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, raw)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val baseRequest = when (val result = SourceRequestFactory.create(source, resolved, sourceHeaders)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val request = baseRequest.copy(timeoutMillis = timeout, retryCount = baseRequest.retryCount.coerceAtMost(3))
+            when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
+                is EngineResult.Success -> response.value.body
+                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+            }
+        },
+        sourceGetWithResolvedHeaders = { source, baseUrl, url, requestHeaders, sourceHeaders ->
+            val request = when (val result = SourceRequestFactory.create(
+                source = source,
+                url = LegadoUrlResolver.resolve(baseUrl, url).let {
+                    when (it) {
+                        is EngineResult.Success -> it.value
+                        is EngineResult.Failure -> throw IllegalArgumentException(it.message, it.cause)
+                    }
+                },
+                headers = requestHeaders,
+                sourceHeaders = sourceHeaders,
+            )) {
+                is EngineResult.Success -> result.value.copy(followRedirects = true, retryCount = 1)
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
+                is EngineResult.Success -> response.value
+                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+            }
+        },
+        sourceHttpRequestWithResolvedHeaders = { source, baseUrl, method, url, body, requestHeaders, sourceHeaders ->
+            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, url)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val request = when (val result = SourceRequestFactory.create(
+                source = source,
+                url = resolved,
+                method = method,
+                headers = requestHeaders,
+                body = body,
+                sourceHeaders = sourceHeaders,
+            )) {
+                is EngineResult.Success -> result.value.copy(
+                    timeoutMillis = 30_000L,
+                    followRedirects = false,
+                    retryCount = if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                )
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
+                is EngineResult.Success -> response.value
+                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+            }
+        },
+        sourceHttpRequestWithTimeoutAndResolvedHeaders = { source, baseUrl, method, url, body, requestHeaders, timeout, sourceHeaders ->
+            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, url)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val request = when (val result = SourceRequestFactory.create(
+                source = source,
+                url = resolved,
+                method = method,
+                headers = requestHeaders,
+                body = body,
+                sourceHeaders = sourceHeaders,
+            )) {
+                is EngineResult.Success -> result.value.copy(
+                    timeoutMillis = timeout ?: result.value.timeoutMillis,
+                    followRedirects = true,
+                    retryCount = if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                )
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
+                is EngineResult.Success -> response.value
+                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+            }
+        },
+        sourceHttpRequestNoRedirectWithResolvedHeaders = { source, baseUrl, method, url, body, requestHeaders, timeout, sourceHeaders ->
+            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, url)) {
+                is EngineResult.Success -> result.value
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            val request = when (val result = SourceRequestFactory.create(
+                source = source,
+                url = resolved,
+                method = method,
+                headers = requestHeaders,
+                body = body,
+                sourceHeaders = sourceHeaders,
+            )) {
+                is EngineResult.Success -> result.value.copy(
+                    timeoutMillis = timeout ?: 30_000L,
+                    followRedirects = false,
+                    retryCount = if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0,
+                )
+                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
+            }
+            when (val response = runBlocking(Dispatchers.IO) { client.execute(request) }) {
+                is EngineResult.Success -> response.value
+                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
+            }
+        },
     )
 
     /** Use this gateway in shared Source*Service instances handling many sources. */
