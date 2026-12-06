@@ -1812,3 +1812,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - User delivery rule: no APK delivery until all required gates pass on the same exact HEAD.
 - Scope: repair Run #5226's two dynamic-source-header JVM regressions, diagnose and fix public aggregate import failure through the production Android importer/catalog, and reconcile SlotMap API28/35 JUnit evidence with the actual four checked-in instrumentation methods. Exact files and acceptance are listed in the audit.
 - Scope amended to include android-build.yml solely to make same-branch runs mutually exclusive and ensure the cancellation guard identifies the workflow by its path; no unrelated CI behavior changes. Status: REPAIR IN PROGRESS.
+
+## R3 full validation checkpoint — Run #5234 and retry #5238 (2026-12-07)
+
+- #5234 / `47697411828` at `4a06f47ab001e9a4c16fd7d11d01c81aecca5f33` failed and is not accepted. BookSource-focused, pinned model/lifecycle, upstream compile/ABI, Room persistence, and chapter/ReadConfig jobs passed; App unit suite had one failing injected-transport test, and API28/API35 androidTest compilation stopped on an undefined test context identifier. SlotMap runtime classification was not reached.
+- Follow-up corrections: androidTest isolated storage now uses its defined target app context; the injected ajax test runtime now routes through the recording HTTP client with the pinned URL/request factories; SlotMap original verifier classifier now matches the previously recorded `Object[]` verifier type literally.
+- Follow-up exact source HEAD: `db2d991aaae1108e1fc27aa3bab54ee1a1f4efb3`; current full validation #5238 / ID `47699270794`. Do not borrow #5234 passes as acceptance for #5238; inspect all gates and evidence on #5238's exact SHA.
+- APK delivery remains blocked until the full required validation graph passes on one exact SHA.
