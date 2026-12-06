@@ -94,15 +94,15 @@ sealed interface LegadoBookSourceImportDocument {
 
 object LegadoBookSourceCodec {
 
-    const val MAX_IMPORT_BYTES = 5 * 1024 * 1024
-    const val MAX_SOURCES = 2_000
+    const val MAX_IMPORT_BYTES = 32 * 1024 * 1024
+    const val MAX_SOURCES = 5_000
     const val MAX_JSON_NESTING = 64
     const val MAX_FIELDS_PER_SOURCE = 512
 
     /** Decode bounded UTF-8 documents without silently replacing malformed byte sequences. */
     fun decodeUtf8ToString(bytes: ByteArray): String {
         require(bytes.size <= MAX_IMPORT_BYTES) {
-            "Book-source JSON exceeds the 5 MiB import limit"
+            "Book-source JSON exceeds the 32 MiB import limit"
         }
         return Charsets.UTF_8.newDecoder()
             .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
@@ -130,7 +130,7 @@ object LegadoBookSourceCodec {
         allowSourceUrls: Boolean = true,
     ): LegadoBookSourceImportDocument {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
-            "Book-source JSON exceeds the 5 MiB import limit"
+            "Book-source JSON exceeds the 32 MiB import limit"
         }
         validateJsonNesting(json)
         val root = JsonParser.parseString(json)
@@ -216,7 +216,7 @@ object LegadoBookSourceCodec {
         }
         return array.toString().also { encoded ->
             require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
-                "Book-source export exceeds the 5 MiB size limit"
+                "Book-source export exceeds the 32 MiB size limit"
             }
         }
     }

@@ -91,7 +91,7 @@ class FileBookSourceCatalog(
                 if (error is CancellationException) throw error
                 EngineResult.Failure(
                     EngineErrorCode.UNKNOWN,
-                    "Unable to save imported book sources",
+                    "Unable to save imported book sources: ${safeCatalogFailure(error)}",
                     error,
                 )
             }
@@ -184,6 +184,17 @@ class FileBookSourceCatalog(
         }
     }
 
+    private fun safeCatalogFailure(error: Exception): String {
+        val detail = error.message.orEmpty().lowercase()
+        return when {
+            "source limit" in detail || "source document exceeds" in detail ->
+                "书源总数超过 ${LegadoBookSourceCodec.MAX_SOURCES} 条上限"
+            "32 mib" in detail || "size limit" in detail || "exceeds" in detail ->
+                "书源目录超过 ${LegadoBookSourceCodec.MAX_IMPORT_BYTES / (1024 * 1024)} MiB 存储上限"
+            else -> "本地书源存储失败（${error.javaClass.simpleName}）"
+        }
+    }
+
     private suspend fun invalidateRuntimeSources(sourceIds: List<String>): List<String> {
         val failures = mutableListOf<String>()
         val targets = (pendingSourceCleanupIds + sourceIds).distinct()
@@ -221,7 +232,7 @@ class FileBookSourceCatalog(
                 val count = stream.read(buffer)
                 if (count < 0) break
                 require(output.size() + count <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-                    "Local book-source catalog exceeds the 5 MiB limit"
+                    "Local book-source catalog exceeds the 32 MiB storage limit"
                 }
                 output.write(buffer, 0, count)
             }
@@ -234,7 +245,7 @@ class FileBookSourceCatalog(
     private fun writeSources(sources: List<LegadoBookSource>) {
         val bytes = LegadoBookSourceCodec.encode(sources).toByteArray(Charsets.UTF_8)
         require(bytes.size <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-            "Local book-source catalog exceeds the 5 MiB limit"
+            "Local book-source catalog exceeds the 32 MiB storage limit"
         }
         val output = file.startWrite()
         try {

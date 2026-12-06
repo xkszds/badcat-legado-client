@@ -1735,3 +1735,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Confirmed importer bounds/gaps: 5 MiB per network response and whole catalog; 2,000 sources per JSON; duplicate `bookSourceUrl` entries rejected; `sourceUrls` manifest parser is not connected to the production import path; save errors hide the underlying size/count/storage cause.
 - Selected public import sets: XIU2 22/163 KB; YCK 267; Yiove 714; Shidahuilang backup 2,973/about 16.1 MB (metadata-only isolated stress; never execute scripts); cjj aggregate (measure at run time).
 - Status: REGISTERED / IN PROGRESS. No live URL import has yet been executed by the production Android importer. Preserve TLS/redirect/credential safety, isolate test storage, and inspect the exact Android Build evidence before claiming success.
+
+
+## R10 — Network aggregate import implementation pending validation
+
+- Production network import now delegates to `BookSourceNetworkImporter`; response compression, redirects, timeouts and error categories are explicit and bounded.
+- Candidate limits are 32 MiB and 5,000 descriptors; Android live tests will attempt five public aggregate bundles, both individually and sequentially, using isolated test storage only.
+- Current status: implementation authored; exact-HEAD GitHub Build, importer JUnit, Android live-import report and final measured bundle outcomes are still pending. Do not mark import compatibility accepted yet.

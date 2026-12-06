@@ -46,3 +46,14 @@ The source-index evidence reports the two liufuyou/read novel files as about 3 M
 ## Result
 
 Pending. No live URL has yet been fetched through the production Android import path for this task.
+
+
+## Implementation snapshot — production importer and larger-bundle diagnostic (pending CI)
+
+- Starting source HEAD remained `cd0da9ceebba6feccbbd28fda6afa0c5fa0e63ce`; implementation is prepared on the same integration branch.
+- Extracted the screen's HTTP(S) fetch into `BookSourceNetworkImporter`; the UI now calls that same class. It retains the 5-redirect bound, credential rejection, HTTPS downgrade rejection and strict UTF-8 decoding, aligns read timeout to 60 seconds, and supports gzip/deflate HTTP content encoding with the decompressed body bounded.
+- Raised the descriptor/catalog limits from 5 MiB / 2,000 sources to 32 MiB / 5,000 sources, sized to cover the reviewed 16.1 MB / 2,973-entry stress set while retaining finite bounds. This is a candidate limit change and is not accepted until Android memory/storage and exact-HEAD tests complete.
+- Catalog persistence errors now distinguish source-count and total-storage limits from other local write failures without echoing source URLs or query values.
+- Added JVM tests for redirect handling, HTTPS downgrade rejection, credential rejection, HTTP status reporting, gzip decoding and response-size enforcement.
+- Added an API 28/35-independent live Android import campaign that attempts all five public aggregate URLs through the production importer, performs standalone and sequential imports into isolated test-package storage, and records byte size, SHA-256, descriptor count, duplicate IDs, import outcomes and persisted catalog size. It never executes third-party JS or requests book-site URLs.
+- Status: implementation pending GitHub Build, JUnit and Android instrumentation. No live import result is claimed yet.
