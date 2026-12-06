@@ -227,6 +227,69 @@ jobs:
               exit 1
             fi
             grep -R -E 'java.lang.VerifyError|register v1 has type Reference: org.htmlunit.corejs.javascript.SlotMapOwner' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports || true
+            python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          base = Path("build/pinned-htmlunit-slotmap-api28/api28-original-reports")
+          reports = sorted(base.rglob("TEST-*.xml"))
+          if len(reports) != 1:
+              raise SystemExit(f"expected one original API28 JUnit report, got {reports}")
+          root = ET.parse(reports[0]).getroot()
+          cases = root.findall(".//testcase")
+          expected_names = {
+              "standardRhinoScopeExecutesOnDevice",
+              "propertyPromotionPreservesValuesAndVisibility",
+              "compareExchangePreservesWitnessAndMismatch",
+              "contendedPromotionHasSingleWinnerAndPublishesWinner",
+          }
+          expected_failures = expected_names - {"standardRhinoScopeExecutesOnDevice"}
+          names = {case.attrib.get("name") for case in cases}
+          failed = {
+              case.attrib.get("name")
+              for case in cases
+              if case.find("failure") is not None or case.find("error") is not None
+          }
+          totals = {
+              key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite"))
+              for key in ("tests", "failures", "errors", "skipped")
+          }
+          standard_passed = any(
+              case.attrib.get("name") == "standardRhinoScopeExecutesOnDevice"
+              and case.find("failure") is None and case.find("error") is None
+              for case in cases
+          )
+          failure_text = {
+              case.attrib.get("name"): (case.find("failure").text or "")
+              for case in cases if case.find("failure") is not None
+          }
+          verifier_causes_match = (
+              set(failure_text) == expected_failures
+              and all(
+                  "java.lang.VerifyError" in message
+                  and "SlotMapOwner$ThreadedAccess.checkAndReplaceMap" in message
+                  and "register v1 has type Reference: org.htmlunit.corejs.javascript.SlotMapOwner" in message
+                  for message in failure_text.values()
+              )
+          )
+          if (
+              len(cases) != 4
+              or names != expected_names
+              or failed != expected_failures
+              or totals != {"tests": 4, "failures": 3, "errors": 0, "skipped": 0}
+              or not standard_passed
+              or not verifier_causes_match
+          ):
+              raise SystemExit(
+                  f"API28 original verifier baseline mismatch: names={names}, failed={failed}, "
+                  f"totals={totals}, standard_passed={standard_passed}, verifier_causes_match={verifier_causes_match}"
+              )
+          Path("build/pinned-htmlunit-slotmap-api28/api28-original-junit-summary.txt").write_text(
+              "TESTS=4\nFAILURES=3\nERRORS=0\nSKIPPED=0\n"
+              "FAILED_TESTS=" + ",".join(sorted(failed)) + "\n"
+              "API28_SLOT_MAP_VERIFY_ERROR=CONFIRMED\n"
+          )
+          PY
             echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_API28_VERIFY_ERROR" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
           else
             echo "ORIGINAL_JAR_API28_RUNTIME=NOT_RUN_ORIGINAL_D8_BLOCKED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
@@ -585,6 +648,7 @@ jobs:
               "patched-threaded-access.javap", "patched-slotmap-owner.javap",
               "generated-probes.sha256", "original-d8-api28-result.txt",
               "api28-original-result.txt", "api28-original-logcat.txt",
+              "api28-original-junit-summary.txt",
               "api28-patched-logcat.txt", "patched-d8-api28-result.txt",
               "api28-patched-result.txt", "api28-patched-junit.xml",
               "api28-device.txt", "api35-device.txt",
