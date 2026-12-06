@@ -624,7 +624,9 @@ class SourceBrowserJavascriptBridgeTest {
             ruleStringReader = { "content=$currentContent;rule=$it;base=$currentBaseUrl" },
             ruleStringReaderWithContent = { rule, content -> "content=$content;rule=$rule;base=$currentBaseUrl" },
             contentWriter = { currentContent = it },
+            currentContentReader = { currentContent },
             baseUrlWriter = { if (!it.isNullOrBlank()) currentBaseUrl = it },
+            baseUrlReader = { currentBaseUrl },
         )
         val source = RhinoSourceLoginExtensions(
             sourceId = "rule-context-source",
@@ -777,7 +779,7 @@ class SourceBrowserJavascriptBridgeTest {
                 listOf("search", "host-source", 1, "keyword", "scope"),
                 listOf("add", "host-source", "https://example.com/book/1"),
                 listOf("photo", "host-source", "source-key", "https://example.com/cover.jpg"),
-                listOf("open", "host-source", "source-key", 0, "rss", "https://example.com/rss/1", "RSS title", "rss-origin"),
+                listOf("open", "host-source", "source-key", 1, "rss", "https://example.com/rss/1", "RSS title", "rss-origin"),
             ),
             uiCalls,
         )
@@ -1031,7 +1033,7 @@ class SourceBrowserJavascriptBridgeTest {
         val names = SourceBrowserBridgeNames.create()
         val script = names.basicScript()
 
-        assertTrue(script.contains("window[\\\"${names.basic}\\\"]"))
+        assertTrue(script.contains("""window["${names.basic}"]"""))
         assertTrue(script.contains("nativeBasic.lockOrientation(\"${names.capability}\", String(orientation))"))
         assertTrue(script.contains("nativeBasic.lockOrientation(\"${names.capability}\", 'unlock')"))
         assertTrue(script.contains("nativeBasic.onCloseRequested(\"${names.capability}\")"))

@@ -963,27 +963,19 @@ text + re.test('aa}}')"""
     }
 
     @Test
-    fun javaGetWithOneRelativeUrlArgumentStillPerformsHttpGet() = runBlocking {
+    fun javaGetWithOneArgumentReadsTheSourceScopedKeyValueStore() = runBlocking {
         val source = BookSource(
             id = "https://java-get-overload.example/",
-            name = "Java get overload",
+            name = "Java get key overload",
             baseUrl = "https://java-get-overload.example/",
         )
-        val runtime = RhinoSourceScriptRuntime(
-            sourceGet = { requestedSource, baseUrl, url, headers ->
-                assertEquals(source.id, requestedSource.id)
-                assertEquals(source.baseUrl, baseUrl)
-                assertEquals("/chapter/1", url)
-                assertTrue(headers.isEmpty())
-                app.badcat.engine.SourceHttpResponse(200, "https://java-get-overload.example/chapter/1", body = "chapter body")
-            },
-        )
+        val runtime = RhinoSourceScriptRuntime()
         val result = runtime.evaluate(
             source,
-            "java.get('/chapter/1').body()",
-            mapOf("baseUrl" to source.baseUrl),
+            "java.put('chapter-key', 'stored chapter value'); java.get('chapter-key')",
         )
-        assertEquals("chapter body", (result as EngineResult.Success).value)
+        assertTrue("Pinned one-argument java.get(key) should read source storage: $result", result is EngineResult.Success)
+        assertEquals("stored chapter value", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
@@ -1870,7 +1862,7 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "java.getStringList('li@text', '<ul><li>A</li><li>B</li></ul>').join('|') + '|' + java.getElement('li.1', '<ul><li>A</li><li>B</li></ul>').text() + '|' + java.getElements('li', '<ul><li>A</li><li>B</li></ul>').get(0).text() + '|' + java.get('/plain').body()",
+            "java.getStringList('li@text', '<ul><li>A</li><li>B</li></ul>').join('|') + '|' + java.getElement('li.1', '<ul><li>A</li><li>B</li></ul>').text() + '|' + java.getElements('li', '<ul><li>A</li><li>B</li></ul>').get(0).text() + '|' + java.get('/plain', {}).body()",
             mapOf("baseUrl" to source.baseUrl),
         )
 
@@ -2045,7 +2037,7 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "var r = java.get('/start'); r.message() + '|' + r.headers().get('X-Fixture')[0] + '|' + r.headers('X-Fixture') + '|' + r.raw().request().url() + '|' + r.raw().code()",
+            "var r = java.get('/start', {}); r.message() + '|' + r.headers().get('X-Fixture')[0] + '|' + r.headers('X-Fixture') + '|' + r.raw().request().url() + '|' + r.raw().code()",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Legado response metadata failed: $result", result is EngineResult.Success)
@@ -2339,20 +2331,19 @@ text + re.test('aa}}')"""
             name = "getString URL overload",
             baseUrl = "https://get-string-url.example/",
         )
-        val runtime = RhinoSourceScriptRuntime(
-            sourceGet = { _, baseUrl, url, _ ->
-                assertEquals(source.baseUrl, baseUrl)
-                assertEquals("/fragment", url)
-                app.badcat.engine.SourceHttpResponse(200, "https://get-string-url.example/fragment", body = "<h1>Fetched title</h1><p>Body</p>")
-            },
-        )
+        val runtime = RhinoSourceScriptRuntime()
         val result = runtime.evaluate(
             source,
-            "java.getString('h1@text', '/fragment', true) + '|' + java.getStringList('p@text', '/fragment', true).join('|')",
-            mapOf("baseUrl" to source.baseUrl),
+            "java.setContent('<h1>Fetched title</h1><p>Body</p><a href=\"/fragment\">link</a>', " +
+                "'https://get-string-url.example/book/1'); " +
+                "java.getString('h1@text') + '|' + java.getString('a@href', null, true) + '|' + " +
+                "java.getStringList('a@href', null, true).join('|')",
         )
         assertTrue("Legado three-argument getString overload failed: $result", result is EngineResult.Success)
-        assertEquals("Fetched title|Body", (result as EngineResult.Success).value)
+        assertEquals(
+            "Fetched title|https://get-string-url.example/fragment|https://get-string-url.example/fragment",
+            (result as EngineResult.Success).value,
+        )
         runtime.clearSourceState(source.id)
     }
 
@@ -2515,7 +2506,7 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "java.setContent(\"<a href='../chapter'>chapter</a>\", 'https://reader.example/book/1'); java.get('/chapter').body()",
+            "java.setContent(\"<a href='../chapter'>chapter</a>\", 'https://reader.example/book/1'); java.get('/chapter', {}).body()",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Relative HTTP request should use updated base URL: $result", result is EngineResult.Success)

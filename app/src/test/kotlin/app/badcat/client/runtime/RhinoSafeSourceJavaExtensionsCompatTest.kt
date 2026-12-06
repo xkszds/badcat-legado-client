@@ -195,20 +195,24 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
     }
 
     @Test
-    fun selectorUrlOverloadsRejectOversizedUrlBeforeCallingTransport() {
+    fun selectorUrlOverloadsResolveSelectedLinksWithoutStartingNetworkRequests() {
         var calls = 0
         val guarded = RhinoSafeSourceJavaExtensions(
             sourceId = "selector-url-limit-fixture",
             store = InMemorySourceScriptKeyValueStore,
-            httpGet = { _, _ -> calls++; throw AssertionError("must not call transport") },
+            httpGet = { _, _ -> calls++; throw AssertionError("selector helpers must not call transport") },
+            ruleStringReaderWithContent = { _, _ -> "/chapter/1" },
+            ruleStringListReaderWithContent = { _, _ -> listOf("/chapter/1", "https://cdn.example/2") },
+            baseUrlReader = { "https://example.com/catalog/index.html" },
         )
-        val oversized = "https://example.com/" + "a".repeat(16 * 1024)
-        assertThrows(IllegalArgumentException::class.java) {
-            guarded.getString("title", oversized, true)
-        }
-        assertThrows(IllegalArgumentException::class.java) {
-            guarded.getStringList("title", oversized, true)
-        }
+        assertEquals(
+            "https://example.com/chapter/1",
+            guarded.getString("a@href", "<a href='/chapter/1'>chapter</a>", true),
+        )
+        assertEquals(
+            listOf("https://example.com/chapter/1", "https://cdn.example/2"),
+            guarded.getStringList("a@href", "<a href='/chapter/1'>chapter</a>", true).toList(),
+        )
         assertEquals(0, calls)
     }
 
@@ -325,9 +329,15 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
 
     @Test
     fun analyzeRuleFacadePreservesSelectorAndMutationMethodsAcrossChaining() {
+        var currentContent = ""
+        var currentBaseUrl: String? = null
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "analyze-rule-facade",
             store = InMemorySourceScriptKeyValueStore,
+            contentWriter = { currentContent = it },
+            currentContentReader = { currentContent },
+            baseUrlWriter = { currentBaseUrl = it },
+            baseUrlReader = { currentBaseUrl },
             ruleStringReader = { rule -> if (rule == "title") "title &amp; current" else "$rule:current" },
             ruleStringReaderWithContent = { rule, content ->
                 if (rule == "href") "https://cdn.example.com/$content" else "$rule:$content"

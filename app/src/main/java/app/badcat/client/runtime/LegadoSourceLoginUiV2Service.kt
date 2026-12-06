@@ -84,6 +84,7 @@ class LegadoSourceLoginUiV2Service(
                 "__loginState" to stateJson,
                 "__loginForm" to formJson,
                 "__badcatLoginInvocation" to invocation.toJson(),
+                "bookType" to invocation.bookType?.toString().orEmpty(),
             ),
         )
         val actionJson = when (evaluated) {

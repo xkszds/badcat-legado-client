@@ -1532,3 +1532,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ### 2026-12-06 — Test-fixture rewrite audit follow-up
 
 - Before #5163 reached test execution, review of the committed diff caught two unintended test-only edits in SourceBrowserJavascriptBridgeTest: a separate HTTP fixture constructor line and the window.close assertion. Both are corrected in the next exact-HEAD commit. #5163 is superseded and is not validation evidence.
+
+
+### 2026-12-06 — CI #5164: App unit-test execution and 15-failure triage
+
+- Exact HEAD bfee641853b9387f8f059fd6ade1229c5b8efe4b: App unit-test sources compiled and 517 tests executed; 502 passed and 15 failed. Full JUnit XML/report artifact was inspected.
+- Triage found a mix of production defects and stale test assumptions: Rhino NOT_FOUND context binding and Scriptable result conversion outside active Context; Login UI v2 action bookType missing; WebView CookieJar duplicate scoped/synthetic cookies; facade fixtures without live content readers; tests confusing one-argument java.get(key) with HTTP java.get(url, headers); incorrect AnalyzeRule selector URL expectations; and stale bridge expected values.
+- Production/test-only repairs are registered in R3-APP-UNIT-TEST-15FAIL-20261206-001 and documented in 03-LEGADO-VALIDATION-2026-12-06.md. All changes require a new exact-HEAD workflow run.
+- CI #5164's API 28/35 instrumentation, contracts, dependency checks, APK assembly and DEX verification passed; App unit suite did not pass. Live real-source smoke steps remain skipped. No full compatibility or release acceptance claim.

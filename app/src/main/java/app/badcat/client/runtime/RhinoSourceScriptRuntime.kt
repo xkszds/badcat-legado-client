@@ -336,23 +336,24 @@ private suspend fun bindWebViewContextObjects(
     val parentBook = ScriptableObject.getProperty(scope, "book")
     val parentChapter = ScriptableObject.getProperty(scope, "chapter")
     val parentTitle = ScriptableObject.getProperty(scope, "title")
+    val missing = org.htmlunit.corejs.javascript.Scriptable.NOT_FOUND
     val bookElement = parseWebViewContextObject(bookJson)
     val chapterElement = parseWebViewContextObject(chapterJson)
     if (bookElement != null) {
         scope["book"] = evaluateWebViewContextJson(bookElement, scope)
-    } else if (parentBook == null) {
+    } else if (parentBook == null || parentBook === missing) {
         scope["book"] = null
     }
     if (chapterElement != null) {
         scope["chapter"] = evaluateWebViewContextJson(chapterElement, scope)
-    } else if (parentChapter == null) {
+    } else if (parentChapter == null || parentChapter === missing) {
         scope["chapter"] = null
     }
     val chapterTitle = chapterElement?.asJsonObject?.get("title")
         ?.takeIf { it.isJsonPrimitive && !it.isJsonNull }?.asString
     if (chapterTitle != null) {
         scope["title"] = chapterTitle
-    } else if (parentTitle == null) {
+    } else if (parentTitle == null || parentTitle === missing) {
         scope["title"] = null
     }
     if (ScriptableObject.getProperty(scope, "chapters") == null) scope["chapters"] = null
@@ -1158,27 +1159,32 @@ class RhinoSourceScriptRuntime(
 
     private companion object {
         fun arrayResultToHtml(value: Any?): String? {
-            val values = boundedScriptResultValues(value, MAX_SCRIPT_RESULT_ITEMS) ?: return null
-            // Legado TOC rules commonly return [{title, url}, ...] from
-            // @js chapterList scripts. Preserve those objects as JSON so the
-            // downstream JSONPath field rules can read title/url; calling
-            // NativeObject.toString() here would collapse every row to
-            // "[object Object]" and silently produce an empty chapter list.
-            if (values.isNotEmpty() && values.all { item ->
-                    item is org.htmlunit.corejs.javascript.Scriptable &&
-                        (org.htmlunit.corejs.javascript.ScriptableObject.getProperty(item, "length") as? Number) == null
+            org.htmlunit.corejs.javascript.Context.enter()
+            try {
+                val values = boundedScriptResultValues(value, MAX_SCRIPT_RESULT_ITEMS) ?: return null
+                // Legado TOC rules commonly return [{title, url}, ...] from
+                // @js chapterList scripts. Preserve those objects as JSON so the
+                // downstream JSONPath field rules can read title/url; calling
+                // NativeObject.toString() here would collapse every row to
+                // "[object Object]" and silently produce an empty chapter list.
+                if (values.isNotEmpty() && values.all { item ->
+                        item is org.htmlunit.corejs.javascript.Scriptable &&
+                            (org.htmlunit.corejs.javascript.ScriptableObject.getProperty(item, "length") as? Number) == null
+                    }
+                ) {
+                    val array = JsonArray()
+                    values.forEach { item -> array.add(scriptableObjectToJson(item as org.htmlunit.corejs.javascript.Scriptable, 0)) }
+                    return array.toString()
                 }
-            ) {
-                val array = JsonArray()
-                values.forEach { item -> array.add(scriptableObjectToJson(item as org.htmlunit.corejs.javascript.Scriptable, 0)) }
-                return array.toString()
-            }
-            return values.joinToString("\n") { item ->
-                when (item) {
-                    null -> ""
-                    is String, is CharSequence, is Number, is Boolean -> item.toString()
-                    else -> item.toString()
+                return values.joinToString("\n") { item ->
+                    when (item) {
+                        null -> ""
+                        is String, is CharSequence, is Number, is Boolean -> item.toString()
+                        else -> item.toString()
+                    }
                 }
+            } finally {
+                org.htmlunit.corejs.javascript.Context.exit()
             }
         }
 

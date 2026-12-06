@@ -103,10 +103,15 @@ internal class SourceWebViewCookieJar(
             mergeSourceWebViewCookieHeaders(it.first, it.second, currentWebViewCookies)
         } ?: sourceCookieSnapshot(target)
         val merged = LinkedHashMap<String, Cookie>()
-        (sourceWebViewCookies(url, sourceHeader) +
-            sourceWebViewCookies(url, currentWebViewCookies) +
-            responseCookies.values.filter { it.matches(url) && it.expiresAt > System.currentTimeMillis() }
-        ).forEach { cookie -> merged[key(cookie)] = cookie }
+        val matchingResponseCookies = responseCookies.values.filter {
+            it.matches(url) && it.expiresAt > System.currentTimeMillis()
+        }
+        val responseNameValues = matchingResponseCookies.mapTo(hashSetOf()) { it.name to it.value }
+        val webViewCookies = sourceWebViewCookies(url, currentWebViewCookies).filterNot {
+            (it.name to it.value) in responseNameValues
+        }
+        (sourceWebViewCookies(url, sourceHeader) + webViewCookies + matchingResponseCookies)
+            .forEach { cookie -> merged[key(cookie)] = cookie }
         return merged.values.toList()
     }
 
