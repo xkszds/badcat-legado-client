@@ -1607,3 +1607,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 增加脱敏失败诊断，记录 EngineErrorCode、分类、耗时和清理后的有限长度错误信息；不输出完整 URL、Cookie、令牌或凭据。对书源超时继续按用户既定口径视为解析器/规则执行缺陷，必须结合诊断定位，不得直接归咎于网站。
 - 验收：80 条安全描述符全部导入并实际搜索；对启用且存在静态 URL 分类的源执行 Explore；分页按源配置执行；安全拦截数为 0；至少一条真实源完成搜索→详情→目录→正文；逐源审查超时、UNSUPPORTED_RULE、解析失败和 HTTP/TLS 站点错误。所有测试仍统一由 Android Build 的 build 流程执行，不新开分支、不拆分总验证入口。
 - 状态：已注册，待实现并触发一次 exact-HEAD Android Build；WebView 核心仍 IN PROGRESS / NOT ACCEPTED。
+
+
+### 2026-12-06 — R9 implementation correction after #5184 source report
+
+- Exact evidence: Android Build #5184 / run ID `47632281448` / SHA `a8fcf047ffd513c11d79019016d19bcf9bb4f6a0`. The 80-source report had 80 imports and 80 search attempts, but only 4 complete search→detail→TOC→content chains; outcomes were 48 search failures, 10 empty search results, 4 detail failures and 14 TOC failures.
+- The same report exposed a deterministic campaign defect: 51 Explore calls used `engine.explore(sourceId, "", 1)`, which passes the entire Explore menu string as if it were a resolved category URL and fails for disabled Explore sources. Pinned Legado `BookSource.exploreKinds()` parses JSON `ExploreKind` arrays or legacy `title::url` lines; only nonblank `type=url` entries are requestable categories.
+- Corrected the campaign to parse those two pinned formats, skip disabled Explore sources and non-URL menu entries, and call `engine.exploreAtUrl(sourceId, categoryUrl, 1)` for every enabled static URL category. Added per-source and aggregate expected/attempted/passed/failed counters; the report validator now requires every expected category request to be attempted.
+- Expanded preflight to inspect nested JSON and JSON encoded inside string fields, URL query parameter names and HTTP header lines for static credentials/device identifiers/cookies. Executable source JS and remote script references remain excluded; no security preflight is bypassed.
+- Every failed stage now records a stable error code, sanitized and length-limited diagnostic, classification and elapsed time. URLs and credential-bearing header/query values are redacted. Stage timeouts explicitly direct diagnosis toward source-rule/parser execution before external-site attribution.
+- **Validation state:** implementation and regression coverage are committed below; this task remains pending the next exact-HEAD Android Build. #5184 is diagnostic baseline only, not R9 acceptance.

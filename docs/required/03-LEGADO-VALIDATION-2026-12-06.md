@@ -249,3 +249,13 @@ Execution has not yet produced a new run result. This registration authorizes th
 - 超时处理遵循用户既定要求：书源超时按解析器/规则执行缺陷优先调查，不得未经证据归咎于外部站点。HTTP 状态码、TLS、DNS 仍单独记录。
 - 当前状态：REGISTERED；不得将 #5184 的首轮 source report 视为本任务通过。
 
+
+
+## R9 — ExploreKind category execution, source preflight and failure diagnostics
+
+- Implemented on the existing branch `integration/legado-upstream-runtime`; no new branch or separate workflow was created.
+- The API 35 source campaign now mirrors pinned `BookSource.exploreKinds()` semantics for static JSON arrays and legacy `title::url` lines. It calls the explicit URL engine entry point for each enabled `type=url` category and records expected/attempted/pass/fail counts.
+- Security preflight recursively checks JSON objects/arrays and nested JSON strings, plus URL query keys and header names. Static secrets, cookies, authorization values and device identifiers block execution; executable JS remains excluded.
+- All failed source stages now include classification, error code, redacted diagnostic and elapsed time. Timeout diagnostics explicitly prioritize parser/rule investigation.
+- Report validation enforces complete Explore category attempt coverage and complete sanitized failure diagnostics, in addition to the original 80 imports/searches, zero security blocks and at least one full-chain pass.
+- Status: implementation committed; exact-HEAD tests and the large source campaign are pending the next unified Android Build. No compatibility acceptance is claimed.

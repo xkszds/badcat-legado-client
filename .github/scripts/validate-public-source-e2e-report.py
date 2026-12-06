@@ -36,11 +36,36 @@ if report.get("sourcesImported") != expected or report.get("searchAttempts") != 
     raise SystemExit("Not all 80 sources were imported and searched")
 if report.get("securityBlocked") != 0 or report.get("fullE2ePasses", 0) < 1:
     raise SystemExit("Security preflight or full-chain acceptance condition failed")
+
+explore_expected = 0
+explore_attempted = 0
 for source in sources:
     if not re.fullmatch(r"[0-9a-f]{64}", source.get("sourceDescriptorSha256", "")):
         raise SystemExit("Source descriptor SHA-256 is missing or malformed")
-    if not isinstance(source.get("stages"), list) or not source.get("e2eStatus"):
+    stages = source.get("stages")
+    if not isinstance(stages, list) or not source.get("e2eStatus"):
         raise SystemExit("Source outcome is missing stages or final status")
+    if source.get("exploreConfigStatus") == "invalid":
+        raise SystemExit("A source has an invalid ExploreKind configuration")
+    expected_for_source = source.get("exploreTargetsExpected", 0)
+    attempted_for_source = source.get("exploreTargetsAttempted", 0)
+    if not isinstance(expected_for_source, int) or not isinstance(attempted_for_source, int):
+        raise SystemExit("Explore target counters are malformed")
+    if expected_for_source != attempted_for_source:
+        raise SystemExit("Not every enabled static Explore URL category was attempted")
+    explore_expected += expected_for_source
+    explore_attempted += attempted_for_source
+    for stage in stages:
+        if stage.get("status") == "fail":
+            if not stage.get("classification") or not stage.get("errorCode") or not stage.get("diagnostic"):
+                raise SystemExit("A failed source stage is missing a sanitized diagnostic")
+            if not isinstance(stage.get("elapsedMillis"), int):
+                raise SystemExit("A failed source stage is missing elapsed time")
+if explore_attempted != explore_expected or report.get("exploreCategoryAttempts") != explore_expected:
+    raise SystemExit("Explore category attempt totals do not match the reviewed source descriptors")
+if report.get("exploreCategoryFailures") != report.get("exploreCategoryAttempts") - report.get("exploreCategoryPasses"):
+    raise SystemExit("Explore category pass/failure totals are inconsistent")
+
 with open(report_path, "w", encoding="utf-8") as stream:
     json.dump(report, stream, ensure_ascii=False, indent=2)
 print("PUBLIC_SOURCE_E2E_REPORT_VALIDATED")
@@ -48,6 +73,9 @@ print(json.dumps({
     "expectedSources": expected,
     "sourcesImported": report["sourcesImported"],
     "searchAttempts": report["searchAttempts"],
+    "exploreCategoryAttempts": report["exploreCategoryAttempts"],
+    "exploreCategoryPasses": report["exploreCategoryPasses"],
+    "exploreCategoryFailures": report["exploreCategoryFailures"],
     "fullE2ePasses": report["fullE2ePasses"],
     "securityBlocked": report["securityBlocked"],
     "report": report_path,

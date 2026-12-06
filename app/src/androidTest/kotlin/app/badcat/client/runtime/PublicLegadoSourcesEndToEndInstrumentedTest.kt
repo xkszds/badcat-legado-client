@@ -57,6 +57,10 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         var searchAttempts = 0
         var fullE2ePasses = 0
         var securityBlocked = 0
+        var exploreSourcesWithCategories = 0
+        var exploreCategoryAttempts = 0
+        var exploreCategoryPasses = 0
+        var exploreCategoryFailures = 0
 
         try {
             for (index in 0 until expectedSources) {
@@ -94,6 +98,8 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                         "fail",
                         SystemClock.elapsedRealtime() - importStarted,
                         if (imported is EngineResult.Failure) classify(imported) else "import_count_mismatch",
+                        errorCode = if (imported is EngineResult.Failure) imported.code.name else "IMPORT_COUNT_MISMATCH",
+                        diagnostic = if (imported is EngineResult.Failure) sanitizeDiagnostic(imported.message) else "Expected exactly one imported source",
                     )
                     sourceReport.put("e2eStatus", "import_failed")
                     continue
@@ -101,13 +107,53 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 importedCount++
                 addStage(stages, "import", "pass", SystemClock.elapsedRealtime() - importStarted)
 
-                val exploreRule = sourceObject.optJSONObject("ruleExplore")
-                if (exploreRule != null && sourceObject.optString("exploreUrl").isNotBlank()) {
-                    val explore = runStage(stages, "explore") {
-                        engine.explore(sourceId, "", 1)
-                    }
-                    sourceReport.put("exploreResultCount", explore?.size ?: -1)
+                val exploreEnabled = sourceObject.optBoolean("enabledExplore", true)
+                val exploreTargets = try {
+                    parseExploreTargets(sourceObject)
+                } catch (error: Exception) {
+                    sourceReport.put("exploreConfigStatus", "invalid")
+                    addStage(
+                        stages,
+                        "explore_config",
+                        "fail",
+                        0L,
+                        "invalid_explore_kind_configuration",
+                        errorCode = "INVALID_EXPLORE_CONFIG",
+                        diagnostic = sanitizeDiagnostic(error.message ?: error.javaClass.simpleName),
+                    )
+                    emptyList()
                 }
+                val activeExploreTargets = if (exploreEnabled) exploreTargets else emptyList()
+                sourceReport.put(
+                    "exploreConfigStatus",
+                    when {
+                        !exploreEnabled -> "disabled"
+                        activeExploreTargets.isNotEmpty() -> "ready"
+                        sourceObject.optString("exploreUrl").isBlank() -> "not_configured"
+                        else -> "no_url_categories"
+                    },
+                )
+                sourceReport.put("exploreTargetsExpected", activeExploreTargets.size)
+                var sourceExploreAttempts = 0
+                var sourceExplorePasses = 0
+                if (activeExploreTargets.isNotEmpty()) {
+                    exploreSourcesWithCategories++
+                    activeExploreTargets.forEachIndexed { targetIndex, target ->
+                        exploreCategoryAttempts++
+                        sourceExploreAttempts++
+                        val explore = runStage(stages, "explore_${targetIndex + 1}") {
+                            engine.exploreAtUrl(sourceId, target.url, 1)
+                        }
+                        if (explore != null) {
+                            exploreCategoryPasses++
+                            sourceExplorePasses++
+                        } else {
+                            exploreCategoryFailures++
+                        }
+                    }
+                }
+                sourceReport.put("exploreTargetsAttempted", sourceExploreAttempts)
+                sourceReport.put("exploreTargetsPassed", sourceExplorePasses)
 
                 if (index > 0) delay(350L)
                 searchAttempts++
@@ -119,7 +165,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     continue
                 }
                 if (search.isEmpty()) {
-                    addStage(stages, "search_result_validation", "fail", 0L, "site_no_match_or_search_rule_mismatch")
+                    addStage(stages, "search_result_validation", "fail", 0L, "site_no_match_or_search_rule_mismatch", errorCode = "EMPTY_SEARCH_RESULTS", diagnostic = "Search returned no book candidates for the configured keyword")
                     sourceReport.put("e2eStatus", "empty_search_results")
                     continue
                 }
@@ -133,7 +179,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
 
                 val candidate = search.first()
                 if (candidate.bookUrl.isBlank() || candidate.name.isBlank()) {
-                    addStage(stages, "search_result_validation", "fail", 0L, "invalid_book_candidate")
+                    addStage(stages, "search_result_validation", "fail", 0L, "invalid_book_candidate", errorCode = "INVALID_SEARCH_CANDIDATE", diagnostic = "Search candidate is missing a book URL or title")
                     sourceReport.put("e2eStatus", "invalid_search_candidate")
                     continue
                 }
@@ -146,7 +192,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     continue
                 }
                 if (detail.name.isBlank() || detail.bookUrl.isBlank()) {
-                    addStage(stages, "detail_validation", "fail", 0L, "source_rule_failure")
+                    addStage(stages, "detail_validation", "fail", 0L, "source_rule_failure", errorCode = "INVALID_DETAIL_RESULT", diagnostic = "Book detail result is missing a title or book URL")
                     sourceReport.put("e2eStatus", "invalid_detail")
                     continue
                 }
@@ -159,7 +205,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     continue
                 }
                 if (chapters.isEmpty()) {
-                    addStage(stages, "toc_validation", "fail", 0L, "empty_table_of_contents")
+                    addStage(stages, "toc_validation", "fail", 0L, "empty_table_of_contents", errorCode = "EMPTY_TOC", diagnostic = "TOC request succeeded but returned no chapters")
                     sourceReport.put("e2eStatus", "empty_toc")
                     continue
                 }
@@ -173,7 +219,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     if (content != null && content.text.isNotBlank()) {
                         contentPasses++
                     } else if (content != null) {
-                        addStage(stages, "content_validation_" + (chapterIndex + 1), "fail", 0L, "empty_chapter_body")
+                        addStage(stages, "content_validation_" + (chapterIndex + 1), "fail", 0L, "empty_chapter_body", errorCode = "EMPTY_CHAPTER_BODY", diagnostic = "Chapter request succeeded but returned an empty body")
                     }
                 }
                 sourceReport.put("contentBodiesPassed", contentPasses)
@@ -190,6 +236,10 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
             report.put("searchAttempts", searchAttempts)
             report.put("fullE2ePasses", fullE2ePasses)
             report.put("securityBlocked", securityBlocked)
+            report.put("exploreSourcesWithCategories", exploreSourcesWithCategories)
+            report.put("exploreCategoryAttempts", exploreCategoryAttempts)
+            report.put("exploreCategoryPasses", exploreCategoryPasses)
+            report.put("exploreCategoryFailures", exploreCategoryFailures)
             report.put("sources", sourceReports)
             val encoded = Base64.encodeToString(report.toString(2).toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
             val chunks = encoded.chunked(2500)
@@ -213,10 +263,40 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         assertTrue("At least one real source must complete search -> detail -> TOC -> content", fullE2ePasses > 0)
     }
 
+    private data class ExploreTarget(val title: String, val url: String)
+
+    /** Mirrors pinned BookSource.exploreKinds(): JSON ExploreKind arrays or title::url lines. */
+    private fun parseExploreTargets(source: JSONObject): List<ExploreTarget> {
+        val raw = source.optString("exploreUrl").trim()
+        if (raw.isBlank()) return emptyList()
+        require(!raw.startsWith("@js:", ignoreCase = true) && !raw.startsWith("<js>", ignoreCase = true)) {
+            "Dynamic ExploreKind generation is excluded from this static campaign"
+        }
+        if (raw.startsWith("[")) {
+            val kinds = JSONArray(raw)
+            return (0 until kinds.length()).mapNotNull { index ->
+                val kind = kinds.optJSONObject(index)
+                    ?: throw IllegalArgumentException("ExploreKind at index $index is not an object")
+                val type = kind.optString("type", "url").ifBlank { "url" }
+                val url = kind.optString("url").trim()
+                if (type == "url" && url.isNotBlank()) {
+                    ExploreTarget(kind.optString("title").trim(), url)
+                } else {
+                    null
+                }
+            }
+        }
+        return raw.split(Regex("(&&|\\n)+")).mapNotNull { line ->
+            val fields = line.split("::", limit = 2)
+            if (fields.size != 2) null
+            else fields[1].trim().takeIf { it.isNotBlank() }?.let { ExploreTarget(fields[0].trim(), it) }
+        }
+    }
+
     private fun securityBlockReason(source: JSONObject): String? {
         val sourceJson = source.toString()
         if (Regex("(?is)<\\s*js\\s*>|@js:").containsMatchIn(sourceJson)) return "executable_source_js_not_reviewed"
-        val scriptFields = listOf("jsLib", "loginCheckJs", "eventListener", "customButton")
+        val scriptFields = listOf("jsLib", "mainJs", "loginCheckJs", "coverDecodeJs")
         if (scriptFields.any { field ->
                 when (val value = source.opt(field)) {
                     null, JSONObject.NULL -> false
@@ -229,13 +309,62 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         if (Regex("(?i)\\b(eval|Function|fetch|XMLHttpRequest|WebSocket)\\s*\\(").containsMatchIn(sourceJson)) {
             return "dynamic_code_or_remote_network_execution_marker"
         }
-        if (Regex("(?i)https?://[^\\s\"']+\\.js(?:[?#][^\\s\"']*)?").containsMatchIn(sourceJson)) {
+        if (Regex("(?i)https?://[^\\s\\\"']+\\.js(?:[?#][^\\s\\\"']*)?").containsMatchIn(sourceJson)) {
             return "remote_script_reference_not_reviewed"
         }
-        if (Regex("(?i)\"(password|authorization|accessToken|apiKey|secret|cookie)\"\\s*:").containsMatchIn(sourceJson)) {
-            return "embedded_credential_or_cookie_field"
+        return inspectSensitiveData(source)
+    }
+
+    private fun inspectSensitiveData(value: Any?): String? {
+        fun normalizedKey(key: String): String = key.lowercase().filter(Char::isLetterOrDigit)
+        fun isSensitiveKey(key: String): Boolean = normalizedKey(key) in setOf(
+            "imei", "androidid", "openudid", "apikey", "xapikey", "apisecret",
+            "deviceid", "uid", "token", "accesstoken", "refreshtoken",
+            "cookie", "setcookie", "authorization", "proxyauthorization",
+            "password", "secret", "credential",
+        )
+        fun inspectValue(current: Any?): String? {
+            when (current) {
+                is JSONObject -> {
+                    val keys = current.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        if (isSensitiveKey(key)) return "embedded_sensitive_field_${normalizedKey(key)}"
+                        inspectValue(current.opt(key))?.let { return it }
+                    }
+                }
+                is JSONArray -> {
+                    for (index in 0 until current.length()) inspectValue(current.opt(index))?.let { return it }
+                }
+                is String -> {
+                    val header = Regex("(?im)^\\s*(cookie|set-cookie|authorization|proxy-authorization|x-api-key|api-key)\\s*:")
+                        .find(current)
+                    if (header != null) return "embedded_sensitive_header_${normalizedKey(header.groupValues[1])}"
+                    val queryKey = Regex("(?i)(?:[?&]|%3[fF]|%26)([^=&#\\s]+)=")
+                        .findAll(current)
+                        .map { it.groupValues[1] }
+                        .firstOrNull(::isSensitiveKey)
+                    if (queryKey != null) return "embedded_sensitive_url_parameter_${normalizedKey(queryKey)}"
+                    val nestedText = current.trim()
+                    if (nestedText.startsWith("{") || nestedText.startsWith("[")) {
+                        val nested: Any? = runCatching {
+                            if (nestedText.startsWith("{")) JSONObject(nestedText) else JSONArray(nestedText)
+                        }.getOrNull()
+                        if (nested != null) inspectValue(nested)?.let { return it }
+                    }
+                }
+            }
+            return null
         }
-        return null
+        return inspectValue(value)
+    }
+
+    private fun sanitizeDiagnostic(message: String): String {
+        var safe = Regex("(?i)(cookie|set-cookie|authorization|proxy-authorization|x-api-key|api[_-]?key|api[_-]?secret|access[_-]?token|refresh[_-]?token|password|secret)(\\s*[:=]\\s*)[^\\s,;]+")
+            .replace(message) { "${it.groupValues[1]}${it.groupValues[2]}<redacted>" }
+        safe = Regex("https?://[^\\s\\\"'<>]+").replace(safe, "<url>")
+        safe = Regex("[\\r\\n\\t]+").replace(safe, " ")
+        return safe.take(240)
     }
 
     private suspend fun <T> runStage(
@@ -252,20 +381,20 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     result.value
                 }
                 is EngineResult.Failure -> {
-                    addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, classify(result))
+                    addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, classify(result), errorCode = result.code.name, diagnostic = sanitizeDiagnostic(result.message))
                     null
                 }
             }
         } catch (timeout: TimeoutCancellationException) {
-            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "source_rule_or_parser_timeout")
+            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "source_rule_or_parser_timeout", errorCode = "STAGE_TIMEOUT", diagnostic = "Stage exceeded ${timeoutMillis}ms; investigate rule/parser execution before external-site attribution")
             null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: LinkageError) {
-            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "runtime_missing_class_" + error.javaClass.simpleName)
+            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "runtime_missing_class_" + error.javaClass.simpleName, errorCode = error.javaClass.simpleName, diagnostic = sanitizeDiagnostic(error.message ?: error.javaClass.name))
             null
         } catch (error: Exception) {
-            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "runtime_exception_" + error.javaClass.simpleName)
+            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "runtime_exception_" + error.javaClass.simpleName, errorCode = error.javaClass.simpleName, diagnostic = sanitizeDiagnostic(error.message ?: error.javaClass.name))
             null
         }
     }
@@ -276,12 +405,16 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         status: String,
         elapsedMillis: Long,
         classification: String? = null,
+        errorCode: String? = null,
+        diagnostic: String? = null,
     ) {
         val item = JSONObject()
             .put("stage", stage)
             .put("status", status)
             .put("elapsedMillis", elapsedMillis)
         if (classification != null) item.put("classification", classification)
+        if (errorCode != null) item.put("errorCode", errorCode)
+        if (diagnostic != null) item.put("diagnostic", diagnostic)
         stages.put(item)
     }
 
