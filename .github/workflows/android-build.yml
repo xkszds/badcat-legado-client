@@ -178,8 +178,24 @@ jobs:
                                       )
                                   break
                       if not cancelled:
-                          failures.append((run_id, "normal and force cancellation not confirmed"))
-                          print(f"CANCEL_UNCONFIRMED id={run_id} old_sha={old_sha}")
+                          # GitHub may finish cancellation just after the bounded polling window.
+                          # Re-read authoritative run state before failing the cleanup gate.
+                          _, final_state_body = request(f"{base}/{run_id}")
+                          final_state = json.loads(final_state_body)
+                          if final_state.get("status") == "completed":
+                              cancelled = True
+                              if final_state.get("conclusion") == "cancelled":
+                                  confirmed += 1
+                                  print(f"CANCEL_CONFIRMED_AFTER_POLL id={run_id} old_sha={old_sha}")
+                              else:
+                                  already_terminal += 1
+                                  print(
+                                      f"CANCEL_RACE_TERMINAL_AFTER_POLL id={run_id} "
+                                      f"conclusion={final_state.get('conclusion')}"
+                                  )
+                          if not cancelled:
+                              failures.append((run_id, "normal and force cancellation not confirmed"))
+                              print(f"CANCEL_UNCONFIRMED id={run_id} old_sha={old_sha}")
               except Exception as error:
                   failures.append((run_id, str(error)))
                   print(f"CANCEL_FAILED id={run_id} workflow={run.get('name')} error={error}")
