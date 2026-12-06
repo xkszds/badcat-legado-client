@@ -1047,13 +1047,16 @@ class RhinoSafeSourceJavaExtensions(
             }
         }
         if (normalizedUrls.isEmpty()) return emptyArray()
+        val resolvedSourceHeaders = sourceHeadersProvider()
         val executor = Executors.newFixedThreadPool(minOf(MAX_AJAX_ALL_CONCURRENCY, normalizedUrls.size))
         return try {
             normalizedUrls.map { url ->
                 Callable {
                     val response = try {
                         rateLimit(skipRateLimit)
-                        httpRequestWithTimeout("GET", url, null, emptyMap(), timeout.toLong())
+                        httpRequestWithTimeoutAndResolvedHeaders(
+                            "GET", url, null, emptyMap(), resolvedSourceHeaders, timeout.toLong(),
+                        )
                     } catch (error: Exception) {
                         if (error is kotlin.coroutines.cancellation.CancellationException) throw error
                         // Gateway adapters may wrap the original transport exception.
