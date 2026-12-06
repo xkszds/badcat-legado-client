@@ -107,10 +107,15 @@ internal class SourceWebViewCookieJar(
             it.matches(url) && it.expiresAt > System.currentTimeMillis()
         }
         val responseNameValues = matchingResponseCookies.mapTo(hashSetOf()) { it.name to it.value }
+        // sourceHeader may itself contain the WebView session's response-cookie delta
+        // after mergeSourceWebViewCookieHeaders; filter that synthetic copy too.
+        val sourceCookies = sourceWebViewCookies(url, sourceHeader).filterNot {
+            (it.name to it.value) in responseNameValues
+        }
         val webViewCookies = sourceWebViewCookies(url, currentWebViewCookies).filterNot {
             (it.name to it.value) in responseNameValues
         }
-        (sourceWebViewCookies(url, sourceHeader) + webViewCookies + matchingResponseCookies)
+        (sourceCookies + webViewCookies + matchingResponseCookies)
             .forEach { cookie -> merged[key(cookie)] = cookie }
         return merged.values.toList()
     }
