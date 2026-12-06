@@ -57,11 +57,11 @@ class OkHttpSourceRequestClientTest {
                         val reader = socket.getInputStream().bufferedReader(StandardCharsets.UTF_8)
                         while (reader.readLine()?.isNotEmpty() == true) Unit
                         val response = when (index) {
-                            0 -> "HTTP/1.1 204 No Content\\r\\nConnection: close\\r\\n\\r\\n"
-                            1 -> "HTTP/1.1 205 Reset Content\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
-                            2 -> "HTTP/1.1 304 Not Modified\\r\\nConnection: close\\r\\n\\r\\n"
-                            3 -> "HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
-                            else -> "HTTP/1.1 200 OK\\r\\nContent-Length: 10\\r\\nConnection: close\\r\\n\\r\\n"
+                            0 -> "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
+                            1 -> "HTTP/1.1 205 Reset Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            2 -> "HTTP/1.1 304 Not Modified\r\nConnection: close\r\n\r\n"
+                            3 -> "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            else -> "HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\n"
                         }
                         socket.getOutputStream().apply {
                             write(response.toByteArray(StandardCharsets.US_ASCII))
