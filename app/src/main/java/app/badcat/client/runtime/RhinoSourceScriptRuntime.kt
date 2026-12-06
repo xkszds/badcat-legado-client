@@ -538,10 +538,10 @@ class RhinoSourceScriptRuntime(
                 val currentRulePage = currentRulePageBinding as? Int ?: 1
                 fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
                     val headerScope = createSourceWebViewHeaderScope(
-                        java = scope["java"],
-                        source = scope["source"],
-                        cache = scope["cache"],
-                        cookie = scope["cookie"],
+                        java = ScriptableObject.getProperty(scope, "java"),
+                        source = ScriptableObject.getProperty(scope, "source"),
+                        cache = ScriptableObject.getProperty(scope, "cache"),
+                        cookie = ScriptableObject.getProperty(scope, "cookie"),
                         sourceKey = source.id,
                         sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
                         parentScope = currentRuleScope,
