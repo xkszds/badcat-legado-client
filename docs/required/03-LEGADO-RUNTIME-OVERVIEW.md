@@ -1804,3 +1804,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Public-source report: 54 explore attempts / 11 passes / 43 failures; 5 full E2E passes. Not broad-source acceptance.
 - Debug APK artifact ID 16001590510; APK SHA-256 ccd84e7a8431988d6f20f3fdc41a9f0970f79014b705dce97b80c9dab8c9aa5c; 16 DEX files; RuleAnalyzer class verified. Build artifact exists but must not be described as a fully accepted compatibility APK.
 - Next: fix the dynamic-header test/runtime contract, diagnose production aggregate bundle import failure, repair SlotMap proof's test-name/evidence gate, and rerun the full required validation graph on the new exact HEAD.
+
+## R3 full validation blocker repair registration — 2026-12-07
+
+- Task: R3-FULL-VALIDATION-BLOCKER-REPAIR-20261207-002; audit: task-r3-full-validation-blocker-repair-20261207-002.md.
+- Starting HEAD: d780249f0383e673b3ee6bc5737339401edd8e76; same integration branch and pinned Legado SHA.
+- User delivery rule: no APK delivery until all required gates pass on the same exact HEAD.
+- Scope: repair Run #5226's two dynamic-source-header JVM regressions, diagnose and fix public aggregate import failure through the production Android importer/catalog, and reconcile SlotMap API28/35 JUnit evidence with the actual four checked-in instrumentation methods. Exact files and acceptance are listed in the audit.
+- No source changes yet. Status: REGISTERED / INVESTIGATION IN PROGRESS.
