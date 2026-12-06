@@ -225,7 +225,7 @@ object SourceRequestFactory {
         return EngineResult.Success(result)
     }
 
-    private val INLINE_HEADER_JS = Regex("(?is)^<js>(.*?)</js>$|^@js:([\\\\s\\\\S]*)$")
+    private val INLINE_HEADER_JS = Regex("(?is)^<js>(.*?)</js>$|^@js:([\\s\\S]*)$")
     private const val MAX_REQUEST_URL_CHARS = 16 * 1024
     private val SUPPORTED_METHODS = setOf(
         "GET", "HEAD", "POST", "PUT", "PATCH", "PROPPATCH", "REPORT",

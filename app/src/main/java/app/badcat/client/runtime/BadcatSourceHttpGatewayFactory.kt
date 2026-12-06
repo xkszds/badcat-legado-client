@@ -98,6 +98,9 @@ class BadcatSourceHttpGatewayFactory(
                 source = source,
                 runtime = scriptRuntime,
             ),
+            sourceHeaderResolver = { currentSource ->
+                SourceRequestFactory.resolveSourceHeaders(currentSource, scriptRuntime, defaultUserAgent())
+            },
         )
 }
 
