@@ -198,7 +198,7 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("safeCache.getFromMemory(id)"))
         assertTrue(script.contains("safeCache.deleteMemory(id)"))
         assertTrue(script.contains("window[names.result] = function(id, success)"))
-        assertTrue(first.basicScript().contains("""delete window["${first.basic}"]"""))
+        assertTrue(first.basicScript().contains("window.close"))
         assertTrue(first.basicScript().contains("""delete window["${first.basic}"]"""))
         assertTrue(script.contains("property === 'request'"))
         assertTrue(!script.contains("nativeBasic"))
@@ -480,7 +480,7 @@ class SourceBrowserJavascriptBridgeTest {
             store = store,
             httpRequestNoRedirectWithTimeout = { _, url, _, headers, _ ->
                 observedHeaders = headers
-                    body = """{"statusCode":200}""",
+                SourceHttpResponse(statusCode = 200, finalUrl = url, body = "ok")
             },
         )
         val source = RhinoSourceLoginExtensions(

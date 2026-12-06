@@ -1527,3 +1527,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Debug APK SHA-256: 82c57dfa75272ac64357f8088bfef501166daffbdd14a112d95e55900ac09e66; diagnostic only, not release acceptance.
 - Live imported-source smoke steps were skipped. Large real-source in-app E2E remains unverified; no full Legado compatibility claim.
 - WebView/runtime and comprehensive validation remain IN PROGRESS / NOT ACCEPTED.
+
+
+### 2026-12-06 — Test-fixture rewrite audit follow-up
+
+- Before #5163 reached test execution, review of the committed diff caught two unintended test-only edits in SourceBrowserJavascriptBridgeTest: a separate HTTP fixture constructor line and the window.close assertion. Both are corrected in the next exact-HEAD commit. #5163 is superseded and is not validation evidence.
