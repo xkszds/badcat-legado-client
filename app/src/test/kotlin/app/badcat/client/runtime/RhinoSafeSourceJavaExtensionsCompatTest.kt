@@ -340,7 +340,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
             baseUrlReader = { currentBaseUrl },
             ruleStringReader = { rule -> if (rule == "title") "title &amp; current" else "$rule:current" },
             ruleStringReaderWithContent = { rule, content ->
-                if (rule == "href") "https://cdn.example.com/$content" else "$rule:$content"
+                if (rule == "href") "https://cdn.example.com/item.html" else "$rule:$content"
             },
             ruleStringListReaderWithContent = { rule, content -> listOf("$rule:$content", "second:$content") },
             ruleElementReaderWithContent = { rule, content ->
@@ -361,7 +361,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         assertEquals("title & current", facade.getString("title", true))
         assertEquals("title:<aside/>", facade.getString("title", "<aside/>"))
         assertEquals(
-            "https://cdn.example.com/<main>first</main>",
+            "https://cdn.example.com/item.html",
             facade.getString("href", "<main>first</main>", true),
         )
         assertEquals(

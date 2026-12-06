@@ -198,6 +198,21 @@ internal fun createSourceWebViewHeaderScope(
     scope["baseUrl"] = sourceKey
     scope["cache"] = cache
     scope["cookie"] = cookie
+
+    // Header JS is evaluated in a nested source scope while a rule is active.
+    // Copy the AnalyzeRule context explicitly so header evaluation does not
+    // depend on prototype-chain lookup for the active Book/Chapter snapshot.
+    parentScope?.let { parent ->
+        val inheritedContextNames = arrayOf(
+            "book", "chapter", "title", "chapters", "nextChapterUrl",
+            "fromBookInfo", "rssArticle", "result", "src", "key", "page",
+            "rule", "paraIndex", "paraData",
+        )
+        inheritedContextNames.forEach { name ->
+            val value = ScriptableObject.getProperty(parent, name)
+            if (value !== Scriptable.NOT_FOUND) scope[name] = value
+        }
+    }
     return scope
 }
 

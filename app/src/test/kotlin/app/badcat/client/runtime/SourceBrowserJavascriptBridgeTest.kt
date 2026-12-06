@@ -987,11 +987,11 @@ class SourceBrowserJavascriptBridgeTest {
             )
         }
         val result = RhinoScriptEngine.eval(
-            "typeof book + '|' + typeof chapter + '|' + result + '|' + src + '|' + key + '|' + page + '|' + rule + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
+            "typeof book + '|' + typeof chapter + '|' + (book === null) + '|' + (chapter === null) + '|' + result + '|' + src + '|' + key + '|' + page + '|' + rule + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
             scope,
         )
         assertEquals(
-            "undefined|undefined|null|current content|keyword|3|chapter rule|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
+            "object|object|true|true|null|current content|keyword|3|chapter rule|undefined|java-api|source-api|cache-api|cookie-api|https://example.com/base",
             result,
         )
     }
