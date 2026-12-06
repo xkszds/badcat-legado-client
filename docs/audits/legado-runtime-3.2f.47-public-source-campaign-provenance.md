@@ -42,3 +42,13 @@
 - 不代表 80 条书源全部可用，也不以单次全链路成功宣称完整 Legado 兼容。
 - 不执行未经审查的第三方 JS；需要 JS 的源不纳入本轮静态安全语料。
 - 原版 Badcat APK 和用户本地数据不参与、不修改。
+
+
+## R9 语料安全复核与来源扩展
+
+- 首轮 #5184 逐源复核发现少数描述符在嵌套 URL/请求体/请求头中带有静态设备标识、API key/secret、token 或 Cookie。原预检未覆盖这些转义/嵌套形式；这些描述符不再进入真实网络执行语料。
+- 为保持 80 个不同主机的规模，从同一仓库、同一不可变提交 69a7c2300d5f8abbd47eaba21e8f80c36bd30279 的 sources/yiove-novel.json 补充替换描述符；Git blob：93ddf4dce956331b3432591f5343716fcedd74d6。仓库与许可仍为 liufuyou/read、CC BY-SA 4.0，署名与相同方式共享要求不变。
+- 重新扫描嵌套对象和字符串值：敏感字段名、URL 查询参数、请求体、Header Cookie/Authorization、静态设备 ID、动态 JS/远程脚本/可执行插值。含此类值的描述符不得被执行；只允许安全静态模板（如 key/page/JSONPath 字段占位符）。
+- Explore 语义按固定 Legado：exploreUrl 是分类菜单（JSON ExploreKind[] 或换行/&& 分隔的 title::url），只请求第一个非空且 type=url 的分类 URL；菜单标题、空分类和 button/text/toggle/select 不作为 HTTP URL。
+- 报告扩展 Explore 实际尝试/成功/跳过计数，以及脱敏后的 EngineErrorCode/错误信息；不输出完整 URL、Cookie、令牌、设备标识或凭据。
+- R9 修正后的语料 SHA-256 与最终 80 源列表将在实现提交后重新计算并登记；本节不提前声称修正后测试已通过。
