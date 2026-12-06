@@ -2378,9 +2378,9 @@ text + re.test('aa}}')"""
     @Test
     fun setContentAndSetBaseUrlReturnAChainableAnalyzeRuleFacade() = runBlocking {
         val source = BookSource(
-            bookSourceUrl = "https://chainable.example/",
-            bookSourceName = "Chainable AnalyzeRule",
-            ruleExplore = "{}",
+            id = "https://chainable.example/",
+            name = "Chainable AnalyzeRule",
+            baseUrl = "https://chainable.example/",
         )
         val runtime = RhinoSourceScriptRuntime()
         val result = runtime.evaluate(

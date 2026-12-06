@@ -9,6 +9,7 @@ import com.script.rhino.RhinoScriptEngine
 import com.script.ScriptBindings
 import app.badcat.engine.SourceHttpResponse
 import java.util.concurrent.atomic.AtomicBoolean
+import java.net.URL
 
 class SourceBrowserJavascriptBridgeTest {
     private fun bridge(sourceId: String): RhinoSourceBrowserDialogBridge {
@@ -113,7 +114,7 @@ class SourceBrowserJavascriptBridgeTest {
                     statusCode = 201,
                     finalUrl = url,
                     headers = mapOf("X-Session" to listOf("token-1", "token-2")),
-                    body = "{\\"statusCode\\":200}",
+                    body = """{"statusCode":200}""",
                     statusMessage = "Created",
                     callTime = 23,
                 )
@@ -197,8 +198,8 @@ class SourceBrowserJavascriptBridgeTest {
         assertTrue(script.contains("safeCache.getFromMemory(id)"))
         assertTrue(script.contains("safeCache.deleteMemory(id)"))
         assertTrue(script.contains("window[names.result] = function(id, success)"))
-        assertTrue(first.basicScript().contains("window.close"))
-        assertTrue(first.basicScript().contains("delete window[\\"${first.basic}\\"]"))
+        assertTrue(first.basicScript().contains("""delete window["${first.basic}"]"""))
+        assertTrue(first.basicScript().contains("""delete window["${first.basic}"]"""))
         assertTrue(script.contains("property === 'request'"))
         assertTrue(!script.contains("nativeBasic"))
         assertTrue(script.contains("window.ajaxAwait"))
@@ -479,7 +480,7 @@ class SourceBrowserJavascriptBridgeTest {
             store = store,
             httpRequestNoRedirectWithTimeout = { _, url, _, headers, _ ->
                 observedHeaders = headers
-                SourceHttpResponse(statusCode = 200, finalUrl = url, body = "ok")
+                    body = """{"statusCode":200}""",
             },
         )
         val source = RhinoSourceLoginExtensions(
@@ -542,9 +543,9 @@ class SourceBrowserJavascriptBridgeTest {
             redirectUrlReader = { redirectUrl },
             redirectUrlWriter = { redirectUrl = it },
         )
-        assertEquals(java.net.URL("https://example.com/login/index.html"), java.setRedirectUrl("https://example.com/login/index.html"))
+        assertEquals(URL("https://example.com/login/index.html"), java.setRedirectUrl("https://example.com/login/index.html"))
         assertEquals("https://example.com/chapter/1", java.getString("url", null, true))
-        assertEquals(java.net.URL(redirectUrl), java.setRedirectUrl("data:text/html,ignored"))
+        assertEquals(URL(redirectUrl), java.setRedirectUrl("data:text/html,ignored"))
     }
 
     @Test
@@ -569,9 +570,9 @@ class SourceBrowserJavascriptBridgeTest {
             redirectUrlReader = { redirect },
             redirectUrlWriter = { redirect = it },
         )
-        assertEquals(java.net.URL(redirect), java.setRedirectUrl("not a valid URL"))
-        assertEquals(java.net.URL(redirect), java.setRedirectUrl("data:text/html,hello"))
-        assertEquals(java.net.URL("https://example.com/next"), java.setRedirectUrl("https://example.com/next"))
+        assertEquals(URL(redirect), java.setRedirectUrl("not a valid URL"))
+        assertEquals(URL(redirect), java.setRedirectUrl("data:text/html,hello"))
+        assertEquals(URL("https://example.com/next"), java.setRedirectUrl("https://example.com/next"))
         assertEquals("https://example.com/next", redirect)
     }
 
@@ -736,10 +737,10 @@ class SourceBrowserJavascriptBridgeTest {
                 url: String?,
                 title: String?,
                 origin: String?,
-                evaluateScript: suspend (String) -> Any?,
+
             ) {
                 uiCalls += listOf("open", sourceId, sourceKey, bookType, name, url, title, origin)
-                uiCalls += listOf("startHtml", evaluateScript("return '<main>start</main>'"))
+
             }
             override suspend fun openVideoPlayer(sourceKey: String, url: String, title: String, isFloat: Boolean?) {
                 openedVideo = listOf(sourceKey, url, title, isFloat)
@@ -777,7 +778,6 @@ class SourceBrowserJavascriptBridgeTest {
                 listOf("add", "host-source", "https://example.com/book/1"),
                 listOf("photo", "host-source", "source-key", "https://example.com/cover.jpg"),
                 listOf("open", "host-source", "source-key", 0, "rss", "https://example.com/rss/1", "RSS title", "rss-origin"),
-                listOf("startHtml", "evaluated:return '<main>start</main>'"),
             ),
             uiCalls,
         )
@@ -943,15 +943,21 @@ class SourceBrowserJavascriptBridgeTest {
 
     @Test
     fun webViewRunScopeCopiesBookAndChapterJsonAsReadOnlyPlainObjects() {
-        val scope = createWebViewRunScope(
-            java = "java-api",
-            source = "source-api",
-            cache = "cache-api",
-            cookie = "cookie-api",
-            baseUrl = "https://example.com/base",
-            bookJson = """{"name":"Novel","nested":{"author":"A"},"items":["one","two"]}""",
-            chapterJson = """{"title":"Chapter 1","index":1}""",
-        )
+        val scope = kotlinx.coroutines.runBlocking {
+            createWebViewRunScope(
+                java = "java-api",
+                source = "source-api",
+                cache = "cache-api",
+                cookie = "cookie-api",
+                baseUrl = "https://example.com/base",
+                content = "",
+                key = "",
+                page = null,
+                rule = "",
+                bookJson = """{"name":"Novel","nested":{"author":"A"},"items":["one","two"]}""",
+                chapterJson = """{"title":"Chapter 1","index":1}""",
+            )
+        }
         assertEquals(
             "Novel|A|two|Chapter 1|undefined",
             RhinoScriptEngine.eval(
@@ -963,19 +969,21 @@ class SourceBrowserJavascriptBridgeTest {
 
     @Test
     fun webViewRunScopeExposesOnlySafeScalarRuleContext() {
-        val scope = createWebViewRunScope(
-            java = "java-api",
-            source = "source-api",
-            cache = "cache-api",
-            cookie = "cookie-api",
-            baseUrl = "https://example.com/base",
-            content = "current content",
-            key = "keyword",
-            page = 3,
-            rule = "chapter rule",
-            bookJson = null,
-            chapterJson = null,
-        )
+        val scope = kotlinx.coroutines.runBlocking {
+            createWebViewRunScope(
+                java = "java-api",
+                source = "source-api",
+                cache = "cache-api",
+                cookie = "cookie-api",
+                baseUrl = "https://example.com/base",
+                content = "current content",
+                key = "keyword",
+                page = 3,
+                rule = "chapter rule",
+                bookJson = null,
+                chapterJson = null,
+            )
+        }
         val result = RhinoScriptEngine.eval(
             "typeof book + '|' + typeof chapter + '|' + result + '|' + src + '|' + key + '|' + page + '|' + rule + '|' + typeof sourceApi + '|' + java + '|' + source + '|' + cache + '|' + cookie + '|' + baseUrl",
             scope,

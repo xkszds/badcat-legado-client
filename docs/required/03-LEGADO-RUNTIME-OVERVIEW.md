@@ -1518,3 +1518,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Rechecked the five WebView request-header paths and the focused workflow selection. The new chapter-context tests are included through `:integration-contract:test` and `RhinoSourceScriptRuntimeTest`; the workflow remains manual-only.
 - No further high-priority ordinary BookSource WebView/login/extraction defect was found in this pass. Known boundaries remain: partial reader typography config, `customButtonKey` duplicate-dialog suppression, native floating video/RSS and old declarative login-form UI, image folder-picker/API 28 data-image save, plus unverified device-level TLS/iframe behavior. These are not claimed as complete parity.
 - No tests/build/CI/device validation has run. Current code review snapshot: `6fa0800261f82d1f7ca37afb2e0c31782e7198b4`; WebView core remains IMPLEMENTED_PENDING_VALIDATION / IN PROGRESS / NOT ACCEPTED.
+
+
+### 2026-12-06 — Comprehensive validation CI #5162 result
+
+- Run #5162 / Run ID 47592925298, exact HEAD 4d61e49bf259452068d323cd9b247a3776ea3be1: upstream pin, runtime contract/model tests, dependency/API inventories, Rhino and RuleAnalyzer classpath checks, G2d stage-1 probe, API 28 (11/11) and API 35 (6/6) instrumentation, Debug APK assembly and RuleAnalyzer DEX verification passed.
+- App unit tests did not run: :app:compileDebugUnitTestKotlin failed on stale test API usage/syntax across three app test files. The test-only repair is registered as R3-APP-UNIT-TEST-ALIGN-20261206-001; exact compiler diagnostics and correction scope are recorded in 03-LEGADO-VALIDATION-2026-12-06.md.
+- Debug APK SHA-256: 82c57dfa75272ac64357f8088bfef501166daffbdd14a112d95e55900ac09e66; diagnostic only, not release acceptance.
+- Live imported-source smoke steps were skipped. Large real-source in-app E2E remains unverified; no full Legado compatibility claim.
+- WebView/runtime and comprehensive validation remain IN PROGRESS / NOT ACCEPTED.

@@ -158,7 +158,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         )
         val result = guarded.ajax("https://example.com/" + "a".repeat(16 * 1024))
         assertEquals(false, called)
-        org.junit.Assert.assertTrue(result.contains("per-URL character limit"))
+        org.junit.Assert.assertTrue(result.orEmpty().contains("per-URL character limit"))
     }
 
     @Test
@@ -225,7 +225,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         )
         val response = guarded.connect("https://example.com/" + "a".repeat(16 * 1024))
         assertEquals(false, called)
-        org.junit.Assert.assertTrue(response.body().contains("16 KiB character limit"))
+        org.junit.Assert.assertTrue(response.body().orEmpty().contains("16 KiB character limit"))
     }
 
     @Test
@@ -373,7 +373,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         assertEquals(1, elements.size())
         assertEquals("items:<main>first</main>", elements.first()?.text())
         assertEquals("items:<main>first</main>", elements.get(0).text())
-        assertEquals(1, elements.toArray().size)
+        assertEquals("[0]", elements.toArray())
 
         val sameFacade = facade.setBaseUrl("https://example.com/next/")
         assertEquals(true, sameFacade === facade)

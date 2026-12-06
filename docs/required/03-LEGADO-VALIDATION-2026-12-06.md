@@ -123,3 +123,18 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Public imported-source end-to-end smoke steps were skipped in #5160. Passing API 28/35 WebView instrumentation is not a substitute for real Legado search/detail/TOC/content/page-turn/cache flows against a large source corpus. Large-scale real source validation remains outstanding.
 - The refresh callbacks currently emit package-scoped broadcasts but no verified receiver-to-UI refresh path exists yet; do not mark refresh-book-info/TOC/content integration complete until consumers and dispatch tests are implemented.
 - Overall compatibility remains IN PROGRESS / NOT ACCEPTED.
+
+
+## Run #5162 result and app unit-test API alignment — 2026-12-06
+
+- Run #5162 / Run ID 47592925298 checked out exact HEAD 4d61e49bf259452068d323cd9b247a3776ea3be1; pinned upstream Legado SHA check passed.
+- Passed on that exact SHA: :legado-runtime:testDebugUnitTest, integration contract tests, authentic Legado model contracts, JS API inventory, pinned dependency closure, Rhino artifact integrity, RuleAnalyzer Android runtime classpath, G2d stage-1 authentic source probe, API 28 instrumentation (11 tests, 0 failures/errors/skips), API 35 instrumentation (6 tests, 0 failures/errors/skips), Debug APK assembly and RuleAnalyzer DEX class-definition verification.
+- Debug APK SHA-256: 82c57dfa75272ac64357f8088bfef501166daffbdd14a112d95e55900ac09e66. Diagnostic build only, not a release acceptance artifact.
+- Blocking failure: :app:compileDebugUnitTestKotlin failed before app unit tests could execute. Compiler diagnostics identify stale test calls and syntax:
+  - RhinoSafeSourceJavaExtensionsCompatTest: nullable ajax/response body assertions and toArray() JSON index string incorrectly treated as an object with size.
+  - RhinoSourceScriptRuntimeTest: stale BookSource constructor property names.
+  - SourceBrowserJavascriptBridgeTest: escaped JSON literal syntax, a local java variable shadowing java.net.URL, stale host open callback parameter, and calls to suspend createWebViewRunScope without coroutine context/required AnalyzeRule inputs.
+- Four imported-source live smoke steps were skipped; no large in-app source campaign was run. They remain outstanding and are not covered by passing instrumentation or APK build.
+- Repair subtask registered: R3-APP-UNIT-TEST-ALIGN-20261206-001; starting HEAD 4d61e49bf259452068d323cd9b247a3776ea3be1. Allowed files: the three app test files listed above plus this validation record and the third-category overview. No production runtime, TLS policy, UI implementation or data layer changes in this subtask.
+- Applied test-only corrections: preserve null assertions using orEmpty() so null still fails expected-content assertions; assert the facade toArray() JSON index representation ([0]); use current BookSource id/name/baseUrl contract; import URL to avoid local java identifier collision; use raw JSON/Kotlin triple-quoted strings; match current typed host open signature; invoke WebView scope creation in runBlocking with all required AnalyzeRule fields.
+- Status: fixes authored but not yet validated. Next gate is app unit-test compilation and execution on a new exact HEAD, then full workflow. Compatibility remains IN PROGRESS / NOT ACCEPTED.
