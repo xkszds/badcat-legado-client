@@ -73,6 +73,20 @@ class RhinoSafeSourceJavaExtensions(
         require(timeout == null) { "Per-call no-redirect timeout is not connected to the source HTTP transport" }
         httpRequest(method, url, body, headers)
     },
+    /** Active source-scope header resolver; evaluated before Java helper HTTP requests. */
+    private val sourceHeadersProvider: () -> Map<String, String> = { emptyMap() },
+    private val ajaxRequestWithResolvedHeaders: (String, Map<String, String>) -> String? =
+        { url, _ -> ajaxRequest(url) },
+    private val ajaxRequestWithTimeoutAndResolvedHeaders: (String, Long, Map<String, String>) -> String? =
+        { url, timeout, _ -> ajaxRequestWithTimeout(url, timeout) },
+    private val httpGetWithResolvedHeaders: (String, Map<String, String>, Map<String, String>) -> SourceHttpResponse =
+        { url, requestHeaders, _ -> httpGet(url, requestHeaders) },
+    private val httpRequestWithResolvedHeaders: (String, String, String?, Map<String, String>, Map<String, String>) -> SourceHttpResponse =
+        { method, url, body, requestHeaders, _ -> httpRequest(method, url, body, requestHeaders) },
+    private val httpRequestWithTimeoutAndResolvedHeaders: (String, String, String?, Map<String, String>, Map<String, String>, Long?) -> SourceHttpResponse =
+        { method, url, body, requestHeaders, _, timeout -> httpRequestWithTimeout(method, url, body, requestHeaders, timeout) },
+    private val httpRequestNoRedirectWithResolvedHeaders: (String, String, String?, Map<String, String>, Map<String, String>, Long?) -> SourceHttpResponse =
+        { method, url, body, requestHeaders, _, timeout -> httpRequestNoRedirectWithTimeout(method, url, body, requestHeaders, timeout) },
     private val ruleStringReader: (String) -> String = { "" },
     private val ruleStringReaderWithContent: (String, String) -> String = { rule, _ -> ruleStringReader(rule) },
     private val ruleStringListReader: (String) -> List<String> = { emptyList() },
@@ -156,7 +170,7 @@ class RhinoSafeSourceJavaExtensions(
                 if (data.startsWith("http://", true) || data.startsWith("https://", true)) {
                     requireHttpUrlLength(data)
                     rateLimit(false)
-                    val response = httpGet(data, emptyMap())
+                    val response = httpGetWithResolvedHeaders(data, emptyMap(), sourceHeadersProvider())
                     if (response.statusCode !in 200..299) return null
                     response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
                 } else {
@@ -383,7 +397,7 @@ class RhinoSafeSourceJavaExtensions(
         requireHttpUrlLength(url)
         rateLimit(false)
         val requestUrl = urlOptionStart(url)?.let { url.substring(0, it) } ?: url
-        val response = httpGet(requestUrl, emptyMap())
+        val response = httpGetWithResolvedHeaders(requestUrl, emptyMap(), sourceHeadersProvider())
         require(response.statusCode in 200..299) {
             "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
@@ -718,7 +732,7 @@ class RhinoSafeSourceJavaExtensions(
         val archive = if (url.startsWith("http://", true) || url.startsWith("https://", true)) {
             requireHttpUrlLength(url)
             rateLimit(false)
-            val response = httpGet(url, emptyMap())
+            val response = httpGetWithResolvedHeaders(url, emptyMap(), sourceHeadersProvider())
             require(response.statusCode in 200..299) { "ZIP download returned HTTP ${response.statusCode}" }
             response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
         } else {
@@ -784,7 +798,7 @@ class RhinoSafeSourceJavaExtensions(
         ) {
             requireHttpUrlLength(url)
             rateLimit(false)
-            val response = httpGet(url, emptyMap())
+            val response = httpGetWithResolvedHeaders(url, emptyMap(), sourceHeadersProvider())
             require(response.statusCode in 200..299) {
                 "Archive download returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
             }
@@ -959,7 +973,7 @@ class RhinoSafeSourceJavaExtensions(
         require(timeout == null || timeout > 0) { "HTTP timeout must be positive" }
         rateLimit(false)
         return RhinoSourceHttpResponse(
-            httpRequestNoRedirectWithTimeout(method, url, body, parseRequestHeaders(headers), timeout?.toLong()),
+            httpRequestNoRedirectWithResolvedHeaders(method, url, body, parseRequestHeaders(headers), sourceHeadersProvider(), timeout?.toLong()),
         )
     }
 
@@ -976,7 +990,7 @@ class RhinoSafeSourceJavaExtensions(
         requireHttpUrlLength(url)
         require(callTimeout == null || callTimeout > 0) { "connect callTimeout must be positive" }
         rateLimit(false)
-        RhinoSourceHttpResponse(httpRequestWithTimeout("GET", url, null, parseRequestHeaders(headers), callTimeout))
+        RhinoSourceHttpResponse(httpRequestWithTimeoutAndResolvedHeaders("GET", url, null, parseRequestHeaders(headers), sourceHeadersProvider(), callTimeout))
     } catch (error: Exception) {
         if (error is java.util.concurrent.CancellationException) throw error
         RhinoSourceHttpResponse(
@@ -1000,12 +1014,16 @@ class RhinoSafeSourceJavaExtensions(
             }
         }
         if (normalizedUrls.isEmpty()) return emptyArray()
+        val resolvedSourceHeaders = sourceHeadersProvider()
         val executor = Executors.newFixedThreadPool(
             minOf(MAX_AJAX_ALL_CONCURRENCY, normalizedUrls.size),
         )
         return try {
             val tasks = normalizedUrls.map { url ->
-                Callable { rateLimit(skipRateLimit); RhinoSourceHttpResponse(httpGet(url, emptyMap())) }
+                Callable {
+                    rateLimit(skipRateLimit)
+                    RhinoSourceHttpResponse(httpGetWithResolvedHeaders(url, emptyMap(), resolvedSourceHeaders))
+                }
             }
             executor.invokeAll(tasks).map { future -> future.get() }.toTypedArray()
         } finally {
@@ -1320,10 +1338,10 @@ class RhinoSafeSourceJavaExtensions(
             "java.ajax URL exceeds the per-URL character limit"
         }
         if (callTimeout == null) {
-            ajaxRequest(value)
+            ajaxRequestWithResolvedHeaders(value, sourceHeadersProvider())
         } else {
             require(callTimeout > 0L) { "java.ajax callTimeout must be positive" }
-            ajaxRequestWithTimeout(value, callTimeout)
+            ajaxRequestWithTimeoutAndResolvedHeaders(value, callTimeout, sourceHeadersProvider())
         }
     }.getOrElse { error ->
         error.stackTraceToString().ifEmpty { error.localizedMessage ?: "noErrorMsg" }
