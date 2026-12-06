@@ -462,6 +462,21 @@ class RhinoSourceScriptRuntime(
         require(timeout > 0) { "HTTP timeout must be positive" }
         throw UnsupportedOperationException("Per-call no-redirect timeout transport is not connected (requested ${timeout}ms)")
     },
+    private val sourceAjaxWithResolvedHeaders: (BookSource, String, String, Map<String, String>) -> String =
+        { source, baseUrl, raw, _ -> sourceAjax(source, baseUrl, raw) },
+    private val sourceAjaxWithTimeoutAndResolvedHeaders: (BookSource, String, String, Long, Map<String, String>) -> String =
+        { source, baseUrl, raw, timeout, _ -> sourceAjaxWithTimeout(source, baseUrl, raw, timeout) },
+    private val sourceGetWithResolvedHeaders: (BookSource, String, String, Map<String, String>, Map<String, String>) -> SourceHttpResponse =
+        { source, baseUrl, url, headers, _ -> sourceGet(source, baseUrl, url, headers) },
+    private val sourceHttpRequestWithResolvedHeaders: (BookSource, String, String, String, String?, Map<String, String>, Map<String, String>) -> SourceHttpResponse =
+        { source, baseUrl, method, url, body, headers, _ -> sourceHttpRequest(source, baseUrl, method, url, body, headers) },
+    private val sourceHttpRequestWithTimeoutAndResolvedHeaders: (BookSource, String, String, String, String?, Map<String, String>, Long, Map<String, String>) -> SourceHttpResponse =
+        { source, baseUrl, method, url, body, headers, timeout, _ -> sourceHttpRequestWithTimeout(source, baseUrl, method, url, body, headers, timeout) },
+    private val sourceHttpRequestNoRedirectWithResolvedHeaders: (BookSource, String, String, String, String?, Map<String, String>, Long?, Map<String, String>) -> SourceHttpResponse =
+        { source, baseUrl, method, url, body, headers, timeout, _ ->
+            if (timeout == null) sourceHttpRequest(source, baseUrl, method, url, body, headers)
+            else sourceHttpRequestNoRedirectWithTimeout(source, baseUrl, method, url, body, headers, timeout)
+        },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceWebViewHost: SourceWebViewHostPort? = null,
     private val sourceBrowserDialogHost: app.badcat.client.runtime.SourceBrowserDialogHostPort? = null,
@@ -559,6 +574,36 @@ class RhinoSourceScriptRuntime(
                 val currentRuleKey = bindings["key"].orEmpty()
                 val currentRulePageBinding: Any = bindings["page"]?.let { it.toIntOrNull() ?: it } ?: 1
                 val currentRulePage = currentRulePageBinding as? Int ?: 1
+                var resolvingSourceHeaders = false
+                fun sourceRequestHeaders(): Map<String, String> {
+                    check(!resolvingSourceHeaders) { "Recursive HTTP requests are not allowed while resolving source headers" }
+                    resolvingSourceHeaders = true
+                    try {
+                        val headerScope = createSourceWebViewHeaderScope(
+                            java = ScriptableObject.getProperty(currentRuleScope, "java"),
+                            source = ScriptableObject.getProperty(currentRuleScope, "source"),
+                            cache = ScriptableObject.getProperty(currentRuleScope, "cache"),
+                            cookie = ScriptableObject.getProperty(currentRuleScope, "cookie"),
+                            sourceKey = source.id,
+                            sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
+                            parentScope = currentRuleScope,
+                        )
+                        val headers = resolveSourceWebViewHeaderObject(
+                            source.header,
+                            headerScope,
+                            evaluationCoroutineContext,
+                        )
+                        return if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
+                            webViewUserAgent.isNotBlank()
+                        ) {
+                            mergeWebViewHeaders(headers, mapOf("User-Agent" to webViewUserAgent))
+                        } else {
+                            headers
+                        }
+                    } finally {
+                        resolvingSourceHeaders = false
+                    }
+                }
                 fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
                     val headerScope = createSourceWebViewHeaderScope(
                         java = ScriptableObject.getProperty(scope, "java"),
@@ -602,6 +647,31 @@ class RhinoSourceScriptRuntime(
                     refreshBookTocAction = { refreshBookTocAction(source.id) },
                     refreshContentAction = { refreshContentAction(source.id) },
                     cookieReader = { url -> sourceCookieReader(source.id, url) },
+                    sourceHeadersProvider = { sourceRequestHeaders() },
+                    ajaxRequestWithResolvedHeaders = { raw, headers ->
+                        sourceAjaxWithResolvedHeaders(source, currentRuleBaseUrl, raw, headers)
+                    },
+                    ajaxRequestWithTimeoutAndResolvedHeaders = { raw, timeout, headers ->
+                        sourceAjaxWithTimeoutAndResolvedHeaders(source, currentRuleBaseUrl, raw, timeout, headers)
+                    },
+                    httpGetWithResolvedHeaders = { url, requestHeaders, sourceHeaders ->
+                        sourceGetWithResolvedHeaders(source, currentRuleBaseUrl, url, requestHeaders, sourceHeaders)
+                    },
+                    httpRequestWithResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders ->
+                        sourceHttpRequestWithResolvedHeaders(
+                            source, currentRuleBaseUrl, method, url, body, requestHeaders, sourceHeaders,
+                        )
+                    },
+                    httpRequestWithTimeoutAndResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders, timeout ->
+                        sourceHttpRequestWithTimeoutAndResolvedHeaders(
+                            source, currentRuleBaseUrl, method, url, body, requestHeaders, timeout, sourceHeaders,
+                        )
+                    },
+                    httpRequestNoRedirectWithResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders, timeout ->
+                        sourceHttpRequestNoRedirectWithResolvedHeaders(
+                            source, currentRuleBaseUrl, method, url, body, requestHeaders, timeout, sourceHeaders,
+                        )
+                    },
                     ajaxRequest = { raw ->
                         sourceAjax(source, currentRuleBaseUrl, raw)
                     },
