@@ -50,4 +50,30 @@ class BadcatSourceHttpGatewayFactoryTest {
             client.requests.map { it.url },
         )
     }
+    @Test
+    fun javaAjaxInsideUrlRuleUsesDynamicSourceHeadersFromActiveRhinoScope() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/dynamic-header-source.json",
+            name = "Dynamic header source",
+            baseUrl = "https://reader.example/",
+            header = """<js>JSON.stringify({'X-Source-Token': java.get('header-token')})</js>""",
+        )
+        val client = RecordingClient()
+        val gateway = BadcatSourceHttpGatewayFactory(client = client).forSource(source)
+
+        val result = gateway.execute(
+            source = source,
+            ruleUrl = """@js:java.put('header-token','active-value'); java.ajax('/form'); 'https://reader.example/search?q=cat'""",
+            key = "cat",
+        )
+
+        assertTrue("URL script with dynamic source headers failed: $result", result is EngineResult.Success)
+        assertEquals(2, client.requests.size)
+        client.requests.forEach { request ->
+            assertEquals("active-value", request.headers.entries.firstOrNull {
+                it.key.equals("X-Source-Token", ignoreCase = true)
+            }?.value)
+        }
+    }
+
 }
