@@ -1692,3 +1692,23 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Routed shared SourceHttpGateway and direct java.ajax / java.get / HTTP helper paths through resolved source headers. Cancellation is propagated rather than converted into a fallback request.
 - Added contract coverage for dynamic header evaluation, malformed-header fallback, default UA, cancellation and gateway transport application.
 - Validation is pending exact-HEAD CI; no source-campaign or APK acceptance is claimed yet.
+
+
+### R3-SOURCE-HEADER-RULE-COMPAT-019 — implementation boundary correction
+
+- Exact implementation snapshot: commit `08d4675fe667a1ead62ffba308255ed734a45ccd`; Android Build Run ID `47646648046`.
+- The shared reading `SourceHttpGateway` now resolves static/dynamic source headers before transport, using the active per-source Rhino runtime; ordinary malformed header parse/evaluation errors fall back to the configured pinned-style default User-Agent. Header safety validation remains in the request factory; saved login headers remain in the existing source-domain-scoped client wrapper.
+- **Important correction before acceptance:** do not call `SourceScriptRuntime.evaluate()` recursively from the `RhinoSourceScriptRuntime` Java helper callbacks. Those callbacks execute while the same source's runtime mutex is held; recursive evaluation would deadlock. The direct `java.ajax` / `java.get` / `connect` callbacks therefore remain on their existing path in this commit and are not claimed as dynamically-header compatible. The attempted reentrant helper was removed before treating this task as validated.
+- Task 019 remains IN PROGRESS until standard gateway tests, real-source replay and the direct-helper gap are covered. No full header-contract acceptance is claimed.
+
+## R3-SOURCE-HEADER-IN-CURRENT-RHINO-SCOPE-021 — resolve dynamic headers inside active Java helper execution
+
+- **Status:** REGISTERED / BLOCKED ON TASK 019 VALIDATION; required follow-up to complete the Java helper portion of request-header compatibility.
+- **Registration HEAD:** `08d4675fe667a1ead62ffba308255ed734a45ccd`; branch `integration/legado-upstream-runtime`; fixed upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Evidence:** Task 019's shared gateway resolves dynamic headers by calling the source runtime before dispatch. The direct Java helper callbacks are invoked from inside `RhinoSourceScriptRuntime.evaluate()` while the per-source mutex is held. Calling `evaluate()` again from those callbacks would re-enter the same mutex and deadlock; therefore header JS must be evaluated in the already-active Rhino source scope.
+- **Goal:** reuse the active source `ScriptBindings` / source Java bridge and upstream-style header normalization to resolve headers synchronously at the helper call boundary, without a second runtime evaluation or scope/mutex acquisition. Keep request headers separate from login headers; let the existing durable request client apply same-domain login-header precedence.
+- **Allowed tracked files:** `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`; `app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt`; `app/src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt`; focused `RhinoSourceScriptRuntimeTest.kt`, `BadcatReadingEngineFactoryTest.kt`, and `BadcatSourceHttpGatewayFactoryTest.kt`; this overview; new audit note `docs/audits/task-r3-source-header-in-current-rhino-scope-021.md`.
+- **Required caller audit:** cover `java.ajax`, `java.get`, `java.post`, `connect` timeout and no-redirect variants, and every callback that reaches `SourceRequestFactory.create`. Verify helper request headers are source-scoped and do not leak across sources or cross-domain login targets.
+- **Regression tests:** dynamic header JS sees the current source scope and source jsLib; static header rules still work; malformed/evaluation errors fall back to default UA; CRLF/size validation remains enforced after request overrides; cancellation and timeout semantics remain unchanged; nested helper execution does not reacquire the source mutex or deadlock; login headers still override only for the source domain.
+- **Validation:** focused Rhino/runtime and gateway tests, full contract and app unit tests, Android API 28/35, Debug APK/DEX, and expanded real-source campaign on exact final HEAD. Inspect per-stage reports and helper-path tests.
+- **Exclusions:** no TLS relaxation, no new branch, no source-specific workaround, no broad Rhino API rewrite, no change to source/login identity.
