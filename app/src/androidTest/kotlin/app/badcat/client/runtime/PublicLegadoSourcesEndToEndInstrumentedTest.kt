@@ -76,7 +76,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 sourceReport.put("stages", stages)
                 sourceReports.put(sourceReport)
 
-                val securityBlock = securityBlockReason(sourceJson)
+                val securityBlock = securityBlockReason(sourceObject)
                 if (securityBlock != null) {
                     securityBlocked++
                     addStage(stages, "security_preflight", "blocked", 0L, securityBlock)
@@ -213,8 +213,19 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         assertTrue("At least one real source must complete search -> detail -> TOC -> content", fullE2ePasses > 0)
     }
 
-    private fun securityBlockReason(sourceJson: String): String? {
+    private fun securityBlockReason(source: JSONObject): String? {
+        val sourceJson = source.toString()
         if (Regex("(?is)<\\s*js\\s*>|@js:").containsMatchIn(sourceJson)) return "executable_source_js_not_reviewed"
+        val scriptFields = listOf("jsLib", "loginCheckJs", "eventListener", "customButton")
+        if (scriptFields.any { field ->
+                when (val value = source.opt(field)) {
+                    null, JSONObject.NULL -> false
+                    is String -> value.isNotBlank()
+                    is JSONArray -> value.length() > 0
+                    is JSONObject -> value.length() > 0
+                    else -> false
+                }
+            }) return "non_empty_source_script_field_not_reviewed"
         if (Regex("(?i)\\b(eval|Function|fetch|XMLHttpRequest|WebSocket)\\s*\\(").containsMatchIn(sourceJson)) {
             return "dynamic_code_or_remote_network_execution_marker"
         }
@@ -246,7 +257,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 }
             }
         } catch (timeout: TimeoutCancellationException) {
-            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "stage_timeout_network_or_runtime_unresolved")
+            addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, "source_rule_or_parser_timeout")
             null
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -279,8 +290,9 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
             app.badcat.engine.EngineErrorCode.NETWORK -> {
                 val match = Regex("HTTP\\s+(\\d{3})", RegexOption.IGNORE_CASE).find(failure.message)
                 if (match != null) "http_site_response_" + match.groupValues[1]
+                else if (Regex("(?i)timeout|timed out").containsMatchIn(failure.message)) "source_rule_or_parser_timeout"
                 else if (Regex("(?i)TLS|SSL|certificate").containsMatchIn(failure.message)) "tls_handshake_or_certificate"
-                else "network_transport_dns_tls_or_timeout"
+                else "network_transport_dns_tls_or_http"
             }
             app.badcat.engine.EngineErrorCode.PARSE,
             app.badcat.engine.EngineErrorCode.NOT_FOUND -> "source_rule_or_resource_failure"
