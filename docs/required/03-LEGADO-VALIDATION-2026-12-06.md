@@ -378,3 +378,14 @@ Required implementation and focused verification:
 - Parent Android workflow #5225 overall is **FAILURE** because independent broader jobs failed (third-category full App suite, API 28 CookieManager, API 35 WebView and SlotMap API 28 proof). These are outside R11 import-only scope.
 - Review/reply capability registration remains a separate open runtime gap: pinned upstream stores review/reply capability in `JsSourceReview`; current Badcat validates function pairing but has no equivalent capability cache/consumer. Do not claim review feature parity.
 
+
+
+## R3 full Android validation and Debug APK — registration (2026-12-07)
+
+- Task: `R3-FULL-ANDROID-VALIDATION-APK-20261207-001`; audit: `docs/audits/task-r3-full-android-validation-apk-20261207-001.md`.
+- Starting HEAD: `26bb1ce0a5f9ff23289271994913d5c13fc06675`; branch: `integration/legado-upstream-runtime`; pinned Legado SHA unchanged.
+- Goal: run the existing complete `.github/workflows/android-build.yml` validation graph and package the Debug APK from the same exact HEAD. Scope includes existing App/unit/contract suites, pinned upstream model/ABI/chapter/Room tests, Rhino, API 28/35 emulator checks, WebView/CookieManager/RuleAnalyzer, SlotMap API 28, public-source E2E and APK/DEX checks.
+- No production code changes are part of this validation task. Failures must be reported and repaired only under separately registered tasks.
+- The previous #5225 run is historical evidence for SHA `8a17477ec13d91cf3eefe79a2b7a0c1a31fa4565`, not acceptance evidence for the current HEAD. Its import-focused job passed 72/72; the overall workflow failed in independent broader jobs.
+- Acceptance requires all required jobs passing and the APK artifact inspected on the same exact HEAD. A failed full workflow cannot be called complete acceptance.
+- Status: REGISTERED / IN PROGRESS.
