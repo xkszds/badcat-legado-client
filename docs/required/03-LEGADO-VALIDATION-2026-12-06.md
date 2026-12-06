@@ -235,3 +235,17 @@ Execution has not yet produced a new run result. This registration authorizes th
 - 同一个 Android Build workflow run 汇总：Android Runtime（API 28/API 35）、80 条真实书源 App E2E、第三类 App Runtime 单测、完整 App JVM 单测、固定 Legado 模型/lifecycle、chapter/ReadConfig、ABI/compile、HtmlUnit SlotMap API 28、Room/model persistence、Debug APK 及 RuleAnalyzer DEX。
 - 各 reusable validation job 作为 Android Build 的 jobs，仍可分别查看日志，但共享同一个 workflow Run ID 和触发 exact SHA；aggregate job 对所有 jobs 统一判定。旧 workflow/run 仅作为历史记录，不能转算新 HEAD 通过。
 - 新入口运行状态：待本次提交触发；未运行前不声明通过。
+
+
+## R9 — 真实书源 Explore 分类与安全预检纠正（2026-12-06）
+
+- Task ID：R3-PUBLIC-SOURCE-CAMPAIGN-EXPLORE-PREFLIGHT-20261206-001；starting HEAD a8fcf047ffd513c11d79019016d19bcf9bb4f6a0；branch integration/legado-upstream-runtime；固定 Legado SHA 不变。
+- 首轮统一 Run #5184 / Run ID 47632281448 全部 9 jobs success；API 28/35 WebView/RuleAnalyzer、Debug APK/DEX、App JVM 单测、第三类单测及其他集成验证均 success。API 35 source report 为 80 imported / 80 searched / 4 full-chain passes；48 search failures、10 empty search results、4 detail failures、14 TOC failures。此数据是诊断基线，不是完整兼容验收。
+- Root cause 1：E2E 测试把 Legado exploreUrl 菜单整体作为请求 URL。固定上游 BookSource.exploreKinds() 会解析 JSON 数组或 title::url 文本菜单，筛选 type=url 的分类后才请求分类 URL。改用显式 Explore URL 入口，禁止空分类/菜单原文请求。
+- Root cause 2：安全预检只匹配少量未转义 JSON 字段名，漏掉嵌套字符串内的 imei、androidId、openudid、api_key、api_secret、device_id、uid、_token 及 Header Cookie。扩展字段名、嵌套 JSON、URL 参数、请求体和 Header 扫描；含静态凭据/设备标识的源从执行语料中替换，不把“未检测到”误报为安全。
+- Root cause 3：失败报告仅保留分类，缺少足够诊断信息。增加脱敏、限长的失败消息和错误码；不输出 URL 查询值、Cookie、令牌或凭据。
+- 允许修改：PublicLegadoSourcesEndToEndInstrumentedTest.kt、public-source-campaign-20261206.json、validate-public-source-e2e-report.py、本任务对应 provenance/audit 文档和第三类清单。
+- Acceptance：80 个不同安全主机全部导入并实际搜索；所有启用且有静态 URL 分类的 Explore 源实际请求首个有效分类；按配置执行搜索/目录/正文分页；securityBlocked=0；至少一个真实源完整通过 search→detail→TOC→content；报告中每个失败均有可追溯且脱敏的错误码/分类/耗时；所有测试统一在一个 Android Build Run 内执行并核对 exact SHA、所有 jobs、steps 与 artifacts。
+- 超时处理遵循用户既定要求：书源超时按解析器/规则执行缺陷优先调查，不得未经证据归咎于外部站点。HTTP 状态码、TLS、DNS 仍单独记录。
+- 当前状态：REGISTERED；不得将 #5184 的首轮 source report 视为本任务通过。
+
