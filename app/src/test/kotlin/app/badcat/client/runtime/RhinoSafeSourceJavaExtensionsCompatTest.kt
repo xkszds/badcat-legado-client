@@ -365,16 +365,16 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
             facade.getString("href", "<main>first</main>", true),
         )
         assertEquals(
-            """["links:<main>first</main>","second:<main>first</main>"]""",
-            facade.getStringList("links"),
+            listOf("links:<main>first</main>", "second:<main>first</main>"),
+            com.google.gson.JsonParser.parseString(facade.getStringList("links")).asJsonArray.map { it.asString },
         )
         assertEquals(
-            """["links:<aside/>","second:<aside/>"]""",
-            facade.getStringList("links", "<aside/>"),
+            listOf("links:<aside/>", "second:<aside/>"),
+            com.google.gson.JsonParser.parseString(facade.getStringList("links", "<aside/>")).asJsonArray.map { it.asString },
         )
         assertEquals(
-            """["links:<aside/>","second:<aside/>"]""",
-            facade.getStringList("links", "<aside/>", false),
+            listOf("links:<aside/>", "second:<aside/>"),
+            com.google.gson.JsonParser.parseString(facade.getStringList("links", "<aside/>", false)).asJsonArray.map { it.asString },
         )
         val element = facade.getElement("item")
         assertEquals("item", element.attr("data-rule"))

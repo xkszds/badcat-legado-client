@@ -567,7 +567,7 @@ class RhinoSourceScriptRuntime(
                         cookie = ScriptableObject.getProperty(scope, "cookie"),
                         sourceKey = source.id,
                         sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
-                        parentScope = currentRuleScope,
+                        parentScope = scope,
                     )
                     val sourceHeaders = resolveSourceWebViewHeaderObject(
                         source.header,
