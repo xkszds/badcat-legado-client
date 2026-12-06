@@ -141,7 +141,7 @@ class BadcatReadingEngineFactory(
                 when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
                     is EngineResult.Failure -> throw result.cause ?: IllegalStateException(result.message)
                     is EngineResult.Success -> {
-                        sourceAjaxResponseBody(result.value)
+                        sourceAjaxResponseBody(result.value).orEmpty()
                     }
                 }
             },
@@ -160,7 +160,7 @@ class BadcatReadingEngineFactory(
                 }
                 when (val response = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
                     is EngineResult.Success -> {
-                        sourceAjaxResponseBody(response.value)
+                        sourceAjaxResponseBody(response.value).orEmpty()
                     }
                     is EngineResult.Failure -> throw response.cause ?: IllegalStateException(response.message)
                 }
