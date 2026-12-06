@@ -1768,3 +1768,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Focused JVM result: 11/12 passed. Network importer 6/6, catalog ordering 1/1, import URI routing 3/3; gateway test 1/2. The remaining failure is dynamic source-header propagation, not an importer assertion.
 - Robolectric catalog lifecycle tests remain pending because the server dependency download stalled. GitHub Actions exact-HEAD validation is the next validation environment. No APK or full compatibility claim is made.
 - The multi-format import task `R3-SOURCE-IMPORT-FORMAT-COMPAT-20261206-002` remains IN PROGRESS; JSON manifest, pure-JS source extraction, production format dispatch and Gson coercion gaps remain open.
+
+
+## 4.6 2026-12-06 — GitHub BookSource import validation prerequisite
+
+- Task `R3-IMPORT-GITHUB-RHINO-RESTORE-20261206-001` is registered to repair the reusable App test workflow's Rhino artifact restoration and narrow its App test invocation to Badcat-owned BookSource import tests.
+- CI #5223 failed before test execution because the reusable workflow fetched upstream Rhino `5.3.0-legado.4`, while the Android module requires `5.3.0-legado.4-badcat.1`. The main assemble workflow already contains the correct pinned-source rebuild script; the reusable App test workflow did not invoke it.
+- No production importer code is changed by this prerequisite. The BookSource multi-format import task remains IN PROGRESS.

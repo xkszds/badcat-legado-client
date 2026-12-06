@@ -332,3 +332,15 @@ Execution has not yet produced a new run result. This registration authorizes th
 - `FileBookSourceCatalogLifecycleTest` was not completed on the server: Robolectric attempted to download its Android SDK artifact and stalled on the remote Maven transfer. The blocked Gradle invocation was stopped; no lifecycle result is claimed. Re-run this class in GitHub Actions.
 - Earlier pinned codec contract run on the same source baseline: 21/21 passed. No APK was built and no GitHub Actions run has yet validated the patched revision.
 - Status: compile blocker repaired locally; server focused validation partial; GitHub exact-HEAD validation pending. The multi-format import task remains IN PROGRESS and no importer feature is declared complete.
+
+
+## R3 GitHub BookSource import validation workflow prerequisite — registration (2026-12-06)
+
+- Task ID: `R3-IMPORT-GITHUB-RHINO-RESTORE-20261206-001`; starting HEAD: `edd5d6969e3c3360877d30b8b2d0db1203f9b7d7`; branch: `integration/legado-upstream-runtime`; fixed Legado SHA unchanged.
+- Trigger evidence: CI #5223 / Run ID `47660868621` at exact HEAD `edd5d6969e3c3360877d30b8b2d0db1203f9b7d7`; the reusable App test job failed before tests because it restored upstream Rhino `5.3.0-legado.4` while `legado-rhino/build.gradle.kts` requires the API-28-safe fork `5.3.0-legado.4-badcat.1`. The correctly pinned build script `.github/scripts/restore-api28-safe-pinned-rhino.sh` already exists and is used by the main assemble job, but not by `app-unit-tests-only.yml`.
+- Goal: make the existing reusable App validation job restore and verify the exact pinned API-28-safe Rhino artifact, then run only Badcat-owned BookSource import tests (codec contract, network importer, catalog lifecycle/order and URI import routing). Do not create a new workflow or broaden this into public-source campaigns or unrelated runtime suites.
+- Allowed files: `.github/workflows/app-unit-tests-only.yml`; `.github/workflows/android-build.yml` (job display name only); `.github/scripts/run-third-category-unit-tests.sh` (add a focused import-only mode); `docs/required/03-LEGADO-VALIDATION-2026-12-06.md`; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- Dependencies: `legado-rhino/build.gradle.kts` exact coordinate; existing `.github/scripts/restore-api28-safe-pinned-rhino.sh` and its pinned source/patch identities; current R3 BookSource import task registration.
+- Acceptance: reusable job builds/restores and verifies `5.3.0-legado.4-badcat.1`; focused task executes only `LegadoBookSourceCodecTest`, `BookSourceNetworkImporterTest`, `FileBookSourceCatalogLifecycleTest`, `FileBookSourceCatalogOrderTest`, and `SourceBookImportUriTest`; JUnit counts and artifact report are uploaded; exact-HEAD CI logs confirm tests actually ran.
+- Exclusions: no production parser/runtime changes, no new workflow, no branch creation, no public-source execution, no WebView/reader/login/Cookie/whole compatibility tests, no original APK/data access.
+- Status: REGISTERED / IN PROGRESS. No workflow or script changes are included in this registration commit.
