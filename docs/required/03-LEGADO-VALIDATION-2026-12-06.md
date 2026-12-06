@@ -87,3 +87,14 @@ Execution has not yet produced a new run result. This registration authorizes th
 - `SourceWebViewCookieJar` already exists in `app/src/main/java/app/badcat/client/runtime/SourceWebViewCookieHeader.kt`; this is an import/integration omission, not a missing implementation.
 - Next repair scope: correct the compile issues above, add/adjust focused unit tests for response-body null semantics and refresh-event dispatch, then rerun the comprehensive workflow on the new exact HEAD. Do not claim Android, APK or source-campaign acceptance until those gates actually execute and pass.
 - Current acceptance remains IN PROGRESS / NOT ACCEPTED. The real-source campaign remains outstanding; existing Python endpoint smoke scripts are not app-runtime E2E.
+
+
+## Run #5156 result — dependency-resolution blocker (2026-12-06)
+
+- Run #5156 / Run ID `47591008166` checked out exact branch HEAD `e82789d7b36dedbcb072c3a135f632ac89d22a7b` and verified the pinned upstream Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- It failed during Gradle project configuration, before any contract test or Kotlin compilation: root `build.gradle.kts:1` could not resolve plugin marker `org.jetbrains.kotlin.plugin.parcelize:org.jetbrains.kotlin.plugin.parcelize.gradle.plugin:2.4.20` from Google, Maven Central or Gradle Plugin Portal.
+- Therefore this run gives no evidence about the preceding source fixes, app unit tests, API 28/35 instrumentation, host bridge ABI, APK/DEX or source reading. The later upload steps had no outputs because Gradle configuration stopped the workflow.
+- The workflow's existing Parcelize endpoint diagnostic was placed after the failing Gradle command without `if: always()`; it was skipped and did not diagnose the cause. Corrected the workflow so the diagnostic always runs and now probes both plugin-marker POM endpoints and the Parcelize runtime artifact endpoints.
+- Public Gradle Plugin Portal metadata lists Kotlin Parcelize plugin 2.4.20, so do not downgrade or arbitrarily change Kotlin versions on the basis of this one resolution failure. Next exact-HEAD run must collect direct endpoint HTTP status and artifact integrity evidence; distinguish repository/network outage from a missing or invalid artifact.
+- Source repairs at HEAD `e82789d7b36dedbcb072c3a135f632ac89d22a7b` remain unvalidated until Gradle configuration succeeds and the app compile/tests execute.
+- Acceptance remains IN PROGRESS / NOT ACCEPTED.
