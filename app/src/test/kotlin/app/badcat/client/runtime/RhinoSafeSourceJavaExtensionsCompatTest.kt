@@ -378,7 +378,7 @@ class RhinoSafeSourceJavaExtensionsCompatTest {
         )
         val element = facade.getElement("item")
         assertEquals("item", element.attr("data-rule"))
-        assertEquals("<main>first</main>", element.selectFirst("span")?.text())
+        assertEquals("first", element.selectFirst("span")?.text())
         val elements = facade.getElements("items")
         assertEquals(1, elements.size())
         assertEquals("items:<main>first</main>", elements.first()?.text())

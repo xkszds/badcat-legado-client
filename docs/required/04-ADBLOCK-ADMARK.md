@@ -215,3 +215,13 @@
 - **不扩大修复范围。** 不为难触发、无实际使用影响的小 Bug 引入大改动或重构。优先局部修复，保护原有功能、用户数据和兼容性。
 - **例外。** 即使触发频率低，只要可能造成数据丢失、隐私/安全风险或不可恢复损害，仍按高优先级处理。
 - **验收原则。** 以正常用户流程是否恢复为准；低优先级暂缓项不得阻塞主要功能交付，也不得将暂缓项写成已修复。
+
+
+## 2026-12-06 Fourth-2.9 — App unit-test fixture correction
+
+- Task ID: R4-ADMARK-UNIT-TEST-FIX-20261206-001.
+- Scope: correct three failing App unit-test fixtures found by exact-HEAD App-only CI; no production behavior or AdMark format changes.
+- Evidence: duplicate catalog input was generated with BadcatAdMarkJsonCodec.encode, which correctly rejects duplicates before the import assertion; the server-script test compared against a different markRules fixture than its payload; the Jsoup element assertion expected nested HTML markup although .text() returns decoded text.
+- Target: BadcatAdMarkCatalogTest.kt, BadcatPurificationModelsTest.kt, and RhinoSafeSourceJavaExtensionsCompatTest.kt; test documentation only.
+- Acceptance: :app:testDebugUnitTest runs on exact HEAD with all tests passing. No WebView instrumentation, contract tests, APK build, DEX checks, or real-source validation are included.
+- Exclusions: no production source changes, no selector/DOM semantics changes, no weakening/skipping tests, and no broader validation.

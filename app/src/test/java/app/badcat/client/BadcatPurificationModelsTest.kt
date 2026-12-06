@@ -122,7 +122,10 @@ class BadcatPurificationModelsTest {
         """.trimIndent()
 
         val decoded = BadcatAdMarkJsonCodec.decode(payload)
-        assertEquals(listOf(mark), decoded)
+        assertEquals(
+            listOf(BadcatAdMarkItem("reader.example", "[1,2,3]", listOf(".ad-card"))),
+            decoded,
+        )
         assertFalse(BadcatAdMarkJsonCodec.encode(decoded).contains("adBlockJsInject"))
         assertFalse(BadcatAdMarkJsonCodec.encode(decoded).contains("injectUntrustedServerCode"))
     }

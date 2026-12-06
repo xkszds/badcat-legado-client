@@ -95,7 +95,7 @@ class BadcatAdMarkCatalogTest {
         catalog.upsert(second)
         val before = catalog.exportJson()
         val malformed = """{"markItems":[{"host":"reader.example","ruleItems":[{"urlPattern":[1,2],"markRules":[1]}]}]}"""
-        val duplicate = BadcatAdMarkJsonCodec.encode(listOf(first, first.copy(markRules = listOf(".duplicate"))))
+        val duplicate = """{"markItems":[{"host":"reader.example","ruleItems":[{"urlPattern":[1,2,3],"markRules":[".ad-card"]},{"urlPattern":"[1,2,3]","markRules":[".duplicate"]}]}]}"""
 
         assertThrows(IllegalArgumentException::class.java) {
             catalog.importJson(malformed)
