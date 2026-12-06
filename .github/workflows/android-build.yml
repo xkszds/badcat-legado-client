@@ -557,6 +557,7 @@ jobs:
 
       - name: Run real Android CookieManager instrumentation (API 28)
         if: ${{ always() && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure') }}
+        timeout-minutes: 120
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 28
@@ -565,16 +566,7 @@ jobs:
           disable-animations: false
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
-          script: |
-             set +e
-             RUNTIME_WEBVIEW_REPORT_DIR=build/runtime-2.3-webview-api28 EXPECTED_WEBVIEW_SDK=28 SKIP_PUBLIC_LEGADO_E2E=1 bash .github/scripts/runtime-webview-provider-probe.sh
-             probe_status=$?
-             bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh 28
-             rule_status=$?
-             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
-             instrumentation_status=$?
-             echo "API28_PROBE_STATUS=$probe_status RULE_ANALYZER_STATUS=$rule_status WEBVIEW_INSTRUMENTATION_STATUS=$instrumentation_status"
-             test "$probe_status" -eq 0 && test "$rule_status" -eq 0 && test "$instrumentation_status" -eq 0
+          script: bash .github/scripts/runtime-webview-emulator-suite.sh 28
 
       - name: Upload API 28 WebView emulator ADB diagnostics
         if: always()
@@ -615,82 +607,11 @@ jobs:
           target: google_apis
           arch: x86_64
           # The runner's animation toggles call the Android Settings service after boot.
-          # CI #3065 showed that this nonessential call fails with Broken pipe; the probe
-          # uses bounded callbacks and does not require animations to be disabled.
+          # CI #3065 showed that this nonessential call fails with Broken pipe.
           disable-animations: false
           disable-linux-hw-accel: false
           pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
-          script: |
-             set +e
-             mkdir -p build/public-source-e2e-api35
-             trap 'adb logcat -d -s BadcatLegadoE2E:I > build/public-source-e2e-api35/logcat-report.txt 2>&1 || true' EXIT
-             RUNTIME_WEBVIEW_REPORT_DIR=build/runtime-2.3-webview-api35 EXPECTED_WEBVIEW_SDK=35 SKIP_PUBLIC_LEGADO_E2E=1 bash .github/scripts/runtime-webview-provider-probe.sh
-             probe_status=$?
-             bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh 35
-             rule_status=$?
-             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
-             webview_status=$?
-             adb logcat -c
-             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest
-             source_e2e_status=$?
-             adb logcat -d -s BadcatLegadoE2E:I > build/public-source-e2e-api35/logcat-report.txt 2>&1
-             python3 - build/public-source-e2e-api35/logcat-report.txt build/public-source-e2e-api35/report.json <<'PY'
-             import base64
-             import json
-             import re
-             import sys
-             log_path, report_path = sys.argv[1:]
-             with open(log_path, encoding="utf-8", errors="replace") as stream:
-                 lines = list(stream)
-             parts = {}
-             part_count = None
-             for line in lines:
-                 if "REPORT_PART=" not in line:
-                     continue
-                 value = line.split("REPORT_PART=", 1)[1].strip()
-                 header, separator, chunk = value.partition(":")
-                 if not separator or "/" not in header:
-                     continue
-                 index_text, count_text = header.split("/", 1)
-                 index, count = int(index_text), int(count_text)
-                 if part_count is not None and count != part_count:
-                     raise SystemExit("Inconsistent source E2E report chunk count")
-                 part_count = count
-                 parts[index] = chunk
-             if part_count is None or set(parts) != set(range(part_count)):
-                 raise SystemExit("Source E2E report is missing logcat chunks")
-             encoded = "".join(parts[index] for index in range(part_count))
-             report = json.loads(base64.b64decode(encoded, validate=True))
-             expected = report.get("expectedSources")
-             sources = report.get("sources")
-             if report.get("task") != "R3-PUBLIC-SOURCE-CAMPAIGN-20261206-001" or report.get("sdkInt") != 35:
-                 raise SystemExit("Unexpected source E2E task marker or emulator API")
-             if expected != 80 or not isinstance(sources, list) or len(sources) != expected:
-                 raise SystemExit("Source E2E report does not cover all 80 reviewed descriptors")
-             if report.get("sourcesImported") != expected or report.get("searchAttempts") != expected:
-                 raise SystemExit("Not all 80 sources were imported and searched")
-             if report.get("securityBlocked") != 0 or report.get("fullE2ePasses", 0) < 1:
-                 raise SystemExit("Security preflight or full-chain acceptance condition failed")
-             for source in sources:
-                 if not re.fullmatch(r"[0-9a-f]{64}", source.get("sourceDescriptorSha256", "")):
-                     raise SystemExit("Source descriptor SHA-256 is missing or malformed")
-                 if not isinstance(source.get("stages"), list) or not source.get("e2eStatus"):
-                     raise SystemExit("Source outcome is missing stages or final status")
-             with open(report_path, "w", encoding="utf-8") as stream:
-                 json.dump(report, stream, ensure_ascii=False, indent=2)
-             print("PUBLIC_SOURCE_E2E_REPORT_VALIDATED")
-             print(json.dumps({
-                 "expectedSources": expected,
-                 "sourcesImported": report["sourcesImported"],
-                 "searchAttempts": report["searchAttempts"],
-                 "fullE2ePasses": report["fullE2ePasses"],
-                 "securityBlocked": report["securityBlocked"],
-                 "report": report_path,
-             }, ensure_ascii=False, indent=2))
-             PY
-             source_report_status=$?
-             echo "API35_PROBE_STATUS=$probe_status RULE_ANALYZER_STATUS=$rule_status WEBVIEW_INSTRUMENTATION_STATUS=$webview_status SOURCE_E2E_STATUS=$source_e2e_status SOURCE_REPORT_STATUS=$source_report_status"
-             test "$probe_status" -eq 0 && test "$rule_status" -eq 0 && test "$webview_status" -eq 0 && test "$source_e2e_status" -eq 0 && test "$source_report_status" -eq 0
+          script: bash .github/scripts/runtime-webview-emulator-suite.sh 35
 
       - name: Upload API 35 WebView emulator ADB diagnostics
         if: always()
