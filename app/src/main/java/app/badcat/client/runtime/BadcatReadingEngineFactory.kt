@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -90,6 +91,9 @@ class BadcatReadingEngineFactory(
             androidIdProvider = {
                 Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
             },
+            refreshBookInfoAction = { sourceId -> dispatchSourceRefresh(context, ACTION_REFRESH_BOOK_INFO, sourceId) },
+            refreshBookTocAction = { sourceId -> dispatchSourceRefresh(context, ACTION_REFRESH_BOOK_TOC, sourceId) },
+            refreshContentAction = { sourceId -> dispatchSourceRefresh(context, ACTION_REFRESH_BOOK_CONTENT, sourceId) },
             toastPresenter = { message, long ->
                 val appContext = context.applicationContext
                 Handler(Looper.getMainLooper()).post {
@@ -364,4 +368,20 @@ object HostSourceLifecycleCoordinator {
             throw aggregate
         }
     }
+}
+
+
+private const val ACTION_REFRESH_BOOK_INFO = "app.badcat.client.action.REFRESH_BOOK_INFO"
+private const val ACTION_REFRESH_BOOK_TOC = "app.badcat.client.action.REFRESH_BOOK_TOC"
+private const val ACTION_REFRESH_BOOK_CONTENT = "app.badcat.client.action.REFRESH_BOOK_CONTENT"
+
+/** Deliver source refresh requests as package-scoped host events. */
+private fun dispatchSourceRefresh(context: Context, action: String, sourceId: String) {
+    require(sourceId.isNotBlank()) { "Source identity is required for refresh events" }
+    context.applicationContext.sendBroadcast(
+        Intent(action)
+            .setPackage(context.packageName)
+            .putExtra("sourceId", sourceId)
+            .putExtra("refresh", true),
+    )
 }
