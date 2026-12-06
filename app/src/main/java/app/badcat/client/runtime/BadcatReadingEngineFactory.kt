@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
+import io.legado.app.help.config.AppConfig
 import app.badcat.client.FileBookSourceCatalog
 import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.BadcatAdMarkCatalog
@@ -74,7 +75,27 @@ class BadcatReadingEngineFactory(
             cookieJarProvider = { sourceCookieStore },
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
-        val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
+        lateinit var activeScriptRuntime: SourceScriptRuntime
+        fun resolveHeaders(source: app.badcat.engine.BookSource): Map<String, String>? = when (
+            val result = runBlocking(Dispatchers.IO) {
+                SourceRequestFactory.resolveSourceHeaders(source, activeScriptRuntime, AppConfig.userAgent)
+            }
+        ) {
+            is EngineResult.Success -> result.value
+            is EngineResult.Failure -> null
+        }
+        fun createResolvedSourceRequest(source: app.badcat.engine.BookSource, resolved: app.badcat.engine.LegadoResolvedUrl): EngineResult<app.badcat.engine.SourceHttpRequest> {
+            val headers = resolveHeaders(source) ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "Unable to resolve source request headers")
+            return SourceRequestFactory.create(source, resolved, headers)
+        }
+        fun createResolvedSourceRequest(
+            source: app.badcat.engine.BookSource, url: String, method: String = "GET",
+            headers: Map<String, String> = emptyMap(), body: String? = null,
+        ): EngineResult<app.badcat.engine.SourceHttpRequest> {
+            val sourceHeaders = resolveHeaders(source) ?: return EngineResult.Failure(app.badcat.engine.EngineErrorCode.INVALID_SOURCE, "Unable to resolve source request headers")
+            return SourceRequestFactory.create(source, url, method, headers, body, sourceHeaders)
+        }
+        activeScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),
             sourceBrowserDialogHost = app.badcat.client.SourceBrowserDialogHost(),
             sourceWebViewHost = AndroidSourceWebViewHost(
@@ -267,6 +288,7 @@ class BadcatReadingEngineFactory(
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
+            defaultUserAgent = { AppConfig.userAgent },
         ).create()
 
         return SourceReadingEngine(

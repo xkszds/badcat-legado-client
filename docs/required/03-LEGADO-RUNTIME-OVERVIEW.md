@@ -1683,3 +1683,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Pinned upstream source verification, RuleAnalyzer Android classpath check, G2d stage-1 manifest verification and compile probe: passed.
 - API 28 CookieManager/WebView instrumentation: running at the time of this update. API 35 provider instrumentation, 80-source E2E report, Debug APK assembly and DEX verification remain pending.
 - Do not mark Task 018 fully validated until the exact run completes and its reports/artifacts are inspected.
+
+
+### 2026-12-06 — R3-SOURCE-HEADER-RULE-COMPAT-019 implementation
+
+- Added a shared pre-request resolver matching pinned BaseSource header behavior: static JSON, <js>...</js> and @js: rules, per-source Rhino evaluation, tolerant fallback for ordinary parse/evaluation errors, and default User-Agent insertion.
+- Request header count/value/CRLF checks remain in SourceRequestFactory after source headers and per-request overrides are merged. Existing SourceLoginSessionRequestClient continues to merge saved login headers only for the source domain, with login values taking precedence.
+- Routed shared SourceHttpGateway and direct java.ajax / java.get / HTTP helper paths through resolved source headers. Cancellation is propagated rather than converted into a fallback request.
+- Added contract coverage for dynamic header evaluation, malformed-header fallback, default UA, cancellation and gateway transport application.
+- Validation is pending exact-HEAD CI; no source-campaign or APK acceptance is claimed yet.

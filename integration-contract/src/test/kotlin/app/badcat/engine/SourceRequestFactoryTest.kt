@@ -370,4 +370,46 @@ class SourceRequestFactoryTest {
         )
     }
 
+    @Test
+    fun resolvesInlineHeaderJavaScriptAndAddsDefaultUserAgent() = kotlinx.coroutines.runBlocking {
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>): EngineResult<String> {
+                assertTrue(script.contains("JSON.stringify(eval("))
+                return EngineResult.Success("""{"Authorization":"Bearer source","X-Number":"7"}""")
+            }
+        }
+        val result = SourceRequestFactory.resolveSourceHeaders(
+            source(header = "<js>({ Authorization: 'Bearer ' + source.getKey(), 'X-Number': 7 })</js>"),
+            runtime,
+            "Legado-Default-UA",
+        )
+        val headers = assertIs<EngineResult.Success<Map<String, String>>>(result).value
+        assertEquals("Bearer source", headers["Authorization"])
+        assertEquals("7", headers["X-Number"])
+        assertEquals("Legado-Default-UA", headers["User-Agent"])
+    }
+
+    @Test
+    fun malformedAndFailedDynamicHeaderRulesFallBackToDefaultUserAgent() = kotlinx.coroutines.runBlocking {
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>): EngineResult<String> =
+                EngineResult.Failure(EngineErrorCode.PARSE, "header evaluation failed")
+        }
+        val malformed = SourceRequestFactory.resolveSourceHeaders(source(header = """{"Authorization":"""), runtime, "Legado-UA")
+        val dynamic = SourceRequestFactory.resolveSourceHeaders(source(header = "@js:throw new Error('bad')"), runtime, "Legado-UA")
+        assertEquals(mapOf("User-Agent" to "Legado-UA"), assertIs<EngineResult.Success<Map<String, String>>>(malformed).value)
+        assertEquals(mapOf("User-Agent" to "Legado-UA"), assertIs<EngineResult.Success<Map<String, String>>>(dynamic).value)
+    }
+
+    @Test
+    fun headerResolutionPropagatesCancellation() = kotlinx.coroutines.runBlocking {
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>): EngineResult<String> =
+                throw kotlinx.coroutines.CancellationException("cancelled")
+        }
+        val error = runCatching {
+            SourceRequestFactory.resolveSourceHeaders(source(header = "<js>({ 'X-Test': 'value' })</js>"), runtime, "Legado-UA")
+        }.exceptionOrNull()
+        assertIs<kotlinx.coroutines.CancellationException>(error)
+    }
 }

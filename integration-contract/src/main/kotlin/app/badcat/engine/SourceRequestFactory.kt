@@ -18,17 +18,20 @@ object SourceRequestFactory {
         method: String = "GET",
         headers: Map<String, String> = emptyMap(),
         body: String? = null,
+        sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         url = url,
         method = method,
         headers = headers,
         body = body,
+        sourceHeaders = sourceHeaders,
     )
 
     fun create(
         source: BookSource,
         resolved: LegadoResolvedUrl,
+        sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         url = resolved.url,
@@ -39,6 +42,7 @@ object SourceRequestFactory {
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
         responseCharset = resolved.charset,
+        sourceHeaders = sourceHeaders,
     )
 
     private fun createRequest(
@@ -51,6 +55,7 @@ object SourceRequestFactory {
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
         responseCharset: String? = null,
+        sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -98,11 +103,11 @@ object SourceRequestFactory {
             )
         }
 
-        val sourceHeaders = parseHeaders(source.header)
+        val parsedSourceHeaders = sourceHeaders ?: (parseHeaders(source.header)
             ?: return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Source header must be a JSON object with string values",
-            )
+            ))
 
         // HTTP field names are case-insensitive. Normalize collisions from the
         // imported source JSON as well as per-request overrides so OkHttp never
@@ -113,7 +118,7 @@ object SourceRequestFactory {
             if (existing != null) merged.remove(existing)
             merged[name] = value
         }
-        sourceHeaders.forEach { (name, value) -> putHeader(name, value) }
+        parsedSourceHeaders.forEach { (name, value) -> putHeader(name, value) }
         headers.forEach { (name, value) -> putHeader(name, value) }
         if (merged.any { (name, value) -> !isValidHeader(name, value) }) {
             return EngineResult.Failure(
@@ -166,6 +171,61 @@ object SourceRequestFactory {
         )
     }
 
+    /** Resolve pinned BaseSource.getHeaderMap behavior before transport dispatch. */
+    suspend fun resolveSourceHeaders(
+        source: BookSource,
+        scriptRuntime: SourceScriptRuntime,
+        defaultUserAgent: String,
+    ): EngineResult<Map<String, String>> {
+        if (source.id.isBlank()) return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source identity must not be blank")
+        val raw = source.header?.trim().orEmpty()
+        var json = raw
+        if (raw.length > MAX_HEADER_JSON_CHARS) {
+            json = ""
+        } else {
+            val inline = INLINE_HEADER_JS.matchEntire(raw)
+            if (inline != null) {
+                val js = inline.groups[1]?.value ?: inline.groups[2]?.value
+                if (js.isNullOrBlank()) {
+                    json = ""
+                } else {
+                    val encoded = com.google.gson.Gson().toJson(js)
+                    when (val evaluated = scriptRuntime.evaluate(source, "JSON.stringify(eval($encoded))")) {
+                        is EngineResult.Success -> {
+                            val value = runCatching { JsonParser.parseString(evaluated.value) }.getOrNull()
+                            json = if (value?.isJsonPrimitive == true && value.asJsonPrimitive.isString) value.asString else evaluated.value
+                        }
+                        is EngineResult.Failure -> {
+                            if (evaluated.code == EngineErrorCode.CANCELLED || evaluated.cause is kotlinx.coroutines.CancellationException) {
+                                throw evaluated.cause as? kotlinx.coroutines.CancellationException
+                                    ?: kotlinx.coroutines.CancellationException("Source header evaluation cancelled")
+                            }
+                            json = ""
+                        }
+                    }
+                }
+            }
+        }
+        val parsed = runCatching {
+            if (json.isBlank() || json.length > MAX_HEADER_JSON_CHARS) return@runCatching emptyMap()
+            val root = JsonParser.parseString(json)
+            if (!root.isJsonObject || root.asJsonObject.size() > MAX_HEADER_COUNT) return@runCatching emptyMap()
+            buildMap {
+                root.asJsonObject.entrySet().forEach { (name, value) ->
+                    require(value.isJsonPrimitive && !value.isJsonNull)
+                    put(name, value.asJsonPrimitive.asString)
+                }
+            }
+        }.getOrDefault(emptyMap())
+        val result = LinkedHashMap<String, String>()
+        parsed.forEach { (name, value) -> result[name] = value }
+        if (defaultUserAgent.isNotBlank() && result.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
+            result["User-Agent"] = defaultUserAgent
+        }
+        return EngineResult.Success(result)
+    }
+
+    private val INLINE_HEADER_JS = Regex("(?is)^<js>(.*?)</js>$|^@js:([\\\\s\\\\S]*)$")
     private const val MAX_REQUEST_URL_CHARS = 16 * 1024
     private val SUPPORTED_METHODS = setOf(
         "GET", "HEAD", "POST", "PUT", "PATCH", "PROPPATCH", "REPORT",

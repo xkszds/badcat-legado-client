@@ -246,4 +246,16 @@ class SourceHttpGatewayTest {
         assertEquals("response", response.body)
     }
 
+    @Test
+    fun resolvedSourceHeaderRulesAreAppliedBeforeTransport() {
+        val client = RecordingClient()
+        val gateway = SourceHttpGateway(
+            client = client,
+            sourceHeaderResolver = { source -> EngineResult.Success(mapOf("User-Agent" to "Legado-UA", "X-Source" to source.id)) },
+        )
+        val result = kotlinx.coroutines.runBlocking { gateway.execute(source(), "/search") }
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals("Legado-UA", requireNotNull(client.captured).headers["User-Agent"])
+        assertEquals("https://reader.example/", requireNotNull(client.captured).headers["X-Source"])
+    }
 }

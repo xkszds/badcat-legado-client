@@ -9,6 +9,7 @@ class SourceHttpGateway(
     private val client: SourceRequestClient,
     private val embeddedScriptEvaluator: LegadoEmbeddedScriptEvaluator? = null,
     private val embeddedScriptEvaluatorProvider: ((BookSource) -> LegadoEmbeddedScriptEvaluator?)? = null,
+    private val sourceHeaderResolver: (suspend (BookSource) -> EngineResult<Map<String, String>>)? = null,
 ) {
     suspend fun execute(
         source: BookSource,
@@ -87,7 +88,12 @@ class SourceHttpGateway(
                 }
             }
         }
-        val request = when (val result = SourceRequestFactory.create(source, resolved)) {
+        val resolvedHeaders = when (val result = sourceHeaderResolver?.invoke(source)) {
+            null -> null
+            is EngineResult.Success -> result.value
+            is EngineResult.Failure -> return result
+        }
+        val request = when (val result = SourceRequestFactory.create(source, resolved, resolvedHeaders)) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
         }
