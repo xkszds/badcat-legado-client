@@ -457,6 +457,9 @@ class RhinoSourceScriptRuntime(
     private val sourceCookieKeyRemover: (sourceId: String, url: String, key: String) -> Unit = { _, _, _ ->
         throw UnsupportedOperationException("cookie.removeCookie(url, key) is not connected to the source cookie jar")
     },
+    private val refreshBookInfoAction: (sourceId: String) -> Unit = { throw UnsupportedOperationException("Book-info refresh is not connected to the host") },
+    private val refreshBookTocAction: (sourceId: String) -> Unit = { throw UnsupportedOperationException("Book-TOC refresh is not connected to the host") },
+    private val refreshContentAction: (sourceId: String) -> Unit = { throw UnsupportedOperationException("Chapter-content refresh is not connected to the host") },
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
@@ -575,6 +578,9 @@ class RhinoSourceScriptRuntime(
                     store = sourceKeyValueStore,
                     androidIdProvider = androidIdProvider,
                     toastPresenter = toastPresenter,
+                    refreshBookInfoAction = { refreshBookInfoAction(source.id) },
+                    refreshBookTocAction = { refreshBookTocAction(source.id) },
+                    refreshContentAction = { refreshContentAction(source.id) },
                     cookieReader = { url -> sourceCookieReader(source.id, url) },
                     ajaxRequest = { raw ->
                         sourceAjax(source, currentRuleBaseUrl, raw)
