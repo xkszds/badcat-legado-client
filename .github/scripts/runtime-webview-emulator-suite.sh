@@ -65,6 +65,12 @@ rule_evidence_status=0
 preserve_android_test_results "$diagnostics_dir/rule-analyzer-results" || rule_evidence_status=$?
 
 gradle --no-daemon :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest
+slotmap_status=$?
+slotmap_evidence_status=0
+preserve_android_test_results "$diagnostics_dir/slotmap-api28-compatibility-results" || slotmap_evidence_status=$?
+
+gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
 webview_status=$?
 webview_evidence_status=0
@@ -93,10 +99,11 @@ if [[ "$api_level" == "35" ]]; then
   fi
 fi
 
-printf 'API%s_PROBE_STATUS=%s RULE_ANALYZER_STATUS=%s RULE_EVIDENCE_STATUS=%s WEBVIEW_INSTRUMENTATION_STATUS=%s WEBVIEW_EVIDENCE_STATUS=%s SOURCE_E2E_STATUS=%s SOURCE_EVIDENCE_STATUS=%s SOURCE_REPORT_STATUS=%s\n' \
-  "$api_level" "$probe_status" "$rule_status" "$rule_evidence_status" "$webview_status" "$webview_evidence_status" "$source_e2e_status" "$source_evidence_status" "$source_report_status"
+printf 'API%s_PROBE_STATUS=%s RULE_ANALYZER_STATUS=%s RULE_EVIDENCE_STATUS=%s SLOTMAP_STATUS=%s SLOTMAP_EVIDENCE_STATUS=%s WEBVIEW_INSTRUMENTATION_STATUS=%s WEBVIEW_EVIDENCE_STATUS=%s SOURCE_E2E_STATUS=%s SOURCE_EVIDENCE_STATUS=%s SOURCE_REPORT_STATUS=%s\n' \
+  "$api_level" "$probe_status" "$rule_status" "$rule_evidence_status" "$slotmap_status" "$slotmap_evidence_status" "$webview_status" "$webview_evidence_status" "$source_e2e_status" "$source_evidence_status" "$source_report_status"
 
 if [[ $probe_status -ne 0 || $rule_status -ne 0 || $rule_evidence_status -ne 0 || \
+      $slotmap_status -ne 0 || $slotmap_evidence_status -ne 0 || \
       $webview_status -ne 0 || $webview_evidence_status -ne 0 || \
       $source_e2e_status -ne 0 || $source_evidence_status -ne 0 || $source_report_status -ne 0 ]]; then
   adb -s "$ANDROID_SERIAL" logcat -d -b all -t 5000 \
