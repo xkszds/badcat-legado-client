@@ -53,12 +53,14 @@ class NetworkBookSourceImportInstrumentedTest {
             ),
         )
 
-        val instrumentationContext = InstrumentationRegistry.getInstrumentation().context
-        val root = File(instrumentationContext.cacheDir, "network-book-source-import").apply {
+        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(targetContext.cacheDir, "network-book-source-import").apply {
             deleteRecursively()
-            mkdirs()
+            check(mkdirs() || isDirectory) {
+                "Unable to create isolated production-app cache directory for network import tests"
+            }
         }
-        val combinedContext = isolatedContext(instrumentationContext, File(root, "combined"))
+        val combinedContext = isolatedContext(targetContext, File(root, "combined"))
         val combinedCatalog = FileBookSourceCatalog(combinedContext)
         val importer = BookSourceNetworkImporter()
         val rows = JSONArray()
@@ -103,6 +105,7 @@ class NetworkBookSourceImportInstrumentedTest {
                             }
                             is EngineResult.Failure -> row.put("standaloneImport", "fail")
                                 .put("standaloneFailureCode", imported.code.name)
+                                .put("standaloneFailureType", imported.cause?.javaClass?.simpleName ?: "none")
                                 .put("standaloneFailure", sanitizeFailure(imported.message))
                         }
 
@@ -121,6 +124,7 @@ class NetworkBookSourceImportInstrumentedTest {
                             }
                             is EngineResult.Failure -> row.put("sequentialImport", "fail")
                                 .put("sequentialFailureCode", imported.code.name)
+                                .put("sequentialFailureType", imported.cause?.javaClass?.simpleName ?: "none")
                                 .put("sequentialFailure", sanitizeFailure(imported.message))
                         }
                         val combinedFile = File(combinedContext.filesDir, "legado-book-sources.json")
@@ -175,7 +179,9 @@ class NetworkBookSourceImportInstrumentedTest {
     }
 
     private fun isolatedContext(base: Context, directory: File): Context {
-        directory.mkdirs()
+        check(directory.mkdirs() || directory.isDirectory) {
+            "Unable to create isolated book-source catalog directory"
+        }
         return object : ContextWrapper(base) {
             override fun getApplicationContext(): Context = this
             override fun getFilesDir(): File = directory
