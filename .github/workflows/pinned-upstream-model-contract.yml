@@ -2,12 +2,7 @@ name: Pinned upstream model and lifecycle contract tests
 # One-time R6 full-validation trigger; test steps and assertions unchanged.
 
 on:
-  push:
-    branches:
-      - integration/legado-upstream-runtime
-    paths:
-      - '.github/workflows/pinned-upstream-model-contract.yml'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

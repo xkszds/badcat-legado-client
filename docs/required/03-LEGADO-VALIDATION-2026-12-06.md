@@ -195,3 +195,17 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Exclusions on this branch: catalog lifecycle workflow is restricted to `catalog-lifecycle/026DH`; runtime variant proof to `runtime-proof/026BT`; storage PoC to `storage-poc/026CZ`. These isolated branch workflows are not silently retargeted to integration. `webview-rhino-focused-validation.yml` is not triggered because its first job cancels Android/Room/HtmlUnit validation runs and it repeats a narrower superseded validation scope. `cancel-duplicate-ci.yml` is housekeeping, not a product validation suite.
 - Acceptance: each launched run must reach terminal state on the same exact resulting HEAD; inspect job/step statuses, logs, JUnit/XML and uploaded artifacts; separate pass/fail/skipped/blocked; identify infra/network failures without misclassifying them as product defects. Product compatibility and large-scale real in-app source E2E remain unaccepted unless directly evidenced.
 - Status at registration: registered; no new full-pipeline run results yet. Previous App-only run 7 / Run ID `47600804163` on HEAD `d6c1592847653d0f276947e36c2a1f136a1a077d` completed 543/543 pass, but it does not satisfy this expanded scope.
+
+
+## R7 — 单一总工作流整合验证（2026-12-06）
+
+- Task ID: `R7-UNIFIED-COMPATIBILITY-WORKFLOW-20261206-001`。
+- Starting HEAD: `664c6acf0b33920b3401b01aa2f75e3f6479b855`; branch: `integration/legado-upstream-runtime`; pinned Legado: `330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- User requirement: 所有适用验证必须合并到一个 GitHub Actions workflow run，不再由多个独立 push workflow 各自触发、分开统计。
+- Implementation: 新增 `.github/workflows/comprehensive-compatibility.yml` 作为唯一 push/dispatch 入口；七个适用验证工作流改为 `workflow_call` reusable workflows，由总工作流作为七个 jobs 调用。所有 jobs 共享父级 run ID 和同一触发 SHA；aggregate job 检查全部 job 结果，任何失败/取消/跳过/缺失均使总 Run 失败。
+- Included suites: Android debug comprehensive build/runtime validation; complete App JVM unit tests; pinned upstream ABI/compile; chapter identity/ReadConfig; model/lifecycle; HtmlUnit SlotMap API 28; Room/model persistence。
+- Deduplication: Android workflow 本身已运行第三类 App Runtime unit profile，因此保留独立 App 全量 JVM 单测作为补充覆盖；不再单独触发这些子工作流。Android workflow 的旧 `[app-unit-only]` skip guard 移除，确保总流程每次都执行。子工作流的 concurrency 改为按父级 `run_id` 隔离，避免同一分支的后续总 Run 意外取消当前总 Run。
+- Exclusions: `catalog-lifecycle/026DH`、`runtime-proof/026BT`、`storage-poc/026CZ` 仍是隔离分支 PoC，不挪到 integration；`cancel-duplicate-ci.yml` 是维护工作流，不作为兼容测试 job；旧 `webview-rhino-focused-validation.yml` 继续不调用，避免取消其他验证或重复窄范围测试。
+- Existing split runs on starting SHA remain immutable historical evidence; they are not combined retroactively and do not satisfy the new single-run gate. At registration, HtmlUnit run `47601205609` was still running; all other R6 runs had reached terminal state. The earlier Android workflow run `47601204469` failed before registering any job (zero jobs), so it is not a Gradle/product test failure.
+- Acceptance: new parent workflow must be triggered by the resulting integration HEAD; verify one parent run contains all seven reusable jobs plus aggregate, all jobs check out the same exact SHA and pinned Legado SHA, inspect job/step/JUnit/log/artifact evidence, and ensure the aggregate job fails if any suite is not successful. Do not count the previous split runs as unified-run evidence.
+- Status at commit registration: implementation committed; unified workflow execution and its exact-SHA results pending.

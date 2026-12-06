@@ -1,16 +1,12 @@
 name: Pinned upstream Room and model persistence contracts
 
 on:
-  push:
-    branches: [integration/legado-upstream-runtime]
-    paths:
-      - '.github/workflows/pinned-upstream-room-model-persistence-contract.yml'
-  workflow_dispatch:
+  workflow_call:
 
 concurrency:
   # This workflow validates one persistence contract snapshot; keep only the latest branch commit.
-  group: pinned-upstream-room-model-persistence-${{ github.ref }}
-  cancel-in-progress: true
+  group: pinned-upstream-room-model-persistence-${{ github.run_id }}
+  cancel-in-progress: false
 
 permissions:
   contents: read

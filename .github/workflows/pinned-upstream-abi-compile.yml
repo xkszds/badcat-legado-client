@@ -2,12 +2,7 @@ name: Pinned upstream App compile and JVM ABI proof
 # One-time R6 full-validation trigger; test steps and assertions unchanged.
 
 on:
-  push:
-    branches:
-      - integration/legado-upstream-runtime
-    paths:
-      - '.github/workflows/pinned-upstream-abi-compile.yml'
-      - '.github/scripts/pinned-upstream-abi-reflection-probe.sh'
+  workflow_call:
 
 permissions:
   contents: read

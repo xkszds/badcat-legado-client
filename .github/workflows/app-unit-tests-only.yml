@@ -1,15 +1,14 @@
 name: App unit tests only
 
 on:
-  push:
-    branches: [ integration/legado-upstream-runtime ]
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: app-unit-tests-only-${{ github.ref }}
-  cancel-in-progress: true
+  group: app-unit-tests-only-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   app-unit-tests:

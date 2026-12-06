@@ -1569,3 +1569,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Task: `R6-COMPREHENSIVE-CI-VALIDATION-20261206-001`, branch `integration/legado-upstream-runtime`, starting HEAD `d6c1592847653d0f276947e36c2a1f136a1a077d`.
 - User expanded scope beyond App-only tests to all applicable integration-branch validation layers: contracts, Legado runtime, App and third-category unit suites, ABI/dependency checks, API 28/35 instrumentation, APK/DEX, HtmlUnit API 28 PoC, and Room/model persistence.
 - Exact workflow matrix, branch-specific exclusions, trigger strategy and acceptance rules are in `03-LEGADO-VALIDATION-2026-12-06.md`. No full-pipeline result is claimed until exact-HEAD runs finish and reports are inspected.
+
+
+## 4.5 R7 单一总工作流整合验证 — 2026-12-06
+
+- Task ID: `R7-UNIFIED-COMPATIBILITY-WORKFLOW-20261206-001`; starting HEAD `664c6acf0b33920b3401b01aa2f75e3f6479b855`。
+- 用户明确要求：所有适用流程合并到一个 GitHub Actions run 中，不再分开触发/分开统计。
+- 唯一入口：`.github/workflows/comprehensive-compatibility.yml`。该总工作流通过 reusable workflow jobs 调用 Android comprehensive、App 全量 JVM 单测、ABI/compile、chapter/ReadConfig、model/lifecycle、HtmlUnit API 28、Room persistence 七项验证；同一个父级 Run ID、同一 `github.sha`，末尾 aggregate job 统一判定，任一子项非 success 则总 Run 失败。
+- 子工作流不再有独立 push/dispatch 入口；只接受 `workflow_call`。App 全量单测保留为独立 job，因为 Android 主流程中的第三类测试 profile 排除了第四类测试，两者覆盖范围不同。Android 主流程的旧 app-unit-only 条件跳过已移除。
+- 分支专用 catalog lifecycle/runtime variant/storage PoC 不迁移；housekeeping 与会取消其他验证的旧 WebView focused workflow 不纳入。
+- R6 旧分散 Run 仅保留为各自 exact SHA 的历史证据，不能替代 R7 单一总 Run。R7 的运行结果待新总工作流完成后按父级 Run ID、每个 Job/Step 和产物逐项登记。
+- 状态：工作流整合已提交；统一运行与兼容验收仍待验证，完整兼容仍未验收。
