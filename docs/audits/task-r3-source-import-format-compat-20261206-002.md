@@ -80,3 +80,75 @@ User scope confirmed: validate only Badcat-owned BookSource import functions; do
 ### Result
 
 No test execution is claimed in this round. Existing focused test definitions were audited; runtime validation remains BLOCKED pending a targeted invocation on the current source revision. Do not broaden into public aggregate endpoints or unrelated app suites. Next run should invoke only `LegadoBookSourceCodecTest` and `BookSourceNetworkImporterTest`, then add/run focused local-file/catalog import tests after format dispatch is implemented.
+
+
+---
+
+## 2026-12-06 implementation pass — local snapshot only, not yet merged
+
+The branch had advanced from the original snapshot to `edda166d9b94102531e470187967c5b12761b9a4`. The following changes were developed against a server source snapshot based on `e5f5c348`; they are not yet part of GitHub HEAD and must be merged as one reviewed commit before GitHub verification.
+
+### Implemented in the working snapshot
+
+- **Gson string compatibility:** known String fields now follow the pinned `StringJsonDeserializer`: JSON primitives become strings, null remains null, and objects/arrays become compact JSON strings.
+- **Duplicate source identity behavior:** codec preserves duplicate source entries and their order; catalog persistence uses last-write-wins for repeated IDs, matching pinned `BookSourceDao.insertSources(... REPLACE)`.
+- **Network marker:** `#requestWithoutUA` is stripped from the actual request URL and sends the pinned `User-Agent: null` marker. A regression test checks the normalized URL and header.
+- **JS source extraction:** added a pinned-Rhino extractor for `config` and legacy `source`, normal/file-source required functions, `exploreUrl` pairing, and preservation of the original script as `mainJs`.
+- **Restricted import scope:** the general Legado Rhino standard scope exposes Java package aliases. The importer now shadows `Packages`, `java`, `javax`, `org`, `com`, `Java`, `JavaAdapter`, `JavaImporter`, `importPackage`, and `importClass` before executing untrusted import scripts. A regression test confirms Java package reflection is unavailable in this import scope.
+- **Content dispatch:** added a coordinator for JSON object/array and JS text. Direct pasted text can resolve a top-level `sourceUrls` manifest sequentially; downloaded children may be JSON or JS, but nested manifests are rejected, matching the pinned upstream entry-point distinction. The coordinator bounds manifest URLs, aggregate bytes, and total source count.
+- **Production entry points:** network URL and local document imports now use the same content dispatcher; local picker accepts JSON/text/JavaScript MIME types; a direct text/manifest import entry was added.
+- **Catalog persistence:** added a decoded-source persistence path so JS-extracted sources and manifest results share the existing atomic catalog write, runtime invalidation, and revision publication path.
+- **Focused CI inventory:** updated the book-source-only test script to include the coordinator and JS extractor tests and initialize its retry summary before updating it.
+
+### Local snapshot verification
+
+- `:integration-contract:test --tests LegadoBookSourceCodecTest`: **22 tests, 0 failures, 0 errors, 0 skipped**.
+- `:app:testDebugUnitTest` for `BookSourceNetworkImporterTest`, `BookSourceImportCoordinatorTest`, `LegadoJsBookSourceExtractorTest`, and `SourceBookImportUriTest`: **21 tests, 0 failures, 0 errors, 0 skipped**.
+- Combined focused non-Robolectric run: **43 tests, all passed**; Kotlin main/test compilation succeeded.
+- CI script retry-classifier self-test: **PASS**.
+- `FileBookSourceCatalogLifecycleTest` / `FileBookSourceCatalogOrderTest` were not completed locally: Robolectric blocked while fetching its Android framework artifact from the configured Maven mirror. The lifecycle test for duplicate-ID last-write-wins was added but remains unverified locally.
+- Earlier GitHub HEAD `edda166d` book-source-only job passed **46 tests** before these new changes; this is baseline evidence only, not validation of this working snapshot.
+
+### Remaining compatibility gaps before claiming full JS parity
+
+- The upstream `JsSourceConfig.extract()` calls `SharedJsScope.installCryptoJs()`; this extractor currently does not install the upstream CryptoJS shared scope. JS sources that execute CryptoJS while constructing `config` at top level may still fail.
+- Upstream loginUi function pairing / marker behavior, review-function capability flags, and `maxBatchSize` normalization are not yet mirrored.
+- Add/complete tests for network timeout/cancellation resource release, malformed UTF-8 response, redirect loop/max, gzip/deflate corruption, unsupported encoding, and sourceUrls partial-failure/aggregate limits.
+- GitHub validation on the new commit must run the expanded book-source-only job. Do not count the previous 46-test run as validating these changes.
+- Keep the task in progress until the missing upstream JS behaviors and the new catalog lifecycle test are verified.
+
+
+## 2026-12-06 continuation — Rhino timeout and runtime CryptoJS
+
+Further tests found and corrected two additional compatibility defects:
+
+- `RhinoScriptEngine.evalSuspend()` created a Rhino context but did not bind the active coroutine context to it. The Rhino instruction observer therefore could not see coroutine cancellation, and a top-level `while (true) {}` import script ignored `withTimeout`. The method now binds `currentCoroutineContext()` before evaluation and restores the previous context in `finally`. The JS extractor's bounded infinite-loop test now terminates as expected.
+- Extracted the pinned Legado CryptoJS asset into app assets and added a shared installer. It evaluates CryptoJS and applies Legado's `SecureRandom`-backed `WordArray.random` patch. Both JS config extraction and the persistent per-source Rhino runtime now install it; a runtime test verifies CryptoJS from both `mainJs` and rule execution.
+
+The JS extractor now also mirrors the pinned `JsSourceConfig` normalization for:
+- `exploreUrl` array entries and required `explore()` function;
+- login UI data arrays, legacy `login()`, and v2 `loginUi()` + `loginAction()` marker;
+- `maxBatchSize` validation/clamping (pinned limit 50) and required `getContentBatch()`;
+- review function pairing/type checks.
+
+### Latest local verification
+
+- Focused non-Robolectric group: **55 tests passed in the final combined run**:
+  - Codec contract: 22
+  - Network importer: 11
+  - Import coordinator: 6
+  - JS extractor: 12
+  - URI import: 3
+- Persistent source-runtime CryptoJS regression: **1 test passed** (included in the final 55-test combined run).
+- Rhino timeout regression: included in the 12 JS extractor tests and passed after the `evalSuspend` fix.
+- CI script syntax and retry-classifier self-test: **PASS**.
+- The two Robolectric-backed catalog tests (lifecycle and order) remain unverified in this server snapshot because the Android framework artifact download from the configured Maven mirror did not complete. The duplicate-ID lifecycle regression is present in the test source and is included in the GitHub focused test job.
+
+### Remaining items
+
+- Review function pairs are validated, but the upstream in-memory review-capability registration is not yet represented in the current engine/catalog model; do not claim review feature parity.
+- Re-run the expanded focused job on GitHub HEAD after the changes are committed. The previous 46-test GitHub pass is baseline-only.
+- Confirm the new lifecycle duplicate-replacement test and the complete import job on GitHub before closing this task.
+
+
+> Supersedes the earlier “Remaining compatibility gaps before claiming full JS parity” list above: CryptoJS extraction/runtime installation, loginUi/exploreUrl normalization, maxBatchSize pairing, and the listed network cancellation/encoding/redirect/compression tests have since been implemented and locally verified. The remaining review-capability registration gap and the GitHub/Robolectric verification gate are listed in the latest section.

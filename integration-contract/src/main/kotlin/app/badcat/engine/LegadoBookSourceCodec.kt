@@ -184,13 +184,8 @@ object LegadoBookSourceCodec {
             }
             decodeObject(element.asJsonObject, index)
         }
-        val duplicateIds = decoded.groupingBy { it.sourceId }
-            .eachCount()
-            .filterValues { count -> count > 1 }
-            .keys
-        require(duplicateIds.isEmpty()) {
-            "Duplicate bookSourceUrl values: ${duplicateIds.joinToString()}"
-        }
+        // Preserve input order and duplicate identities. Pinned Legado persists
+        // with DAO INSERT OR REPLACE, so the last occurrence wins at storage time.
         return decoded
     }
 
@@ -305,18 +300,8 @@ object LegadoBookSourceCodec {
     }
 
     private fun validateKnownFieldTypes(source: JsonObject, index: Int) {
-        val stringFields = listOf(
-            "bookSourceUrl", "bookSourceName", "bookSourceGroup", "bookUrlPattern",
-            "header", "jsLib", "loginUrl", "loginUi", "loginCheckJs", "coverDecodeJs",
-            "concurrentRate", "bookSourceComment", "variableComment", "exploreUrl",
-            "exploreScreen", "searchUrl", "mainJs",
-        )
-        stringFields.forEach { key ->
-            val value = source.get(key) ?: return@forEach
-            require(value.isJsonNull || (value.isJsonPrimitive && value.asJsonPrimitive.isString)) {
-                "Book source at index $index has a non-string '$key' field"
-            }
-        }
+        // Pinned Legado's StringJsonDeserializer accepts all JSON value shapes:
+        // primitives use asString, null stays null, arrays/objects become compact JSON.
         listOf(
             "enabled", "enabledExplore", "enabledCookieJar", "enabledReview",
             "eventListener", "customButton",
@@ -388,7 +373,11 @@ object LegadoBookSourceCodec {
 
     private fun JsonObject.stringOrNull(key: String): String? {
         val value = get(key) ?: return null
-        return if (value.isJsonNull) null else runCatching { value.asString }.getOrNull()
+        return when {
+            value.isJsonNull -> null
+            value.isJsonPrimitive -> value.asJsonPrimitive.asString
+            else -> value.toString()
+        }
     }
 
     private fun JsonObject.intOrDefault(key: String, default: Int): Int {

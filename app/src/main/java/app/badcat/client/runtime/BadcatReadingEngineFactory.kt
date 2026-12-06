@@ -68,6 +68,11 @@ class BadcatReadingEngineFactory(
     private val sourceCookieStore by lazy {
         SharedPreferencesSourceCookieJar(context.applicationContext)
     }
+    private val pinnedCryptoJsScript by lazy {
+        context.applicationContext.assets.open("scripts/cryptojs.min.js")
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+    }
 
     fun create(): ReadingEngine {
         val transport = requestClient ?: OkHttpSourceRequestClient(
@@ -390,6 +395,7 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
+            cryptoJsScript = pinnedCryptoJsScript,
         )
         HostSourceLifecycleCoordinator.registerRuntime(activeScriptRuntime)
 

@@ -4,6 +4,9 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoBookSourceCodec
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -38,8 +41,18 @@ class BookSourceNetworkImporter(
         require(maxRedirects >= 0)
     }
 
+    @OptIn(InternalCoroutinesApi::class)
     suspend fun fetch(rawUrl: String): EngineResult<String> = withContext(Dispatchers.IO) {
-        val initial = runCatching { URL(rawUrl) }.getOrNull()
+        val job = currentCoroutineContext().job
+        // Match pinned Legado's URL suffix: the marker is transport metadata, not
+        // part of the URL fragment, and explicitly suppresses the default UA.
+        val requestWithoutUserAgent = rawUrl.endsWith(REQUEST_WITHOUT_UA_SUFFIX)
+        val normalizedUrl = if (requestWithoutUserAgent) {
+            rawUrl.removeSuffix(REQUEST_WITHOUT_UA_SUFFIX)
+        } else {
+            rawUrl
+        }
+        val initial = runCatching { URL(normalizedUrl) }.getOrNull()
             ?: return@withContext invalidUrl()
         validateUrl(initial)?.let { reason ->
             return@withContext EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, reason)
@@ -58,6 +71,12 @@ class BookSourceNetworkImporter(
                 )
             }
 
+            val cancellationHandle = job.invokeOnCompletion(
+                onCancelling = true,
+                invokeImmediately = true,
+            ) { cause ->
+                if (cause is CancellationException) connection.disconnect()
+            }
             try {
                 connection.connectTimeout = connectTimeoutMillis
                 connection.readTimeout = readTimeoutMillis
@@ -65,7 +84,10 @@ class BookSourceNetworkImporter(
                 connection.useCaches = false
                 connection.setRequestProperty("Accept", "application/json, text/plain, */*")
                 connection.setRequestProperty("Accept-Encoding", "gzip, deflate")
-                connection.setRequestProperty("User-Agent", "BadcatLegadoClient/1.0")
+                connection.setRequestProperty(
+                    "User-Agent",
+                    if (requestWithoutUserAgent) "null" else "BadcatLegadoClient/1.0",
+                )
 
                 val status = connection.responseCode
                 if (status in 300..399) {
@@ -129,6 +151,7 @@ class BookSourceNetworkImporter(
                 ) EngineErrorCode.INVALID_SOURCE else EngineErrorCode.NETWORK
                 return@withContext EngineResult.Failure(code, safeNetworkFailure(error), error)
             } finally {
+                cancellationHandle.dispose()
                 connection.disconnect()
             }
         }
@@ -195,5 +218,6 @@ class BookSourceNetworkImporter(
     companion object {
         const val MAX_REDIRECTS = 5
         const val MAX_URL_LENGTH = 4096
+        const val REQUEST_WITHOUT_UA_SUFFIX = "#requestWithoutUA"
     }
 }

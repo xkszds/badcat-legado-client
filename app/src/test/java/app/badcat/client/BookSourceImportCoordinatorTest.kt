@@ -1,0 +1,171 @@
+package app.badcat.client
+
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.client.runtime.LegadoJsBookSourceExtractor
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BookSourceImportCoordinatorTest {
+    private val jsExtractor = LegadoJsBookSourceExtractor()
+
+    @Test
+    fun directTextAcceptsJsonObjectAndArray() = runBlocking {
+        val coordinator = coordinator()
+
+        val objectSources = coordinator.decodeText(
+            """{"bookSourceUrl":"https://object.example","bookSourceName":"Object"}""",
+            allowSourceUrls = true,
+        )
+        val arraySources = coordinator.decodeText(
+            """[
+                {"bookSourceUrl":"https://array-a.example","bookSourceName":"A"},
+                {"bookSourceUrl":"https://array-b.example","bookSourceName":"B"}
+            ]""",
+            allowSourceUrls = false,
+        )
+
+        assertEquals(listOf("https://object.example"), objectSources.map { it.sourceId })
+        assertEquals(listOf("https://array-a.example", "https://array-b.example"), arraySources.map { it.sourceId })
+    }
+
+    @Test
+    fun directManifestFetchesSequentiallyAndAcceptsMixedJsonAndJsChildren() = runBlocking {
+        val calls = mutableListOf<String>()
+        val js = """
+            var config = { bookSourceUrl: 'https://manifest-js.example', bookSourceName: 'JS child' };
+            function search() {}
+            function getChapters() {}
+            function getContent() {}
+        """.trimIndent()
+        val coordinator = coordinator(
+            fetch = { url ->
+                calls += url
+                when (url) {
+                    "https://manifest.example/one" -> EngineResult.Success(
+                        """{"bookSourceUrl":"https://manifest-json.example","bookSourceName":"JSON child"}"""
+                    )
+                    "https://manifest.example/two" -> EngineResult.Success(js)
+                    else -> EngineResult.Failure(EngineErrorCode.NETWORK, "missing fixture")
+                }
+            },
+        )
+
+        val imported = coordinator.decodeText(
+            """{"sourceUrls":["https://manifest.example/one","https://manifest.example/two"]}""",
+            allowSourceUrls = true,
+        )
+
+        assertEquals(
+            listOf("https://manifest.example/one", "https://manifest.example/two"),
+            calls,
+        )
+        assertEquals(
+            listOf("https://manifest-json.example", "https://manifest-js.example"),
+            imported.map { it.sourceId },
+        )
+    }
+
+    @Test
+    fun networkAndLocalDocumentContextsRejectTopLevelSourceUrlsManifest() = runBlocking {
+        val coordinator = coordinator()
+        val error = runCatching {
+            coordinator.decodeText(
+                """{"sourceUrls":["https://must-not-fetch.example/list.json"]}""",
+                allowSourceUrls = false,
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("sourceUrls"))
+    }
+
+    @Test
+    fun manifestChildCannotIntroduceNestedManifest() = runBlocking {
+        var fetchCount = 0
+        val coordinator = coordinator(
+            fetch = {
+                fetchCount++
+                EngineResult.Success("""{"sourceUrls":["https://nested.example/third.json"]}""")
+            },
+        )
+
+        val error = runCatching {
+            coordinator.decodeText(
+                """{"sourceUrls":["https://first.example/list.json"]}""",
+                allowSourceUrls = true,
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(1, fetchCount)
+    }
+
+    @Test
+    fun failedManifestChildAbortsBeforeReturningPartialSources() = runBlocking {
+        val calls = mutableListOf<String>()
+        val coordinator = coordinator(
+            fetch = { url ->
+                calls += url
+                if (url.endsWith("/good")) {
+                    EngineResult.Success("""{"bookSourceUrl":"https://good.example","bookSourceName":"Good"}""")
+                } else {
+                    EngineResult.Failure(EngineErrorCode.NETWORK, "connection timeout")
+                }
+            },
+        )
+
+        val error = runCatching {
+            coordinator.decodeText(
+                """{"sourceUrls":["https://list.example/good","https://list.example/fail"]}""",
+                allowSourceUrls = true,
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(listOf("https://list.example/good", "https://list.example/fail"), calls)
+    }
+
+    @Test
+    fun manifestUrlCountAndAggregateDownloadBytesAreBounded() = runBlocking {
+        var calls = 0
+        val tooMany = BookSourceImportCoordinator(
+            fetchText = { calls++; EngineResult.Success("[]") },
+            extractJs = { jsExtractor.extract(it) },
+            maxManifestUrls = 1,
+        )
+        val countError = runCatching {
+            tooMany.decodeText(
+                """{"sourceUrls":["https://one.example","https://two.example"]}""",
+                allowSourceUrls = true,
+            )
+        }.exceptionOrNull()
+        assertTrue(countError is IllegalArgumentException)
+        assertEquals(0, calls)
+
+        val bounded = BookSourceImportCoordinator(
+            fetchText = { EngineResult.Success(" ".repeat(90)) },
+            extractJs = { jsExtractor.extract(it) },
+            maxTotalBytes = 100,
+        )
+        val bytesError = runCatching {
+            bounded.decodeText(
+                """{"sourceUrls":["https://one.example"]}""",
+                allowSourceUrls = true,
+            )
+        }.exceptionOrNull()
+        assertTrue(bytesError is IllegalArgumentException)
+        assertTrue(bytesError?.message.orEmpty().contains("累计下载"))
+    }
+
+    private fun coordinator(
+        fetch: suspend (String) -> EngineResult<String> = {
+            EngineResult.Failure(EngineErrorCode.NETWORK, "unexpected fetch")
+        },
+    ) = BookSourceImportCoordinator(
+        fetchText = fetch,
+        extractJs = { jsExtractor.extract(it) },
+    )
+}

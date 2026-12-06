@@ -96,6 +96,21 @@ class FileBookSourceCatalogLifecycleTest {
     }
 
     @Test
+    fun importUsesPinnedDaoReplaceSemanticsForDuplicateSourceIds() = runBlocking {
+        val sourceId = "https://duplicate-replace.example"
+        val catalog = FileBookSourceCatalog(context)
+
+        val result = catalog.importJson(
+            """[${source("First", sourceId)}, ${source("Second", sourceId)}]"""
+        )
+
+        assertEquals(2, (result as EngineResult.Success).value)
+        val stored = (catalog.all() as EngineResult.Success).value
+        assertEquals(1, stored.size)
+        assertEquals("Second", stored.single().name)
+    }
+
+    @Test
     fun importingOnlyInvalidatesChangedExistingIdsNotNewOrUnchangedSources() = runBlocking {
         val invalidated = mutableListOf<String>()
         val catalog = FileBookSourceCatalog(context) { sourceId -> invalidated += sourceId }

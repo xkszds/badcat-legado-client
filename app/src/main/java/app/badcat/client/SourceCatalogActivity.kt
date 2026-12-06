@@ -17,6 +17,7 @@ import android.widget.Switch
 import android.widget.TextView
 import app.badcat.engine.LegadoBookSourceCodec
 import app.badcat.client.runtime.sourceBookImportUrl
+import app.badcat.client.runtime.LegadoJsBookSourceExtractor
 import app.badcat.engine.LegadoLoginUiV2
 import app.badcat.client.runtime.LegadoSourceLoginUiV2Service
 import app.badcat.client.runtime.FileSourceScriptCacheStore
@@ -63,6 +64,16 @@ class SourceCatalogActivity : Activity() {
         LegadoSourceLoginUiV2Service(sourceScriptRuntime)
     }
     private val networkImporter by lazy { BookSourceNetworkImporter() }
+    private val jsSourceExtractor by lazy {
+        val cryptoJs = assets.open("scripts/cryptojs.min.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        LegadoJsBookSourceExtractor(cryptoJsScript = cryptoJs)
+    }
+    private val importCoordinator by lazy {
+        BookSourceImportCoordinator(
+            fetchText = { url -> networkImporter.fetch(url) },
+            extractJs = { script -> jsSourceExtractor.extract(script) },
+        )
+    }
     private lateinit var catalog: FileBookSourceCatalog
     private lateinit var listContainer: LinearLayout
     private lateinit var message: TextView
@@ -96,7 +107,8 @@ class SourceCatalogActivity : Activity() {
             textSize = 12f; setPadding(0, dp(4), 0, dp(12))
         })
         root.addView(actionButton("从网络 URL 导入书源") { promptNetworkImport() })
-        root.addView(actionButton("从本地 JSON 文件导入") { chooseImportFile() })
+        root.addView(actionButton("粘贴/输入书源文本或清单") { promptDirectTextImport() })
+        root.addView(actionButton("从本地书源文件导入") { chooseImportFile() })
         root.addView(actionButton("导出全部书源 JSON") { chooseExportFile() })
         root.addView(TextView(this).apply {
             text = "已添加的书源"
@@ -375,31 +387,84 @@ class SourceCatalogActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
         BadcatTheme.alertBuilder(this).setTitle("网络导入书源")
-            .setMessage("输入公开可访问的 Legado 书源 JSON 地址。支持 HTTP/HTTPS，单次最多读取 32 MiB。")
+            .setMessage("输入 HTTP/HTTPS 书源文本地址，响应支持 JSON 书源或 JS 书源。单次最多读取 32 MiB。")
             .setView(address)
             .setNegativeButton("取消", null)
             .setPositiveButton("开始导入") { _, _ -> importFromNetwork(address.text.toString().trim()) }
             .show()
     }
 
+    private fun promptDirectTextImport() {
+        val textInput = EditText(this).apply {
+            hint = "粘贴 Legado JSON 书源、sourceUrls 清单或 JS 书源脚本"
+            setSingleLine(false)
+            minLines = 5
+            maxLines = 10
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
+        BadcatTheme.alertBuilder(this).setTitle("粘贴/输入书源文本")
+            .setMessage("此入口按内容识别 JSON、sourceUrls 清单或 JS。清单子地址会按顺序下载；不允许子清单递归。")
+            .setView(textInput)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("开始导入") { _, _ -> importDirectText(textInput.text.toString()) }
+            .show()
+    }
+
+    private fun importDirectText(rawText: String) {
+        message.text = "正在解析书源文本…"
+        scope.launch {
+            val imported = try {
+                val bytes = rawText.toByteArray(Charsets.UTF_8).size.toLong()
+                require(bytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) { "书源文本超过 32 MiB 导入限制" }
+                importCoordinator.decodeText(rawText, allowSourceUrls = true)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                message.text = safeImportError(error)
+                return@launch
+            }
+            showImportResult(catalog.importSources(imported), "文本导入")
+        }
+    }
+
     private fun importFromNetwork(rawUrl: String) {
         message.text = "正在从网络获取书源…"
         scope.launch {
-            val json = when (val fetched = networkImporter.fetch(rawUrl)) {
+            val text = when (val fetched = networkImporter.fetch(rawUrl)) {
                 is app.badcat.engine.EngineResult.Success -> fetched.value
                 is app.badcat.engine.EngineResult.Failure -> {
-                    message.text = "网络获取失败：${fetched.message}"
+                    message.text = "网络获取失败：" + fetched.message
                     return@launch
                 }
             }
-            when (val result = catalog.importJson(json)) {
-                is app.badcat.engine.EngineResult.Success -> {
-                    message.text = "网络导入完成：处理 ${result.value} 个书源"
-                    refreshCatalog()
-                }
-                is app.badcat.engine.EngineResult.Failure ->
-                    message.text = "网络导入失败：${result.message}"
+            val imported = try {
+                importCoordinator.decodeText(text, allowSourceUrls = false)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                message.text = safeImportError(error)
+                return@launch
             }
+            showImportResult(catalog.importSources(imported), "网络导入")
+        }
+    }
+
+    private fun safeImportError(error: Exception): String {
+        val message = error.message.orEmpty()
+        return when {
+            message.contains("sourceUrls", ignoreCase = true) -> "书源清单格式或下载失败：" + message
+            message.contains("JS 书源", ignoreCase = true) -> message
+            message.contains("UTF-8", ignoreCase = true) -> "书源文本编码无效"
+            else -> "书源导入失败：" + message
+        }
+    }
+
+    private fun showImportResult(result: app.badcat.engine.EngineResult<Int>, label: String) {
+        when (result) {
+            is app.badcat.engine.EngineResult.Success -> {
+                message.text = label + " 完成：处理 " + result.value + " 个书源"
+                refreshCatalog()
+            }
+            is app.badcat.engine.EngineResult.Failure ->
+                message.text = label + " 失败：" + result.message
         }
     }
 
@@ -409,7 +474,11 @@ class SourceCatalogActivity : Activity() {
         startActivityForResult(
             Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
+                type = "*/*"
+                putExtra(
+                    Intent.EXTRA_MIME_TYPES,
+                    arrayOf("application/json", "text/plain", "application/javascript", "text/javascript"),
+                )
             },
             REQUEST_IMPORT,
         )
@@ -439,7 +508,7 @@ class SourceCatalogActivity : Activity() {
 
     private fun importFrom(uri: Uri) {
         scope.launch {
-            val json = try {
+            val text = try {
                 withContext(Dispatchers.IO) {
                     val input = contentResolver.openInputStream(uri)
                         ?: throw IllegalStateException("无法打开所选文件")
@@ -459,17 +528,17 @@ class SourceCatalogActivity : Activity() {
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                message.text = "读取书源文件失败：${error.message ?: "未知文件错误"}"
+                message.text = "读取书源文件失败：" + (error.message ?: "未知文件错误")
                 return@launch
             }
-            when (val result = catalog.importJson(json)) {
-                is app.badcat.engine.EngineResult.Success -> {
-                    message.text = "导入完成：处理 ${result.value} 个书源"
-                    refreshCatalog()
-                }
-                is app.badcat.engine.EngineResult.Failure ->
-                    message.text = "导入失败：${result.message}"
+            val imported = try {
+                importCoordinator.decodeText(text, allowSourceUrls = false)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                message.text = safeImportError(error)
+                return@launch
             }
+            showImportResult(catalog.importSources(imported), "文件导入")
         }
     }
 

@@ -498,6 +498,7 @@ class RhinoSourceScriptRuntime(
     private val refreshBookInfoAction: (sourceId: String) -> Unit = { throw UnsupportedOperationException("Book-info refresh is not connected to the host") },
     private val refreshBookTocAction: (sourceId: String) -> Unit = { throw UnsupportedOperationException("Book-TOC refresh is not connected to the host") },
     private val refreshContentAction: (sourceId: String) -> Unit = { throw UnsupportedOperationException("Chapter-content refresh is not connected to the host") },
+    private val cryptoJsScript: String? = null,
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
@@ -536,10 +537,13 @@ class RhinoSourceScriptRuntime(
                 }
                 val jsLibHash = jsLib.takeIf(String::isNotBlank)?.let(::scriptHash)
                 val mainJsHash = mainJs.takeIf(String::isNotBlank)?.let(::scriptHash)
+                val cryptoJsHash = cryptoJsScript?.takeIf(String::isNotBlank)?.let(::scriptHash)
                 val previousJsLibHash = sourceJsLibHashes[source.id]
                 val previousMainJsHash = sourceMainJsHashes[source.id]
+                val previousCryptoJsHash = sourceCryptoJsHashes[source.id]
                 if ((previousJsLibHash != null && previousJsLibHash != jsLibHash) ||
-                    (previousMainJsHash != null && previousMainJsHash != mainJsHash)
+                    (previousMainJsHash != null && previousMainJsHash != mainJsHash) ||
+                    (previousCryptoJsHash != null && previousCryptoJsHash != cryptoJsHash)
                 ) {
                     // A source may be edited in place. Reset its old global scope so
                     // top-level let/const declarations from the previous library do not collide.
@@ -548,6 +552,7 @@ class RhinoSourceScriptRuntime(
                     ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + source.id)
                     sourceJsLibHashes.remove(source.id)
                     sourceMainJsHashes.remove(source.id)
+                    sourceCryptoJsHashes.remove(source.id)
                 }
 
                 // Keep one VarScope per source. A shared globalThis alone is not
@@ -1079,6 +1084,12 @@ class RhinoSourceScriptRuntime(
                 scope["cache"] = requireNotNull(cacheBridge)
                 val result = try {
                     withTimeout(timeoutMillis) {
+                        // Install pinned CryptoJS once in the persistent source scope before
+                        // mainJs/jsLib can call it. The random patch is backed by SecureRandom.
+                        if (cryptoJsHash != null && sourceCryptoJsHashes[source.id] == null) {
+                            LegadoCryptoJsInstaller.install(scope, requireNotNull(cryptoJsScript))
+                            sourceCryptoJsHashes[source.id] = cryptoJsHash
+                        }
                         // Initialize the persistent source scope before applying per-request
                         // AnalyzeRule bindings. jsLib/mainJs declarations must remain persistent.
                         RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
@@ -1200,6 +1211,7 @@ class RhinoSourceScriptRuntime(
             sourceGlobals.remove(sourceId)
             sourceJsLibHashes.remove(sourceId)
             sourceMainJsHashes.remove(sourceId)
+            sourceCryptoJsHashes.remove(sourceId)
             ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + sourceId)
 
             // A source can be evaluated by several independently-created engine
@@ -1441,6 +1453,7 @@ class RhinoSourceScriptRuntime(
         val sourceLocks = ConcurrentHashMap<String, Mutex>()
         val sourceJsLibHashes = ConcurrentHashMap<String, String>()
         val sourceMainJsHashes = ConcurrentHashMap<String, String>()
+        val sourceCryptoJsHashes = ConcurrentHashMap<String, String>()
 
         fun scriptHash(script: String): String =
             java.security.MessageDigest.getInstance("SHA-256")

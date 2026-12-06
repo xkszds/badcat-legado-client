@@ -5,6 +5,7 @@ import com.script.CompiledScript
 import com.script.ScriptBindings
 import com.script.ScriptException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import org.htmlunit.corejs.javascript.Callable
 import org.htmlunit.corejs.javascript.ConsString
@@ -105,9 +106,11 @@ object RhinoScriptEngine {
     @Throws(ContinuationPending::class)
     suspend fun evalSuspend(reader: Reader, scope: VarScope): Any? {
         val cx = Context.enter() as RhinoContext
+        val previousCoroutineContext = cx.coroutineContext
         Context.exit()
         var ret: Any?
         withContext(RhinoContextElement(cx)) {
+            cx.coroutineContext = currentCoroutineContext()
             cx.allowScriptRun = true
             cx.recursiveCount++
             var source = ""
@@ -138,6 +141,7 @@ object RhinoScriptEngine {
             } catch (var14: IOException) {
                 throw ScriptException(var14)
             } finally {
+                cx.coroutineContext = previousCoroutineContext
                 cx.allowScriptRun = false
                 cx.recursiveCount--
             }

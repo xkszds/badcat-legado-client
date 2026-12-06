@@ -58,6 +58,37 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun sourceRuntimeInstallsPinnedCryptoJsForMainJsAndRuleExecution() = runBlocking {
+        val cryptoJs = requireNotNull(javaClass.classLoader?.getResourceAsStream("scripts/cryptojs.min.js"))
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+        val source = BookSource(
+            id = "https://crypto-runtime.example/",
+            name = "Crypto runtime",
+            baseUrl = "https://crypto-runtime.example/",
+            mainJs = "var mainJsDigest = CryptoJS.MD5('main-js').toString();",
+        )
+        val runtime = RhinoSourceScriptRuntime(cryptoJsScript = cryptoJs)
+        try {
+            val result = runtime.evaluate(
+                source,
+                "CryptoJS.MD5('runtime').toString() + '|' + mainJsDigest + '|' + " +
+                    "CryptoJS.lib.WordArray.random(8).toString().length",
+            )
+            assertTrue("CryptoJS-backed source execution should succeed: $result", result is EngineResult.Success)
+            val md5 = java.security.MessageDigest.getInstance("MD5")
+                .digest("runtime".toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            val mainJsMd5 = java.security.MessageDigest.getInstance("MD5")
+                .digest("main-js".toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            assertEquals("$md5|$mainJsMd5|16", (result as EngineResult.Success).value)
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
+    @Test
     fun chapterEvaluationProjectsBookAndChapterObjectsWithoutLeakingRequestContext() = runBlocking {
         val source = BookSource(
             id = "https://chapter-context.example/",

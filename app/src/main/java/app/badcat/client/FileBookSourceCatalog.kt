@@ -56,47 +56,63 @@ class FileBookSourceCatalog(
     }
 
     /** Import one Legado source object or an array; existing IDs are replaced in place. */
-    suspend fun importJson(json: String): EngineResult<Int> = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            val imported = try {
-                LegadoBookSourceCodec.decode(json)
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                return@withLock EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    error.message ?: "Invalid Legado book-source JSON",
-                    error,
-                )
-            }
+    suspend fun importJson(json: String): EngineResult<Int> {
+        val imported = try {
+            LegadoBookSourceCodec.decode(json)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                error.message ?: "Invalid Legado book-source JSON",
+                error,
+            )
+        }
+        return importSources(imported)
+    }
 
-            try {
-                val existing = readSources().associateBy { it.sourceId }
-                val replacedIds = imported
-                    .filter { incoming -> existing[incoming.sourceId]?.let { it != incoming } == true }
-                    .map { it.sourceId }
-                val merged = LinkedHashMap<String, LegadoBookSource>()
-                existing.values.forEach { source -> merged[source.sourceId] = source }
-                imported.forEach { source -> merged[source.sourceId] = source }
-                writeSources(merged.values.toList())
-                SourceRevisionRegistry.processWide.publishSnapshot(merged.values.map { it.toEngineSource() })
-                val cleanupFailures = invalidateRuntimeSources(replacedIds)
-                if (cleanupFailures.isNotEmpty()) {
+    /**
+     * Persist already-decoded sources through the same atomic lifecycle path.
+     * Sequential duplicate IDs intentionally use last-write-wins, matching the
+     * pinned DAO's INSERT OR REPLACE behavior.
+     */
+    suspend fun importSources(imported: List<LegadoBookSource>): EngineResult<Int> =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                if (imported.size > LegadoBookSourceCodec.MAX_SOURCES) {
                     return@withLock EngineResult.Failure(
-                        EngineErrorCode.UNKNOWN,
-                        "Book sources were imported, but runtime state cleanup failed for: ${cleanupFailures.joinToString()}",
+                        EngineErrorCode.INVALID_SOURCE,
+                        "Book-source import exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit",
                     )
                 }
-                EngineResult.Success(imported.size)
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                EngineResult.Failure(
-                    EngineErrorCode.UNKNOWN,
-                    "Unable to save imported book sources: ${safeCatalogFailure(error)}",
-                    error,
-                )
+                try {
+                    val existing = readSources().associateBy { it.sourceId }
+                    val replacedIds = imported
+                        .filter { incoming -> existing[incoming.sourceId]?.let { it != incoming } == true }
+                        .map { it.sourceId }
+                        .distinct()
+                    val merged = LinkedHashMap<String, LegadoBookSource>()
+                    existing.values.forEach { source -> merged[source.sourceId] = source }
+                    imported.forEach { source -> merged[source.sourceId] = source }
+                    writeSources(merged.values.toList())
+                    SourceRevisionRegistry.processWide.publishSnapshot(merged.values.map { it.toEngineSource() })
+                    val cleanupFailures = invalidateRuntimeSources(replacedIds)
+                    if (cleanupFailures.isNotEmpty()) {
+                        return@withLock EngineResult.Failure(
+                            EngineErrorCode.UNKNOWN,
+                            "Book sources were imported, but runtime state cleanup failed for: ${cleanupFailures.joinToString()}",
+                        )
+                    }
+                    EngineResult.Success(imported.size)
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    EngineResult.Failure(
+                        EngineErrorCode.UNKNOWN,
+                        "Unable to save imported book sources: ${safeCatalogFailure(error)}",
+                        error,
+                    )
+                }
             }
         }
-    }
 
     /** Persist the enabled flag in the original JSON while retaining all other source fields. */
     suspend fun setEnabled(sourceId: String, enabled: Boolean): EngineResult<Unit> =

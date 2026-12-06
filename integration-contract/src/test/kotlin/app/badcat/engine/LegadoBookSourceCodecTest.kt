@@ -324,21 +324,39 @@ class LegadoBookSourceCodecTest {
     @Test
     fun rejectsMalformedKnownFieldTypesInsteadOfApplyingDefaults() {
         val malformedSources = listOf(
-            """{"bookSourceUrl":42,"bookSourceName":"Numeric URL"}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad enabled","enabled":"yes"}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad type","bookSourceType":"web"}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Fractional type","bookSourceType":1.5}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Overflow type","bookSourceType":2147483648}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad header","header":{"User-Agent":"x"}}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad review flag","enabledReview":"true"}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad order","customOrder":1.25}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad pattern","bookUrlPattern":42}"""
         )
         malformedSources.forEach { json ->
             assertFailsWith<IllegalArgumentException> {
                 LegadoBookSourceCodec.decode(json)
             }
         }
+    }
+
+    @Test
+    fun coercesKnownStringFieldsLikePinnedGsonStringJsonDeserializer() {
+        val source = LegadoBookSourceCodec.decode(
+            """{
+                "bookSourceUrl":"https://coerce.example",
+                "bookSourceName":123,
+                "bookSourceGroup":true,
+                "header":{"User-Agent":"fixture"},
+                "coverDecodeJs":["return", "value"],
+                "exploreScreen":{"layout":"grid"}
+            }"""
+        ).single()
+
+        assertEquals("123", source.name)
+        assertEquals("true", source.group)
+        assertEquals("""{"User-Agent":"fixture"}""", source.header)
+        assertEquals("""["return","value"]""", source.coverDecodeJs)
+        assertEquals("""{"layout":"grid"}""", source.exploreScreen)
+        assertEquals(123, JsonParser.parseString(source.rawJson).asJsonObject.get("bookSourceName").asInt)
     }
 
     @Test
@@ -359,9 +377,6 @@ class LegadoBookSourceCodecTest {
         )
 
         val malformed = listOf(
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad cover JS","coverDecodeJs":7}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad variable comment","variableComment":false}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad explore screen","exploreScreen":[]}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad event listener","eventListener":"true"}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad custom button","customButton":1}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad review rule","ruleReview":"div.review"}"""
@@ -432,16 +447,16 @@ class LegadoBookSourceCodecTest {
     }
 
     @Test
-    fun rejectsDuplicateSourceUrlsInsteadOfSilentlyOverwriting() {
+    fun preservesDuplicateSourceOrderForPinnedDaoReplaceSemantics() {
         val duplicate = """
             [
               {"bookSourceUrl":"https://same.example","bookSourceName":"First"},
               {"bookSourceUrl":"https://same.example","bookSourceName":"Second"}
             ]
         """.trimIndent()
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBookSourceCodec.decode(duplicate)
-        }
+        val decoded = LegadoBookSourceCodec.decode(duplicate)
+        assertEquals(listOf("First", "Second"), decoded.map { it.name })
+        assertEquals(listOf("https://same.example", "https://same.example"), decoded.map { it.sourceId })
     }
 
     @Test

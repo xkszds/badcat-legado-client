@@ -85,6 +85,12 @@ fi
 
 if [ "$mode" = "--book-source-import" ]; then
   max_attempts=3
+  {
+    echo "task=Badcat-owned BookSource import focused tests"
+    echo "profile=badcatBookSourceImportFocused"
+    echo "max_attempts=$max_attempts"
+    echo "status=running"
+  } > "$summary"
   for attempt in $(seq 1 "$max_attempts"); do
     rm -rf integration-contract/build/test-results/test app/build/test-results/testDebugUnitTest
     contract_log="$work_dir/contract-attempt-$attempt.log"
@@ -114,8 +120,11 @@ if [ "$mode" = "--book-source-import" ]; then
 
     gradle --no-daemon :app:testDebugUnitTest \
       --tests 'app.badcat.client.BookSourceNetworkImporterTest' \
+      --tests 'app.badcat.client.BookSourceImportCoordinatorTest' \
       --tests 'app.badcat.client.FileBookSourceCatalogLifecycleTest' \
       --tests 'app.badcat.client.FileBookSourceCatalogOrderTest' \
+      --tests 'app.badcat.client.runtime.LegadoJsBookSourceExtractorTest' \
+      --tests 'app.badcat.client.runtime.RhinoSourceScriptRuntimeTest.sourceRuntimeInstallsPinnedCryptoJsForMainJsAndRuleExecution' \
       --tests 'app.badcat.client.runtime.SourceBookImportUriTest' > "$app_log" 2>&1
     app_status=$?
     cat "$app_log"

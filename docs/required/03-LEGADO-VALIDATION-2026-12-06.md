@@ -344,3 +344,25 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Acceptance: reusable job builds/restores and verifies `5.3.0-legado.4-badcat.1`; focused task executes only `LegadoBookSourceCodecTest`, `BookSourceNetworkImporterTest`, `FileBookSourceCatalogLifecycleTest`, `FileBookSourceCatalogOrderTest`, and `SourceBookImportUriTest`; JUnit counts and artifact report are uploaded; exact-HEAD CI logs confirm tests actually ran.
 - Exclusions: no production parser/runtime changes, no new workflow, no branch creation, no public-source execution, no WebView/reader/login/Cookie/whole compatibility tests, no original APK/data access.
 - Status: REGISTERED / IN PROGRESS. No workflow or script changes are included in this registration commit.
+
+
+---
+
+## R11 — Badcat-owned BookSource import format compatibility (2026-12-06)
+
+**Scope boundary:** only the Badcat-owned import/catalog paths are in scope. Do not expand this task into upstream full-suite, WebView, reader, login, or public-source crawl testing.
+
+Required implementation and focused verification:
+- JSON object/array plus pinned Gson StringJsonDeserializer behavior (primitive → string, null → null, object/array → compact JSON).
+- Pinned DAO duplicate identity semantics (INSERT OR REPLACE; last occurrence wins when persisted).
+- JSON, .txt, and .js local text content dispatch by content, not extension; network URL responses support JSON and JS.
+- Direct pasted text may contain a top-level sourceUrls manifest; fetch sequentially, accept JSON/JS children, reject nested manifests, and enforce URL/source/aggregate-byte limits.
+- Network #requestWithoutUA, redirect bounds/loops, HTTPS downgrade prevention, credentials rejection, strict UTF-8, gzip/deflate, unsupported/corrupt compression, timeout and cancellation resource release.
+- Fixed Legado Rhino JS extraction: config and legacy source, normal/file-source function requirements, mainJs, CryptoJS, explore/login normalization, maxBatchSize, and review function pairing.
+- Import-only Rhino scope must not expose Java package reflection; evalSuspend must bind/restore the active coroutine context so timeouts actually stop infinite scripts.
+- Catalog import must use the existing atomic persistence, revision publication, and runtime invalidation path.
+- The focused CI script must run codec, network importer, import coordinator, JS extractor, URI import, the single source-runtime CryptoJS regression, catalog lifecycle, and catalog order tests. Its retry summary must be initialized before updates.
+
+**Current evidence (server snapshot only):** 55 focused non-Robolectric tests passed. Robolectric catalog lifecycle/order tests remain pending on the server because the Android framework artifact download did not complete. The latest GitHub run before these changes passed 46 baseline tests only; it does not validate R11.
+
+**Completion gate:** R11 remains in progress until the expanded book-source-only GitHub Actions job passes on the new commit and the duplicate-ID catalog lifecycle test is included in that run. Review capability registration is still a known model/runtime gap and must not be represented as supported parity.
