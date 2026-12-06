@@ -1703,7 +1703,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 ## R3-SOURCE-HEADER-IN-CURRENT-RHINO-SCOPE-021 — resolve dynamic headers inside active Java helper execution
 
-- **Status:** REGISTERED / BLOCKED ON TASK 019 VALIDATION; required follow-up to complete the Java helper portion of request-header compatibility.
+- **Status:** IN PROGRESS; implement and validate alongside the remaining Task 019 source-header contract, with direct Java-helper behavior as the critical acceptance path.
 - **Registration HEAD:** `08d4675fe667a1ead62ffba308255ed734a45ccd`; branch `integration/legado-upstream-runtime`; fixed upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
 - **Evidence:** Task 019's shared gateway resolves dynamic headers by calling the source runtime before dispatch. The direct Java helper callbacks are invoked from inside `RhinoSourceScriptRuntime.evaluate()` while the per-source mutex is held. Calling `evaluate()` again from those callbacks would re-enter the same mutex and deadlock; therefore header JS must be evaluated in the already-active Rhino source scope.
 - **Goal:** reuse the active source `ScriptBindings` / source Java bridge and upstream-style header normalization to resolve headers synchronously at the helper call boundary, without a second runtime evaluation or scope/mutex acquisition. Keep request headers separate from login headers; let the existing durable request client apply same-domain login-header precedence.
