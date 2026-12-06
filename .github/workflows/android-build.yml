@@ -1,7 +1,12 @@
 name: Android debug build
 
 on:
-  workflow_call:
+  push:
+    branches:
+      - integration/legado-upstream-runtime
+    paths-ignore:
+      - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: badcat-android-build-run-${{ github.run_id }}
@@ -68,7 +73,16 @@ jobs:
               for run in runs:
                   if (
                       run["id"] != current
-                      and run.get("name") == workflow_name
+                      and run.get("name") in {
+                          workflow_name,
+                          "Comprehensive compatibility validation",
+                          "App unit tests only",
+                          "Pinned upstream App compile and JVM ABI proof",
+                          "Pinned upstream chapter identity and ReadConfig contract tests",
+                          "Pinned upstream model and lifecycle contract tests",
+                          "HtmlUnit SlotMap API 28 compatibility source PoC",
+                          "Pinned upstream Room and model persistence contracts",
+                      }
                       and run.get("status") in ("queued", "pending", "in_progress")
                   ):
                       candidates[run["id"]] = run
@@ -1369,3 +1383,79 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  app-unit-tests:
+    name: Complete App JVM unit tests
+    needs: cancel-duplicates
+    uses: ./.github/workflows/app-unit-tests-only.yml
+    permissions:
+      contents: read
+
+  upstream-abi:
+    name: Pinned upstream compile and JVM ABI proof
+    needs: cancel-duplicates
+    uses: ./.github/workflows/pinned-upstream-abi-compile.yml
+    permissions:
+      contents: read
+
+  chapter-readconfig:
+    name: Pinned chapter identity and ReadConfig contracts
+    needs: cancel-duplicates
+    uses: ./.github/workflows/pinned-upstream-chapter-readconfig-contract.yml
+    permissions:
+      contents: read
+
+  model-lifecycle:
+    name: Pinned model and lifecycle contracts
+    needs: cancel-duplicates
+    uses: ./.github/workflows/pinned-upstream-model-contract.yml
+    permissions:
+      contents: read
+
+  htmlunit-api28:
+    name: HtmlUnit SlotMap API 28 compatibility proof
+    needs: cancel-duplicates
+    uses: ./.github/workflows/pinned-htmlunit-slotmap-api28-compatibility-poc.yml
+    permissions:
+      contents: read
+
+  room-persistence:
+    name: Pinned Room and model persistence contracts
+    needs: cancel-duplicates
+    uses: ./.github/workflows/pinned-upstream-room-model-persistence-contract.yml
+    permissions:
+      contents: read
+
+  aggregate:
+    name: Aggregate all build validation results
+    if: ${{ always() }}
+    needs:
+      - assemble-debug
+      - app-unit-tests
+      - upstream-abi
+      - chapter-readconfig
+      - model-lifecycle
+      - htmlunit-api28
+      - room-persistence
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail the build run if any suite did not pass
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          results = json.loads(os.environ["JOB_RESULTS"])
+          failed = []
+          for name, item in results.items():
+              result = item.get("result", "missing")
+              print(f"SUITE_RESULT {name}={result}")
+              if result != "success":
+                  failed.append(f"{name}={result}")
+          if failed:
+              print("ANDROID_BUILD_VALIDATION=FAIL")
+              print("NON_SUCCESS_SUITES=" + ",".join(failed))
+              sys.exit(1)
+          print("ANDROID_BUILD_VALIDATION=PASS")
+          PY

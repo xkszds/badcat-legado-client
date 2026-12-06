@@ -1580,3 +1580,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - 分支专用 catalog lifecycle/runtime variant/storage PoC 不迁移；housekeeping 与会取消其他验证的旧 WebView focused workflow 不纳入。
 - R6 旧分散 Run 仅保留为各自 exact SHA 的历史证据，不能替代 R7 单一总 Run。R7 的运行结果待新总工作流完成后按父级 Run ID、每个 Job/Step 和产物逐项登记。
 - 状态：工作流整合已提交；统一运行与兼容验收仍待验证，完整兼容仍未验收。
+
+
+## 2026-12-06 — 总验证入口统一归入 Android Build
+
+- 用户明确要求：不新开分支；完整验证统一由现有 integration 分支的 `.github/workflows/android-build.yml` 触发和汇总，不再使用独立的 comprehensive workflow 作为入口。
+- `android-build.yml` 现作为唯一 push/dispatch 入口；Android Runtime/API 28/API 35/80 源 E2E/Debug APK/DEX 检查，以及 App 全量单测、固定上游 ABI、chapter/ReadConfig、model/lifecycle、HtmlUnit SlotMap、Room persistence reusable jobs，均挂在同一个 Android Build workflow run 下，使用同一触发 SHA。
+- 末尾 aggregate job 统一检查全部验证 job；任何失败、取消、跳过或缺失均使本次 Build 总体验证失败。旧 `comprehensive-compatibility.yml` 入口删除，避免双重触发。
+- Build 的去重步骤会清理同一分支上被新 exact SHA 替代的旧 Android Build、旧 comprehensive 和旧拆分验证 run；只取消旧快照，不改写历史、不创建分支。
+- 注意：Reusable job 仍按独立 job 显示，但不再创建独立 workflow run；所有结果归属于同一个 Android Build Run ID。

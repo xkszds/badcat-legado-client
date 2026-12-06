@@ -226,3 +226,12 @@ Execution has not yet produced a new run result. This registration authorizes th
 - Status at registration: REGISTERED; no source-campaign result is assumed.
 
 - Workflow robustness follow-up: API 28 and API 35 emulator scripts now run provider probe, RuleAnalyzer result verification, and WebView instrumentation independently, record each exit code, and fail only after all applicable checks have been attempted. API 35 also runs the 80-source campaign even if an earlier WebView/RuleAnalyzer step fails, preserving its report for diagnosis.
+
+
+## 2026-12-06 — 用户纠正：只从 Android Build 统一运行
+
+- 用户要求：不要乱开分支；总的测试就在 build 里面跑。
+- 入口调整：不创建任何新分支，继续使用 `integration/legado-upstream-runtime`。将唯一 push/dispatch 入口设为 `.github/workflows/android-build.yml`；删除 `.github/workflows/comprehensive-compatibility.yml`，不再产生独立 comprehensive workflow。
+- 同一个 Android Build workflow run 汇总：Android Runtime（API 28/API 35）、80 条真实书源 App E2E、第三类 App Runtime 单测、完整 App JVM 单测、固定 Legado 模型/lifecycle、chapter/ReadConfig、ABI/compile、HtmlUnit SlotMap API 28、Room/model persistence、Debug APK 及 RuleAnalyzer DEX。
+- 各 reusable validation job 作为 Android Build 的 jobs，仍可分别查看日志，但共享同一个 workflow Run ID 和触发 exact SHA；aggregate job 对所有 jobs 统一判定。旧 workflow/run 仅作为历史记录，不能转算新 HEAD 通过。
+- 新入口运行状态：待本次提交触发；未运行前不声明通过。
