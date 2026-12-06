@@ -262,3 +262,6 @@ Execution has not yet produced a new run result. This registration authorizes th
 
 
 - Corpus review also replaced `lnovel.tw` because its ExploreKind JSON has a trailing comma rejected by pinned Legado's `GSON.fromJsonArray`; the replacement is `www.xxsy.net`. The reviewed corpus remains exactly 80 distinct hosts.
+
+
+- API 28/35 instrumentation evidence integrity follow-up: preserve RuleAnalyzer, WebView host and API 35 source-campaign XML separately within the same Android Build run. The RuleAnalyzer report now references its preserved XML rather than the mutable Gradle output path. Exact-HEAD verification pending.

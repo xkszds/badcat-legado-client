@@ -13,6 +13,21 @@ fi
 diagnostics_dir="build/runtime-2.3-webview-api${api_level}"
 mkdir -p "$diagnostics_dir"
 
+preserve_android_test_results() {
+  local destination="$1"
+  rm -rf "$destination"
+  mkdir -p "$destination"
+  if [[ -d "app/build/outputs/androidTest-results/connected" ]]; then
+    cp -a "app/build/outputs/androidTest-results/connected" "$destination/output-connected" || return 1
+  else
+    echo "Missing Android connected-test XML output before the next instrumentation invocation" >&2
+    return 1
+  fi
+  if [[ -d "app/build/reports/androidTests/connected" ]]; then
+    cp -a "app/build/reports/androidTests/connected" "$destination/reports-connected" || return 1
+  fi
+}
+
 # Wait for ADB transport and Android boot completion instead of treating the
 # emulator's brief startup 'offline' state as a product/test failure.
 device_ready=0
@@ -46,13 +61,18 @@ probe_status=$?
 
 bash .github/scripts/verify-rule-analyzer-instrumentation-results.sh "$api_level"
 rule_status=$?
+rule_evidence_status=0
+preserve_android_test_results "$diagnostics_dir/rule-analyzer-results" || rule_evidence_status=$?
 
 gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.AndroidSourceWebViewHostInstrumentedTest
 webview_status=$?
+webview_evidence_status=0
+preserve_android_test_results "$diagnostics_dir/webview-host-results" || webview_evidence_status=$?
 
 source_e2e_status=0
 source_report_status=0
+source_evidence_status=0
 if [[ "$api_level" == "35" ]]; then
   source_dir="build/public-source-e2e-api35"
   mkdir -p "$source_dir"
@@ -60,6 +80,7 @@ if [[ "$api_level" == "35" ]]; then
   gradle --no-daemon :app:connectedDebugAndroidTest \
     -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest
   source_e2e_status=$?
+  preserve_android_test_results "$source_dir/instrumentation-results" || source_evidence_status=$?
   adb logcat -d -s BadcatLegadoE2E:I > "$source_dir/logcat-report.txt" 2>&1
   capture_status=$?
   if [[ $capture_status -ne 0 || ! -s "$source_dir/logcat-report.txt" ]]; then
@@ -72,11 +93,12 @@ if [[ "$api_level" == "35" ]]; then
   fi
 fi
 
-printf 'API%s_PROBE_STATUS=%s RULE_ANALYZER_STATUS=%s WEBVIEW_INSTRUMENTATION_STATUS=%s SOURCE_E2E_STATUS=%s SOURCE_REPORT_STATUS=%s\n' \
-  "$api_level" "$probe_status" "$rule_status" "$webview_status" "$source_e2e_status" "$source_report_status"
+printf 'API%s_PROBE_STATUS=%s RULE_ANALYZER_STATUS=%s RULE_EVIDENCE_STATUS=%s WEBVIEW_INSTRUMENTATION_STATUS=%s WEBVIEW_EVIDENCE_STATUS=%s SOURCE_E2E_STATUS=%s SOURCE_EVIDENCE_STATUS=%s SOURCE_REPORT_STATUS=%s\n' \
+  "$api_level" "$probe_status" "$rule_status" "$rule_evidence_status" "$webview_status" "$webview_evidence_status" "$source_e2e_status" "$source_evidence_status" "$source_report_status"
 
-if [[ $probe_status -ne 0 || $rule_status -ne 0 || $webview_status -ne 0 || \
-      $source_e2e_status -ne 0 || $source_report_status -ne 0 ]]; then
+if [[ $probe_status -ne 0 || $rule_status -ne 0 || $rule_evidence_status -ne 0 || \
+      $webview_status -ne 0 || $webview_evidence_status -ne 0 || \
+      $source_e2e_status -ne 0 || $source_evidence_status -ne 0 || $source_report_status -ne 0 ]]; then
   adb -s "$ANDROID_SERIAL" logcat -d -b all -t 5000 \
     > "$diagnostics_dir/adb-failure-logcat.txt" 2>&1
   exit 1

@@ -287,3 +287,11 @@ The 2026-12-05 follow-up above that described `openUrl`, `showBrowser`, login-ex
 - `SourceBrowserDialogHost` consumes preload JS and the typed bottom-sheet config. The local config projects all 31 pinned `BottomWebViewDialog.Config` fields; the host applies the responsive sheet, WebView, scroll and long-press image-save options. Contract coverage includes `showBrowserPreservesOptionalArgumentsAndSourceContext`, `openUrlRequiresExplicitConfirmationAndPreservesMimeType`, and `loginBrowserCarriesBookTypeAndCustomButtonKey`.
 - **Remaining narrow difference:** `customButtonKey` is transported but the Badcat host does not implement the upstream `BottomWebViewDialog.handlesCustomButton` duplicate-suppression integration used by `SourceCallBack`. The wider `SourceLoginJsExtensions` callback/UI methods are not claimed as implemented. This does not justify retaining the stale claim that the browser/login entry points themselves are absent.
 - **Validation:** this is source/caller/test inventory only. Tests are authored but not run on the current exact HEAD; no current-HEAD CI/build/device pass is claimed. Overall WebView remains IN PROGRESS / NOT ACCEPTED.
+
+
+## 2026-12-06 — API 28/35 WebView evidence preservation correction
+
+- Inspected #5184 artifacts and exact emulator logs: API 28 RuleAnalyzer instrumentation ran 11/11 and WebView host instrumentation ran 6/6; API 35 also ran RuleAnalyzer 11/11 and WebView host instrumentation 6/6. Provider probes passed on both APIs.
+- Found an evidence-retention issue, not a test failure: subsequent `:app:connectedDebugAndroidTest` invocations overwrite Gradle's connected-test XML directory. API 35's final source-campaign XML replaced the earlier host-test XML; the RuleAnalyzer report's referenced XML was also overwritten by later invocations.
+- Updated the single emulator-suite helper to preserve each invocation's XML/report directory immediately after RuleAnalyzer, WebView host and source-campaign runs. Updated the RuleAnalyzer verifier to copy its XML files into its own immutable evidence folder and point the JSON report to those preserved files.
+- The next exact-HEAD Android Build must verify these preserved artifacts; #5184 remains valid for its log-observed test counts but does not contain all three separate raw XML sets.

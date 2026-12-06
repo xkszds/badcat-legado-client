@@ -9,6 +9,7 @@ mkdir -p "$output_dir"
 
 python3 - "$api" "$output_dir" <<'PY'
 import json
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -23,6 +24,13 @@ target_class = "PinnedLegadoRuleAnalyzerPackagingInstrumentedTest"
 target_method = "authenticPinnedRuleAnalyzerIsPresentAndCallableFromTargetApk"
 matches = []
 total_tests = total_failures = total_errors = total_skipped = 0
+preserved_xml_dir = output_dir / "android-test-results"
+preserved_xml_dir.mkdir(parents=True, exist_ok=True)
+preserved_paths = {}
+for index, path in enumerate(xml_files):
+    destination = preserved_xml_dir / f"{index:02d}-{path.name}"
+    shutil.copy2(path, destination)
+    preserved_paths[str(path)] = str(destination)
 for path in xml_files:
     try:
         root = ET.parse(path).getroot()
@@ -39,7 +47,7 @@ for path in xml_files:
         name = case.attrib.get("name", "")
         if target_class in classname and name == target_method:
             matches.append({
-                "file": str(path),
+                "file": preserved_paths[str(path)],
                 "classname": classname,
                 "name": name,
                 "failures": len(case.findall("failure")),
@@ -66,7 +74,7 @@ report = {
         "errors": total_errors,
         "skipped": total_skipped,
     },
-    "xmlReports": [str(p) for p in xml_files],
+    "xmlReports": [preserved_paths[str(p)] for p in xml_files],
 }
 report_path = output_dir / "rule-analyzer-instrumentation.json"
 report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

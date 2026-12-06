@@ -1620,3 +1620,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - Follow-up corpus review removed `lnovel.tw` as well: its ExploreKind JSON has a trailing comma, which pinned Legado's Gson array decoder rejects. It was replaced with the reviewed `www.xxsy.net` descriptor. The campaign remains 80 distinct hosts.
+
+
+- API 28 and API 35 evidence preservation: each RuleAnalyzer, WebView host and API 35 source-campaign instrumentation invocation now snapshots its connected-test XML before the next Gradle instrumentation task can overwrite it. RuleAnalyzer JSON references the preserved XML copy.
