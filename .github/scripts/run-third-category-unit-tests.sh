@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-work_dir="build/third-category-unit-test-retry"
-mkdir -p "$work_dir"
-summary="$work_dir/retry-summary.txt"
+mode="${1:-third-category}"
+if [ "$mode" = "--self-test" ]; then
+  work_dir=""
+elif [ "$mode" = "--full" ]; then
+  work_dir="build/app-unit-test-retry"
+elif [ "$mode" = "third-category" ]; then
+  work_dir="build/third-category-unit-test-retry"
+else
+  echo "Usage: $0 [third-category|--full|--self-test]" >&2
+  exit 64
+fi
+if [ "$mode" != "--self-test" ]; then
+  mkdir -p "$work_dir"
+  summary="$work_dir/retry-summary.txt"
+fi
 
 should_retry_exact_robolectric_429() {
   local log_file="$1"
@@ -25,6 +37,13 @@ should_retry_exact_robolectric_429() {
     done < <(find "$junit_dir" -type f -name 'TEST-*.xml' -print0)
   fi
 
+  # Kotlin compiler/Parcelize plugins are resolved before tests execute.
+  # Retry only when those exact plugin coordinates are paired with HTTP 429.
+  if grep -Eq 'HTTP 429|status code 429|Too Many Requests' "$log_file" &&
+    grep -Eq 'kotlin-parcelize-compiler|org\.jetbrains\.kotlin\.android\.gradle\.plugin' "$log_file"; then
+    return 0
+  fi
+
   return 1
 }
 
@@ -35,6 +54,8 @@ if [ "${1:-}" = "--self-test" ]; then
   printf '%s\n' "Could not download nativeruntime-dist-compat-1.0.16.jar" "Received status code 429 from server" > "$temp_dir/exact-429.log"
   printf '%s\n' "Could not download unrelated-library.jar" "Received status code 429 from server" > "$temp_dir/other-429.log"
   printf '%s\n' "Execution failed for task" "AssertionError: expected true" > "$temp_dir/assertion.log"
+  printf '%s\n' "Could not resolve org.jetbrains.kotlin:kotlin-parcelize-compiler:2.4.20" "Could not download org.jetbrains.kotlin.android.gradle.plugin-2.4.20.jar" "Received status code 429 from server" > "$temp_dir/plugin-429.log"
+  printf '%s\n' "Could not download unrelated-plugin.jar" "Received status code 429 from server" > "$temp_dir/unrelated-plugin-429.log"
   cat > "$temp_dir/junit-robolectric/TEST-robolectric.xml" <<'XML'
   <testsuite>
     <failure message="Failed to fetch maven artifact org.robolectric:android-all-instrumented:9-robolectric-4913185-2-i7">
@@ -54,6 +75,8 @@ XML
   ! should_retry_exact_robolectric_429 "$temp_dir/other-429.log" "$temp_dir/no-junit" || { echo "Unrelated 429 must not be retryable"; exit 1; }
   ! should_retry_exact_robolectric_429 "$temp_dir/assertion.log" "$temp_dir/junit-unrelated" || { echo "Unrelated JUnit 429 must not be retryable"; exit 1; }
   ! should_retry_exact_robolectric_429 "$temp_dir/assertion.log" "$temp_dir/no-junit" || { echo "Assertion failure must not be retryable"; exit 1; }
+  should_retry_exact_robolectric_429 "$temp_dir/plugin-429.log" "$temp_dir/no-junit" || { echo "Exact Kotlin Parcelize/plugin 429 must be retryable"; exit 1; }
+  ! should_retry_exact_robolectric_429 "$temp_dir/unrelated-plugin-429.log" "$temp_dir/no-junit" || { echo "Unrelated Maven 429 must not be retryable"; exit 1; }
   echo "RETRY_CLASSIFIER_SELF_TEST=PASS"
   exit 0
 fi
@@ -61,20 +84,26 @@ fi
 max_attempts=3
 {
   echo "task=:app:testDebugUnitTest"
-  echo "profile=badcatThirdCategoryTestProfile"
+  if [ "$mode" = "--full" ]; then profile_label="fullAppUnitTestSuite"; else profile_label="badcatThirdCategoryTestProfile"; fi
+  echo "profile=$profile_label"
   echo "max_attempts=$max_attempts"
-  echo "retry_condition=exact nativeruntime-dist-compat 429 or exact Robolectric android-all-instrumented 429 in JUnit XML"
+  echo "retry_condition=exact nativeruntime-dist-compat 429, exact Robolectric android-all-instrumented 429 in JUnit XML, or exact Kotlin Parcelize/compiler plugin 429"
   echo "status=running"
 } > "$summary"
 
 for attempt in $(seq 1 "$max_attempts"); do
   log_file="$work_dir/attempt-$attempt.log"
   echo "UNIT_TEST_ATTEMPT=$attempt/$max_attempts"
-  gradle --no-daemon :app:testDebugUnitTest -PbadcatThirdCategoryTestProfile=true 2>&1 | tee "$log_file"
-  status=${PIPESTATUS[0]}
+  if [ "$mode" = "--full" ]; then
+    gradle --no-daemon :app:testDebugUnitTest 2>&1 | tee "$log_file"
+    status=${PIPESTATUS[0]}
+  else
+    gradle --no-daemon :app:testDebugUnitTest -PbadcatThirdCategoryTestProfile=true 2>&1 | tee "$log_file"
+    status=${PIPESTATUS[0]}
+  fi
 
   if [ "$status" -eq 0 ]; then
-    if ! python3 - "$work_dir" <<'PY'
+    if ! python3 - "$work_dir" "$profile_label" <<'PY'
 import json
 import shutil
 import sys
@@ -82,6 +111,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 work_dir = Path(sys.argv[1])
+profile = sys.argv[2]
 report_dir = Path("app/build/test-results/testDebugUnitTest")
 xml_files = sorted(report_dir.glob("TEST-*.xml")) if report_dir.exists() else []
 if not xml_files:
@@ -109,7 +139,7 @@ for path in xml_files:
     shutil.copy2(path, junit_dir / path.name)
 report = {
     "task": ":app:testDebugUnitTest",
-    "profile": "badcatThirdCategoryTestProfile",
+    "profile": profile,
     "status": "pass",
     "tests": tests,
     "failures": failures,
@@ -142,7 +172,11 @@ PY
 
   if [ "$attempt" -lt "$max_attempts" ] && should_retry_exact_robolectric_429 "$log_file"; then
     delay=$((attempt * 15))
-    echo "RETRY_REASON=exact_robolectric_dependency_http_429"
+    if grep -Eq 'HTTP 429|status code 429|Too Many Requests' "$log_file" && grep -Eq 'kotlin-parcelize-compiler|org\.jetbrains\.kotlin\.android\.gradle\.plugin' "$log_file"; then
+      echo "RETRY_REASON=exact_kotlin_parcelize_plugin_http_429"
+    else
+      echo "RETRY_REASON=exact_robolectric_or_native_runtime_dependency_http_429"
+    fi
     echo "RETRY_DELAY_SECONDS=$delay"
     sleep "$delay"
     continue

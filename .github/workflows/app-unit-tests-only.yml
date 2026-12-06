@@ -60,14 +60,19 @@ jobs:
             --output "$artifact"
           echo "d720f34285515025e4ccc80a5b92aed42cb26c03a7715ca53583d2c74ae51df7  $artifact" | sha256sum --check -
 
+      - name: Validate transient Maven 429 retry classification
+        run: bash .github/scripts/run-third-category-unit-tests.sh --self-test
+
       - name: Run App unit tests only
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: bash .github/scripts/run-third-category-unit-tests.sh --full
 
       - name: Upload App unit-test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-unit-tests-only
-          path: app/build/test-results/testDebugUnitTest/**
+          path: |
+            app/build/test-results/testDebugUnitTest/**
+            build/app-unit-test-retry/**
           if-no-files-found: warn
           retention-days: 14

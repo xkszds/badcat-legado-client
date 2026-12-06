@@ -268,3 +268,6 @@ Execution has not yet produced a new run result. This registration authorizes th
 
 
 - Artifact uploads now include the full per-API WebView evidence folders and the recursive API 35 source-campaign evidence folder, so preserved RuleAnalyzer/WebView Host/source instrumentation XML is retained with the same Android Build run.
+
+
+- #5188 App JVM unit-test job did not execute tests: Maven Central returned HTTP 429 while resolving the exact Kotlin Parcelize/compiler plugin dependency. Added a narrowly scoped retry classifier for this plugin-coordinate/429 combination, shared by the full App JVM suite and Third-category suite. Unrelated 429s and assertion/compiler failures remain non-retryable; the next unified Build must rerun and report actual JUnit counts.
