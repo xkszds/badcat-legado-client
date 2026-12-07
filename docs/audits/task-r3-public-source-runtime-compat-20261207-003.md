@@ -148,3 +148,12 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Regression tests:** strict valid JSON remains accepted; a syntax form accepted by pinned default Gson but rejected by strict Gson is accepted by fallback; malformed/truncated input and non-object roots still fail; existing single-quoted POST, backslash escape, method/header/body/timeout/retry, absolute URL, credential rejection and escape charset tests remain unchanged.
 - **Validation boundary:** focused contract test source is authored; no test execution, Layer-1 CI, Layer-2 validation, APK, live-source campaign, workflow edit, branch edit, or CI trigger is included without separate authorization. Any future validation must respect the two-layer rule; only Layer 1's four exhaustive items are eligible for Layer-1 execution.
 - **Acceptance:** code path demonstrably follows strict-then-default-Gson fallback with pinned Gson 2.14.0 behavior; regressions cover accepted and rejected syntax; exact diff reviewed; status remains NOT VERIFIED until authorized tests run.
+
+
+### Implementation checkpoint — R3-ANALYZEURL-GSON-LEGACY-FALLBACK-20261207-004
+
+- **Implementation HEAD:** `db82509140d20d045cc6b74b2227ac413d13f215` (exact branch ref verified identical).
+- **Changed production behavior:** `LegadoUrlResolver.parseOptions` now attempts a Gson parser configured with `Strictness.STRICT`, then a default `GsonBuilder().create()` parser matching the pinned `GSON` default syntax mode; the pre-existing escape-preserving single-quote normalizer remains only as a final fallback to avoid regressing established host fixtures. URL option field extraction and validation are unchanged.
+- **Regression coverage authored:** unquoted option member names accepted by the default Gson fallback; malformed and truncated options rejected; existing single-quoted POST and URL safety/encoding tests retained.
+- **Review:** only the registered resolver and direct test files changed for implementation. No importer, catalog, Rhino, HTTP gateway, workflow, or branch changes. URL scheme/user-info checks are unchanged.
+- **Validation:** tests were not executed. No Layer-1 CI or Layer-2 validation was triggered. This implementation is **NOT VERIFIED**; do not infer that the historical public-source search failures are resolved until the focused tests and later authorized evidence pass.
