@@ -1,0 +1,96 @@
+name: Search timeout diagnostic (ten public sources)
+run-name: Ten-source search timing diagnostic (${{ github.sha }})
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: search-timeout-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ten-source-search-diagnostic:
+    name: API 35 ten-source search-only instrumentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - name: Check out exact source and pinned Legado submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify exact source and pinned Legado revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "BADCAT_SHA=$(git rev-parse HEAD)"
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          echo "PINNED_LEGADO_SHA=$actual"
+          test "$actual" = "$expected"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Install Android platforms and build tools
+        run: sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-35" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Install Maven for pinned Rhino artifact restoration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
+          mvn -version
+
+      - name: Restore API 28-safe pinned Rhino artifact
+        run: bash .github/scripts/restore-api28-safe-pinned-rhino.sh
+
+      - name: Run ONLY the ten-source search timing instrumentation on API 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set +e
+            gradle --no-daemon :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest#recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort
+            test_exit=$?
+            mkdir -p build/search-timeout-diagnostic
+            adb shell getprop ro.build.version.sdk > build/search-timeout-diagnostic/emulator-api.txt
+            adb logcat -d -s BadcatSearchTiming:I > build/search-timeout-diagnostic/timing-report.log
+            echo "INSTRUMENTATION_EXIT=$test_exit" > build/search-timeout-diagnostic/exit-status.txt
+            exit "$test_exit"
+
+      - name: Upload ten-source timing report and instrumentation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ten-source-search-timeout-diagnostic
+          path: |
+            build/search-timeout-diagnostic/**
+            app/build/outputs/androidTest-results/connected/debug/**
+            app/build/reports/androidTests/connected/debug/**
+          if-no-files-found: warn
+          retention-days: 14
