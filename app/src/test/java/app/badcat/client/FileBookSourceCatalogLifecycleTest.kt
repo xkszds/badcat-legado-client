@@ -40,6 +40,40 @@ class FileBookSourceCatalogLifecycleTest {
     }
 
     @Test
+    fun streamingIndexHandlesLargeCatalogAndKeepsOnlyManagementMetadata() = runBlocking {
+        val count = 1_200
+        val json = (0 until count).joinToString(prefix = "[", postfix = "]") { index ->
+            """{"bookSourceUrl":"https://bulk-$index.example","bookSourceName":"Bulk $index","enabled":${index % 2 == 0},"customOrder":${count - index},"mainJs":"${"x".repeat(256)}","ruleSearch":{"bookList":"${"y".repeat(512)}"}}"""
+        }
+        val catalog = FileBookSourceCatalog(context)
+        assertEquals(count, (catalog.importJson(json) as EngineResult.Success).value)
+
+        val index = catalog.listIndex() as EngineResult.Success
+        assertEquals(count, index.value.totalCount)
+        assertEquals(count / 2, index.value.enabledCount)
+        assertEquals(count, index.value.items.size)
+        assertEquals("https://bulk-1199.example", index.value.items.first().id)
+        assertEquals("https://bulk-0.example", index.value.items.last().id)
+        assertFalse(index.value.items.any { it.toString().contains("ruleSearch") })
+        assertFalse(index.value.items.any { it.toString().contains("xxxxxxxx") })
+    }
+
+    @Test
+    fun loadSourceReadsFullDescriptorOnlyWhenRequested() = runBlocking {
+        val sourceId = "https://load-full-source.example"
+        val catalog = FileBookSourceCatalog(context)
+        assertTrue(catalog.importJson(
+            """{"bookSourceUrl":"$sourceId","bookSourceName":"Load full","loginCheckJs":"true","mainJs":"var ready=true;","ruleSearch":{"bookList":".book"}}"""
+        ) is EngineResult.Success)
+
+        val loaded = catalog.loadSource(sourceId) as EngineResult.Success
+        assertEquals(sourceId, loaded.value?.id)
+        assertEquals("true", loaded.value?.loginCheckJs)
+        assertTrue(loaded.value?.rawJson?.contains("ruleSearch") == true)
+        assertEquals(null, (catalog.loadSource("https://missing.example") as EngineResult.Success).value)
+    }
+
+    @Test
     fun allReturnsEmptyWhenCatalogAndAtomicBackupAreAbsent() = runBlocking {
         val result = FileBookSourceCatalog(context).all()
 

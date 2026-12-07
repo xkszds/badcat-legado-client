@@ -79,6 +79,11 @@ class SourceCatalogActivity : Activity() {
     private lateinit var message: TextView
     private lateinit var sourceSummary: TextView
     private lateinit var sourceFilter: EditText
+    private lateinit var pageSummary: TextView
+    private lateinit var previousPageButton: Button
+    private lateinit var nextPageButton: Button
+    private var catalogItems: List<BookSourceCatalogItem> = emptyList()
+    private var catalogPageIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,12 +139,8 @@ class SourceCatalogActivity : Activity() {
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
-                    val query = text?.toString()?.trim().orEmpty()
-                    for (index in 0 until listContainer.childCount) {
-                        val item = listContainer.getChildAt(index)
-                        val searchable = item.tag as? String ?: ""
-                        item.visibility = if (query.isEmpty() || searchable.contains(query, ignoreCase = true)) ViewGroup.VISIBLE else ViewGroup.GONE
-                    }
+                    catalogPageIndex = 0
+                    renderCatalogPage()
                 }
                 override fun afterTextChanged(text: Editable?) = Unit
             })
@@ -150,6 +151,34 @@ class SourceCatalogActivity : Activity() {
             setPadding(0, dp(10), 0, 0)
         }
         root.addView(listContainer)
+        pageSummary = TextView(this).apply {
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        root.addView(pageSummary)
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            previousPageButton = Button(this@SourceCatalogActivity).apply {
+                text = "上一页"
+                setOnClickListener {
+                    if (catalogPageIndex > 0) {
+                        catalogPageIndex--
+                        renderCatalogPage()
+                    }
+                }
+            }
+            nextPageButton = Button(this@SourceCatalogActivity).apply {
+                text = "下一页"
+                setOnClickListener {
+                    catalogPageIndex++
+                    renderCatalogPage()
+                }
+            }
+            addView(previousPageButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(nextPageButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
         message = TextView(this).apply {
             textSize = 14f
             setPadding(0, 16, 0, 0)
@@ -182,147 +211,17 @@ class SourceCatalogActivity : Activity() {
         }
 
     private fun refreshCatalog() {
+        message.text = "正在读取书源目录…"
         scope.launch {
-            when (val result = catalog.all()) {
+            when (val result = catalog.listIndex()) {
                 is app.badcat.engine.EngineResult.Success -> {
-                    listContainer.removeAllViews()
-                    val sources = result.value
-                    sourceSummary.text = "共 ${sources.size} 个书源 · 已启用 ${sources.count { it.enabled }} 个"
-                    if (sources.isEmpty()) {
-                        listContainer.addView(TextView(this@SourceCatalogActivity).apply {
-                            text = "本地暂无书源"
-                            textSize = 15f
-                        })
-                    }
-                    sources.forEach { source ->
-                        val row = LinearLayout(this@SourceCatalogActivity).apply {
-                            orientation = LinearLayout.VERTICAL
-                            setPadding(dp(12), dp(10), dp(12), dp(10))
-                            background = GradientDrawable().apply {
-                                setColor(if (BadcatTheme.isDark(this@SourceCatalogActivity)) android.graphics.Color.rgb(38,42,49) else android.graphics.Color.WHITE)
-                                cornerRadius = dp(12).toFloat()
-                            }
-                            tag = "${source.name} ${source.id} ${source.baseUrl}"
-                        }
-                        row.addView(TextView(this@SourceCatalogActivity).apply {
-                            text = source.name
-                            textSize = 15f
-                            typeface = android.graphics.Typeface.DEFAULT_BOLD
-                        })
-                        row.addView(TextView(this@SourceCatalogActivity).apply {
-                            text = source.id
-                            textSize = 11f
-                            setPadding(0, dp(3), 0, dp(6))
-                        })
-                        val enabledSwitch = Switch(this@SourceCatalogActivity).apply {
-                            text = if (source.enabled) "已启用" else "已停用"
-                            isChecked = source.enabled
-                            setOnCheckedChangeListener { _, checked ->
-                                isEnabled = false
-                                scope.launch {
-                                    when (val update = catalog.setEnabled(source.id, checked)) {
-                                        is app.badcat.engine.EngineResult.Success -> {
-                                            message.text = if (checked) "已启用：${source.name}" else "已停用：${source.name}"
-                                            refreshCatalog()
-                                        }
-                                        is app.badcat.engine.EngineResult.Failure -> {
-                                            message.text = "状态更新失败：${update.message}"
-                                            refreshCatalog()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        row.addView(enabledSwitch)
-                        row.addView(actionButton("删除此书源") {
-                            BadcatTheme.alertBuilder(this@SourceCatalogActivity)
-                                .setTitle("删除书源")
-                                .setMessage("确定删除“${source.name}”吗？只删除本机书源配置，并清除该书源的登录信息和 Cookie；不会删除收藏小说或阅读进度。")
-                                .setNegativeButton("取消", null)
-                                .setPositiveButton("删除") { _, _ ->
-                                    scope.launch {
-                                        when (val removed = catalog.remove(source.id)) {
-                                            is app.badcat.engine.EngineResult.Success -> {
-                                                if (removed.value) {
-                                                    message.text = "已删除书源及其运行态：${source.name}"
-                                                } else {
-                                                    message.text = "书源已不存在：${source.name}"
-                                                }
-                                                refreshCatalog()
-                                            }
-                                            is app.badcat.engine.EngineResult.Failure -> {
-                                                message.text = "删除失败：${removed.message}"
-                                                refreshCatalog()
-                                            }
-                                        }
-                                    }
-                                }
-                                .show()
-                        })
-                        if (source.enabled && source.enabledExplore && !source.exploreUrl.isNullOrBlank()) {
-                            row.addView(actionButton("书源发现 / 分类探索") {
-                                promptExplore(source.id, source.name)
-                            })
-                        }
-                        if (LegadoLoginUiV2.isV2(source.loginUi)) {
-                            row.addView(Button(this@SourceCatalogActivity).apply {
-                                text = "登录配置（Login UI v2）"
-                                setOnClickListener {
-                                    startActivity(Intent(this@SourceCatalogActivity, SourceLoginUiV2Activity::class.java).apply {
-                                        putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, source.id)
-                                    })
-                                }
-                            }, LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ))
-                        }
-                        row.addView(Button(this@SourceCatalogActivity).apply {
-                            text = "清除该书源登录信息"
-                            setOnClickListener {
-                                BadcatTheme.alertBuilder(this@SourceCatalogActivity)
-                                    .setTitle("清除登录信息")
-                                    .setMessage("将删除该书源保存的登录请求头、登录信息和 HTTP Cookie，不会删除书源本身。确定继续？")
-                                    .setNegativeButton("取消", null)
-                                    .setPositiveButton("清除") { _, _ ->
-                                        SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)
-                                        SharedPreferencesSourceCookieJar(applicationContext).removeCookie(source.id)
-                                        message.text = source.name + "：本机登录信息和 Cookie 已清除"
-                                    }
-                                    .show()
-                            }
-                        }, LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ))
-                        if (!source.loginCheckJs.isNullOrBlank()) {
-                            row.addView(Button(this@SourceCatalogActivity).apply {
-                                text = "检查登录状态"
-                                setOnClickListener {
-                                    isEnabled = false
-                                    text = "正在检查…"
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) {
-                                            loginCheckService.checkLogin(source)
-                                        }
-                                        this@apply.isEnabled = true
-                                        this@apply.text = "检查登录状态"
-                                        message.text = when (result) {
-                                            is app.badcat.engine.EngineResult.Success ->
-                                                if (result.value) source.name + "：已登录" else source.name + "：未登录"
-                                            is app.badcat.engine.EngineResult.Failure ->
-                                                source.name + "：登录检查失败（" + result.code + "）" + result.message
-                                        }
-                                    }
-                                }
-                            }, LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ))
-                        }
-                        listContainer.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
-                        val query = sourceFilter.text.toString().trim()
-                        row.visibility = if (query.isEmpty() || (row.tag as String).contains(query, ignoreCase = true)) ViewGroup.VISIBLE else ViewGroup.GONE
+                    catalogItems = result.value.items
+                    catalogPageIndex = 0
+                    renderCatalogPage()
+                    message.text = if (result.value.totalCount > 0) {
+                        "书源目录已加载；列表按每页 ${CATALOG_PAGE_SIZE} 个显示"
+                    } else {
+                        "本地暂无书源"
                     }
                 }
                 is app.badcat.engine.EngineResult.Failure ->
@@ -330,6 +229,161 @@ class SourceCatalogActivity : Activity() {
             }
             window.decorView.post { BadcatTheme.applyTree(this@SourceCatalogActivity, window.decorView) }
         }
+    }
+
+    /**
+     * Only one bounded page is materialized as Android Views. Previously every
+     * imported source created several controls on the Main dispatcher inside
+     * a ScrollView, causing ANR/OOM when a large catalog was reopened.
+     */
+    private fun renderCatalogPage() {
+        if (!::listContainer.isInitialized || !::sourceFilter.isInitialized ||
+            !::pageSummary.isInitialized || !::previousPageButton.isInitialized ||
+            !::nextPageButton.isInitialized
+        ) return
+        val query = sourceFilter.text?.toString()?.trim().orEmpty()
+        val filtered = if (query.isEmpty()) catalogItems else catalogItems.filter { item ->
+            item.name.contains(query, ignoreCase = true) || item.id.contains(query, ignoreCase = true)
+        }
+        val pageCount = (filtered.size + CATALOG_PAGE_SIZE - 1) / CATALOG_PAGE_SIZE
+        catalogPageIndex = catalogPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        val start = catalogPageIndex * CATALOG_PAGE_SIZE
+        val visibleItems = filtered.drop(start).take(CATALOG_PAGE_SIZE)
+
+        listContainer.removeAllViews()
+        if (visibleItems.isEmpty()) {
+            listContainer.addView(TextView(this).apply {
+                text = if (query.isBlank()) "本地暂无书源" else "没有匹配的书源"
+                textSize = 15f
+            })
+        } else {
+            visibleItems.forEach { item -> listContainer.addView(createSourceRow(item)) }
+        }
+        pageSummary.text = if (filtered.isEmpty()) {
+            "0 个匹配书源"
+        } else {
+            "匹配 ${filtered.size} 个 · 第 ${catalogPageIndex + 1}/${pageCount} 页 · 显示 ${start + 1}-${start + visibleItems.size}"
+        }
+        previousPageButton.isEnabled = catalogPageIndex > 0
+        nextPageButton.isEnabled = catalogPageIndex + 1 < pageCount
+        sourceSummary.text = "共 ${catalogItems.size} 个书源 · 当前匹配 ${filtered.size} 个 · 已启用 ${catalogItems.count { it.enabled }} 个"
+    }
+
+    private fun createSourceRow(source: BookSourceCatalogItem): ViewGroup {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(if (BadcatTheme.isDark(this@SourceCatalogActivity)) android.graphics.Color.rgb(38,42,49) else android.graphics.Color.WHITE)
+                cornerRadius = dp(12).toFloat()
+            }
+        }
+        row.addView(TextView(this).apply {
+            text = source.name
+            textSize = 15f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        })
+        row.addView(TextView(this).apply {
+            text = source.id
+            textSize = 11f
+            setPadding(0, dp(3), 0, dp(6))
+        })
+        row.addView(Switch(this).apply {
+            text = if (source.enabled) "已启用" else "已停用"
+            isChecked = source.enabled
+            setOnCheckedChangeListener { _, checked ->
+                isEnabled = false
+                scope.launch {
+                    when (val update = catalog.setEnabled(source.id, checked)) {
+                        is app.badcat.engine.EngineResult.Success -> {
+                            message.text = if (checked) "已启用：${source.name}" else "已停用：${source.name}"
+                            refreshCatalog()
+                        }
+                        is app.badcat.engine.EngineResult.Failure -> {
+                            message.text = "状态更新失败：${update.message}"
+                            refreshCatalog()
+                        }
+                    }
+                }
+            }
+        })
+        row.addView(actionButton("删除此书源") {
+            BadcatTheme.alertBuilder(this@SourceCatalogActivity)
+                .setTitle("删除书源")
+                .setMessage("确定删除“${source.name}”吗？只删除本机书源配置，并清除该书源的登录信息和 Cookie；不会删除收藏小说或阅读进度。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("删除") { _, _ ->
+                    scope.launch {
+                        when (val removed = catalog.remove(source.id)) {
+                            is app.badcat.engine.EngineResult.Success -> {
+                                message.text = if (removed.value) "已删除书源及其运行态：${source.name}" else "书源已不存在：${source.name}"
+                                refreshCatalog()
+                            }
+                            is app.badcat.engine.EngineResult.Failure -> {
+                                message.text = "删除失败：${removed.message}"
+                                refreshCatalog()
+                            }
+                        }
+                    }
+                }
+                .show()
+        })
+        if (source.enabled && source.enabledExplore && source.canExplore) {
+            row.addView(actionButton("书源发现 / 分类探索") {
+                promptExplore(source.id, source.name)
+            })
+        }
+        if (source.hasLoginUiV2) {
+            row.addView(Button(this).apply {
+                text = "登录配置（Login UI v2）"
+                setOnClickListener {
+                    startActivity(Intent(this@SourceCatalogActivity, SourceLoginUiV2Activity::class.java).apply {
+                        putExtra(SourceLoginUiV2Activity.EXTRA_SOURCE_ID, source.id)
+                    })
+                }
+            })
+        }
+        row.addView(actionButton("清除该书源登录信息") {
+            BadcatTheme.alertBuilder(this@SourceCatalogActivity)
+                .setTitle("清除登录信息")
+                .setMessage("将删除该书源保存的登录请求头、登录信息和 HTTP Cookie，不会删除书源本身。确定继续？")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清除") { _, _ ->
+                    SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)
+                    SharedPreferencesSourceCookieJar(applicationContext).removeCookie(source.id)
+                    message.text = source.name + "：本机登录信息和 Cookie 已清除"
+                }
+                .show()
+        })
+        if (source.hasLoginCheck) {
+            row.addView(actionButton("检查登录状态") {
+                message.text = "正在读取书源登录配置…"
+                scope.launch {
+                    when (val loaded = catalog.loadSource(source.id)) {
+                        is app.badcat.engine.EngineResult.Failure -> {
+                            message.text = "读取书源失败：${loaded.message}"
+                        }
+                        is app.badcat.engine.EngineResult.Success -> {
+                            val fullSource = loaded.value
+                            if (fullSource == null) {
+                                message.text = "书源已不存在：${source.name}"
+                            } else {
+                                val result = withContext(Dispatchers.IO) {
+                                    loginCheckService.checkLogin(fullSource)
+                                }
+                                message.text = when (result) {
+                                    is app.badcat.engine.EngineResult.Success ->
+                                        if (result.value) source.name + "：已登录" else source.name + "：未登录"
+                                    is app.badcat.engine.EngineResult.Failure ->
+                                        source.name + "：登录检查失败（${result.code}）${result.message}"
+                                }
+                            }
+                        }
+                    }
+                }
+            })
+        }
+        return row
     }
 
     private fun promptExplore(sourceId: String, sourceName: String) {
@@ -570,6 +624,7 @@ class SourceCatalogActivity : Activity() {
     }
 
     companion object {
+        private const val CATALOG_PAGE_SIZE = 30
         private const val REQUEST_IMPORT = 4101
         private const val REQUEST_EXPORT = 4102
     }

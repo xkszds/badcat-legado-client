@@ -111,6 +111,19 @@ object LegadoBookSourceCodec {
             .toString()
     }
 
+    /** Decode one stored catalog object while streaming a large catalog from disk. */
+    fun decodeSingleSourceObject(json: String): LegadoBookSource {
+        require(json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
+            "Book-source JSON exceeds the 32 MiB import limit"
+        }
+        validateJsonNesting(json)
+        val root = JsonParser.parseString(json)
+        require(root.isJsonObject && !root.asJsonObject.has("sourceUrls")) {
+            "Stored catalog entry must be a BookSource object"
+        }
+        return decodeObject(root.asJsonObject, 0)
+    }
+
     /** Decode a document containing BookSource objects only; URL manifests are not sources. */
     fun decode(json: String): List<LegadoBookSource> =
         when (val document = decodeImportDocument(json, allowSourceUrls = false)) {

@@ -8,6 +8,7 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoBookSource
 import app.badcat.engine.LegadoBookSourceCodec
+import app.badcat.engine.LegadoLoginUiV2
 import app.badcat.engine.SourceRevisionRegistry
 import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import kotlinx.coroutines.CancellationException
@@ -15,9 +16,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.io.InputStreamReader
 
 private val catalogFileMutex = Mutex()
 // Accessed only while holding catalogFileMutex; survives catalog-instance changes in this process.
@@ -49,6 +57,123 @@ class FileBookSourceCatalog(
                 EngineResult.Failure(
                     EngineErrorCode.UNKNOWN,
                     "Unable to read the local book-source catalog",
+                    error,
+                )
+            }
+        }
+    }
+
+    /**
+     * Reads only lightweight management metadata from the catalog. This streams one
+     * JSON object at a time and never retains rule JSON, mainJs or jsLib in the index.
+     */
+    suspend fun listIndex(): EngineResult<BookSourceCatalogIndex> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            try {
+                val items = ArrayList<BookSourceCatalogItem>()
+                var enabledCount = 0
+                var count = 0
+                val reader = openCatalogReader()
+                if (reader != null) reader.use { json ->
+                    fun append(element: com.google.gson.JsonElement) {
+                        require(count < LegadoBookSourceCodec.MAX_SOURCES) {
+                            "Local book-source catalog exceeds the source limit"
+                        }
+                        require(element.isJsonObject) { "Stored book-source entry is not an object" }
+                        val source = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
+                        if (source.enabled) enabledCount++
+                        items += BookSourceCatalogItem(
+                            id = source.sourceId,
+                            name = source.name,
+                            enabled = source.enabled,
+                            enabledExplore = source.enabledExplore,
+                            canExplore = !source.exploreUrl.isNullOrBlank(),
+                            hasLoginUiV2 = LegadoLoginUiV2.isV2(source.loginUi),
+                            hasLoginCheck = !source.loginCheckJs.isNullOrBlank(),
+                            customOrder = source.customOrder,
+                            originalIndex = count,
+                        )
+                        count++
+                    }
+
+                    when (json.peek()) {
+                        JsonToken.BEGIN_ARRAY -> {
+                            json.beginArray()
+                            while (json.hasNext()) append(JsonParser.parseReader(json))
+                            json.endArray()
+                        }
+                        JsonToken.BEGIN_OBJECT -> append(JsonParser.parseReader(json))
+                        JsonToken.END_DOCUMENT -> Unit
+                        else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                    }
+                    require(json.peek() == JsonToken.END_DOCUMENT) {
+                        "Local book-source catalog contains trailing data"
+                    }
+                }
+                EngineResult.Success(
+                    BookSourceCatalogIndex(
+                        totalCount = count,
+                        enabledCount = enabledCount,
+                        items = items.sortedWith(
+                            compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex }
+                        ),
+                    )
+                )
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                EngineResult.Failure(
+                    EngineErrorCode.UNKNOWN,
+                    "Unable to read the local book-source catalog index",
+                    error,
+                )
+            }
+        }
+    }
+
+    /** Load the full descriptor only when a user explicitly opens a source-specific action. */
+    suspend fun loadSource(sourceId: String): EngineResult<BookSource?> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            try {
+                var found: BookSource? = null
+                val reader = openCatalogReader()
+                if (reader != null) reader.use { json ->
+                    var index = 0
+                    fun inspect(element: com.google.gson.JsonElement): Boolean {
+                        require(index < LegadoBookSourceCodec.MAX_SOURCES) {
+                            "Local book-source catalog exceeds the source limit"
+                        }
+                        require(element.isJsonObject) { "Stored book-source entry is not an object" }
+                        val source = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
+                        index++
+                        if (source.sourceId == sourceId) {
+                            found = source.toEngineSource()
+                            return false
+                        }
+                        return true
+                    }
+                    when (json.peek()) {
+                        JsonToken.BEGIN_ARRAY -> {
+                            json.beginArray()
+                            var complete = true
+                            while (json.hasNext()) {
+                                if (!inspect(JsonParser.parseReader(json))) {
+                                    complete = false
+                                    break
+                                }
+                            }
+                            if (complete) json.endArray()
+                        }
+                        JsonToken.BEGIN_OBJECT -> inspect(JsonParser.parseReader(json))
+                        JsonToken.END_DOCUMENT -> Unit
+                        else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                    }
+                }
+                EngineResult.Success(found)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                EngineResult.Failure(
+                    EngineErrorCode.UNKNOWN,
+                    "Unable to load the selected book source",
                     error,
                 )
             }
@@ -232,6 +357,24 @@ class FileBookSourceCatalog(
         return failures
     }
 
+    private fun openCatalogReader(): JsonReader? {
+        val input = try {
+            file.openRead()
+        } catch (error: FileNotFoundException) {
+            val backupFile = File(file.baseFile.path + ".bak")
+            if (!file.baseFile.exists() && !backupFile.exists()) return null
+            throw error
+        }
+        return JsonReader(
+            BufferedReader(
+                InputStreamReader(
+                    BoundedCatalogInputStream(input, LegadoBookSourceCodec.MAX_IMPORT_BYTES),
+                    Charsets.UTF_8,
+                )
+            )
+        )
+    }
+
     private fun readSources(): List<LegadoBookSource> {
         // Always let AtomicFile inspect/restore its backup before treating the catalog as absent.
         val input = try {
@@ -277,6 +420,53 @@ class FileBookSourceCatalog(
     }
 }
 
+/** Script-free metadata retained by the source-management screen. */
+internal data class BookSourceCatalogItem(
+    val id: String,
+    val name: String,
+    val enabled: Boolean,
+    val enabledExplore: Boolean,
+    val canExplore: Boolean,
+    val hasLoginUiV2: Boolean,
+    val hasLoginCheck: Boolean,
+    val customOrder: Int,
+    val originalIndex: Int,
+)
+
+internal data class BookSourceCatalogIndex(
+    val totalCount: Int,
+    val enabledCount: Int,
+    val items: List<BookSourceCatalogItem>,
+)
+
+/** Enforces the catalog byte ceiling without buffering the complete JSON file. */
+private class BoundedCatalogInputStream(
+    input: InputStream,
+    private val maxBytes: Int,
+) : FilterInputStream(input) {
+    private var bytesRead = 0
+
+    private fun account(count: Int) {
+        if (count > 0) {
+            bytesRead += count
+            require(bytesRead <= maxBytes) {
+                "Local book-source catalog exceeds the 32 MiB storage limit"
+            }
+        }
+    }
+
+    override fun read(): Int {
+        val value = super.read()
+        if (value >= 0) account(1)
+        return value
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val count = super.read(buffer, offset, length)
+        account(count)
+        return count
+    }
+}
 
 /** Matches the pinned Legado BookSourceDao.all() customOrder ASC query. */
 internal fun orderBookSourcesForCatalog(

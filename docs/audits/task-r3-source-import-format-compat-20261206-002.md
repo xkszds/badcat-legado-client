@@ -170,3 +170,13 @@ The JS extractor now also mirrors the pinned `JsSourceConfig` normalization for:
 ## 2026-12-07 — network security boundary superseded by fixed upstream
 
 The previous R11 wording that prohibited TLS relaxation and HTTPS downgrade blocking is superseded for the BookSource import HTTP transport by the user's explicit direction: match the fixed Legado upstream exactly. Do not independently reject untrusted certificates, hostname mismatches, HTTPS-to-HTTP redirects, or URL user-info. This amendment is limited to the import transport and does not authorize unrelated WebView or source-execution policy changes. Resource caps remain separately recorded as Badcat host limits, not as upstream security behavior.
+
+
+## 2026-12-07 — large imported catalog freeze/crash repair
+
+- User-reported production symptom: after importing a large source collection, opening Source Management freezes/crashes; reopening the screen freezes before any new import action.
+- Confirmed root cause at exact branch HEAD `c0ef815ab9d255235214caa8d2803d1c83441cf6`: `refreshCatalog()` called `catalog.all()`, materializing every complete source descriptor (raw JSON and rule/script payloads), then created a full multi-control row for every source on the Main dispatcher inside a ScrollView. Reopening repeated this high-allocation UI path.
+- Repair: add a streaming JSON catalog index that parses one source at a time and retains only management metadata; load the full descriptor only for an explicit login-check action; render at most 30 rows per page with local filtering and previous/next navigation. Existing catalog data is preserved without truncation, bulk deletion or migration.
+- Added Robolectric regression coverage for a 1,200-source catalog, enabled counts/custom-order sorting, lightweight index and on-demand full-source loading. Tests are authored and pending execution on the repair commit.
+- Acceptance: first-layer only — focused import/catalog tests, contract tests, fixed Rhino dependency verification, restricted Rhino host tests and third-class App unit tests. Do not start eight-category full acceptance for this single import/catalog usability repair.
+- Status: IN PROGRESS pending exact-HEAD review and focused validation.

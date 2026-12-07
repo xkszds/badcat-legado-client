@@ -1843,3 +1843,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Current Badcat importer and its tests are being aligned through a dedicated OkHttp client. The 32 MiB body cap remains explicitly marked as a Badcat resource limit and compatibility difference.
 - The current base SHA before this amendment was `0c66dc87ea5f40e6cc8b951dfc095b418f98a5b0`. Existing Run #47736888354 is not evidence for this new change; its BookSource-focused 72/72 job passed, while the overall workflow failed in independent Reader/Rhino-artifact/catalog-lifecycle/actionlint/storage gates.
 - No workflow YAML, branch structure, or main branch is changed. Validation is through the existing GitHub Android Build on the new exact SHA.
+
+
+## 2026-12-07 — user-reported large BookSource catalog freeze/crash
+
+- Task: repair management-screen freeze/crash after importing a large collection.
+- Exact start HEAD: `c0ef815ab9d255235214caa8d2803d1c83441cf6`; branch unchanged; pinned Legado SHA unchanged.
+- Confirmed root cause: management screen materialized every full source descriptor and synchronously built every row's controls on the UI thread inside a ScrollView.
+- Implemented streaming lightweight metadata index, on-demand full descriptor load for login-check action, and 30-row pagination. Existing catalog contents are preserved.
+- Added 1,200-source Robolectric regression coverage; not yet executed on the resulting commit. Task remains IN PROGRESS; first-layer validation only.
