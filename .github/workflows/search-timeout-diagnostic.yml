@@ -2,6 +2,11 @@ name: Search timeout diagnostic (ten public sources)
 run-name: Ten-source search timing diagnostic (${{ github.sha }})
 
 on:
+  push:
+    branches:
+      - integration/legado-upstream-runtime
+    paths:
+      - '.github/workflows/search-timeout-diagnostic.yml'
   workflow_dispatch:
 
 permissions:
@@ -74,8 +79,7 @@ jobs:
           disable-animations: true
           script: |
             set +e
-            gradle --no-daemon :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest#recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort
+            gradle --no-daemon :app:connectedDebugAndroidTest  -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest#recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort
             test_exit=$?
             mkdir -p build/search-timeout-diagnostic
             adb shell getprop ro.build.version.sdk > build/search-timeout-diagnostic/emulator-api.txt

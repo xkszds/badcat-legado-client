@@ -7,6 +7,8 @@ on:
       - integration/legado-upstream-runtime
     paths-ignore:
       - 'docs/**'
+      - '.github/workflows/android-build.yml'
+      - '.github/workflows/search-timeout-diagnostic.yml'
   workflow_dispatch:
     inputs:
       run_eight_category_acceptance:
