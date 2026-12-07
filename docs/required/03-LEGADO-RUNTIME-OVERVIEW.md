@@ -1985,3 +1985,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The codec can decode one staged object directly from a Reader with nesting/trailing-data checks; customOrder/enabled transformations decode the already-parsed JsonObject without a serialize-then-reparse cycle.
 - Added a large CJK/emoji descriptor staging round-trip regression fixture and unknown-field preservation assertion.
 - Static review only; tests remain unexecuted. This does not prove OOM safety: the current source object, Gson tree and canonical rawJson String are still materialized once per descriptor. No CI, APK, device or second-layer validation was run.
+
+
+## 2026-12-07 — staged merge avoids losing-record materialization
+
+- R3 merge follow-up at base HEAD `405fe76872eb5c2abb3326e649f10d58dedf509f`: staged offsets now retain each incoming descriptor's decoded update timestamp. Existing catalog records are validated through a metadata-only codec path. The incoming full descriptor is decoded only when its timestamp is strictly newer; the existing local `customOrder` remains authoritative. Older/equal incoming descriptors do not allocate their full rule/script model and raw JSON representation during merge.
+- Added a regression for older incoming timestamps preserving the local name, timestamp, customOrder and unknown fields. The test is authored but not executed. No CI, server, APK, device, or Layer-2 validation was started; R3 remains IN PROGRESS / NOT VERIFIED.

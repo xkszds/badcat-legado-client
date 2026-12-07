@@ -571,6 +571,30 @@ class FileBookSourceCatalogLifecycleTest {
 
 
     @Test
+    fun stagedImportKeepsExistingDescriptorWhenIncomingTimestampIsNotNewer() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val sourceId = "https://staged-older-update.example"
+        assertTrue(catalog.importJson(
+            """{"bookSourceUrl":"$sourceId","bookSourceName":"Local version","lastUpdateTime":9,"customOrder":17,"futureField":{"keep":true}}"""
+        ) is EngineResult.Success)
+        val staged = StagedBookSourceImport.create(context)
+        try {
+            staged.append(app.badcat.engine.LegadoBookSourceCodec.decode(
+                """{"bookSourceUrl":"$sourceId","bookSourceName":"Older incoming","lastUpdateTime":8,"customOrder":2}"""
+            ).single())
+
+            assertEquals(1, (catalog.importStagedSources(staged) as EngineResult.Success).value)
+            val stored = (catalog.loadSource(sourceId) as EngineResult.Success).value
+            assertEquals("Local version", stored?.name)
+            assertEquals(9L, stored?.lastUpdateTime)
+            assertEquals(17, stored?.customOrder)
+            assertTrue(stored?.rawJson?.contains("futureField") == true)
+        } finally {
+            staged.close()
+        }
+    }
+
+    @Test
     fun stagedLargeUtf8DescriptorRoundTripsWithoutWholeRecordByteArrayApi() = runBlocking {
         val sourceId = "https://staged-large-utf8.example"
         val script = ("脚本🙂" + "x".repeat(1024)).repeat(1024)

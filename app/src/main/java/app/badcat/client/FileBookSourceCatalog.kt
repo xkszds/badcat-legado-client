@@ -42,11 +42,14 @@ private val pendingSourceCleanupIds = linkedSetOf<String>()
  */
 internal class StagedBookSourceImport private constructor(private val stageFile: File) : Closeable {
     private val records = RandomAccessFile(stageFile, "rw")
-    private val offsets = LinkedHashMap<String, Long>()
+    private data class StagedRecord(val offset: Long, val lastUpdateTime: Long)
+    private val offsets = LinkedHashMap<String, StagedRecord>()
     var recordCount: Int = 0
         private set
 
     val sourceIds: Set<String> get() = offsets.keys
+
+    fun lastUpdateTime(sourceId: String): Long? = offsets[sourceId]?.lastUpdateTime
 
     fun append(source: LegadoBookSource) {
         require(recordCount < LegadoBookSourceCodec.MAX_SOURCES) {
@@ -79,12 +82,12 @@ internal class StagedBookSourceImport private constructor(private val stageFile:
         }
         check(writtenBytes == byteCount) { "Staged source UTF-8 byte count mismatch" }
         // LinkedHashMap replacement retains first-seen ordering while the last duplicate wins.
-        offsets[source.sourceId] = offset
+        offsets[source.sourceId] = StagedRecord(offset, source.lastUpdateTime)
         recordCount++
     }
 
     fun readSource(sourceId: String): LegadoBookSource? {
-        val offset = offsets[sourceId] ?: return null
+        val offset = offsets[sourceId]?.offset ?: return null
         records.seek(offset)
         val size = records.readInt()
         require(size in 1..LegadoBookSourceCodec.MAX_IMPORT_BYTES) { "Invalid staged source record size" }
@@ -676,16 +679,27 @@ class FileBookSourceCatalog(
                         existingReader?.use { reader ->
                             fun appendExisting(element: com.google.gson.JsonElement) {
                                 require(element.isJsonObject) { "Stored book-source entry is not an object" }
-                                val existing = LegadoBookSourceCodec.decodeSingleSourceObject(element.asJsonObject)
-                                val incoming = staged.readSource(existing.sourceId)
-                                if (incoming == null) {
-                                    append(existing.sourceId, existing.rawJson)
+                                val existing = LegadoBookSourceCodec.readMergeMetadata(element.asJsonObject)
+                                val incomingTime = staged.lastUpdateTime(existing.sourceId)
+                                if (incomingTime == null) {
+                                    // The old descriptor wins; decode no scripts/rules/model and
+                                    // retain its unknown fields through the original JSON object.
+                                    append(existing.sourceId, element.asJsonObject.toString())
                                 } else if (writtenIncomingIds.add(existing.sourceId)) {
-                                    val selected = if (incoming.lastUpdateTime > existing.lastUpdateTime) {
-                                        LegadoBookSourceCodec.withCustomOrder(incoming, existing.customOrder)
-                                    } else existing
-                                    append(existing.sourceId, selected.rawJson)
-                                    if (selected.rawJson != existing.rawJson) replacedIds += existing.sourceId
+                                    if (incomingTime > existing.lastUpdateTime) {
+                                        // Only materialize the staged descriptor when upstream's
+                                        // strict newer-timestamp rule actually selects it.
+                                        val incoming = staged.readSource(existing.sourceId)
+                                            ?: throw IllegalStateException("Staged source disappeared: ${existing.sourceId}")
+                                        val selected = LegadoBookSourceCodec.withCustomOrder(
+                                            incoming,
+                                            existing.customOrder,
+                                        )
+                                        append(existing.sourceId, selected.rawJson)
+                                        replacedIds += existing.sourceId
+                                    } else {
+                                        append(existing.sourceId, element.asJsonObject.toString())
+                                    }
                                 }
                             }
                             when (reader.peek()) {

@@ -10,6 +10,13 @@ import java.io.StringReader
 import java.io.Reader
 import java.io.FilterReader
 
+/** Metadata used by the import update-selection merge without materializing a full source model. */
+data class LegadoBookSourceMergeMetadata(
+    val sourceId: String,
+    val lastUpdateTime: Long,
+    val customOrder: Int,
+)
+
 /**
  * A source descriptor retains the complete upstream JSON document.
  *
@@ -170,6 +177,32 @@ object LegadoBookSourceCodec {
             "Stored catalog entry must be a BookSource object"
         }
         return decodeObject(root, 0)
+    }
+
+    /**
+     * Validate a stored source and read only the fields needed for import conflict
+     * resolution. This deliberately avoids constructing rule/script model fields and
+     * the duplicate rawJson string when the existing descriptor wins.
+     */
+    fun readMergeMetadata(root: JsonObject): LegadoBookSourceMergeMetadata {
+        require(!root.has("sourceUrls")) {
+            "Stored catalog entry must be a BookSource object"
+        }
+        require(root.entrySet().size <= MAX_FIELDS_PER_SOURCE) {
+            "Book source exceeds the $MAX_FIELDS_PER_SOURCE field limit"
+        }
+        validateKnownFieldTypes(root, 0)
+        val sourceId = root.stringOrNull("bookSourceUrl")
+            ?.takeIf(String::isNotBlank)
+            ?: throw IllegalArgumentException("Book source has no bookSourceUrl")
+        if (root.has("bookSourceName") && root.get("bookSourceName").isJsonNull) {
+            throw IllegalArgumentException("Book source '$sourceId' has a null bookSourceName")
+        }
+        return LegadoBookSourceMergeMetadata(
+            sourceId = sourceId,
+            lastUpdateTime = root.longOrDefault("lastUpdateTime", 0L),
+            customOrder = root.intOrDefault("customOrder", 0),
+        )
     }
 
     /** Decode a document containing BookSource objects only; URL manifests are not sources. */

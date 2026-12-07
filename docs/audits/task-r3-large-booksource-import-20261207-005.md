@@ -260,3 +260,12 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - **Regression:** added a staged large UTF-8 descriptor round-trip fixture with CJK/emoji script content and unknown-field preservation.
 - **Compatibility:** staging record layout remains a 4-byte length prefix plus UTF-8 JSON; import identity/order, last-duplicate-wins, timestamp selection, local customOrder, AtomicFile commit/rollback and source revision publication are unchanged.
 - **Validation:** static source review only. No tests/build/CI were run; no server, APK, device or Layer-2 validation was performed. Peak memory is not measured and the full per-source Gson tree/model + rawJson string remains intentionally materialized once.
+
+
+## 2026-12-07 — avoid decoding incoming sources that lose timestamp merge
+
+- Current base HEAD: `405fe76872eb5c2abb3326e649f10d58dedf509f`.
+- Finding: `importStagedSources` decoded every existing catalog object into a full `LegadoBookSource` (including script/rule model fields and a second `rawJson` string), then decoded the staged incoming object before deciding which timestamp won. Older/equal incoming records therefore caused avoidable full incoming materialization and duplicate old-source representation.
+- Change: the staging ID/offset index now also retains the already-decoded incoming `lastUpdateTime`. The merge reads/validates only existing source merge metadata; it materializes a staged descriptor only when its timestamp is strictly newer, preserving the existing `customOrder`. Older/equal or absent incoming entries retain the existing JSON object and unknown fields. New regression covers older incoming data preserving local name, timestamp, customOrder and unknown fields.
+- AtomicFile transaction, catalog position, duplicate last-write-wins, source revision publication, and runtime invalidation remain in the existing merge path.
+- Static review only; tests/build/CI have not been run. No server, APK, device, or Layer-2 validation was started. Task remains IN PROGRESS / NOT VERIFIED.
