@@ -2284,3 +2284,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Search result parsing can perform sequential Rhino evaluations across candidate rows and JS-backed fields. The 20s campaign timeout can therefore include both network and cumulative rule/parser work.
 - #5242 lacks phase-level timings; the ten historical timeout failures remain unattributed. No Rhino security limit was increased and no production fix was made from ambiguous evidence.
 - This is a docs-only static triage checkpoint. No tests, CI, workflows, APK, live-source or Layer 2 activity. Detailed scope and evidence limitations are in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
+
+
+## 2026-12-08 — R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011 (registered)
+
+- User explicitly authorized fresh real public-source data for the narrow search-timeout diagnosis. Target is only the ten historical #5242 search-timeout sources; this does not authorize eight-category full acceptance.
+- The ten source descriptors are present in the 80-source corpus. Static inspection found no `<js>`/`@js:` markers and no non-empty `jsLib`, `mainJs`, `loginCheckJs` or `coverDecodeJs` fields in this cohort; the existing security preflight must still run.
+- Registered opt-in timing for gateway/request phase, transport `callTime`, parser elapsed/candidate count, Rhino evaluation count/elapsed, total search elapsed and typed outcomes. Reports must exclude URLs/queries, headers, cookies, response bodies and script text.
+- Dedicated search-only campaign uses a bounded 60s stage cap and does not run explore/detail/TOC/content or eight-category acceptance. TLS, hostname validation, redirect protections, Rhino limits and cancellation remain unchanged.
+- No workflow/CI trigger is authorized by this registration. The GitHub connection currently exposes no workflow-dispatch action, so actual Android instrumentation may remain blocked pending a separate authorized execution path. No real-source result is claimed yet.
+- Detailed allowlist, risks and acceptance: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011`. Status **REGISTERED / NOT VERIFIED**.
