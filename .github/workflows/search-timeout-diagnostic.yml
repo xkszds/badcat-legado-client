@@ -23,20 +23,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
-      - name: Check out exact source and pinned Legado submodule
+      - name: Check out exact integration source and pinned Legado submodule
         uses: actions/checkout@v4
         with:
+          # Workflow is hosted on main; instrumented source lives on integration.
+          ref: bdeaed97e8a3dada4c854b8233d9587a1afbfb3b
           submodules: recursive
 
       - name: Verify exact source and pinned Legado revisions
         shell: bash
         run: |
           set -euo pipefail
-          echo "BADCAT_SHA=$(git rev-parse HEAD)"
-          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
-          actual="$(git -C upstream/legado rev-parse HEAD)"
-          echo "PINNED_LEGADO_SHA=$actual"
-          test "$actual" = "$expected"
+          expected_badcat="bdeaed97e8a3dada4c854b8233d9587a1afbfb3b"
+          actual_badcat="$(git rev-parse HEAD)"
+          echo "WORKFLOW_TRIGGER_SHA=$GITHUB_SHA"
+          echo "BADCAT_SOURCE_SHA=$actual_badcat"
+          test "$actual_badcat" = "$expected_badcat"
+          expected_legado="330e606c4d57e08adc056ff8ab7a4132c784da9"
+          actual_legado="$(git -C upstream/legado rev-parse HEAD)"
+          echo "PINNED_LEGADO_SHA=$actual_legado"
+          test "$actual_legado" = "$expected_legado"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
