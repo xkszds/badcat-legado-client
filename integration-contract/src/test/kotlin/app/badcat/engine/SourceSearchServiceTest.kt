@@ -184,6 +184,34 @@ class SourceSearchServiceTest {
         assertEquals("NETWORK", events.single().errorCode)
     }
 
+
+    @Test
+    fun reportsHttpStatusBeforeReturningNetworkFailure() = runBlocking {
+        val events = mutableListOf<SourceSearchPhaseDiagnostic>()
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+                events += event
+            }
+        }
+        val response = SourceHttpResponse(
+            statusCode = 403,
+            finalUrl = "https://reader.example/search",
+            body = "blocked",
+            callTime = 45,
+        )
+        val result = assertIs<EngineResult.Failure>(
+            SourceSearchService(
+                SourceHttpGateway(FixtureClient(EngineResult.Success(response))),
+                diagnostics = diagnostics,
+            ).search(source(), "https://reader.example/search?q=cat"),
+        )
+
+        assertEquals(EngineErrorCode.NETWORK, result.code)
+        assertEquals(403, events.single().httpStatusCode)
+        assertEquals("HTTP_STATUS", events.single().errorCode)
+        assertEquals(45L, events.single().transportCallTimeMillis)
+    }
+
     @Test
     fun reportsParserFailureSeparatelyFromSuccessfulTransport() = runBlocking {
         val events = mutableListOf<SourceSearchPhaseDiagnostic>()
