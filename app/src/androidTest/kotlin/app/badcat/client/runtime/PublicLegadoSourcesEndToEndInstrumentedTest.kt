@@ -58,12 +58,13 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         ).use { it.readBytes() }
         val corpus = JSONArray(String(rawCorpus, Charsets.UTF_8))
         val selected = (0 until corpus.length()).map { corpus.getJSONObject(it) }
-            .filter { source -> Uri.parse(source.optString("bookSourceUrl")).host in targetHosts }
+            .filter { source -> Uri.parse(source.optString("bookSourceUrl")).host.orEmpty() in targetHosts }
         assertEquals("The historical timeout cohort must be represented exactly once", targetHosts.size, selected.size)
-        assertEquals(targetHosts, selected.map { Uri.parse(it.optString("bookSourceUrl")).host }.toSet())
+        assertEquals(targetHosts, selected.map { Uri.parse(it.optString("bookSourceUrl")).host.orEmpty() }.toSet())
 
         val diagnostics = RecordingRuntimeDiagnostics()
-        val appContext = instrumentation.targetContext.applicationContext
+        // Keep the campaign catalog, cookies and script stores out of the user's normal app data.
+        val appContext = instrumentation.targetContext.applicationContext.createDeviceProtectedStorageContext()
         val factory = BadcatReadingEngineFactory(appContext, runtimeDiagnostics = diagnostics)
         val engine = factory.create()
         val report = JSONObject()
@@ -73,6 +74,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
             .put("targetSources", selected.size)
             .put("searchStageTimeoutMillis", 65_000L)
             .put("searchKeyword", "斗罗大陆")
+            .put("storageIsolation", "device_protected")
         val sourceReports = JSONArray()
         var attempted = 0
         var imported = 0
