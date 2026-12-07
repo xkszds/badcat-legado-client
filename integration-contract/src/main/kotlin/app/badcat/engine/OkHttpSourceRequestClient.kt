@@ -342,9 +342,10 @@ private fun parseDnsIpLiteral(value: String): InetAddress {
         "dnsIp must contain only IPv4 or IPv6 addresses"
     }
     if (':' in unwrapped) {
+        // Match the pinned parser: a colon-bearing literal is delegated to
+        // InetAddress without imposing a separate Inet6Address subtype check.
         return runCatching { InetAddress.getByName(unwrapped) }
             .getOrElse { throw IllegalArgumentException("dnsIp must contain only IPv4 or IPv6 addresses", it) }
-            .also { require(it is java.net.Inet6Address) { "dnsIp must contain only IPv4 or IPv6 addresses" } }
     }
     val parts = unwrapped.split('.')
     require(parts.size == 4 && parts.all { it.isNotEmpty() && it.all(Char::isDigit) }) {
