@@ -9,6 +9,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.badcat.engine.BookChapter
 import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceRuntimeDiagnostics
+import app.badcat.engine.SourceSearchDiagnosticPhase
+import app.badcat.engine.SourceSearchPhaseDiagnostic
+import app.badcat.engine.SourceScriptEvaluationDiagnostic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -30,6 +34,166 @@ import java.security.MessageDigest
  */
 @RunWith(AndroidJUnit4::class)
 class PublicLegadoSourcesEndToEndInstrumentedTest {
+
+
+    @Test
+    fun recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort() = runBlocking {
+        assumeTrue("Live public-source campaign is assigned to API 35", Build.VERSION.SDK_INT >= 35)
+
+        val targetHosts = setOf(
+            "www.yodu.org",
+            "www.yuedsk.com",
+            "www.wensang.net",
+            "www.lewenge.cc",
+            "www.xkushu.com",
+            "wap.imayitxt.com",
+            "www.wrlwx.com",
+            "www.gashuw.com",
+            "www.mayitxt.org",
+            "www.95dushu.net",
+        )
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val rawCorpus = instrumentation.context.assets.open(
+            "legado-sources/public-source-campaign-20261206.json",
+        ).use { it.readBytes() }
+        val corpus = JSONArray(String(rawCorpus, Charsets.UTF_8))
+        val selected = (0 until corpus.length()).map { corpus.getJSONObject(it) }
+            .filter { source -> Uri.parse(source.optString("bookSourceUrl")).host in targetHosts }
+        assertEquals("The historical timeout cohort must be represented exactly once", targetHosts.size, selected.size)
+        assertEquals(targetHosts, selected.map { Uri.parse(it.optString("bookSourceUrl")).host }.toSet())
+
+        val diagnostics = RecordingRuntimeDiagnostics()
+        val appContext = instrumentation.targetContext.applicationContext
+        val factory = BadcatReadingEngineFactory(appContext, runtimeDiagnostics = diagnostics)
+        val engine = factory.create()
+        val report = JSONObject()
+            .put("task", "R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011")
+            .put("sdkInt", Build.VERSION.SDK_INT)
+            .put("sourceCorpusSha256", sha256(rawCorpus))
+            .put("targetSources", selected.size)
+            .put("searchStageTimeoutMillis", 65_000L)
+            .put("searchKeyword", "斗罗大陆")
+        val sourceReports = JSONArray()
+        var attempted = 0
+        var imported = 0
+        var securityBlocked = 0
+
+        try {
+            selected.forEach { sourceObject ->
+                val sourceJson = sourceObject.toString()
+                val sourceId = sourceObject.optString("bookSourceUrl")
+                val sourceName = sourceObject.optString("bookSourceName", "unnamed-source")
+                val sourceHost = Uri.parse(sourceId).host.orEmpty()
+                val entry = JSONObject()
+                    .put("sourceName", sourceName)
+                    .put("sourceHost", sourceHost)
+                    .put("sourceDescriptorSha256", sha256(sourceJson.toByteArray(Charsets.UTF_8)))
+                sourceReports.put(entry)
+
+                val blocked = securityBlockReason(sourceObject)
+                if (blocked != null) {
+                    securityBlocked++
+                    entry.put("status", "security_blocked")
+                    entry.put("classification", blocked)
+                    continue
+                }
+
+                val importResult = factory.sourceCatalog().importJson(
+                    JSONArray().put(sourceObject).toString(),
+                )
+                if (importResult !is EngineResult.Success || importResult.value != 1) {
+                    entry.put("status", "import_failed")
+                    if (importResult is EngineResult.Failure) {
+                        entry.put("errorCode", importResult.code.name)
+                        entry.put("diagnostic", sanitizeDiagnostic(importResult.message))
+                    } else {
+                        entry.put("errorCode", "IMPORT_COUNT_MISMATCH")
+                    }
+                    continue
+                }
+                imported++
+                attempted++
+                val started = SystemClock.elapsedRealtime()
+                var resultCount = -1
+                var status = "pass"
+                var errorCode: String? = null
+                var classification: String? = null
+                var diagnostic: String? = null
+                try {
+                    when (val result = withTimeout(65_000L) { engine.search(sourceId, "斗罗大陆") }) {
+                        is EngineResult.Success -> {
+                            resultCount = result.value.size
+                            if (result.value.isEmpty()) {
+                                status = "empty"
+                                errorCode = "EMPTY_SEARCH_RESULTS"
+                                classification = "empty_result_or_query_mismatch"
+                            }
+                        }
+                        is EngineResult.Failure -> {
+                            status = "fail"
+                            errorCode = result.code.name
+                            classification = classify(result)
+                            diagnostic = sanitizeDiagnostic(result.message)
+                        }
+                    }
+                } catch (timeout: TimeoutCancellationException) {
+                    status = "timeout"
+                    errorCode = "DIAGNOSTIC_STAGE_TIMEOUT"
+                    classification = "search_exceeded_65000ms"
+                    diagnostic = sanitizeDiagnostic(timeout.message ?: "Search exceeded the bounded diagnostic stage deadline")
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    status = "exception"
+                    errorCode = error.javaClass.simpleName
+                    classification = "runtime_exception"
+                    diagnostic = sanitizeDiagnostic(error.message ?: error.javaClass.name)
+                }
+                val totalElapsed = SystemClock.elapsedRealtime() - started
+                val sourceEvents = diagnostics.searchEvents(sourceId)
+                val scriptEvents = diagnostics.scriptEvents(sourceId)
+                val requestEvent = sourceEvents.firstOrNull { it.phase == SourceSearchDiagnosticPhase.REQUEST }
+                val parseEvent = sourceEvents.firstOrNull { it.phase == SourceSearchDiagnosticPhase.PARSE }
+                entry.put("status", status)
+                    .put("totalSearchElapsedMillis", totalElapsed)
+                    .put("requestPhaseElapsedMillis", requestEvent?.elapsedMillis ?: -1L)
+                    .put("transportCallTimeMillis", requestEvent?.transportCallTimeMillis ?: -1L)
+                    .put("httpStatusCode", requestEvent?.httpStatusCode ?: -1)
+                    .put("requestErrorCode", requestEvent?.errorCode ?: JSONObject.NULL)
+                    .put("parserElapsedMillis", parseEvent?.elapsedMillis ?: -1L)
+                    .put("parserErrorCode", parseEvent?.errorCode ?: JSONObject.NULL)
+                    .put("candidateCount", parseEvent?.candidateCount ?: resultCount)
+                    .put("rhinoEvaluationCount", scriptEvents.size)
+                    .put("rhinoEvaluationElapsedMillis", scriptEvents.sumOf { it.elapsedMillis })
+                    .put("rhinoEvaluationFailureCount", scriptEvents.count { it.errorCode != null })
+                if (errorCode != null) entry.put("errorCode", errorCode)
+                if (classification != null) entry.put("classification", classification)
+                if (diagnostic != null) entry.put("diagnostic", diagnostic)
+            }
+        } finally {
+            report.put("finishedAtEpochMillis", System.currentTimeMillis())
+                .put("sourcesImported", imported)
+                .put("searchAttempts", attempted)
+                .put("securityBlocked", securityBlocked)
+                .put("sources", sourceReports)
+            val encoded = Base64.encodeToString(report.toString(2).toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            val chunks = encoded.chunked(2500)
+            Log.i("BadcatSearchTiming", "REPORT_PARTS=" + chunks.size)
+            chunks.forEachIndexed { index, chunk ->
+                Log.i("BadcatSearchTiming", "REPORT_PART=" + index + "/" + chunks.size + ":" + chunk)
+            }
+            Log.i(
+                "BadcatSearchTiming",
+                "SUMMARY targets=" + selected.size +
+                    " imported=" + imported +
+                    " searchAttempts=" + attempted +
+                    " securityBlocked=" + securityBlocked,
+            )
+        }
+
+        assertEquals("Every selected descriptor must be represented in the timing report", targetHosts.size, sourceReports.length())
+        assertTrue("At least one reviewed source must be attempted", attempted > 0)
+    }
 
     @Test
     fun importsAndExercisesLargePublicSourceCampaignThroughProductionEngine() = runBlocking {
@@ -537,6 +701,27 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
             app.badcat.engine.EngineErrorCode.CANCELLED -> "cancelled"
             app.badcat.engine.EngineErrorCode.UNKNOWN -> "runtime_failure"
         }
+    }
+
+
+    private class RecordingRuntimeDiagnostics : SourceRuntimeDiagnostics {
+        private val lock = Any()
+        private val searches = linkedMapOf<String, MutableList<SourceSearchPhaseDiagnostic>>()
+        private val scripts = linkedMapOf<String, MutableList<SourceScriptEvaluationDiagnostic>>()
+
+        override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+            synchronized(lock) { searches.getOrPut(event.sourceId) { mutableListOf() }.add(event) }
+        }
+
+        override fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {
+            synchronized(lock) { scripts.getOrPut(event.sourceId) { mutableListOf() }.add(event) }
+        }
+
+        fun searchEvents(sourceId: String): List<SourceSearchPhaseDiagnostic> =
+            synchronized(lock) { searches[sourceId]?.toList().orEmpty() }
+
+        fun scriptEvents(sourceId: String): List<SourceScriptEvaluationDiagnostic> =
+            synchronized(lock) { scripts[sourceId]?.toList().orEmpty() }
     }
 
     private fun sha256(bytes: ByteArray): String {
