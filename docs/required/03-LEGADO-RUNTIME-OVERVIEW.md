@@ -2298,8 +2298,8 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 
 ### 2026-12-08 — R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011 implementation checkpoint
 
-- Implemented opt-in per-request transport, request-phase, parser and Rhino timing with hashed source correlation, HTTP status/typed failures and cancellation-preserving observers. Diagnostic callbacks cannot change runtime results; the concrete Rhino delegate remains registered for source-state invalidation.
+- Implemented opt-in per-request transport, request-phase, parser and Rhino timing with hashed source correlation, HTTP status/typed failure cause classes (including timeouts) and cancellation-preserving observers. Diagnostic callbacks cannot change runtime results; the concrete Rhino delegate remains registered for source-state invalidation.
 - Added contract and App unit regressions for HTTP request timing, status/failure/cancellation, parser phases and Rhino evaluation, plus a search-only API 35 instrumentation test for the ten historical timeout sources. Its redacted report includes individual HTTP elapsed totals/statuses, parser timing and Rhino counts/timing. The test keeps the existing security preflight and isolates catalog/cookie/script state in device-protected storage.
-- Exact code/test HEAD: `2402b2f0bbc6caaf1c2cd75ef99bbfa1e1a4d426`. Tests not executed; no CI, workflow, live-source request, APK or broad acceptance run.
+- Exact code/test HEAD: `a4e12521682d757421f742d61a2e608fb09ba969`. Tests not executed; no CI, workflow, live-source request, APK or broad acceptance run.
 - The current shared validation workflow does not invoke this new campaign. The only existing manual second-layer route invokes broad Reader/eight-category acceptance; no narrow workflow-dispatch capability is available through the connected GitHub integration. No workflow was changed. Fresh real-source data remains **BLOCKED / NOT COLLECTED** pending an explicitly authorized narrow execution path.
 - Detailed scope and implementation evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011`.
