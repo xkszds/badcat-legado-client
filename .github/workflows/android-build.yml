@@ -73,6 +73,8 @@ jobs:
 
       - name: Diagnose Kotlin Parcelize Maven endpoints
         if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        id: parcelize_endpoint_diagnostic
+        continue-on-error: true
         run: |
           set -u
           artifact_path="org/jetbrains/kotlin/kotlin-parcelize-runtime/2.4.20/kotlin-parcelize-runtime-2.4.20"
@@ -251,10 +253,10 @@ jobs:
           sudo apt-get install -y maven
           mvn -version
 
-      - name: Restore API 28-safe pinned Legado Rhino artifact
+      - name: Restore pinned Legado Rhino dependency artifact
         run: bash .github/scripts/restore-api28-safe-pinned-rhino.sh
 
-      - name: Verify API 28-safe pinned Legado Rhino artifact
+      - name: Verify pinned Legado Rhino dependency artifact
         run: |
           artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-badcat.1/htmlunit-core-js-5.3.0-legado.4-badcat.1.jar"
           test -s "$artifact"
@@ -391,6 +393,7 @@ jobs:
 
       - name: Enable KVM access for Android emulator
         if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        id: enable_kvm
         run: |
           if [ ! -e /dev/kvm ]; then
             echo "KVM device /dev/kvm is not available on this runner"
@@ -535,10 +538,12 @@ jobs:
 
       - name: Assemble debug APK
         if: ${{ inputs.run_eight_category_acceptance && (always() && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure')) }}
+        id: assemble_debug_apk
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Verify authentic pinned RuleAnalyzer class definition in APK DEX
         if: ${{ inputs.run_eight_category_acceptance && (always() && steps.assemble_debug_apk.outcome == 'success') }}
+        id: verify_rule_analyzer_apk_dex
         run: bash .github/scripts/verify-rule-analyzer-apk-dex.sh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload RuleAnalyzer APK DEX class-definition evidence
