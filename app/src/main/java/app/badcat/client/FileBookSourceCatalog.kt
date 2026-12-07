@@ -100,7 +100,8 @@ class FileBookSourceCatalog(
     context: Context,
     private val onSourceStateInvalidated: suspend (sourceId: String) -> Unit = {},
 ) : BookSourceCatalog {
-    private val file = AtomicFile(File(context.applicationContext.filesDir, "legado-book-sources.json"))
+    private val applicationContext = context.applicationContext
+    private val file = AtomicFile(File(applicationContext.filesDir, "legado-book-sources.json"))
     // Activities create separate catalog instances; serialize access to the shared file process-wide.
     private val mutex = catalogFileMutex
 
@@ -239,19 +240,35 @@ class FileBookSourceCatalog(
     }
 
     /** Import one Legado source object or an array; existing IDs are replaced in place. */
-    suspend fun importJson(json: String): EngineResult<Int> {
-        val imported = try {
-            LegadoBookSourceCodec.decode(json)
+
+    suspend fun importJson(json: String): EngineResult<Int> = withContext(Dispatchers.IO) {
+        val staged = try {
+            StagedBookSourceImport.create(applicationContext)
+        } catch (error: Exception) {
+            return@withContext EngineResult.Failure(
+                EngineErrorCode.UNKNOWN,
+                "Unable to create book-source import staging file",
+                error,
+            )
+        }
+        try {
+            LegadoBookSourceCodec.forEachImportDocument(
+                json,
+                allowSourceUrls = false,
+            ) { source -> staged.append(source) }
+            importStagedSources(staged)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            return EngineResult.Failure(
+            EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 error.message ?: "Invalid Legado book-source JSON",
                 error,
             )
+        } finally {
+            staged.close()
         }
-        return importSources(imported)
     }
+
 
     /**
      * Persist already-decoded sources through the same atomic lifecycle path.
