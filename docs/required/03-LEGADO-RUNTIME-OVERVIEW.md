@@ -2479,3 +2479,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - **Risks/guardrails:** do not weaken the semantic cleanup requirement; do not delete legitimate source globals; do not change Rhino timeout, cancellation, lock behavior, HTTP/TLS or sandbox policy; do not alter or cancel Build #5320 currently running on immutable SHA `e563ed24f631f0331b765d8579da996a8acba3c2`.
 - **Exit criteria:** request values observed during each request; post-success and post-timeout evaluations resolve persistent source-global values; retry succeeds; full Third-category App suite has zero failures/errors; first-layer results remain tied to the exact tested SHA; Layer 2 stays skipped.
 - **Status:** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.
+
+
+### 2026-12-08 — Task 019 exact Rhino own-property API audit
+
+- Build #5323 (`47919029674`, exact HEAD `8284f40ea99a6aab557f4ec8825a567992225156`) failed at Kotlin compilation because `ScriptBindings.getAllIds()` is unresolved; the first two Layer-1 groups passed and the App suite was skipped.
+- Re-read the pinned fork source `mgz0227/htmlunit-rhino-fork@76460c0312bfd351df6f2bb11168102cdb54170a`. Its `TopLevel.getAttributes(name)` delegates to the per-source `globalThis.getAttributes(name)` when the name is not a direct TopLevel slot. That method checks the own slot table, so inherited shared-global names are not mistaken for own bindings, and DONTENUM properties are still found.
+- Task 019 is amended to use this exact API per requested binding name, treating `EvaluatorException` as absence, and to add a non-enumerable own `key/result` regression across success and timeout. The existing inherited-global and same-source retry regressions remain.
+- Documentation pre-registration only; no source change or CI triggered yet. First-layer only; Layer 2 remains unauthorized.

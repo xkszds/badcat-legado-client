@@ -635,3 +635,14 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Risks:** preserve persistent source globals, remove only request-local own shadows, preserve same-source retry and timeout/cancellation behavior. Build #5320 on SHA `e563ed24f631f0331b765d8579da996a8acba3c2` is active and must be left intact; its results apply only to that SHA.
 - **Acceptance:** both tests pass with semantic post-success/post-timeout values, third-category suite has zero failures/errors, and all four first-layer groups pass on the same exact new SHA. Layer 2 remains skipped.
 - **Status:** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.
+
+
+### Task 019 amendment — own-property detection API correction (2026-12-08)
+
+- **Amendment starting HEAD:** `8284f40ea99a6aab557f4ec8825a567992225156`; branch `integration/legado-upstream-runtime`; pinned Legado unchanged.
+- Build #5323 / run `47919029674` failed before running the restricted host tests: Kotlin could not resolve `ScriptBindings.getAllIds()` at `RhinoSourceScriptRuntime.kt:394`; contract tests and pinned Rhino dependency verification passed; App suite skipped.
+- Re-audited the exact pinned Rhino source identified by `third_party/htmlunit-core-js-5.3.0-legado.4/SOURCE.md`: Rhino fork commit `76460c0312bfd351df6f2bb11168102cdb54170a`. `TopLevel.getAttributes(name)` checks `super.get(name,this)` first and otherwise delegates to `globalThis.getAttributes(name)`. Since `globalThis.getAttributes` queries its own slot table, it distinguishes own properties from properties inherited through the shared-global prototype while including non-enumerable own properties. Missing own slots throw `EvaluatorException`.
+- **Implementation correction:** replace the unsupported `getAllIds()` enumeration with per-name `scope.getAttributes(name)`; catch only `EvaluatorException` to classify a binding as absent. Keep value capture through `scope.get(name, scope)` only when the own slot exists. This preserves the Task 019 contract without depending on enumerable IDs.
+- **Added regression:** non-enumerable own persistent `key/result` values and DONTENUM attributes must survive both success-path request replacement and timeout cleanup. Existing inherited-global and same-source retry tests remain required.
+- **Allowed paths amended:** add `docs/required/03-LEGADO-RUNTIME.md` to the existing Task 019 documentation allowlist. All other Task 019 paths and exclusions remain unchanged.
+- **Status:** DOCUMENTATION GATE AMENDED / CODE CHANGE NOT YET STARTED / NOT VERIFIED. No CI was triggered by this documentation-only registration update.
