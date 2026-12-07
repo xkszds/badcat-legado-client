@@ -3,7 +3,6 @@ package app.badcat.client
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoBookSource
 import app.badcat.engine.LegadoBookSourceCodec
-import app.badcat.engine.LegadoBookSourceImportDocument
 import kotlinx.coroutines.CancellationException
 
 /**

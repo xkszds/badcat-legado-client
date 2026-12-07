@@ -520,6 +520,31 @@ class FileBookSourceCatalogLifecycleTest {
         assertNull((catalog.loadSource("https://mutation-888.example") as EngineResult.Success).value)
     }
 
+
+    @Test
+    fun stagedImportAcceptsTheConfiguredFiveThousandSourceLimit() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val staged = StagedBookSourceImport.create(context)
+        try {
+            repeat(5_000) { index ->
+                val json = """{"bookSourceUrl":"https://capacity-$index.example","bookSourceName":"Capacity $index","mainJs":"var x=$index;"}"""
+                staged.append(app.badcat.engine.LegadoBookSourceCodec.decode(json).single())
+            }
+            val overLimit = runCatching {
+                staged.append(
+                    app.badcat.engine.LegadoBookSourceCodec.decode(
+                        """{"bookSourceUrl":"https://capacity-over.example","bookSourceName":"Over"}"""
+                    ).single()
+                )
+            }.exceptionOrNull()
+            assertTrue(overLimit is IllegalArgumentException)
+            assertEquals(5_000, (catalog.importStagedSources(staged) as EngineResult.Success).value)
+            assertEquals(5_000, (catalog.listIndex() as EngineResult.Success).value.totalCount)
+        } finally {
+            staged.close()
+        }
+    }
+
     private fun source(name: String, id: String): String =
         """{"bookSourceUrl":"$id","bookSourceName":"$name"}"""
 }

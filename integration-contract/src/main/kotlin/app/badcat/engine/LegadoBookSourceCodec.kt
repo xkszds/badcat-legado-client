@@ -136,13 +136,6 @@ object LegadoBookSourceCodec {
         }
 
     /**
-     * Parse the two JSON document shapes accepted by pinned Legado's
-     * parseBookSourceJson: source object/array or a sourceUrls manifest.
-     *
-     * This method only parses the manifest. It never fetches its URLs.
-     */
-
-    /**
      * Stream a source object/array to [onSource]. Returns a sourceUrls manifest when present,
      * otherwise null. Array elements are parsed and released one at a time.
      */
