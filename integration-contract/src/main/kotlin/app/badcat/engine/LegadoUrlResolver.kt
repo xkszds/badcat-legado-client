@@ -89,7 +89,7 @@ object LegadoUrlResolver {
             val js = options?.js
             // Pinned AnalyzeUrl stores webJs even when webView is false; it is
             // only executed by BackstageWebView when the webView option is enabled.
-            val webJs = options?.webJs?.takeIf(String::isNotBlank)
+            val webJs = options?.webJs
             val bodyJs = options?.bodyJs
             val webViewDelayMillis = options?.webViewDelayTime?.coerceAtLeast(0L) ?: 0L
             require(webViewDelayMillis <= MAX_WEBVIEW_DELAY_MILLIS) {
