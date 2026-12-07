@@ -595,6 +595,32 @@ class FileBookSourceCatalogLifecycleTest {
     }
 
     @Test
+    fun stagedNewerLargeDescriptorIsDecodedAfterOldRecordInspectionReturns() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val sourceId = "https://staged-large-newer.example"
+        val oldScript = "old-script-" + "o".repeat(256 * 1024)
+        val newScript = "new-script-" + "n".repeat(256 * 1024)
+        val oldJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Old","lastUpdateTime":1,"customOrder":23,"mainJs":${com.google.gson.Gson().toJson(oldScript)},"futureOld":{"keep":true}}"""
+        assertTrue(catalog.importJson(oldJson) is EngineResult.Success)
+
+        val staged = StagedBookSourceImport.create(context)
+        try {
+            val incomingJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"New","lastUpdateTime":2,"customOrder":4,"mainJs":${com.google.gson.Gson().toJson(newScript)},"futureNew":{"keep":true}}"""
+            staged.append(app.badcat.engine.LegadoBookSourceCodec.decode(incomingJson).single())
+
+            assertEquals(1, (catalog.importStagedSources(staged) as EngineResult.Success).value)
+            val stored = (catalog.loadSource(sourceId) as EngineResult.Success).value
+            assertEquals("New", stored?.name)
+            assertEquals(newScript, stored?.mainJs)
+            assertEquals(23, stored?.customOrder)
+            assertTrue(stored?.rawJson?.contains("futureNew") == true)
+            assertFalse(stored?.rawJson?.contains("futureOld") == true)
+        } finally {
+            staged.close()
+        }
+    }
+
+    @Test
     fun stagedLargeUtf8DescriptorRoundTripsWithoutWholeRecordByteArrayApi() = runBlocking {
         val sourceId = "https://staged-large-utf8.example"
         val script = ("脚本🙂" + "x".repeat(1024)).repeat(1024)

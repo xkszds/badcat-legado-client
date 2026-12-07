@@ -677,38 +677,75 @@ class FileBookSourceCatalog(
                             revisions[sourceId] = SourceRevisionRegistry.processWide.revisionOfRawJson(rawJson)
                         }
                         existingReader?.use { reader ->
-                            fun appendExisting(element: com.google.gson.JsonElement) {
+                            data class ExistingMergeDecision(
+                                val sourceId: String,
+                                val shouldWrite: Boolean,
+                                val incomingWins: Boolean,
+                                val retainedExistingRawJson: String?,
+                                val existingCustomOrder: Int,
+                            )
+
+                            // Keep the full old JSON tree inside this short-lived function.
+                            // Return only merge metadata (and an old JSON string only when it
+                            // wins), so a newer staged model is never decoded while the old
+                            // JsonElement is still reachable from the caller.
+                            fun inspectExistingRecord(): ExistingMergeDecision {
+                                val element = JsonParser.parseReader(reader)
                                 require(element.isJsonObject) { "Stored book-source entry is not an object" }
                                 val existing = LegadoBookSourceCodec.readMergeMetadata(element.asJsonObject)
                                 val incomingTime = staged.lastUpdateTime(existing.sourceId)
                                 if (incomingTime == null) {
-                                    // The old descriptor wins; decode no scripts/rules/model and
-                                    // retain its unknown fields through the original JSON object.
-                                    append(existing.sourceId, element.asJsonObject.toString())
-                                } else if (writtenIncomingIds.add(existing.sourceId)) {
-                                    if (incomingTime > existing.lastUpdateTime) {
-                                        // Only materialize the staged descriptor when upstream's
-                                        // strict newer-timestamp rule actually selects it.
-                                        val incoming = staged.readSource(existing.sourceId)
-                                            ?: throw IllegalStateException("Staged source disappeared: ${existing.sourceId}")
-                                        val selected = LegadoBookSourceCodec.withCustomOrder(
-                                            incoming,
-                                            existing.customOrder,
-                                        )
-                                        append(existing.sourceId, selected.rawJson)
-                                        replacedIds += existing.sourceId
-                                    } else {
-                                        append(existing.sourceId, element.asJsonObject.toString())
-                                    }
+                                    return ExistingMergeDecision(
+                                        existing.sourceId, true, false,
+                                        element.asJsonObject.toString(), existing.customOrder,
+                                    )
+                                }
+                                if (!writtenIncomingIds.add(existing.sourceId)) {
+                                    return ExistingMergeDecision(
+                                        existing.sourceId, false, false, null, existing.customOrder,
+                                    )
+                                }
+                                return if (incomingTime > existing.lastUpdateTime) {
+                                    ExistingMergeDecision(
+                                        existing.sourceId, true, true, null, existing.customOrder,
+                                    )
+                                } else {
+                                    ExistingMergeDecision(
+                                        existing.sourceId, true, false,
+                                        element.asJsonObject.toString(), existing.customOrder,
+                                    )
                                 }
                             }
+
+                            fun appendExisting() {
+                                // inspectExistingRecord() returns before staged.readSource() is
+                                // called; its JsonElement is therefore no longer live here.
+                                val decision = inspectExistingRecord()
+                                if (!decision.shouldWrite) return
+                                val retained = decision.retainedExistingRawJson
+                                if (retained != null) {
+                                    append(decision.sourceId, retained)
+                                } else if (decision.incomingWins) {
+                                    // Only materialize a staged descriptor when upstream's
+                                    // strict newer-timestamp rule actually selects it.
+                                    val incoming = staged.readSource(decision.sourceId)
+                                        ?: throw IllegalStateException("Staged source disappeared: ${decision.sourceId}")
+                                    val selected = LegadoBookSourceCodec.withCustomOrder(
+                                        incoming,
+                                        decision.existingCustomOrder,
+                                    )
+                                    append(decision.sourceId, selected.rawJson)
+                                    replacedIds += decision.sourceId
+                                }
+                            }
+
                             when (reader.peek()) {
                                 JsonToken.BEGIN_ARRAY -> {
                                     reader.beginArray()
-                                    while (reader.hasNext()) appendExisting(JsonParser.parseReader(reader))
+                                    while (reader.hasNext()) appendExisting()
                                     reader.endArray()
                                 }
-                                JsonToken.BEGIN_OBJECT -> appendExisting(JsonParser.parseReader(reader))
+                                JsonToken.BEGIN_OBJECT -> appendExisting()
                                 JsonToken.END_DOCUMENT -> Unit
                                 else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
                             }

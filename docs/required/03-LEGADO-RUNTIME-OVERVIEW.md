@@ -1999,3 +1999,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Source-manager page lookup still scans the entire persisted catalog to calculate exact counts and sorted page membership on every open/search/page navigation. It retains only the requested page window, but CPU/disk work remains O(N); no persistent sidecar index has been designed or measured.
 - Status: R3 remains IN PROGRESS / NOT VERIFIED. Existing regression tests are authored but have not been executed on this exact HEAD. No CI, server, APK, device test, or Layer-2 validation was started.
 - Next bounded task within the existing R3 allowlist: design and test a token-streaming existing-record merge path that extracts only `bookSourceUrl`, `lastUpdateTime`, and `customOrder`, preserves unknown JSON values, validates the same depth/field/type constraints, and streams the old descriptor directly to the AtomicFile writer whenever the old descriptor wins. Preserve AtomicFile rollback, source revision calculation, duplicate identity behavior, catalog order, and local customOrder. Do not change import security or host capacity limits in this step.
+
+
+## 2026-12-07 — R3 staged-merge peak-overlap mitigation (unverified)
+
+- At branch source checkpoint `6fb1164a07d1ae73f1b00ddbb9144ac17187829d`, the existing-catalog merge retained a full old `JsonElement` in the caller while decoding a newer staged descriptor. The merge has been restructured so the old tree is confined to a short-lived inspection function; only merge metadata crosses that boundary. A newer staged descriptor is decoded after that function returns, and the losing old descriptor is no longer serialized to a String.
+- The old-wins path still emits the same normalized Gson JSON String, preserving unknown fields and the existing raw-JSON revision hash input. Timestamp comparison, duplicate incoming-ID handling, catalog order, local `customOrder`, AtomicFile rollback, revision publication and invalidation remain unchanged by design.
+- Added a 256 KiB old/new script production-path regression for newer-wins selection and local `customOrder` retention.
+- This is not token-streaming: one full old `JsonElement` is still parsed at a time; old-wins still allocates a normalized String. Heap peak is not measured. Token streaming remains deferred pending proof of duplicate-key, known-field/nested-rule validation, and revision-hash equivalence.
+- Test authored but NOT RUN; no build/CI/server/APK/device/Layer-2 validation. R3 remains IN PROGRESS / NOT VERIFIED.
