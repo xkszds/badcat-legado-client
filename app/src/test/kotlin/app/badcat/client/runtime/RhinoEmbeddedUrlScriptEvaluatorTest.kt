@@ -72,7 +72,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         val runtime = CapturingRuntime()
         val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
 
-        val keyResult = evaluator.evaluateWithResult("  key \\n", "斗罗大陆", 3, "ignored")
+        val keyResult = evaluator.evaluateWithResult("  key \n", "斗罗大陆", 3, "ignored")
         val pageResult = evaluator.evaluate("page", "斗罗大陆", 17)
         val emptyKeyResult = evaluator.evaluate("key", "", 1)
         val maxPageResult = evaluator.evaluate("page", "斗罗大陆", Int.MAX_VALUE)
