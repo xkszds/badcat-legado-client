@@ -2165,3 +2165,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ### R3-ANALYZEURL-GSON-LEGACY-FALLBACK-20261207-004 — upstream failure semantics correction
 
 Pinned `AnalyzeUrl.analyzeUrl()` confirms that if both strict and default Gson parsing fail, `urlOption` remains null and the `urlOption?.let` block is skipped. The already-resolved URL continues with default request settings; malformed option JSON does not abort URL resolution. The earlier expected-failure test was incorrect and is replaced by tests proving malformed/truncated options are ignored and GET resolution continues. Existing single-quote fallback remains as a host compatibility extension. Object-valued option coercion/serialization remains outside this syntax/failure-semantics fix. No CI or Layer 2 validation was triggered; status remains **IMPLEMENTED / NOT VERIFIED**.
+
+
+### R3-ANALYZEURL-GSON-LEGACY-FALLBACK-20261207-004 — implementation checkpoint
+
+- Code/test HEAD: `065278f4a1d132af3998823d8bb16d66cbd492f4`; branch ref was confirmed identical before this documentation update.
+- `parseOptions` now performs strict Gson → default Gson → retained single-quote compatibility parsing; if all fail it returns null, and URL resolution continues with default GET/no-body/no-custom-header settings as pinned AnalyzeUrl does.
+- Regressions authored for legacy unquoted option names, malformed/truncated options being ignored, and ensuring ignored malformed options do not bypass resolved URL scheme/credential checks. Existing single-quoted POST regression retained.
+- Exact source/test files: `LegadoUrlResolver.kt` and `LegadoUrlResolverTest.kt`. No CI run; no tests executed; no Layer 2 validation. **IMPLEMENTED / NOT VERIFIED**.
+- Typed `UrlOption` coercion/aliases and Any?-typed body/header behavior remain open; this is not full AnalyzeUrl parity.
