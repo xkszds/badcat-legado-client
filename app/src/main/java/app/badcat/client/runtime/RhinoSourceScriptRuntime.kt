@@ -523,7 +523,7 @@ class RhinoSourceScriptRuntime(
             withTimeout(timeoutMillis) {
                 sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
                     try {
-     { "Source JavaScript must not be blank" }
+                        require(script.isNotBlank()) { "Source JavaScript must not be blank" }
                     require(script.length <= MAX_SCRIPT_CHARS) { "Source JavaScript exceeds the size limit" }
                     require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                     require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
