@@ -6118,3 +6118,10 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **Risks/guardrails:** do not weaken request-time binding assertions; do not delete legitimate shared globals; do not change timeout/cancellation/mutex behavior, HTTP/TLS, sandbox policy or Rhino dependency; do not modify workflows or cancel existing CI. Layer 2/eight-category acceptance remains unauthorized.
 - **Exit criteria:** all three focused regressions pass; Third-category App suite has zero failures/errors; all four Layer-1 groups pass on one exact SHA; second-layer jobs remain skipped.
 - **Status:** REGISTERED AMENDMENT / ASSERTION CORRECTION NOT YET IMPLEMENTED / NOT VERIFIED.
+
+## 2026-12-08 — 80 源验证顺序纠错与错误登记撤销
+
+- `R3-BOOKSOURCE-IMPORT-SELECTION-PARITY-20261208-024` 是助手误解 10 源验证 CI 后擅自登记的书源导入任务，已在 `03-LEGADO-RUNTIME-OVERVIEW.md` 标记 **WITHDRAWN / INVALID NEXT-STEP REGISTRATION**。不得将其视为当前下一项，不得执行其代码范围或触发其 CI。
+- 当前用户主线是既定 **80 个书源的真实兼容验证**。某次验证其中 10 个，只是原 80 源语料的子批次/诊断 cohort；不能重置总目标、不能改变既有顺序、不能将任务切换成导入功能。
+- 继续前必须从原有真实书源任务登记、成功 CI 的 exact SHA、逐源报告和原先批次顺序恢复下一项。不得新建补救任务 ID，不得凭任务标题推断 CI 内容，不得把导入历史缺口插入当前验证主线。
+- 此记录只撤销错误的“下一步”指派，不删除真实存在的导入缺口，不改写历史 CI 结果，不授权代码/工作流变更或第二层验收。
