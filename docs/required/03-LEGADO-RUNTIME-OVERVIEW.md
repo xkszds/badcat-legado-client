@@ -2534,13 +2534,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - R3 status: **IN PROGRESS / NOT ACCEPTED**; host limits remain 5,000 sources / 32 MiB and are not upstream limits.
 
 
-## 2026-12-08 — R3-BOOKSOURCE-IMPORT-SELECTION-PARITY-20261208-024 registered
+## 2026-12-08 — R3-BOOKSOURCE-IMPORT-SELECTION-PARITY-20261208-024 WITHDRAWN (ERRONEOUS REGISTRATION)
 
-- Starting HEAD `8c706e44de2488c90425c9653647955f9de7c144`; pinned Legado SHA unchanged. Detailed scope, allowlist, upstream rules and regression gates are in `docs/audits/task-r3-large-booksource-import-20261207-005.md`.
-- Next first-layer implementation slice: bring Badcat's staged import flow closer to pinned `ImportBookSourceViewModel` / `ImportBookSourceDialog`: compare local/imported timestamps, default-select new and strictly newer sources, support manual selection plus new/update selection, and preserve local name/group/enabled/enabledExplore/customOrder according to user-selected import preferences and group assignment.
-- Large-import constraint remains mandatory: staged descriptors stay on disk; only lightweight candidate metadata and the visible page window may be retained. AtomicFile, duplicate last-write-wins, source order, revision publication and runtime invalidation must remain intact.
-- Replacement-rule preview/execution is excluded from this slice and remains a separate open gap. Device import/reopen and memory/latency acceptance are Layer 2 and are not started.
-- **Status: REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.** After implementation, run focused tests and only the four first-layer groups on the exact final HEAD.
+- **Status: WITHDRAWN / INVALID NEXT-STEP REGISTRATION / NO IMPLEMENTATION AUTHORIZED.**
+- This entry was added after Build #5326 by incorrectly interpreting the user's successful real-book-source validation as a request to continue book-source import parity work. That interpretation was wrong.
+- It must not be treated as the next task, must not affect the sequence of the 80-source validation campaign, and must not be used as an implementation or CI authorization.
+- No code, import-selection behavior, workflow, or CI action is authorized by this withdrawn entry. The historical large-import task remains separately recorded and is not evidence that it is the next task.
+- Restore the prior active sequence: continue the already-registered real-source validation track and its original 80-source denominator; the ten-source search-timeout cohort is a subset of that corpus, not a replacement. Determine the exact next cohort/stage from its existing task registration and observed CI report before proceeding. Do not invent a new task ID or reorder existing tasks.
 
 ## 2026-12-08 — 80 源计划与 10 源诊断批次边界（强制）
 
