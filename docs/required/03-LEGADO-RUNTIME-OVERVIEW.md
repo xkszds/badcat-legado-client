@@ -2344,3 +2344,10 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Full JSON scan of the ten target descriptors confirms their embedded template expressions are only `key` / `page`, with no executable/stateful script markers.
 - Fast-path is guarded by the complete descriptor: any custom script/state marker or non-primitive template expression disables it and keeps the original bounded Rhino path.
 - Tests cover a primitive-only full descriptor and verify script-bearing descriptors still invoke Rhino. Final code/test commit: `7b9cf476fd9b9dbce1d2d0bef3d2faeb4f920127`; tests not executed.
+
+
+### Safety amendment — source JS bodies disable key/page fast-path (2026-12-08)
+
+- Static marker scanning alone is insufficient: plain unmarked `mainJs` / `jsLib` bodies can affect source initialization and shared JS scope.
+- Fail closed: any non-empty `jsLib`, `mainJs`, `loginCheckJs`, or `coverDecodeJs` disables the fast-path, even without `<js>` or `@js:` markers. Add explicit regressions for all four fields.
+- Scope remains the registered key/page URL-template optimization only; no CI/workflow, live-source, APK or Layer 2 validation. Details in audit task `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`.
