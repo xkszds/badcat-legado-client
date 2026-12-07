@@ -2174,3 +2174,8 @@ Pinned `AnalyzeUrl.analyzeUrl()` confirms that if both strict and default Gson p
 - Regressions authored for legacy unquoted option names, malformed/truncated options being ignored, and ensuring ignored malformed options do not bypass resolved URL scheme/credential checks. Existing single-quoted POST regression retained.
 - Exact source/test files: `LegadoUrlResolver.kt` and `LegadoUrlResolverTest.kt`. No CI run; no tests executed; no Layer 2 validation. **IMPLEMENTED / NOT VERIFIED**.
 - Typed `UrlOption` coercion/aliases and Any?-typed body/header behavior remain open; this is not full AnalyzeUrl parity.
+
+
+### Real-source regression — 独步小说（优） (#5242)
+
+The exact campaign descriptor for `www.dbxsn.com` has `searchUrl=/plus/search.php?q={{key}}, {"body": "id"="search-form"}`. Run #5242 reported this as `INVALID_SOURCE / MalformedJsonException ... path $.body`. Pinned AnalyzeUrl ignores URL options when both Gson passes fail and continues with default GET, so this was a host-side error-semantics mismatch. Added a resolver regression using the exact expression after key interpolation. It proves URL resolution semantics only, not live-site success. Descriptor SHA-256: `8b852713ece933472b67daac9d4503fdea7f96babdc9ac1d7eb9d41cbb132790`; corpus SHA-256: `f0dba6422190baf37ce3fe4a716cf79a14a650a8f98320e5c3abf0de27ba1dfb`.
