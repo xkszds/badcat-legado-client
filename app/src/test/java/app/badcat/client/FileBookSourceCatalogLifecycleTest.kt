@@ -69,6 +69,21 @@ class FileBookSourceCatalogLifecycleTest {
     }
 
     @Test
+    fun managerIndexSkipsLargeStructuredExploreUrlAndPreservesNonBlankSemantics() = runBlocking {
+        val largePayload = "x".repeat(4 * 1024 * 1024)
+        catalogFile.writeText(
+            """[{"bookSourceUrl":"https://large-explore.example","bookSourceName":"Large explore","exploreUrl":{"payload":"$largePayload"}},{"bookSourceUrl":"https://empty-explore.example","bookSourceName":"Empty explore","exploreUrl":""}]"""
+        )
+
+        val page = FileBookSourceCatalog(context).listIndexPage("", pageIndex = 0, pageSize = 30)
+            as EngineResult.Success
+
+        assertEquals(2, page.value.totalCount)
+        assertTrue(page.value.items.single { it.id == "https://large-explore.example" }.canExplore)
+        assertFalse(page.value.items.single { it.id == "https://empty-explore.example" }.canExplore)
+    }
+
+    @Test
     fun catalogIndexPagesPreserveTieOrderingAndApplySearchBeforePaging() = runBlocking {
         val count = 73
         val json = (0 until count).joinToString(prefix = "[", postfix = "]") { index ->

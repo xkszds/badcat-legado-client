@@ -305,3 +305,11 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Changed production files: `FileBookSourceCatalog.kt` and `LegadoBookSourceCodec.kt`. Focused regression file: `FileBookSourceCatalogLifecycleTest.kt`.
 - The new reader overload applies preserved local `customOrder` before model construction; the newer-wins path no longer decodes an incoming model and reparses it to produce a second model.
 - **Exact-HEAD validation status:** no focused test, first-layer suite, build, CI, APK, device, or second-layer validation has been executed for this commit. The regression is authored only. R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+## 2026-12-07 — avoid structured exploreUrl materialization during manager reopen
+
+- **Finding:** the lightweight manager index only needs to know whether `exploreUrl` is non-blank, but it routed object/array values through `JsonParser.parseReader(...).toString()`. That unnecessarily built a complete JSON tree and serialized string for a field whose UI use is only a boolean. A large structured value could therefore add avoidable allocation during every manager reopen.
+- **Change:** the index now preserves the existing non-blank semantics for null, strings, numbers, booleans, objects and arrays, but calls `JsonReader.skipValue()` for structured values instead of materializing them. Empty objects/arrays remain non-blank, matching their compact JSON string forms.
+- **Regression authored:** a 4 MiB structured `exploreUrl` value and an empty string verify the manager index keeps the same `canExplore` result. The test is authored only; no execution or memory measurement is claimed.
+- **Scope:** only `FileBookSourceCatalog.kt`, its focused lifecycle test, this audit, and the category-3 overview were changed. No workflow, CI, server, APK, device, or Layer-2 action was taken. R3 remains IN PROGRESS / NOT VERIFIED.

@@ -2025,3 +2025,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The staged merge applies the existing local `customOrder` directly to the parsed incoming JSON object before decoding the BookSource model, eliminating one redundant model decode and JSON reparse from strictly-newer updates.
 - Regression asserts the stored customOrder, preservation of unknown fields, and agreement between the persisted descriptor's raw-JSON hash and the revision map published by import.
 - No focused tests or first-layer validation have been executed on this exact commit. No CI, build, APK, device or second-layer acceptance is claimed. R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+## 2026-12-07 — R3 manager-index structured exploreUrl allocation follow-up
+
+- The management index now checks the non-blank state of `exploreUrl` without constructing a Gson tree/string when the field is an object or array; compact JSON representations of these structured values are always non-blank, so the displayed `canExplore` flag is preserved. Primitive and null handling remains unchanged.
+- Added a 4 MiB structured-value lifecycle regression plus an empty-string behavior assertion. Authored only, NOT RUN; no memory profile is claimed. No CI/build/APK/device/Layer-2 validation was started. R3 remains IN PROGRESS / NOT VERIFIED.

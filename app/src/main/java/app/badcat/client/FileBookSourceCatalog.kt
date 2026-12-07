@@ -364,7 +364,9 @@ class FileBookSourceCatalog(
                 }
                 "enabled" -> enabled = readCatalogIndexBoolean(reader, true, "enabled", index)
                 "enabledExplore" -> enabledExplore = readCatalogIndexBoolean(reader, true, "enabledExplore", index)
-                "exploreUrl" -> canExplore = !readCatalogIndexString(reader).isNullOrBlank()
+                // The list only needs the non-blank flag. Structured values stringify to `{}`/`[]`
+                // and are therefore non-blank too; skip them instead of building a large JSON tree.
+                "exploreUrl" -> canExplore = readCatalogIndexHasNonBlank(reader)
                 "loginUi" -> loginUi = readCatalogIndexString(reader)
                 // The script itself is not needed to render the list row. Skip it
                 // without allocating a potentially very large String.
@@ -403,6 +405,21 @@ class FileBookSourceCatalog(
         JsonToken.BOOLEAN -> reader.nextBoolean().toString()
         JsonToken.BEGIN_OBJECT, JsonToken.BEGIN_ARRAY -> JsonParser.parseReader(reader).toString()
         else -> throw IllegalArgumentException("Unexpected JSON token in book-source metadata: ${reader.peek()}")
+    }
+
+    /** Match StringJsonDeserializer + isNotBlank without materializing structured values. */
+    private fun readCatalogIndexHasNonBlank(reader: JsonReader): Boolean = when (reader.peek()) {
+        JsonToken.NULL -> {
+            reader.nextNull()
+            false
+        }
+        JsonToken.STRING, JsonToken.NUMBER -> reader.nextString().isNotBlank()
+        JsonToken.BOOLEAN -> reader.nextBoolean().toString().isNotBlank()
+        JsonToken.BEGIN_OBJECT, JsonToken.BEGIN_ARRAY -> {
+            reader.skipValue()
+            true
+        }
+        else -> throw IllegalArgumentException("Unexpected JSON token in book-source exploreUrl: ${reader.peek()}")
     }
 
     /** Consume a field without materializing its value; null means absent. */
