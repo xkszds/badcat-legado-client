@@ -524,3 +524,14 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - GitHub Actions run: `47908787923`, event `push`, exact head `60308836958b22546bba0c8a298c0e33b29cb6e1`; workflow was confirmed active and the run was created successfully.
 - Initial job inspection: exact checkout, pinned upstream SHA verification and JDK setup passed; Android SDK setup was in progress at checkpoint. Remaining three validation groups had not started yet.
 - **Status:** WORKFLOW COMMITTED / CI RUNNING / VALIDATION NOT YET VERIFIED. Results must be read from run `47908787923`; do not infer pass from workflow creation or queued steps.
+
+
+### User correction — keep validation in the existing Build workflow (2026-12-08)
+
+- User clarified: do not create/use another branch; put the first-layer validation in the existing Build workflow.
+- Supersedes the earlier proposal to retain a separate `.github/workflows/layer-1-runtime-validation.yml`. Do not create a new branch; continue only on `integration/legado-upstream-runtime`.
+- Existing `.github/workflows/android-build.yml` already contains contract tests, pinned Rhino artifact restore/verification, and Third-category App unit tests. Its first-layer job does not yet run the restricted Rhino host/WebView bridge class allowlist. Add that focused test step to the existing first-layer job, then delete the temporary dedicated workflow file.
+- Preserve existing Build workflow behavior: normal push runs first-layer only; all eight-category steps remain gated behind explicit `workflow_dispatch` input `run_eight_category_acceptance=true`. Keep `cancel-in-progress: false`.
+- The already-started temporary workflow run `47908787923` is an immutable run snapshot; do not cancel it. Let it finish as a one-off diagnostic while the corrected Build workflow starts on the next eligible push. Do not treat it as the canonical workflow after this correction.
+- Allowed files amended: `.github/workflows/android-build.yml`, delete `.github/workflows/layer-1-runtime-validation.yml`, this audit, and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. No other workflow/branch changes.
+- Canonical future validation entry: existing `android-build.yml` / Build workflow, first-layer only. Layer 2 remains opt-in and unauthorized.
