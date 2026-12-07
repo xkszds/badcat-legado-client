@@ -173,13 +173,12 @@ object LegadoBookSourceCodec {
     fun forEachImportDocument(
         json: String,
         allowSourceUrls: Boolean = true,
-        maxSourceUrls: Int = MAX_SOURCES,
         onSource: (LegadoBookSource) -> Unit,
     ): List<String>? {
         require(utf8Size(json) <= MAX_IMPORT_BYTES) {
             "Book-source JSON exceeds the 32 MiB import limit"
         }
-        return forEachImportDocument(StringReader(json), allowSourceUrls, maxSourceUrls, onSource)
+        return forEachImportDocument(StringReader(json), allowSourceUrls, onSource)
     }
 
     /**
@@ -199,7 +198,14 @@ object LegadoBookSourceCodec {
     fun forEachImportDocument(
         reader: Reader,
         allowSourceUrls: Boolean = true,
-        maxSourceUrls: Int = MAX_SOURCES,
+        onSource: (LegadoBookSource) -> Unit,
+    ): List<String>? = forEachImportDocumentBounded(reader, allowSourceUrls, MAX_SOURCES, onSource)
+
+    /** Reader-based parser with an explicit sourceUrls ceiling for import coordinators. */
+    fun forEachImportDocumentBounded(
+        reader: Reader,
+        allowSourceUrls: Boolean,
+        maxSourceUrls: Int,
         onSource: (LegadoBookSource) -> Unit,
     ): List<String>? {
         require(maxSourceUrls in 0..MAX_SOURCES) { "Invalid sourceUrls count limit" }
