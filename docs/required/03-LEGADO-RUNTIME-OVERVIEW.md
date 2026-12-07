@@ -2221,3 +2221,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Added focused gateway and Android projection regression tests. Android host lifecycle was not rewritten; TLS certificate failures remain rejected, intentionally stricter than pinned upstream's `proceed()` behavior.
 - Detailed scope and residual risks in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
 - Tests not executed; no CI, APK, instrumentation, live-source or Layer 2 validation. Status **IMPLEMENTED / NOT VERIFIED**.
+
+
+## 2026-12-07 — R3-SAFE-HTTP-HTTPS-REDIRECT-20261207-007 (registered)
+
+- Historical #5242 returned HTTP 301 for three search sources whose corpus URLs start with HTTP.
+- Current OkHttp config disables all protocol-changing redirects with `followSslRedirects(false)`, unintentionally blocking HTTP→HTTPS upgrades. Existing `SafeRedirectInterceptor` already blocks HTTPS→HTTP downgrade and credential-bearing/non-HTTP(S) targets.
+- Registered a narrowly scoped fix to allow safe upgrades while retaining certificate/hostname validation and downgrade rejection. Audit contains the exact source evidence and test requirements.
+- No CI, live-source test or Layer 2 authorization. Status **REGISTERED / NOT VERIFIED**.
