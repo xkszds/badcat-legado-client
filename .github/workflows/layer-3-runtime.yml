@@ -1,0 +1,16 @@
+name: Layer 3 - Legado Runtime
+
+on:
+  workflow_call:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  runtime-validation-suite:
+    name: Unified Legado Runtime validation suite
+    uses: ./.github/workflows/shared-validation-suite.yml
+    permissions:
+      actions: write
+      contents: read
