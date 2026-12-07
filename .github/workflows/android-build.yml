@@ -373,6 +373,25 @@ jobs:
         if: ${{ inputs.run_eight_category_acceptance }}
         run: bash .github/scripts/run-third-category-unit-tests.sh --self-test
 
+      - name: Run restricted Rhino host and WebView bridge unit tests
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest \
+            --tests app.badcat.client.runtime.RhinoHostSurfaceInventoryTest \
+            --tests app.badcat.client.runtime.RhinoOverloadResolutionTest \
+            --tests app.badcat.client.runtime.RhinoSourceJsAbiBytecodeTest \
+            --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest \
+            --tests app.badcat.client.runtime.RhinoSourceWebViewExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
+            --tests app.badcat.client.runtime.SourceBrowserDialogConfigTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
+            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \
+            --tests app.badcat.client.runtime.SourceWebViewCookieHeaderTest \
+            --tests app.badcat.client.runtime.SourceLoginSessionTest \
+            --tests app.badcat.client.runtime.SourceWebViewInteractionCoordinatorTest \
+            --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
+
       - name: Run app unit suite for Third-category Runtime (exclude Fourth-category tests)
         id: bounded_rhino_tests
         run: bash .github/scripts/run-third-category-unit-tests.sh
