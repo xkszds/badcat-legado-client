@@ -58,3 +58,29 @@ android-build.yml
 - 新建 `.github/workflows/layer-3-runtime.yml`，调用统一公共验证集。
 - 更新 `.github/workflows/android-build.yml`，第一层只调用第二层、第三层，并保留 APK 构建。
 - 已删除被迁入替代的旧工作流文件；历史运行与测试源码保留。
+
+## 跨分支工作流归并与清理（2026-12-07）
+
+### 归并原则
+
+- 本分支是工作流唯一维护入口；第一层仍是各分支的 `android-build.yml`，第二层/第三层由本分支维护的 `layer-2-reader.yml`、`layer-3-runtime.yml` 提供，第三层调用 `shared-validation-suite.yml`。
+- 不删除 Git 分支；只清理已迁移或已退役的 `.github/workflows/*.yml`。每个分支保留自己的 `android-build.yml`，避免移除该分支的构建入口。
+- `layer-2-reader`、`layer-3-runtime` 分支中重复的 11 个旧验证工作流已迁入公共验证集或由现有集中 Job 覆盖，清理后仅保留 `android-build.yml`。
+- `catalog-lifecycle/026DH`、`runtime-proof/026BT`、`storage-poc/026CZ` 中的目录生命周期和 Runtime 变体验证，已由公共验证集中的 `catalog-catalog-lifecycle`、`runtimevariant-runtime-variant-compile` 覆盖。
+- `cancel-duplicate-ci.yml` 的过期运行清理职责由公共验证集的 `webview-retire-out-of-scope-runs` 承载；`actionlint-probe.yml` 的工作流语法检查并入公共验证集 `workflow-lint` Job（actionlint 版本固定为 1.7.12）。
+- `storage-poc-test.yml` 属于旧 B′/存储 PoC 历史验证，不属于当前 Runtime-3.0 Stage-0/Stage-1 活动门禁；依据总清单的历史方案保留规则，不再在每次第三层验证中自动运行。仅退役旧工作流入口，测试源码、历史 Actions runs 和 artifacts 保留。
+- `main` 不写入；所有分支均保留，不做分支删除或合并。
+
+### 分支清理范围
+
+- `layer-2-reader`、`layer-3-runtime`：删除已迁移/替代的旧验证工作流，保留 `android-build.yml`。
+- `catalog-lifecycle/026DH`：删除已迁移的目录生命周期、Runtime 变体及退役存储 PoC 工作流，保留 `android-build.yml`。
+- `runtime-proof/026BT`：删除已迁移的 Runtime 变体工作流，保留 `android-build.yml`。
+- `storage-poc/026CZ`：删除已迁移的 Runtime 变体和退役存储 PoC 工作流，保留 `android-build.yml`。
+- `fix/runtime-3.2f.40-login-origin-guard-20261130`：删除已并入公共验证集的独立 `actionlint-probe.yml`，保留 `android-build.yml`。
+- 其他分支经检查仅含 `android-build.yml`，无需清理。
+
+### 中央验证集新增
+
+- 新增 `workflow-lint`：使用固定版本 actionlint 1.7.12 检查集中维护的全部工作流文件。
+- 旧工作流删除不等于删除验证历史；每个旧 Actions run 仍绑定原始 SHA，可追溯。
