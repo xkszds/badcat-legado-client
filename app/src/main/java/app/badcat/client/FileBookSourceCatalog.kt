@@ -20,6 +20,8 @@ import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import java.io.BufferedReader
+import java.io.Closeable
+import java.io.RandomAccessFile
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -30,6 +32,62 @@ import java.io.InputStreamReader
 private val catalogFileMutex = Mutex()
 // Accessed only while holding catalogFileMutex; survives catalog-instance changes in this process.
 private val pendingSourceCleanupIds = linkedSetOf<String>()
+
+
+/**
+ * Disk-backed import spool. Only source identities and record offsets stay in memory;
+ * full descriptors are decoded one at a time during the atomic catalog merge.
+ */
+internal class StagedBookSourceImport private constructor(private val stageFile: File) : Closeable {
+    private val records = RandomAccessFile(stageFile, "rw")
+    private val offsets = LinkedHashMap<String, Long>()
+    var recordCount: Int = 0
+        private set
+
+    val sourceIds: Set<String> get() = offsets.keys
+
+    fun append(source: LegadoBookSource) {
+        require(recordCount < LegadoBookSourceCodec.MAX_SOURCES) {
+            "Book-source import exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
+        }
+        val bytes = source.rawJson.toByteArray(Charsets.UTF_8)
+        val offset = records.length()
+        records.seek(offset)
+        records.writeInt(bytes.size)
+        records.write(bytes)
+        // LinkedHashMap replacement retains first-seen ordering while the last duplicate wins.
+        offsets[source.sourceId] = offset
+        recordCount++
+    }
+
+    fun readSource(sourceId: String): LegadoBookSource? {
+        val offset = offsets[sourceId] ?: return null
+        records.seek(offset)
+        val size = records.readInt()
+        require(size in 1..LegadoBookSourceCodec.MAX_IMPORT_BYTES) { "Invalid staged source record size" }
+        val bytes = ByteArray(size)
+        records.readFully(bytes)
+        return LegadoBookSourceCodec.decodeSingleSourceObject(
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+        )
+    }
+
+    override fun close() {
+        runCatching { records.close() }
+        runCatching { stageFile.delete() }
+    }
+
+    companion object {
+        fun create(context: Context): StagedBookSourceImport {
+            val directory = context.applicationContext.cacheDir
+            require(directory.exists() || directory.mkdirs()) { "Unable to create book-source import staging directory" }
+            return StagedBookSourceImport(File.createTempFile("book-source-import-", ".stage", directory))
+        }
+    }
+}
 
 /**
  * A small, durable host-side catalog for imported Legado source descriptors.
@@ -300,6 +358,110 @@ class FileBookSourceCatalog(
                         )
                     }
                     EngineResult.Success(imported.size)
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    EngineResult.Failure(
+                        EngineErrorCode.UNKNOWN,
+                        "Unable to save imported book sources: ${safeCatalogFailure(error)}",
+                        error,
+                    )
+                }
+            }
+        }
+
+
+    /**
+     * Atomically merges a disk-backed import. The stage retains only an ID/offset index,
+     * and each full incoming descriptor is decoded only when its catalog slot is written.
+     */
+    suspend fun importStagedSources(staged: StagedBookSourceImport): EngineResult<Int> =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                try {
+                    val replacedIds = linkedSetOf<String>()
+                    val writtenIncomingIds = linkedSetOf<String>()
+                    val revisions = LinkedHashMap<String, String>()
+                    val existingReader = openCatalogReader()
+                    val output = try {
+                        file.startWrite()
+                    } catch (error: Exception) {
+                        existingReader?.close()
+                        throw error
+                    }
+                    var writtenCount = 0
+                    var encodedBytes = 2L
+                    try {
+                        val writer = java.io.BufferedWriter(java.io.OutputStreamWriter(output, Charsets.UTF_8))
+                        writer.write("[")
+                        fun append(sourceId: String, rawJson: String) {
+                            require(writtenCount < LegadoBookSourceCodec.MAX_SOURCES) {
+                                "Local book-source catalog exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
+                            }
+                            encodedBytes += rawJson.toByteArray(Charsets.UTF_8).size.toLong() +
+                                if (writtenCount > 0) 1L else 0L
+                            require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+                                "Local book-source catalog exceeds the 32 MiB storage limit"
+                            }
+                            if (writtenCount > 0) writer.write(",")
+                            writer.write(rawJson)
+                            writtenCount++
+                            revisions[sourceId] = SourceRevisionRegistry.revisionOfRawJson(rawJson)
+                        }
+                        existingReader?.use { reader ->
+                            fun appendExisting(element: com.google.gson.JsonElement) {
+                                require(element.isJsonObject) { "Stored book-source entry is not an object" }
+                                val existing = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
+                                val incoming = staged.readSource(existing.sourceId)
+                                if (incoming == null) {
+                                    append(existing.sourceId, existing.rawJson)
+                                } else if (writtenIncomingIds.add(existing.sourceId)) {
+                                    val selected = if (incoming.lastUpdateTime > existing.lastUpdateTime) {
+                                        LegadoBookSourceCodec.withCustomOrder(incoming, existing.customOrder)
+                                    } else existing
+                                    append(existing.sourceId, selected.rawJson)
+                                    if (selected.rawJson != existing.rawJson) replacedIds += existing.sourceId
+                                }
+                            }
+                            when (reader.peek()) {
+                                JsonToken.BEGIN_ARRAY -> {
+                                    reader.beginArray()
+                                    while (reader.hasNext()) appendExisting(JsonParser.parseReader(reader))
+                                    reader.endArray()
+                                }
+                                JsonToken.BEGIN_OBJECT -> appendExisting(JsonParser.parseReader(reader))
+                                JsonToken.END_DOCUMENT -> Unit
+                                else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                            }
+                            require(reader.peek() == JsonToken.END_DOCUMENT) {
+                                "Local book-source catalog contains trailing data"
+                            }
+                        }
+                        staged.sourceIds.forEach { sourceId ->
+                            if (writtenIncomingIds.add(sourceId)) {
+                                val source = staged.readSource(sourceId)
+                                    ?: throw IllegalStateException("Staged source disappeared: $sourceId")
+                                append(sourceId, source.rawJson)
+                            }
+                        }
+                        writer.write("]")
+                        writer.flush()
+                        file.finishWrite(output)
+                    } catch (error: Exception) {
+                        runCatching { file.failWrite(output) }
+                        if (error is CancellationException) throw error
+                        throw error
+                    } finally {
+                        runCatching { existingReader?.close() }
+                    }
+                    SourceRevisionRegistry.processWide.publishRevisions(revisions)
+                    val cleanupFailures = invalidateRuntimeSources(replacedIds)
+                    if (cleanupFailures.isNotEmpty()) {
+                        return@withLock EngineResult.Failure(
+                            EngineErrorCode.UNKNOWN,
+                            "Book sources were imported, but runtime state cleanup failed for: ${cleanupFailures.joinToString()}",
+                        )
+                    }
+                    EngineResult.Success(staged.recordCount)
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
                     EngineResult.Failure(

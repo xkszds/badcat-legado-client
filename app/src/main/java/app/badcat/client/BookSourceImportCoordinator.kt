@@ -24,72 +24,83 @@ class BookSourceImportCoordinator(
         require(maxTotalBytes in 1L..LegadoBookSourceCodec.MAX_IMPORT_BYTES.toLong())
     }
 
+
     suspend fun decodeText(
         rawText: String,
         allowSourceUrls: Boolean,
     ): List<LegadoBookSource> {
-        val initialBytes = rawText.toByteArray(Charsets.UTF_8).size.toLong()
-        require(initialBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-            "书源文本超过 32 MiB 导入限制"
-        }
-        return decodeTextInternal(rawText, allowSourceUrls, longArrayOf(initialBytes))
+        val collected = ArrayList<LegadoBookSource>()
+        decodeTextEach(rawText, allowSourceUrls) { collected += it }
+        return collected
     }
 
-    private suspend fun decodeTextInternal(
+    /**
+     * Decode/import callback-based so production callers can spool descriptors to disk
+     * instead of retaining an entire large source collection in the Activity heap.
+     */
+    suspend fun decodeTextEach(
         rawText: String,
         allowSourceUrls: Boolean,
-        aggregateBytes: LongArray,
-    ): List<LegadoBookSource> {
-        val content = rawText.trim()
-        require(content.isNotEmpty()) { "书源内容为空" }
-        require(content.toByteArray(Charsets.UTF_8).size <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-            "单个书源文档超过 32 MiB 导入限制"
+        emit: (LegadoBookSource) -> Unit,
+    ): Int {
+        var aggregateBytes = rawText.toByteArray(Charsets.UTF_8).size.toLong()
+        require(aggregateBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+            "书源文本超过 32 MiB 导入限制"
+        }
+        var emitted = 0
+        fun forward(source: LegadoBookSource) {
+            require(emitted < LegadoBookSourceCodec.MAX_SOURCES) {
+                "sourceUrls 清单导入书源数量超过限制"
+            }
+            emit(source)
+            emitted++
         }
 
-        val firstContentChar = content.firstOrNull { !it.isWhitespace() }
-        if (firstContentChar == '{' || firstContentChar == '[') {
-            return when (val document = LegadoBookSourceCodec.decodeImportDocument(
-                content,
-                allowSourceUrls = allowSourceUrls,
-            )) {
-                is LegadoBookSourceImportDocument.Sources -> document.items
-                is LegadoBookSourceImportDocument.SourceUrls -> {
-                    require(allowSourceUrls) { "下载的书源内容不允许嵌套 sourceUrls 清单" }
-                    require(document.items.size <= maxManifestUrls) {
+        suspend fun decodeInternal(text: String, allowManifest: Boolean) {
+            val content = text.trim()
+            require(content.isNotEmpty()) { "书源内容为空" }
+            require(content.toByteArray(Charsets.UTF_8).size <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+                "单个书源文档超过 32 MiB 导入限制"
+            }
+            val first = content.firstOrNull { !it.isWhitespace() }
+            if (first == '{' || first == '[') {
+                val urls = LegadoBookSourceCodec.forEachImportDocument(
+                    content,
+                    allowSourceUrls = allowManifest,
+                    onSource = ::forward,
+                )
+                if (urls != null) {
+                    require(allowManifest) { "下载的书源内容不允许嵌套 sourceUrls 清单" }
+                    require(urls.size <= maxManifestUrls) {
                         "sourceUrls 清单超过 $maxManifestUrls 个地址限制"
                     }
-                    val allSources = ArrayList<LegadoBookSource>()
-                    for (sourceUrl in document.items) {
-                        val childText = when (val fetched = fetchText(sourceUrl)) {
+                    for (url in urls) {
+                        val child = when (val fetched = fetchText(url)) {
                             is EngineResult.Success -> fetched.value
                             is EngineResult.Failure ->
                                 throw IllegalArgumentException("清单中的某个书源地址获取失败：" + fetched.message)
                         }
-                        aggregateBytes[0] += childText.toByteArray(Charsets.UTF_8).size
-                        require(aggregateBytes[0] <= maxTotalBytes) {
+                        aggregateBytes += child.toByteArray(Charsets.UTF_8).size.toLong()
+                        require(aggregateBytes <= maxTotalBytes) {
                             "sourceUrls 清单累计下载超过 32 MiB 导入限制"
                         }
-                        allSources += decodeTextInternal(
-                            childText,
-                            allowSourceUrls = false,
-                            aggregateBytes = aggregateBytes,
-                        )
-                        require(allSources.size <= LegadoBookSourceCodec.MAX_SOURCES) {
-                            "sourceUrls 清单导入书源数量超过限制"
-                        }
+                        decodeInternal(child, allowManifest = false)
                     }
-                    allSources
                 }
+            } else {
+                val source = try {
+                    extractJs(content)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    throw IllegalArgumentException("JS 书源解析失败（" + error.javaClass.simpleName + "）")
+                }
+                forward(source)
             }
         }
 
-        return try {
-            listOf(extractJs(content))
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            throw IllegalArgumentException("JS 书源解析失败（" + error.javaClass.simpleName + "）")
-        }
+        decodeInternal(rawText, allowManifest = allowSourceUrls)
+        return emitted
     }
 
     companion object {

@@ -464,19 +464,29 @@ class SourceCatalogActivity : Activity() {
             .show()
     }
 
+
+    private suspend fun importStagedText(rawText: String, allowSourceUrls: Boolean): app.badcat.engine.EngineResult<Int> {
+        val staged = StagedBookSourceImport.create(this)
+        return try {
+            importCoordinator.decodeTextEach(rawText, allowSourceUrls) { source -> staged.append(source) }
+            catalog.importStagedSources(staged)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            app.badcat.engine.EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                safeImportError(error),
+                error,
+            )
+        } finally {
+            staged.close()
+        }
+    }
+
+
     private fun importDirectText(rawText: String) {
-        message.text = "正在解析书源文本…"
+        message.text = "正在解析并暂存书源文本…"
         scope.launch {
-            val imported = try {
-                val bytes = rawText.toByteArray(Charsets.UTF_8).size.toLong()
-                require(bytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) { "书源文本超过 32 MiB 导入限制" }
-                importCoordinator.decodeText(rawText, allowSourceUrls = true)
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                message.text = safeImportError(error)
-                return@launch
-            }
-            showImportResult(catalog.importSources(imported), "文本导入")
+            showImportResult(importStagedText(rawText, allowSourceUrls = true), "文本导入")
         }
     }
 
@@ -490,14 +500,7 @@ class SourceCatalogActivity : Activity() {
                     return@launch
                 }
             }
-            val imported = try {
-                importCoordinator.decodeText(text, allowSourceUrls = false)
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                message.text = safeImportError(error)
-                return@launch
-            }
-            showImportResult(catalog.importSources(imported), "网络导入")
+            showImportResult(importStagedText(text, allowSourceUrls = false), "网络导入")
         }
     }
 
@@ -585,14 +588,7 @@ class SourceCatalogActivity : Activity() {
                 message.text = "读取书源文件失败：" + (error.message ?: "未知文件错误")
                 return@launch
             }
-            val imported = try {
-                importCoordinator.decodeText(text, allowSourceUrls = false)
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                message.text = safeImportError(error)
-                return@launch
-            }
-            showImportResult(catalog.importSources(imported), "文件导入")
+            showImportResult(importStagedText(text, allowSourceUrls = false), "文件导入")
         }
     }
 
