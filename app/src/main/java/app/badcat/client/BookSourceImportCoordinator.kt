@@ -42,7 +42,7 @@ class BookSourceImportCoordinator(
         allowSourceUrls: Boolean,
         emit: (LegadoBookSource) -> Unit,
     ): Int {
-        var aggregateBytes = rawText.toByteArray(Charsets.UTF_8).size.toLong()
+        var aggregateBytes = LegadoBookSourceCodec.utf8Size(rawText)
         require(aggregateBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
             "书源文本超过 32 MiB 导入限制"
         }
@@ -58,7 +58,7 @@ class BookSourceImportCoordinator(
         suspend fun decodeInternal(text: String, allowManifest: Boolean) {
             val content = text.trim()
             require(content.isNotEmpty()) { "书源内容为空" }
-            require(content.toByteArray(Charsets.UTF_8).size <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+            require(LegadoBookSourceCodec.utf8Size(content) <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
                 "单个书源文档超过 32 MiB 导入限制"
             }
             val first = content.firstOrNull { !it.isWhitespace() }
@@ -79,7 +79,7 @@ class BookSourceImportCoordinator(
                             is EngineResult.Failure ->
                                 throw IllegalArgumentException("清单中的某个书源地址获取失败：" + fetched.message)
                         }
-                        aggregateBytes += child.toByteArray(Charsets.UTF_8).size.toLong()
+                        aggregateBytes += LegadoBookSourceCodec.utf8Size(child)
                         require(aggregateBytes <= maxTotalBytes) {
                             "sourceUrls 清单累计下载超过 32 MiB 导入限制"
                         }

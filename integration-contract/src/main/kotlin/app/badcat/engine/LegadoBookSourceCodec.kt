@@ -102,6 +102,29 @@ object LegadoBookSourceCodec {
     const val MAX_JSON_NESTING = 64
     const val MAX_FIELDS_PER_SOURCE = 512
 
+    /** Count UTF-8 bytes without allocating a second byte array for a large input String. */
+    fun utf8Size(value: String): Long {
+        var size = 0L
+        var index = 0
+        while (index < value.length) {
+            val char = value[index]
+            size += when {
+                char.code <= 0x7f -> 1L
+                char.code <= 0x7ff -> 2L
+                Character.isHighSurrogate(char) &&
+                    index + 1 < value.length && Character.isLowSurrogate(value[index + 1]) -> {
+                    index++
+                    4L
+                }
+                Character.isSurrogate(char) -> 1L
+                else -> 3L
+            }
+            if (size > MAX_IMPORT_BYTES) return size
+            index++
+        }
+        return size
+    }
+
     /** Decode bounded UTF-8 documents without silently replacing malformed byte sequences. */
     fun decodeUtf8ToString(bytes: ByteArray): String {
         require(bytes.size <= MAX_IMPORT_BYTES) {
@@ -116,7 +139,7 @@ object LegadoBookSourceCodec {
 
     /** Decode one stored catalog object while streaming a large catalog from disk. */
     fun decodeSingleSourceObject(json: String): LegadoBookSource {
-        require(json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
+        require(utf8Size(json) <= MAX_IMPORT_BYTES) {
             "Book-source JSON exceeds the 32 MiB import limit"
         }
         validateJsonNesting(json)
@@ -144,7 +167,7 @@ object LegadoBookSourceCodec {
         allowSourceUrls: Boolean = true,
         onSource: (LegadoBookSource) -> Unit,
     ): List<String>? {
-        require(json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
+        require(utf8Size(json) <= MAX_IMPORT_BYTES) {
             "Book-source JSON exceeds the 32 MiB import limit"
         }
         validateJsonNesting(json)

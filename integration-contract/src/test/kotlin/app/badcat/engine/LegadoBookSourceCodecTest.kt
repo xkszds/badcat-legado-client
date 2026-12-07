@@ -529,4 +529,13 @@ class LegadoBookSourceCodecTest {
         assertEquals(listOf("First", "Second"), emitted)
     }
 
+
+    @Test
+    fun utf8SizeMatchesEncodedByteLengthWithoutChangingUnicodeAccounting() {
+        val values = listOf("", "plain ASCII", "中文书源", "emoji 📚 and supplementary characters")
+        values.forEach { value ->
+            assertEquals(value.toByteArray(Charsets.UTF_8).size.toLong(), LegadoBookSourceCodec.utf8Size(value))
+        }
+    }
+
 }

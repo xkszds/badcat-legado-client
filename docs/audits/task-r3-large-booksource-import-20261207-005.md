@@ -93,6 +93,6 @@ No new branch, no workflow edits, no original APK/data access, no user-data clea
 - Added staged merge test coverage for 2,000 staged entries, duplicate last-write-wins, newer timestamp replacement, customOrder preservation, and raw unknown fields. Added callback decoder/coordinator tests. These tests are authored but not executed.
 - Parsing and stage writes run on Dispatchers.IO so the Activity main thread does not perform the heavy work.
 - setEnabled and remove now use streaming atomic rewrites; all() and exportJson() intentionally still materialize complete runtime/export results.
-- Remaining limits remain 5,000 source records and 32 MiB per document/catalog; manifest default/max remain 100/500. No capacity increase is claimed.
+- Remaining limits remain 5,000 source records and 32 MiB per document/catalog; manifest default/max remain 100/500. No capacity increase is claimed. UTF-8 byte-limit checks now count bytes without allocating another full input byte array.
 - Network response and selected-file contents are still initially materialized as a bounded String/byte buffer by their existing fetch/read APIs. This is a remaining memory copy, not a fully streaming network transport.
 - No CI was manually dispatched/cancelled; no workflow files or branches were changed; no user data was cleared. Device/CI verification and APK assembly remain pending.
