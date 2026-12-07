@@ -68,6 +68,17 @@ class RhinoEmbeddedUrlScriptEvaluator(
  * could have changed the persistent source-scope binding for key/page.
  */
 private fun isScriptFreePrimitiveTemplateSource(source: BookSource): Boolean {
+    // These fields contain executable JavaScript bodies, not marker-wrapped
+    // expressions. A plain body such as "var key = ..." must still initialize
+    // the pinned per-source/shared JS scope before any URL expression runs.
+    val sourceScriptBodies = listOf(
+        source.jsLib,
+        source.mainJs,
+        source.loginCheckJs,
+        source.coverDecodeJs,
+    )
+    if (sourceScriptBodies.any { !it.isNullOrBlank() }) return false
+
     val descriptorFields = listOf(
         source.searchUrl,
         source.header,
