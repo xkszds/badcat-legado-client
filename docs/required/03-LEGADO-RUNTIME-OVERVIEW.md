@@ -2088,3 +2088,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Run #5295 / ID `47833859897`, exact SHA `c52ad5ed1b3335a0f89936d2e779e085db621e6f`: FAILURE. Upstream identity check, contract tests, and pinned Rhino artifact restore/verification passed. Third-category App suite executed 577 tests with one failure.
 - The only failure was a test assertion expecting Chinese `超过限制`; the pinned codec actually emits `Book-source document exceeds the 5000 source limit`. This is an assertion-message mismatch. The 10,000-source test's later checks (5,000 staged records, early stop, and preservation of the old catalog) were not reached and remain unverified.
 - A test-only wording correction is prepared; no production or workflow change. Reader and eight-category jobs stayed skipped. R3 remains **IN PROGRESS / NOT VERIFIED**; no device import/reopen or memory/latency evidence exists.
+
+
+## 2026-12-07 — R3 first-layer CI #5296 passed
+- [GitHub Actions #5296](https://github.com/xkszds/badcat-legado-client/actions/runs/47838413393), exact SHA `2627fbe02df7e3fdcd90d2eceb4402cc66d97739`: SUCCESS. Pinned upstream identity check passed; `:integration-contract:verifyPinnedLegadoRuntimeJar` and `:integration-contract:test` passed; fixed pinned Rhino artifact restore and verification passed for `5.3.0-legado.4-badcat.1`.
+- Third-category App unit suite passed: 577 tests, 0 failures, 0 errors, 0 skipped. Both 5,000-source staged-import/page/load and 10,000-source overflow/early-stop/no-partial-commit production-path regressions executed successfully.
+- Second-layer Reader and eight-category jobs remained SKIPPED. No API 28/35, WebView instrumentation, APK/DEX, public/live source, device import/reopen, or memory/latency evidence was produced. Host caps remain 5,000 sources and 32 MiB.
+- First-layer gate is green on that exact SHA; R3 remains **IN PROGRESS / NOT VERIFIED** pending remaining compatibility audit and device behavior evidence. Do not infer the user's freeze/OOM symptom is resolved from unit tests alone.
