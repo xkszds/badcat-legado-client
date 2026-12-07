@@ -2319,3 +2319,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Existing workflows were not modified; the new workflow has no push trigger to avoid accidentally invoking the existing Android build/Layer 1 pipeline.
 - Dispatch is blocked: repo default branch is `main`, and GitHub requires the workflow_dispatch file on the default branch. The connected GitHub tools do not expose workflow dispatch; no write to main was made. No run exists for the workflow commit and no real source request has been sent.
 - Status: **WORKFLOW CREATED ON INTEGRATION / DISPATCH BLOCKED / REAL DATA NOT COLLECTED**.
+
+
+## 2026-12-08 — R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012 (registered)
+
+- Ten historical search-timeout source descriptors use only exact `{{key}}` / `{{page}}` URL expressions. The current adapter unnecessarily routes those primitive identifier lookups through a full Rhino runtime/scope initialization.
+- Implement a strict fast-path for only trimmed `key` and `page` in `RhinoEmbeddedUrlScriptEvaluator`; all compound/custom JavaScript continues through the bounded Rhino runtime. Preserve key String and page integer-to-decimal-string output semantics.
+- Allowed code/test paths: `RhinoEmbeddedUrlScriptEvaluator.kt` and `RhinoEmbeddedUrlScriptEvaluatorTest.kt`; this overview and the dedicated R3 audit.
+- No general script bypass, no security/timeout weakening, no live-source request, no workflow/CI trigger, no APK or Layer 2 acceptance. Focused unit regressions must prove fast-path isolation and normal expression delegation.
+- Detailed scope and evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`. Status **REGISTERED / NOT VERIFIED**.
