@@ -1,0 +1,177 @@
+name: Layer 1 - Legado runtime validation only
+run-name: Layer 1 only (contract, pinned Rhino, restricted host, third-category App) (${{ github.sha }})
+
+on:
+  push:
+    branches:
+      - integration/legado-upstream-runtime
+    paths:
+      - '.github/workflows/layer-1-runtime-validation.yml'
+      - '.github/scripts/restore-api28-safe-pinned-rhino.sh'
+      - '.github/scripts/run-third-category-unit-tests.sh'
+      - 'app/src/main/java/app/badcat/client/SourceBookActivity.kt'
+      - 'app/src/main/java/app/badcat/client/runtime/**'
+      - 'app/src/test/kotlin/app/badcat/client/runtime/**'
+      - 'integration-contract/**'
+      - 'legado-rhino/**'
+      - 'third_party/**'
+  pull_request:
+    branches:
+      - integration/legado-upstream-runtime
+    paths:
+      - '.github/workflows/layer-1-runtime-validation.yml'
+      - '.github/scripts/restore-api28-safe-pinned-rhino.sh'
+      - '.github/scripts/run-third-category-unit-tests.sh'
+      - 'app/src/main/java/app/badcat/client/SourceBookActivity.kt'
+      - 'app/src/main/java/app/badcat/client/runtime/**'
+      - 'app/src/test/kotlin/app/badcat/client/runtime/**'
+      - 'integration-contract/**'
+      - 'legado-rhino/**'
+      - 'third_party/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: badcat-layer-1-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  layer-1-only:
+    name: Four required Layer-1 validations only
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Check out exact source and pinned Legado submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify exact source and pinned upstream revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          echo "BADCAT_SHA=$GITHUB_SHA"
+          echo "PINNED_LEGADO_SHA=$actual"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.14.4
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Run contract tests
+        run: gradle --no-daemon :integration-contract:verifyPinnedLegadoRuntimeJar :integration-contract:test
+
+      - name: Install Maven for pinned Rhino artifact restoration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
+          mvn -version
+
+      - name: Restore and verify fixed-version API-28-safe Rhino dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/restore-api28-safe-pinned-rhino.sh
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-badcat.1/htmlunit-core-js-5.3.0-legado.4-badcat.1.jar"
+          test -s "$artifact"
+          mkdir -p build/pinned-htmlunit-slotmap-api28
+          sha256sum "$artifact" | tee build/pinned-htmlunit-slotmap-api28/production-artifact.sha256
+          javap -classpath "$artifact" -p -c 'org.htmlunit.corejs.javascript.SlotMapOwner$ThreadedAccess' \
+            > build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          ! grep -E 'VarHandle|MethodHandle|findVarHandle|compareAndExchange|AtomicReferenceFieldUpdater' \
+            build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorenter' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorexit' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          javap -classpath "$artifact" -p -v org.htmlunit.corejs.javascript.SlotMapOwner \
+            > build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+          grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' \
+            build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+
+      - name: Restore pinned Legado Rhino extension sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream_commit="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          upstream_root="modules/rhino/src/main/java/org/htmlunit/corejs/javascript"
+          local_root="legado-rhino/src/main/java/org/htmlunit/corejs/javascript"
+          files=(
+            "ConcurrentNativeObject.java"
+            "xmlimpl/Namespace.java"
+            "xmlimpl/QName.java"
+            "xmlimpl/XML.java"
+            "xmlimpl/XMLLibImpl.java"
+            "xmlimpl/XMLList.java"
+            "xmlimpl/XMLLoaderImpl.java"
+            "xmlimpl/XMLName.java"
+            "xmlimpl/XMLObjectImpl.java"
+            "xmlimpl/XMLWithScope.java"
+            "xmlimpl/XmlNode.java"
+            "xmlimpl/XmlProcessor.java"
+          )
+          for file in "${files[@]}"; do
+            mkdir -p "$local_root/$(dirname "$file")"
+            curl --fail --location --retry 3 --retry-delay 2 \
+              "https://raw.githubusercontent.com/LegadoTeam/legado/$upstream_commit/$upstream_root/$file" \
+              --output "$local_root/$file"
+          done
+
+      - name: Run restricted Rhino host and WebView bridge unit tests
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest \
+            --tests app.badcat.client.runtime.RhinoHostSurfaceInventoryTest \
+            --tests app.badcat.client.runtime.RhinoOverloadResolutionTest \
+            --tests app.badcat.client.runtime.RhinoSourceJsAbiBytecodeTest \
+            --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest \
+            --tests app.badcat.client.runtime.RhinoSourceWebViewExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
+            --tests app.badcat.client.runtime.SourceBrowserDialogConfigTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
+            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \
+            --tests app.badcat.client.runtime.SourceWebViewCookieHeaderTest \
+            --tests app.badcat.client.runtime.SourceLoginSessionTest \
+            --tests app.badcat.client.runtime.SourceWebViewInteractionCoordinatorTest \
+            --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
+
+      - name: Run Third-category App unit tests
+        id: third_category_app_tests
+        run: bash .github/scripts/run-third-category-unit-tests.sh
+
+      - name: Upload exact-HEAD Layer-1 test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layer-1-runtime-validation-evidence
+          path: |
+            integration-contract/build/test-results/test/**
+            app/build/test-results/testDebugUnitTest/**
+            build/third-category-unit-test-retry/**
+            build/pinned-htmlunit-slotmap-api28/**
+          if-no-files-found: warn
+          retention-days: 14
