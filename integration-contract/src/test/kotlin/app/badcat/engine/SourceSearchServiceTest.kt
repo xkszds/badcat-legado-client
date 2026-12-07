@@ -3,21 +3,25 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 class SourceSearchServiceTest {
-    private class FixtureClient : SourceRequestClient {
+    private class FixtureClient(
+        private val response: EngineResult<SourceHttpResponse> = EngineResult.Success(
+            SourceHttpResponse(
+                statusCode = 200,
+                finalUrl = "https://reader.example/search",
+                body = """<div class="book"><h3>Search Novel</h3><a href="/book/1">Read</a></div>""",
+                callTime = 123,
+            ),
+        ),
+    ) : SourceRequestClient {
         var requestCount = 0
 
         override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
             requestCount++
-            return EngineResult.Success(
-                SourceHttpResponse(
-                    statusCode = 200,
-                    finalUrl = request.url,
-                    body = """<div class="book"><h3>Search Novel</h3><a href="/book/1">Read</a></div>""",
-                ),
-            )
+            return response
         }
     }
 
@@ -130,6 +134,90 @@ class SourceSearchServiceTest {
         assertIs<EngineResult.Success<List<BookCandidate>>>(result)
         assertEquals(listOf("$.filter"), seenScripts)
         assertEquals(1, client.requestCount)
+    }
+
+
+    @Test
+    fun reportsSeparateRequestAndParserTimingsAndTransportCallTime() = runBlocking {
+        val events = mutableListOf<SourceSearchPhaseDiagnostic>()
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+                events += event
+            }
+        }
+        val client = FixtureClient()
+        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            SourceSearchService(
+                SourceHttpGateway(client),
+                diagnostics = diagnostics,
+            ).search(source(), "https://reader.example/search?q=private-query", keyword = "cat"),
+        )
+
+        assertEquals(1, result.value.size)
+        assertEquals(
+            listOf(SourceSearchDiagnosticPhase.REQUEST, SourceSearchDiagnosticPhase.PARSE),
+            events.map { it.phase },
+        )
+        assertEquals(200, events[0].httpStatusCode)
+        assertEquals(123L, events[0].transportCallTimeMillis)
+        assertEquals(1, events[1].candidateCount)
+        assertTrue(events.all { it.elapsedMillis >= 0L })
+        assertTrue(events.none { it.toString().contains("private-query") })
+    }
+
+    @Test
+    fun reportsTypedRequestFailureWithoutRunningParser() = runBlocking {
+        val events = mutableListOf<SourceSearchPhaseDiagnostic>()
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+                events += event
+            }
+        }
+        val client = FixtureClient(EngineResult.Failure(EngineErrorCode.NETWORK, "offline"))
+        val result = assertIs<EngineResult.Failure>(
+            SourceSearchService(SourceHttpGateway(client), diagnostics = diagnostics)
+                .search(source(), "https://reader.example/search?q=cat"),
+        )
+
+        assertEquals(EngineErrorCode.NETWORK, result.code)
+        assertEquals(listOf(SourceSearchDiagnosticPhase.REQUEST), events.map { it.phase })
+        assertEquals("NETWORK", events.single().errorCode)
+    }
+
+    @Test
+    fun reportsParserFailureSeparatelyFromSuccessfulTransport() = runBlocking {
+        val events = mutableListOf<SourceSearchPhaseDiagnostic>()
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+                events += event
+            }
+        }
+        val invalidRules = source().copy(ruleSearchJson = """{"name":"h3@text","bookUrl":"a@href"}""")
+        val result = assertIs<EngineResult.Failure>(
+            SourceSearchService(
+                SourceHttpGateway(FixtureClient()),
+                diagnostics = diagnostics,
+            ).search(invalidRules, "https://reader.example/search?q=cat"),
+        )
+
+        assertEquals(listOf(SourceSearchDiagnosticPhase.REQUEST, SourceSearchDiagnosticPhase.PARSE), events.map { it.phase })
+        assertEquals(200, events.first().httpStatusCode)
+        assertEquals(result.code.name, events.last().errorCode)
+    }
+
+    @Test
+    fun diagnosticObserverExceptionsDoNotChangeSearchResult() = runBlocking {
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+                error("diagnostic sink unavailable")
+            }
+        }
+        val result = SourceSearchService(
+            SourceHttpGateway(FixtureClient()),
+            diagnostics = diagnostics,
+        ).search(source(), "https://reader.example/search?q=cat")
+
+        assertIs<EngineResult.Success<List<BookCandidate>>>(result)
     }
 
     @Test
