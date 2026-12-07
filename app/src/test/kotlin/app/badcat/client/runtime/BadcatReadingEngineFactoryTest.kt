@@ -50,6 +50,40 @@ class BadcatReadingEngineFactoryTest {
         assertEquals(false, events.single().toString().contains("private-body"))
     }
 
+
+    @Test
+    fun observedScriptRuntimePreservesCoroutineCancellation() = runBlocking {
+        val events = mutableListOf<SourceScriptEvaluationDiagnostic>()
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {
+                events += event
+            }
+        }
+        val delegate = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> {
+                throw kotlinx.coroutines.CancellationException("fixture cancellation")
+            }
+        }
+        val source = BookSource(
+            id = "https://reader.example/source",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+        )
+
+        try {
+            ObservedSourceScriptRuntime(delegate, diagnostics).evaluate(source, "cancel-me", emptyMap())
+            throw AssertionError("Expected coroutine cancellation to propagate")
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            assertEquals("fixture cancellation", cancelled.message)
+        }
+
+        assertEquals("CANCELLED", events.single().errorCode)
+    }
+
     @Test
     fun observedScriptRuntimeIgnoresDiagnosticSinkFailures() = runBlocking {
         val diagnostics = object : SourceRuntimeDiagnostics {
