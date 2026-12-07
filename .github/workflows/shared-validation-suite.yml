@@ -2568,7 +2568,7 @@ jobs:
           retention-days: 14
 
       - name: Run real Android WebView provider instrumentation (API 35)
-        if: ${{ always() && steps.enable_kvm.outcome == 'success' && steps.enable_kvm.outcome == 'success' }}
+        if: ${{ always() && steps.enable_kvm.outcome == 'success' }}
         timeout-minutes: 120
         uses: reactivecircus/android-emulator-runner@v2
         with:
