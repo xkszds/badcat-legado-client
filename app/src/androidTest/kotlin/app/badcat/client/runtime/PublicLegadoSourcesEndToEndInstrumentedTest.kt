@@ -13,6 +13,7 @@ import app.badcat.engine.SourceRuntimeDiagnostics
 import app.badcat.engine.SourceSearchDiagnosticPhase
 import app.badcat.engine.SourceSearchPhaseDiagnostic
 import app.badcat.engine.SourceScriptEvaluationDiagnostic
+import app.badcat.engine.sourceIdentityHashForDiagnostics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -712,18 +713,18 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         private val scripts = linkedMapOf<String, MutableList<SourceScriptEvaluationDiagnostic>>()
 
         override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
-            synchronized(lock) { searches.getOrPut(event.sourceId) { mutableListOf() }.add(event) }
+            synchronized(lock) { searches.getOrPut(event.sourceIdentityHash) { mutableListOf() }.add(event) }
         }
 
         override fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {
-            synchronized(lock) { scripts.getOrPut(event.sourceId) { mutableListOf() }.add(event) }
+            synchronized(lock) { scripts.getOrPut(event.sourceIdentityHash) { mutableListOf() }.add(event) }
         }
 
         fun searchEvents(sourceId: String): List<SourceSearchPhaseDiagnostic> =
-            synchronized(lock) { searches[sourceId]?.toList().orEmpty() }
+            synchronized(lock) { searches[sourceIdentityHashForDiagnostics(sourceId)]?.toList().orEmpty() }
 
         fun scriptEvents(sourceId: String): List<SourceScriptEvaluationDiagnostic> =
-            synchronized(lock) { scripts[sourceId]?.toList().orEmpty() }
+            synchronized(lock) { scripts[sourceIdentityHashForDiagnostics(sourceId)]?.toList().orEmpty() }
     }
 
     private fun sha256(bytes: ByteArray): String {
