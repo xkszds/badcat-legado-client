@@ -482,7 +482,8 @@ class BadcatReadingEngineFactory(
         } else {
             ObservedSourceScriptRuntime(delegateScriptRuntime, runtimeDiagnostics)
         }
-        HostSourceLifecycleCoordinator.registerRuntime(activeScriptRuntime)
+        // Register the concrete Rhino runtime so source invalidation can still reach clearSourceState().
+        HostSourceLifecycleCoordinator.registerRuntime(delegateScriptRuntime)
 
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
