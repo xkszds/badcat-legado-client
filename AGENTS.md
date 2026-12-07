@@ -172,3 +172,8 @@ All validation or verification not explicitly listed in Layer 1 belongs to Layer
 - A successful 10-source CI means only that its 10-source registered scope passed on that exact SHA. It neither proves the other 70 nor changes the 80-source acceptance target. Continue the original sequence and remaining cohort; do not invent an import task or switch task category because the word “source” appears.
 - Before writing a next-step task, compare its purpose, inputs, test class, and expected output with the user's current plan and the prior registered task. If they differ, do not register or execute it without explicit user direction.
 
+## Erroneous task registration rollback and sequence preservation (2026-12-08)
+
+- If an assistant-created task registration is found to contradict the user's active task, mark it WITHDRAWN / INVALID NEXT STEP in the canonical task ledger before continuing. Do not let it reorder or replace existing registered work.
+- Keep historical work items as historical records; withdrawing a mistaken next-step designation does not erase genuine unrelated gaps. Do not implement or trigger CI from a withdrawn entry.
+- Restore the previously established task sequence from its original registration and exact CI evidence. Never invent a replacement task ID to compensate for an ordering mistake. For the 80-source campaign, preserve the 80-source denominator and treat smaller cohorts (including 10-source diagnostics) only as subsets unless the original registration says otherwise.
