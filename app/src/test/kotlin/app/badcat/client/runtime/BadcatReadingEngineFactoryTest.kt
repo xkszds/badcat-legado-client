@@ -1,10 +1,76 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceRuntimeDiagnostics
+import app.badcat.engine.SourceScriptEvaluationDiagnostic
+import app.badcat.engine.SourceScriptRuntime
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BadcatReadingEngineFactoryTest {
+
+    @Test
+    fun observedScriptRuntimeReportsElapsedTimeAndTypedFailureWithoutScriptData() = runBlocking {
+        val events = mutableListOf<SourceScriptEvaluationDiagnostic>()
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {
+                events += event
+            }
+        }
+        val delegate = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Failure(
+                EngineErrorCode.RULE_TIMEOUT,
+                "fixture timeout",
+            )
+        }
+        val runtime = ObservedSourceScriptRuntime(delegate, diagnostics)
+        val source = BookSource(
+            id = "https://reader.example/source",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+        )
+
+        val result = runtime.evaluate(source, "secret-script-content", mapOf("result" to "private-body"))
+
+        assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
+        assertEquals(1, events.size)
+        assertEquals(source.id, events.single().sourceId)
+        assertEquals("RULE_TIMEOUT", events.single().errorCode)
+        org.junit.Assert.assertTrue(events.single().elapsedMillis >= 0L)
+        assertEquals(false, events.single().toString().contains("secret-script-content"))
+        assertEquals(false, events.single().toString().contains("private-body"))
+    }
+
+    @Test
+    fun observedScriptRuntimeIgnoresDiagnosticSinkFailures() = runBlocking {
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {
+                error("diagnostic sink unavailable")
+            }
+        }
+        val delegate = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("ok")
+        }
+        val source = BookSource("https://reader.example/source", "Fixture", "https://reader.example/")
+
+        val result = ObservedSourceScriptRuntime(delegate, diagnostics)
+            .evaluate(source, "return 'ok'", emptyMap())
+
+        assertEquals(EngineResult.Success("ok"), result)
+    }
+
     @Test
     fun ajaxReturnsNullWhenTheHttpResponseHasNoBodyEntity() {
         val response = SourceHttpResponse(
