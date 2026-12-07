@@ -2,10 +2,15 @@ package app.badcat.engine
 
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializationContext
+import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.Strictness
+import com.google.gson.ToNumberPolicy
+import com.google.gson.annotations.SerializedName
+import com.google.gson.reflect.TypeToken
+import java.lang.reflect.Type
 import java.net.URI
 
 /**
@@ -60,34 +65,33 @@ object LegadoUrlResolver {
             ) { "Resolved URL must be an absolute HTTP(S) URL without embedded credentials" }
             val absolute = resolvedUri.toString()
 
-            val headers = parseHeaders(options?.get("headers"))
-            val method = options?.string("method")?.uppercase()?.let {
-                when (it) {
-                    "GET", "HEAD", "POST", "PUT", "PATCH", "PROPPATCH", "REPORT" -> it
-                    else -> throw UnsupportedOperationException("Unsupported URL option method: $it")
-                }
-            } ?: "GET"
-            val body = options?.get("body")?.let(::bodyValue)
-            val timeout = options?.get("timeout")?.let(::positiveLong)
-            val redirects = options?.get("followRedirects")?.let(::followRedirectsOption)
-            // Pinned AnalyzeUrl defaults to zero retries; only an explicit URL option enables retries.
-            val retry = options?.get("retry")?.let(::nonNegativeInt) ?: 0
-            require(retry <= 5) { "URL option retry must be between 0 and 5" }
-            val charset = options?.string("charset")
-            if (options?.has("dnsIp") == true || options?.has("resolveIp") == true ||
-                options?.has("type") == true
-            ) {
+            val headers = parseHeaders(options?.headers)
+            // Pinned AnalyzeUrl maps only POST and HEAD explicitly; all other
+            // method values resolve to GET.
+            val method = when (options?.method?.uppercase()) {
+                "POST" -> "POST"
+                "HEAD" -> "HEAD"
+                else -> "GET"
+            }
+            val body = options?.body?.let(::bodyValue)
+            val timeout = options?.timeout?.let(::parseRequestTimeoutMillis)
+            val redirects = options?.followRedirects?.let(::parseBooleanOption)
+            val retry = options?.retry ?: 0
+            require(retry in 0..5) { "URL option retry must be between 0 and 5" }
+            val charset = options?.charset
+            val dnsIp = options?.dnsIp?.takeIf(String::isNotBlank)
+            if (options?.type?.isNotBlank() == true || options?.serverID != null) {
                 throw UnsupportedOperationException(
-                    "URL options dnsIp, resolveIp and type are not implemented by the current HTTP transport",
+                    "URL options type and serverID are not implemented by the current request runtime",
                 )
             }
-            val webView = options?.get("webView")?.let(::useWebViewOption) ?: false
-            val js = options?.string("js")
+            val webView = options?.webView?.let(::useWebViewOption) ?: false
+            val js = options?.js
             // Pinned AnalyzeUrl stores webJs even when webView is false; it is
             // only executed by BackstageWebView when the webView option is enabled.
-            val webJs = options?.string("webJs")?.takeIf(String::isNotBlank)
-            val bodyJs = options?.string("bodyJs")
-            val webViewDelayMillis = options?.get("webViewDelayTime")?.let(::nonNegativeLong) ?: 0L
+            val webJs = options?.webJs?.takeIf(String::isNotBlank)
+            val bodyJs = options?.bodyJs
+            val webViewDelayMillis = options?.webViewDelayTime?.coerceAtLeast(0L) ?: 0L
             require(webViewDelayMillis <= MAX_WEBVIEW_DELAY_MILLIS) {
                 "URL option webViewDelayTime exceeds the supported 60000ms limit"
             }
@@ -110,6 +114,7 @@ object LegadoUrlResolver {
                     webView = webView,
                     webJs = webJs,
                     webViewDelayMillis = webViewDelayMillis,
+                    dnsIp = dnsIp,
                 ),
             )
         }.getOrElse { error ->
@@ -121,30 +126,19 @@ object LegadoUrlResolver {
         }
     }
 
-    private fun parseOptions(raw: String): JsonObject? {
-        // Match pinned AnalyzeUrl: GSONStrict first, then the default GSON parser.
-        parseJsonObject(STRICT_OPTIONS_GSON, raw)?.let { return it }
-        parseJsonObject(LEGACY_OPTIONS_GSON, raw)?.let { return it }
-
-        // Retain the host's historical escape-preserving single-quote adapter as
-        // a final compatibility fallback for existing source fixtures. It must
-        // not replace or precede the two pinned Gson parsing passes.
+    private fun parseOptions(raw: String): PinnedUrlOption? {
+        parseTypedOptions(STRICT_OPTIONS_GSON, raw)?.let { return it }
+        parseTypedOptions(LEGACY_OPTIONS_GSON, raw)?.let { return it }
         val normalized = runCatching { normalizeSingleQuotedObject(raw) }.getOrNull()
         if (normalized != null) {
-            parseJsonObject(STRICT_OPTIONS_GSON, normalized)?.let { return it }
+            parseTypedOptions(STRICT_OPTIONS_GSON, normalized)?.let { return it }
         }
-
-        // Pinned AnalyzeUrl leaves UrlOption null when both Gson passes fail and
-        // simply skips applying URL options; it does not abort URL resolution.
+        // Pinned AnalyzeUrl skips the entire option block if both Gson passes fail.
         return null
     }
 
-    private fun parseJsonObject(gson: Gson, raw: String): JsonObject? =
-        runCatching {
-            gson.fromJson(raw, JsonElement::class.java)
-                ?.takeIf { it.isJsonObject }
-                ?.asJsonObject
-        }.getOrNull()
+    private fun parseTypedOptions(gson: Gson, raw: String): PinnedUrlOption? =
+        runCatching { gson.fromJson(raw, PinnedUrlOption::class.java) }.getOrNull()
 
     private fun normalizeSingleQuotedObject(raw: String): String {
         val output = StringBuilder(raw.length + 8)
@@ -225,94 +219,107 @@ object LegadoUrlResolver {
         Regex("@js\\s*:|<js>", RegexOption.IGNORE_CASE).containsMatchIn(value) ||
             value.contains("{{")
 
-    private fun parseHeaders(value: JsonElement?): Map<String, String> {
-        if (value == null || value.isJsonNull) return emptyMap()
-        val objectValue = when {
-            value.isJsonObject -> value.asJsonObject
-            value.isJsonPrimitive && value.asJsonPrimitive.isString ->
-                JsonParser.parseString(value.asString).takeIf { it.isJsonObject }?.asJsonObject
-                    ?: throw IllegalArgumentException("URL option headers string must contain a JSON object")
-            else -> throw IllegalArgumentException("URL option headers must be an object or JSON object string")
+    private fun parseHeaders(value: Any?): Map<String, String> = when (value) {
+        is Map<*, *> -> value.entries.associate { (name, headerValue) ->
+            name.toString() to headerValue.toString()
         }
-        return buildMap {
-            objectValue.entrySet().forEach { (name, headerValue) ->
-                require(headerValue.isJsonPrimitive) { "Header values must be scalar" }
-                put(name, headerValue.asString)
-            }
-        }
+        is String -> runCatching {
+            val type = object : TypeToken<Map<String, Any?>>() {}.type
+            URL_OPTIONS_GSON.fromJson<Map<String, Any?>>(value, type)
+                ?.entries?.associate { (name, headerValue) -> name to headerValue.toString() }
+                .orEmpty()
+        }.getOrDefault(emptyMap())
+        else -> emptyMap()
     }
 
-    private fun bodyValue(value: JsonElement): String? = when {
-        value.isJsonNull -> null
-        value.isJsonPrimitive && value.asJsonPrimitive.isString -> value.asString
-        else -> value.toString()
+    private fun bodyValue(value: Any?): String? = when (value) {
+        null -> null
+        is String -> value
+        else -> URL_OPTIONS_GSON.toJson(value)
     }
 
-    private fun positiveLong(value: JsonElement): Long {
-        val number = scalarString(value).toLongOrNull()
-            ?: throw IllegalArgumentException("URL option timeout must be an integer in milliseconds")
-        require(number > 0) { "URL option timeout must be positive" }
-        return number
-    }
-
-    private fun nonNegativeInt(value: JsonElement): Int {
-        val number = scalarString(value).toIntOrNull()
-            ?: throw IllegalArgumentException("URL option retry must be an integer")
-        require(number >= 0) { "URL option retry must not be negative" }
-        return number
-    }
-
-    /** Pinned AnalyzeUrl clamps a negative webViewDelayTime to zero. */
-    private fun nonNegativeLong(value: JsonElement): Long {
-        val number = scalarString(value).toLongOrNull()
-            ?: throw IllegalArgumentException("URL option webViewDelayTime must be an integer")
-        return number.coerceAtLeast(0L)
-    }
-
-    /** Mirrors pinned AnalyzeUrl.UrlOption.getFollowRedirects()/parseBooleanOption(). */
-    private fun followRedirectsOption(value: JsonElement): Boolean? {
-        if (value.isJsonNull || !value.isJsonPrimitive) return null
-        val primitive = value.asJsonPrimitive
-        return when {
-            primitive.isBoolean -> primitive.asBoolean
-            primitive.isNumber -> when (primitive.asBigDecimal.compareTo(java.math.BigDecimal.ZERO)) {
-                0 -> false
-                else -> when (primitive.asBigDecimal.compareTo(java.math.BigDecimal.ONE)) {
-                    0 -> true
-                    else -> null
-                }
-            }
-            primitive.isString -> when (primitive.asString.trim().lowercase()) {
-                "true", "1" -> true
-                "false", "0" -> false
-                else -> null
-            }
+    private fun parseRequestTimeoutMillis(value: Any?): Long? {
+        val timeout = when (value) {
+            is Byte, is Short, is Int, is Long -> (value as Number).toLong()
+            is Float, is Double -> value.toDouble().takeIf {
+                it.isFinite() && it % 1.0 == 0.0 && it <= Long.MAX_VALUE.toDouble()
+            }?.toLong()
+            is Number -> value.toLong()
+            is String -> value.trim().toLongOrNull()
             else -> null
         }
+        return timeout?.takeIf { it in 1..Int.MAX_VALUE.toLong() }
     }
 
-    /** Mirrors the pinned upstream false set; all other present values request WebView. */
-    private fun useWebViewOption(value: JsonElement): Boolean = when {
-        value.isJsonNull -> false
-        value.isJsonPrimitive && value.asJsonPrimitive.isBoolean && !value.asBoolean -> false
-        value.isJsonPrimitive && value.asJsonPrimitive.isString &&
-            (value.asString.isEmpty() || value.asString == "false") -> false
+    private fun parseBooleanOption(value: Any?): Boolean? = when (value) {
+        is Boolean -> value
+        is Number -> when (value.toDouble()) {
+            0.0 -> false
+            1.0 -> true
+            else -> null
+        }
+        is String -> when (value.trim().lowercase()) {
+            "true", "1" -> true
+            "false", "0" -> false
+            else -> null
+        }
+        else -> null
+    }
+
+    private fun useWebViewOption(value: Any?): Boolean = when (value) {
+        null, "", false, "false" -> false
         else -> true
     }
 
-    private fun scalarString(value: JsonElement): String {
-        require(value.isJsonPrimitive) { "URL option must be a scalar" }
-        return value.asString
+    private data class PinnedUrlOption(
+        val method: String? = null,
+        val charset: String? = null,
+        val headers: Any? = null,
+        val body: Any? = null,
+        val origin: String? = null,
+        val retry: Int? = null,
+        val type: String? = null,
+        val webView: Any? = null,
+        val webJs: String? = null,
+        val timeout: Any? = null,
+        val followRedirects: Any? = null,
+        @SerializedName(value = "dnsIp", alternate = ["resolveIp"])
+        val dnsIp: String? = null,
+        val js: String? = null,
+        val bodyJs: String? = null,
+        val serverID: Long? = null,
+        val webViewDelayTime: Long? = null,
+    )
+
+    private class PinnedStringJsonDeserializer : JsonDeserializer<String?> {
+        override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): String? =
+            when {
+                json.isJsonPrimitive -> json.asString
+                json.isJsonNull -> null
+                else -> json.toString()
+            }
     }
 
-    private fun JsonObject.string(name: String): String? =
-        get(name)?.takeUnless { it.isJsonNull }?.let(::scalarString)
+    private class PinnedIntJsonDeserializer : JsonDeserializer<Int?> {
+        override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): Int? =
+            if (json.isJsonPrimitive && json.asJsonPrimitive.isNumber) {
+                runCatching { json.asInt }.getOrNull()
+            } else null
+    }
 
     private fun failure(message: String) =
         EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, message)
 
-    private val STRICT_OPTIONS_GSON = GsonBuilder().setStrictness(Strictness.STRICT).create()
-    private val LEGACY_OPTIONS_GSON = GsonBuilder().create()
+    private val URL_OPTIONS_GSON = GsonBuilder()
+        .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)
+        .registerTypeAdapter(String::class.java, PinnedStringJsonDeserializer())
+        .registerTypeAdapter(Int::class.java, PinnedIntJsonDeserializer())
+        .disableHtmlEscaping()
+        .create()
+    private val STRICT_OPTIONS_GSON = URL_OPTIONS_GSON.newBuilder()
+        .setStrictness(Strictness.STRICT)
+        .create()
+    private val LEGACY_OPTIONS_GSON = URL_OPTIONS_GSON
     private val PAGE_TOKEN = Regex("<([^<>]*)>")
     private val OPTION_SEPARATOR = Regex("\\s*,\\s*(?=\\{)")
     private const val MAX_WEBVIEW_DELAY_MILLIS = 60_000L
