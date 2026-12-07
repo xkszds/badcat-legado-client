@@ -152,6 +152,19 @@ class SourceReadingEngine(
         return tocService.load(source, bookUrl, detail.tocUrl, key = detail.name, onChapters = onChapters)
     }
 
+    override suspend fun chaptersFromDetail(
+        sourceId: String,
+        bookUrl: String,
+        detail: BookDetail,
+        onChapters: suspend (List<BookChapter>) -> Unit,
+    ): EngineResult<List<BookChapter>> {
+        val source = when (val result = findSource(sourceId)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        return tocService.load(source, bookUrl, detail.tocUrl, key = detail.name, onChapters = onChapters)
+    }
+
     override suspend fun chapterContent(
         sourceId: String,
         bookUrl: String,
