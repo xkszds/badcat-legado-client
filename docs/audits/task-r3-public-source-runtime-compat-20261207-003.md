@@ -85,3 +85,24 @@ Do not edit outside this allowlist. If source review proves another caller or fi
 - Campaign has repeatable source corpus hash and stage evidence; configured rule categories are counted accurately; full-chain pass/fail is transparently reported.
 - Pinshuzhai external probe is either repaired with a verified maintained descriptor or explicitly disabled as stale diagnostic evidence; it is never described as in-app E2E.
 - Full required GitHub validation passes on one exact HEAD and all artifacts are inspected. Only then may the parent release task consider APK delivery.
+
+
+## Scope amendment — AnalyzeUrl contract refinement (2026-12-07)
+
+Pinned upstream `AnalyzeUrl.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9a` was inspected directly. Its exact behavior:
+- `UrlOption.useWebView()` returns false only for null, empty string, boolean false, or the exact string `"false"`; other present values request WebView.
+- `webJs` is passed to BackstageWebView as the page JavaScript when WebView is enabled; a `webJs` field alone does not enable WebView.
+- `webViewDelayTime` is clamped to at least zero before dispatch.
+- GET/HEAD and other non-POST methods with `webView=true` load the URL in BackstageWebView; POST first performs the HTTP POST and then loads the returned HTML at the response URL unless `followRedirects=false` and the POST response is a redirect.
+- In the non-WebView path, `bodyJs` transforms the HTTP response body. The WebView path uses `webJs` and does not apply `bodyJs` in the same branch.
+- The host adapter must preserve source headers, source cookie state, User-Agent, redirects, cancellation, delay and HTTP(S)-only navigation. It must not accept invalid TLS certificates or expose Android WebView objects to Rhino.
+
+Additional allowed files for this contract implementation:
+- `integration-contract/src/main/kotlin/app/badcat/engine/SourceHttpGateway.kt`
+- `app/src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt`
+- `integration-contract/src/test/kotlin/app/badcat/engine/LegadoUrlResolverTest.kt`
+- `integration-contract/src/test/kotlin/app/badcat/engine/SourceHttpGatewayTest.kt`
+- `app/src/test/kotlin/app/badcat/client/runtime/BadcatReadingEngineFactoryTest.kt`
+- `app/src/test/kotlin/app/badcat/client/runtime/BadcatSourceHttpGatewayFactoryTest.kt`
+
+No other file is authorized by this amendment. The source campaign's 25 `UNSUPPORTED_RULE` diagnostics were inspected: 18 are missing/empty Explore `bookList` configuration, 5 are AnalyzeUrl `webView/webJs` rejection, one is an invalid chapter URL, and one exceeds the source JavaScript binding size limit. Do not classify all 25 as one runtime defect.
