@@ -1947,3 +1947,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Found a strictness regression in the shared openCatalogReader(): default UTF-8 replacement decoding differed from the strict decoder used by readSources(). Corrupt local bytes could therefore be accepted by list/import/mutation paths and rewritten.
 - Changed the persisted-catalog reader to report malformed/unmappable UTF-8 and added a lifecycle regression asserting failed indexing/import and byte-for-byte AtomicFile rollback preservation.
 - The regression is authored, not executed; exact-HEAD Layer-1 validation remains pending. No CI or Layer-2 validation was started.
+
+
+## 2026-12-07 — bounded source-manager page materialization repair
+
+- Follow-up audit found that the prior lightweight index still returned and sorted metadata for every stored source, even though the Activity displayed only 30 rows. The first screen entry therefore retained up to 5,000 metadata objects unnecessarily.
+- Added FileBookSourceCatalog.listIndexPage(query, pageIndex, pageSize): catalog scanning remains on Dispatchers.IO; it counts total/enabled/matching sources while a reversed priority queue retains only the sorted window needed for the requested page. First-page retained metadata is capped at 30 rows.
+- SourceCatalogActivity no longer stores the complete metadata index. Search, previous/next navigation, refresh after import/mutation, and page rendering request only the visible page. The existing customOrder ASC + originalIndex ASC order and case-insensitive name/URL search are preserved.
+- Added regression coverage for 1,200 descriptors carrying 4 KiB mainJs, jsLib, loginCheckJs and nested rule payloads; verifies first/second page boundaries, bounded page result size, metadata-only rows, enabled/total counts, tied customOrder ordering and search-before-pagination.
+- Code HEAD: 5dbf53df056ef046b012e0e973610acf8cdc64be. Changed files are limited to FileBookSourceCatalog.kt, SourceCatalogActivity.kt, FileBookSourceCatalogLifecycleTest.kt, and this task documentation.
+- Validation status: tests have NOT been executed; no CI, server, APK, device or Layer-2 validation was started. This is an implementation checkpoint, not proof that the reported device freeze/crash is resolved.
+- Remaining: each page request still scans the persisted catalog to compute exact counts/order, so CPU and disk read time remain O(N), although retained page metadata and Android rows are bounded. The 32 MiB/5,000-source/manifest caps and upstream import-preview/selection parity remain open. Exact-HEAD first-layer tests are pending.
