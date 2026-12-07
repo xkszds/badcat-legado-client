@@ -2541,3 +2541,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Large-import constraint remains mandatory: staged descriptors stay on disk; only lightweight candidate metadata and the visible page window may be retained. AtomicFile, duplicate last-write-wins, source order, revision publication and runtime invalidation must remain intact.
 - Replacement-rule preview/execution is excluded from this slice and remains a separate open gap. Device import/reopen and memory/latency acceptance are Layer 2 and are not started.
 - **Status: REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.** After implementation, run focused tests and only the four first-layer groups on the exact final HEAD.
+
+## 2026-12-08 — 80 源计划与 10 源诊断批次边界（强制）
+
+- 本类真实书源验证的既定总语料为 80 个不同主机（R8/R9 与 docs/required/03-LEGADO-VALIDATION-2026-12-06.md）。后续仅选择其中 10 个源进行的验证属于限定批次/诊断 cohort，不是新的 10 源总计划。
+- 10 源结果只覆盖该 cohort 在对应 exact SHA 上实际执行的阶段；必须保留 80 的总分母、10 的本轮分子、逐源阶段结果及剩余样本。不能把 10 个通过写成 80 个通过，也不能因 80 个源描述符载入或请求已发起就记为 80 个完整通过。
+- 当前 10 源诊断的登记目标是**真实搜索阶段耗时/超时归因**，不是书源导入。是否执行导入必须由测试代码/步骤/报告中的明确证据决定；不得从“书源”一词推断。
+- 搜索运行兼容、Explore、详情、目录、正文、多页、分页、登录/Cookie 与本地/网络书源导入是不同的验证维度。报告必须按实际测试逐项标注，不得将其中一类结果替代另一类。
+- 本批完成后继续原定 80 源计划及尚未覆盖的样本/阶段；不得擅自把任务改成导入修复、另起导入验收、改变总样本数或启动第二层八大类完整验收。
+- 此规则纠正了将 10 源搜索诊断误说成书源导入验证的错误；不改写此前 80 源 CI 的历史结果，也不对未执行的源/阶段作通过声明。
