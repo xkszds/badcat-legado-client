@@ -180,6 +180,26 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
     }
 
     @Test
+    fun executableMarkersInOtherDescriptorFieldsDisablePrimitiveFastPath() = runBlocking {
+        val markers = listOf("<js>key</js>", "@js:key", "@regex:key", "@get:key", "@put:key")
+
+        for (marker in markers) {
+            val source = BookSource(
+                id = "https://reader.example/source.json",
+                name = "Fixture source",
+                baseUrl = "https://reader.example/",
+                searchUrl = "/search?q={{key}}&rule=$marker",
+            )
+            val runtime = CapturingRuntime()
+            val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
+
+            evaluator.evaluate("key", "request-key", 5)
+
+            assertEquals("$marker must retain the bounded Rhino path", 1, runtime.callCount)
+        }
+    }
+
+    @Test
     fun otherEmbeddedExpressionsStillDisablePrimitiveFastPath() = runBlocking {
         val source = BookSource(
             id = "https://reader.example/source.json",
