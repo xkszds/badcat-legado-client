@@ -29,14 +29,31 @@ git -C "${FORK_DIR}" apply --check "${PATCH_FILE}"
 git -C "${FORK_DIR}" apply "${PATCH_FILE}"
 python3 - "${PACKAGING_DIR}/pom.xml" "${ARTIFACT_VERSION}" <<'PY'
 from pathlib import Path
+import re
 import sys
+
 pom = Path(sys.argv[1])
 version = sys.argv[2]
 text = pom.read_text(encoding="utf-8")
+
+# This POM is used only to build a local runtime JAR, never to publish it.
+# Remove exactly the Sonatype release-publishing extension from this temporary
+# clone so Maven does not resolve an irrelevant build extension from Central.
+publishing_plugin = re.compile(
+    r"(?ms)^[ \\t]*<plugin>\\s*"
+    r"<groupId>org\\.sonatype\\.central</groupId>\\s*"
+    r"<artifactId>central-publishing-maven-plugin</artifactId>.*?"
+    r"^[ \\t]*</plugin>\\s*"
+)
+text, removed = publishing_plugin.subn("", text)
+if removed != 1:
+    raise SystemExit(f"Expected exactly one Sonatype publishing plugin in {pom}, removed {removed}")
+
 old = "<version>5.3.0-legado.4</version>"
 if text.count(old) != 1:
     raise SystemExit(f"Expected exactly one project version marker in {pom}, got {text.count(old)}")
 pom.write_text(text.replace(old, f"<version>{version}</version>", 1), encoding="utf-8")
+print("LOCAL_BUILD_POM_PUBLISHING_EXTENSION=REMOVED")
 PY
 
 {
