@@ -1188,17 +1188,17 @@ jobs:
           retention-days: 7
 
   second-layer-reader-acceptance:
-  needs: first-layer-validation
+    needs: first-layer-validation
     name: Second-layer Reader acceptance (approval-gated)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance && needs.first-layer-validation.result == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance && needs['first-layer-validation'].result == 'success' }}
     uses: ./.github/workflows/layer-2-reader.yml
     permissions:
       contents: read
 
   second-layer-eight-category-acceptance:
-  needs: first-layer-validation
+    needs: first-layer-validation
     name: Second-layer eight-category Legado acceptance (approval-gated)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance && needs.first-layer-validation.result == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance && needs['first-layer-validation'].result == 'success' }}
     uses: ./.github/workflows/layer-3-runtime.yml
     permissions:
       actions: write

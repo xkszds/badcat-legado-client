@@ -600,3 +600,9 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - Task 017 implementation: snapshotScriptScopeBindings now determines pre-existing bindings from Rhino own property IDs (getAllIds()) rather than has(), which can include inherited properties. Added a success-path regression where request key/result values must not shadow persistent source-global properties; the existing timeout/retry regression remains unchanged.
 - Task 018 implementation: Build steps reordered so the four Layer-1 groups run consecutively before any Layer-2 preparation. Pinned upstream source verification and Rhino extension source restoration are gated as Layer 2. Every second-layer step explicitly checks all four Layer-1 step outcomes; both second-layer reusable jobs explicitly depend on successful first-layer-validation.
 - Validation status at this checkpoint: implementation prepared; no new CI has been triggered yet. Exact-head Build run after this commit is required. Layer 2 remains unapproved and must stay skipped.
+
+## 2026-12-08 workflow syntax correction checkpoint
+
+- Build run 47914891640 was created for commit a9b64296fbf27b26c28aa7e640cad31cb5c54612 but failed before any Job was created; it is not a test execution and provides no validation result.
+- Cause: the two reusable second-layer Job `needs` keys were emitted at top-level indentation. Corrected both to job-property indentation and changed the dependency result lookup to bracket notation for the hyphenated job id.
+- No existing run was cancelled. Next verification must be an explicit Build `workflow_dispatch` with run_eight_category_acceptance=false because the workflow file is path-ignored on push. Layer 2 remains disabled.

@@ -2457,3 +2457,8 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - 当前硬性开工门禁已写入并提交于 AGENTS.md、docs/required/00-MASTER-WORKFLOW.md 与本清单；每次新任务或“继续”均须重新完整读取，不得凭聊天摘要跳过。
 - 第一层严格四项；第二层只有在四项同一 exact HEAD 全通过且当前对话明确批准后才可开始。
 - 当前处理任务：R3-LAYER1-APP-UNIT-FAILURE-REPAIR-20261208-017 与 R3-LAYER1-WORKFLOW-SEQUENCING-20261208-018。代码修复和 Build 步骤重排已准备，待 exact-head GitHub Build 结果验证；未启动第二层。
+
+## 2026-12-08 Build workflow syntax correction
+
+- Commit a9b64296fbf27b26c28aa7e640cad31cb5c54612 had a workflow parse/startup failure before jobs were created because the second-layer `needs` keys were misindented. Corrected the YAML structure; that run is not a validation pass or a code-test failure.
+- The next Build dispatch must set run_eight_category_acceptance=false; no second-layer work is authorized.
