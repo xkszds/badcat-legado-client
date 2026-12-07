@@ -1,0 +1,74 @@
+# R3 — large BookSource import memory and merge correctness
+
+- **Task ID:** `R3-LARGE-BOOKSOURCE-IMPORT-20261207-005`
+- **Status:** REGISTERED / IN PROGRESS.
+- **Registration HEAD:** `51e7ddd0a8ecccbc58e087561143b21aab6774c1`
+- **Branch:** `integration/legado-upstream-runtime` only.
+- **Pinned upstream:** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **User symptom:** importing a large source collection can freeze/crash; reopening source management can freeze before another import. User also asks whether 1,000 entries is too few and requests a pinned-upstream compatibility/bug audit.
+- **Priority:** P0 user-visible ANR/OOM/data preservation; P1 import compatibility and predictable capacity.
+
+## Confirmed source facts at registration
+
+1. The current configured source count ceiling is 5,000, not 1,000; codec/catalog JSON ceiling is 32 MiB. Manifest defaults to 100 URLs and allows at most 500. These are Badcat host limits, not limits established by the pinned upstream import entry points.
+2. JSON array decoding uses JsonReader but still constructs a complete `List<LegadoBookSource>`; each descriptor retains `rawJson` and JS/rule payloads.
+3. `BookSourceImportCoordinator.decodeText()` makes UTF-8 byte-array copies for size checks; codec checks size again. Manifest children accumulate into another complete list.
+4. `FileBookSourceCatalog.importSources()` reads the complete existing catalog into full descriptors, builds a second LinkedHashMap merged collection, serializes it, and publishes a complete runtime snapshot. The writer streams bytes but does not make the merge pipeline streaming.
+5. `readSources()` reads the complete persisted catalog into ByteArrayOutputStream and then decodes it.
+6. Source manager reopen was separately changed to use a lightweight streaming index and 30-row pages, but the 1,200-source Robolectric regression on the repair HEAD is still pending exact-HEAD execution.
+7. Pinned upstream `ImportBookSourceViewModel.importSelect()` compares local/imported `lastUpdateTime`, defaults selection to new/updated sources, and can preserve local name, group, enabled/enabledExplore and customOrder according to import preferences. The current host direct import path does not provide this comparison/selection/preservation workflow.
+8. Pinned upstream DAO uses `INSERT OR REPLACE` keyed by `bookSourceUrl`; duplicate IDs in one import resolve last-write-wins. Do not alter this without new pinned-source evidence.
+
+## Goal
+
+Make large imports and catalog reopen safe on constrained Android devices without truncating or clearing existing user data, while preserving pinned Legado import identity/duplicate semantics and the host's existing atomic-write/recovery guarantees. Re-evaluate host-only size/count limits only after the import and merge path no longer requires whole-catalog object materialization. Do not claim unbounded import capacity; any retained safety budget must be explicit, measured and tested.
+
+## Pre-change source/caller audit
+
+- Upstream: `ImportBookSourceViewModel.importSource/importSourceUrl/importSourceText/importBookSourceJson/importSelect`, `BookSourceImport.kt`, `BookSourceDao.insertSources/insert`.
+- Host: `BookSourceImportCoordinator`, `LegadoBookSourceCodec`, `FileBookSourceCatalog.importJson/importSources/readSources/writeSources`, `SourceRevisionRegistry.publishSnapshot`, `SourceCatalogActivity` network/text/file import and list rendering.
+- Existing consumers of catalog snapshots and import entry points must be searched before implementation; preserve runtime source lookup, invalidation, duplicate handling, source ordering and atomic rollback.
+- Existing focused tests: `BookSourceImportCoordinatorTest`, `LegadoBookSourceCodecTest`, `FileBookSourceCatalogLifecycleTest`, `FileBookSourceCatalogOrderTest`, `BookSourceNetworkImporterTest`, `LegadoJsBookSourceExtractorTest`, `SourceBookImportUriTest`.
+
+## Allowed files
+
+- `app/src/main/java/app/badcat/client/BookSourceImportCoordinator.kt`
+- `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt`
+- `app/src/main/java/app/badcat/client/SourceCatalogActivity.kt` (import flow and existing catalog screen only; no redesign)
+- `integration-contract/src/main/kotlin/app/badcat/engine/LegadoBookSourceCodec.kt`
+- `integration-contract/src/main/kotlin/app/badcat/engine/SourceRevisionRegistry.kt` only if snapshot ownership requires it and after all callers are audited
+- focused tests under `integration-contract/src/test/`, `app/src/test/`, and `app/src/androidTest/`
+- `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`
+- this task audit
+
+No new branch, no workflow edits, no original APK/data access, no user-data clearing/migration, no UI redesign, no unrelated runtime/API changes.
+
+## Compatibility and regression risks
+
+- Streaming writes must preserve AtomicFile finish/fail behavior and old catalog recovery.
+- Existing source descriptors and unknown JSON/rule/JS fields must remain byte/semantically intact except explicitly selected preservation/replacement fields.
+- Preserve upstream source identity and duplicate-ID last-write-wins behavior.
+- Do not silently overwrite local user preferences: compare update timestamps and preserve local name/group/enabled/enabledExplore/customOrder according to the pinned upstream import semantics, or explicitly expose an equivalent selection policy before committing.
+- Preserve source replacement rule processing where the import flow supports it; do not bypass errors or mark failed replacements importable.
+- Snapshot publication must not reintroduce a full duplicate object graph on the UI thread or leave runtime readers with stale data.
+- Cancellation/failure at any point must leave the previous catalog intact; no partial catalog or data loss.
+- JSON object/array, top-level sourceUrls, URL-fetched child JSON/JS, local URI/text and pure-JS source extraction must keep their current upstream-compatible dispatch distinctions.
+- Resource caps are host policy, not upstream behavior. Do not raise/remove them speculatively; measure and test memory, disk, and runtime costs first.
+
+## Required tests / acceptance
+
+1. Large JSON fixtures at 1,200, 5,000 and 10,000 descriptors, with realistic distributions of small/large rules, mainJs/jsLib, unknown fields and duplicate IDs. Include aggregate manifest children without executing public third-party scripts.
+2. Assert peak retained object shape is bounded by batch/window design (or provide deterministic allocation/memory evidence); tests must exercise production entry points, not only a helper parser.
+3. Import into a pre-populated catalog and verify existing unrelated records, ordering, unknown fields, runtime invalidation, and atomic rollback on parse/write/cancellation failures.
+4. Differential fixtures for pinned upstream update selection and preservation of local name/group/enabled/enabledExplore/customOrder; ensure unchanged/older imports do not silently replace local records.
+5. Reopen Source Management with 1,200/5,000/10,000 records; index count/order/search/pagination and on-demand actions remain correct without loading all full descriptors or constructing all Android rows.
+6. Verify 32 MiB/5,000 and manifest 100/500 limits against upstream behavior and actual measured device capacity; any policy change needs explicit boundary tests and documented rationale.
+7. Run focused coordinator/codec/catalog tests first, then the Third-category first-layer set: contract tests, fixed-version Rhino dependency verification, restricted Rhino host tests, and Third-category App unit tests. Exact-HEAD results only. Do not run eight-category full acceptance until the entire user-designated category is complete.
+8. Inspect test reports and CI job logs; do not claim tests passed if not executed. No APK delivery until its required gates are satisfied.
+
+## Exit criteria
+
+- Import and reopen no longer materialize duplicate whole-catalog object graphs or create unbounded UI rows.
+- Existing catalog survives interrupted/failed import.
+- Pinned upstream duplicate, update-selection and local-preference preservation behavior is matched or any deliberate UI adaptation is documented and tested.
+- Large-corpus focused tests pass on exact final HEAD; all unresolved capacity/compatibility differences remain explicitly listed.
