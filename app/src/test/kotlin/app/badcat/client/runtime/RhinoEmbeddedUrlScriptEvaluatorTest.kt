@@ -13,12 +13,14 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         var capturedSource: BookSource? = null
         var capturedScript: String? = null
         var capturedBindings: Map<String, String> = emptyMap()
+        var callCount: Int = 0
 
         override suspend fun evaluate(
             source: BookSource,
             script: String,
             bindings: Map<String, String>,
         ): EngineResult<String> {
+            callCount++
             capturedSource = source
             capturedScript = script
             capturedBindings = bindings
@@ -60,4 +62,48 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         )
         assertTrue(runtime.capturedBindings.values.none { it.contains("android.content.Context") })
     }
+    @Test
+    fun exactKeyAndPageIdentifiersUsePrimitiveBindingsWithoutStartingRhino() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/source.json",
+            name = "Fixture source",
+            baseUrl = "https://reader.example/",
+        )
+        val runtime = CapturingRuntime()
+        val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
+
+        val keyResult = evaluator.evaluateWithResult("  key \\n", "斗罗大陆", 3, "ignored")
+        val pageResult = evaluator.evaluate("page", "斗罗大陆", 17)
+        val emptyKeyResult = evaluator.evaluate("key", "", 1)
+        val maxPageResult = evaluator.evaluate("page", "斗罗大陆", Int.MAX_VALUE)
+
+        assertEquals("斗罗大陆", (keyResult as EngineResult.Success).value)
+        assertEquals("17", (pageResult as EngineResult.Success).value)
+        assertEquals("", (emptyKeyResult as EngineResult.Success).value)
+        assertEquals(Int.MAX_VALUE.toString(), (maxPageResult as EngineResult.Success).value)
+        assertEquals("Exact key/page identifiers must not initialize or invoke Rhino", 0, runtime.callCount)
+        assertEquals(null, runtime.capturedScript)
+        assertTrue(runtime.capturedBindings.isEmpty())
+    }
+
+    @Test
+    fun compoundExpressionsStillUseTheBoundedRhinoRuntime() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/source.json",
+            name = "Fixture source",
+            baseUrl = "https://reader.example/",
+        )
+        val runtime = CapturingRuntime()
+        val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
+
+        val result = evaluator.evaluateWithResult("key + '-' + page", "cat", 4, "body")
+
+        assertEquals("https://reader.example/search?q=cat", (result as EngineResult.Success).value)
+        assertEquals(1, runtime.callCount)
+        assertEquals("key + '-' + page", runtime.capturedScript)
+        assertEquals("cat", runtime.capturedBindings["key"])
+        assertEquals("4", runtime.capturedBindings["page"])
+        assertEquals("body", runtime.capturedBindings["result"])
+    }
+
 }
