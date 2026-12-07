@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import app.badcat.engine.BookSource
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
+import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.SourceHttpResponse
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
@@ -3032,6 +3033,28 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             assertEquals("Badcat-Test-UA", headers?.get("User-Agent"))
         }
         runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun timedOutSourceEvaluationReleasesItsLockAndAllowsSameSourceRetry() = runBlocking {
+        val source = BookSource(
+            id = "https://timeout-recovery.example/",
+            name = "Timeout recovery",
+            baseUrl = "https://timeout-recovery.example/",
+            mainJs = "var sourceInitialized = 'ready';",
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 100)
+        try {
+            val timedOut = runtime.evaluate(source, "while (true) { }")
+            assertTrue("The infinite rule must be bounded: $timedOut", timedOut is EngineResult.Failure)
+            assertEquals(EngineErrorCode.RULE_TIMEOUT, (timedOut as EngineResult.Failure).code)
+
+            val retried = runtime.evaluate(source, "sourceInitialized + ':' + (2 + 2)")
+            assertTrue("A timed-out source must remain usable: $retried", retried is EngineResult.Success)
+            assertEquals("ready:4", (retried as EngineResult.Success).value)
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
     }
 
 }
