@@ -101,3 +101,23 @@ Pending. No source code changes have been made in this task at registration time
 - Follow-up commits on the same integration branch: `00a365e785fce49dc88b33fa5bc9f2c71d13725d` (targetContext compile fix), `20ab3749ca6a6b2ffbe1e93885402d3e1c7aaad1` (wire the injected ajax test transport), `79a479ea97426541e2339b9583ce4b47573a3740` and `db2d991aaae1108e1fc27aa3bab54ee1a1f4efb3` (SlotMap verifier evidence classifier).
 - Runs #5235/#5236/#5237 were superseded by the final same-branch push and cancelled. Current exact-code validation is Run #5238 / ID `47699270794`, SHA `db2d991aaae1108e1fc27aa3bab54ee1a1f4efb3`: https://github.com/xkszds/badcat-legado-client/actions/runs/47699270794. At documentation time it is pending/queued; inspect the exact jobs, JUnit, emulator evidence and artifacts after it starts/finishes.
 - Debug APK artifact from #5234 is diagnostic only and is not accepted. Delivery remains withheld until all required gates pass on one exact SHA.
+
+
+## Run #5242 exact-HEAD blocker-repair verification — 2026-12-07
+
+- Run #5242 / Run ID `47703186137`; validation source SHA `e8f092e67c5a81c185a9d4e2f295fcd38a9fb93a`; branch subsequently advanced with documentation/test-diagnostic-only commit(s), current HEAD at this update: `fa67aefbe7cd14eab90871c3bb883c9ba1d36f22`.
+- Overall workflow conclusion: SUCCESS. Duplicate-run cancellation guard passed. All seven validation jobs completed successfully: Debug assemble/App suite, SlotMap API28/35 proof, pinned model/lifecycle, chapter identity/ReadConfig, Room persistence, upstream compile/JVM ABI, and focused BookSource import tests.
+- App JVM suite artifact: 574 tests, 0 failures, 0 errors, 0 skipped. Both dynamic-source-header regressions are now passing.
+- Focused BookSource import artifact: 72 tests, 0 failures/errors/skips. Includes codec 22, catalog lifecycle 16, JS extractor 12, network importer 11, coordinator 6, URI import 3, catalog order 1, and the single CryptoJS runtime regression 1.
+- API28 WebView host instrumentation: 6/6; API28 RuleAnalyzer instrumentation: 16/16. API35 WebView host instrumentation: 6/6; API35 RuleAnalyzer instrumentation: 16/16.
+- SlotMap evidence artifact inspected:
+  - Original pinned dependency API28 reproduces the expected `VerifyError`; original API35 reproduces the expected private-VarHandle lookup failure.
+  - Patched dependency API28: 4/4 pass, 0 failures/errors/skips.
+  - Patched dependency API35: 4/4 pass, 0 failures/errors/skips.
+  - Fork JVM concurrency/promotion tests: Gradle BUILD SUCCESSFUL; patched D8/minSdk28 proof passes.
+  - The API35 patched JUnit summary explicitly names all four expected tests; the previous classifier mismatch is resolved.
+- API35 public-source Android instrumentation: 10/10 test methods pass; its production network-import instrumentation reports 1/1 pass. This is API35 evidence only; do not infer that the same aggregate network-import instrumentation ran on API28.
+- Public-source production-engine campaign: 80/80 reviewed descriptors imported; 80/80 real search attempts; 5/80 completed search → detail → TOC → content; 54 configured Explore category attempts, 11 passed and 43 failed. The test currently asserts only that at least one source completes the full chain, so workflow success does not mean broad-source compatibility. Mixed failures include unsupported AnalyzeUrl WebView/webJs options, reproducible CSS parse errors, hard-coded test-stage timeouts, missing Explore bookList configuration, and external HTTP/TLS/DNS/site responses. These require separate compatibility repair task R3-PUBLIC-SOURCE-RUNTIME-COMPAT-20261207-003.
+- Pinshuzhai external Python smoke step failed because its configured raw GitHub descriptor URL returned HTTP 404. The step is non-blocking/continued-on-error and is not an app-runtime E2E test. Do not count it as a passing live source.
+- Debug APK artifact: 42,311,287 bytes, SHA-256 `b8bbd386adae95e251052777e9a02d3417aceeac10a90ce00eb931cc965ff5a5`; 16 DEX files. DEX verification artifact confirms `io.legado.app.model.analyzeRule.RuleAnalyzer` is defined in the APK. This is a diagnostic build only and is not delivered.
+- Result: the originally registered dynamic-header, network-import and SlotMap blockers are verified repaired on Run #5242. The full configured workflow passed, but broad public-source compatibility remains NOT ACCEPTED; the new task audit records the next source-runtime defects. APK delivery remains withheld.
