@@ -309,7 +309,7 @@ object LegadoBookSourceCodec {
                 '"' -> inString = true
                 '{', '[' -> {
                     depth++
-                    require(depth - ignoredRootArrayDepth <= MAX_JSON_NESTING) {
+                    require(depth <= MAX_JSON_NESTING) {
                         "Book-source JSON exceeds the maximum nesting depth of $MAX_JSON_NESTING"
                     }
                 }
@@ -532,7 +532,7 @@ object LegadoBookSourceCodec {
                 '"' -> inString = true
                 '{', '[' -> {
                     depth++
-                    require(depth <= MAX_JSON_NESTING) {
+                    require(depth - ignoredRootArrayDepth <= MAX_JSON_NESTING) {
                         "Book-source JSON exceeds the maximum nesting depth of $MAX_JSON_NESTING"
                     }
                 }
