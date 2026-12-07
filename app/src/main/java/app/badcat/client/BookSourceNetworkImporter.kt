@@ -160,8 +160,6 @@ class BookSourceNetworkImporter(
         else -> "网络获取失败（${error.javaClass.simpleName}）"
     }
 
-    private class ResponseTooLargeException(message: String) : IOException(message)
-
     companion object {
         const val REQUEST_WITHOUT_UA_SUFFIX = "#requestWithoutUA"
         const val ZIP_CONTENT_TYPE = "application/zip"

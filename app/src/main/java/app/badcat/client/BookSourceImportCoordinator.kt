@@ -118,7 +118,7 @@ class BookSourceImportCoordinator(
                     }
                 }
             } else {
-                val script = buffered.readText()
+                val script = buffered.readText().trim()
                 val source = try {
                     extractJs(script)
                 } catch (error: CancellationException) {

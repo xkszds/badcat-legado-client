@@ -15,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
-import app.badcat.engine.LegadoBookSourceCodec
 import app.badcat.client.runtime.sourceBookImportUrl
 import app.badcat.client.runtime.LegadoJsBookSourceExtractor
 import app.badcat.engine.LegadoLoginUiV2
@@ -29,6 +28,7 @@ import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
 import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import java.io.InputStreamReader
 import java.io.Reader
 import java.io.StringReader
@@ -498,7 +498,7 @@ class SourceCatalogActivity : Activity() {
                 error,
             )
         } finally {
-            withContext(Dispatchers.IO) { staged.close() }
+            withContext(NonCancellable + Dispatchers.IO) { staged.close() }
         }
     }
 

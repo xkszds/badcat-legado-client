@@ -505,7 +505,7 @@ object LegadoBookSourceCodec {
             if (inString) {
                 when {
                     escaped -> escaped = false
-                    char == '\\\\' -> escaped = true
+                    char == '\\' -> escaped = true
                     char == '"' -> inString = false
                 }
                 return
