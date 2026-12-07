@@ -2414,3 +2414,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - It must use GitHub Actions only, exact SHA checks, and `cancel-in-progress: false`; it must not build/package APKs, run emulators/instrumentation, live sources, Layer 2, the shared suite, or eight-category acceptance. Its narrow push path includes its own workflow file so the initial workflow commit starts the exact first-layer run without an empty commit.
 - Existing workflows and active runs remain untouched. Details and allowlist: `R3-LAYER1-DEDICATED-WORKFLOW-20261208-015` in the task audit.
 - Status **REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED**.
+
+
+### 2026-12-08 — R3-LAYER1-DEDICATED-WORKFLOW-20261208-015 execution checkpoint
+
+- Dedicated first-layer workflow committed: `60308836958b22546bba0c8a298c0e33b29cb6e1`; path `.github/workflows/layer-1-runtime-validation.yml`.
+- GitHub Actions run `47908787923` was created for the exact commit. Initial checkout, pinned upstream revision check and JDK 21 setup passed; Android SDK setup was in progress at the last inspection.
+- No existing workflow was edited or run cancelled; no APK, live-source, emulator, Layer-2 or eight-category work was started.
+- **Status: WORKFLOW COMMITTED / CI RUNNING / NOT VERIFIED.**
