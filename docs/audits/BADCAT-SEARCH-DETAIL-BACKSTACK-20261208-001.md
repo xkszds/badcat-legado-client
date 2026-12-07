@@ -81,3 +81,12 @@ Pending investigation. No production changes or tests have been made at registra
 - Focused tests added for completed-state round-trip, incomplete-state retry behavior and malformed/unsupported snapshots.
 - Files changed in this slice: app/src/main/java/app/badcat/client/SourceSearchActivity.kt, app/src/main/java/app/badcat/client/SearchScreenState.kt, app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt.
 - Validation: pending. This change does not alter Activity launch flags or the normal detail back-stack behavior. The reported second jump to Home remains un-attributed pending additional navigation evidence/runtime reproduction.
+
+
+## Follow-up authorization and regression checkpoint — 2026-12-08
+
+- User explicitly authorized continuing the API 35 ten-source diagnostic workflow repair and asked to carry forward the prior book-detail/back-to-search repair.
+- The existing product fix is present on this branch and is retained: `SourceSearchActivity.kt` restores query/type/page/source/results/failures/scroll, including incomplete searches; `SearchScreenState.kt` encodes/decodes the state; `SearchScreenStateTest.kt` covers completed, partial/incomplete and malformed snapshots.
+- Added a regression for the empty in-flight case (query saved, no partial rows/failures yet): it must still decode and remain retryable after sources reload.
+- Source review reconfirmed the ordinary detail edge is a plain `startActivity(SourceBookActivity)`, and the detail toolbar back calls `finish()`; neither edge clears the task. Search submission inside `SourceSearchActivity` does not launch `MainActivity`. Therefore the second reported “search again → Home” symptom is still not source-attributed; no speculative task flags or alternate navigation were added.
+- This continuation does not claim physical-device navigation acceptance. The focused state tests and first-layer App unit suite are the automated checks available in this slice; actual device back-stack acceptance remains pending.
