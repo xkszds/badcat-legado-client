@@ -244,7 +244,12 @@ class OkHttpSourceRequestClient(
                 readTimeout(timeout, TimeUnit.MILLISECONDS)
                 callTimeout(derivedCallTimeoutMillis(timeout), TimeUnit.MILLISECONDS)
             }
-            request.followRedirects?.let(::followRedirects)
+            request.followRedirects?.let { enabled ->
+                // Match pinned AnalyzeUrlNetworkOptions: the source option
+                // controls both ordinary and protocol-changing redirects.
+                followRedirects(enabled)
+                followSslRedirects(enabled)
+            }
             dnsAddresses?.let { addresses ->
                 dns(buildScopedDns(requestUrl.host, addresses, baseClient.dns))
             }
