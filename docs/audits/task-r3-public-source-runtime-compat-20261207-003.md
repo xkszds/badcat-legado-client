@@ -437,3 +437,14 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Risk:** bypassing source initialization or shared scope setup can change upstream JS state and side effects. This correction is fail-closed and only affects the optimization eligibility test; it does not change Rhino semantics or limits.
 - **Allowed paths unchanged:** `RhinoEmbeddedUrlScriptEvaluator.kt`, its direct App unit test, this audit, and `03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Validation:** author focused App tests only in this amendment. No CI/workflow trigger, live network, APK, or Layer 2 activity is authorized. Status **AMENDMENT REGISTERED / FIX PENDING / NOT VERIFIED**.
+
+
+### Implementation checkpoint — fail-closed plain-JS guard correction (2026-12-08)
+
+- **Production commit:** `42a73a3a8e59bdd6a86ac6b7dbddd45727568f29`.
+- **Regression-test commit:** `b8587c3b5ac454b24c5c8169c1d411f40430c75c`.
+- **Review finding corrected:** marker-only scanning was insufficient because `jsLib`, `mainJs`, `loginCheckJs`, and `coverDecodeJs` are plain executable JS bodies and need not contain `<js>` or `@js:`. The earlier test fixture with a plain `mainJs` would have exposed this; it is now covered explicitly for all four fields.
+- **Current guard:** any non-empty source JS body disables the primitive fast-path before scanning the remaining descriptor fields; whitespace-only/empty bodies do not. All other expressions continue through the bounded Rhino runtime.
+- **Tests authored:** plain JS body exclusion for all four fields; whitespace-only source fields retain primitive fast-path; non-primitive embedded expressions delegate; existing compound-expression, error propagation, exact key/page and primitive-only descriptor tests remain.
+- **Validation:** source and test files were re-read after commit and the logic/test structure reviewed. **No tests have been executed**. No workflow or CI was triggered; commits use `[skip ci]`. No live-source, APK, or Layer 2 validation.
+- **Status:** IMPLEMENTATION CORRECTED / TESTS AUTHORED / NOT VERIFIED. Do not infer the ten real-source timeouts are fixed until authorized Layer-1 tests and a later separately authorized real-source run prove it.
