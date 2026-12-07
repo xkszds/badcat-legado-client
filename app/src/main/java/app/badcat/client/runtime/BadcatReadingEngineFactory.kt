@@ -25,6 +25,7 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRuntimeDiagnostics
 import app.badcat.engine.SourceScriptEvaluationDiagnostic
+import app.badcat.engine.sourceIdentityHashForDiagnostics
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoUrlResolver
@@ -107,7 +108,7 @@ internal class ObservedSourceScriptRuntime(
             runCatching {
                 diagnostics.onScriptEvaluation(
                     SourceScriptEvaluationDiagnostic(
-                        sourceId = source.id,
+                        sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                         elapsedMillis = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
                         errorCode = errorCode,
                     ),
