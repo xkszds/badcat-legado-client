@@ -213,9 +213,9 @@ class LegadoUrlResolverTest {
         assertEquals("true", resolved.headers["X-Flag"])
         assertEquals("""{"q":"<cat>","count":3.0}""", resolved.body)
         assertEquals(5000L, resolved.timeoutMillis)
-        // Pinned IntJsonDeserializer accepts numeric tokens only; a string retry
-        // becomes null and UrlOption.getRetry() therefore returns zero.
-        assertEquals(0, resolved.retryCount)
+        // The pinned UrlOption field is nullable Int? (boxed Integer); Gson
+        // accepts the numeric string token for this field.
+        assertEquals(2, resolved.retryCount)
     }
 
     @Test

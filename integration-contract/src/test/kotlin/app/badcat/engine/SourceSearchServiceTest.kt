@@ -265,18 +265,20 @@ class SourceSearchServiceTest {
     }
 
     @Test
-    fun diagnosticObserverExceptionsDoNotChangeSearchResult() = runBlocking {
-        val diagnostics = object : SourceRuntimeDiagnostics {
-            override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
-                error("diagnostic sink unavailable")
+    fun diagnosticObserverExceptionsDoNotChangeSearchResult() {
+        runBlocking {
+            val diagnostics = object : SourceRuntimeDiagnostics {
+                override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+                    error("diagnostic sink unavailable")
+                }
             }
-        }
-        val result = SourceSearchService(
-            SourceHttpGateway(FixtureClient()),
-            diagnostics = diagnostics,
-        ).search(source(), "https://reader.example/search?q=cat")
+            val result = SourceSearchService(
+                SourceHttpGateway(FixtureClient()),
+                diagnostics = diagnostics,
+            ).search(source(), "https://reader.example/search?q=cat")
 
-        assertIs<EngineResult.Success<List<BookCandidate>>>(result)
+            assertIs<EngineResult.Success<List<BookCandidate>>>(result)
+        }
     }
 
     @Test

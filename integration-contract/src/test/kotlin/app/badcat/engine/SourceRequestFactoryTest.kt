@@ -198,19 +198,18 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsEscapeCharsetUntilDecoderIsImplemented() {
-        val result = SourceRequestFactory.create(
-            source(),
-            LegadoResolvedUrl(
-                url = "https://reader.example/",
-                charset = "escape",
+    fun acceptsEscapeCharsetAsPinnedRequestEncodingMode() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                LegadoResolvedUrl(
+                    url = "https://reader.example/",
+                    charset = "escape",
+                ),
             ),
-        )
+        ).value
 
-        assertEquals(
-            EngineErrorCode.INVALID_SOURCE,
-            assertIs<EngineResult.Failure>(result).code,
-        )
+        assertEquals("escape", request.responseCharset)
     }
 
     @Test
