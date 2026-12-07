@@ -1,0 +1,2510 @@
+name: Shared validation suite
+
+on:
+  workflow_call:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: shared-validation-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  booksource-app-unit-tests:
+    name: BookSource import tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact source and pinned Legado submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify exact source revision and pinned Legado
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$actual" = "$expected"
+          echo "BADCAT_SHA=$GITHUB_SHA"
+          echo "PINNED_LEGADO_SHA=$actual"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure preinstalled Android SDK
+        run: |
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Install Android platform and build tools
+        run: sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Install Maven for pinned Rhino source rebuild
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
+          mvn -version
+
+      - name: Restore API 28-safe pinned Legado Rhino artifact
+        run: bash .github/scripts/restore-api28-safe-pinned-rhino.sh
+
+      - name: Verify API 28-safe pinned Legado Rhino artifact
+        run: |
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-badcat.1/htmlunit-core-js-5.3.0-legado.4-badcat.1.jar"
+          test -s "$artifact"
+          sha256sum "$artifact" | tee build/pinned-htmlunit-slotmap-api28/production-artifact.sha256
+          javap -classpath "$artifact" -p -c 'org.htmlunit.corejs.javascript.SlotMapOwner$ThreadedAccess' \
+            > build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          ! grep -E 'VarHandle|MethodHandle|findVarHandle|compareAndExchange|AtomicReferenceFieldUpdater' \
+            build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorenter' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorexit' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          javap -classpath "$artifact" -p -v org.htmlunit.corejs.javascript.SlotMapOwner \
+            > build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+          grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' \
+            build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+
+      - name: Validate transient Maven 429 retry classification
+        run: bash .github/scripts/run-third-category-unit-tests.sh --self-test
+
+      - name: Run focused Badcat BookSource import tests
+        run: bash .github/scripts/run-third-category-unit-tests.sh --book-source-import
+
+      - name: Upload App unit-test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booksource-import-tests
+          path: |
+            integration-contract/build/test-results/test/**
+            app/build/test-results/testDebugUnitTest/**
+            build/booksource-import-test-retry/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  catalog-catalog-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
+    steps:
+      - name: Check out exact source and pinned submodules
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+
+      - name: Preflight runner capacity before Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/catalog-catalog-lifecycle-proof"
+          mkdir -p "$out"
+          mem_total_kib="$(awk '$1 == "MemTotal:" {print $2}' /proc/meminfo)"
+          mem_available_kib="$(awk '$1 == "MemAvailable:" {print $2}' /proc/meminfo)"
+          effective_limit_bytes=$((mem_total_kib * 1024))
+          cgroup_limit="unlimited"
+          if [[ -r /sys/fs/cgroup/memory.max ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory.max)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]]; then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          elif [[ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]] && (( raw_limit < 1000000000000000 )); then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          fi
+          cpu_count="$(nproc)"
+          {
+            echo "GITHUB_SHA=$GITHUB_SHA"
+            echo "RUNNER_OS=$RUNNER_OS"
+            echo "RUNNER_ARCH=$RUNNER_ARCH"
+            echo "MEM_TOTAL_BYTES=$((mem_total_kib * 1024))"
+            echo "MEM_AVAILABLE_BYTES=$((mem_available_kib * 1024))"
+            echo "CGROUP_MEMORY_LIMIT_BYTES=$cgroup_limit"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit_bytes"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee "$out/runner-capacity.txt"
+          if (( effective_limit_bytes < 8589934592 || mem_available_kib * 1024 < 8589934592 || cpu_count < 4 )); then
+            echo "CAPACITY_GATE=FAIL (requires >=8 GiB effective and available RAM, >=4 vCPU)" | tee -a "$out/runner-capacity.txt"
+            exit 78
+          fi
+          echo "CAPACITY_GATE=PASS" | tee -a "$out/runner-capacity.txt"
+
+      - name: Verify exact source and fixed Legado submodule
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          test -z "$(git -C upstream/legado status --porcelain)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=$actual"
+            echo "LEGADO_WORKTREE=CLEAN"
+          } | tee build/catalog-catalog-lifecycle-proof/source-identity.txt
+
+      - name: Restore and verify pinned HtmlUnit CoreJS artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
+          target="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
+          pom="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.pom"
+          license="upstream/legado/app/src/main/assets/licenses/htmlunit-core-js/5.3.0-legado.4/LICENSE-core-js.txt"
+          expected="d720f34285515025e4ccc80a5b92aed42cb26c03a7715ca53583d2c74ae51df7"
+          test -f "$source" && test -f "$pom" && test -f "$license"
+          source_sha="$(sha256sum "$source" | awk '{print $1}')"
+          test "$source_sha" = "$expected"
+          mkdir -p "$(dirname "$target")"
+          cp -- "$source" "$target"
+          target_sha="$(sha256sum "$target" | awk '{print $1}')"
+          test "$target_sha" = "$expected"
+          cmp -s "$pom" "upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.pom"
+          {
+            echo "MAVEN_COORDINATE=org.htmlunit:htmlunit-core-js:5.3.0-legado.4"
+            echo "SOURCE_SHA256=$source_sha"
+            echo "TARGET_SHA256=$target_sha"
+            echo "POM_SHA256=$(sha256sum "$pom" | awk '{print $1}')"
+            echo "LICENSE_SHA256=$(sha256sum "$license" | awk '{print $1}')"
+            echo "ARTIFACT_BYTES=$(stat -c '%s' "$target")"
+          } | tee build/catalog-catalog-lifecycle-proof/pinned-artifact.txt
+
+      - name: Restore and verify pinned Rhino extension sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          upstream_root="modules/rhino/src/main/java/org/htmlunit/corejs/javascript"
+          local_root="legado-rhino/src/main/java/org/htmlunit/corejs/javascript"
+          files=(
+            "ConcurrentNativeObject.java"
+            "xmlimpl/Namespace.java"
+            "xmlimpl/QName.java"
+            "xmlimpl/XML.java"
+            "xmlimpl/XMLLibImpl.java"
+            "xmlimpl/XMLList.java"
+            "xmlimpl/XMLLoaderImpl.java"
+            "xmlimpl/XMLName.java"
+            "xmlimpl/XMLObjectImpl.java"
+            "xmlimpl/XMLWithScope.java"
+            "xmlimpl/XmlNode.java"
+            "xmlimpl/XmlProcessor.java"
+          )
+          report="build/catalog-catalog-lifecycle-proof/rhino-extension-sources.txt"
+          : > "$report"
+          for file in "${files[@]}"; do
+            source="$upstream_root/$file"
+            destination="$local_root/$file"
+            mkdir -p "$(dirname "$destination")"
+            git -C upstream/legado show "$expected:$source" > "$destination"
+            expected_blob="$(git -C upstream/legado rev-parse "$expected:$source")"
+            actual_blob="$(git hash-object "$destination")"
+            test "$actual_blob" = "$expected_blob"
+            echo "$actual_blob  $file" | tee -a "$report"
+          done
+          echo "RHINO_EXTENSION_SOURCE_COUNT=${#files[@]}" | tee -a "$report"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up isolated Gradle 8.14.4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.14.4'
+          cache-disabled: true
+
+      - name: Record toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            java -version 2>&1
+            gradle --version
+            sdkmanager --list_installed
+          } > build/catalog-catalog-lifecycle-proof/toolchain.txt 2>&1
+          cat build/catalog-catalog-lifecycle-proof/toolchain.txt
+
+      - name: Run only BookSource catalog lifecycle Robolectric tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="build/catalog-catalog-lifecycle-proof/catalog-catalog-lifecycle-test.log"
+          set +e
+          timeout --foreground --signal=TERM --kill-after=60s 35m \
+            gradle --no-daemon --no-build-cache --no-configuration-cache --console plain --stacktrace --info --max-workers=2 \
+            :app:testDebugUnitTest --tests app.badcat.client.FileBookSourceCatalogLifecycleTest > "$log" 2>&1
+          gradle_status=$?
+          set -e
+          echo "GRADLE_EXIT_CODE=$gradle_status" | tee build/catalog-catalog-lifecycle-proof/gradle-exit.txt
+          if (( gradle_status != 0 )); then
+            tail -n 240 "$log" || true
+            exit "$gradle_status"
+          fi
+          tail -n 100 "$log"
+          test "$(grep -cE '^> Task :app:testDebugUnitTest$' "$log")" -ge 1
+          if grep -hE '^> Task :(app|integration-contract|legado-runtime|legado-runtime-poc):test' "$log" | grep -v '^> Task :app:testDebugUnitTest$'; then
+            echo "An out-of-scope test task executed." >&2
+            exit 1
+          fi
+
+      - name: Summarize focused JUnit results and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          out="build/catalog-catalog-lifecycle-proof"
+          mkdir -p "$out"
+          junit_root="app/build/test-results/testDebugUnitTest"
+          report="$out/junit-summary.txt"
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          expected = "app.badcat.client.FileBookSourceCatalogLifecycleTest"
+          paths = sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"))
+          matches = []
+          parse_errors = []
+          for path in paths:
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception as exc:
+                  parse_errors.append("%s: %s" % (path, exc))
+                  continue
+              suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+              for suite in suites:
+                  names = {suite.attrib.get("name", ""), suite.attrib.get("classname", "")}
+                  if expected in names:
+                      matches.append((path, suite))
+          totals = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
+          for _, suite in matches:
+              for key in totals:
+                  totals[key] += int(suite.attrib.get(key, 0))
+          with open("build/catalog-catalog-lifecycle-proof/junit-summary.txt", "w") as out:
+              out.write("TARGET_CLASS=%s\n" % expected)
+              out.write("MATCHING_JUNIT_SUITES=%d\n" % len(matches))
+              for key, value in totals.items():
+                  out.write("%s=%d\n" % (key.upper(), value))
+              for error in parse_errors:
+                  out.write("JUNIT_PARSE_ERROR=%s\n" % error)
+          print(open("build/catalog-catalog-lifecycle-proof/junit-summary.txt").read(), end="")
+          PY
+          if [[ -d "$junit_root" ]]; then
+            find "$junit_root" -type f -name '*.xml' -exec cp --parents {} "$out/" \;
+          fi
+          if [[ -d app/build/reports/tests/testDebugUnitTest ]]; then
+            find app/build/reports/tests/testDebugUnitTest -type f -exec cp --parents {} "$out/" \;
+          fi
+          [[ -f "$out/catalog-catalog-lifecycle-test.log" ]] || echo "Gradle log was not produced." > "$out/gradle-log-missing.txt"
+          status="FAIL"
+          reason="focused test acceptance not met"
+          if [[ -f "$out/gradle-exit.txt" ]] && grep -q '^GRADLE_EXIT_CODE=0$' "$out/gradle-exit.txt" &&
+             grep -q '^MATCHING_JUNIT_SUITES=1$' "$report" &&
+             grep -q '^TESTS=7$' "$report" &&
+             grep -q '^FAILURES=0$' "$report" &&
+             grep -q '^ERRORS=0$' "$report" &&
+             grep -q '^SKIPPED=0$' "$report" &&
+             grep -qE '^> Task :app:testDebugUnitTest$' "$out/catalog-catalog-lifecycle-test.log" &&
+             ! grep -hE '^> Task :(app|integration-contract|legado-runtime|legado-runtime-poc):test' "$out/catalog-catalog-lifecycle-test.log" | grep -v '^> Task :app:testDebugUnitTest$'; then
+            status="PASS"
+            reason="exact focused class: 7 tests, 0 failures/errors/skips"
+          fi
+          {
+            echo "RESULT=$status"
+            echo "REASON=$reason"
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=330e606c4d57e08adc056ff8ab7a4132c784da9a"
+            cat "$report"
+          } > "$out/result.txt"
+          find "$out" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > "$out/SHA256SUMS"
+          cat "$out/result.txt"
+          [[ "$status" == "PASS" ]]
+
+      - name: Upload exact-SHA focused test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-catalog-lifecycle-test-evidence
+          path: build/catalog-catalog-lifecycle-proof/**
+          if-no-files-found: error
+          retention-days: 30
+
+  slotmap-slotmap-api28-poc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out exact Badcat source and pinned Legado
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify source identity, product API floor and runner capacity
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git -C upstream/legado rev-parse HEAD)" = "330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          test -z "$(git -C upstream/legado status --porcelain --untracked-files=all)"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          app = Path("app/build.gradle.kts").read_text()
+          rhino = Path("legado-rhino/build.gradle.kts").read_text()
+          assert re.search(r"minSdk\s*=\s*28\b", app), "Badcat product minSdk must remain 28"
+          assert re.search(r"minSdk\s*=\s*26\b", rhino), "legado-rhino library minSdk changed unexpectedly"
+          print("BADCAT_PRODUCT_MIN_SDK=28")
+          print("LEGADO_RHINO_LIBRARY_MIN_SDK=26")
+          PY
+          mkdir -p build/pinned-htmlunit-slotmap-api28
+          {
+            echo "BADCAT_COMMIT=$(git rev-parse HEAD)"
+            echo "LEGADO_COMMIT=$(git -C upstream/legado rev-parse HEAD)"
+            echo "LEGADO_INITIAL_WORKTREE=CLEAN"
+            echo "BADCAT_PRODUCT_MIN_SDK=28"
+          } | tee build/pinned-htmlunit-slotmap-api28/source-identity.txt
+          mem_total="$(awk '/MemTotal:/ {print $2 * 1024}' /proc/meminfo)"
+          mem_available="$(awk '/MemAvailable:/ {print $2 * 1024}' /proc/meminfo)"
+          cpu_count="$(nproc)"
+          effective_limit="$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)"
+          if [ "$effective_limit" = "max" ]; then effective_limit="$mem_total"; else
+            effective_limit="$(awk -v a="$mem_total" -v b="$effective_limit" 'BEGIN {print (a < b ? a : b)}')"
+          fi
+          {
+            echo "MEM_TOTAL_BYTES=$mem_total"
+            echo "MEM_AVAILABLE_BYTES=$mem_available"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee build/pinned-htmlunit-slotmap-api28/runner-capacity.txt
+          test "$effective_limit" -ge 7516192768
+          test "$mem_available" -ge 6442450944
+          test "$cpu_count" -ge 2
+          echo "CAPACITY_GATE=PASS" | tee -a build/pinned-htmlunit-slotmap-api28/runner-capacity.txt
+
+      - name: Set up JDK 21 and Gradle 8.14.4
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Install Maven and Android SDK packages
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y maven
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$sdkmanager_path"):$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0" "system-images;android-28;google_apis;x86_64" "system-images;android-35;google_apis;x86_64"
+          {
+            java -version 2>&1
+            mvn -version
+            gradle --version
+          } | tee build/pinned-htmlunit-slotmap-api28/toolchain.txt
+
+      - name: Fetch exact HtmlUnit source revisions
+        run: |
+          set -euo pipefail
+          mkdir -p external
+          git clone --no-checkout https://github.com/mgz0227/htmlunit-rhino-fork.git external/htmlunit-rhino-fork
+          git -C external/htmlunit-rhino-fork checkout --detach 76460c0312bfd351df6f2bb11168102cdb54170a
+          git clone --no-checkout https://github.com/mgz0227/htmlunit-core-js.git external/htmlunit-core-js
+          git -C external/htmlunit-core-js checkout --detach 3eb5071cdca4a357119d1063a53d5f2d47984ed2
+          test "$(git -C external/htmlunit-rhino-fork rev-parse HEAD)" = "76460c0312bfd351df6f2bb11168102cdb54170a"
+          test "$(git -C external/htmlunit-core-js rev-parse HEAD)" = "3eb5071cdca4a357119d1063a53d5f2d47984ed2"
+          {
+            echo "RHINO_FORK_COMMIT=$(git -C external/htmlunit-rhino-fork rev-parse HEAD)"
+            echo "HTMLUNIT_PACKAGING_COMMIT=$(git -C external/htmlunit-core-js rev-parse HEAD)"
+            sha256sum upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar
+            sha256sum upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.pom
+          } | tee build/pinned-htmlunit-slotmap-api28/upstream-source-identity.txt
+
+      - name: Apply checked-in API 28 SlotMap patch and focused source tests
+        run: |
+          set -euo pipefail
+          patch="$GITHUB_WORKSPACE/third_party/htmlunit-core-js-5.3.0-legado.4/SlotMapOwner.patch"
+          git -C external/htmlunit-rhino-fork apply --check "$patch"
+          git -C external/htmlunit-rhino-fork apply "$patch"
+          git -C external/htmlunit-rhino-fork diff -- rhino/src/main/java/org/mozilla/javascript/SlotMapOwner.java > build/pinned-htmlunit-slotmap-api28/SlotMapOwner.patch
+          sha256sum "$patch" | tee build/pinned-htmlunit-slotmap-api28/source-patch.sha256
+          test -f external/htmlunit-rhino-fork/rhino/src/test/java/org/mozilla/javascript/SlotMapApi28SynchronizedPromotionTest.java
+
+      - name: Run exact fork SlotMap concurrency tests
+        run: |
+          set -euo pipefail
+          cd external/htmlunit-rhino-fork
+          ./gradlew --no-daemon :rhino:test --tests org.mozilla.javascript.SlotMapApi28SynchronizedPromotionTest --tests org.mozilla.javascript.SlotMapConcurrentLocksPromotionTest | tee ../../build/pinned-htmlunit-slotmap-api28/fork-tests.log
+
+      - name: Rebuild exact HtmlUnit core-js package from patched fork source
+        run: |
+          set -euo pipefail
+          cd external/htmlunit-core-js
+          mvn --batch-mode -T 1 clean package -Dmaven.test.skip=true -Dgpg.skip=true -Dmaven.javadoc.skip=true -Dmaven.compiler.showWarnings=false | tee ../../build/pinned-htmlunit-slotmap-api28/maven-package.log
+          jarfile=target/htmlunit-core-js-5.3.0-legado.4.jar
+          test -s "$jarfile"
+          cp "$jarfile" ../../build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar
+          sha256sum ../../build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar | tee ../../build/pinned-htmlunit-slotmap-api28/patched-jar.sha256
+          javap -classpath "$jarfile" -p -c org.htmlunit.corejs.javascript.SlotMapOwner\$ThreadedAccess > ../../build/pinned-htmlunit-slotmap-api28/patched-threaded-access.javap
+          ! grep -E 'VarHandle|MethodHandle|findVarHandle|compareAndExchange|AtomicReferenceFieldUpdater' ../../build/pinned-htmlunit-slotmap-api28/patched-threaded-access.javap
+          grep -F 'monitorenter' ../../build/pinned-htmlunit-slotmap-api28/patched-threaded-access.javap
+          grep -F 'monitorexit' ../../build/pinned-htmlunit-slotmap-api28/patched-threaded-access.javap
+          javap -classpath "$jarfile" -p -v org.htmlunit.corejs.javascript.SlotMapOwner > ../../build/pinned-htmlunit-slotmap-api28/patched-slotmap-owner.javap
+          grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' ../../build/pinned-htmlunit-slotmap-api28/patched-slotmap-owner.javap
+
+      - name: Prepare ephemeral original and patched Maven artifacts plus checked-in Android probe
+        run: |
+          set -euo pipefail
+          base=third_party/maven/org/htmlunit/htmlunit-core-js
+          upstream_dir=upstream/legado/third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4
+          mkdir -p "$base"
+          for version in 5.3.0-legado.4-api28-original 5.3.0-legado.4-api28-poc; do
+            mkdir -p "$base/$version"
+            sed "s#<version>5.3.0-legado.4</version>#<version>$version</version>#" "$upstream_dir/htmlunit-core-js-5.3.0-legado.4.pom" > "$base/$version/htmlunit-core-js-$version.pom"
+          done
+          cp "$upstream_dir/htmlunit-core-js-5.3.0-legado.4.jar" "$base/5.3.0-legado.4-api28-original/htmlunit-core-js-5.3.0-legado.4-api28-original.jar"
+          cp build/pinned-htmlunit-slotmap-api28/htmlunit-core-js-api28-poc.jar "$base/5.3.0-legado.4-api28-poc/htmlunit-core-js-5.3.0-legado.4-api28-poc.jar"
+          sha256sum app/src/androidTest/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java \
+            app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java \
+            | tee build/pinned-htmlunit-slotmap-api28/checked-in-probes.sha256
+
+      - name: Classify unmodified pinned jar on Badcat minSdk 28
+        run: |
+          set -euo pipefail
+          sed -i 's/5.3.0-legado.4-badcat.1/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
+          grep -F 'minSdk = 28' app/build.gradle.kts
+          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-original")' legado-rhino/build.gradle.kts
+          set +e
+          gradle --no-daemon :app:mergeExtDexDebug --stacktrace > build/pinned-htmlunit-slotmap-api28/original-d8-api28.log 2>&1
+          status=$?
+          set -e
+          cat build/pinned-htmlunit-slotmap-api28/original-d8-api28.log
+          if [ "$status" -eq 0 ]; then
+            echo "ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt
+          else
+            grep -E 'VarHandle|MethodHandle|only supported|not found' build/pinned-htmlunit-slotmap-api28/original-d8-api28.log
+            echo "ORIGINAL_JAR_D8_PRODUCT_MINSDK28=BLOCKED_BY_VARHANDLE" | tee build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt
+          fi
+
+      - name: Enable KVM access for Android emulator
+        id: enable_kvm
+        if: always()
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "KVM device /dev/kvm is not available on this runner"
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Materialize API28 and API35 emulator scripts for single-shell execution
+        if: ${{ steps.enable_kvm.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/pinned-htmlunit-slotmap-api28
+          cat > build/pinned-htmlunit-slotmap-api28/api28-runtime.sh <<'API28_SCRIPT'
+          set -euo pipefail
+          adb wait-for-device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          echo "API28_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api28-device.txt
+          mkdir -p build/pinned-htmlunit-slotmap-api28/api28-original-reports
+          mkdir -p build/pinned-htmlunit-slotmap-api28/api28-patched-reports
+          : > build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt
+          : > build/pinned-htmlunit-slotmap-api28/api28-patched-logcat.txt
+          if grep -q 'ORIGINAL_JAR_D8_PRODUCT_MINSDK28=PASS' build/pinned-htmlunit-slotmap-api28/original-d8-api28-result.txt; then
+            adb logcat -c || true
+            set +e
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log 2>&1
+            original_status=$?
+            set -e
+            echo "$original_status" > build/pinned-htmlunit-slotmap-api28/api28-original-exit.txt
+            cat build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log
+            adb logcat -d -v threadtime > build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt || true
+            if [ -d app/build/outputs/androidTest-results/connected ]; then
+              cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
+            fi
+            if [ -d app/build/reports/androidTests/connected ]; then
+              cp -R app/build/reports/androidTests/connected/. build/pinned-htmlunit-slotmap-api28/api28-original-reports/
+            fi
+            if [ "$original_status" -eq 0 ]; then
+              echo "::error::Unmodified VarHandle artifact unexpectedly passed API28; re-evaluate whether the affected path was reached."
+              exit 1
+            fi
+            if ! grep -R -q 'java.lang.VerifyError: Verifier rejected class org.htmlunit.corejs.javascript.SlotMapOwner\$ThreadedAccess' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports               || ! grep -R -F -q 'register v1 has type Reference: org.htmlunit.corejs.javascript.SlotMapOwner but expected Reference: java.lang.Object[]' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports; then
+              echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=UNCLASSIFIED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+              echo "::error::Original API28 runtime did not reproduce the preregistered SlotMapOwner verifier signature; refusing false classification."
+              exit 1
+            fi
+            grep -R -E 'java.lang.VerifyError|register v1 has type Reference: org.htmlunit.corejs.javascript.SlotMapOwner' build/pinned-htmlunit-slotmap-api28/api28-original-gradle.log build/pinned-htmlunit-slotmap-api28/api28-original-logcat.txt build/pinned-htmlunit-slotmap-api28/api28-original-reports || true
+            python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          base = Path("build/pinned-htmlunit-slotmap-api28/api28-original-reports")
+          reports = sorted(base.rglob("TEST-*.xml"))
+          if len(reports) != 1:
+              raise SystemExit(f"expected one original API28 JUnit report, got {reports}")
+          root = ET.parse(reports[0]).getroot()
+          cases = root.findall(".//testcase")
+          expected_names = {
+              "standardRhinoScopeExecutesOnDevice",
+              "propertyPromotionPreservesValuesAndVisibility",
+              "compareExchangePreservesWitnessAndMismatch",
+              "contendedPromotionHasSingleWinnerAndPublishesWinner",
+          }
+          expected_failures = expected_names - {"standardRhinoScopeExecutesOnDevice"}
+          names = {case.attrib.get("name") for case in cases}
+          failed = {
+              case.attrib.get("name")
+              for case in cases
+              if case.find("failure") is not None or case.find("error") is not None
+          }
+          totals = {
+              key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite"))
+              for key in ("tests", "failures", "errors", "skipped")
+          }
+          standard_passed = any(
+              case.attrib.get("name") == "standardRhinoScopeExecutesOnDevice"
+              and case.find("failure") is None and case.find("error") is None
+              for case in cases
+          )
+          failure_text = {
+              case.attrib.get("name"): (case.find("failure").text or "")
+              for case in cases if case.find("failure") is not None
+          }
+          verifier_causes_match = (
+              set(failure_text) == expected_failures
+              and all(
+                  "java.lang.VerifyError" in message
+                  and "SlotMapOwner$ThreadedAccess.checkAndReplaceMap" in message
+                  and "register v1 has type Reference: org.htmlunit.corejs.javascript.SlotMapOwner" and "expected Reference: java.lang.Object[]" in message
+                  for message in failure_text.values()
+              )
+          )
+          if (
+              len(cases) != 4
+              or names != expected_names
+              or failed != expected_failures
+              or totals != {"tests": 4, "failures": 3, "errors": 0, "skipped": 0}
+              or not standard_passed
+              or not verifier_causes_match
+          ):
+              raise SystemExit(
+                  f"API28 original verifier baseline mismatch: names={names}, failed={failed}, "
+                  f"totals={totals}, standard_passed={standard_passed}, verifier_causes_match={verifier_causes_match}"
+              )
+          Path("build/pinned-htmlunit-slotmap-api28/api28-original-junit-summary.txt").write_text(
+              "TESTS=4\nFAILURES=3\nERRORS=0\nSKIPPED=0\n"
+              "FAILED_TESTS=" + ",".join(sorted(failed)) + "\n"
+              "API28_SLOT_MAP_VERIFY_ERROR=CONFIRMED\n"
+          )
+          PY
+            echo "ORIGINAL_JAR_API28_RUNTIME_FAILURE=REPRODUCED_API28_VERIFY_ERROR" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+          else
+            echo "ORIGINAL_JAR_API28_RUNTIME=NOT_RUN_ORIGINAL_D8_BLOCKED" | tee build/pinned-htmlunit-slotmap-api28/api28-original-result.txt
+          fi
+
+          sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
+          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
+          gradle --no-daemon :app:mergeExtDexDebug --stacktrace > build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log 2>&1
+          cat build/pinned-htmlunit-slotmap-api28/patched-d8-api28.log
+          echo "PATCHED_JAR_D8_PRODUCT_MINSDK28=PASS" | tee build/pinned-htmlunit-slotmap-api28/patched-d8-api28-result.txt
+          rm -rf app/build/outputs/androidTest-results/connected
+          adb logcat -c || true
+          set +e
+          gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log 2>&1
+          patched_status=$?
+          set -e
+          cat build/pinned-htmlunit-slotmap-api28/api28-patched-gradle.log
+          adb logcat -d -v threadtime > build/pinned-htmlunit-slotmap-api28/api28-patched-logcat.txt || true
+          if [ -d app/build/outputs/androidTest-results/connected ]; then
+            cp -R app/build/outputs/androidTest-results/connected/. build/pinned-htmlunit-slotmap-api28/api28-patched-reports/
+          fi
+          if [ -d app/build/reports/androidTests/connected ]; then
+            cp -R app/build/reports/androidTests/connected/. build/pinned-htmlunit-slotmap-api28/api28-patched-reports/
+          fi
+          if [ "$patched_status" -ne 0 ]; then
+            echo "::error::Patched API28 instrumentation failed; JUnit, UTP and logcat evidence preserved."
+            exit "$patched_status"
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import xml.etree.ElementTree as ET
+          base = Path("app/build/outputs/androidTest-results/connected")
+          files = sorted(base.rglob("*.xml")) if base.exists() else []
+          if len(files) != 1:
+              raise SystemExit(f"expected one API28 JUnit report, got {files}")
+          target = Path("build/pinned-htmlunit-slotmap-api28/api28-patched-junit.xml")
+          shutil.copy2(files[0], target)
+          root = ET.parse(target).getroot()
+          cases = root.findall(".//testcase")
+          totals = {key: sum(int(node.attrib.get(key, 0)) for node in root.iter("testsuite")) for key in ("tests", "failures", "errors", "skipped")}
+          names = {case.attrib.get("name") for case in cases}
+          expected = {
+              "standardRhinoScopeExecutesOnDevice",
+              "propertyPromotionPreservesValuesAndVisibility",
+              "compareExchangePreservesWitnessAndMismatch",
+              "contendedPromotionHasSingleWinnerAndPublishesWinner",
+          }
+          if len(cases) != 4 or names != expected or totals != {"tests": 4, "failures": 0, "errors": 0, "skipped": 0}:
+              raise SystemExit(f"API28 patched instrumentation mismatch: names={names}, totals={totals}")
+          Path("build/pinned-htmlunit-slotmap-api28/api28-patched-result.txt").write_text(
+              "PATCHED_JAR_API28_RUNTIME=PASS\nTESTS=4\nFAILURES=0\nERRORS=0\nSKIPPED=0\n")
+          PY
+          API28_SCRIPT
+          bash -n build/pinned-htmlunit-slotmap-api28/api28-runtime.sh
+          cat > build/pinned-htmlunit-slotmap-api28/api35-runtime.sh <<'API35_SCRIPT'
+          set -euo pipefail
+          adb wait-for-device
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          echo "API35_DEVICE=$(adb shell getprop ro.build.fingerprint | tr -d '\r')" | tee build/pinned-htmlunit-slotmap-api28/api35-device.txt
+
+          run_variant() {
+            variant="$1"
+            if [ "$variant" = "original" ]; then
+              sed -i 's/5.3.0-legado.4-api28-poc/5.3.0-legado.4-api28-original/' legado-rhino/build.gradle.kts
+              grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-original")' legado-rhino/build.gradle.kts
+            else
+              sed -i 's/5.3.0-legado.4-api28-original/5.3.0-legado.4-api28-poc/' legado-rhino/build.gradle.kts
+              grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts
+            fi
+
+            log="build/pinned-htmlunit-slotmap-api28/api35-$variant-gradle.log"
+            logcat="build/pinned-htmlunit-slotmap-api28/api35-$variant-logcat.txt"
+            exit_file="build/pinned-htmlunit-slotmap-api28/api35-$variant-exit.txt"
+            report_dir="build/pinned-htmlunit-slotmap-api28/api35-$variant-reports"
+            summary="build/pinned-htmlunit-slotmap-api28/api35-$variant-junit-summary.txt"
+            result="build/pinned-htmlunit-slotmap-api28/api35-$variant-result.txt"
+
+            rm -rf app/build/outputs/androidTest-results/connected app/build/reports/androidTests/connected
+            mkdir -p "$report_dir"
+            adb logcat -c || true
+
+            set +e
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.SlotMapApi28CompatibilityProbeTest > "$log" 2>&1
+            status=$?
+            set -e
+            echo "$status" > "$exit_file"
+            cat "$log"
+
+            adb logcat -d -v threadtime > "$logcat" || true
+            if [ -d app/build/outputs/androidTest-results/connected ]; then
+              cp -R app/build/outputs/androidTest-results/connected/. "$report_dir/"
+            fi
+            if [ -d app/build/reports/androidTests/connected ]; then
+              mkdir -p "$report_dir/html"
+              cp -R app/build/reports/androidTests/connected/. "$report_dir/html/"
+            fi
+
+            python3 - "$report_dir" "$summary" "$variant" <<'PYREPORT'
+          from pathlib import Path
+          import sys
+          import xml.etree.ElementTree as ET
+
+          base = Path(sys.argv[1])
+          summary = Path(sys.argv[2])
+          variant = sys.argv[3].upper()
+          expected = {
+              "standardRhinoScopeExecutesOnDevice",
+              "propertyPromotionPreservesValuesAndVisibility",
+              "compareExchangePreservesWitnessAndMismatch",
+              "contendedPromotionHasSingleWinnerAndPublishesWinner",
+          }
+          files = sorted(base.rglob("TEST-*.xml"))
+          if len(files) != 1:
+              summary.write_text(
+                  f"VARIANT={variant}\nRESULT=REPORT_MISSING\nJUNIT_FILES={len(files)}\n")
+              print(summary.read_text(), end="")
+              raise SystemExit(0)
+
+          try:
+              root = ET.parse(files[0]).getroot()
+          except Exception as error:
+              summary.write_text(
+                  f"VARIANT={variant}\nRESULT=REPORT_PARSE_ERROR\nERROR={type(error).__name__}: {error}\n")
+              print(summary.read_text(), end="")
+              raise SystemExit(0)
+
+          suites = list(root.iter("testsuite"))
+          totals = {
+              key: sum(int(node.attrib.get(key, 0)) for node in suites)
+              for key in ("tests", "failures", "errors", "skipped")
+          }
+          cases = root.findall(".//testcase")
+          names = {case.attrib.get("name") for case in cases}
+          failed_names = {
+              case.attrib.get("name")
+              for case in cases
+              if case.find("failure") is not None or case.find("error") is not None
+          }
+          standard_scope_passed = (
+              any(case.attrib.get("name") == "standardRhinoScopeExecutesOnDevice"
+                  and case.find("failure") is None and case.find("error") is None
+                  for case in cases)
+          )
+          if variant == "ORIGINAL":
+              # API 35's unmodified upstream artifact is a negative baseline:
+              # private VarHandle lookup must fail, while ordinary Rhino scope still passes.
+              failed_details = []
+              for case in cases:
+                  if case.attrib.get("name") in failed_names:
+                      for tag in ("failure", "error"):
+                          node = case.find(tag)
+                          if node is not None:
+                              failed_details.append(
+                                  " ".join([node.attrib.get("message", ""), "".join(node.itertext())])
+                              )
+              expected_slotmap_failures = expected - {"standardRhinoScopeExecutesOnDevice"}
+              expected_private_lookup_failure = (
+                  len(cases) == 4
+                  and names == expected
+                  and failed_names == expected_slotmap_failures
+                  and totals == {"tests": 4, "failures": 3, "errors": 0, "skipped": 0}
+                  and standard_scope_passed
+                  and any("IllegalAccessException" in detail for detail in failed_details)
+                  and all(
+                      "IllegalAccessException" in detail or "NoClassDefFoundError" in detail
+                      for detail in failed_details
+                  )
+              )
+              result = "EXPECTED_PRIVATE_LOOKUP_FAILURE" if expected_private_lookup_failure else "FAIL"
+          elif variant == "PATCHED":
+              patched_pass = (
+                  len(cases) == 4
+                  and names == expected
+                  and not failed_names
+                  and totals == {"tests": 4, "failures": 0, "errors": 0, "skipped": 0}
+              )
+              result = "PASS" if patched_pass else "FAIL"
+          else:
+              result = "FAIL"
+
+          lines = [
+              f"VARIANT={variant}",
+              f"RESULT={result}",
+              *(f"{key.upper()}={value}" for key, value in totals.items()),
+              "TEST_NAMES=" + ",".join(sorted(names)),
+              "FAILED_TEST_NAMES=" + ",".join(sorted(x for x in failed_names if x)),
+              f"STANDARD_RHINO_SCOPE_PASSED={str(standard_scope_passed).upper()}",
+          ]
+          summary.write_text("\n".join(lines) + "\n")
+          print(summary.read_text(), end="")
+          PYREPORT
+
+            if [ "$variant" = "original" ]; then
+              if [ "$status" -ne 0 ] && grep -q '^RESULT=EXPECTED_PRIVATE_LOOKUP_FAILURE$' "$summary"; then
+                echo "API35_ORIGINAL=EXPECTED_PRIVATE_LOOKUP_FAILURE" | tee "$result"
+              else
+                echo "API35_ORIGINAL=FAIL" | tee "$result"
+              fi
+            else
+              if [ "$status" -eq 0 ] && grep -q '^RESULT=PASS$' "$summary"; then
+                echo "API35_PATCHED=PASS" | tee "$result"
+              else
+                echo "API35_PATCHED=FAIL" | tee "$result"
+              fi
+            fi
+          }
+
+          run_variant original
+          run_variant patched
+
+          if grep -q '^API35_ORIGINAL=EXPECTED_PRIVATE_LOOKUP_FAILURE$' build/pinned-htmlunit-slotmap-api28/api35-original-result.txt \
+            && grep -q '^API35_PATCHED=PASS$' build/pinned-htmlunit-slotmap-api28/api35-patched-result.txt; then
+            {
+              echo "API35_ORIGINAL_BASELINE=EXPECTED_PRIVATE_LOOKUP_FAILURE"
+              echo "API35_PATCHED_RUNTIME=PASS"
+              echo "API35_GATE=PASS"
+            } | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+          else
+            echo "API35_GATE=FAIL" | tee build/pinned-htmlunit-slotmap-api28/api35-result.txt
+            echo "::error::API35 must reproduce the exact original private-lookup baseline and pass all four patched-runtime probes; both variants' evidence was preserved."
+            exit 1
+          fi
+          API35_SCRIPT
+          bash -n build/pinned-htmlunit-slotmap-api28/api35-runtime.sh
+          sha256sum build/pinned-htmlunit-slotmap-api28/api28-runtime.sh build/pinned-htmlunit-slotmap-api28/api35-runtime.sh | tee build/pinned-htmlunit-slotmap-api28/emulator-scripts.sha256
+
+      - name: API 28 original failure and patched runtime proof
+        if: ${{ steps.enable_kvm.outcome == 'success' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: google_apis
+          arch: x86_64
+          # Match the known-good API 28 emulator setup used by android-build.yml.
+          disable-animations: false
+          disable-linux-hw-accel: false
+          pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
+          script: bash build/pinned-htmlunit-slotmap-api28/api28-runtime.sh
+      - name: API 35 original private-lookup classification and patched runtime proof
+        if: ${{ steps.enable_kvm.outcome == 'success' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          disable-linux-hw-accel: false
+          script: bash build/pinned-htmlunit-slotmap-api28/api35-runtime.sh
+      - name: Run Badcat root Rhino and runtime unit tests with patched artifact
+        run: |
+          set -uo pipefail
+          grep -F 'api("org.htmlunit:htmlunit-core-js:5.3.0-legado.4-api28-poc")' legado-rhino/build.gradle.kts || {
+            echo "Expected ephemeral HtmlUnit dependency override is missing"
+            exit 1
+          }
+          evidence=build/pinned-htmlunit-slotmap-api28
+          mkdir -p "$evidence"
+          set +e
+          bash .github/scripts/run-third-category-unit-tests.sh > "$evidence/root-unit-tests.log" 2>&1
+          status=$?
+          set -e
+          cat "$evidence/root-unit-tests.log"
+
+          retry_dir=build/third-category-unit-test-retry
+          if [ -d "$retry_dir" ]; then
+            cp -a "$retry_dir" "$evidence/third-category-unit-test-retry"
+          fi
+          if [ -d app/build/test-results/testDebugUnitTest ]; then
+            mkdir -p "$evidence/root-junit"
+            cp -a app/build/test-results/testDebugUnitTest/. "$evidence/root-junit/"
+          fi
+          if [ -d app/build/reports/tests/testDebugUnitTest ]; then
+            mkdir -p "$evidence/root-html"
+            cp -a app/build/reports/tests/testDebugUnitTest/. "$evidence/root-html/"
+          fi
+
+          python3 - "$status" "$evidence" <<'PYREPORT'
+          from pathlib import Path
+          import sys
+          import xml.etree.ElementTree as ET
+
+          gradle_status = int(sys.argv[1])
+          root = Path(sys.argv[2])
+          junit_dir = root / "root-junit"
+          xml_files = sorted(junit_dir.glob("TEST-*.xml")) if junit_dir.exists() else []
+          tests = failures = errors = skipped = suites = 0
+          failed_cases = []
+          for path in xml_files:
+              document = ET.parse(path).getroot()
+              found = [document] if document.tag == "testsuite" else (
+                  list(document.findall("testsuite")) if document.tag == "testsuites"
+                  else list(document.findall(".//testsuite"))
+              )
+              for suite in found:
+                  suites += 1
+                  tests += int(suite.attrib.get("tests", "0"))
+                  failures += int(suite.attrib.get("failures", "0"))
+                  errors += int(suite.attrib.get("errors", "0"))
+                  skipped += int(suite.attrib.get("skipped", "0"))
+                  for case in suite.findall("testcase"):
+                      if case.find("failure") is not None or case.find("error") is not None:
+                          failed_cases.append(
+                              f"{case.attrib.get('classname', suite.attrib.get('name', ''))}."
+                              f"{case.attrib.get('name', 'unknown')}"
+                          )
+
+          retry_summary = root / "third-category-unit-test-retry" / "retry-summary.txt"
+          retry_pass = retry_summary.exists() and "status=pass" in retry_summary.read_text()
+          html_report = (root / "root-html" / "index.html").exists()
+          passed = (
+              gradle_status == 0 and retry_pass and bool(xml_files) and tests > 0
+              and html_report and failures == 0 and errors == 0 and skipped == 0
+          )
+          result = "PASS" if passed else "FAIL"
+          (root / "root-unit-tests-result.txt").write_text(
+              f"ROOT_APP_UNIT_TESTS={result}\n", encoding="utf-8"
+          )
+          summary = [
+              f"GRADLE_EXIT_CODE={gradle_status}",
+              f"RETRY_SCRIPT_PASS={str(retry_pass).upper()}",
+              f"JUNIT_FILES={len(xml_files)}",
+              f"JUNIT_SUITES={suites}",
+              f"JUNIT_TESTS={tests}",
+              f"JUNIT_FAILURES={failures}",
+              f"JUNIT_ERRORS={errors}",
+              f"JUNIT_SKIPPED={skipped}",
+              f"HTML_REPORT_PRESENT={str(html_report).upper()}",
+              "FAILED_TESTS=" + (",".join(failed_cases) if failed_cases else "NONE"),
+              f"ROOT_APP_UNIT_TESTS={result}",
+          ]
+          (root / "root-unit-tests-summary.txt").write_text(
+              "\n".join(summary) + "\n", encoding="utf-8"
+          )
+          print("\n".join(summary))
+          if not passed:
+              raise SystemExit(1)
+          PYREPORT
+
+      - name: Remove all transient source, dependency overrides and submodule state
+        if: always()
+        run: |
+          set -euo pipefail
+          git checkout -- legado-rhino/build.gradle.kts
+          rm -f app/src/androidTest/java/app/badcat/client/runtime/SlotMapApi28CompatibilityProbeTest.java
+          rm -f app/src/debug/java/org/htmlunit/corejs/javascript/SlotMapApi28CompatibilityProbe.java
+          rm -rf third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-api28-original
+          rm -rf third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-api28-poc
+          rm -rf external
+          git -C upstream/legado clean -fd
+          test -z "$(git -C upstream/legado status --porcelain --untracked-files=all)"
+          echo "LEGADO_WORKTREE_AFTER_POC=CLEAN" | tee build/pinned-htmlunit-slotmap-api28/submodule-cleanup.txt
+          git status --short | tee build/pinned-htmlunit-slotmap-api28/root-worktree-after-cleanup.txt
+
+      - name: Finalize exact evidence and checksums
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("build/pinned-htmlunit-slotmap-api28")
+
+          def read(name, fallback="NOT_RUN"):
+              path = root / name
+              return path.read_text().strip() if path.exists() else fallback
+
+          required = [
+              "source-identity.txt", "runner-capacity.txt", "toolchain.txt",
+              "upstream-source-identity.txt", "SlotMapOwner.patch", "source-patch.sha256",
+              "fork-tests.log", "maven-package.log", "patched-jar.sha256",
+              "patched-threaded-access.javap", "patched-slotmap-owner.javap",
+              "checked-in-probes.sha256", "original-d8-api28-result.txt",
+              "api28-original-result.txt", "api28-original-logcat.txt",
+              "api28-original-junit-summary.txt",
+              "api28-patched-logcat.txt", "patched-d8-api28-result.txt",
+              "api28-patched-result.txt", "api28-patched-junit.xml",
+              "api28-device.txt", "api35-device.txt",
+              "api35-original-exit.txt", "api35-original-gradle.log",
+              "api35-original-logcat.txt", "api35-original-junit-summary.txt",
+              "api35-original-result.txt", "api35-patched-exit.txt",
+              "api35-patched-gradle.log", "api35-patched-logcat.txt",
+              "api35-patched-junit-summary.txt", "api35-patched-result.txt",
+              "api35-result.txt", "submodule-cleanup.txt"
+          ]
+          missing = [name for name in required if not (root / name).exists()]
+
+          api35 = read("api35-result.txt", "API35_GATE=NOT_RUN")
+          acceptance_failures = []
+          if "PASS" in api35:
+              root_tests = read("root-unit-tests-result.txt", "ROOT_APP_UNIT_TESTS=MISSING")
+              root_tests = root_tests.split("=", 1)[-1]
+              for name in (
+                  "root-unit-tests-result.txt", "root-unit-tests-summary.txt",
+                  "root-unit-tests.log", "root-html/index.html",
+                  "third-category-unit-test-retry/retry-summary.txt",
+                  "third-category-unit-test-retry/junit-summary.json"
+              ):
+                  if not (root / name).exists():
+                      missing.append(name)
+              if root_tests == "MISSING":
+                  missing.append("root-unit-tests-result.txt")
+              if not (root / "root-junit").exists() or not list((root / "root-junit").glob("TEST-*.xml")):
+                  missing.append("root-junit/TEST-*.xml")
+              if root_tests != "PASS":
+                  acceptance_failures.append("root-third-category-unit-tests-not-pass")
+          else:
+              root_tests = read("root-unit-tests-result.txt", "ROOT_APP_UNIT_TESTS=SKIPPED")
+              root_tests = root_tests.split("=", 1)[-1]
+
+          lines = [
+              "SOURCE_PATCH_TESTS=" + ("PASS" if "BUILD SUCCESSFUL" in read("fork-tests.log", "") else "UNVERIFIED"),
+              "PATCHED_ARTIFACT_REBUILT=" + ("PASS" if (root / "patched-jar.sha256").exists() else "MISSING"),
+              "ORIGINAL_JAR_D8_PRODUCT_MINSDK28=" + read("original-d8-api28-result.txt"),
+              "ORIGINAL_JAR_API28_RUNTIME=" + read("api28-original-result.txt"),
+              "PATCHED_JAR_D8_PRODUCT_MINSDK28=" + read("patched-d8-api28-result.txt"),
+              "PATCHED_JAR_API28_RUNTIME=" + read("api28-patched-result.txt"),
+              "API35_ORIGINAL=" + read("api35-original-result.txt"),
+              "API35_PATCHED=" + read("api35-patched-result.txt"),
+              "API35_ORIGINAL_AND_PATCHED_RUNTIME=" + api35,
+              "ROOT_APP_UNIT_TESTS=" + root_tests,
+              "PINNED_LEGADO_WORKTREE=" + read("submodule-cleanup.txt"),
+              "REQUIRED_EVIDENCE_MISSING=" + (",".join(sorted(set(missing))) if missing else "NONE"),
+              "ACCEPTANCE_FAILURES=" + (",".join(acceptance_failures) if acceptance_failures else "NONE"),
+          ]
+          (root / "poc-summary.txt").write_text("\n".join(lines) + "\n")
+          (root / "missing-evidence.txt").write_text(
+              "\n".join(missing) + ("\n" if missing else "NONE\n"))
+          (root / "acceptance-failures.txt").write_text(
+              "\n".join(acceptance_failures) + ("\n" if acceptance_failures else "NONE\n"))
+          print((root / "poc-summary.txt").read_text(), end="")
+          PY
+          find build/pinned-htmlunit-slotmap-api28 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > build/pinned-htmlunit-slotmap-api28/SHA256SUMS
+          test ! -s build/pinned-htmlunit-slotmap-api28/missing-evidence.txt || grep -Fx 'NONE' build/pinned-htmlunit-slotmap-api28/missing-evidence.txt
+          test ! -s build/pinned-htmlunit-slotmap-api28/acceptance-failures.txt || grep -Fx 'NONE' build/pinned-htmlunit-slotmap-api28/acceptance-failures.txt
+      - name: Upload API 28 SlotMap compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinned-htmlunit-slotmap-api28-compatibility-poc
+          path: build/pinned-htmlunit-slotmap-api28/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  abi-upstream-app-abi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
+    steps:
+      - name: Check out exact source and pinned submodules
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+
+      - name: Preflight runner capacity before Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/pinned-upstream-abi-proof"
+          mkdir -p "$out"
+          mem_total_kib="$(awk '$1 == "MemTotal:" {print $2}' /proc/meminfo)"
+          mem_available_kib="$(awk '$1 == "MemAvailable:" {print $2}' /proc/meminfo)"
+          effective_limit_bytes=$((mem_total_kib * 1024))
+          cgroup_limit="unlimited"
+          if [[ -r /sys/fs/cgroup/memory.max ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory.max)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]]; then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          elif [[ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]] && (( raw_limit < 1000000000000000 )); then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          fi
+          cpu_count="$(nproc)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "RUNNER_OS=$RUNNER_OS"
+            echo "RUNNER_ARCH=$RUNNER_ARCH"
+            echo "MEM_TOTAL_BYTES=$((mem_total_kib * 1024))"
+            echo "MEM_AVAILABLE_BYTES=$((mem_available_kib * 1024))"
+            echo "CGROUP_MEMORY_LIMIT_BYTES=$cgroup_limit"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit_bytes"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee "$out/runner-capacity.txt"
+          if (( effective_limit_bytes < 7516192768 || mem_available_kib * 1024 < 6442450944 || cpu_count < 2 )); then
+            echo "CAPACITY_GATE=FAIL (requires >=7 GiB effective, >=6 GiB available RAM and >=2 vCPU)" | tee -a "$out/runner-capacity.txt"
+            exit 78
+          fi
+          echo "CAPACITY_GATE=PASS" | tee -a "$out/runner-capacity.txt"
+
+      - name: Verify exact source and fixed Legado submodule
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          test -z "$(git -C upstream/legado status --porcelain)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=$actual"
+            echo "LEGADO_WORKTREE=CLEAN"
+          } | tee build/pinned-upstream-abi-proof/source-identity.txt
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.14.4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.14.4'
+          cache-disabled: true
+
+      - name: Record exact toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            java -version 2>&1
+            gradle --version
+            sdkmanager --list_installed
+          } > build/pinned-upstream-abi-proof/toolchain.txt 2>&1
+          cat build/pinned-upstream-abi-proof/toolchain.txt
+
+      - name: Compile pinned upstream App Debug Kotlin and Java
+        id: upstream-compile
+        shell: bash
+        working-directory: upstream/legado
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          out="../../build/pinned-upstream-abi-proof"
+          set +e
+          gradle --no-daemon --no-build-cache --no-configuration-cache --console plain --stacktrace \
+            --max-workers=2 -Dorg.gradle.parallel=false \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :app:compileAppDebugKotlin :app:compileAppDebugJavaWithJavac > "$out/compileAppDebugKotlin.log" 2>&1
+          compile_status=$?
+          set -e
+          echo "GRADLE_EXIT_CODE=$compile_status" | tee "$out/compile-exit.txt"
+          tail -n 180 "$out/compileAppDebugKotlin.log" || true
+          if (( compile_status != 0 )); then
+            echo "RESULT=COMPILE_FAILED" | tee "$out/compile-result.txt"
+            exit "$compile_status"
+          fi
+          grep -qE '^> Task :app:compileAppDebugKotlin$' "$out/compileAppDebugKotlin.log"
+          grep -qE '^> Task :app:compileAppDebugJavaWithJavac$' "$out/compileAppDebugKotlin.log"
+          echo "COMPILE_TASKS=:app:compileAppDebugKotlin,:app:compileAppDebugJavaWithJavac" | tee "$out/compile-tasks.txt"
+          echo "RESULT=COMPILE_PASS" | tee "$out/compile-result.txt"
+
+      - name: Capture pinned upstream class hashes and JVM descriptors
+        if: ${{ success() && steps.upstream-compile.outcome == 'success' }}
+        shell: bash
+        working-directory: upstream/legado
+        run: |
+          set -euo pipefail
+          out="../../build/pinned-upstream-abi-proof"
+          classes=(BaseSource AnalyzeRule AnalyzeUrl JsExtensions JsEncodeUtils RegexJsExtensions JsSourceEngine BookSource Book BookChapter RuleData RuleDataInterface BatchContentContext ContentSaveToken BookHelp BaseBook 'Book$ReadConfig' 'Book$ParagraphAnchor' 'Book$Converters' 'BookSource$Converters' BookListRule ExploreRule SearchRule BookInfoRule TocRule ContentRule ReviewRule ContentSaveKey ContentSaveState ChapterSourceMatch 'ChapterSourceMatch$Unique' 'ChapterSourceMatch$Ambiguous' 'ChapterSourceMatch$Missing' ContentSaveFence PendingResourceChapter GsonExtensionsKt StringJsonDeserializer IntJsonDeserializer MapDeserializerDoubleAsIntFix LocalDateTypeAdapter)
+          root="app/build/tmp/kotlin-classes"
+          test -d "$root"
+          : > "$out/class-files.txt"
+          : > "$out/class-sha256.txt"
+          mkdir -p "$out/javap"
+          for name in "${classes[@]}"; do
+            mapfile -t matches < <(find "$root" -type f -name "$name.class" -print | sort)
+            if (( ${#matches[@]} != 1 )); then
+              printf 'CLASS_MATCH_COUNT_%s=%s\n' "$name" "${#matches[@]}" | tee -a "$out/abi-errors.txt"
+              printf '%s\n' "${matches[@]}" >> "$out/abi-errors.txt"
+              exit 1
+            fi
+            class_file="${matches[0]}"
+            printf '%s\n' "$class_file" | tee -a "$out/class-files.txt"
+            sha256sum "$class_file" | tee -a "$out/class-sha256.txt"
+            javap -p -s -v "$class_file" > "$out/javap/$name.javap.txt"
+            test -s "$out/javap/$name.javap.txt"
+          done
+          {
+            echo "RESULT=ABI_CAPTURE_PASS"
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=330e606c4d57e08adc056ff8ab7a4132c784da9a"
+            echo "COMPILED_TASKS=:app:compileAppDebugKotlin,:app:compileAppDebugJavaWithJavac"
+            echo "ABI_CLASS_COUNT=${#classes[@]}"
+            sha256sum "$out"/javap/*.javap.txt
+          } | tee "$out/abi-result.txt"
+          find "$out" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > "$out/SHA256SUMS"
+
+      - name: Run pinned Java reflection and Rhino JavaMembers exposure probe
+        id: reflection_probe
+        if: ${{ success() && steps.upstream-compile.outcome == 'success' }}
+        shell: bash
+        run: bash .github/scripts/pinned-upstream-abi-reflection-probe.sh
+
+      - name: Finalize exact-SHA result and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          out="build/pinned-upstream-abi-proof"
+          mkdir -p "$out"
+          if [[ ! -f "$out/compile-exit.txt" ]]; then
+            echo "GRADLE_EXIT_CODE=NOT_REACHED" > "$out/compile-exit.txt"
+          fi
+          if [[ ! -f "$out/compile-result.txt" ]]; then
+            echo "RESULT=PRECOMPILE_BLOCKED" > "$out/compile-result.txt"
+          fi
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=330e606c4d57e08adc056ff8ab7a4132c784da9a"
+            cat "$out/runner-capacity.txt" 2>/dev/null || true
+            cat "$out/compile-exit.txt"
+            cat "$out/compile-result.txt"
+            if [[ -f "$out/abi-result.txt" ]]; then cat "$out/abi-result.txt"; else echo "ABI_CAPTURE=NOT_COMPLETED"; fi
+            if [[ -f "$out/reflection-result.txt" ]]; then cat "$out/reflection-result.txt"; else echo "JAVA_REFLECTION=NOT_COMPLETED"; echo "RHINO_JAVAMEMBERS=NOT_COMPLETED"; fi
+            echo "APP_APK=NOT_RUN"
+            echo "R8_DEX_DEVICE=NOT_RUN"
+            echo "RHINO_RUNTIME_REFLECTION=NOT_RUN"
+          } > "$out/result.txt"
+          find "$out" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > "$out/SHA256SUMS"
+          cat "$out/result.txt"
+        continue-on-error: true
+
+      - name: Upload exact-SHA upstream ABI evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pinned-abi-upstream-app-abi-proof
+          path: build/pinned-upstream-abi-proof/**
+          if-no-files-found: warn
+          retention-days: 30
+
+  chapter-upstream-model-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
+    steps:
+      - name: Check out exact source and pinned submodules
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+
+      - name: Preflight runner capacity before Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/pinned-upstream-chapter-readconfig-contract"
+          mkdir -p "$out"
+          mem_total_kib="$(awk '$1 == "MemTotal:" {print $2}' /proc/meminfo)"
+          mem_available_kib="$(awk '$1 == "MemAvailable:" {print $2}' /proc/meminfo)"
+          effective_limit_bytes=$((mem_total_kib * 1024))
+          cgroup_limit="unlimited"
+          if [[ -r /sys/fs/cgroup/memory.max ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory.max)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]]; then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          elif [[ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]] && (( raw_limit < 1000000000000000 )); then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          fi
+          cpu_count="$(nproc)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "RUN_ID=$GITHUB_RUN_ID"
+            echo "RUNNER_OS=$RUNNER_OS"
+            echo "RUNNER_ARCH=$RUNNER_ARCH"
+            echo "MEM_TOTAL_BYTES=$((mem_total_kib * 1024))"
+            echo "MEM_AVAILABLE_BYTES=$((mem_available_kib * 1024))"
+            echo "CGROUP_MEMORY_LIMIT_BYTES=$cgroup_limit"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit_bytes"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee "$out/runner-capacity.txt"
+          if (( effective_limit_bytes < 7516192768 || mem_available_kib * 1024 < 6442450944 || cpu_count < 2 )); then
+            echo "CAPACITY_GATE=FAIL (requires >=7 GiB effective, >=6 GiB available RAM and >=2 vCPU)" | tee -a "$out/runner-capacity.txt"
+            exit 78
+          fi
+          echo "CAPACITY_GATE=PASS" | tee -a "$out/runner-capacity.txt"
+
+      - name: Verify exact source and fixed Legado submodule
+        id: source-identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          test -z "$(git -C upstream/legado status --porcelain)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=$actual"
+            echo "LEGADO_WORKTREE=CLEAN"
+          } | tee build/pinned-upstream-chapter-readconfig-contract/source-identity.txt
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.14.4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.14.4'
+          cache-disabled: true
+
+      - name: Record exact toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            java -version 2>&1
+            gradle --version
+            sdkmanager --list_installed
+          } > build/pinned-upstream-chapter-readconfig-contract/toolchain.txt 2>&1
+          cat build/pinned-upstream-chapter-readconfig-contract/toolchain.txt
+
+      - name: Run focused pinned upstream chapter identity and ReadConfig tests
+        id: upstream-chapter-readconfig-tests
+        shell: bash
+        working-directory: upstream/legado
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          out="../../build/pinned-upstream-chapter-readconfig-contract"
+          mkdir -p "$out/reports"
+          set +e
+          gradle --no-daemon --no-build-cache --no-configuration-cache --console plain --stacktrace \
+            --max-workers=2 -Dorg.gradle.parallel=false \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :app:testAppDebugUnitTest \
+            --tests 'io.legado.app.model.BatchContentContextTest' \
+            --tests 'io.legado.app.data.entities.SimulatedReadingConfigTest' \
+            --tests 'io.legado.app.help.storage.ReadConfigRestoreOrderingTest' \
+            > "$out/chapter-upstream-model-contract-tests.log" 2>&1
+          gradle_status=$?
+          set -e
+          echo "GRADLE_EXIT_CODE=$gradle_status" | tee "$out/gradle-exit.txt"
+          tail -n 180 "$out/chapter-upstream-model-contract-tests.log" || true
+          python3 - "$out" "$gradle_status" <<'PY'
+          import shutil
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          out = Path(sys.argv[1])
+          gradle_status = int(sys.argv[2])
+          expected = {
+              "io.legado.app.model.BatchContentContextTest",
+              "io.legado.app.data.entities.SimulatedReadingConfigTest",
+              "io.legado.app.help.storage.ReadConfigRestoreOrderingTest",
+          }
+          report_root = Path("app/build/test-results/testAppDebugUnitTest")
+          found = {}
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          if report_root.is_dir():
+              for path in sorted(report_root.glob("TEST-*.xml")):
+                  root = ET.parse(path).getroot()
+                  name = root.attrib.get("name", "")
+                  if name not in expected:
+                      continue
+                  found[name] = path
+                  for key in totals:
+                      totals[key] += int(root.attrib.get(key, 0))
+                  shutil.copy2(path, out / "reports" / path.name)
+          missing = sorted(expected - set(found))
+          result = [
+              f"EXPECTED_SUITE_COUNT={len(expected)}",
+              f"FOUND_SUITE_COUNT={len(found)}",
+              f"TEST_COUNT={totals['tests']}",
+              f"FAILURES={totals['failures']}",
+              f"ERRORS={totals['errors']}",
+              f"SKIPPED={totals['skipped']}",
+              f"MISSING_SUITES={','.join(missing)}",
+              f"GRADLE_EXIT_CODE={gradle_status}",
+          ]
+          passed = gradle_status == 0 and not missing and not any(
+              totals[key] for key in ("failures", "errors", "skipped")
+          )
+          result.append("RESULT=PASS" if passed else "RESULT=NOT_ACCEPTED")
+          (out / "test-summary.txt").write_text("\n".join(result) + "\n")
+          print("\n".join(result))
+          if not passed:
+              raise SystemExit(1)
+          PY
+
+      - name: Finalize exact-SHA evidence and checksums
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          out="build/pinned-upstream-chapter-readconfig-contract"
+          mkdir -p "$out"
+          if [[ ! -f "$out/test-summary.txt" ]]; then
+            {
+              echo "RESULT=NOT_COMPLETED"
+              echo "BADCAT_COMMIT=$GITHUB_SHA"
+              echo "LEGADO_COMMIT=330e606c4d57e08adc056ff8ab7a4132c784da9a"
+            } > "$out/test-summary.txt"
+          fi
+          find "$out" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > "$out/SHA256SUMS"
+          cat "$out/test-summary.txt"
+
+      - name: Upload pinned upstream model/lifecycle test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pinned-upstream-chapter-readconfig-contract-tests
+          path: build/pinned-upstream-chapter-readconfig-contract/**
+          if-no-files-found: warn
+          retention-days: 30
+
+  model-upstream-model-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
+    steps:
+      - name: Check out exact source and pinned submodules
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+
+      - name: Preflight runner capacity before Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/pinned-model-upstream-model-contract"
+          mkdir -p "$out"
+          mem_total_kib="$(awk '$1 == "MemTotal:" {print $2}' /proc/meminfo)"
+          mem_available_kib="$(awk '$1 == "MemAvailable:" {print $2}' /proc/meminfo)"
+          effective_limit_bytes=$((mem_total_kib * 1024))
+          cgroup_limit="unlimited"
+          if [[ -r /sys/fs/cgroup/memory.max ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory.max)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]]; then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          elif [[ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]] && (( raw_limit < 1000000000000000 )); then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then effective_limit_bytes="$raw_limit"; fi
+            fi
+          fi
+          cpu_count="$(nproc)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "RUN_ID=$GITHUB_RUN_ID"
+            echo "RUNNER_OS=$RUNNER_OS"
+            echo "RUNNER_ARCH=$RUNNER_ARCH"
+            echo "MEM_TOTAL_BYTES=$((mem_total_kib * 1024))"
+            echo "MEM_AVAILABLE_BYTES=$((mem_available_kib * 1024))"
+            echo "CGROUP_MEMORY_LIMIT_BYTES=$cgroup_limit"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit_bytes"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee "$out/runner-capacity.txt"
+          if (( effective_limit_bytes < 7516192768 || mem_available_kib * 1024 < 6442450944 || cpu_count < 2 )); then
+            echo "CAPACITY_GATE=FAIL (requires >=7 GiB effective, >=6 GiB available RAM and >=2 vCPU)" | tee -a "$out/runner-capacity.txt"
+            exit 78
+          fi
+          echo "CAPACITY_GATE=PASS" | tee -a "$out/runner-capacity.txt"
+
+      - name: Verify exact source and fixed Legado submodule
+        id: source-identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          test -z "$(git -C upstream/legado status --porcelain)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=$actual"
+            echo "LEGADO_WORKTREE=CLEAN"
+          } | tee build/pinned-model-upstream-model-contract/source-identity.txt
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.14.4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.14.4'
+          cache-disabled: true
+
+      - name: Record exact toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            java -version 2>&1
+            gradle --version
+            sdkmanager --list_installed
+          } > build/pinned-model-upstream-model-contract/toolchain.txt 2>&1
+          cat build/pinned-model-upstream-model-contract/toolchain.txt
+
+      - name: Run focused pinned upstream model and lifecycle tests
+        id: upstream-model-tests
+        shell: bash
+        working-directory: upstream/legado
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          out="../../build/pinned-model-upstream-model-contract"
+          mkdir -p "$out/reports"
+          set +e
+          gradle --no-daemon --no-build-cache --no-configuration-cache --console plain --stacktrace \
+            --max-workers=2 -Dorg.gradle.parallel=false \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :app:testAppDebugUnitTest \
+            --tests 'io.legado.app.data.entities.rule.ContentRuleCompatibilityTest' \
+            --tests 'io.legado.app.help.book.ContentSaveFenceTest' \
+            --tests 'io.legado.app.help.book.BookHelpChapterIndexContractTest' \
+            --tests 'io.legado.app.help.book.BookHelpChapterMatchTest' \
+            --tests 'io.legado.app.data.entities.BookSourceMainJsTest' \
+            --tests 'io.legado.app.data.entities.BookSourcePartBatchResolveTest' \
+            --tests 'io.legado.app.data.entities.BookSourcePartHasJsTest' \
+            --tests 'io.legado.app.data.entities.BookSourcePartLoginEntryTest' \
+            > "$out/model-upstream-model-contract-tests.log" 2>&1
+          gradle_status=$?
+          set -e
+          echo "GRADLE_EXIT_CODE=$gradle_status" | tee "$out/gradle-exit.txt"
+          tail -n 180 "$out/model-upstream-model-contract-tests.log" || true
+          python3 - "$out" "$gradle_status" <<'PY'
+          import shutil
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          out = Path(sys.argv[1])
+          gradle_status = int(sys.argv[2])
+          expected = {
+              "io.legado.app.data.entities.rule.ContentRuleCompatibilityTest",
+              "io.legado.app.help.book.ContentSaveFenceTest",
+              "io.legado.app.help.book.BookHelpChapterIndexContractTest",
+              "io.legado.app.help.book.BookHelpChapterMatchTest",
+              "io.legado.app.data.entities.BookSourceMainJsTest",
+              "io.legado.app.data.entities.BookSourcePartBatchResolveTest",
+              "io.legado.app.data.entities.BookSourcePartHasJsTest",
+              "io.legado.app.data.entities.BookSourcePartLoginEntryTest",
+          }
+          report_root = Path("app/build/test-results/testAppDebugUnitTest")
+          found = {}
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          if report_root.is_dir():
+              for path in sorted(report_root.glob("TEST-*.xml")):
+                  root = ET.parse(path).getroot()
+                  name = root.attrib.get("name", "")
+                  if name not in expected:
+                      continue
+                  found[name] = path
+                  for key in totals:
+                      totals[key] += int(root.attrib.get(key, 0))
+                  shutil.copy2(path, out / "reports" / path.name)
+          missing = sorted(expected - set(found))
+          result = [
+              f"EXPECTED_SUITE_COUNT={len(expected)}",
+              f"FOUND_SUITE_COUNT={len(found)}",
+              f"TEST_COUNT={totals['tests']}",
+              f"FAILURES={totals['failures']}",
+              f"ERRORS={totals['errors']}",
+              f"SKIPPED={totals['skipped']}",
+              f"MISSING_SUITES={','.join(missing)}",
+              f"GRADLE_EXIT_CODE={gradle_status}",
+          ]
+          passed = gradle_status == 0 and not missing and not any(
+              totals[key] for key in ("failures", "errors", "skipped")
+          )
+          result.append("RESULT=PASS" if passed else "RESULT=NOT_ACCEPTED")
+          (out / "test-summary.txt").write_text("\n".join(result) + "\n")
+          print("\n".join(result))
+          if not passed:
+              raise SystemExit(1)
+          PY
+
+      - name: Finalize exact-SHA evidence and checksums
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          out="build/pinned-model-upstream-model-contract"
+          mkdir -p "$out"
+          if [[ ! -f "$out/test-summary.txt" ]]; then
+            {
+              echo "RESULT=NOT_COMPLETED"
+              echo "BADCAT_COMMIT=$GITHUB_SHA"
+              echo "LEGADO_COMMIT=330e606c4d57e08adc056ff8ab7a4132c784da9a"
+            } > "$out/test-summary.txt"
+          fi
+          find "$out" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > "$out/SHA256SUMS"
+          cat "$out/test-summary.txt"
+
+      - name: Upload pinned upstream model/lifecycle test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pinned-upstream-model-lifecycle-contract-tests
+          path: build/pinned-model-upstream-model-contract/**
+          if-no-files-found: warn
+          retention-days: 30
+
+  room-room-model-persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out exact source and pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify source identity and runner capacity
+        run: |
+          set -euo pipefail
+          expected_badcat="${{ github.sha }}"
+          actual_badcat="$(git rev-parse HEAD)"
+          expected_legado="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual_legado="$(git -C upstream/legado rev-parse HEAD)"
+          test "$actual_badcat" = "$expected_badcat"
+          test "$actual_legado" = "$expected_legado"
+          test -z "$(git -C upstream/legado status --porcelain --untracked-files=all)"
+          mkdir -p build/pinned-upstream-room-room-model-persistence
+          {
+            echo "BADCAT_COMMIT=$actual_badcat"
+            echo "LEGADO_COMMIT=$actual_legado"
+            echo "LEGADO_WORKTREE=CLEAN"
+          } | tee build/pinned-upstream-room-room-model-persistence/source-identity.txt
+
+          mem_total="$(awk '/MemTotal:/ {print $2 * 1024}' /proc/meminfo)"
+          mem_available="$(awk '/MemAvailable:/ {print $2 * 1024}' /proc/meminfo)"
+          cpu_count="$(nproc)"
+          effective_limit="$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)"
+          if [ "$effective_limit" = "max" ]; then
+            effective_limit="$mem_total"
+          else
+            effective_limit="$(awk -v a="$mem_total" -v b="$effective_limit" 'BEGIN {print (a < b ? a : b)}')"
+          fi
+          {
+            echo "BADCAT_COMMIT=$actual_badcat"
+            echo "RUN_ID=${{ github.run_id }}"
+            echo "MEM_TOTAL_BYTES=$mem_total"
+            echo "MEM_AVAILABLE_BYTES=$mem_available"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee build/pinned-upstream-room-room-model-persistence/runner-capacity.txt
+          test "$effective_limit" -ge 7516192768
+          test "$mem_available" -ge 6442450944
+          test "$cpu_count" -ge 2
+          echo "CAPACITY_GATE=PASS" | tee -a build/pinned-upstream-room-room-model-persistence/runner-capacity.txt
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK command-line tools
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Install Android SDK platforms and build tools
+        run: sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-35" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.14.4
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Record exact toolchain
+        run: |
+          mkdir -p build/pinned-upstream-room-room-model-persistence
+          gradle --version | tee build/pinned-upstream-room-room-model-persistence/toolchain.txt
+
+      - name: Generate transient pinned Room and RuleData instrumentation probe
+        run: |
+          set -euo pipefail
+          probe="upstream/legado/app/src/androidTest/java/io/legado/app/data/RuntimeModelPersistenceProbeTest.kt"
+          test ! -e "$probe"
+          mkdir -p "$(dirname "$probe")"
+          cat > "$probe" <<'KOTLIN'
+          package io.legado.app.data
+
+          import android.content.ContentValues
+          import android.database.sqlite.SQLiteDatabase
+          import androidx.room.Room
+          import androidx.sqlite.db.SupportSQLiteDatabase
+          import androidx.test.ext.junit.runners.AndroidJUnit4
+          import androidx.test.platform.app.InstrumentationRegistry
+          import io.legado.app.data.entities.Book
+          import io.legado.app.data.entities.BookChapter
+          import io.legado.app.data.entities.BookSource
+          import io.legado.app.help.RuleBigDataHelp
+          import org.junit.Assert.assertEquals
+          import org.junit.Assert.assertNull
+          import org.junit.Assert.assertTrue
+          import org.junit.Test
+          import org.junit.runner.RunWith
+          import java.util.UUID
+
+          @RunWith(AndroidJUnit4::class)
+          class RuntimeModelPersistenceProbeTest {
+
+              private fun database(): AppDatabase {
+                  val context = InstrumentationRegistry.getInstrumentation().targetContext
+                  return Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+                      .allowMainThreadQueries()
+                      .build()
+              }
+
+              private fun defaults(db: SupportSQLiteDatabase, table: String): Map<String, String?> {
+                  val result = linkedMapOf<String, String?>()
+                  db.query("PRAGMA table_info(" + table + ")").use { cursor ->
+                      val nameIndex = cursor.getColumnIndexOrThrow("name")
+                      val defaultIndex = cursor.getColumnIndexOrThrow("dflt_value")
+                      while (cursor.moveToNext()) {
+                          result[cursor.getString(nameIndex)] =
+                              if (cursor.isNull(defaultIndex)) null else cursor.getString(defaultIndex)
+                      }
+                  }
+                  return result
+              }
+
+              private fun insertUsingSqlDefaults(
+                  db: SupportSQLiteDatabase,
+                  table: String,
+                  primaryKey: String,
+                  id: String,
+              ) {
+                  val values = ContentValues()
+                  db.query("PRAGMA table_info(" + table + ")").use { cursor ->
+                      val nameIndex = cursor.getColumnIndexOrThrow("name")
+                      val typeIndex = cursor.getColumnIndexOrThrow("type")
+                      val notNullIndex = cursor.getColumnIndexOrThrow("notnull")
+                      val defaultIndex = cursor.getColumnIndexOrThrow("dflt_value")
+                      while (cursor.moveToNext()) {
+                          val name = cursor.getString(nameIndex)
+                          if (name == primaryKey) {
+                              values.put(name, id)
+                              continue
+                          }
+                          if (!cursor.isNull(defaultIndex) || cursor.getInt(notNullIndex) == 0) {
+                              continue
+                          }
+                          val type = cursor.getString(typeIndex).uppercase()
+                          when {
+                              type.contains("INT") -> values.put(name, 0)
+                              type.contains("REAL") || type.contains("FLOA") || type.contains("DOUB") ->
+                                  values.put(name, 0.0)
+                              type.contains("BLOB") -> values.put(name, byteArrayOf())
+                              else -> values.put(name, "probe_" + id + "_" + name)
+                          }
+                      }
+                  }
+                  val inserted = db.insert(table, SQLiteDatabase.CONFLICT_ABORT, values)
+                  assertTrue("raw SQL default insert failed for " + table, inserted != -1L)
+              }
+
+              private fun longValue(
+                  db: SupportSQLiteDatabase,
+                  sql: String,
+                  args: Array<out Any?>,
+              ): Long {
+                  db.query(sql, args).use { cursor ->
+                      assertTrue("query returned no row: " + sql, cursor.moveToFirst())
+                      return cursor.getLong(0)
+                  }
+              }
+
+              private fun intValue(
+                  db: SupportSQLiteDatabase,
+                  sql: String,
+                  args: Array<out Any?>,
+              ): Int {
+                  db.query(sql, args).use { cursor ->
+                      assertTrue("query returned no row: " + sql, cursor.moveToFirst())
+                      return cursor.getInt(0)
+                  }
+              }
+
+              @Test
+              fun roomSqlDefaultsDifferFromKotlinAndDaoDefaults() {
+                  val database = database()
+                  try {
+                      val sql = database.openHelper.writableDatabase
+                      assertEquals("0", defaults(sql, "book_sources")["enabledCookieJar"])
+                      assertEquals(true, BookSource().enabledCookieJar)
+
+                      val sourceUrl = "https://probe.invalid/sql-default/" + UUID.randomUUID()
+                      insertUsingSqlDefaults(sql, "book_sources", "bookSourceUrl", sourceUrl)
+                      assertEquals(
+                          0,
+                          intValue(sql, "SELECT enabledCookieJar FROM book_sources WHERE bookSourceUrl = ?", arrayOf(sourceUrl)),
+                      )
+
+                      val daoSourceUrl = "https://probe.invalid/dao-default/" + UUID.randomUUID()
+                      database.bookSourceDao.insert(BookSource(bookSourceUrl = daoSourceUrl))
+                      assertEquals(
+                          1,
+                          intValue(sql, "SELECT enabledCookieJar FROM book_sources WHERE bookSourceUrl = ?", arrayOf(daoSourceUrl)),
+                      )
+
+                      val bookDefaults = defaults(sql, "books")
+                      listOf("latestChapterTime", "lastCheckTime", "durChapterTime").forEach { field ->
+                          assertEquals("0", bookDefaults[field])
+                      }
+                      val constructed = Book()
+                      assertTrue(constructed.latestChapterTime > 0L)
+                      assertTrue(constructed.lastCheckTime > 0L)
+                      assertTrue(constructed.durChapterTime > 0L)
+
+                      val sqlBookUrl = "https://probe.invalid/sql-book/" + UUID.randomUUID()
+                      insertUsingSqlDefaults(sql, "books", "bookUrl", sqlBookUrl)
+                      listOf("latestChapterTime", "lastCheckTime", "durChapterTime").forEach { field ->
+                          assertEquals(
+                              0L,
+                              longValue(sql, "SELECT " + field + " FROM books WHERE bookUrl = ?", arrayOf(sqlBookUrl)),
+                          )
+                      }
+
+                      val daoBookUrl = "https://probe.invalid/dao-book/" + UUID.randomUUID()
+                      val daoBook = Book(
+                          bookUrl = daoBookUrl,
+                          name = "DAO defaults " + daoBookUrl,
+                          author = "author " + daoBookUrl,
+                      )
+                      database.bookDao.insert(daoBook)
+                      assertTrue(database.bookDao.getBook(daoBookUrl)!!.latestChapterTime > 0L)
+                      assertTrue(database.bookDao.getBook(daoBookUrl)!!.lastCheckTime > 0L)
+                      assertTrue(database.bookDao.getBook(daoBookUrl)!!.durChapterTime > 0L)
+                  } finally {
+                      database.close()
+                  }
+              }
+
+              @Test
+              fun chapterCompositeIdentityAndUniqueIndexUseReplaceSemantics() {
+                  val database = database()
+                  try {
+                      val bookAUrl = "https://probe.invalid/book-a/" + UUID.randomUUID()
+                      val bookBUrl = "https://probe.invalid/book-b/" + UUID.randomUUID()
+                      database.bookDao.insert(
+                          Book(bookUrl = bookAUrl, name = "book A " + bookAUrl, author = "author A"),
+                          Book(bookUrl = bookBUrl, name = "book B " + bookBUrl, author = "author B"),
+                      )
+                      val dao = database.bookChapterDao
+                      val sharedUrl = "https://probe.invalid/shared-chapter"
+                      dao.insert(BookChapter(url = sharedUrl, bookUrl = bookAUrl, index = 0, title = "first"))
+                      dao.insert(BookChapter(url = sharedUrl, bookUrl = bookBUrl, index = 0, title = "other book"))
+                      assertEquals(1, dao.getChapterCount(bookAUrl))
+                      assertEquals(1, dao.getChapterCount(bookBUrl))
+
+                      dao.insert(BookChapter(url = sharedUrl, bookUrl = bookAUrl, index = 1, title = "same composite key replaced"))
+                      assertEquals(1, dao.getChapterCount(bookAUrl))
+                      assertNull(dao.getChapter(bookAUrl, 0))
+                      assertEquals("same composite key replaced", dao.getChapter(bookAUrl, 1)!!.title)
+
+                      val replacementUrl = "https://probe.invalid/replacement-chapter"
+                      dao.insert(BookChapter(url = replacementUrl, bookUrl = bookAUrl, index = 1, title = "unique index replaced"))
+                      assertEquals(1, dao.getChapterCount(bookAUrl))
+                      assertEquals(replacementUrl, dao.getChapter(bookAUrl, 1)!!.url)
+                      assertEquals(1, dao.getChapterCount(bookBUrl))
+                      assertEquals(sharedUrl, dao.getChapter(bookBUrl, 0)!!.url)
+                  } finally {
+                      database.close()
+                  }
+              }
+
+              @Test
+              fun chapterBigVariableUsesFileAtTenThousandAndSupportsObjectRecreationAndDeletion() {
+                  val suffix = UUID.randomUUID().toString()
+                  val bookUrl = "https://probe.invalid/big-variable-book/" + suffix
+                  val chapterUrl = "https://probe.invalid/big-variable-chapter/" + suffix
+                  val key = "runtimePersistenceProbe"
+                  val small = "s".repeat(9999)
+                  val large = "L".repeat(10000)
+                  val chapter = BookChapter(url = chapterUrl, bookUrl = bookUrl)
+
+                  try {
+                      assertTrue(chapter.putVariable(key, small))
+                      assertEquals(small, chapter.getVariable(key))
+                      assertNull(RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, key))
+
+                      assertTrue(chapter.putVariable(key, large))
+                      assertEquals(large, chapter.getVariable(key))
+                      assertEquals(large, RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, key))
+                      val recreated = BookChapter(
+                          url = chapterUrl,
+                          bookUrl = bookUrl,
+                          variable = chapter.variable,
+                      )
+                      assertEquals(large, recreated.getVariable(key))
+
+                      assertTrue(recreated.putVariable(key, small))
+                      assertEquals(small, recreated.getVariable(key))
+                      assertNull(RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, key))
+
+                      assertTrue(recreated.putVariable(key, null))
+                      assertEquals("", recreated.getVariable(key))
+                      assertNull(RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, key))
+                  } finally {
+                      RuleBigDataHelp.putChapterVariable(bookUrl, chapterUrl, key, null)
+                  }
+              }
+          }
+          KOTLIN
+          cp "$probe" build/pinned-upstream-room-room-model-persistence/generated-probe.kt
+          sha256sum "$probe" | tee build/pinned-upstream-room-room-model-persistence/generated-probe.sha256
+          echo "GENERATED_PROBE=$probe"
+
+      - name: Generate CI-only API 35 instrumentation minSdk override
+        run: |
+          set -euo pipefail
+          init="build/pinned-upstream-room-room-model-persistence/test-minsdk26.init.gradle"
+          cat > "$init" <<'GROOVY'
+          gradle.beforeProject { project ->
+              if (project.path == ':app') {
+                  project.plugins.withId('com.android.application') {
+                      def androidComponents = project.extensions.getByName('androidComponents')
+                      androidComponents.finalizeDsl { androidDsl ->
+                          def original = androidDsl.defaultConfig.minSdk
+                          if (original != 23) {
+                              throw new GradleException("expected pinned upstream app minSdk 23, found " + original)
+                          }
+                          androidDsl.defaultConfig.minSdk = 26
+                          println "CI_ONLY_TEST_MIN_SDK_OVERRIDE=" + original + "->26"
+                      }
+                  }
+              }
+          }
+          GROOVY
+          sha256sum "$init" | tee build/pinned-upstream-room-room-model-persistence/test-minsdk26.init.gradle.sha256
+          printf '%s\n' 'SOURCE_MIN_SDK=23' 'CI_TEST_BUILD_MIN_SDK=26' 'DEVICE_API=35' 'PRODUCT_BUILD_FILES_MODIFIED=false' | tee build/pinned-upstream-room-room-model-persistence/test-build-config.txt
+
+      - name: Enable KVM access for Android emulator
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Run exact pinned Room and RuleData instrumentation probe on API 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          disable-linux-hw-accel: false
+          pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
+          script: bash -c 'set -euo pipefail; adb wait-for-device; test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1"; echo "EMULATOR_API=$(adb shell getprop ro.build.version.sdk | tr -d "\r")" | tee build/pinned-upstream-room-room-model-persistence/emulator-identity.txt; echo "EMULATOR_FINGERPRINT=$(adb shell getprop ro.build.fingerprint | tr -d "\r")" | tee -a build/pinned-upstream-room-room-model-persistence/emulator-identity.txt; test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = "35"; set +e; gradle --no-daemon --init-script "$GITHUB_WORKSPACE/build/pinned-upstream-room-room-model-persistence/test-minsdk26.init.gradle" -p upstream/legado :app:connectedAppDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.legado.app.data.RuntimeModelPersistenceProbeTest > build/pinned-upstream-room-room-model-persistence/gradle.log 2>&1; status=$?; set -e; echo "$status" > build/pinned-upstream-room-room-model-persistence/instrumentation-exit.txt; cat build/pinned-upstream-room-room-model-persistence/gradle.log; exit "$status"'
+
+      - name: Finalize exact-SHA Room and RuleData evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          import shutil
+
+          root = Path("build/pinned-upstream-room-room-model-persistence")
+          report_root = Path("upstream/legado/app/build/outputs/androidTest-results/connected")
+          candidates = sorted(report_root.rglob("*.xml")) if report_root.exists() else []
+          print("CONNECTED_ANDROID_TEST_XML_CANDIDATES=" + repr([str(path) for path in candidates]))
+          if len(candidates) != 1:
+              raise SystemExit(f"expected exactly one connected-device JUnit XML, found {len(candidates)}")
+          source = candidates[0]
+          destination = root / "RuntimeModelPersistenceProbeTest.xml"
+          shutil.copy2(source, destination)
+          document = ET.parse(destination).getroot()
+          suites = [node for node in document.iter() if node.tag.rsplit("}", 1)[-1] == "testsuite"]
+          if suites:
+              totals = {key: sum(int(float(suite.attrib.get(key, 0))) for suite in suites)
+                        for key in ("tests", "failures", "errors", "skipped")}
+          else:
+              totals = {key: int(float(document.attrib.get(key, 0)))
+                        for key in ("tests", "failures", "errors", "skipped")}
+          cases = [case.attrib.get("name", "") for case in document.iter()
+                   if case.tag.rsplit("}", 1)[-1] == "testcase"]
+          expected_cases = {
+              "roomSqlDefaultsDifferFromKotlinAndDaoDefaults",
+              "chapterCompositeIdentityAndUniqueIndexUseReplaceSemantics",
+              "chapterBigVariableUsesFileAtTenThousandAndSupportsObjectRecreationAndDeletion",
+          }
+          if len(cases) != 3 or set(cases) != expected_cases or totals != {"tests": 3, "failures": 0, "errors": 0, "skipped": 0}:
+              raise SystemExit(f"probe tests did not all pass: totals={totals}, cases={cases}")
+          gradle_log = (root / "gradle.log").read_text(encoding="utf-8", errors="replace")
+          if "CI_ONLY_TEST_MIN_SDK_OVERRIDE=23->26" not in gradle_log:
+              raise SystemExit("CI-only minSdk override was not applied and recorded")
+          exit_file = root / "instrumentation-exit.txt"
+          if not exit_file.exists() or exit_file.read_text().strip() != "0":
+              raise SystemExit("instrumentation Gradle exit was not zero")
+          (root / "test-summary.txt").write_text(
+              "EXPECTED_TEST_COUNT=3\nFOUND_TEST_COUNT=3\nFAILURES=0\nERRORS=0\nSKIPPED=0\n"
+              "GRADLE_EXIT_CODE=0\nRESULT=PASS\n" + "\n".join("TEST_CASE=" + name for name in cases) + "\n",
+              encoding="utf-8",
+          )
+          print((root / "test-summary.txt").read_text())
+          PY
+
+      - name: Remove transient probe and verify pinned submodule clean
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -f upstream/legado/app/src/androidTest/java/io/legado/app/data/RuntimeModelPersistenceProbeTest.kt
+          git -C upstream/legado diff --exit-code
+          status="$(git -C upstream/legado status --porcelain --untracked-files=all)"
+          if [ -n "$status" ]; then
+            echo "$status"
+            exit 1
+          fi
+          echo "LEGADO_WORKTREE_AFTER_PROBE=CLEAN" | tee build/pinned-upstream-room-room-model-persistence/submodule-cleanup.txt
+
+      - name: Generate evidence checksums
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -d build/pinned-upstream-room-room-model-persistence ]; then
+            find build/pinned-upstream-room-room-model-persistence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > build/pinned-upstream-room-room-model-persistence/SHA256SUMS
+          fi
+
+      - name: Upload pinned Room and RuleData evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinned-upstream-room-room-model-persistence-contract
+          path: build/pinned-upstream-room-room-model-persistence/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  runtimevariant-runtime-variant-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-user-home
+    steps:
+      - name: Check out exact source and pinned submodules
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+
+      - name: Preflight runner capacity before Gradle
+        id: runner-capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/runtime-variant-proof"
+          mkdir -p "$out"
+          mem_total_kib="$(awk '$1 == "MemTotal:" {print $2}' /proc/meminfo)"
+          mem_available_kib="$(awk '$1 == "MemAvailable:" {print $2}' /proc/meminfo)"
+          effective_limit_bytes=$((mem_total_kib * 1024))
+          cgroup_limit="unlimited"
+          if [[ -r /sys/fs/cgroup/memory.max ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory.max)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]]; then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then
+                effective_limit_bytes="$raw_limit"
+              fi
+            fi
+          elif [[ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]]; then
+            raw_limit="$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)"
+            if [[ "$raw_limit" =~ ^[0-9]+$ ]] && (( raw_limit < 1000000000000000 )); then
+              cgroup_limit="$raw_limit"
+              if (( raw_limit < effective_limit_bytes )); then
+                effective_limit_bytes="$raw_limit"
+              fi
+            fi
+          fi
+          cpu_count="$(nproc)"
+          {
+            echo "GITHUB_SHA=$GITHUB_SHA"
+            echo "RUNNER_OS=$RUNNER_OS"
+            echo "RUNNER_ARCH=$RUNNER_ARCH"
+            echo "MEM_TOTAL_BYTES=$((mem_total_kib * 1024))"
+            echo "MEM_AVAILABLE_BYTES=$((mem_available_kib * 1024))"
+            echo "CGROUP_MEMORY_LIMIT_BYTES=$cgroup_limit"
+            echo "EFFECTIVE_MEMORY_LIMIT_BYTES=$effective_limit_bytes"
+            echo "CPU_COUNT=$cpu_count"
+          } | tee "$out/runner-capacity.txt"
+          if (( effective_limit_bytes < 8589934592 || mem_available_kib * 1024 < 8589934592 || cpu_count < 4 )); then
+            echo "CAPACITY_GATE=FAIL (requires >=8 GiB effective and available RAM, >=4 vCPU)" | tee -a "$out/runner-capacity.txt"
+            exit 78
+          fi
+          echo "CAPACITY_GATE=PASS" | tee -a "$out/runner-capacity.txt"
+
+      - name: Verify exact source and fixed Legado submodule
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/runtime-variant-proof"
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          test -z "$(git -C upstream/legado status --porcelain)"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=$actual"
+            echo "LEGADO_WORKTREE=CLEAN"
+          } | tee "$out/source-identity.txt"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up isolated Gradle 8.14.4 without cache restore
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.14.4'
+          cache-disabled: true
+
+      - name: Record exact toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/runtime-variant-proof"
+          {
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            java -version 2>&1
+            gradle --version
+            sdkmanager --list_installed
+          } > "$out/toolchain.txt" 2>&1
+          cat "$out/toolchain.txt"
+
+      - name: Verify Runtime-only tasks and compile classpath configurations
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/runtime-variant-proof"
+          gradle --no-daemon --no-build-cache --console plain :legado-runtime:tasks --all > "$out/runtime-tasks.txt" 2>&1
+          for task in compileDebugKotlin compileReleaseKotlin compileDebugUnitTestKotlin; do
+            if ! grep -Eq "^[[:space:]]*${task}[[:space:]]+-" "$out/runtime-tasks.txt"; then
+              echo "Required task missing: :legado-runtime:$task" >&2
+              exit 1
+            fi
+          done
+          for configuration in debugCompileClasspath releaseCompileClasspath debugUnitTestCompileClasspath; do
+            gradle --no-daemon --no-build-cache --console plain :legado-runtime:dependencies --configuration "$configuration" > "$out/$configuration.txt" 2>&1
+          done
+
+      - name: Compile Runtime Debug, Release and Debug unit-test variants only
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/runtime-variant-proof"
+          for task in compileDebugKotlin compileReleaseKotlin compileDebugUnitTestKotlin; do
+            log="$out/$task.log"
+            if ! gradle --no-daemon --no-build-cache --console plain --stacktrace ":legado-runtime:$task" > "$log" 2>&1; then
+              tail -n 160 "$log"
+              exit 1
+            fi
+            tail -n 35 "$log"
+          done
+          if grep -hE '^> Task :(app|integration-contract|legado-runtime-poc):' "$out"/*.log; then
+            echo "An out-of-scope module task executed." >&2
+            exit 1
+          fi
+
+      - name: Hash compiled Runtime class outputs and prepare evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="build/runtime-variant-proof"
+          classes="legado-runtime/build/tmp/kotlin-classes"
+          test -d "$classes"
+          find "$classes" -type f -name '*.class' -print | sort > "$out/class-files.txt"
+          test -s "$out/class-files.txt"
+          for variant in debug release debugUnitTest; do
+            if ! grep -F "/$variant/" "$out/class-files.txt" >/dev/null; then
+              echo "No compiled class output found for $variant" >&2
+              exit 1
+            fi
+          done
+          while IFS= read -r file; do sha256sum "$file"; done < "$out/class-files.txt" > "$out/class-sha256.txt"
+          tar -czf "$out/runtime-kotlin-classes.tar.gz" -C legado-runtime/build tmp/kotlin-classes
+          {
+            echo "RESULT=PASS"
+            echo "BADCAT_COMMIT=$GITHUB_SHA"
+            echo "LEGADO_COMMIT=330e606c4d57e08adc056ff8ab7a4132c784da9a"
+            echo "COMPILED_VARIANTS=debug,release,debugUnitTest"
+            echo "CLASS_FILE_COUNT=$(wc -l < "$out/class-files.txt" | tr -d ' ')"
+            echo "APP_COMPILE=NOT_RUN"
+            echo "APK_DEX_R8_DEVICE=NOT_RUN"
+          } | tee "$out/result.txt"
+          sha256sum "$out"/* > "$out/SHA256SUMS"
+
+      - name: Upload Runtime-only compile evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtimevariant-runtime-variant-compile-proof
+          path: build/runtime-variant-proof/**
+          if-no-files-found: error
+          retention-days: 30
+
+  webview-retire-out-of-scope-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Cancel superseded out-of-scope validation runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_BRANCH: ${{ github.ref_name }}
+          GH_SHA: ${{ github.sha }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.parse, urllib.request, urllib.error
+          repo=os.environ["GH_REPOSITORY"]
+          branch=os.environ["GH_BRANCH"]
+          current_sha=os.environ["GH_SHA"]
+          current=int(os.environ["CURRENT_RUN_ID"])
+          token=os.environ["GH_TOKEN"]
+          base=f"https://api.github.com/repos/{repo}/actions/runs"
+          obsolete={
+            "Android debug build",
+            "Pinned upstream Room and model persistence contracts",
+            "HtmlUnit SlotMap API 28 compatibility source PoC",
+            "WebView Rhino focused validation",
+          }
+          def request(url, method="GET"):
+            req=urllib.request.Request(url,method=method,headers={
+              "Accept":"application/vnd.github+json",
+              "Authorization":f"Bearer {token}",
+              "X-GitHub-Api-Version":"2022-11-28",
+              "User-Agent":"badcat-webview-rhino-scope",
+            })
+            try:
+              with urllib.request.urlopen(req,timeout=30) as r: return r.status,r.read()
+            except urllib.error.HTTPError as e:
+              if e.code==409: return 409,e.read()
+              raise
+          page=1
+          candidates=[]
+          while page<=10:
+            query=urllib.parse.urlencode({"branch":branch,"per_page":100,"page":page})
+            _,body=request(f"{base}?{query}")
+            runs=json.loads(body).get("workflow_runs",[])
+            candidates.extend(runs)
+            if len(runs)<100: break
+            page+=1
+          failures=[]
+          for run in candidates:
+            if run["id"]==current or run.get("name") not in obsolete:
+              continue
+            if run.get("status") not in ("queued","pending","in_progress"):
+              continue
+            old_sha=run.get("head_sha","")
+            compare=f"https://api.github.com/repos/{repo}/compare/{urllib.parse.quote(old_sha,safe='')}...{urllib.parse.quote(current_sha,safe='')}"
+            _,cb=request(compare)
+            cmp=json.loads(cb)
+            if cmp.get("status") not in ("ahead","identical") or cmp.get("merge_base_commit",{}).get("sha")!=old_sha:
+              print(f"SKIP_NOT_SUPERSEDED id={run['id']} sha={old_sha}")
+              continue
+            status,_=request(f"{base}/{run['id']}/cancel",method="POST")
+            if status==409:
+              print(f"ALREADY_TERMINAL id={run['id']}")
+              continue
+            confirmed=False
+            for _ in range(10):
+              time.sleep(2)
+              _,state=request(f"{base}/{run['id']}")
+              state=json.loads(state)
+              if state.get("status")=="completed":
+                confirmed=state.get("conclusion")=="cancelled"
+                print(f"CANCEL_TERMINAL id={run['id']} conclusion={state.get('conclusion')}")
+                break
+            if not confirmed:
+              force_status,_=request(f"{base}/{run['id']}/force-cancel",method="POST")
+              print(f"FORCE_CANCEL_REQUEST id={run['id']} http={force_status}")
+              for _ in range(30):
+                time.sleep(2)
+                _,state=request(f"{base}/{run['id']}")
+                state=json.loads(state)
+                if state.get("status")=="completed":
+                  confirmed=state.get("conclusion")=="cancelled"
+                  print(f"FORCE_CANCEL_TERMINAL id={run['id']} conclusion={state.get('conclusion')}")
+                  break
+            if not confirmed:
+              failures.append(run["id"])
+              print(f"CANCEL_NOT_CONFIRMED id={run['id']}")
+          print(f"OUT_OF_SCOPE_CANCEL_FAILURES={len(failures)}")
+          if failures: raise SystemExit(1)
+          PY
+
+  webview-focused-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact source and pinned Legado submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify exact Badcat and pinned Legado source identities
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+          echo "BADCAT_SHA=$GITHUB_SHA"
+          echo "PINNED_LEGADO_SHA=$actual"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK platform 36
+        run: |
+          : "${ANDROID_HOME:?Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Contract tests
+        run: gradle --no-daemon :integration-contract:verifyPinnedLegadoRuntimeJar :integration-contract:test
+
+      - name: Verify fixed-version Rhino dependency and artifact
+        run: |
+          set -euo pipefail
+          upstream_commit="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
+          mkdir -p "$(dirname "$artifact")"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://raw.githubusercontent.com/LegadoTeam/legado/$upstream_commit/$artifact" \
+            --output "$artifact"
+          actual_size="$(wc -c < "$artifact" | tr -d ' ')"
+          actual_blob="$(git hash-object "$artifact")"
+          test "$actual_size" = "1900654"
+          test "$actual_blob" = "d240cdd66f5269ed33da53cde7e4e690cee6e162"
+          echo "RHINO_ARTIFACT_SIZE=$actual_size"
+          echo "RHINO_ARTIFACT_GIT_BLOB=$actual_blob"
+          gradle --no-daemon :legado-rhino:dependencyInsight \
+            --dependency org.htmlunit:htmlunit-core-js \
+            --configuration debugRuntimeClasspath | tee build-rhino-dependency-insight.txt
+          grep -F "org.htmlunit:htmlunit-core-js:5.3.0-legado.4" build-rhino-dependency-insight.txt
+
+      - name: Run restricted Rhino host and WebView bridge tests
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest \
+            --tests app.badcat.client.runtime.RhinoHostSurfaceInventoryTest \
+            --tests app.badcat.client.runtime.RhinoOverloadResolutionTest \
+            --tests app.badcat.client.runtime.RhinoSourceJsAbiBytecodeTest \
+            --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest \
+            --tests app.badcat.client.runtime.RhinoSourceWebViewExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
+            --tests app.badcat.client.runtime.SourceBrowserDialogConfigTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
+            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \
+            --tests app.badcat.client.runtime.SourceWebViewCookieHeaderTest \
+            --tests app.badcat.client.runtime.SourceLoginSessionTest \
+            --tests app.badcat.client.runtime.SourceWebViewInteractionCoordinatorTest \
+            --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
+
+      - name: Upload focused Rhino and contract test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webview-rhino-webview-focused-validation
+          path: |
+            integration-contract/build/test-results/test/**
+            app/build/test-results/testDebugUnitTest/**
+            build-rhino-dependency-insight.txt
+          if-no-files-found: warn
+          retention-days: 14
+
