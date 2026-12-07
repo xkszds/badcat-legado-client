@@ -534,7 +534,7 @@ class SourceCatalogActivity : Activity() {
         }
     }
 
-    private fun importDirectText(rawText: String) {
+    private fun importDirectText(rawText: CharSequence) {
         message.text = "正在解析并暂存书源文本…"
         scope.launch {
             showImportResult(importStagedReader(CharSequenceReader(rawText), allowSourceUrls = true), "文本导入")
