@@ -35,6 +35,7 @@ class FileBookSourceCatalogLifecycleTest {
 
     @Before
     fun resetCatalog() {
+        CatalogIndexCache.invalidate(catalogFile)
         catalogFile.delete()
         File(catalogFile.path + ".bak").delete()
         File(catalogFile.path + ".new").delete()
@@ -81,6 +82,34 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals(2, page.value.totalCount)
         assertTrue(page.value.items.single { it.id == "https://large-explore.example" }.canExplore)
         assertFalse(page.value.items.single { it.id == "https://empty-explore.example" }.canExplore)
+    }
+
+    @Test
+    fun cachedManagerIndexIsInvalidatedAfterImportEnableAndRemove() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val id = "https://index-cache.example"
+        assertTrue(catalog.importJson(
+            """{"bookSourceUrl":"$id","bookSourceName":"Before","enabled":true}"""
+        ) is EngineResult.Success)
+
+        val first = catalog.listIndexPage("", 0, 30) as EngineResult.Success
+        assertEquals("Before", first.value.items.single().name)
+
+        assertTrue(catalog.importJson(
+            """{"bookSourceUrl":"$id","bookSourceName":"After","enabled":true,"lastUpdateTime":2}"""
+        ) is EngineResult.Success)
+        val afterImport = catalog.listIndexPage("", 0, 30) as EngineResult.Success
+        assertEquals("After", afterImport.value.items.single().name)
+
+        assertTrue(catalog.setEnabled(id, false) is EngineResult.Success)
+        val afterToggle = catalog.listIndexPage("", 0, 30) as EngineResult.Success
+        assertEquals(0, afterToggle.value.enabledCount)
+        assertFalse(afterToggle.value.items.single().enabled)
+
+        assertTrue(catalog.remove(id) is EngineResult.Success)
+        val afterRemove = catalog.listIndexPage("", 0, 30) as EngineResult.Success
+        assertEquals(0, afterRemove.value.totalCount)
+        assertTrue(afterRemove.value.items.isEmpty())
     }
 
     @Test
@@ -548,6 +577,37 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals(true, stored?.enabled)
     }
 
+
+    @Test
+    fun stagedMergeStreamsLargeExistingJsonAndPreservesMergeSemantics() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val id = "https://streamed-existing-large.example"
+        val payload = "future-value-".repeat(180_000)
+        assertTrue(catalog.importJson(
+            """{"bookSourceUrl":"$id","bookSourceName":"Local","lastUpdateTime":10,"customOrder":23,"futureLarge":"$payload","ruleContent":{"maxBatchSize":8,"futureRule":true}}"""
+        ) is EngineResult.Success)
+
+        val stale = catalog.importJson(
+            """{"bookSourceUrl":"$id","bookSourceName":"Stale","lastUpdateTime":9,"customOrder":1}"""
+        )
+        assertTrue(stale is EngineResult.Success)
+        var stored = (catalog.loadSource(id) as EngineResult.Success).value
+        assertEquals("Local", stored?.name)
+        assertEquals(23, stored?.customOrder)
+        assertTrue(stored?.rawJson?.contains(payload) == true)
+        assertTrue(SourceRevisionRegistry.processWide.isCurrent(stored!!.toEngineSource()))
+
+        val newer = catalog.importJson(
+            """{"bookSourceUrl":"$id","bookSourceName":"Updated","lastUpdateTime":11,"customOrder":1,"futureNew":true}"""
+        )
+        assertTrue(newer is EngineResult.Success)
+        stored = (catalog.loadSource(id) as EngineResult.Success).value
+        assertEquals("Updated", stored?.name)
+        assertEquals(23, stored?.customOrder)
+        assertTrue(stored?.rawJson?.contains("futureNew") == true)
+        assertFalse(stored?.rawJson?.contains("futureLarge") == true)
+        assertTrue(SourceRevisionRegistry.processWide.isCurrent(stored!!.toEngineSource()))
+    }
 
     @Test
     fun stagedImportMergesLargeIncomingSetAndKeepsLastDuplicateOnDisk() = runBlocking {

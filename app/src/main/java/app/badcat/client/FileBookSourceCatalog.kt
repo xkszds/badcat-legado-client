@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import com.google.gson.stream.JsonWriter
 import java.io.BufferedReader
 import java.io.Closeable
 import java.io.RandomAccessFile
@@ -30,6 +31,10 @@ import java.io.FileNotFoundException
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.io.OutputStream
+import java.io.OutputStreamWriter
+import java.io.Writer
+import java.security.MessageDigest
 
 private val catalogFileMutex = Mutex()
 // Accessed only while holding catalogFileMutex; survives catalog-instance changes in this process.
@@ -177,13 +182,8 @@ class FileBookSourceCatalog(
     }
 
     /**
-     * Reads only lightweight management metadata from the catalog. This streams one
-     * JSON object at a time and never retains rule JSON, mainJs or jsLib in the index.
-     */
-    /**
-     * Reads the catalog on IO but retains only the requested sorted page window.
-     * This keeps the first screen entry bounded even when the persisted catalog
-     * contains thousands of descriptors.
+     * Reads lightweight management metadata on IO and caches the sorted snapshot for
+     * this catalog file version. Repeated page/search requests avoid rescanning JSON.
      */
     internal suspend fun listIndexPage(
         query: String,
@@ -199,73 +199,27 @@ class FileBookSourceCatalog(
                 require(offsetLong <= LegadoBookSourceCodec.MAX_SOURCES.toLong()) {
                     "Catalog page offset exceeds the source limit"
                 }
+                val index = CatalogIndexCache.get(file.baseFile)
+                    ?: readCatalogIndexSnapshot(requestJob).also {
+                        CatalogIndexCache.put(file.baseFile, it)
+                    }
                 val queryText = query.trim()
-                val order = compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex }
-                val windowSize = if (offsetLong >= LegadoBookSourceCodec.MAX_SOURCES) {
-                    0
-                } else {
-                    (offsetLong + pageSize).coerceAtMost(LegadoBookSourceCodec.MAX_SOURCES.toLong()).toInt()
-                }
-                // A reversed heap keeps the greatest retained row at its head, so
-                // each matching source can be considered without retaining all rows.
-                val selected = java.util.PriorityQueue<BookSourceCatalogItem>(
-                    maxOf(1, windowSize),
-                    order.reversed(),
-                )
-                var enabledCount = 0
-                var totalCount = 0
                 var matchingCount = 0
-                val reader = openCatalogReader()
-                if (reader != null) reader.use { json ->
-                    fun append() {
-                        if (totalCount % 32 == 0 && requestJob?.isActive == false) {
-                            throw CancellationException("Catalog page request cancelled")
-                        }
-                        require(totalCount < LegadoBookSourceCodec.MAX_SOURCES) {
-                            "Local book-source catalog exceeds the source limit"
-                        }
-                        val item = readCatalogIndexItem(json, totalCount)
-                        if (item.enabled) enabledCount++
-                        val matches = queryText.isEmpty() ||
-                            item.name.contains(queryText, ignoreCase = true) ||
-                            item.id.contains(queryText, ignoreCase = true)
-                        if (matches) {
-                            matchingCount++
-                            if (windowSize > 0) {
-                                if (selected.size < windowSize) {
-                                    selected.add(item)
-                                } else if (order.compare(item, selected.peek()) < 0) {
-                                    selected.poll()
-                                    selected.add(item)
-                                }
-                            }
-                        }
-                        totalCount++
+                val pageItems = ArrayList<BookSourceCatalogItem>(pageSize)
+                index.items.forEachIndexed { itemIndex, item ->
+                    if (itemIndex % 32 == 0 && requestJob?.isActive == false) {
+                        throw CancellationException("Catalog page request cancelled")
                     }
-                    when (json.peek()) {
-                        JsonToken.BEGIN_ARRAY -> {
-                            json.beginArray()
-                            while (json.hasNext()) append()
-                            json.endArray()
-                        }
-                        JsonToken.BEGIN_OBJECT -> append()
-                        JsonToken.END_DOCUMENT -> Unit
-                        else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
-                    }
-                    require(json.peek() == JsonToken.END_DOCUMENT) {
-                        "Local book-source catalog contains trailing data"
+                    if (queryText.isEmpty() ||
+                        item.name.contains(queryText, ignoreCase = true) ||
+                        item.id.contains(queryText, ignoreCase = true)
+                    ) {
+                        if (matchingCount >= offsetLong && pageItems.size < pageSize) pageItems += item
+                        matchingCount++
                     }
                 }
-                val pageItems = selected.toList().sortedWith(order)
-                    .drop(offsetLong.toInt())
-                    .take(pageSize)
                 EngineResult.Success(
-                    BookSourceCatalogPage(
-                        totalCount = totalCount,
-                        enabledCount = enabledCount,
-                        matchingCount = matchingCount,
-                        items = pageItems,
-                    )
+                    BookSourceCatalogPage(index.totalCount, index.enabledCount, matchingCount, pageItems)
                 )
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
@@ -277,47 +231,49 @@ class FileBookSourceCatalog(
             }
         }
     }
+
+    private fun readCatalogIndexSnapshot(requestJob: Job? = null): BookSourceCatalogIndex {
+        val items = ArrayList<BookSourceCatalogItem>()
+        var enabledCount = 0
+        var count = 0
+        val reader = openCatalogReader()
+        if (reader != null) reader.use { json ->
+            fun append() {
+                if (count % 32 == 0 && requestJob?.isActive == false) {
+                    throw CancellationException("Catalog index request cancelled")
+                }
+                require(count < LegadoBookSourceCodec.MAX_SOURCES) {
+                    "Local book-source catalog exceeds the source limit"
+                }
+                val item = readCatalogIndexItem(json, count)
+                if (item.enabled) enabledCount++
+                items += item
+                count++
+            }
+            when (json.peek()) {
+                JsonToken.BEGIN_ARRAY -> {
+                    json.beginArray()
+                    while (json.hasNext()) append()
+                    json.endArray()
+                }
+                JsonToken.BEGIN_OBJECT -> append()
+                JsonToken.END_DOCUMENT -> Unit
+                else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+            }
+            require(json.peek() == JsonToken.END_DOCUMENT) {
+                "Local book-source catalog contains trailing data"
+            }
+        }
+        items.sortWith(compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex })
+        return BookSourceCatalogIndex(count, enabledCount, items.toList())
+    }
+
     internal suspend fun listIndex(): EngineResult<BookSourceCatalogIndex> = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                val items = ArrayList<BookSourceCatalogItem>()
-                var enabledCount = 0
-                var count = 0
-                val reader = openCatalogReader()
-                if (reader != null) reader.use { json ->
-                    fun append() {
-                        require(count < LegadoBookSourceCodec.MAX_SOURCES) {
-                            "Local book-source catalog exceeds the source limit"
-                        }
-                        val item = readCatalogIndexItem(json, count)
-                        if (item.enabled) enabledCount++
-                        items += item
-                        count++
-                    }
-
-                    when (json.peek()) {
-                        JsonToken.BEGIN_ARRAY -> {
-                            json.beginArray()
-                            while (json.hasNext()) append()
-                            json.endArray()
-                        }
-                        JsonToken.BEGIN_OBJECT -> append()
-                        JsonToken.END_DOCUMENT -> Unit
-                        else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
-                    }
-                    require(json.peek() == JsonToken.END_DOCUMENT) {
-                        "Local book-source catalog contains trailing data"
-                    }
-                }
-                EngineResult.Success(
-                    BookSourceCatalogIndex(
-                        totalCount = count,
-                        enabledCount = enabledCount,
-                        items = items.apply {
-                            sortWith(compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex })
-                        },
-                    )
-                )
+                val index = CatalogIndexCache.get(file.baseFile)
+                    ?: readCatalogIndexSnapshot().also { CatalogIndexCache.put(file.baseFile, it) }
+                EngineResult.Success(index)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 EngineResult.Failure(
@@ -635,6 +591,7 @@ class FileBookSourceCatalog(
                         writer.write("]")
                         writer.flush()
                         file.finishWrite(output)
+                        CatalogIndexCache.invalidate(file.baseFile)
                     } catch (error: Exception) {
                         runCatching { file.failWrite(output) }
                         if (error is CancellationException) throw error
@@ -701,66 +658,56 @@ class FileBookSourceCatalog(
                             revisions[sourceId] = SourceRevisionRegistry.processWide.revisionOfRawJson(rawJson)
                         }
                         existingReader?.use { reader ->
-                            data class ExistingMergeDecision(
-                                val sourceId: String,
-                                val shouldWrite: Boolean,
-                                val incomingWins: Boolean,
-                                val retainedExistingRawJson: String?,
-                                val existingCustomOrder: Int,
-                            )
-
-                            // Keep the full old JSON tree inside this short-lived function.
-                            // Return only merge metadata (and an old JSON string only when it
-                            // wins), so a newer staged model is never decoded while the old
-                            // JsonElement is still reachable from the caller.
-                            fun inspectExistingRecord(): ExistingMergeDecision {
-                                val element = JsonParser.parseReader(reader)
-                                require(element.isJsonObject) { "Stored book-source entry is not an object" }
-                                val existing = LegadoBookSourceCodec.readMergeMetadata(element.asJsonObject)
-                                val incomingTime = staged.lastUpdateTime(existing.sourceId)
-                                if (incomingTime == null) {
-                                    return ExistingMergeDecision(
-                                        existing.sourceId, true, false,
-                                        element.asJsonObject.toString(), existing.customOrder,
-                                    )
-                                }
-                                if (!writtenIncomingIds.add(existing.sourceId)) {
-                                    return ExistingMergeDecision(
-                                        existing.sourceId, false, false, null, existing.customOrder,
-                                    )
-                                }
-                                return if (incomingTime > existing.lastUpdateTime) {
-                                    ExistingMergeDecision(
-                                        existing.sourceId, true, true, null, existing.customOrder,
-                                    )
-                                } else {
-                                    ExistingMergeDecision(
-                                        existing.sourceId, true, false,
-                                        element.asJsonObject.toString(), existing.customOrder,
-                                    )
-                                }
-                            }
-
                             fun appendExisting() {
-                                // inspectExistingRecord() returns before staged.readSource() is
-                                // called; its JsonElement is therefore no longer live here.
-                                val decision = inspectExistingRecord()
-                                if (!decision.shouldWrite) return
-                                val retained = decision.retainedExistingRawJson
-                                if (retained != null) {
-                                    append(decision.sourceId, retained)
-                                } else if (decision.incomingWins) {
-                                    // Only materialize a staged descriptor when upstream's
-                                    // strict newer-timestamp rule actually selects it.
-                                    // Apply the preserved local order to the staged JSON tree
-                                    // before decoding its model. This avoids decoding an incoming
-                                    // model and then reparsing its rawJson into a second tree/model.
+                                // Flush before recording the output offset: if this old record loses
+                                // the timestamp merge, truncate only this candidate and its comma.
+                                writer.flush()
+                                val startOffset = output.channel.position()
+                                if (writtenCount > 0) writer.write(",")
+                                val digestingWriter = CatalogDigestingWriter(writer)
+                                val jsonWriter = JsonWriter(digestingWriter).apply {
+                                    setLenient(true)
+                                    setSerializeNulls(true)
+                                    setHtmlSafe(false)
+                                }
+                                val existing = LegadoBookSourceCodec.copyStoredSourceForMerge(reader, jsonWriter)
+                                jsonWriter.flush()
+                                writer.flush()
+                                val revision = digestingWriter.finish()
+                                val candidateBytes = output.channel.position() - startOffset
+
+                                val incomingTime = staged.lastUpdateTime(existing.sourceId)
+                                val incomingWins = if (incomingTime == null) {
+                                    false
+                                } else if (!writtenIncomingIds.add(existing.sourceId)) {
+                                    // A duplicate old catalog row is ignored after the first
+                                    // matching imported identity, matching the existing merge path.
+                                    output.channel.truncate(startOffset)
+                                    output.channel.position(startOffset)
+                                    return
+                                } else {
+                                    incomingTime > existing.lastUpdateTime
+                                }
+
+                                if (incomingTime == null || !incomingWins) {
+                                    require(writtenCount < LegadoBookSourceCodec.MAX_SOURCES) {
+                                        "Local book-source catalog exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
+                                    }
+                                    encodedBytes += candidateBytes
+                                    require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+                                        "Local book-source catalog exceeds the 32 MiB storage limit"
+                                    }
+                                    writtenCount++
+                                    revisions[existing.sourceId] = revision
+                                } else {
+                                    output.channel.truncate(startOffset)
+                                    output.channel.position(startOffset)
                                     val selected = staged.readSource(
-                                        decision.sourceId,
-                                        customOrderOverride = decision.existingCustomOrder,
-                                    ) ?: throw IllegalStateException("Staged source disappeared: ${decision.sourceId}")
-                                    append(decision.sourceId, selected.rawJson)
-                                    replacedIds += decision.sourceId
+                                        existing.sourceId,
+                                        customOrderOverride = existing.customOrder,
+                                    ) ?: throw IllegalStateException("Staged source disappeared: ${existing.sourceId}")
+                                    append(existing.sourceId, selected.rawJson)
+                                    replacedIds += existing.sourceId
                                 }
                             }
 
@@ -788,6 +735,7 @@ class FileBookSourceCatalog(
                         writer.write("]")
                         writer.flush()
                         file.finishWrite(output)
+                        CatalogIndexCache.invalidate(file.baseFile)
                     } catch (error: Exception) {
                         runCatching { file.failWrite(output) }
                         if (error is CancellationException) throw error
@@ -941,6 +889,7 @@ class FileBookSourceCatalog(
             writer.write("]")
             writer.flush()
             file.finishWrite(output)
+            CatalogIndexCache.invalidate(file.baseFile)
         } catch (error: Exception) {
             runCatching { file.failWrite(output) }
             if (error is CancellationException) throw error
@@ -1058,11 +1007,103 @@ class FileBookSourceCatalog(
             writer.write("]")
             writer.flush()
             file.finishWrite(output)
+            CatalogIndexCache.invalidate(file.baseFile)
         } catch (error: Exception) {
             runCatching { file.failWrite(output) }
             if (error is CancellationException) throw error
             throw error
         }
+    }
+}
+
+
+/** Process-wide, file-versioned lightweight index shared by Activity/catalog instances. */
+internal object CatalogIndexCache {
+    private data class Entry(
+        val path: String,
+        val exists: Boolean,
+        val length: Long,
+        val lastModified: Long,
+        val index: BookSourceCatalogIndex,
+    )
+    private var entry: Entry? = null
+
+    @Synchronized
+    fun get(file: File): BookSourceCatalogIndex? {
+        val current = entry ?: return null
+        val exists = file.exists()
+        val length = if (exists) file.length() else 0L
+        val modified = if (exists) file.lastModified() else 0L
+        if (current.path != file.absolutePath || current.exists != exists ||
+            current.length != length || current.lastModified != modified
+        ) {
+            entry = null
+            return null
+        }
+        return current.index
+    }
+
+    @Synchronized
+    fun put(file: File, index: BookSourceCatalogIndex) {
+        val exists = file.exists()
+        entry = Entry(
+            file.absolutePath,
+            exists,
+            if (exists) file.length() else 0L,
+            if (exists) file.lastModified() else 0L,
+            index,
+        )
+    }
+
+    @Synchronized
+    fun invalidate(file: File) {
+        if (entry?.path == file.absolutePath) entry = null
+    }
+}
+
+
+/** Forwards canonical JSON and computes its UTF-8 SHA-256 without creating a byte-array copy. */
+private class CatalogDigestingWriter(
+    private val target: Writer,
+) : Writer() {
+    private val digest = MessageDigest.getInstance("SHA-256")
+    private val digestOutput = object : OutputStream() {
+        override fun write(value: Int) {
+            digest.update(value.toByte())
+        }
+        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+            digest.update(bytes, offset, length)
+        }
+    }
+    private val digestWriter = OutputStreamWriter(digestOutput, Charsets.UTF_8)
+
+    override fun write(buffer: CharArray, offset: Int, length: Int) {
+        target.write(buffer, offset, length)
+        digestWriter.write(buffer, offset, length)
+    }
+
+    override fun write(value: String, offset: Int, length: Int) {
+        target.write(value, offset, length)
+        digestWriter.write(value, offset, length)
+    }
+
+    override fun write(value: Int) {
+        target.write(value)
+        digestWriter.write(value)
+    }
+
+    override fun flush() {
+        target.flush()
+        digestWriter.flush()
+    }
+
+    override fun close() {
+        flush()
+    }
+
+    fun finish(): String {
+        flush()
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 }
 

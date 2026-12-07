@@ -3,6 +3,7 @@ package app.badcat.engine
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonParser
+import com.google.gson.stream.JsonWriter
 import com.google.gson.reflect.TypeToken
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,9 +11,56 @@ import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import java.io.StringReader
+import java.io.StringWriter
 import kotlin.test.assertNull
 
 class LegadoBookSourceCodecTest {
+
+    @Test
+    fun streamedExistingSourceCopyMatchesGsonCanonicalJsonAndMergeMetadata() {
+        val raw = """{"bookSourceUrl":"https://stream-copy.example","bookSourceName":"<雪 & 猫>","lastUpdateTime":27,"customOrder":19,"ruleContent":{"maxBatchSize":4,"nested":[null,true,1.00]},"unknown":{"future":"保留","html":"<tag>&"},"enabled":false}"""
+        val canonical = JsonParser.parseString(raw).asJsonObject.toString()
+        val output = StringWriter()
+        val writer = JsonWriter(output).apply {
+            setLenient(true)
+            setSerializeNulls(true)
+            setHtmlSafe(false)
+        }
+
+        val metadata = LegadoBookSourceCodec.copyStoredSourceForMerge(
+            com.google.gson.stream.JsonReader(StringReader(canonical)),
+            writer,
+        )
+        writer.flush()
+
+        assertEquals(canonical, output.toString())
+        assertEquals("https://stream-copy.example", metadata.sourceId)
+        assertEquals(27L, metadata.lastUpdateTime)
+        assertEquals(19, metadata.customOrder)
+    }
+
+    @Test
+    fun streamedExistingSourceCopyRejectsNonCanonicalDuplicateTopLevelKeys() {
+        val duplicate = """{"bookSourceUrl":"https://first.example","bookSourceUrl":"https://last.example"}"""
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBookSourceCodec.copyStoredSourceForMerge(
+                com.google.gson.stream.JsonReader(StringReader(duplicate)),
+                JsonWriter(StringWriter()),
+            )
+        }
+    }
+
+    @Test
+    fun streamedExistingSourceCopyRejectsInvalidFinalKnownFields() {
+        val invalid = """{"bookSourceUrl":"https://invalid-stream-copy.example","ruleContent":{"maxBatchSize":1.5}}"""
+        val writer = JsonWriter(StringWriter())
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBookSourceCodec.copyStoredSourceForMerge(
+                com.google.gson.stream.JsonReader(StringReader(invalid)),
+                writer,
+            )
+        }
+    }
 
     @Test
     fun decodesUtf8WithoutCorruptingChineseSourceNames() {

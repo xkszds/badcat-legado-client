@@ -21,6 +21,24 @@ class SourceRevisionRegistryTest {
     }
 
     @Test
+    fun chunkedUtf8RevisionMatchesStringByteArrayForUnicodeAndMalformedSurrogates() {
+        val registry = SourceRevisionRegistry()
+        val samples = listOf(
+            "",
+            """{"text":"plain ascii"}""",
+            """{"text":"汉字 / 日本語 / 😀"}""",
+            "prefix-\uD800-middle-\uDC00-suffix",
+            "large-" + "书源😀".repeat(180_000),
+        )
+        samples.forEach { raw ->
+            val expected = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(raw.toByteArray(Charsets.UTF_8))
+                .joinToString("") { byte -> "%02x".format(byte) }
+            assertEquals(expected, registry.revisionOfRawJson(raw))
+        }
+    }
+
+    @Test
     fun rawJsonLessManualSourcesRemainUntracked() {
         val registry = SourceRevisionRegistry()
         registry.publishSnapshot(emptyList())

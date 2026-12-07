@@ -6,8 +6,10 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import com.google.gson.stream.JsonWriter
 import java.io.StringReader
 import java.io.Reader
+import java.io.StringWriter
 import java.io.FilterReader
 
 /** Metadata used by the import update-selection merge without materializing a full source model. */
@@ -220,6 +222,212 @@ object LegadoBookSourceCodec {
             lastUpdateTime = root.longOrDefault("lastUpdateTime", 0L),
             customOrder = root.intOrDefault("customOrder", 0),
         )
+    }
+
+    /**
+     * Copy one already-persisted canonical source object from JsonReader to JsonWriter
+     * while reading only merge metadata. Catalog entries are canonical JsonObject output,
+     * so duplicate object keys cannot occur in valid on-disk records. Rejecting such a
+     * duplicate treats a tampered/non-canonical local catalog as corrupt instead of
+     * silently changing its meaning during a streaming rewrite.
+     */
+    fun copyStoredSourceForMerge(
+        reader: JsonReader,
+        writer: JsonWriter,
+    ): LegadoBookSourceMergeMetadata {
+        require(reader.peek() == JsonToken.BEGIN_OBJECT) {
+            "Stored book-source entry is not an object"
+        }
+        writer.beginObject()
+        val fieldNames = HashSet<String>()
+        var sourceId: String? = null
+        var lastUpdateTime = 0L
+        var customOrder = 0
+        var hasSourceName = false
+        var sourceNameIsNull = false
+
+        while (reader.hasNext()) {
+            val key = reader.nextName()
+            require(fieldNames.add(key)) {
+                "Stored book-source entry contains a duplicate '$key' field"
+            }
+            require(fieldNames.size <= MAX_FIELDS_PER_SOURCE) {
+                "Stored book-source entry exceeds the $MAX_FIELDS_PER_SOURCE field limit"
+            }
+            require(key != "sourceUrls") {
+                "Stored catalog entry must be a BookSource object"
+            }
+            writer.name(key)
+            when (key) {
+                "bookSourceUrl" -> {
+                    val token = reader.peek()
+                    if (token == JsonToken.BEGIN_OBJECT || token == JsonToken.BEGIN_ARRAY) {
+                        val capture = StringWriter()
+                        val captureWriter = newCanonicalJsonWriter(capture)
+                        copyJsonValue(reader, listOf(writer, captureWriter))
+                        captureWriter.flush()
+                        sourceId = capture.toString()
+                    } else {
+                        sourceId = copyJsonValue(reader, listOf(writer)).text
+                    }
+                }
+                "bookSourceName" -> {
+                    hasSourceName = true
+                    sourceNameIsNull = reader.peek() == JsonToken.NULL
+                    copyJsonValue(reader, listOf(writer))
+                }
+                "enabled", "enabledExplore", "enabledCookieJar", "enabledReview",
+                "eventListener", "customButton" -> {
+                    val value = copyJsonValue(reader, listOf(writer))
+                    require(value.kind == JsonToken.NULL || value.kind == JsonToken.BOOLEAN) {
+                        "Stored book source has a non-boolean '$key' field"
+                    }
+                }
+                "bookSourceType", "customOrder", "weight" -> {
+                    val value = copyJsonValue(reader, listOf(writer))
+                    require(value.kind == JsonToken.NULL || (
+                        value.kind == JsonToken.NUMBER &&
+                            runCatching { java.math.BigDecimal(value.text).intValueExact() }.isSuccess
+                        )
+                    ) {
+                        "Stored book source has an invalid '$key' field"
+                    }
+                    if (key == "customOrder" && value.kind == JsonToken.NUMBER) {
+                        customOrder = java.math.BigDecimal(value.text).intValueExact()
+                    }
+                }
+                "lastUpdateTime", "respondTime" -> {
+                    val value = copyJsonValue(reader, listOf(writer))
+                    require(value.kind == JsonToken.NULL || (
+                        value.kind == JsonToken.NUMBER &&
+                            runCatching { java.math.BigDecimal(value.text).longValueExact() }.isSuccess
+                        )
+                    ) {
+                        "Stored book source has an invalid '$key' field"
+                    }
+                    if (key == "lastUpdateTime" && value.kind == JsonToken.NUMBER) {
+                        lastUpdateTime = java.math.BigDecimal(value.text).longValueExact()
+                    }
+                }
+                "ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview" -> {
+                    when (reader.peek()) {
+                        JsonToken.NULL -> {
+                            reader.nextNull()
+                            writer.nullValue()
+                        }
+                        JsonToken.BEGIN_OBJECT -> {
+                            var maxBatchSize: CopiedJsonValue? = null
+                            copyJsonValue(reader, listOf(writer)) { field, value ->
+                                if (key == "ruleContent" && field == "maxBatchSize") {
+                                    maxBatchSize = value
+                                }
+                            }
+                            if (key == "ruleContent") validateCopiedMaxBatchSize(maxBatchSize)
+                        }
+                        JsonToken.STRING -> {
+                            val ruleText = reader.nextString()
+                            writer.value(ruleText)
+                            val parsed = runCatching { JsonParser.parseString(ruleText) }.getOrNull()
+                            require(parsed?.isJsonObject == true) {
+                                "Stored book source has an invalid '$key' rule object"
+                            }
+                            if (key == "ruleContent") {
+                                parsed.asJsonObject.get("maxBatchSize")?.let { batch ->
+                                    require(batch.isJsonNull || (
+                                        batch.isJsonPrimitive && batch.asJsonPrimitive.isNumber &&
+                                            runCatching { batch.asBigDecimal.intValueExact() }.isSuccess
+                                        )
+                                    ) {
+                                        "Stored book source has an invalid 'ruleContent.maxBatchSize' field"
+                                    }
+                                }
+                            }
+                        }
+                        else -> {
+                            copyJsonValue(reader, listOf(writer))
+                            throw IllegalArgumentException("Stored book source has an invalid '$key' rule object")
+                        }
+                    }
+                }
+                else -> copyJsonValue(reader, listOf(writer))
+            }
+        }
+        reader.endObject()
+        writer.endObject()
+
+        val id = sourceId?.takeIf(String::isNotBlank)
+            ?: throw IllegalArgumentException("Book source has no bookSourceUrl")
+        require(!hasSourceName || !sourceNameIsNull) {
+            "Book source '$id' has a null bookSourceName"
+        }
+        return LegadoBookSourceMergeMetadata(id, lastUpdateTime, customOrder)
+    }
+
+    private data class CopiedJsonValue(
+        val kind: JsonToken,
+        val text: String? = null,
+    )
+
+    private fun validateCopiedMaxBatchSize(value: CopiedJsonValue?) {
+        if (value == null || value.kind == JsonToken.NULL) return
+        require(value.kind == JsonToken.NUMBER &&
+            runCatching { java.math.BigDecimal(value.text).intValueExact() }.isSuccess
+        ) {
+            "Stored book source has an invalid 'ruleContent.maxBatchSize' field"
+        }
+    }
+
+    private fun newCanonicalJsonWriter(writer: java.io.Writer): JsonWriter =
+        JsonWriter(writer).apply {
+            setLenient(true)
+            setSerializeNulls(true)
+            setHtmlSafe(false)
+        }
+
+    private fun copyJsonValue(
+        reader: JsonReader,
+        writers: List<JsonWriter>,
+        onRootObjectField: ((String, CopiedJsonValue) -> Unit)? = null,
+    ): CopiedJsonValue = when (reader.peek()) {
+        JsonToken.BEGIN_OBJECT -> {
+            reader.beginObject()
+            writers.forEach { it.beginObject() }
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                writers.forEach { it.name(name) }
+                val value = copyJsonValue(reader, writers)
+                onRootObjectField?.invoke(name, value)
+            }
+            reader.endObject()
+            writers.forEach { it.endObject() }
+            CopiedJsonValue(JsonToken.BEGIN_OBJECT)
+        }
+        JsonToken.BEGIN_ARRAY -> {
+            reader.beginArray()
+            writers.forEach { it.beginArray() }
+            while (reader.hasNext()) copyJsonValue(reader, writers)
+            reader.endArray()
+            writers.forEach { it.endArray() }
+            CopiedJsonValue(JsonToken.BEGIN_ARRAY)
+        }
+        JsonToken.STRING -> reader.nextString().let { value ->
+            writers.forEach { it.value(value) }
+            CopiedJsonValue(JsonToken.STRING, value)
+        }
+        JsonToken.NUMBER -> reader.nextString().let { value ->
+            writers.forEach { it.jsonValue(value) }
+            CopiedJsonValue(JsonToken.NUMBER, value)
+        }
+        JsonToken.BOOLEAN -> reader.nextBoolean().let { value ->
+            writers.forEach { it.value(value) }
+            CopiedJsonValue(JsonToken.BOOLEAN, value.toString())
+        }
+        JsonToken.NULL -> {
+            reader.nextNull()
+            writers.forEach { it.nullValue() }
+            CopiedJsonValue(JsonToken.NULL)
+        }
+        else -> throw IllegalArgumentException("Unexpected JSON token in stored book source: ${reader.peek()}")
     }
 
     /** Decode a document containing BookSource objects only; URL manifests are not sources. */

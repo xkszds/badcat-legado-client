@@ -2031,3 +2031,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - The management index now checks the non-blank state of `exploreUrl` without constructing a Gson tree/string when the field is an object or array; compact JSON representations of these structured values are always non-blank, so the displayed `canExplore` flag is preserved. Primitive and null handling remains unchanged.
 - Added a 4 MiB structured-value lifecycle regression plus an empty-string behavior assertion. Authored only, NOT RUN; no memory profile is claimed. No CI/build/APK/device/Layer-2 validation was started. R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+## 4.3 R3 — large book-source import and manager reopen repair checkpoint (2026-12-07)
+
+- The staged merge now streams canonical existing catalog objects from validated JsonReader to the AtomicFile output, extracts only source ID/timestamp/customOrder and validates known field contracts including nested ruleContent.maxBatchSize. It avoids a full old-source JsonElement and the old-wins normalized raw JSON String. Newer incoming records tentatively replace the old output segment using a flushed file-channel truncate before the staged source is decoded; AtomicFile rollback remains the outer transaction.
+- The streaming merge preserves unknown JSON values and computes the existing raw-JSON SHA-256 while writing. Revision hashing for ordinary raw strings also uses a fixed 8 KiB UTF-8 buffer instead of a descriptor-sized byte array.
+- Manager metadata index is cached process-wide across catalog/Activity instances and invalidated after successful catalog writes. Repeated search/page/reopen calls in the same process no longer rescan the full catalog; a cold cache still scans once on IO.
+- Tests authored for canonical serialization parity, ruleContent maxBatchSize validation, large existing-source old/new timestamp merge and revision consistency, cache invalidation after import/enable/remove, and chunked UTF-8 digest equivalence. Existing 1,200/5,000/10,000 capacity coverage remains.
+- **Not verified:** tests/build/CI/device memory and latency have not been run on the resulting HEAD. No CI was started or cancelled, no workflow changed, and no APK/Layer-2 work was performed. Keep R3 IN PROGRESS / NOT VERIFIED until exact-HEAD first-layer tests and device behavior are checked. Host caps remain 5,000 sources and 32 MiB.
