@@ -463,3 +463,15 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Validation boundary:** focused App unit regressions only for this slice. Do not run CI/workflows, live-source tests, APK builds, Android API/device tests, or Layer 2/eight-category acceptance without separate authorization. Do not cancel existing runs.
 - **Exit criteria:** lock wait and script execution share one bounded deadline; timeout and cancellation semantics are distinct; same-source retry and cross-source isolation are covered; complete diff is reviewed; exact HEAD and test execution status are recorded.
 - **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
+
+
+### Implementation checkpoint — R3-SOURCE-ENTRY-RECOVERY-20261208-013
+
+- **Exact code/test HEAD:** `46a7fad03ab86b406b6d40547a7442fc2b9808c2`; branch `integration/legado-upstream-runtime`; pinned upstream unchanged.
+- `RhinoSourceScriptRuntime.evaluate()` now places per-source mutex acquisition under the configured outer timeout, so time queued behind another same-source evaluation is bounded. The existing inner Rhino timeout and instruction observer remain in place.
+- Timeout mapping now checks the parent evaluation context before converting `TimeoutCancellationException` to `RULE_TIMEOUT`; caller/user cancellation remains cancellation rather than a source-rule failure.
+- Added focused App regressions for: script timeout followed by same-source success; restoration of request-scoped `key`/`result` bindings after timeout; caller cancellation propagation; a queued request timing out while a deliberately non-cooperative same-source callback holds the mutex; independent execution of another source; and successful same-source retry after the blocked callback unwinds.
+- **Changed implementation/test paths:** `RhinoSourceScriptRuntime.kt`; `RhinoSourceScriptRuntimeTest.kt`. Registration remains in this audit and the runtime overview. No UI, catalog, importer, workflow, Gradle or unrelated runtime files changed.
+- **Review boundary:** this closes a confirmed host-runtime deadline gap; it does not yet prove every Badcat UI route can open a source, nor that every source initialization failure is recoverable. It does not establish the ten public-source timeouts are fixed.
+- **Validation:** focused tests are authored and source-reviewed but **not executed**. No CI/workflow was triggered or cancelled; no live-source request, APK, device/API matrix or Layer 2 acceptance was run.
+- **Status:** IMPLEMENTED / REGRESSION TESTS AUTHORED / NOT VERIFIED. Next step is to audit the actual source-selection → search/detail UI entry path and add only separately registered tests/fixes for any confirmed UI integration defect.
