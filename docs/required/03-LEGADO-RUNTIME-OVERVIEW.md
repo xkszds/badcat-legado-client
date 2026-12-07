@@ -2116,3 +2116,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The new test fixture uses every-second large records and asserts the lazily generated JSON stream is between 30 and 32 MiB (approximately 31,745,561 bytes / 30.27 MiB, about 94.6% of the 32 MiB limit). Each large record carries ~4 KiB each in `mainJs`, `jsLib`, and nested rule data. It still tests 5,000-source staged import, cache invalidation, a new catalog instance and cold manager-page loading without constructing a full fixture String.
 - Static Activity call-path review confirms network import uses the same decode/stage/atomic-catalog path through `fetchEach`; no real HTTP transport test is claimed by this fixture.
 - Exact-HEAD first-layer validation is pending. No production/workflow change; R3 remains **IN PROGRESS / NOT VERIFIED**.
+
+
+## 2026-12-07 — R3 first-layer CI #5298: near-cap 5,000-source cold reopen
+
+- Run #5298 / ID `47845406311`; exact SHA `3b3ffba4fad03b0ef11349361a432b8daf4f077a`; SUCCESS. Upstream identity, authentic Legado model contract, fixed Rhino dependency restore/verification, and third-category App unit suite passed.
+- JUnit: 577 tests, 0 failures, 0 errors, 0 skipped. The suite executed the 5,000-source ~30.27 MiB lazy Reader fixture and 10,000-source overflow/early-stop/no-partial-commit regression.
+- The 5,000-source fixture covers staged parsing, atomic catalog merge, cache invalidation and a new catalog instance's first manager-page load. It is host JVM/Robolectric evidence, not physical-device memory or ANR evidence.
+- Second-layer Reader and eight-category jobs were SKIPPED; API 28/35, WebView, APK/DEX, live-source and device tests did not run. Import-selection/local-preference parity and measured memory/latency remain open. R3 remains **IN PROGRESS / NOT VERIFIED**.
