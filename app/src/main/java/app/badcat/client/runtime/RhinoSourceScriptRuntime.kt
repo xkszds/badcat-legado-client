@@ -515,8 +515,13 @@ class RhinoSourceScriptRuntime(
         bindings: Map<String, String>,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         val evaluationCoroutineContext = currentCoroutineContext()
-        sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
-            try {
+        try {
+            // The deadline must include waiting for another evaluation of this
+            // source. Otherwise a queued source operation can outlive its own
+            // configured timeout before it even enters the Rhino evaluator.
+            withTimeout(timeoutMillis) {
+                sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
+                    try {
                 require(script.isNotBlank()) { "Source JavaScript must not be blank" }
                 require(script.length <= MAX_SCRIPT_CHARS) { "Source JavaScript exceeds the size limit" }
                 require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
@@ -1179,7 +1184,18 @@ class RhinoSourceScriptRuntime(
                     error.message ?: "Source JavaScript evaluation failed",
                     error,
                 )
+                    }
+                }
             }
+        } catch (error: TimeoutCancellationException) {
+            // A parent/user cancellation must remain cancellation. Only this
+            // runtime's own deadline is converted into a typed rule timeout.
+            currentCoroutineContext().ensureActive()
+            EngineResult.Failure(
+                EngineErrorCode.RULE_TIMEOUT,
+                "Source JavaScript exceeded the execution time limit",
+                error,
+            )
         }
     }
 
