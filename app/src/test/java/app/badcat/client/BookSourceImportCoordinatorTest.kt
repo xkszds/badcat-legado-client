@@ -5,6 +5,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.client.runtime.LegadoJsBookSourceExtractor
 import kotlinx.coroutines.runBlocking
 import java.io.StringReader
+import java.io.ByteArrayInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -278,6 +279,18 @@ class BookSourceImportCoordinatorTest {
 
         assertTrue(error is IllegalArgumentException)
         assertTrue(error?.message.orEmpty().contains("累计下载"))
+    }
+
+
+    @Test
+    fun selectedFileUtf8ReaderUsesPinnedUpstreamReplacementDecoding() {
+        val malformedUtf8 = byteArrayOf(0xC3.toByte(), 0x28)
+
+        val decoded = upstreamCompatibleUtf8Reader(ByteArrayInputStream(malformedUtf8)).use {
+            it.readText()
+        }
+
+        assertEquals("�(", decoded)
     }
 
     private fun coordinator(

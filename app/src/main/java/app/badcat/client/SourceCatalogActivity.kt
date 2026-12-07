@@ -639,10 +639,7 @@ class SourceCatalogActivity : Activity() {
                     val input = contentResolver.openInputStream(uri)
                         ?: throw IllegalStateException("无法打开所选文件")
                     input.use { stream ->
-                        val decoder = Charsets.UTF_8.newDecoder()
-                            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
-                        InputStreamReader(stream, decoder).use { reader ->
+                        upstreamCompatibleUtf8Reader(stream).use { reader ->
                             importStagedReader(reader, allowSourceUrls = false)
                         }
                     }

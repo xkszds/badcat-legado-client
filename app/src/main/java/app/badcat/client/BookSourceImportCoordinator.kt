@@ -6,6 +6,8 @@ import app.badcat.engine.LegadoBookSourceCodec
 import kotlinx.coroutines.CancellationException
 import java.io.BufferedReader
 import java.io.FilterReader
+import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.PushbackReader
 import java.io.Reader
 import java.io.StringReader
@@ -17,6 +19,14 @@ import java.io.StringReader
  * URL response or a local document may contain JSON sources or a JS source,
  * but may not introduce a nested sourceUrls manifest, matching pinned Legado.
  */
+/**
+ * Pinned Legado reads selected URI imports with bufferedReader()'s default UTF-8
+ * replacement behavior. Keep local-file decoding identical instead of rejecting
+ * malformed byte sequences before the shared import parser sees them.
+ */
+internal fun upstreamCompatibleUtf8Reader(input: InputStream): Reader =
+    InputStreamReader(input, Charsets.UTF_8)
+
 class BookSourceImportCoordinator(
     private val fetchText: suspend (String) -> EngineResult<String>,
     private val extractJs: suspend (String) -> LegadoBookSource,

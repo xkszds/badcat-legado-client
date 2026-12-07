@@ -2124,3 +2124,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - JUnit: 577 tests, 0 failures, 0 errors, 0 skipped. The suite executed the 5,000-source ~30.27 MiB lazy Reader fixture and 10,000-source overflow/early-stop/no-partial-commit regression.
 - The 5,000-source fixture covers staged parsing, atomic catalog merge, cache invalidation and a new catalog instance's first manager-page load. It is host JVM/Robolectric evidence, not physical-device memory or ANR evidence.
 - Second-layer Reader and eight-category jobs were SKIPPED; API 28/35, WebView, APK/DEX, live-source and device tests did not run. Import-selection/local-preference parity and measured memory/latency remain open. R3 remains **IN PROGRESS / NOT VERIFIED**.
+
+
+## 2026-12-07 — selected-file import UTF-8 parity correction (pending validation)
+
+- Fixed a concrete difference against pinned `ImportBookSourceViewModel`: selected URI/file imports now use UTF-8 replacement decoding like upstream `bufferedReader().readText()`, rather than strict malformed-byte rejection. Added a focused regression for malformed UTF-8.
+- Network import already used UTF-8 replacement decoding and its transport tests passed in #5298. This new selected-file change requires a new exact-HEAD first-layer run.
+- Still open: upstream per-source import selection and search, select-new/select-update, keep-name/group/enabled preferences, group assignment/remembering, and source-replacement processing. Host currently auto-commits new/strictly newer records; customOrder is always retained. R3 remains **IN PROGRESS / NOT VERIFIED**.
