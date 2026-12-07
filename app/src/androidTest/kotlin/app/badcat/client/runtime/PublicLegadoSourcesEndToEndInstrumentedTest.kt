@@ -697,10 +697,17 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         return when (failure.code) {
             app.badcat.engine.EngineErrorCode.NETWORK -> {
                 val match = Regex("HTTP\\s+(\\d{3})", RegexOption.IGNORE_CASE).find(failure.message)
-                if (match != null) "http_site_response_" + match.groupValues[1]
-                else if (Regex("(?i)timeout|timed out").containsMatchIn(failure.message)) "source_rule_or_parser_timeout"
-                else if (Regex("(?i)TLS|SSL|certificate").containsMatchIn(failure.message)) "tls_handshake_or_certificate"
-                else "network_transport_dns_tls_or_http"
+                val causeName = failure.cause?.javaClass?.simpleName.orEmpty()
+                when {
+                    match != null -> "http_site_response_" + match.groupValues[1]
+                    causeName.contains("Timeout", ignoreCase = true) ||
+                        Regex("(?i)timeout|timed out").containsMatchIn(failure.message) -> "network_transport_timeout"
+                    causeName.contains("UnknownHost", ignoreCase = true) -> "dns_resolution_failure"
+                    causeName.contains("SSL", ignoreCase = true) ||
+                        causeName.contains("Certificate", ignoreCase = true) ||
+                        Regex("(?i)TLS|SSL|certificate").containsMatchIn(failure.message) -> "tls_handshake_or_certificate"
+                    else -> "network_transport_dns_tls_or_http"
+                }
             }
             app.badcat.engine.EngineErrorCode.PARSE -> if (failure.message.contains("Legado CSS")) "pinned_upstream_css_parser_failure" else "source_rule_or_resource_failure"
             app.badcat.engine.EngineErrorCode.NOT_FOUND -> "source_rule_or_resource_failure"
