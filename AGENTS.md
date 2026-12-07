@@ -163,3 +163,12 @@ All validation or verification not explicitly listed in Layer 1 belongs to Layer
 - Do not remove or weaken project requirements such as minimum Android API 28 merely because its compatibility verification is in Layer 2. A support requirement and the layer in which it is validated are separate things.
 - Do not cancel active CI runs unless the user explicitly asks to cancel them. Do not change workflows or trigger additional CI beyond the authorized task scope.
 - When workflow structure currently bundles Layer 1 with Layer 2 activities (for example, an assemble-debug job), separate/gate those activities so the Layer 1 path executes only the four permitted items. Preserve Layer 2 work behind its explicit approval gate.
+
+## Book-source validation scope discipline — user correction (2026-12-08)
+
+- The established broad public-source campaign is **80 distinct source hosts**. A later run that tests **10 sources** is a bounded cohort/subset or diagnostic run within that 80-source plan unless its registration explicitly says otherwise. Never silently replace the 80-source target with 10, and never treat a 10-source result as completion of the 80-source campaign.
+- Read the exact task registration and CI workflow/test implementation before describing what a source-validation CI tests. Distinguish source runtime/compatibility validation (search/rules/detail/TOC/content, as actually invoked) from source import/export validation (file/network import, selection, persistence, catalog reopen). They are separate capabilities and must never be conflated.
+- Preserve the campaign denominator and cohort relationship in every report: total planned corpus = 80; current run cohort = actual number selected (e.g. 10); identify the exact source IDs/hosts and stages executed; record passed/failed/blocked/not-run counts and remaining corpus. Do not infer “80 passed” from 80 descriptors loaded or requests attempted; only count a source as passed for the stage(s) it actually completed.
+- A successful 10-source CI means only that its 10-source registered scope passed on that exact SHA. It neither proves the other 70 nor changes the 80-source acceptance target. Continue the original sequence and remaining cohort; do not invent an import task or switch task category because the word “source” appears.
+- Before writing a next-step task, compare its purpose, inputs, test class, and expected output with the user's current plan and the prior registered task. If they differ, do not register or execute it without explicit user direction.
+
