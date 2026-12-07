@@ -152,3 +152,14 @@
 - Added SearchScreenStateTest for completed and incomplete round-trip plus malformed state handling.
 - Changed paths: SourceSearchActivity.kt, new SearchScreenState.kt, new SearchScreenStateTest.kt, task audit.
 - Status: IMPLEMENTED / FOCUSED TESTS PENDING / SECOND HOME-JUMP CAUSE STILL UNATTRIBUTED.
+
+
+## BUG 登记：BADCAT-SEARCH-BAR-LAYOUT-20261208-020
+
+- **关联任务：** `R3-LAYER1-APP-AND-SEARCH-BAR-REPAIR-20261208-020`；起始 HEAD `455a62b90ad3872d338beb9487c6cf15be0f6e0a`。
+- **目标：** 恢复首页搜索栏位置选项为靠上/居中/靠下 `8/24/40dp`，默认 `24dp`；保留高度选项 `34/38/42/46dp`，首页与结果页一致；从布局设置返回时即时应用高度和位置；结果页返回控件与搜索栏放在同一 `48dp` 高行中垂直对齐。
+- **关联旧修复：** 保留 `BADCAT-SEARCH-DETAIL-BACKSTACK-20261208-001` 已实现的查询/类型/页码/来源/结果/失败/滚动状态恢复和可重试行为；其现有 `SearchScreenStateTest` 必须随本轮 App 单元测试执行。
+- **允许文件：** `MainActivity.kt`、`LayoutSettingsActivity.kt`、`SourceSearchActivity.kt`、`BadcatSearchBarView.kt`、新建纯逻辑 `HomeSearchBarLayout.kt` 与测试 `HomeSearchBarLayoutTest.kt`，以及本清单和关联任务审计。
+- **风险/禁止：** 不改首页/搜索页原有层级、搜索类型、来源筛选、导航栈和书源搜索行为；不以猜测方式修复尚未归因的“再次搜索跳主页”现象；不修改工作流/分支/数据库或 Legado Runtime。
+- **验收：** 位置配置只接受 `8/24/40`，旧值迁移到默认 `24`；高度只接受 `34/38/42/46` 且首页/结果页一致；返回设置页后无需重启即可应用；结果页控件处于同一 48dp 行；状态恢复测试通过。自动化测试不替代真机截图/触控验收。
+- **状态：** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED。
