@@ -500,3 +500,18 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Changed paths:** `ReadingEngine.kt`, `SourceReadingEngine.kt`, `SourceReadingEngineTest.kt`, `SourceBookActivity.kt`, this audit and runtime overview.
 - **Validation:** focused tests authored and static caller/diff review completed; tests **not executed**. No CI/workflow was triggered or cancelled; no live-source request, APK, device/API matrix or Layer 2 acceptance.
 - **Status:** IMPLEMENTED / REGRESSION AUTHORED / NOT VERIFIED. This removes a confirmed duplicate detail request in the Badcat book-entry path; it does not prove every real source's detail/TOC rules work or that all source-entry failures are resolved.
+
+
+## Scope registration — dedicated Layer-1 GitHub workflow (2026-12-08)
+
+- **Task ID:** `R3-LAYER1-DEDICATED-WORKFLOW-20261208-015`
+- **Starting exact HEAD:** `a5d13901c0d7bad72021928ead64163720c20595`; branch `integration/legado-upstream-runtime`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **User authorization:** user explicitly requested “换工作流” after authorizing validation. This supersedes the prior no-workflow restriction only for creating a dedicated first-layer workflow; it does not authorize changing existing workflows, Layer 2, or eight-category acceptance.
+- **Reason:** `.github/workflows/layer-3-runtime.yml` is a reusable caller of the broad shared suite, which includes Layer-2 jobs and an old-run cancellation job; `search-timeout-diagnostic.yml` performs real-source/API-35 instrumentation. Neither is a safe entry point for the currently authorized Layer-1 scope.
+- **Exact target:** add `.github/workflows/layer-1-runtime-validation.yml`, with `workflow_dispatch` and a narrow push path trigger on `integration/legado-upstream-runtime`. The workflow file's own push path allows its creation commit to launch this exact Layer-1 run without an empty commit or a server.
+- **Only four validation items:** (1) `:integration-contract:verifyPinnedLegadoRuntimeJar` and `:integration-contract:test`; (2) restore and bytecode-verify the fixed API-28-safe pinned Rhino artifact; (3) run the existing restricted Rhino host/WebView bridge unit-test class allowlist; (4) run `.github/scripts/run-third-category-unit-tests.sh` for Third-category App unit tests.
+- **Required workflow properties:** verify exact `GITHUB_SHA` and pinned upstream SHA; use GitHub-hosted runner/JDK 21/Gradle 8.14.4; `cancel-in-progress: false`; upload JUnit and retry diagnostics; do not run APK assembly, instrumentation/emulators, live sources, broad shared suite, Layer 2, or eight-category acceptance.
+- **Allowed paths:** the new workflow file, this task audit, and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. Do not edit existing workflow files or cancel any run.
+- **Execution boundary:** the user asked to switch workflow and start validation. The new workflow may start only the four Layer-1 items above. A push trigger on the workflow file is intentional; no empty commit, manual API workaround, server, or other workflow trigger.
+- **Exit criteria:** workflow file and documentation are committed to the active branch; verify exact branch HEAD and that the new workflow run is created for that commit; inspect all four job steps and their exact-head results. A queued/running workflow is not a pass.
+- **Initial status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
