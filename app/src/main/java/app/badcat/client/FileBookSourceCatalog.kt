@@ -162,9 +162,9 @@ class FileBookSourceCatalog(
                     BookSourceCatalogIndex(
                         totalCount = count,
                         enabledCount = enabledCount,
-                        items = items.sortedWith(
-                            compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex }
-                        ),
+                        items = items.apply {
+                            sortWith(compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex })
+                        },
                     )
                 )
             } catch (error: Exception) {
@@ -215,7 +215,9 @@ class FileBookSourceCatalog(
                 "enabledExplore" -> enabledExplore = readCatalogIndexBoolean(reader, true, "enabledExplore", index)
                 "exploreUrl" -> canExplore = !readCatalogIndexString(reader).isNullOrBlank()
                 "loginUi" -> loginUi = readCatalogIndexString(reader)
-                "loginCheckJs" -> hasLoginCheck = !readCatalogIndexString(reader).isNullOrBlank()
+                // The script itself is not needed to render the list row. Skip it
+                // without allocating a potentially very large String.
+                "loginCheckJs" -> hasLoginCheck = readCatalogIndexNonNull(reader)
                 "customOrder" -> customOrder = readCatalogIndexInt(reader, 0, "customOrder", index)
                 else -> reader.skipValue()
             }
@@ -250,6 +252,18 @@ class FileBookSourceCatalog(
         JsonToken.BOOLEAN -> reader.nextBoolean().toString()
         JsonToken.BEGIN_OBJECT, JsonToken.BEGIN_ARRAY -> JsonParser.parseReader(reader).toString()
         else -> throw IllegalArgumentException("Unexpected JSON token in book-source metadata: ${reader.peek()}")
+    }
+
+    /** Consume a field without materializing its value; null means absent. */
+    private fun readCatalogIndexNonNull(reader: JsonReader): Boolean = when (reader.peek()) {
+        JsonToken.NULL -> {
+            reader.nextNull()
+            false
+        }
+        else -> {
+            reader.skipValue()
+            true
+        }
     }
 
     private fun readCatalogIndexBoolean(
@@ -296,7 +310,7 @@ class FileBookSourceCatalog(
                             "Local book-source catalog exceeds the source limit"
                         }
                         require(element.isJsonObject) { "Stored book-source entry is not an object" }
-                        val source = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
+                        val source = LegadoBookSourceCodec.decodeSingleSourceObject(element.asJsonObject)
                         index++
                         if (source.sourceId == sourceId) {
                             found = source.toEngineSource()
@@ -508,7 +522,7 @@ class FileBookSourceCatalog(
                             require(writtenCount < LegadoBookSourceCodec.MAX_SOURCES) {
                                 "Local book-source catalog exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
                             }
-                            encodedBytes += rawJson.toByteArray(Charsets.UTF_8).size.toLong() +
+                            encodedBytes += LegadoBookSourceCodec.utf8Size(rawJson) +
                                 if (writtenCount > 0) 1L else 0L
                             require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
                                 "Local book-source catalog exceeds the 32 MiB storage limit"
@@ -807,7 +821,7 @@ class FileBookSourceCatalog(
             require(seenIds.add(source.sourceId)) {
                 "Local book-source catalog contains duplicate source identities"
             }
-            encodedBytes += source.rawJson.toByteArray(Charsets.UTF_8).size.toLong()
+            encodedBytes += LegadoBookSourceCodec.utf8Size(source.rawJson)
         }
         if (sources.size > 1) encodedBytes += (sources.size - 1).toLong()
         require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {

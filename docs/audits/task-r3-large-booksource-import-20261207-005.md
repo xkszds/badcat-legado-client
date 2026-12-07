@@ -182,3 +182,12 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Default first-layer workflow steps were parsed by step boundaries and verified: contract unit tests run by default; pinned source verification and fixed Rhino dependency restore/verification run by default; Third-category App unit suite runs by default. The upstream `:legado-runtime:testDebugUnitTest` step is now gated by `inputs.run_eight_category_acceptance`. API 28/35, WebView, G2d, APK/DEX, broad source E2E and the two reusable acceptance jobs remain gated.
 - There are no workflow runs attached to this exact HEAD. No CI was started; old #5289 remains a failed run on its old SHA and was not cancelled. Its two incorrect network-test expectations were corrected against the pinned upstream OkHttp 5.4.0 source.
 - First-layer validation is still NOT RUN on the repaired code. The task is code-complete for this repair pass but NOT VERIFIED.
+
+
+## 2026-12-07 — follow-up memory-path review
+
+- Source-manager index no longer materializes the complete `loginCheckJs` string just to decide whether to show the login-check action; it skips that field through `JsonReader` and records non-null presence.
+- Catalog merge/mutation paths now decode an already-parsed `JsonObject` directly instead of serializing it to a String and parsing it again. This removes one full object-tree allocation per existing source while scanning a large catalog.
+- Staged catalog byte accounting uses the codec's allocation-free UTF-8 counter. The manager page filter counts matches and retains only the visible 30-row page instead of allocating a second full filtered list on every keystroke; enabled count is reused from the index.
+- Extended the 1,200-source heavy-payload regression fixture with a 4 KiB `loginCheckJs` field. Aligned the bounded HTTP stream test class name with the focused test selector.
+- Exact-HEAD execution remains pending. The authorized remote checkout could not be synchronized to HEAD `43552254d5b83b196b28fc3bf9e8c59d98cd4fff` because GitHub fetch terminated with a TLS transport error; its pre-existing dirty workspace was left untouched. No CI, APK, device test, or Layer-2 validation was started.

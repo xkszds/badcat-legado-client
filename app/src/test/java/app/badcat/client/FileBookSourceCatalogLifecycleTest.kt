@@ -45,7 +45,7 @@ class FileBookSourceCatalogLifecycleTest {
         val largeScript = "x".repeat(4_096)
         val largeRule = "y".repeat(4_096)
         val json = (0 until count).joinToString(prefix = "[", postfix = "]") { index ->
-            """{"bookSourceUrl":"https://bulk-$index.example","bookSourceName":"Bulk $index","enabled":${index % 2 == 0},"customOrder":${count - index},"mainJs":"$largeScript","jsLib":"$largeScript","ruleSearch":{"bookList":"$largeRule","future":{"keep":true}}}"""
+            """{"bookSourceUrl":"https://bulk-$index.example","bookSourceName":"Bulk $index","enabled":${index % 2 == 0},"customOrder":${count - index},"mainJs":"$largeScript","jsLib":"$largeScript","loginCheckJs":"$largeScript","ruleSearch":{"bookList":"$largeRule","future":{"keep":true}}}"""
         }
         val catalog = FileBookSourceCatalog(context)
         assertEquals(count, (catalog.importJson(json) as EngineResult.Success).value)
@@ -54,6 +54,7 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals(count, index.value.totalCount)
         assertEquals(count / 2, index.value.enabledCount)
         assertEquals(count, index.value.items.size)
+        assertTrue(index.value.items.all { it.hasLoginCheck })
         assertEquals("https://bulk-1199.example", index.value.items.first().id)
         assertEquals("https://bulk-0.example", index.value.items.last().id)
         assertFalse(index.value.items.any { it.toString().contains("ruleSearch") })

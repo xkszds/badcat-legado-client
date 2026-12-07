@@ -86,6 +86,7 @@ class SourceCatalogActivity : Activity() {
     private lateinit var nextPageButton: Button
     private var catalogItems: List<BookSourceCatalogItem> = emptyList()
     private var catalogPageIndex = 0
+    private var catalogEnabledCount = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -218,6 +219,7 @@ class SourceCatalogActivity : Activity() {
             when (val result = catalog.listIndex()) {
                 is app.badcat.engine.EngineResult.Success -> {
                     catalogItems = result.value.items
+                    catalogEnabledCount = result.value.enabledCount
                     catalogPageIndex = 0
                     renderCatalogPage()
                     message.text = if (result.value.totalCount > 0) {
@@ -244,13 +246,26 @@ class SourceCatalogActivity : Activity() {
             !::nextPageButton.isInitialized
         ) return
         val query = sourceFilter.text?.toString()?.trim().orEmpty()
-        val filtered = if (query.isEmpty()) catalogItems else catalogItems.filter { item ->
-            item.name.contains(query, ignoreCase = true) || item.id.contains(query, ignoreCase = true)
-        }
-        val pageCount = (filtered.size + CATALOG_PAGE_SIZE - 1) / CATALOG_PAGE_SIZE
+        fun matches(item: BookSourceCatalogItem): Boolean =
+            query.isEmpty() ||
+                item.name.contains(query, ignoreCase = true) ||
+                item.id.contains(query, ignoreCase = true)
+
+        // Count and collect only the visible page. Avoid allocating a second list of
+        // thousands of row references on every search keystroke.
+        val filteredCount = catalogItems.count(::matches)
+        val pageCount = (filteredCount + CATALOG_PAGE_SIZE - 1) / CATALOG_PAGE_SIZE
         catalogPageIndex = catalogPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
         val start = catalogPageIndex * CATALOG_PAGE_SIZE
-        val visibleItems = filtered.drop(start).take(CATALOG_PAGE_SIZE)
+        val endExclusive = start + CATALOG_PAGE_SIZE
+        val visibleItems = ArrayList<BookSourceCatalogItem>(CATALOG_PAGE_SIZE)
+        var matchedIndex = 0
+        catalogItems.forEach { item ->
+            if (matches(item)) {
+                if (matchedIndex >= start && matchedIndex < endExclusive) visibleItems += item
+                matchedIndex++
+            }
+        }
 
         listContainer.removeAllViews()
         if (visibleItems.isEmpty()) {
@@ -261,14 +276,14 @@ class SourceCatalogActivity : Activity() {
         } else {
             visibleItems.forEach { item -> listContainer.addView(createSourceRow(item)) }
         }
-        pageSummary.text = if (filtered.isEmpty()) {
+        pageSummary.text = if (filteredCount == 0) {
             "0 个匹配书源"
         } else {
-            "匹配 ${filtered.size} 个 · 第 ${catalogPageIndex + 1}/${pageCount} 页 · 显示 ${start + 1}-${start + visibleItems.size}"
+            "匹配 ${filteredCount} 个 · 第 ${catalogPageIndex + 1}/${pageCount} 页 · 显示 ${start + 1}-${start + visibleItems.size}"
         }
         previousPageButton.isEnabled = catalogPageIndex > 0
         nextPageButton.isEnabled = catalogPageIndex + 1 < pageCount
-        sourceSummary.text = "共 ${catalogItems.size} 个书源 · 当前匹配 ${filtered.size} 个 · 已启用 ${catalogItems.count { it.enabled }} 个"
+        sourceSummary.text = "共 ${catalogItems.size} 个书源 · 当前匹配 ${filteredCount} 个 · 已启用 ${catalogEnabledCount} 个"
     }
 
     private fun createSourceRow(source: BookSourceCatalogItem): ViewGroup {

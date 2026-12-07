@@ -146,10 +146,16 @@ object LegadoBookSourceCodec {
         }
         validateJsonNesting(json)
         val root = JsonParser.parseString(json)
-        require(root.isJsonObject && !root.asJsonObject.has("sourceUrls")) {
+        require(root.isJsonObject) { "Stored catalog entry must be a BookSource object" }
+        return decodeSingleSourceObject(root.asJsonObject)
+    }
+
+    /** Decode an object already parsed by the validated streaming catalog reader. */
+    fun decodeSingleSourceObject(root: JsonObject): LegadoBookSource {
+        require(!root.has("sourceUrls")) {
             "Stored catalog entry must be a BookSource object"
         }
-        return decodeObject(root.asJsonObject, 0)
+        return decodeObject(root, 0)
     }
 
     /** Decode a document containing BookSource objects only; URL manifests are not sources. */
