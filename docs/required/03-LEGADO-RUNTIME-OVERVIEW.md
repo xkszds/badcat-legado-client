@@ -2498,3 +2498,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Changed source/test paths: `RhinoSourceScriptRuntime.kt`, `RhinoSourceScriptRuntimeTest.kt`.
 - **Status:** IMPLEMENTED / REGRESSION ADDED / EXACT-HEAD BUILD CI PENDING / NOT VERIFIED. First-layer only; Layer 2 remains unauthorized.
 
+
+
+### 2026-12-08 — Task 019 Build #5324 failure diagnosis
+
+- Build #5324 / run `47922354563` tested exact SHA `094f7d31218f18a5a79be726103a3df870359613`. The first three Layer-1 groups passed; Third-category App unit suite ran 601 tests with 3 failures; Layer-2 jobs were skipped.
+- The three failures were assertion failures, not compilation or Rhino dependency failures. All expected persistent values from bare `key/result`, but got `:null` (or `:null:ready:4`).
+- Root cause identified in the host binding contract: every call to `RhinoSourceScriptRuntime.evaluate()` injects request-local `key/result` values, defaulting to empty string/null. Badcat `ScriptBindings.chainTo` deliberately separates that execution VarScope from the per-source shared object exposed as JavaScript `globalThis/global`. Bare identifiers are therefore not the right observation point for persistent shared-global state.
+- Amend Task 019: assert request-time bare identifiers against the request values; inspect persistent values and non-enumerable descriptors through `globalThis.key/result` and `Object.getOwnPropertyDescriptor(globalThis, name)`. Keep the production snapshot/restore code unchanged unless a focused regression demonstrates an actual runtime defect.
+- Required focused cases: inherited/shared global after success; non-enumerable shared global after success and timeout; same-source retry after timeout. Then the four Layer-1 groups on one exact HEAD. Layer 2 remains unauthorized and skipped.
+- **Status:** FAILURE DIAGNOSED / TEST ASSERTION AMENDMENT REGISTERED / NOT VERIFIED.
