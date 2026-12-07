@@ -154,6 +154,8 @@ class SourceSearchServiceTest {
         )
 
         assertEquals(1, result.value.size)
+        assertEquals(sourceIdentityHashForDiagnostics(source().id), events.first().sourceIdentityHash)
+        assertTrue(events.none { it.toString().contains(source().id) })
         assertEquals(
             listOf(SourceSearchDiagnosticPhase.REQUEST, SourceSearchDiagnosticPhase.PARSE),
             events.map { it.phase },
