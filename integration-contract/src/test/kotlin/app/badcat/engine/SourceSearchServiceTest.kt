@@ -176,7 +176,7 @@ class SourceSearchServiceTest {
                 events += event
             }
         }
-        val client = FixtureClient(EngineResult.Failure(EngineErrorCode.NETWORK, "offline"))
+        val client = FixtureClient(EngineResult.Failure(EngineErrorCode.NETWORK, "network failed", java.net.SocketTimeoutException("timeout")))
         val result = assertIs<EngineResult.Failure>(
             SourceSearchService(SourceHttpGateway(client), diagnostics = diagnostics)
                 .search(source(), "https://reader.example/search?q=cat"),
@@ -184,7 +184,7 @@ class SourceSearchServiceTest {
 
         assertEquals(EngineErrorCode.NETWORK, result.code)
         assertEquals(listOf(SourceSearchDiagnosticPhase.REQUEST), events.map { it.phase })
-        assertEquals("NETWORK", events.single().errorCode)
+        assertEquals("NETWORK:SocketTimeoutException", events.single().errorCode)
     }
 
 
