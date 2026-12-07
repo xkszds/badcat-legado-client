@@ -107,6 +107,7 @@ class NetworkBookSourceImportInstrumentedTest {
                                 .put("standaloneFailureCode", imported.code.name)
                                 .put("standaloneFailureType", imported.cause?.javaClass?.simpleName ?: "none")
                                 .put("standaloneFailure", sanitizeFailure(imported.message))
+                                .put("standaloneFailureDetail", safeFailureDetail(imported.message, imported.cause))
                         }
 
                         when (val imported = combinedCatalog.importJson(json)) {
@@ -126,6 +127,7 @@ class NetworkBookSourceImportInstrumentedTest {
                                 .put("sequentialFailureCode", imported.code.name)
                                 .put("sequentialFailureType", imported.cause?.javaClass?.simpleName ?: "none")
                                 .put("sequentialFailure", sanitizeFailure(imported.message))
+                                .put("sequentialFailureDetail", safeFailureDetail(imported.message, imported.cause))
                         }
                         val combinedFile = File(combinedContext.filesDir, "legado-book-sources.json")
                         row.put("combinedCatalogBytes", combinedFile.takeIf(File::exists)?.length() ?: 0L)
@@ -229,6 +231,30 @@ class NetworkBookSourceImportInstrumentedTest {
             "utf-8" in normalized || "json" in normalized || "rule" in normalized -> "descriptor_parse_or_validation"
             else -> "import_or_storage_failure"
         }
+    }
+
+    /**
+     * Keep the concrete parser/catalog rejection reason in CI evidence while
+     * stripping URLs and credential-bearing values from public-source diagnostics.
+     */
+    private fun safeFailureDetail(message: String, cause: Throwable?): String {
+        val causes = generateSequence(cause) { it.cause }
+            .take(4)
+            .mapNotNull { it.message?.takeIf(String::isNotBlank) }
+            .distinct()
+            .toList()
+        return (listOf(message) + causes)
+            .distinct()
+            .joinToString(" | ")
+            .replace(Regex("""(?i)https?://[^\\s"'<>]+"""), "<url>")
+            .replace(
+                Regex("""(?i)(cookie|authorization|token|api[_-]?key|secret|password)(\\s*[:=]\\s*)[^\\s,;"']+"""),
+                "$1$2<redacted>",
+            )
+            .replace(Regex("""(?i)(bookSourceUrl\\s*[:=]\\s*)[^\\s,;"']+"""), "$1<url>")
+            .replace(Regex("""\\s+"""), " ")
+            .take(320)
+            .ifBlank { cause?.javaClass?.simpleName ?: "no_failure_detail" }
     }
 
     private fun sha256(bytes: ByteArray): String =
