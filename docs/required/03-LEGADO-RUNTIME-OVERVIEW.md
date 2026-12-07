@@ -1940,3 +1940,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - R3 follow-up memory review: list-index parsing skips the potentially large `loginCheckJs` value instead of materializing it; catalog merge decodes existing parsed JSON objects directly (no stringify/reparse cycle); UTF-8 byte accounting avoids transient byte arrays; page filtering retains only the visible 30 rows. Extended the 1,200-source heavy-payload fixture. Not yet executed on exact HEAD.
+
+
+## 2026-12-07 — R3 persisted-catalog UTF-8 integrity repair
+
+- Found a strictness regression in the shared openCatalogReader(): default UTF-8 replacement decoding differed from the strict decoder used by readSources(). Corrupt local bytes could therefore be accepted by list/import/mutation paths and rewritten.
+- Changed the persisted-catalog reader to report malformed/unmappable UTF-8 and added a lifecycle regression asserting failed indexing/import and byte-for-byte AtomicFile rollback preservation.
+- The regression is authored, not executed; exact-HEAD Layer-1 validation remains pending. No CI or Layer-2 validation was started.

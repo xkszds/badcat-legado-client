@@ -14,6 +14,7 @@ import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.UnsupportedSourceScriptRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -76,6 +77,22 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals("https://catalog-depth.example", index.value.items.single().id)
     }
 
+    @Test
+    fun malformedUtf8CatalogFailsIndexAndImportRollsBackOriginalBytes() = runBlocking {
+        val prefix = "[{\"bookSourceUrl\":\"https://bad-utf8.example\",\"bookSourceName\":\"".toByteArray(Charsets.UTF_8)
+        val suffix = "\"}]".toByteArray(Charsets.UTF_8)
+        val malformed = prefix + byteArrayOf(0xC3.toByte(), 0x28) + suffix
+        catalogFile.writeBytes(malformed)
+        val catalog = FileBookSourceCatalog(context)
+
+        assertTrue(catalog.listIndex() is EngineResult.Failure)
+
+        val imported = catalog.importJson(
+            """{"bookSourceUrl":"https://new-source.example","bookSourceName":"New"}"""
+        )
+        assertTrue(imported is EngineResult.Failure)
+        assertArrayEquals(malformed, catalogFile.readBytes())
+    }
     @Test
     fun loadSourceReadsFullDescriptorOnlyWhenRequested() = runBlocking {
         val sourceId = "https://load-full-source.example"

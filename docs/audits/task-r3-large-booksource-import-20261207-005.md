@@ -191,3 +191,13 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Staged catalog byte accounting uses the codec's allocation-free UTF-8 counter. The manager page filter counts matches and retains only the visible 30-row page instead of allocating a second full filtered list on every keystroke; enabled count is reused from the index.
 - Extended the 1,200-source heavy-payload regression fixture with a 4 KiB `loginCheckJs` field. Aligned the bounded HTTP stream test class name with the focused test selector.
 - Exact-HEAD execution remains pending. The authorized remote checkout could not be synchronized to HEAD `43552254d5b83b196b28fc3bf9e8c59d98cd4fff` because GitHub fetch terminated with a TLS transport error; its pre-existing dirty workspace was left untouched. No CI, APK, device test, or Layer-2 validation was started.
+
+
+## 2026-12-07 — strict UTF-8 persisted-catalog repair
+
+- Exact base HEAD: afb048a58b210f523a8750dad9bb220872ee2e0f; branch integration/legado-upstream-runtime; pinned Legado SHA unchanged.
+- Caller audit: openCatalogReader() is shared by the lightweight management index, selected-source load, both import merge paths, and streaming mutation rewrites. Its previous InputStreamReader(..., Charsets.UTF_8) silently replaced malformed byte sequences, unlike the existing readSources() path which uses a UTF-8 decoder configured with CodingErrorAction.REPORT.
+- Risk: malformed persisted bytes could be shown as replacement characters by the manager and, more seriously, parsed and rewritten during a later import/mutation, silently changing stored user data.
+- Repair: use a strict UTF-8 decoder in the shared persisted-catalog reader so every caller fails closed consistently; network response decoding remains unchanged and continues to follow the pinned upstream replacement behavior.
+- Regression: added a production-path test that writes malformed UTF-8, expects listIndex() to fail, then attempts a staged import and asserts the original catalog bytes survive AtomicFile rollback unchanged.
+- Validation: test authored but not executed. The authorized remote checkout is stale and dirty; an isolated git ls-remote attempt timed out after 12 seconds. No CI, APK, device, or Layer-2 validation started. Status remains IN PROGRESS / NOT VERIFIED.

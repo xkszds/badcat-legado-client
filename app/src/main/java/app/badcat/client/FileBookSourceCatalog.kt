@@ -778,7 +778,9 @@ class FileBookSourceCatalog(
             BufferedReader(
                 InputStreamReader(
                     BoundedCatalogInputStream(input, LegadoBookSourceCodec.MAX_IMPORT_BYTES),
-                    Charsets.UTF_8,
+                    Charsets.UTF_8.newDecoder()
+                        .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT),
                 )
             ),
             ignoreTopLevelArrayDepth = true,
