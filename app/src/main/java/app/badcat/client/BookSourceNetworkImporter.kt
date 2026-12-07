@@ -14,6 +14,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody
+import okhttp3.internal.http.promisesBody
+import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.asResponseBody
 import okio.buffer
 import okio.source
@@ -199,13 +201,7 @@ class BookSourceNetworkImporter(
 
         private fun decompressResponse(response: Response): Response {
             val body = response.body
-            if (response.request.method == "HEAD" ||
-                response.code in 100..199 ||
-                response.code == 204 ||
-                response.code == 205 ||
-                response.code == 304 ||
-                body.contentLength() == 0L
-            ) {
+            if (!response.promisesBody() || body == ResponseBody.EMPTY) {
                 return response
             }
 

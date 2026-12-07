@@ -157,7 +157,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
-    // Pinned Legado transparently decompresses Brotli responses.\n    implementation("org.brotli:dec:0.1.2")
+    // Pinned Legado transparently decompresses Brotli responses.
+    implementation("org.brotli:dec:0.1.2")
     // Pinned upstream Legado uses libarchive for RAR and 7z source helpers.
     implementation("me.zhanghai.android.libarchive:library:1.1.6")
     // Legado uses this dictionary-backed converter for its @js t2s/s2t helpers.

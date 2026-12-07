@@ -16,7 +16,7 @@ import okio.Buffer
 import okio.ByteString.Companion.decodeHex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -86,7 +86,7 @@ class BookSourceNetworkImporterTest {
         assertEquals(EngineResult.Success("[]"), result)
         val request = server.takeRequest()
         assertFalse(request.url.toString().contains("requestWithoutUA"))
-        assertNotEquals("null", request.headers["User-Agent"])
+        assertNull(request.headers["User-Agent"])
     }
 
     @Test
@@ -155,6 +155,23 @@ class BookSourceNetworkImporterTest {
         val importer = BookSourceNetworkImporter()
         assertEquals(EngineResult.Success(json), importer.fetch(server.url("/gzip").toString()))
         assertEquals(EngineResult.Success(json), importer.fetch(server.url("/deflate").toString()))
+    }
+
+    @Test
+    fun followsPinnedPromisesBodySemanticsForStatus205() = withServer { server ->
+        val json = """[{"bookSourceUrl":"https://a.example","bookSourceName":"A"}]"""
+        server.enqueue(
+            MockResponse.Builder()
+                .code(205)
+                .addHeader("Content-Encoding", "gzip")
+                .body(Buffer().write(gzip(json.toByteArray())))
+                .build(),
+        )
+
+        assertEquals(
+            EngineResult.Success(json),
+            BookSourceNetworkImporter().fetch(server.url("/reset-content").toString()),
+        )
     }
 
     @Test
