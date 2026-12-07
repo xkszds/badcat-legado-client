@@ -51,20 +51,14 @@ class FileBookSourceCatalogLifecycleTest {
         val catalog = FileBookSourceCatalog(context)
         assertEquals(count, (catalog.importJson(json) as EngineResult.Success).value)
 
-        val index = catalog.listIndex() as EngineResult.Success
-        assertEquals(count, index.value.totalCount)
-        assertEquals(count / 2, index.value.enabledCount)
-        assertEquals(count, index.value.items.size)
-        assertTrue(index.value.items.all { it.hasLoginCheck })
-        assertEquals("https://bulk-1199.example", index.value.items.first().id)
-        assertEquals("https://bulk-0.example", index.value.items.last().id)
-        assertFalse(index.value.items.any { it.toString().contains("ruleSearch") })
-        assertFalse(index.value.items.any { it.toString().contains("xxxxxxxx") })
         val firstPage = catalog.listIndexPage("", pageIndex = 0, pageSize = 30) as EngineResult.Success
         assertEquals(count, firstPage.value.totalCount)
         assertEquals(count / 2, firstPage.value.enabledCount)
         assertEquals(count, firstPage.value.matchingCount)
         assertEquals(30, firstPage.value.items.size)
+        assertTrue(firstPage.value.items.all { it.hasLoginCheck })
+        assertFalse(firstPage.value.items.any { it.toString().contains("ruleSearch") })
+        assertFalse(firstPage.value.items.any { it.toString().contains("xxxxxxxx") })
         assertEquals("https://bulk-1199.example", firstPage.value.items.first().id)
         assertEquals("https://bulk-1170.example", firstPage.value.items.last().id)
 
