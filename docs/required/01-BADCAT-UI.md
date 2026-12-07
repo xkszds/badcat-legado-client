@@ -134,3 +134,13 @@
 - **回归验收：** (1) 首页→搜索→搜索结果→详情→左上角返回，仍在原搜索结果；(2) 同一路径使用系统返回，结果一致；(3) 返回后再次搜索，仍显示新搜索结果，不回主页；(4) 连续打开不同书籍详情并返回，栈不累积/不跳页；(5) 从首页首次打开搜索、从其他入口打开搜索的既有流程不回归；(6) 查询文本及已选类型/来源状态按原实现恢复。
 - **验证边界：** 只运行与本修复直接相关且已授权的定向检查；不启动八大类完整验收、不运行第二层、不修改或取消任何工作流/CI。若需额外 Android instrumentation/真机验收，先按当前两层门禁记录为待验收，不得擅自启动第二层。
 - **退出条件：** 根因由实际导航调用链和回归测试明确证明；修复不改变 UI 视觉；上述关键回归覆盖完成；完整 diff 和 exact HEAD 经复核。若发现根因跨越登记范围，先暂停并补充登记。
+
+
+### Investigation checkpoint — exact source call chain (9e93d2cf920be69271b1ea873525d7459c12fa69)
+
+- `SourceSearchActivity.createResultCard()` opens `SourceBookActivity` with a plain explicit `startActivity(Intent(...))`; no clear-task/new-task flags are attached.
+- `SourceBookActivity` top-left back control calls `finish()`. There is no detail-side code path that intentionally launches `MainActivity` for this action. Under a normal Android task stack, this should reveal the existing `SourceSearchActivity` instance.
+- Confirmed state-restoration defect in `SourceSearchActivity`: `onSaveInstanceState()` stores the query, page, source index and result JSON, but `restoreSearchState()` immediately returns unless `saved_search_has_snapshot == true`. A search still in progress (including partial results, because the flag is set only when the final snapshot completes) therefore loses its saved query/results after Activity recreation. Content type and ScrollView position are not saved either.
+- The normal `SourceSearchActivity.search()` path does not call `finish()` or launch `MainActivity`; the only inspected search-to-home clear-top route is `MainBottomNavigation.navigate("search")`, which is not used by the Search/Book detail screens. Therefore the second reported jump to Home is not yet source-attributed; do not paper over it with speculative task flags.
+- **Narrow implementation scope:** `app/src/main/java/app/badcat/client/SourceSearchActivity.kt`; new pure state codec `app/src/main/java/app/badcat/client/SearchScreenState.kt`; new regression tests `app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt`; this audit and this category checklist only. Preserve the standard Activity back stack. Add complete/incomplete search-state restoration, including query/type/page/source/results/failures/scroll; an incomplete saved search must be eligible for a retry after sources reload.
+- **Remaining investigation:** verify all actual navigation entry points and whether any result path invokes `MainBottomNavigation`; after the state fix, retain the second symptom as blocked until a source-backed or runtime reproduction identifies its route.

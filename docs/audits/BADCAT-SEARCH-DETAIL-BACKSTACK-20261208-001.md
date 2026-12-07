@@ -62,3 +62,13 @@ Only focused checks directly relevant to this UI fix are in scope. Do not trigge
 ## Results
 
 Pending investigation. No production changes or tests have been made at registration.
+
+
+## Investigation checkpoint — 9e93d2cf920be69271b1ea873525d7459c12fa69
+
+- Source call chain confirmed: search result card → plain `startActivity(SourceBookActivity)`; detail toolbar back → `finish()`. No task-clearing flags on that edge.
+- Concrete state-loss gap: saved search data is written even for incomplete searches, but restore exits early unless `saved_search_has_snapshot` is true. That flag is only set on the completed result snapshot. Query, content type and scroll position are therefore not reliably restored for an Activity recreation during a search.
+- `SourceSearchActivity.search()` itself contains no MainActivity navigation or finish call. The only inspected clear-top-to-home search navigation is the shared bottom-nav handler; it is not attached to these two screens. The second symptom remains un-attributed and will not be “fixed” by speculative intent flags.
+- Implementation allowlist narrowed to: `app/src/main/java/app/badcat/client/SourceSearchActivity.kt`, `app/src/main/java/app/badcat/client/SearchScreenState.kt`, `app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt`, this audit, and `docs/required/01-BADCAT-UI.md`.
+- Planned regression coverage: completed snapshot round-trip; incomplete snapshot retains query and partial results and is marked retryable; content type/page/source selection/failures/scroll round-trip; malformed saved state safely falls back to the intent query. Normal Activity stack is preserved.
+- Status: INVESTIGATION PARTIAL / STATE RESTORATION DEFECT CONFIRMED / SECOND HOME-JUMP CAUSE NOT YET ATTRIBUTED / NO CODE CHANGED.
