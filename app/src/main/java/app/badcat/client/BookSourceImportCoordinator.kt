@@ -4,6 +4,11 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoBookSource
 import app.badcat.engine.LegadoBookSourceCodec
 import kotlinx.coroutines.CancellationException
+import java.io.BufferedReader
+import java.io.FilterReader
+import java.io.PushbackReader
+import java.io.Reader
+import java.io.StringReader
 
 /**
  * Content-based BookSource import dispatcher.
@@ -17,6 +22,7 @@ class BookSourceImportCoordinator(
     private val extractJs: suspend (String) -> LegadoBookSource,
     private val maxManifestUrls: Int = DEFAULT_MAX_MANIFEST_URLS,
     private val maxTotalBytes: Long = DEFAULT_MAX_TOTAL_BYTES,
+    private val fetchReader: (suspend (String, suspend (Reader) -> Unit) -> EngineResult<Unit>)? = null,
 ) {
     init {
         require(maxManifestUrls in 0..MAX_ALLOWED_MANIFEST_URLS)
@@ -41,12 +47,21 @@ class BookSourceImportCoordinator(
         rawText: String,
         allowSourceUrls: Boolean,
         emit: (LegadoBookSource) -> Unit,
+    ): Int = decodeReaderEach(StringReader(rawText), allowSourceUrls, emit)
+
+    /**
+     * Stream JSON source documents directly from a Reader into the disk staging callback.
+     * Network manifest children are fetched and decoded sequentially; only JS documents
+     * need to be materialized as a String for Rhino extraction.
+     */
+    suspend fun decodeReaderEach(
+        reader: Reader,
+        allowSourceUrls: Boolean,
+        emit: (LegadoBookSource) -> Unit,
     ): Int {
-        var aggregateBytes = LegadoBookSourceCodec.utf8Size(rawText)
-        require(aggregateBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-            "书源文本超过 32 MiB 导入限制"
-        }
+        var aggregateBytes = 0L
         var emitted = 0
+
         fun forward(source: LegadoBookSource) {
             require(emitted < LegadoBookSourceCodec.MAX_SOURCES) {
                 "sourceUrls 清单导入书源数量超过限制"
@@ -55,16 +70,22 @@ class BookSourceImportCoordinator(
             emitted++
         }
 
-        suspend fun decodeInternal(text: String, allowManifest: Boolean) {
-            val content = text.trim()
-            require(content.isNotEmpty()) { "书源内容为空" }
-            require(LegadoBookSourceCodec.utf8Size(content) <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-                "单个书源文档超过 32 MiB 导入限制"
+        suspend fun decodeInternal(input: Reader, allowManifest: Boolean) {
+            val counted = ImportCountingReader(input) { bytes ->
+                aggregateBytes += bytes
+                require(aggregateBytes <= maxTotalBytes) {
+                    "sourceUrls 清单累计下载或书源文本超过 $maxTotalBytes 字节导入限制"
+                }
             }
-            val first = content.firstOrNull { !it.isWhitespace() }
-            if (first == '{' || first == '[') {
+            val buffered = PushbackReader(BufferedReader(counted), 1)
+            var first = buffered.read()
+            while (first >= 0 && first.toChar().isWhitespace()) first = buffered.read()
+            require(first >= 0) { "书源内容为空" }
+            buffered.unread(first)
+
+            if (first == '{'.code || first == '['.code) {
                 val urls = LegadoBookSourceCodec.forEachImportDocument(
-                    content,
+                    buffered,
                     allowSourceUrls = allowManifest,
                     onSource = ::forward,
                 )
@@ -74,21 +95,32 @@ class BookSourceImportCoordinator(
                         "sourceUrls 清单超过 $maxManifestUrls 个地址限制"
                     }
                     for (url in urls) {
-                        val child = when (val fetched = fetchText(url)) {
-                            is EngineResult.Success -> fetched.value
-                            is EngineResult.Failure ->
-                                throw IllegalArgumentException("清单中的某个书源地址获取失败：" + fetched.message)
+                        if (fetchReader != null) {
+                            when (val fetched = fetchReader.invoke(url) { child ->
+                                decodeInternal(child, allowManifest = false)
+                            }) {
+                                is EngineResult.Success -> Unit
+                                is EngineResult.Failure -> throw IllegalArgumentException(
+                                    "清单中的某个书源地址获取失败：" + fetched.message,
+                                    fetched.cause,
+                                )
+                            }
+                        } else {
+                            val child = when (val fetched = fetchText(url)) {
+                                is EngineResult.Success -> fetched.value
+                                is EngineResult.Failure -> throw IllegalArgumentException(
+                                    "清单中的某个书源地址获取失败：" + fetched.message,
+                                    fetched.cause,
+                                )
+                            }
+                            decodeInternal(StringReader(child), allowManifest = false)
                         }
-                        aggregateBytes += LegadoBookSourceCodec.utf8Size(child)
-                        require(aggregateBytes <= maxTotalBytes) {
-                            "sourceUrls 清单累计下载超过 32 MiB 导入限制"
-                        }
-                        decodeInternal(child, allowManifest = false)
                     }
                 }
             } else {
+                val script = buffered.readText()
                 val source = try {
-                    extractJs(content)
+                    extractJs(script)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
@@ -98,8 +130,70 @@ class BookSourceImportCoordinator(
             }
         }
 
-        decodeInternal(rawText, allowManifest = allowSourceUrls)
+        decodeInternal(reader, allowManifest = allowSourceUrls)
         return emitted
+    }
+
+    private class ImportCountingReader(
+        reader: Reader,
+        private val onBytesRead: (Long) -> Unit,
+    ) : FilterReader(reader) {
+        private var pendingHighSurrogate = false
+
+        override fun read(): Int {
+            val value = super.read()
+            if (value < 0) {
+                finish()
+            } else {
+                account(charArrayOf(value.toChar()), 0, 1)
+            }
+            return value
+        }
+
+        override fun read(buffer: CharArray, offset: Int, length: Int): Int {
+            val count = super.read(buffer, offset, length)
+            if (count < 0) {
+                finish()
+            } else if (count > 0) {
+                account(buffer, offset, count)
+            }
+            return count
+        }
+
+        private fun account(buffer: CharArray, offset: Int, length: Int) {
+            var bytes = 0L
+            var index = offset
+            val end = offset + length
+            while (index < end) {
+                val char = buffer[index]
+                if (pendingHighSurrogate) {
+                    if (Character.isLowSurrogate(char)) {
+                        bytes += 4
+                        pendingHighSurrogate = false
+                        index++
+                        continue
+                    }
+                    bytes += 1
+                    pendingHighSurrogate = false
+                }
+                when {
+                    Character.isHighSurrogate(char) -> pendingHighSurrogate = true
+                    Character.isLowSurrogate(char) -> bytes += 1
+                    char.code <= 0x7f -> bytes += 1
+                    char.code <= 0x7ff -> bytes += 2
+                    else -> bytes += 3
+                }
+                index++
+            }
+            if (bytes > 0) onBytesRead(bytes)
+        }
+
+        private fun finish() {
+            if (pendingHighSurrogate) {
+                pendingHighSurrogate = false
+                onBytesRead(1)
+            }
+        }
     }
 
     companion object {

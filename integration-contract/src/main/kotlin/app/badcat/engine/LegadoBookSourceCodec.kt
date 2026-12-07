@@ -7,6 +7,8 @@ import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import java.io.StringReader
+import java.io.Reader
+import java.io.FilterReader
 
 /**
  * A source descriptor retains the complete upstream JSON document.
@@ -170,55 +172,66 @@ object LegadoBookSourceCodec {
         require(utf8Size(json) <= MAX_IMPORT_BYTES) {
             "Book-source JSON exceeds the 32 MiB import limit"
         }
-        validateJsonNesting(json)
-        return JsonReader(StringReader(json)).use { reader ->
-            when (reader.peek()) {
-                JsonToken.BEGIN_ARRAY -> {
-                    reader.beginArray()
-                    var count = 0
-                    while (reader.hasNext()) {
-                        require(count < MAX_SOURCES) {
-                            "Book-source document exceeds the $MAX_SOURCES source limit"
-                        }
-                        val element = JsonParser.parseReader(reader)
-                        require(element.isJsonObject) {
-                            "Book source at index $count is not an object"
-                        }
-                        onSource(decodeObject(element.asJsonObject, count))
-                        count++
+        return forEachImportDocument(StringReader(json), allowSourceUrls, onSource)
+    }
+
+    /**
+     * Reader-based counterpart used by file/network import. JSON arrays are decoded one
+     * object at a time; unknown/script/rule fields are retained only for the current item.
+     * The caller owns and closes [reader] and must enforce the aggregate byte budget.
+     */
+    fun forEachImportDocument(
+        reader: Reader,
+        allowSourceUrls: Boolean = true,
+        onSource: (LegadoBookSource) -> Unit,
+    ): List<String>? {
+        val jsonReader = JsonReader(JsonNestingValidatingReader(reader))
+        return when (jsonReader.peek()) {
+            JsonToken.BEGIN_ARRAY -> {
+                jsonReader.beginArray()
+                var count = 0
+                while (jsonReader.hasNext()) {
+                    require(count < MAX_SOURCES) {
+                        "Book-source document exceeds the $MAX_SOURCES source limit"
                     }
-                    reader.endArray()
-                    require(reader.peek() == JsonToken.END_DOCUMENT) {
-                        "Book-source JSON contains trailing data"
+                    val element = JsonParser.parseReader(jsonReader)
+                    require(element.isJsonObject) {
+                        "Book source at index $count is not an object"
                     }
+                    onSource(decodeObject(element.asJsonObject, count))
+                    count++
+                }
+                jsonReader.endArray()
+                require(jsonReader.peek() == JsonToken.END_DOCUMENT) {
+                    "Book-source JSON contains trailing data"
+                }
+                null
+            }
+            JsonToken.BEGIN_OBJECT -> {
+                val root = JsonParser.parseReader(jsonReader).asJsonObject
+                require(jsonReader.peek() == JsonToken.END_DOCUMENT) {
+                    "Book-source JSON contains trailing data"
+                }
+                if (root.has("sourceUrls")) {
+                    require(allowSourceUrls) {
+                        "sourceUrls manifests are not allowed in this import context"
+                    }
+                    val value = root.get("sourceUrls")
+                    require(value != null && !value.isJsonNull && value.isJsonArray) {
+                        "sourceUrls must be a non-null array"
+                    }
+                    value.asJsonArray.mapIndexed { index, element ->
+                        require(!element.isJsonNull) { "sourceUrls item at index $index must not be null" }
+                        val url = if (element.isJsonPrimitive) element.asString else element.toString()
+                        require(url.isNotBlank()) { "sourceUrls item at index $index must not be blank" }
+                        url
+                    }
+                } else {
+                    onSource(decodeObject(root, 0))
                     null
                 }
-                JsonToken.BEGIN_OBJECT -> {
-                    val root = JsonParser.parseReader(reader).asJsonObject
-                    require(reader.peek() == JsonToken.END_DOCUMENT) {
-                        "Book-source JSON contains trailing data"
-                    }
-                    if (root.has("sourceUrls")) {
-                        require(allowSourceUrls) {
-                            "sourceUrls manifests are not allowed in this import context"
-                        }
-                        val value = root.get("sourceUrls")
-                        require(value != null && !value.isJsonNull && value.isJsonArray) {
-                            "sourceUrls must be a non-null array"
-                        }
-                        value.asJsonArray.mapIndexed { index, element ->
-                            require(!element.isJsonNull) { "sourceUrls item at index $index must not be null" }
-                            val url = if (element.isJsonPrimitive) element.asString else element.toString()
-                            require(url.isNotBlank()) { "sourceUrls item at index $index must not be blank" }
-                            url
-                        }
-                    } else {
-                        onSource(decodeObject(root, 0))
-                        null
-                    }
-                }
-                else -> throw IllegalArgumentException("Book source JSON must be an object or array")
             }
+            else -> throw IllegalArgumentException("Book source JSON must be an object or array")
         }
     }
 
@@ -464,4 +477,61 @@ object LegadoBookSourceCodec {
             else -> null
         }
     }
+
+    /** Streaming equivalent of validateJsonNesting for Reader-based documents. */
+    private class JsonNestingValidatingReader(reader: Reader) : FilterReader(reader) {
+        private var depth = 0
+        private var inString = false
+        private var escaped = false
+        private var finished = false
+
+        override fun read(): Int {
+            val value = super.read()
+            if (value < 0) finish() else accept(value.toChar())
+            return value
+        }
+
+        override fun read(buffer: CharArray, offset: Int, length: Int): Int {
+            val count = super.read(buffer, offset, length)
+            if (count < 0) {
+                finish()
+            } else {
+                for (index in offset until offset + count) accept(buffer[index])
+            }
+            return count
+        }
+
+        private fun accept(char: Char) {
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    char == '\\\\' -> escaped = true
+                    char == '"' -> inString = false
+                }
+                return
+            }
+            when (char) {
+                '"' -> inString = true
+                '{', '[' -> {
+                    depth++
+                    require(depth <= MAX_JSON_NESTING) {
+                        "Book-source JSON exceeds the maximum nesting depth of $MAX_JSON_NESTING"
+                    }
+                }
+                '}', ']' -> {
+                    depth--
+                    require(depth >= 0) { "Book-source JSON has unbalanced container delimiters" }
+                }
+            }
+        }
+
+        private fun finish() {
+            if (finished) return
+            finished = true
+            require(!inString && depth == 0) {
+                "Book-source JSON has unterminated strings or containers"
+            }
+        }
+    }
+
 }

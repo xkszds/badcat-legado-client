@@ -4,6 +4,7 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.client.runtime.LegadoJsBookSourceExtractor
 import kotlinx.coroutines.runBlocking
+import java.io.StringReader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -187,6 +188,67 @@ class BookSourceImportCoordinatorTest {
         assertEquals(3, count)
         assertEquals(listOf("https://stream-a.example", "https://stream-b.example", "https://stream-c.example"), emitted)
         assertEquals(listOf("https://stream.example/one", "https://stream.example/two"), calls)
+    }
+
+    @Test
+    fun readerBasedImportStreamsManifestChildrenDirectlyToTheStagingCallback() = runBlocking {
+        val calls = mutableListOf<String>()
+        val emitted = mutableListOf<String>()
+        val coordinator = BookSourceImportCoordinator(
+            fetchText = { EngineResult.Failure(EngineErrorCode.NETWORK, "string fetch must not be used") },
+            extractJs = { jsExtractor.extract(it) },
+            fetchReader = { url, consume ->
+                calls += url
+                val child = when (url) {
+                    "https://reader-manifest.example/one" ->
+                        """[{"bookSourceUrl":"https://reader-a.example","bookSourceName":"A"},{"bookSourceUrl":"https://reader-b.example","bookSourceName":"B"}]"""
+                    "https://reader-manifest.example/two" ->
+                        """{"bookSourceUrl":"https://reader-c.example","bookSourceName":"C"}"""
+                    else -> throw IllegalArgumentException("unexpected manifest URL")
+                }
+                consume(StringReader(child))
+                EngineResult.Success(Unit)
+            },
+        )
+
+        val count = coordinator.decodeReaderEach(
+            StringReader(
+                """{"sourceUrls":["https://reader-manifest.example/one","https://reader-manifest.example/two"]}"""
+            ),
+            allowSourceUrls = true,
+        ) { emitted += it.sourceId }
+
+        assertEquals(3, count)
+        assertEquals(
+            listOf("https://reader-a.example", "https://reader-b.example", "https://reader-c.example"),
+            emitted,
+        )
+        assertEquals(
+            listOf("https://reader-manifest.example/one", "https://reader-manifest.example/two"),
+            calls,
+        )
+    }
+
+    @Test
+    fun readerBasedImportEnforcesOneAggregateByteBudgetAcrossManifestChildren() = runBlocking {
+        val coordinator = BookSourceImportCoordinator(
+            fetchText = { EngineResult.Failure(EngineErrorCode.NETWORK, "unexpected string fetch") },
+            extractJs = { jsExtractor.extract(it) },
+            maxTotalBytes = 100,
+            fetchReader = { _, consume ->
+                consume(StringReader(" ".repeat(90)))
+                EngineResult.Success(Unit)
+            },
+        )
+        val error = runCatching {
+            coordinator.decodeReaderEach(
+                StringReader("""{"sourceUrls":["https://reader-budget.example/list"]}"""),
+                allowSourceUrls = true,
+            ) { }
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("累计下载"))
     }
 
     private fun coordinator(

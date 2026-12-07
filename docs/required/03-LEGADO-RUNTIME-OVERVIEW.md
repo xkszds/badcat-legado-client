@@ -1919,3 +1919,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Current repair changes the index to read only list metadata via `JsonReader` and skip large rule/script/unknown values. The 1,200-source regression fixture now includes 4 KiB each of `mainJs`, `jsLib`, and nested rule data.
 - Import transport still buffers bounded network/file response content before parsing; that separate large-import memory issue remains open and must be addressed before this task is complete.
 - Status: code patch authored, not yet executed. No CI or APK build was started. Validation must remain Layer 1 only (the four permitted items); all API/emulator/APK/large real-source acceptance is Layer 2 and remains unauthorized.
+
+
+- R3 import transport repair: JSON network/file responses now flow as bounded Readers into callback decoding and disk staging; manifest children remain sequential and share the aggregate UTF-8 budget. Network byte buffering was removed from the production path; JS documents and pasted EditText text remain necessarily String-backed. Added Reader/manifest regression coverage. Not yet tested; no CI or APK build started.

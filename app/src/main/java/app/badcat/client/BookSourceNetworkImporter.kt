@@ -19,7 +19,9 @@ import okhttp3.ResponseBody.Companion.asResponseBody
 import okio.buffer
 import okio.source
 import org.brotli.dec.BrotliInputStream
-import java.io.ByteArrayOutputStream
+import java.io.FilterInputStream
+import java.io.InputStreamReader
+import java.io.Reader
 import java.io.IOException
 import java.io.InputStream
 import java.net.ProtocolException
@@ -53,14 +55,25 @@ class BookSourceNetworkImporter(
         require(maxResponseBytes > 0)
     }
 
-    @OptIn(InternalCoroutinesApi::class)
-    suspend fun fetch(rawUrl: String): EngineResult<String> = withContext(Dispatchers.IO) {
-        val withoutUserAgent = rawUrl.endsWith(REQUEST_WITHOUT_UA_SUFFIX)
-        val requestUrl = if (withoutUserAgent) {
-            rawUrl.removeSuffix(REQUEST_WITHOUT_UA_SUFFIX)
-        } else {
-            rawUrl
+    suspend fun fetch(rawUrl: String): EngineResult<String> {
+        var responseText: String? = null
+        return when (val result = fetchEach(rawUrl) { reader -> responseText = reader.readText() }) {
+            is EngineResult.Success -> EngineResult.Success(responseText.orEmpty())
+            is EngineResult.Failure -> EngineResult.Failure(result.code, result.message, result.cause)
         }
+    }
+
+    /**
+     * Consume the decoded HTTP response as a bounded UTF-8 stream. JSON source arrays
+     * can be parsed directly into disk staging without a response-sized ByteArray.
+     */
+    @OptIn(InternalCoroutinesApi::class)
+    suspend fun fetchEach(
+        rawUrl: String,
+        consume: suspend (Reader) -> Unit,
+    ): EngineResult<Unit> = withContext(Dispatchers.IO) {
+        val withoutUserAgent = rawUrl.endsWith(REQUEST_WITHOUT_UA_SUFFIX)
+        val requestUrl = if (withoutUserAgent) rawUrl.removeSuffix(REQUEST_WITHOUT_UA_SUFFIX) else rawUrl
         val request = try {
             Request.Builder().url(requestUrl).apply {
                 if (withoutUserAgent) header("User-Agent", "null")
@@ -90,37 +103,52 @@ class BookSourceNetworkImporter(
                 } else {
                     responseStream
                 }
-                val bytes = importStream.use(::readBounded)
-                // Pinned import uses bufferedReader().readText(): default UTF-8 replacement decoding.
-                EngineResult.Success(String(bytes, Charsets.UTF_8))
+                val bounded = BoundedBookSourceResponseInputStream(importStream, maxResponseBytes)
+                // Match pinned Legado's bufferedReader() default UTF-8 replacement decoding.
+                InputStreamReader(bounded, Charsets.UTF_8).use { reader -> consume(reader) }
             }
-        } catch (error: Exception) {
-            if (error is CancellationException) throw error
-            val code = if (error is ResponseTooLargeException) {
-                EngineErrorCode.INVALID_SOURCE
-            } else {
-                EngineErrorCode.NETWORK
-            }
-            EngineResult.Failure(code, safeNetworkFailure(error), error)
+            EngineResult.Success(Unit)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ResponseTooLargeException) {
+            EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, safeNetworkFailure(error), error)
+        } catch (error: IOException) {
+            EngineResult.Failure(EngineErrorCode.NETWORK, safeNetworkFailure(error), error)
         } finally {
             cancellationHandle.dispose()
         }
     }
 
-    private fun readBounded(input: InputStream): ByteArray {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            if (output.size() + count > maxResponseBytes) {
-                throw ResponseTooLargeException(
-                    "书源响应超过 ${maxResponseBytes / (1024 * 1024)} MiB 导入资源上限",
-                )
+    private class ResponseTooLargeException(message: String) : IOException(message)
+
+    private class BoundedBookSourceResponseInputStream(
+        input: InputStream,
+        private val maxBytes: Int,
+    ) : FilterInputStream(input) {
+        private var bytesRead = 0
+
+        private fun account(count: Int) {
+            if (count > 0) {
+                bytesRead += count
+                if (bytesRead > maxBytes) {
+                    throw ResponseTooLargeException(
+                        "书源响应超过 ${maxBytes / (1024 * 1024)} MiB 导入资源上限",
+                    )
+                }
             }
-            output.write(buffer, 0, count)
         }
-        return output.toByteArray()
+
+        override fun read(): Int {
+            val value = super.read()
+            if (value >= 0) account(1)
+            return value
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val count = super.read(buffer, offset, length)
+            account(count)
+            return count
+        }
     }
 
     private fun safeNetworkFailure(error: Exception): String = when (error) {

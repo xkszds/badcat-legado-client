@@ -29,7 +29,9 @@ import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
 import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import kotlinx.coroutines.CancellationException
-import java.io.ByteArrayOutputStream
+import java.io.InputStreamReader
+import java.io.Reader
+import java.io.StringReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,6 +74,7 @@ class SourceCatalogActivity : Activity() {
         BookSourceImportCoordinator(
             fetchText = { url -> networkImporter.fetch(url) },
             extractJs = { script -> jsSourceExtractor.extract(script) },
+            fetchReader = { url, consume -> networkImporter.fetchEach(url, consume) },
         )
     }
     private lateinit var catalog: FileBookSourceCatalog
@@ -465,11 +468,26 @@ class SourceCatalogActivity : Activity() {
     }
 
 
-    private suspend fun importStagedText(rawText: String, allowSourceUrls: Boolean): app.badcat.engine.EngineResult<Int> {
-        val staged = StagedBookSourceImport.create(this)
+    private suspend fun importStagedText(rawText: String, allowSourceUrls: Boolean): app.badcat.engine.EngineResult<Int> =
+        importStagedReader(StringReader(rawText), allowSourceUrls)
+
+    private suspend fun importStagedReader(
+        reader: Reader,
+        allowSourceUrls: Boolean,
+    ): app.badcat.engine.EngineResult<Int> {
+        val staged = try {
+            withContext(Dispatchers.IO) { StagedBookSourceImport.create(applicationContext) }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            return app.badcat.engine.EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.UNKNOWN,
+                "无法创建书源暂存文件：" + safeImportError(error),
+                error,
+            )
+        }
         return try {
             withContext(Dispatchers.IO) {
-                importCoordinator.decodeTextEach(rawText, allowSourceUrls) { source -> staged.append(source) }
+                importCoordinator.decodeReaderEach(reader, allowSourceUrls) { source -> staged.append(source) }
             }
             catalog.importStagedSources(staged)
         } catch (error: Exception) {
@@ -480,10 +498,45 @@ class SourceCatalogActivity : Activity() {
                 error,
             )
         } finally {
-            staged.close()
+            withContext(Dispatchers.IO) { staged.close() }
         }
     }
 
+    private suspend fun importStagedNetwork(rawUrl: String): app.badcat.engine.EngineResult<Int> {
+        val staged = try {
+            withContext(Dispatchers.IO) { StagedBookSourceImport.create(applicationContext) }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            return app.badcat.engine.EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.UNKNOWN,
+                "无法创建书源暂存文件：" + safeImportError(error),
+                error,
+            )
+        }
+        return try {
+            when (val fetched = networkImporter.fetchEach(rawUrl) { reader ->
+                importCoordinator.decodeReaderEach(reader, allowSourceUrls = false) { source ->
+                    staged.append(source)
+                }
+            }) {
+                is app.badcat.engine.EngineResult.Success -> catalog.importStagedSources(staged)
+                is app.badcat.engine.EngineResult.Failure -> app.badcat.engine.EngineResult.Failure(
+                    fetched.code,
+                    fetched.message,
+                    fetched.cause,
+                )
+            }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            app.badcat.engine.EngineResult.Failure(
+                app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                safeImportError(error),
+                error,
+            )
+        } finally {
+            withContext(Dispatchers.IO) { staged.close() }
+        }
+    }
 
     private fun importDirectText(rawText: String) {
         message.text = "正在解析并暂存书源文本…"
@@ -493,16 +546,9 @@ class SourceCatalogActivity : Activity() {
     }
 
     private fun importFromNetwork(rawUrl: String) {
-        message.text = "正在从网络获取书源…"
+        message.text = "正在从网络获取并流式暂存书源…"
         scope.launch {
-            val text = when (val fetched = networkImporter.fetch(rawUrl)) {
-                is app.badcat.engine.EngineResult.Success -> fetched.value
-                is app.badcat.engine.EngineResult.Failure -> {
-                    message.text = "网络获取失败：" + fetched.message
-                    return@launch
-                }
-            }
-            showImportResult(importStagedText(text, allowSourceUrls = false), "网络导入")
+            showImportResult(importStagedNetwork(rawUrl), "网络导入")
         }
     }
 
@@ -567,30 +613,28 @@ class SourceCatalogActivity : Activity() {
 
     private fun importFrom(uri: Uri) {
         scope.launch {
-            val text = try {
+            val result = try {
                 withContext(Dispatchers.IO) {
                     val input = contentResolver.openInputStream(uri)
                         ?: throw IllegalStateException("无法打开所选文件")
                     input.use { stream ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8 * 1024)
-                        while (true) {
-                            val count = stream.read(buffer)
-                            if (count < 0) break
-                            require(output.size() + count <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
-                                "书源文件超过 32 MiB 导入限制"
-                            }
-                            output.write(buffer, 0, count)
+                        val decoder = Charsets.UTF_8.newDecoder()
+                            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                        InputStreamReader(stream, decoder).use { reader ->
+                            importStagedReader(reader, allowSourceUrls = false)
                         }
-                        LegadoBookSourceCodec.decodeUtf8ToString(output.toByteArray())
                     }
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                message.text = "读取书源文件失败：" + (error.message ?: "未知文件错误")
-                return@launch
+                app.badcat.engine.EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    "读取书源文件失败：" + (error.message ?: "未知文件错误"),
+                    error,
+                )
             }
-            showImportResult(importStagedText(text, allowSourceUrls = false), "文件导入")
+            showImportResult(result, "文件导入")
         }
     }
 

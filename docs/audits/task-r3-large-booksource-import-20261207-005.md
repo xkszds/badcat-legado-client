@@ -146,3 +146,14 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Repair in progress: replace the list-index full-object decode with a field-only `JsonReader` pass. It reads only identity/name/enabled/explore/login UI/login-check/custom order metadata and calls `skipValue()` for large runtime/rule/unknown fields. Full descriptors remain loaded only for explicit source-specific actions.
 - Strengthened the existing 1,200-source manager-index regression fixture: each source now carries 4 KiB `mainJs`, 4 KiB `jsLib`, and 4 KiB nested rule payloads. The test still asserts count, enabled count, ordering, and that script/rule content is not retained in management rows.
 - No CI was started, no APK was built, and no active run was cancelled. Focused first-layer test execution remains pending; do not count the current patch as verified until the exact code head is tested.
+
+
+## 2026-12-07 — streaming network/file import transport repair
+
+- Added a Reader-based JSON codec entry point with streaming nesting validation. It parses each array item individually and leaves ownership/closure of the supplied Reader with the caller.
+- Added `BookSourceImportCoordinator.decodeReaderEach`: it enforces one aggregate UTF-8 byte budget across the root document and sequential manifest children, emits each descriptor immediately to disk staging, rejects nested manifests, and materializes a String only for JavaScript source extraction.
+- Added `BookSourceNetworkImporter.fetchEach`: HTTP response bodies are decoded directly from a bounded UTF-8 stream; the former response-sized `ByteArrayOutputStream -> toByteArray -> String` chain is removed from the production network path. Existing `fetch()` remains as a compatibility wrapper.
+- Changed `SourceCatalogActivity` network and local-file imports to feed Readers directly into the staging pipeline. Local files retain strict malformed-UTF-8 rejection; network responses retain Legado's default UTF-8 replacement decoding. Manifest child URLs remain sequential.
+- Added coordinator Reader-path regression tests for manifest child ordering and the shared aggregate byte budget.
+- Remaining materialization: direct text pasted into the Android EditText already exists as a String; JS source documents still need one bounded String for Rhino extraction; each individual JSON source object is materialized once at a time to preserve its complete unknown fields. The source-count, byte and manifest caps are unchanged.
+- No CI, APK build, device test or second-layer validation was started. Code and tests are not verified until the first-layer checks run on the exact final head.
