@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceScriptRuntime
 import kotlinx.coroutines.runBlocking
@@ -14,6 +15,8 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         var capturedScript: String? = null
         var capturedBindings: Map<String, String> = emptyMap()
         var callCount: Int = 0
+        var nextResult: EngineResult<String> =
+            EngineResult.Success("https://reader.example/search?q=cat")
 
         override suspend fun evaluate(
             source: BookSource,
@@ -24,7 +27,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             capturedSource = source
             capturedScript = script
             capturedBindings = bindings
-            return EngineResult.Success("https://reader.example/search?q=cat")
+            return nextResult
         }
     }
 
@@ -104,6 +107,28 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         assertEquals("cat", runtime.capturedBindings["key"])
         assertEquals("4", runtime.capturedBindings["page"])
         assertEquals("body", runtime.capturedBindings["result"])
+    }
+
+    @Test
+    fun nonFastPathRhinoFailuresArePreserved() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/source.json",
+            name = "Fixture source",
+            baseUrl = "https://reader.example/",
+        )
+        val runtime = CapturingRuntime().apply {
+            nextResult = EngineResult.Failure(
+                EngineErrorCode.RULE_TIMEOUT,
+                "Source JavaScript exceeded the execution time limit",
+            )
+        }
+        val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
+
+        val result = evaluator.evaluateWithResult("key + suffix", "cat", 2, "")
+
+        assertTrue(result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
+        assertEquals(1, runtime.callCount)
     }
 
 }
