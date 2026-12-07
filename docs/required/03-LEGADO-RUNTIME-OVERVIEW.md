@@ -2150,3 +2150,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Repair: absolute HTTP(S) references bypass base parsing but continue rejecting unsafe schemes/credentials; relative references retain strict base validation. Escape-mode query encoding preserves the pinned `%uXXXX` output as URI-safe `%25uXXXX` wire text and suppresses resolved-query re-encoding while keeping POST body processing active.
 - Regression tests updated in WebUrlResolver, LegadoUrlResolver and SourceRequestFactory.
 - Verification pending: tests have not run; no CI, live-source E2E, API matrix, instrumentation, APK or eight-category acceptance was started. This is not a compatibility pass.
+
+
+## 2026-12-07 — Search URL option parsing: pinned Gson fallback (registered, not verified)
+
+- Task `R3-ANALYZEURL-GSON-LEGACY-FALLBACK-20261207-004`, registered after audit commit `7e283e976011726ddf26461ffa73730a9867c2e7`.
+- Pinned `AnalyzeUrl` uses strict `GSONStrict` first and falls back to default `GSON`; current host `LegadoUrlResolver.parseOptions` has no equivalent fallback. This is a confirmed behavioral gap in search URL option parsing.
+- Registered scope is limited to `LegadoUrlResolver.kt`, its direct contract tests, this overview and the task audit. Preserve field validation and all URL/network security checks.
+- Focused tests are to cover strict success, legacy-Gson fallback success, malformed/truncated and non-object rejection, plus existing single-quoted POST and URL-safety regressions.
+- No code change or test execution recorded yet. No workflow/branch changes, CI trigger, Layer 2 validation, live-source campaign or APK. Status: **REGISTERED / NOT VERIFIED**.
