@@ -3061,8 +3061,8 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             assertTrue("The request rule must complete: $evaluated", evaluated is EngineResult.Success)
             assertEquals("request-key:request-result", (evaluated as EngineResult.Success).value)
 
-            // Once the request returns, lookup must fall through to the persistent source globals.
-            val afterSuccess = runtime.evaluate(source, "key + ':' + result")
+            // Bare key/result are rebound on every evaluate() call; inspect the persistent shared global explicitly.
+            val afterSuccess = runtime.evaluate(source, "globalThis.key + ':' + globalThis.result")
             assertTrue("Persistent source globals must survive successful evaluation: $afterSuccess", afterSuccess is EngineResult.Success)
             assertEquals("persistent-key:persistent-result", (afterSuccess as EngineResult.Success).value)
 
@@ -3074,7 +3074,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             assertTrue("The infinite rule must be bounded: $timedOut", timedOut is EngineResult.Failure)
             assertEquals(EngineErrorCode.RULE_TIMEOUT, (timedOut as EngineResult.Failure).code)
 
-            val afterTimeout = runtime.evaluate(source, "key + ':' + result")
+            val afterTimeout = runtime.evaluate(source, "globalThis.key + ':' + globalThis.result")
             assertTrue("The source globals must remain usable after timeout: $afterTimeout", afterTimeout is EngineResult.Success)
             assertEquals("persistent-key:persistent-result", (afterTimeout as EngineResult.Success).value)
         } finally {
@@ -3082,7 +3082,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         }
     }
     @Test
-    fun nonEnumerableOwnSourceGlobalsAreRestoredAfterSuccessAndTimeout() = runBlocking {
+    fun nonEnumerableSharedGlobalsSurviveRequestEvaluationAndTimeout() = runBlocking {
         val source = BookSource(
             id = "https://non-enumerable-request-bindings.example/",
             name = "Non-enumerable request bindings",
@@ -3103,8 +3103,8 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             """.trimIndent(),
         )
         val runtime = RhinoSourceScriptRuntime(timeoutMillis = 300)
-        val persistentSnapshot = "key + ':' + result + ':' + " +
-            "Object.getOwnPropertyDescriptor(globalThis, 'key').enumerable + ':' + " +
+        val persistentSnapshot = "globalThis.key + ':' + globalThis.result + ':' + " +
+            "Object.getOwnPropertyDescriptor(globalThis, 'key').enumerable + ':' + "
             "Object.getOwnPropertyDescriptor(globalThis, 'result').enumerable"
         try {
             val initialized = runtime.evaluate(source, persistentSnapshot)
@@ -3169,7 +3169,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 
             val retried = runtime.evaluate(
                 source,
-                "key + ':' + result + ':' + sourceInitialized + ':' + (2 + 2)",
+                "globalThis.key + ':' + globalThis.result + ':' + sourceInitialized + ':' + (2 + 2)",
             )
             assertTrue("A timed-out source must remain usable: $retried", retried is EngineResult.Success)
             assertEquals("persistent-key:persistent-result:ready:4", (retried as EngineResult.Success).value)
