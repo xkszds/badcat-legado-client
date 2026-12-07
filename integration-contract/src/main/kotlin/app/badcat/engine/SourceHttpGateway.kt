@@ -22,6 +22,10 @@ class SourceHttpGateway(
         page: Int? = null,
         key: String = "",
         resolveJsonPathUrlTemplates: Boolean = true,
+        /** Upstream getStrResponseAwait(jsStr) fallback when URL options omit webJs. */
+        webViewJavaScript: String? = null,
+        /** Upstream getStrResponseAwait(sourceRegex) resource capture expression. */
+        sourceRegex: String? = null,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -107,13 +111,9 @@ class SourceHttpGateway(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "AnalyzeUrl webView requires a connected Android source WebView host",
             )
-            val timeoutMillis = resolved.timeoutMillis ?: DEFAULT_WEBVIEW_TIMEOUT_MILLIS
-            if (timeoutMillis !in 1L..MAX_WEBVIEW_TIMEOUT_MILLIS) {
-                return EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "AnalyzeUrl WebView timeout must be between 1 and 120000ms",
-                )
-            }
+            // AnalyzeUrl URL-option timeout configures the HTTP client only.
+            // Pinned BackstageWebView has its own default 60-second lifecycle timeout.
+            val webViewTimeoutMillis = DEFAULT_WEBVIEW_TIMEOUT_MILLIS
             val webViewRequest = if (request.method == "POST") {
                 val postResponse = when (val result = client.execute(request)) {
                     is EngineResult.Failure -> return result
@@ -127,10 +127,11 @@ class SourceHttpGateway(
                     sourceName = source.name,
                     url = postResponse.finalUrl,
                     html = postResponse.body,
-                    javascript = resolved.webJs,
+                    javascript = resolved.webJs ?: webViewJavaScript,
                     headers = request.headers,
                     delayMillis = resolved.webViewDelayMillis,
-                    timeoutMillis = timeoutMillis,
+                    timeoutMillis = webViewTimeoutMillis,
+                    sourceRegex = sourceRegex,
                 )
             } else {
                 LegadoWebViewRequest(
@@ -138,10 +139,11 @@ class SourceHttpGateway(
                     sourceName = source.name,
                     url = request.url,
                     html = null,
-                    javascript = resolved.webJs,
+                    javascript = resolved.webJs ?: webViewJavaScript,
                     headers = request.headers,
                     delayMillis = resolved.webViewDelayMillis,
-                    timeoutMillis = timeoutMillis,
+                    timeoutMillis = webViewTimeoutMillis,
+                    sourceRegex = sourceRegex,
                 )
             }
             return webViewExecutor(source, webViewRequest)
@@ -172,6 +174,5 @@ class SourceHttpGateway(
 
     private companion object {
         const val DEFAULT_WEBVIEW_TIMEOUT_MILLIS = 60_000L
-        const val MAX_WEBVIEW_TIMEOUT_MILLIS = 120_000L
     }
 }
