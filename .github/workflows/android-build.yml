@@ -209,6 +209,7 @@ jobs:
           retention-days: 14
 
       - name: Run authentic Legado runtime model contract tests
+        if: ${{ inputs.run_eight_category_acceptance }}
         run: gradle --no-daemon :legado-runtime:testDebugUnitTest
 
       - name: Generate pinned Legado JavaScript API inventory

@@ -167,3 +167,10 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Added/updated tests: Reader manifest sequencing and aggregate byte budget; streaming HTTP response consumption and bounded response stream; streaming JSON nesting; persisted catalog nesting-boundary parity; heavy 1,200-source index fixture; pinned upstream network expectations.
 - Run #5289 / ID `47760367915` was executed on the old SHA `0d7055af084172b8d135dfadb451528326433fb5` and failed 2 App tests. Upstream source at pinned Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a` confirms that URL user-info does not synthesize an Authorization header and that a 205 response with a non-zero payload is invalid under the pinned OkHttp 5.4.0 transport. The two test expectations were corrected; production network policy was not weakened or changed to force those invalid expectations.
 - Remaining gaps: the 32 MiB response/aggregate limit, 5,000-source limit, and 100/500 manifest limits remain Badcat-specific compatibility differences; their removal/expansion has not been authorized or implemented. Full import-preview/selection parity still needs a separate upstream comparison. The current tests have not been executed; exact-HEAD Layer-1 validation remains pending. Do not run APK/API/WebView/device/eight-category Layer-2 validation without the user's separate approval.
+
+
+## 2026-12-07 — move upstream runtime model unit tests to Layer 2
+
+- Final step-by-step workflow audit found `:legado-runtime:testDebugUnitTest` was still executing by default. This is the upstream runtime model test suite, not one of the user's four Layer-1 items.
+- Added `if: inputs.run_eight_category_acceptance` to only that step. The self-written `:integration-contract:verifyPinnedLegadoRuntimeJar :integration-contract:test` remains in default Layer 1; Rhino dependency verification/setup and the restricted Rhino/App test lane remain default; API/device/WebView/APK/DEX/G2d/source E2E remain second-layer gated.
+- No CI was started by this correction. The next first-layer run must verify that the upstream model test step is skipped while all four permitted Layer-1 items execute.

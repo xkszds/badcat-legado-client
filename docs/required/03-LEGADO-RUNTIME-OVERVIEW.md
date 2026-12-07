@@ -1931,3 +1931,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The previous #5289 App-unit failure (2 tests) was traced to incorrect test expectations versus pinned upstream OkHttp 5.4.0: URL user-info does not synthesize Authorization, and a 205 response with a payload is rejected. The assertions were corrected after checking pinned upstream `OkHttpUtils.kt` and `DecompressInterceptor.kt`.
 - Tests authored: 1,200-source heavy-payload index; existing 5,000-source limit/10,000-source rejection; Reader manifest/aggregate-budget; HTTP Reader and bounded response; JSON nesting parity. None has been run on this exact HEAD.
 - No current-head CI, APK, device test, or Layer-2 acceptance was started. Task remains IN PROGRESS / NOT VERIFIED.
+
+
+- Workflow boundary correction: `:legado-runtime:testDebugUnitTest` is now explicitly second-layer gated because it is the upstream runtime model suite, not one of the four allowed first-layer items. The self-written integration-contract suite remains first-layer/default.
