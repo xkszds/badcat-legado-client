@@ -166,7 +166,7 @@ class LegadoUrlResolverTest {
             val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve(
                     "https://example.com/",
-                    """search, {"$key":"127.0.0.1, ::1"}""",
+                    """search, {"$key":" 127.0.0.1, ::1 "}""",
                 ),
             ).value
             assertEquals("127.0.0.1, ::1", resolved.dnsIp)
