@@ -2158,4 +2158,5 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Pinned `AnalyzeUrl` uses strict `GSONStrict` first and falls back to default `GSON`; current host `LegadoUrlResolver.parseOptions` has no equivalent fallback. This is a confirmed behavioral gap in search URL option parsing.
 - Registered scope is limited to `LegadoUrlResolver.kt`, its direct contract tests, this overview and the task audit. Preserve field validation and all URL/network security checks.
 - Focused tests are to cover strict success, legacy-Gson fallback success, malformed/truncated and non-object rejection, plus existing single-quoted POST and URL-safety regressions.
-- No code change or test execution recorded yet. No workflow/branch changes, CI trigger, Layer 2 validation, live-source campaign or APK. Status: **REGISTERED / NOT VERIFIED**.
+- Implementation authored in `LegadoUrlResolver.kt`: strict Gson parse, default Gson fallback matching pinned syntax mode, then the retained host single-quote escape-preserving fallback. Direct tests cover unquoted legacy member names and malformed/truncated rejection; prior URL safety and encoding regressions remain.
+- Exact implementation HEAD: `db82509140d20d045cc6b74b2227ac413d13f215`. Tests were not executed; no Layer-1 CI, Layer-2 validation, live-source campaign or APK. Status: **IMPLEMENTED / NOT VERIFIED**.
