@@ -5,6 +5,11 @@ on:
   # for this long-running feature branch without adding a different artifact.
   push:
     branches: [ main, fix/favorites-search-ui, integration/legado-upstream-runtime ]
+    # Workflow-only edits are not app changes. In particular, the dedicated
+    # ten-source diagnostic workflow must not fan out into this broad pipeline.
+    paths-ignore:
+      - '.github/workflows/android-build.yml'
+      - '.github/workflows/search-timeout-diagnostic.yml'
   workflow_dispatch:
 
 # Cancel superseded builds so rapid source updates do not queue redundant jobs.
