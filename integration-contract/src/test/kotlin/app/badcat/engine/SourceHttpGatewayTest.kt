@@ -36,6 +36,7 @@ class SourceHttpGatewayTest {
         val result = gateway.execute(
             source(),
             """/search, {"webView":true,"webJs":"return document.title","webViewDelayTime":1500,"timeout":5000}""",
+            webViewJavaScript = "return fallback",
         )
         val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
         assertEquals(null, client.captured)
