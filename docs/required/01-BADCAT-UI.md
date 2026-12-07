@@ -144,3 +144,11 @@
 - The normal `SourceSearchActivity.search()` path does not call `finish()` or launch `MainActivity`; the only inspected search-to-home clear-top route is `MainBottomNavigation.navigate("search")`, which is not used by the Search/Book detail screens. Therefore the second reported jump to Home is not yet source-attributed; do not paper over it with speculative task flags.
 - **Narrow implementation scope:** `app/src/main/java/app/badcat/client/SourceSearchActivity.kt`; new pure state codec `app/src/main/java/app/badcat/client/SearchScreenState.kt`; new regression tests `app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt`; this audit and this category checklist only. Preserve the standard Activity back stack. Add complete/incomplete search-state restoration, including query/type/page/source/results/failures/scroll; an incomplete saved search must be eligible for a retry after sources reload.
 - **Remaining investigation:** verify all actual navigation entry points and whether any result path invokes `MainBottomNavigation`; after the state fix, retain the second symptom as blocked until a source-backed or runtime reproduction identifies its route.
+
+
+### Implementation checkpoint — BADCAT-SEARCH-DETAIL-BACKSTACK-20261208-001
+
+- Implemented resilient search-screen saved state for query/type/page/source selection/results/failures/scroll; incomplete search state now survives Activity recreation and is retryable after sources reload.
+- Added SearchScreenStateTest for completed and incomplete round-trip plus malformed state handling.
+- Changed paths: SourceSearchActivity.kt, new SearchScreenState.kt, new SearchScreenStateTest.kt, task audit.
+- Status: IMPLEMENTED / FOCUSED TESTS PENDING / SECOND HOME-JUMP CAUSE STILL UNATTRIBUTED.

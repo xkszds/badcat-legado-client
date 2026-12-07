@@ -72,3 +72,12 @@ Pending investigation. No production changes or tests have been made at registra
 - Implementation allowlist narrowed to: `app/src/main/java/app/badcat/client/SourceSearchActivity.kt`, `app/src/main/java/app/badcat/client/SearchScreenState.kt`, `app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt`, this audit, and `docs/required/01-BADCAT-UI.md`.
 - Planned regression coverage: completed snapshot round-trip; incomplete snapshot retains query and partial results and is marked retryable; content type/page/source selection/failures/scroll round-trip; malformed saved state safely falls back to the intent query. Normal Activity stack is preserved.
 - Status: INVESTIGATION PARTIAL / STATE RESTORATION DEFECT CONFIRMED / SECOND HOME-JUMP CAUSE NOT YET ATTRIBUTED / NO CODE CHANGED.
+
+
+## Implementation checkpoint
+
+- Added SearchScreenState and a Gson codec for query, content type, page, selected source, partial/completed results, source failures and scroll position.
+- SourceSearchActivity now restores query/type even when a search was incomplete; incomplete snapshots remain retryable after source loading instead of being discarded by the old early return. Completed snapshots restore their results without an unnecessary second request. Legacy Bundle keys remain readable.
+- Focused tests added for completed-state round-trip, incomplete-state retry behavior and malformed/unsupported snapshots.
+- Files changed in this slice: app/src/main/java/app/badcat/client/SourceSearchActivity.kt, app/src/main/java/app/badcat/client/SearchScreenState.kt, app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt.
+- Validation: pending. This change does not alter Activity launch flags or the normal detail back-stack behavior. The reported second jump to Home remains un-attributed pending additional navigation evidence/runtime reproduction.
