@@ -500,6 +500,26 @@ class FileBookSourceCatalogLifecycleTest {
         }
     }
 
+
+    @Test
+    fun largeCatalogMutationsPreserveUnrelatedSourcesAndMetadata() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val count = 1_500
+        val json = (0 until count).joinToString(prefix = "[", postfix = "]") { index ->
+            """{"bookSourceUrl":"https://mutation-$index.example","bookSourceName":"Mutation $index","enabled":true,"customOrder":$index,"futureField":{"index":$index}}"""
+        }
+        assertEquals(count, (catalog.importJson(json) as EngineResult.Success).value)
+        assertTrue(catalog.setEnabled("https://mutation-777.example", false) is EngineResult.Success)
+        assertTrue(catalog.remove("https://mutation-888.example") is EngineResult.Success)
+        val index = catalog.listIndex() as EngineResult.Success
+        assertEquals(count - 1, index.value.totalCount)
+        val changed = (catalog.loadSource("https://mutation-777.example") as EngineResult.Success).value
+        assertEquals(false, changed?.enabled)
+        assertEquals(777, changed?.customOrder)
+        assertTrue(changed?.rawJson?.contains("futureField") == true)
+        assertNull((catalog.loadSource("https://mutation-888.example") as EngineResult.Success).value)
+    }
+
     private fun source(name: String, id: String): String =
         """{"bookSourceUrl":"$id","bookSourceName":"$name"}"""
 }

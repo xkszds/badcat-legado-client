@@ -473,70 +473,58 @@ class FileBookSourceCatalog(
             }
         }
 
-    /** Persist the enabled flag in the original JSON while retaining all other source fields. */
+
+    /** Update one source by streaming the catalog through an atomic rewrite. */
     suspend fun setEnabled(sourceId: String, enabled: Boolean): EngineResult<Unit> =
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 try {
-                    val sources = readSources().toMutableList()
-                    val index = sources.indexOfFirst { it.sourceId == sourceId }
-                    if (index < 0) {
-                        return@withLock EngineResult.Failure(
-                            EngineErrorCode.NOT_FOUND,
-                            "Book source '$sourceId' was not found",
-                        )
+                    var found = false
+                    var changed = false
+                    val revisions = rewriteCatalog { source ->
+                        if (source.sourceId != sourceId) source else {
+                            found = true
+                            if (source.enabled != enabled) {
+                                changed = true
+                                LegadoBookSourceCodec.withEnabled(source, enabled)
+                            } else source
+                        }
                     }
-                    val updated = LegadoBookSourceCodec.withEnabled(sources[index], enabled)
-                    val changed = updated != sources[index]
-                    if (changed) {
-                        sources[index] = updated
-                        writeSources(sources)
-                    }
-                    SourceRevisionRegistry.processWide.publishSnapshot(sources.map { it.toEngineSource() })
-                    // Repeating the same value retries cleanup after an earlier committed failure.
+                    if (!found) return@withLock EngineResult.Failure(
+                        EngineErrorCode.NOT_FOUND, "Book source '$sourceId' was not found"
+                    )
+                    SourceRevisionRegistry.processWide.publishRevisions(revisions)
                     val cleanupFailures = invalidateRuntimeSources(if (changed) listOf(sourceId) else emptyList())
-                    if (cleanupFailures.isNotEmpty()) {
-                        return@withLock EngineResult.Failure(
-                            EngineErrorCode.UNKNOWN,
-                            "Book source enabled state was committed, but cleanup failed for: ${cleanupFailures.joinToString()}",
-                        )
-                    }
+                    if (cleanupFailures.isNotEmpty()) return@withLock EngineResult.Failure(
+                        EngineErrorCode.UNKNOWN,
+                        "Book source enabled state was committed, but cleanup failed for: ${cleanupFailures.joinToString()}",
+                    )
                     EngineResult.Success(Unit)
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
-                    EngineResult.Failure(
-                        EngineErrorCode.UNKNOWN,
-                        "Unable to update book-source enabled state",
-                        error,
-                    )
+                    EngineResult.Failure(EngineErrorCode.UNKNOWN, "Unable to update book-source enabled state", error)
                 }
             }
         }
 
-    /** Remove one source while preserving all unrelated source records. */
+    /** Remove one source while streaming all unrelated descriptors to the atomic replacement. */
     suspend fun remove(sourceId: String): EngineResult<Boolean> = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                val sources = readSources()
-                val remaining = sources.filterNot { it.sourceId == sourceId }
-                val removed = remaining.size != sources.size
-                if (removed) writeSources(remaining)
-                SourceRevisionRegistry.processWide.publishSnapshot(remaining.map { it.toEngineSource() })
-                val cleanupFailures = invalidateRuntimeSources(listOf(sourceId))
-                if (cleanupFailures.isNotEmpty()) {
-                    return@withLock EngineResult.Failure(
-                        EngineErrorCode.UNKNOWN,
-                        "Book source was removed, but runtime state cleanup failed for: ${cleanupFailures.joinToString()}",
-                    )
+                var removed = false
+                val revisions = rewriteCatalog { source ->
+                    if (source.sourceId == sourceId) { removed = true; null } else source
                 }
+                SourceRevisionRegistry.processWide.publishRevisions(revisions)
+                val cleanupFailures = invalidateRuntimeSources(listOf(sourceId))
+                if (cleanupFailures.isNotEmpty()) return@withLock EngineResult.Failure(
+                    EngineErrorCode.UNKNOWN,
+                    "Book source was removed, but runtime state cleanup failed for: ${cleanupFailures.joinToString()}",
+                )
                 EngineResult.Success(removed)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                EngineResult.Failure(
-                    EngineErrorCode.UNKNOWN,
-                    "Unable to remove the book source",
-                    error,
-                )
+                EngineResult.Failure(EngineErrorCode.UNKNOWN, "Unable to remove the book source", error)
             }
         }
     }
@@ -557,6 +545,68 @@ class FileBookSourceCatalog(
                 )
             }
         }
+    }
+
+
+    /**
+     * Stream-rewrite helper for catalog mutations. It retains only revision metadata
+     * and the current descriptor, never a second complete source-object collection.
+     * Returning null from transform removes that descriptor.
+     */
+    private fun rewriteCatalog(transform: (LegadoBookSource) -> LegadoBookSource?): Map<String, String> {
+        val existingReader = openCatalogReader() ?: return emptyMap()
+        val output = try { file.startWrite() } catch (error: Exception) {
+            existingReader.close()
+            throw error
+        }
+        val revisions = LinkedHashMap<String, String>()
+        var count = 0
+        var encodedBytes = 2L
+        try {
+            val writer = java.io.BufferedWriter(java.io.OutputStreamWriter(output, Charsets.UTF_8))
+            writer.write("[")
+            fun append(source: LegadoBookSource) {
+                require(count < LegadoBookSourceCodec.MAX_SOURCES) {
+                    "Local book-source catalog exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
+                }
+                encodedBytes += source.rawJson.toByteArray(Charsets.UTF_8).size.toLong() +
+                    if (count > 0) 1L else 0L
+                require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+                    "Local book-source catalog exceeds the 32 MiB storage limit"
+                }
+                if (count > 0) writer.write(",")
+                writer.write(source.rawJson)
+                revisions[source.sourceId] = SourceRevisionRegistry.revisionOfRawJson(source.rawJson)
+                count++
+            }
+            existingReader.use { reader ->
+                fun process(element: com.google.gson.JsonElement) {
+                    require(element.isJsonObject) { "Stored book-source entry is not an object" }
+                    transform(LegadoBookSourceCodec.decodeSingleSourceObject(element.toString()))?.let(::append)
+                }
+                when (reader.peek()) {
+                    JsonToken.BEGIN_ARRAY -> {
+                        reader.beginArray()
+                        while (reader.hasNext()) process(JsonParser.parseReader(reader))
+                        reader.endArray()
+                    }
+                    JsonToken.BEGIN_OBJECT -> process(JsonParser.parseReader(reader))
+                    JsonToken.END_DOCUMENT -> Unit
+                    else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                }
+                require(reader.peek() == JsonToken.END_DOCUMENT) { "Local book-source catalog contains trailing data" }
+            }
+            writer.write("]")
+            writer.flush()
+            file.finishWrite(output)
+        } catch (error: Exception) {
+            runCatching { file.failWrite(output) }
+            if (error is CancellationException) throw error
+            throw error
+        } finally {
+            runCatching { existingReader.close() }
+        }
+        return revisions
     }
 
     private fun safeCatalogFailure(error: Exception): String {

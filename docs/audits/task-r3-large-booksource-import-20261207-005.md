@@ -83,3 +83,16 @@ No new branch, no workflow edits, no original APK/data access, no user-data clea
 - Added lifecycle coverage for a 2,000-record existing catalog merged with 2,000 incoming records, preserving unrelated entries and order, plus older/newer timestamp and local customOrder behavior. Tests are authored only; no execution is claimed.
 - **Still open:** the incoming JSON/manifest pipeline still returns and retains a full `List<LegadoBookSource>`; `setEnabled()` and `remove()` still use `readSources()`; export necessarily materializes a JSON String. The 32 MiB/5,000-source and 100/500-manifest caps are unchanged. The full end-to-end import path is therefore not yet bounded-memory, and this task remains IN PROGRESS.
 - No CI was manually started/cancelled; no workflow or branch structure changed; no user data was read or modified.
+
+ 
+## Streaming implementation checkpoint — 2026-12-07
+
+- Implementation commit: 54d1728b4903d658fc1e76b06a53b0d257f9ce33; focused test/IO commit: cc236f948329a44cd85069e20ec3b6746f4c4612.
+- Production text, network, and selected-file import paths now call decodeTextEach, which emits one decoded source at a time. JSON arrays are parsed one element at a time; manifest children are fetched sequentially and emitted without building a combined descriptor list. Existing decodeText and codec list APIs remain for compatibility callers/tests.
+- Activity import writes each descriptor to a disk-backed staging file as a length-prefixed JSON record. The in-memory staging index stores source ID → record offset only; duplicate IDs replace the offset without changing first-seen order. The staged catalog merge reads one incoming descriptor at a time and commits via AtomicFile only after all parsing/fetching succeeds.
+- Added staged merge test coverage for 2,000 staged entries, duplicate last-write-wins, newer timestamp replacement, customOrder preservation, and raw unknown fields. Added callback decoder/coordinator tests. These tests are authored but not executed.
+- Parsing and stage writes run on Dispatchers.IO so the Activity main thread does not perform the heavy work.
+- setEnabled and remove are converted to streaming atomic rewrites in the current follow-up; all() and exportJson() intentionally still materialize complete runtime/export results.
+- Remaining limits remain 5,000 source records and 32 MiB per document/catalog; manifest default/max remain 100/500. No capacity increase is claimed.
+- Network response and selected-file contents are still initially materialized as a bounded String/byte buffer by their existing fetch/read APIs. This is a remaining memory copy, not a fully streaming network transport.
+- No CI was manually dispatched/cancelled; no workflow files or branches were changed; no user data was cleared. Device/CI verification and APK assembly remain pending.
