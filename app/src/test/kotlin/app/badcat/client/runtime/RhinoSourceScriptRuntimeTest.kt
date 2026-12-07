@@ -3057,4 +3057,23 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         }
     }
 
+    @Test
+    fun callerCancellationDuringSourceEvaluationIsNotConvertedToRuleTimeout() = runBlocking {
+        val source = BookSource(
+            id = "https://timeout-cancellation.example/",
+            name = "Timeout cancellation",
+            baseUrl = "https://timeout-cancellation.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 5_000)
+        try {
+            val evaluation = async { runtime.evaluate(source, "while (true) { }") }
+            kotlinx.coroutines.delay(50)
+            evaluation.cancel()
+            val failure = runCatching { evaluation.await() }.exceptionOrNull()
+            assertTrue("Caller cancellation must propagate, not become EngineResult.Failure: $failure", failure is CancellationException)
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
 }
