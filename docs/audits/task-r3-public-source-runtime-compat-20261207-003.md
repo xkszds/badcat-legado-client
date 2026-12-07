@@ -269,3 +269,13 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - Corrected acceptance: default/null option permits both redirect classes subject to the host's safe-target guard; explicit true enables both; explicit false disables both. SafeRedirectInterceptor remains installed in every client. HTTPS→HTTP remains blocked when redirects are enabled; invalid certificate/hostname verification is unchanged.
 - The already-present HTTP→HTTPS enablement and associated tests are part of this task's in-progress branch diff; this task now closes the remaining false-option parity mismatch. No other files are added to the allowlist.
 - Tests must assert default=true/true, explicit true=true/true, explicit false=false/false, and that the safety interceptor remains present for all variants. No trust-all TLS fixture, live-source run, CI trigger or Layer 2.
+
+
+### Implementation checkpoint — R3-SAFE-HTTP-HTTPS-REDIRECT-20261207-007
+
+- **Exact code/test HEAD:** `ac7813d045b9a11a7a035fc09a7df87490d55cff`; branch `integration/legado-upstream-runtime` was compared with this SHA and returned identical. Pinned upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Default redirect capability:** shared OkHttp client uses `followRedirects(true)` and `followSslRedirects(true)`, enabling HTTP→HTTPS upgrades by default. `SafeRedirectInterceptor` remains installed and rejects HTTPS→HTTP, credentials and non-HTTP(S) targets.
+- **Per-source option parity:** explicit `followRedirects=true` now sets both OkHttp flags true; explicit false sets both false; null leaves the default true/true behavior. This matches pinned `AnalyzeUrlNetworkOptions.buildRequestClient` and closes the remaining per-request semantic gap.
+- **Regression test:** direct client configuration asserts default true/true, explicit true/true, explicit false/false, and preservation of SafeRedirectInterceptor in all cases. Existing redirect target tests continue to cover HTTP→HTTPS allow, HTTPS→HTTP reject, credentials and unsafe schemes.
+- **Changed paths across this task's exact diff from starting HEAD:** only `OkHttpSourceRequestClient.kt`, `OkHttpSourceRequestClientTest.kt`, this audit and `03-LEGADO-RUNTIME-OVERVIEW.md`. No other callers of `followSslRedirects` were found in project search.
+- **Validation:** reviewed against pinned `AnalyzeUrlNetworkOptions.kt`; tests are authored but **not executed**. No push CI runs or commit status checks exist for this SHA; no workflow was triggered/cancelled. No live-site HTTP request, trusted-certificate redirect E2E, APK, instrumentation or Layer 2 was run. Certificate chain and hostname verification remain unchanged. Status **IMPLEMENTED / NOT VERIFIED**.
