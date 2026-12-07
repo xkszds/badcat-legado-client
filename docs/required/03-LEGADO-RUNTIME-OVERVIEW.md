@@ -2040,3 +2040,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The current manager page result is cached process-wide across catalog/Activity instances (at most 100 metadata rows) and invalidated after successful catalog writes. Reopening the same page avoids rescanning the full catalog; a different query/page or cold cache still scans on IO while retaining only the requested sorted window.
 - Tests authored for canonical serialization parity, ruleContent maxBatchSize validation, large existing-source old/new timestamp merge and revision consistency, cache invalidation after import/enable/remove, and chunked UTF-8 digest equivalence. Existing 1,200/5,000/10,000 capacity coverage remains.
 - **Not verified:** tests/build/CI/device memory and latency have not been run on the resulting HEAD. No CI was started or cancelled, no workflow changed, and no APK/Layer-2 work was performed. Keep R3 IN PROGRESS / NOT VERIFIED until exact-HEAD first-layer tests and device behavior are checked. Host caps remain 5,000 sources and 32 MiB.
+
+
+- Implementation checkpoints: 316f7dad565c036b528ecab72a1b9166efd6d67e, eadcc540567d68da028e15fe710cc795f27e0b8e, and 6b04e10daba9e0e46b5f7278e5cec2363628f295. Latest implementation commit changes only the manager cache to retain one page rather than a full metadata index.
