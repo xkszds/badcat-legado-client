@@ -2182,3 +2182,12 @@ The exact campaign descriptor for `www.dbxsn.com` has `searchUrl=/plus/search.ph
 
 
 Final source/test snapshot: exact-source `dbxsn.com` regression was added in commit `1bb4776307c00ea0d6c124c55c5de326e8b7e111`; the production nullable-parser change remains in `LegadoUrlResolver.kt`. Latest branch HEAD before this note was `8721cd09f9a7ef2fb0913c56b1bfbacceda3add1`, confirmed identical. No test execution or CI is recorded.
+
+
+## 2026-12-07 — R3-ANALYZEURL-TYPED-OPTIONS-DNS-20261207-005 (registered)
+
+- Starting exact HEAD `8b60a8cf766ebdf172f71b7ede28c3548953f9a1`; pinned Legado SHA unchanged.
+- Pinned `AnalyzeUrl.UrlOption` is a typed model with `Any?` body/headers/timeout/followRedirects/webView, `Int?` retry, `Long?` serverID/webViewDelayTime, and `dnsIp` / `resolveIp` alias. Pinned `AnalyzeUrlNetworkOptions.kt` implements numeric/string timeout coercion, Boolean option parsing, strict IPv4/IPv6 literal parsing and request-host-scoped DNS. Pinned `GsonExtensions.kt` supplies LONG_OR_DOUBLE, integer-preserving Map<String,Any>, String and Int adapters.
+- Host gap: URL option projection currently hand-coerces JsonElement fields and rejects dnsIp/resolveIp; SourceHttpRequest and OkHttp client have no per-request DNS override. Valid upstream DNS-option sources therefore fail before HTTP dispatch.
+- Registered scope and allowlist are recorded in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md` under task `R3-ANALYZEURL-TYPED-OPTIONS-DNS-20261207-005`. Work includes typed Gson-compatible option parsing and host-scoped DNS handoff, with resolver/factory/gateway/OkHttp tests. No importer, UI, workflow, branch, or TLS-policy changes.
+- Validation: registration only; no tests run, no CI triggered, no Layer 2. Status **REGISTERED / NOT VERIFIED**.
