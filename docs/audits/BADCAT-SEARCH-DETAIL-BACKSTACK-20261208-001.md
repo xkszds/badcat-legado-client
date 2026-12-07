@@ -1,0 +1,64 @@
+# BADCAT-SEARCH-DETAIL-BACKSTACK-20261208-001
+
+## Registration
+
+- Date: 2026-12-08
+- Branch: `integration/legado-upstream-runtime`
+- Starting exact HEAD: `0ad9f17cca02e26aab723419db8a5faccae1e4e8`
+- Category: First category — Badcat UI / Search flow / Detail navigation
+- Status: REGISTERED / INVESTIGATION PENDING / NOT VERIFIED
+- User authorization: The user's report and “继续” authorize investigation and repair of this exact navigation defect. No authorization for Layer 2 or eight-category acceptance.
+
+## User-visible defect
+
+Reproduction reported by the user:
+1. Search for a book.
+2. Open the book introduction/detail page.
+3. Tap the top-left back control.
+4. The app returns directly to the search bar/home search screen rather than the prior search results.
+5. Search again from that bar; the app then returns directly to the app home page instead of showing the new results.
+
+## Target behavior
+
+- Detail back returns to the exact prior search-results screen.
+- A new query from that restored search screen displays its results in the search flow, not the app home.
+- Preserve query/filter/source/type/page state where the current screen model supports it.
+- Preserve existing Badcat UI and visual layout.
+
+## Scope and allowed paths
+
+- Investigate the concrete Search/SearchResults/BookDetail navigation and back handlers.
+- Production changes: only the actual affected files under `app/src/main/java/**` once identified; record the exact paths before implementation.
+- Regression tests: only corresponding affected files under `app/src/test/**` or `app/src/androidTest/**` once identified.
+- Documentation: this audit and `docs/required/01-BADCAT-UI.md`.
+- Excluded: Legado runtime, source parsing, persistence schema, unrelated UI, Gradle/dependency changes, workflows, branch configuration, Layer 2 and eight-category acceptance.
+
+## Required investigation
+
+Trace initial search entry, result-to-detail navigation, toolbar back and system back, Activity/Fragment/NavController launch and finish semantics, repeated search submission, task/launchMode/intent flags, and ownership of query/filter/page/scroll state. Confirm the actual root cause from source and tests before editing.
+
+## Risks
+
+- Avoid duplicate Search activities or accumulating stale back-stack entries.
+- Do not finish/destroy the original SearchResults screen when opening detail.
+- Do not redirect a second search to MainActivity or clear the task.
+- Avoid divergent toolbar/system back behavior.
+- Avoid losing search query, selected type/source, page and scroll state.
+- Do not change unrelated entry paths or visual design.
+
+## Regression acceptance
+
+1. Home → search → results → detail → toolbar back returns to the same results screen.
+2. System back from detail returns to the same results screen.
+3. Search again after returning shows the new results in the search flow, not Home.
+4. Open and back from multiple different details without stack corruption or unexpected page jumps.
+5. Initial search entry and other existing search entry paths remain valid.
+6. Query and currently supported filters/pagination state are preserved.
+
+## Validation boundary
+
+Only focused checks directly relevant to this UI fix are in scope. Do not trigger Layer 2/eight-category acceptance. Do not modify or cancel workflows/CI. Any Android instrumentation or physical-device acceptance that belongs to Layer 2 remains unrun unless the user separately authorizes it.
+
+## Results
+
+Pending investigation. No production changes or tests have been made at registration.
