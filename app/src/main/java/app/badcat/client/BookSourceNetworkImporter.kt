@@ -119,9 +119,9 @@ class BookSourceNetworkImporter(
         }
     }
 
-    private class ResponseTooLargeException(message: String) : IOException(message)
+    internal class ResponseTooLargeException(message: String) : IOException(message)
 
-    private class BoundedBookSourceResponseInputStream(
+    internal class BoundedBookSourceResponseInputStream(
         input: InputStream,
         private val maxBytes: Int,
     ) : FilterInputStream(input) {

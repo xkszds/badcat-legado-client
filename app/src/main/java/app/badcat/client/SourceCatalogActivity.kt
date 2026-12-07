@@ -534,7 +534,7 @@ class SourceCatalogActivity : Activity() {
                 error,
             )
         } finally {
-            withContext(Dispatchers.IO) { staged.close() }
+            withContext(NonCancellable + Dispatchers.IO) { staged.close() }
         }
     }
 
