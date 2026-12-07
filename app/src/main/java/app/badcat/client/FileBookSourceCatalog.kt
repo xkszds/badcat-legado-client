@@ -197,9 +197,15 @@ class FileBookSourceCatalog(
         var loginUi: String? = null
         var hasLoginCheck = false
         var customOrder = 0
+        val fieldNames = HashSet<String>()
 
         while (reader.hasNext()) {
-            when (reader.nextName()) {
+            val fieldName = reader.nextName()
+            fieldNames += fieldName
+            require(fieldNames.size <= LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE) {
+                "Book source at index $index exceeds the ${LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE} field limit"
+            }
+            when (fieldName) {
                 "bookSourceUrl" -> sourceId = readCatalogIndexString(reader)
                 "bookSourceName" -> {
                     hasSourceName = true
@@ -754,7 +760,7 @@ class FileBookSourceCatalog(
             if (!file.baseFile.exists() && !backupFile.exists()) return null
             throw error
         }
-        return JsonReader(
+        return LegadoBookSourceCodec.newValidatedJsonReader(
             BufferedReader(
                 InputStreamReader(
                     BoundedCatalogInputStream(input, LegadoBookSourceCodec.MAX_IMPORT_BYTES),

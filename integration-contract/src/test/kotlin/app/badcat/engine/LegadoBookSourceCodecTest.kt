@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import java.io.StringReader
 import kotlin.test.assertNull
 
 class LegadoBookSourceCodecTest {
@@ -529,6 +530,18 @@ class LegadoBookSourceCodecTest {
         assertEquals(listOf("First", "Second"), emitted)
     }
 
+
+    @Test
+    fun readerCallbackRejectsExcessiveJsonNestingWithoutBuildingAStringTree() {
+        val nested = "[".repeat(LegadoBookSourceCodec.MAX_JSON_NESTING) +
+            "0" +
+            "]".repeat(LegadoBookSourceCodec.MAX_JSON_NESTING)
+        val json = """{"bookSourceUrl":"https://reader-depth.example","bookSourceName":"Depth","future":$nested}"""
+
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBookSourceCodec.forEachImportDocument(StringReader(json)) { }
+        }
+    }
 
     @Test
     fun utf8SizeMatchesEncodedByteLengthWithoutChangingUnicodeAccounting() {

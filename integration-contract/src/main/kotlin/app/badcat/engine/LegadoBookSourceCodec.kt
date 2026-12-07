@@ -176,6 +176,13 @@ object LegadoBookSourceCodec {
     }
 
     /**
+     * Create a JsonReader that enforces the shared nesting ceiling while reading a
+     * persisted or imported JSON document. The caller owns the returned reader.
+     */
+    fun newValidatedJsonReader(reader: Reader): JsonReader =
+        JsonReader(JsonNestingValidatingReader(reader))
+
+    /**
      * Reader-based counterpart used by file/network import. JSON arrays are decoded one
      * object at a time; unknown/script/rule fields are retained only for the current item.
      * The caller owns and closes [reader] and must enforce the aggregate byte budget.
@@ -185,7 +192,7 @@ object LegadoBookSourceCodec {
         allowSourceUrls: Boolean = true,
         onSource: (LegadoBookSource) -> Unit,
     ): List<String>? {
-        val jsonReader = JsonReader(JsonNestingValidatingReader(reader))
+        val jsonReader = newValidatedJsonReader(reader)
         return when (jsonReader.peek()) {
             JsonToken.BEGIN_ARRAY -> {
                 jsonReader.beginArray()
