@@ -2261,3 +2261,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Added a resolver regression for the exact descriptor base `http://www.daomubiji.com` and `searchUrl="-"`, expecting `http://www.daomubiji.com/-` as pinned URL joining does.
 - Current codec → search resolver → gateway → URL resolver inspection did not reproduce the old failure; no production edit. Historical stack/input unavailable; cause unconfirmed.
 - Test not executed; no CI or live request. Status **TRIAGED / NOT VERIFIED**.
+
+
+## 2026-12-08 — R3-SEARCH-REQUEST-DEADLINE-20261208-009 (registered)
+
+- Search UI currently imposes a hard 15s per-source `withTimeout`, which cancels the underlying OkHttp call before the pinned default 60s call timeout. Fixed upstream `HttpHelper.kt` defaults to 60s read and call timeout; URL-option derived call timeout also has a 60s minimum.
+- Scope: change only the UI outer deadline to 60s, expose it for an App unit regression, preserve concurrency/cancellation/UI. Do not interpret `respondTime` as request timeout.
+- Detailed allowlist and tests in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`. No CI, APK, live source or Layer 2.
+- Status **REGISTERED / NOT VERIFIED**.
