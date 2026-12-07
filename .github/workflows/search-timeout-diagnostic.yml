@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -37,6 +38,39 @@ jobs:
           actual="$(git -C upstream/legado rev-parse HEAD)"
           echo "PINNED_LEGADO_SHA=$actual"
           test "$actual" = "$expected"
+
+      - name: Wait for exact-SHA Layer-1 validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 180); do
+            runs_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/android-build.yml/runs?head_sha=${TARGET_SHA}&event=push&per_page=100")"
+            run_id="$(jq -r --arg sha "${TARGET_SHA}" '[.workflow_runs[] | select(.head_sha == $sha and .event == "push")] | sort_by(.created_at) | last | .id // empty' <<<"$runs_json")"
+            if [[ -n "$run_id" ]]; then
+              run_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}")"
+              run_status="$(jq -r '.status // ""' <<<"$run_json")"
+              run_conclusion="$(jq -r '.conclusion // ""' <<<"$run_json")"
+              if [[ "$run_status" == "completed" ]]; then
+                jobs_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100")"
+                layer1_conclusion="$(jq -r '[.jobs[] | select(.name == "first-layer-validation")] | last | .conclusion // ""' <<<"$jobs_json")"
+                if [[ "$run_conclusion" == "success" && "$layer1_conclusion" == "success" ]]; then
+                  echo "Exact-SHA Layer-1 passed: run=$run_id sha=$TARGET_SHA"
+                  exit 0
+                fi
+                echo "::error::Exact-SHA Layer-1 failed: run=$run_id conclusion=$run_conclusion first-layer=$layer1_conclusion"
+                exit 1
+              fi
+              echo "Waiting for Build run=$run_id status=$run_status on $TARGET_SHA"
+            else
+              echo "Waiting for exact-SHA Android Build run on $TARGET_SHA"
+            fi
+            sleep 30
+          done
+          echo "::error::No successful exact-SHA Layer-1 Build appeared within the diagnostic gate window"
+          exit 1
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -81,14 +115,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            set +e
-            gradle --no-daemon :app:connectedDebugAndroidTest  -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest#recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort
-            test_exit=$?
-            mkdir -p build/search-timeout-diagnostic
-            adb shell getprop ro.build.version.sdk > build/search-timeout-diagnostic/emulator-api.txt
-            adb logcat -d -s BadcatSearchTiming:I > build/search-timeout-diagnostic/timing-report.log
-            echo "INSTRUMENTATION_EXIT=$test_exit" > build/search-timeout-diagnostic/exit-status.txt
-            exit "$test_exit"
+            bash -c 'set +e; gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.PublicLegadoSourcesEndToEndInstrumentedTest#recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort; test_exit=$?; mkdir -p build/search-timeout-diagnostic; adb shell getprop ro.build.version.sdk > build/search-timeout-diagnostic/emulator-api.txt 2>&1 || true; adb logcat -d -s BadcatSearchTiming:I > build/search-timeout-diagnostic/timing-report.log 2>&1 || true; echo "INSTRUMENTATION_EXIT=$test_exit" > build/search-timeout-diagnostic/exit-status.txt; exit "$test_exit"'
 
       - name: Upload ten-source timing report and instrumentation results
         if: always()

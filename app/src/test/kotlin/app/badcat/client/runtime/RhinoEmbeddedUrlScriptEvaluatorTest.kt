@@ -200,6 +200,23 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
     }
 
     @Test
+    fun executableMarkersNestedInRawDescriptorDisablePrimitiveFastPath() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/source.json",
+            name = "Nested scripted descriptor",
+            baseUrl = "https://reader.example/",
+            rawJson = """{"searchUrl":"/search?q={{key}}","ruleContent":{"content":"@js:java.get('/content')"}}""",
+        )
+        val runtime = CapturingRuntime()
+        val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
+
+        evaluator.evaluate("key", "request-key", 5)
+
+        assertEquals("Nested executable descriptor markers must retain the bounded Rhino path", 1, runtime.callCount)
+        assertEquals("key", runtime.capturedScript)
+    }
+
+    @Test
     fun otherEmbeddedExpressionsStillDisablePrimitiveFastPath() = runBlocking {
         val source = BookSource(
             id = "https://reader.example/source.json",

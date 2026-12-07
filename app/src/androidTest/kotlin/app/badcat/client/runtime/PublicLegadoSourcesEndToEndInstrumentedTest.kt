@@ -81,6 +81,8 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         var attempted = 0
         var imported = 0
         var securityBlocked = 0
+        val sourcesWithUnexpectedRhino = mutableListOf<String>()
+        val sourcesWithoutHttpRequests = mutableListOf<String>()
 
         try {
             selected.forEach { sourceObject ->
@@ -157,6 +159,8 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 val sourceEvents = diagnostics.searchEvents(sourceId)
                 val httpEvents = diagnostics.httpEvents(sourceId)
                 val scriptEvents = diagnostics.scriptEvents(sourceId)
+                if (scriptEvents.isNotEmpty()) sourcesWithUnexpectedRhino += sourceHost
+                if (httpEvents.isEmpty()) sourcesWithoutHttpRequests += sourceHost
                 val requestEvent = sourceEvents.firstOrNull { it.phase == SourceSearchDiagnosticPhase.REQUEST }
                 val parseEvent = sourceEvents.firstOrNull { it.phase == SourceSearchDiagnosticPhase.PARSE }
                 entry.put("status", status)
@@ -184,6 +188,8 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 .put("sourcesImported", imported)
                 .put("searchAttempts", attempted)
                 .put("securityBlocked", securityBlocked)
+                .put("sourcesWithUnexpectedRhinoEvaluations", JSONArray(sourcesWithUnexpectedRhino))
+                .put("sourcesWithoutHttpRequests", JSONArray(sourcesWithoutHttpRequests))
                 .put("sources", sourceReports)
             val encoded = Base64.encodeToString(report.toString(2).toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
             val chunks = encoded.chunked(2500)
@@ -201,7 +207,16 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
         }
 
         assertEquals("Every selected descriptor must be represented in the timing report", targetHosts.size, sourceReports.length())
-        assertTrue("At least one reviewed source must be attempted", attempted > 0)
+        assertEquals("Every selected descriptor must be imported", selected.size, imported)
+        assertEquals("Every selected descriptor must be searched", selected.size, attempted)
+        assertTrue(
+            "The script-free historical cohort must bypass Rhino URL-template evaluation: $sourcesWithUnexpectedRhino",
+            sourcesWithUnexpectedRhino.isEmpty(),
+        )
+        assertTrue(
+            "Every attempted source must reach the observed HTTP transport: $sourcesWithoutHttpRequests",
+            sourcesWithoutHttpRequests.isEmpty(),
+        )
     }
 
     @Test
