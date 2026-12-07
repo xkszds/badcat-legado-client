@@ -2211,3 +2211,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Host gaps recorded: gateway drops jsStr/sourceRegex arguments, blank webJs is collapsed to null, and URL-option HTTP timeout is reused as WebView timeout. Existing Android SourceWebViewRequest already supports sourceRegex, but factory mapping omits it.
 - Scope, corrected allowlist and tests registered in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`; the app handoff mapping is in `BadcatReadingEngineFactory.kt`. No Android host rewrite, no TLS relaxation, no CI or Layer 2.
 - Status **REGISTERED / NOT VERIFIED**.
+
+
+## 2026-12-07 — R3-ANALYZEURL-WEBVIEW-HANDOFF-20261207-006 implementation checkpoint
+
+- Exact implementation/test HEAD: `2128c495102feec04b39d11682bf6ec2466f022c`; pinned upstream unchanged.
+- Preserved blank `webJs`, added upstream `jsStr` fallback and `sourceRegex` propagation through gateway and Android host request projection.
+- GET WebView now uses the pinned 60-second BackstageWebView timeout. POST+WebView keeps URL-option timeout on the initial HTTP POST and uses 60 seconds for the WebView phase. Existing 3xx short-circuit for `followRedirects=false` is retained.
+- Added focused gateway and Android projection regression tests. Android host lifecycle was not rewritten; TLS certificate failures remain rejected, intentionally stricter than pinned upstream's `proceed()` behavior.
+- Detailed scope and residual risks in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
+- Tests not executed; no CI, APK, instrumentation, live-source or Layer 2 validation. Status **IMPLEMENTED / NOT VERIFIED**.
