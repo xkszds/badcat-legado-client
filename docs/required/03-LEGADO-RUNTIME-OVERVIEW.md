@@ -2253,3 +2253,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Pinned NetworkUtils resolves this relative reference to `http://www.daomubiji.com/-`. Current codec/search/gateway path appears to preserve the valid base and relative reference, so the historical failure is not yet reproduced. No source-specific bypass or security relaxation.
 - Add exact resolver regression only; no production change unless a current reproducer is found. Scope and acceptance in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
 - No test execution, CI, live request or Layer 2. Status **REGISTERED / NOT VERIFIED**.
+
+
+### 2026-12-08 — R3-DASH-SEARCHURL-DAOMUBIJI-20261208-008 triage checkpoint
+
+- Exact code/test HEAD: `1a1a72813d178a612dbb047fa4b0d6414c1f8635`; branch ref verified identical.
+- Added a resolver regression for the exact descriptor base `http://www.daomubiji.com` and `searchUrl="-"`, expecting `http://www.daomubiji.com/-` as pinned URL joining does.
+- Current codec → search resolver → gateway → URL resolver inspection did not reproduce the old failure; no production edit. Historical stack/input unavailable; cause unconfirmed.
+- Test not executed; no CI or live request. Status **TRIAGED / NOT VERIFIED**.
