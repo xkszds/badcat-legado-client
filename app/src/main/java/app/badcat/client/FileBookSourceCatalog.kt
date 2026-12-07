@@ -249,9 +249,15 @@ class FileBookSourceCatalog(
                                 if (incoming == null) {
                                     append(existingSource.sourceId, existingSource.rawJson)
                                 } else if (writtenIncomingIds.add(existingSource.sourceId)) {
-                                    // Existing identities keep their previous catalog position.
-                                    append(existingSource.sourceId, incoming.rawJson)
-                                    if (existingSource.rawJson != incoming.rawJson) {
+                                    // Match pinned ImportBookSourceViewModel: only a strictly newer
+                                    // descriptor updates an existing source, and customOrder is local state.
+                                    val selected = if (incoming.lastUpdateTime > existingSource.lastUpdateTime) {
+                                        LegadoBookSourceCodec.withCustomOrder(incoming, existingSource.customOrder)
+                                    } else {
+                                        existingSource
+                                    }
+                                    append(existingSource.sourceId, selected.rawJson)
+                                    if (existingSource.rawJson != selected.rawJson) {
                                         replacedIds += existingSource.sourceId
                                     }
                                 }

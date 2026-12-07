@@ -221,6 +221,13 @@ object LegadoBookSourceCodec {
         return decode(json.toString()).single()
     }
 
+    /** Preserve the pinned import workflow's local customOrder when a source is updated. */
+    fun withCustomOrder(source: LegadoBookSource, customOrder: Int): LegadoBookSource {
+        val json = JsonParser.parseString(source.rawJson).asJsonObject
+        json.addProperty("customOrder", customOrder)
+        return decode(json.toString()).single()
+    }
+
     fun encode(sources: List<LegadoBookSource>): String {
         require(sources.size <= MAX_SOURCES) {
             "Book-source export exceeds the $MAX_SOURCES source limit"

@@ -175,12 +175,12 @@ class FileBookSourceCatalogLifecycleTest {
         assertTrue(catalog.importJson(source("Before", sourceId)) is EngineResult.Success)
 
         fail = true
-        val committedButUnclean = catalog.importJson(source("After", sourceId))
+        val committedButUnclean = catalog.importJson("""{"bookSourceUrl":"$sourceId","bookSourceName":"After","lastUpdateTime":1}""")
         assertTrue(committedButUnclean is EngineResult.Failure)
         assertTrue(catalogFile.readText().contains("After"))
 
         fail = false
-        val retry = catalog.importJson(source("After", sourceId))
+        val retry = catalog.importJson("""{"bookSourceUrl":"$sourceId","bookSourceName":"After","lastUpdateTime":1}""")
         assertTrue(retry is EngineResult.Success)
         assertEquals(2, calls)
     }
@@ -319,7 +319,7 @@ class FileBookSourceCatalogLifecycleTest {
             assertTrue(cache.put(sourceId, bookUrl, chapter, token, cached))
             assertNotNull(cache.get(sourceId, bookUrl, chapter, oldRevision))
 
-            val replacement = secondCatalog.importJson(source("After", sourceId))
+            val replacement = secondCatalog.importJson("""{"bookSourceUrl":"$sourceId","bookSourceName":"After","lastUpdateTime":1}""")
             assertTrue(replacement is EngineResult.Success)
             assertFalse(SourceRevisionRegistry.processWide.isCurrent(oldSource))
             assertNull(cache.get(sourceId, bookUrl, chapter, oldRevision))
@@ -420,7 +420,7 @@ class FileBookSourceCatalogLifecycleTest {
 
         val incomingJson = (0 until importedCount).joinToString(prefix = "[", postfix = "]") { index ->
             if (index < 1_000) {
-                source("Updated $index", "https://large-merge-$index.example")
+                """{"bookSourceUrl":"https://large-merge-$index.example","bookSourceName":"Updated $index","lastUpdateTime":1}"""
             } else {
                 source("New $index", "https://large-merge-new-$index.example")
             }
@@ -435,6 +435,33 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals("https://large-merge-0.example", index.value.items.first().id)
         assertEquals("https://large-merge-1999.example", index.value.items[1_999].id)
         assertEquals("https://large-merge-new-1000.example", index.value.items[2_000].id)
+    }
+
+    @Test
+    fun olderOrUnchangedImportDoesNotReplaceExistingSourceAndNewerImportKeepsCustomOrder() = runBlocking {
+        val sourceId = "https://import-update-selection.example"
+        val catalog = FileBookSourceCatalog(context)
+        assertTrue(catalog.importJson(
+            """{"bookSourceUrl":"$sourceId","bookSourceName":"Local","lastUpdateTime":20,"customOrder":17,"enabled":false}"""
+        ) is EngineResult.Success)
+
+        val stale = catalog.importJson(
+            """{"bookSourceUrl":"$sourceId","bookSourceName":"Stale","lastUpdateTime":19,"customOrder":1,"enabled":true}"""
+        )
+        assertTrue(stale is EngineResult.Success)
+        var stored = (catalog.loadSource(sourceId) as EngineResult.Success).value
+        assertEquals("Local", stored?.name)
+        assertEquals(17, stored?.customOrder)
+        assertEquals(false, stored?.enabled)
+
+        val newer = catalog.importJson(
+            """{"bookSourceUrl":"$sourceId","bookSourceName":"Updated","lastUpdateTime":21,"customOrder":1,"enabled":true}"""
+        )
+        assertTrue(newer is EngineResult.Success)
+        stored = (catalog.loadSource(sourceId) as EngineResult.Success).value
+        assertEquals("Updated", stored?.name)
+        assertEquals(17, stored?.customOrder)
+        assertEquals(true, stored?.enabled)
     }
 
     private fun source(name: String, id: String): String =
