@@ -180,3 +180,12 @@ The previous R11 wording that prohibited TLS relaxation and HTTPS downgrade bloc
 - Added Robolectric regression coverage for a 1,200-source catalog, enabled counts/custom-order sorting, lightweight index and on-demand full-source loading. Tests are authored and pending execution on the repair commit.
 - Acceptance: first-layer only — focused import/catalog tests, contract tests, fixed Rhino dependency verification, restricted Rhino host tests and third-class App unit tests. Do not start eight-category full acceptance for this single import/catalog usability repair.
 - Status: IN PROGRESS pending exact-HEAD review and focused validation.
+
+
+## 2026-12-07 continuation — reduce import-time peak memory
+
+- The large-collection failure can occur during import as well as when reopening the manager. The original path parsed the complete JSON into a Gson tree to detect its shape, parsed it again in the codec, then the catalog writer built another complete Gson tree and encoded byte array while imported descriptors remained live.
+- Replaced array decoding with a JsonReader loop that parses and validates one source object at a time; sourceUrls manifests remain object-shaped and retain the same entry/context semantics.
+- Removed the coordinator's preliminary full-document JsonParser pass; leading JSON object/array content is dispatched directly to the codec, while JS text continues to the pinned Rhino extractor.
+- Replaced catalog-wide Gson tree serialization with bounded AtomicFile streaming writes of already validated compact source JSON objects. The byte/source limits, duplicate-ID replacement behavior, atomic commit/rollback, source order and unknown-field preservation remain.
+- The focused 1,200-source catalog test exercises the streaming codec and writer as well as the streaming reopen index. Exact-HEAD execution remains pending.

@@ -4,7 +4,6 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoBookSource
 import app.badcat.engine.LegadoBookSourceCodec
 import app.badcat.engine.LegadoBookSourceImportDocument
-import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -47,8 +46,8 @@ class BookSourceImportCoordinator(
             "单个书源文档超过 32 MiB 导入限制"
         }
 
-        val root = runCatching { JsonParser.parseString(content) }.getOrNull()
-        if (root != null && (root.isJsonObject || root.isJsonArray)) {
+        val firstContentChar = content.firstOrNull { !it.isWhitespace() }
+        if (firstContentChar == '{' || firstContentChar == '[') {
             return when (val document = LegadoBookSourceCodec.decodeImportDocument(
                 content,
                 allowSourceUrls = allowSourceUrls,

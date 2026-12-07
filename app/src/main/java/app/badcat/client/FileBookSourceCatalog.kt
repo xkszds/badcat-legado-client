@@ -402,17 +402,34 @@ class FileBookSourceCatalog(
     }
 
     private fun writeSources(sources: List<LegadoBookSource>) {
-        val bytes = LegadoBookSourceCodec.encode(sources).toByteArray(Charsets.UTF_8)
-        require(bytes.size <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+        require(sources.size <= LegadoBookSourceCodec.MAX_SOURCES) {
+            "Local book-source catalog exceeds the source limit"
+        }
+        val seenIds = HashSet<String>(sources.size)
+        var encodedBytes = 2L
+        sources.forEach { source ->
+            require(seenIds.add(source.sourceId)) {
+                "Local book-source catalog contains duplicate source identities"
+            }
+            encodedBytes += source.rawJson.toByteArray(Charsets.UTF_8).size.toLong()
+        }
+        if (sources.size > 1) encodedBytes += (sources.size - 1).toLong()
+        require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
             "Local book-source catalog exceeds the 32 MiB storage limit"
         }
+
         val output = file.startWrite()
         try {
-            output.write(bytes)
-            output.flush()
+            val writer = java.io.BufferedWriter(java.io.OutputStreamWriter(output, Charsets.UTF_8))
+            writer.write("[")
+            sources.forEachIndexed { index, source ->
+                if (index > 0) writer.write(",")
+                writer.write(source.rawJson)
+            }
+            writer.write("]")
+            writer.flush()
             file.finishWrite(output)
         } catch (error: Exception) {
-            // Always close/roll back AtomicFile, including when the coroutine is cancelled.
             runCatching { file.failWrite(output) }
             if (error is CancellationException) throw error
             throw error

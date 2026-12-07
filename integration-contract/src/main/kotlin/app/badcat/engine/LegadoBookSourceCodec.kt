@@ -4,6 +4,9 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.StringReader
 
 /**
  * A source descriptor retains the complete upstream JSON document.
@@ -146,60 +149,70 @@ object LegadoBookSourceCodec {
             "Book-source JSON exceeds the 32 MiB import limit"
         }
         validateJsonNesting(json)
-        val root = JsonParser.parseString(json)
 
-        if (root.isJsonObject && root.asJsonObject.has("sourceUrls")) {
-            require(allowSourceUrls) {
-                "sourceUrls manifests are not allowed in this import context"
-            }
-            val sourceUrlsElement = root.asJsonObject.get("sourceUrls")
-            require(sourceUrlsElement != null && !sourceUrlsElement.isJsonNull) {
-                "sourceUrls must be a non-null array"
-            }
-            require(sourceUrlsElement.isJsonArray) {
-                "sourceUrls must be an array"
-            }
-            val urls = sourceUrlsElement.asJsonArray.mapIndexed { index, element ->
-                require(!element.isJsonNull) {
-                    "sourceUrls item at index $index must not be null"
+        // Stream arrays one source at a time instead of retaining the complete
+        // Gson tree while every source's raw JSON descriptor is also materialized.
+        return JsonReader(StringReader(json)).use { reader ->
+            when (reader.peek()) {
+                JsonToken.BEGIN_ARRAY -> {
+                    val decoded = ArrayList<LegadoBookSource>()
+                    reader.beginArray()
+                    while (reader.hasNext()) {
+                        require(decoded.size < MAX_SOURCES) {
+                            "Book-source document exceeds the $MAX_SOURCES source limit"
+                        }
+                        val element = JsonParser.parseReader(reader)
+                        require(element.isJsonObject) {
+                            "Book source at index ${decoded.size} is not an object"
+                        }
+                        decoded += decodeObject(element.asJsonObject, decoded.size)
+                    }
+                    reader.endArray()
+                    require(reader.peek() == JsonToken.END_DOCUMENT) {
+                        "Book-source JSON contains trailing data"
+                    }
+                    // Preserve input order and duplicate identities. Pinned DAO
+                    // INSERT OR REPLACE makes the last duplicate ID win at storage.
+                    LegadoBookSourceImportDocument.Sources(decoded)
                 }
-                // Match the pinned StringJsonDeserializer: primitives become asString;
-                // arrays/objects become their compact JSON text.
-                val value = if (element.isJsonPrimitive) {
-                    element.asJsonPrimitive.asString
-                } else {
-                    element.toString()
+                JsonToken.BEGIN_OBJECT -> {
+                    val root = JsonParser.parseReader(reader).asJsonObject
+                    require(reader.peek() == JsonToken.END_DOCUMENT) {
+                        "Book-source JSON contains trailing data"
+                    }
+                    if (root.has("sourceUrls")) {
+                        require(allowSourceUrls) {
+                            "sourceUrls manifests are not allowed in this import context"
+                        }
+                        val sourceUrlsElement = root.get("sourceUrls")
+                        require(sourceUrlsElement != null && !sourceUrlsElement.isJsonNull) {
+                            "sourceUrls must be a non-null array"
+                        }
+                        require(sourceUrlsElement.isJsonArray) {
+                            "sourceUrls must be an array"
+                        }
+                        val urls = sourceUrlsElement.asJsonArray.mapIndexed { index, element ->
+                            require(!element.isJsonNull) {
+                                "sourceUrls item at index $index must not be null"
+                            }
+                            val value = if (element.isJsonPrimitive) {
+                                element.asJsonPrimitive.asString
+                            } else {
+                                element.toString()
+                            }
+                            require(value.isNotBlank()) {
+                                "sourceUrls item at index $index must not be blank"
+                            }
+                            value
+                        }
+                        LegadoBookSourceImportDocument.SourceUrls(urls)
+                    } else {
+                        LegadoBookSourceImportDocument.Sources(listOf(decodeObject(root, 0)))
+                    }
                 }
-                require(value.isNotBlank()) {
-                    "sourceUrls item at index $index must not be blank"
-                }
-                value
+                else -> throw IllegalArgumentException("Book source JSON must be an object or array")
             }
-            return LegadoBookSourceImportDocument.SourceUrls(urls)
         }
-
-        val entries = when {
-            root.isJsonArray -> root.asJsonArray.toList()
-            root.isJsonObject -> listOf(root)
-            else -> throw IllegalArgumentException("Book source JSON must be an object or array")
-        }
-        return LegadoBookSourceImportDocument.Sources(decodeSourceEntries(entries))
-    }
-
-    private fun decodeSourceEntries(entries: List<JsonElement>): List<LegadoBookSource> {
-        require(entries.size <= MAX_SOURCES) {
-            "Book-source document exceeds the $MAX_SOURCES source limit"
-        }
-
-        val decoded = entries.mapIndexed { index, element ->
-            if (!element.isJsonObject) {
-                throw IllegalArgumentException("Book source at index $index is not an object")
-            }
-            decodeObject(element.asJsonObject, index)
-        }
-        // Preserve input order and duplicate identities. Pinned Legado persists
-        // with DAO INSERT OR REPLACE, so the last occurrence wins at storage time.
-        return decoded
     }
 
     fun withEnabled(source: LegadoBookSource, enabled: Boolean): LegadoBookSource {
