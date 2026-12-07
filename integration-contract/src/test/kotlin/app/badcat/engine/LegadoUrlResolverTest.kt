@@ -63,6 +63,19 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun fallsBackToPinnedDefaultGsonForLegacyUnquotedOptionNames() {
+        // Strict JSON rejects unquoted member names; pinned AnalyzeUrl retries
+        // with the default GSON instance, which retains this legacy syntax.
+        val result = LegadoUrlResolver.resolve(
+            "https://example.com/",
+            """search, {method:"POST",body:"q=cat"}""",
+        )
+        val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
+        assertEquals("POST", value.method)
+        assertEquals("q=cat", value.body)
+    }
+
+    @Test
     fun parsesLegacySingleQuotedStaticPostOptionsUsedByPublicBookSources() {
         val result = LegadoUrlResolver.resolve(
             "https://69shuba.cx/",
@@ -175,9 +188,15 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsMalformedOptions() {
-        val result = LegadoUrlResolver.resolve("https://example.com/", "search, {bad}")
-        assertIs<EngineResult.Failure>(result)
+    fun rejectsMalformedAndTruncatedOptionsAfterBothGsonPasses() {
+        listOf(
+            "search, {bad}",
+            """search, {"body":""",
+        ).forEach { rule ->
+            assertIs<EngineResult.Failure>(
+                LegadoUrlResolver.resolve("https://example.com/", rule),
+            )
+        }
     }
 
     @Test
