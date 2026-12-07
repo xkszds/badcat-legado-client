@@ -253,6 +253,9 @@ jobs:
         with:
           gradle-version: '8.14.4'
 
+      - name: Run contract unit tests
+        run: gradle --no-daemon :integration-contract:verifyPinnedLegadoRuntimeJar :integration-contract:test
+
       - name: Diagnose Kotlin Parcelize Maven endpoints
         id: parcelize_endpoint_diagnostic
         continue-on-error: true
@@ -390,6 +393,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Run authentic Legado runtime model contract tests
+        run: gradle --no-daemon :legado-runtime:testDebugUnitTest
+
+      - name: Generate pinned Legado JavaScript API inventory
+        run: |
+          python3 -m py_compile .github/scripts/legado-js-abi-inventory.py
+          python3 .github/scripts/legado-js-abi-inventory.py \
+            --upstream-root upstream/legado/app/src/main/java \
+            --host-root app/src/main/java \
+            --output build/legado-js-abi-inventory.json
+
+      - name: Upload pinned Legado JavaScript API inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-js-abi-inventory
+          path: build/legado-js-abi-inventory.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Generate pinned Legado source dependency closure
+        run: |
+          python3 -m py_compile .github/scripts/legado-runtime-dependency-closure.py
+          python3 .github/scripts/legado-runtime-dependency-closure.py --self-test
+          python3 .github/scripts/legado-runtime-dependency-closure.py \
+            --upstream-root upstream/legado \
+            --output build/legado-runtime-dependency-closure.json
+
+      - name: Upload pinned Legado source dependency closure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-runtime-dependency-closure
+          path: build/legado-runtime-dependency-closure.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Install Maven for pinned Rhino source rebuild
         run: |
           sudo apt-get update
@@ -414,6 +454,18 @@ jobs:
             > build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
           grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' \
             build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+
+      - name: Verify pinned RuleAnalyzer on Android runtime classpath
+        run: gradle --no-daemon :app:verifyPinnedLegadoRuleAnalyzerRuntimeClasspath
+
+      - name: Upload Runtime-3.2f.46 Android runtime classpath report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-runtime-3.2f.46-runtime-classpath
+          path: app/build/reports/legado-runtime-3.2f.46/runtime-classpath.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Restore pinned Legado Rhino extension sources
         run: |
@@ -441,6 +493,58 @@ jobs:
               --output "$local_root/$file"
           done
 
+      - name: Verify G2d stage-1 authentic source manifest
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import subprocess
+
+          manifest_path = pathlib.Path("legado-runtime-poc/source-closure-stage1.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          expected = "330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual = subprocess.check_output(
+              ["git", "-C", "upstream/legado", "rev-parse", "HEAD"], text=True
+          ).strip()
+          assert actual == expected == manifest["pinnedUpstream"]["commit"], (actual, expected)
+          entries = manifest["sources"]
+          paths = [entry["path"] for entry in entries]
+          assert len(paths) == len(set(paths)), "duplicate source path in manifest"
+          for entry in entries:
+              path = pathlib.Path("upstream/legado") / entry["path"]
+              assert path.is_file(), f"missing pinned source: {entry['path']}"
+              blob = subprocess.check_output(
+                  ["git", "-C", "upstream/legado", "hash-object", "--", entry["path"]], text=True
+              ).strip()
+              assert blob == entry["gitBlobSha1"], (entry["path"], blob, entry["gitBlobSha1"])
+          print(f"Verified {len(entries)} authentic source blobs at {actual}")
+          PY
+
+      - name: Compile G2d stage-1 authentic rule/model source group
+        run: |
+          mkdir -p build/runtime-g2d-stage1
+          cp legado-runtime-poc/source-closure-stage1.json build/runtime-g2d-stage1/
+          set +e
+          gradle --no-daemon :legado-runtime-poc:compileDebugKotlin > build/runtime-g2d-stage1/compiler.log 2>&1
+          compile_status=$?
+          set -e
+          cat build/runtime-g2d-stage1/compiler.log
+          printf '%s\n' "$compile_status" > build/runtime-g2d-stage1/exit-code.txt
+          if [ "$compile_status" -eq 0 ]; then
+            echo "G2D_STAGE1_RESULT=COMPILED_REQUIRES_CONTRACT_REVIEW"
+          else
+            echo "G2D_STAGE1_RESULT=COMPILER_DIAGNOSTICS_CAPTURED"
+          fi
+
+      - name: Upload G2d stage-1 compiler probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-runtime-g2d-stage1-probe
+          path: build/runtime-g2d-stage1/**
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Validate transient Maven 429 retry classification
         run: bash .github/scripts/run-third-category-unit-tests.sh --self-test
 
@@ -463,6 +567,118 @@ jobs:
         with:
           name: legado-host-rhino-surface
           path: build/legado-host-rhino-surface.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Enable KVM access for Android emulator
+        id: enable_kvm
+        if: always()
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "KVM device /dev/kvm is not available on this runner"
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Run real Android CookieManager instrumentation (API 28)
+        if: ${{ always() && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure') }}
+        timeout-minutes: 120
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          disable-linux-hw-accel: false
+          pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
+          script: bash .github/scripts/runtime-webview-emulator-suite.sh 28
+
+      - name: Upload API 28 WebView emulator ADB diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-webview-emulator-diagnostics-api28
+          path: build/runtime-2.3-webview-api28/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload RuleAnalyzer API 28 instrumentation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-rule-analyzer-instrumentation-api28
+          path: |
+            app/build/outputs/androidTest-results/connected/debug/**
+            app/build/reports/androidTests/connected/debug/**
+            build/runtime-rule-analyzer-api28/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload API 28 WebView provider instrumentation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-webview-provider-runtime-2.3-api28
+          path: build/runtime-2.3-webview-api28/runtime-2.3-webview-report.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Run real Android WebView provider instrumentation (API 35)
+        if: ${{ always() && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure') }}
+        timeout-minutes: 120
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          # The runner's animation toggles call the Android Settings service after boot.
+          # CI #3065 showed that this nonessential call fails with Broken pipe.
+          disable-animations: false
+          disable-linux-hw-accel: false
+          pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -accel-check
+          script: bash .github/scripts/runtime-webview-emulator-suite.sh 35
+
+      - name: Upload API 35 WebView emulator ADB diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-webview-emulator-diagnostics-api35
+          path: build/runtime-2.3-webview-api35/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload RuleAnalyzer API 35 instrumentation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-rule-analyzer-instrumentation-api35
+          path: |
+            app/build/outputs/androidTest-results/connected/debug/**
+            app/build/reports/androidTests/connected/debug/**
+            build/runtime-rule-analyzer-api35/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload API 35 WebView provider instrumentation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legado-webview-provider-runtime-2.3-api35
+          path: build/runtime-2.3-webview-api35/runtime-2.3-webview-report.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload large public-source Android E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcat-public-source-e2e-api35
+          path: build/public-source-e2e-api35/**
           if-no-files-found: warn
           retention-days: 14
 
