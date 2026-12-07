@@ -489,3 +489,14 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Risks:** avoid breaking old adapters, avoid losing the fallback book title, avoid requesting TOC after detail failure, avoid duplicate error messages or disabling an existing readable chapter list, and preserve cancellation. No UI redesign or source-specific workaround.
 - **Validation boundary:** focused integration-contract/App unit tests only when execution is separately authorized; no CI/workflow, live source, APK, device/API matrix or Layer 2 activity under this registration. Do not cancel existing runs.
 - **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
+
+
+### Implementation checkpoint — R3-BOOK-ENTRY-SINGLE-DETAIL-20261208-014
+
+- **Exact code/test HEAD:** `ae5033b9e12a0ac7ab440a9629e514214e7eeb99`; branch `integration/legado-upstream-runtime`; pinned upstream unchanged.
+- Added `ReadingEngine.chaptersFromDetail()` with a compatibility default that delegates to the existing `chaptersIncrementalWithFallback()`; production `SourceReadingEngine` overrides it to load TOC directly from the supplied detail's `tocUrl` and `name`, without another detail request.
+- `SourceBookActivity.loadBook()` now loads detail once, then starts incremental TOC from that exact detail result. If detail fails, it does not start a duplicate TOC/detail operation; it presents an explicit detail retry while retaining any already loaded chapters. Existing TOC failure retry and partial chapter rendering remain.
+- Updated the pinned fixture flow to assert search + exactly one detail + TOC + chapter-content requests (4 total), and to verify incremental partial chapter callbacks.
+- **Changed paths:** `ReadingEngine.kt`, `SourceReadingEngine.kt`, `SourceReadingEngineTest.kt`, `SourceBookActivity.kt`, this audit and runtime overview.
+- **Validation:** focused tests authored and static caller/diff review completed; tests **not executed**. No CI/workflow was triggered or cancelled; no live-source request, APK, device/API matrix or Layer 2 acceptance.
+- **Status:** IMPLEMENTED / REGRESSION AUTHORED / NOT VERIFIED. This removes a confirmed duplicate detail request in the Badcat book-entry path; it does not prove every real source's detail/TOC rules work or that all source-entry failures are resolved.
