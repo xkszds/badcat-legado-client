@@ -78,7 +78,7 @@ object LegadoRuleExpressionDispatcher {
                     }.getOrElse { error ->
                         EngineResult.Failure(
                             EngineErrorCode.PARSE,
-                            "Legado CSS collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                            "Legado CSS collection evaluation failed for rule '${leaf}': ${error::class.java.simpleName}: ${error.message ?: "no message"}",
                             error,
                         )
                     }
@@ -173,7 +173,7 @@ object LegadoRuleExpressionDispatcher {
                             }.getOrElse { error ->
                                 EngineResult.Failure(
                                     EngineErrorCode.PARSE,
-                                    "Legado CSS evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                                    "Legado CSS evaluation failed for rule '${branch}': ${error::class.java.simpleName}: ${error.message ?: "no message"}",
                                     error,
                                 )
                             }

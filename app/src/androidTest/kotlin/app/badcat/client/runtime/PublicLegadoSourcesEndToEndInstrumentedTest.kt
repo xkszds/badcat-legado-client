@@ -452,7 +452,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
             .replace(message) { "${it.groupValues[1]}${it.groupValues[2]}<redacted>" }
         safe = Regex("https?://[^\\s\\\"'<>]+").replace(safe, "<url>")
         safe = Regex("[\\r\\n\\t]+").replace(safe, " ")
-        return safe.take(240)
+        return safe.take(1_000)
     }
 
     private suspend fun <T> runStage(
@@ -469,7 +469,21 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     result.value
                 }
                 is EngineResult.Failure -> {
-                    addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, classify(result), errorCode = result.code.name, diagnostic = sanitizeDiagnostic(result.message))
+                    addStage(stages, stageName, "fail", SystemClock.elapsedRealtime() - started, classify(result), errorCode = result.code.name, diagnostic = sanitizeDiagnostic(buildString {
+                        append(result.message)
+                        result.cause?.let { cause ->
+                            append(" | cause=")
+                            append(cause.javaClass.name)
+                            cause.stackTrace.take(6).forEach { frame ->
+                                append(" <- ")
+                                append(frame.className)
+                                append(".")
+                                append(frame.methodName)
+                                append(":")
+                                append(frame.lineNumber)
+                            }
+                        }
+                    }))
                     null
                 }
             }
@@ -515,7 +529,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 else if (Regex("(?i)TLS|SSL|certificate").containsMatchIn(failure.message)) "tls_handshake_or_certificate"
                 else "network_transport_dns_tls_or_http"
             }
-            app.badcat.engine.EngineErrorCode.PARSE,
+            app.badcat.engine.EngineErrorCode.PARSE -> if (failure.message.contains("Legado CSS")) "pinned_upstream_css_parser_failure" else "source_rule_or_resource_failure"
             app.badcat.engine.EngineErrorCode.NOT_FOUND -> "source_rule_or_resource_failure"
             app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE -> "unsupported_rule_or_runtime_api"
             app.badcat.engine.EngineErrorCode.RULE_TIMEOUT -> "runtime_rule_timeout"
