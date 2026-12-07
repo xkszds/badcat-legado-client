@@ -2209,5 +2209,5 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Starting exact HEAD `1831cc8cba33fb00311d5c378dd62be1776728ad`; pinned upstream unchanged.
 - Pinned `AnalyzeUrl.getStrResponseAwait` calls BackstageWebView with `webJs ?: jsStr`, sourceRegex, headers and delay. BackstageWebView timeout defaults to 60 seconds; URL-option timeout applies to the HTTP request phase, not GET WebView timeout. POST first uses the configured HTTP request then renders the response HTML at its final URL.
 - Host gaps recorded: gateway drops jsStr/sourceRegex arguments, blank webJs is collapsed to null, and URL-option HTTP timeout is reused as WebView timeout. Existing Android SourceWebViewRequest already supports sourceRegex, but factory mapping omits it.
-- Scope, allowlist and tests registered in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`. No Android host rewrite, no TLS relaxation, no CI or Layer 2.
+- Scope, corrected allowlist and tests registered in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`; the app handoff mapping is in `BadcatReadingEngineFactory.kt`. No Android host rewrite, no TLS relaxation, no CI or Layer 2.
 - Status **REGISTERED / NOT VERIFIED**.
