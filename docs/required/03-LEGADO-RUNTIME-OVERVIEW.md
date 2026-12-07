@@ -2060,3 +2060,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Compiler root causes: duplicate `BookSourceNetworkImporterTest` class declarations across the java/ and kotlin/ test roots; two R3 lifecycle assertions incorrectly invoked `toEngineSource()` on the host `BookSource` instead of passing it directly to `SourceRevisionRegistry.isCurrent`.
 - Test-only corrections: commit `1c02e6561091a9efdee1ff86c231c751454b8d6b` renames the bounded-response test class; commit `bcfe543d8c77c05d954b10093f4d8d89b38a31d4` corrects both revision assertions. No production or workflow files changed in these corrections.
 - App unit tests have not yet been rerun; first-layer acceptance remains incomplete. Second-layer Reader/eight-category jobs were skipped as required. No APK/device/server validation. R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+### 2026-12-07 — R3 first-layer CI #5292 / #5293 results
+
+- #5292 / Run ID `47830537444`, exact SHA `1c02e6561091a9efdee1ff86c231c751454b8d6b`: FAILURE. Contract tests passed; App test compilation failed on two remaining host `BookSource.toEngineSource()` calls, so App tests did not execute.
+- #5293 / Run ID `47830543911`, exact SHA `bcfe543d8c77c05d954b10093f4d8d89b38a31d4`: SUCCESS. Pinned upstream source identity check, contract test task, pinned Rhino artifact restore/verification, and Third-category App unit suite all succeeded. App JUnit report summary: 575 tests, 0 failures, 0 errors, 0 skipped.
+- Both second-layer jobs (Reader and eight-category acceptance) were skipped. No API 28/35, WebView instrumentation, APK/DEX, broad public-source, live-source, device, or memory/latency validation ran. #5292 was not cancelled.
+- Results apply only to their exact SHAs. The green first-layer result on #5293 does not close R3's import/reopen runtime symptom; task remains **IN PROGRESS / NOT VERIFIED** pending remaining focused large-corpus and real-device evidence.
+- Audit details: `docs/audits/task-r3-large-booksource-import-20261207-005.md`.
