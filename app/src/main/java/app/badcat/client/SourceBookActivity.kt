@@ -258,21 +258,20 @@ class SourceBookActivity : Activity() {
         startReadingButton.text = "正在加载目录…"
         worker.execute {
             val (detail, toc) = runBlocking {
-                coroutineScope {
-                    val detailTask = async(Dispatchers.IO) {
-                        safeEngineCall { engine.bookDetailWithFallback(sourceId, bookUrl, bookName) }
-                    }
-                    val tocTask = async(Dispatchers.IO) {
-                        safeEngineCall {
-                            engine.chaptersIncrementalWithFallback(sourceId, bookUrl, bookName) { partial ->
-                                mainHandler.post {
-                                    if (!isFinishing && !isDestroyed) showChapters(partial)
-                                }
+                val loadedDetail = safeEngineCall {
+                    engine.bookDetailWithFallback(sourceId, bookUrl, bookName)
+                }
+                val loadedToc = when (loadedDetail) {
+                    is EngineResult.Failure -> null
+                    is EngineResult.Success -> safeEngineCall {
+                        engine.chaptersFromDetail(sourceId, bookUrl, loadedDetail.value) { partial ->
+                            mainHandler.post {
+                                if (!isFinishing && !isDestroyed) showChapters(partial)
                             }
                         }
                     }
-                    detailTask.await() to tocTask.await()
                 }
+                loadedDetail to loadedToc
             }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
@@ -308,6 +307,21 @@ class SourceBookActivity : Activity() {
                     }
                 }
                 when (toc) {
+                    null -> {
+                        // Detail failed before a TOC request could be started. Do not
+                        // issue a duplicate detail request in the background; expose an
+                        // explicit retry and keep any previously loaded chapters usable.
+                        pendingStartReading = false
+                        if (allChapters.isEmpty()) {
+                            startReadingButton.text = "重试详情"
+                            startReadingButton.isEnabled = true
+                            startReadingButton.setOnClickListener { loadBook() }
+                        } else {
+                            startReadingButton.text = "开始阅读"
+                            startReadingButton.isEnabled = true
+                            startReadingButton.setOnClickListener { beginReadingOrQueue() }
+                        }
+                    }
                     is EngineResult.Success -> showChapters(toc.value)
                     is EngineResult.Failure -> {
                         // Do not leave a failed catalog in the "waiting to read" state.
