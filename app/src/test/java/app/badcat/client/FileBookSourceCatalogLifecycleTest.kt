@@ -780,6 +780,120 @@ class FileBookSourceCatalogLifecycleTest {
         }
     }
 
+
+    @Test
+    fun productionReaderPipelineImportsFiveThousandSourcesWithLargeScriptAndRuleFields() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val staged = StagedBookSourceImport.create(context)
+        val payload = "payload".repeat(64)
+        val reader = GeneratedBookSourceReader(5_000, payload, payload)
+        val coordinator = BookSourceImportCoordinator(
+            fetchText = { app.badcat.engine.EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "unexpected fetch") },
+            extractJs = { throw AssertionError("JS extraction is not expected for JSON fixtures") },
+        )
+        try {
+            val decoded = coordinator.decodeReaderEach(reader, allowSourceUrls = false) { staged.append(it) }
+            assertEquals(5_000, decoded)
+            assertEquals(5_000, staged.recordCount)
+
+            val imported = catalog.importStagedSources(staged)
+            assertEquals(5_000, (imported as EngineResult.Success).value)
+
+            val firstPage = catalog.listIndexPage("", pageIndex = 0, pageSize = 30) as EngineResult.Success
+            assertEquals(5_000, firstPage.value.totalCount)
+            assertEquals(5_000, firstPage.value.matchingCount)
+            assertEquals(30, firstPage.value.items.size)
+            assertEquals("https://pipeline-0.example", firstPage.value.items.first().id)
+            assertEquals("https://pipeline-29.example", firstPage.value.items.last().id)
+
+            val last = (catalog.loadSource("https://pipeline-4999.example") as EngineResult.Success).value
+            assertEquals("Pipeline 4999", last?.name)
+            assertEquals(payload, last?.mainJs)
+            assertEquals(payload, last?.jsLib)
+            assertTrue(last?.rawJson?.contains("\\"futureField\\"") == true)
+            assertTrue(last?.rawJson?.contains("\\"keep\\":true") == true)
+        } finally {
+            staged.close()
+        }
+    }
+
+    @Test
+    fun productionReaderPipelineRejectsTenThousandSourcesWithoutPartialCatalogCommit() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val existingId = "https://preserve-on-stream-overflow.example"
+        assertTrue(catalog.importJson(source("Existing", existingId)) is EngineResult.Success)
+
+        val staged = StagedBookSourceImport.create(context)
+        val reader = GeneratedBookSourceReader(10_000, "x", "y")
+        val coordinator = BookSourceImportCoordinator(
+            fetchText = { app.badcat.engine.EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "unexpected fetch") },
+            extractJs = { throw AssertionError("JS extraction is not expected for JSON fixtures") },
+        )
+        try {
+            val error = runCatching {
+                coordinator.decodeReaderEach(reader, allowSourceUrls = false) { staged.append(it) }
+            }.exceptionOrNull()
+
+            assertTrue(error is IllegalArgumentException)
+            assertTrue(error?.message.orEmpty().contains("超过限制"))
+            assertEquals(5_000, staged.recordCount)
+            assertTrue("The reader must stop before consuming the full 10,000-source document", reader.generatedSources < 10_000)
+
+            val stored = (catalog.loadSource(existingId) as EngineResult.Success).value
+            assertEquals("Existing", stored?.name)
+            val page = catalog.listIndexPage("", pageIndex = 0, pageSize = 30) as EngineResult.Success
+            assertEquals(1, page.value.totalCount)
+            assertEquals(existingId, page.value.items.single().id)
+        } finally {
+            staged.close()
+        }
+    }
+
     private fun source(name: String, id: String): String =
         """{"bookSourceUrl":"$id","bookSourceName":"$name"}"""
 }
+
+/** Generates a large JSON array lazily so the test input itself is not one retained String. */
+private class GeneratedBookSourceReader(
+    private val sourceCount: Int,
+    private val scriptPayload: String,
+    private val rulePayload: String,
+) : java.io.Reader() {
+    private var sourceIndex = -1
+    private var current = "["
+    private var currentOffset = 0
+    private var closingBracketPrepared = false
+    var generatedSources: Int = 0
+        private set
+
+    override fun read(target: CharArray, offset: Int, length: Int): Int {
+        if (length == 0) return 0
+        var written = 0
+        while (written < length) {
+            if (currentOffset >= current.length) {
+                if (sourceIndex < sourceCount - 1) {
+                    sourceIndex++
+                    generatedSources++
+                    val separator = if (sourceIndex == 0) "" else ","
+                    current = separator +
+                        """{"bookSourceUrl":"https://pipeline-$sourceIndex.example","bookSourceName":"Pipeline $sourceIndex","customOrder":$sourceIndex,"mainJs":"$scriptPayload","jsLib":"$scriptPayload","ruleSearch":{"bookList":"$rulePayload","future":{"keep":true}},"futureField":{"index":$sourceIndex}}"""
+                    currentOffset = 0
+                } else if (!closingBracketPrepared) {
+                    current = "]"
+                    currentOffset = 0
+                    closingBracketPrepared = true
+                } else {
+                    return if (written == 0) -1 else written
+                }
+            }
+            val copied = minOf(length - written, current.length - currentOffset)
+            current.getChars(currentOffset, currentOffset + copied, target, offset + written)
+            currentOffset += copied
+            written += copied
+        }
+        return written
+    }
+
+    override fun close() = Unit
+}
+

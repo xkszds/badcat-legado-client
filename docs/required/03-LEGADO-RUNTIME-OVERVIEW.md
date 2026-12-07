@@ -2069,3 +2069,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Both second-layer jobs (Reader and eight-category acceptance) were skipped. No API 28/35, WebView instrumentation, APK/DEX, broad public-source, live-source, device, or memory/latency validation ran. #5292 was not cancelled.
 - Results apply only to their exact SHAs. The green first-layer result on #5293 does not close R3's import/reopen runtime symptom; task remains **IN PROGRESS / NOT VERIFIED** pending remaining focused large-corpus and real-device evidence.
 - Audit details: `docs/audits/task-r3-large-booksource-import-20261207-005.md`.
+
+
+### 2026-12-07 — R3 production-path large-import stress fixtures
+
+- Added exact production-path tests for a lazily generated 5,000-source JSON Reader through coordinator, disk staging, AtomicFile merge, manager paging and on-demand descriptor loading. Each record carries script/rule/unknown-field payloads.
+- Added a 10,000-source Reader overflow test confirming the parser stops at the 5,000-source host cap and leaves a pre-existing catalog untouched without committing the partial stage.
+- Tests are authored and await exact-HEAD first-layer validation. No production implementation or workflow was changed; Layer 2 remains skipped/unauthorized. See the R3 task audit.

@@ -368,3 +368,11 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - The second-layer Reader and eight-category jobs were both **SKIPPED**. API 28/35 instrumentation, WebView tests, APK assembly/DEX checks, broad public-source checks and live-source E2E were not run. No device import/reopen or memory/latency measurement was performed.
 - #5293 validates only its exact SHA above; it does not validate later branch HEADs or prove the R3 freeze/OOM symptom resolved. #5292 was not cancelled. No workflow changes or CI cancellation were performed in this checkpoint.
 - **R3 status remains IN PROGRESS / NOT VERIFIED.** First-layer CI on #5293 is green, but required large-corpus import/reopen focused behavior, pinned upstream import-selection/local-preference parity, bounded memory evidence, and device behavior remain open.
+
+
+## 2026-12-07 — production-path large-import stress tests added
+
+- Added a lazy generated-Reader fixture exercising the same `BookSourceImportCoordinator.decodeReaderEach → StagedBookSourceImport.append → FileBookSourceCatalog.importStagedSources → listIndexPage/loadSource` pipeline used by the Activity import path.
+- Added a 5,000-source success case with non-trivial `mainJs`, `jsLib`, nested rule data and unknown fields; it checks the 30-row manager page and on-demand full descriptor preservation.
+- Added a 10,000-source overflow case that verifies decoding stops at the configured 5,000-source cap and the pre-existing catalog remains unchanged because the staged import is never committed.
+- The generated Reader emits source records lazily, avoiding a second giant test-input String. These are test additions only; exact-HEAD first-layer validation is pending. No production behavior, workflow, APK, server, device or Layer-2 scope changed.
