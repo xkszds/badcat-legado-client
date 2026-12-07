@@ -426,3 +426,14 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - The production fast-path is therefore additionally gated by a conservative scan of the complete mapped descriptor: any executable/stateful marker or any non-`key`/`page` embedded expression disables the optimization and retains Rhino evaluation. This prevents bypassing source-scope semantics for sources with script libraries, custom JS rules, or stateful template expressions.
 - The regression suite now covers both the primitive-only full-descriptor case and the fail-closed behavior for a source with `mainJs` or another embedded expression.
 - Final code/test commit: `7b9cf476fd9b9dbce1d2d0bef3d2faeb4f920127`. The implementation and tests remain **NOT EXECUTED**; this refinement does not upgrade the task to verified.
+
+
+### Scope amendment — non-empty source script fields must disable primitive fast-path (2026-12-08)
+
+- **Task ID:** `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`; branch remains `integration/legado-upstream-runtime`; pinned upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Review finding:** the initial full-descriptor guard only looked for executable markers and embedded templates. A plain JavaScript body in `mainJs` or `jsLib` has no required marker, so it could incorrectly pass the guard. The existing `mainJs = "var key = ..."` regression would expose this defect.
+- **Required correction:** any non-empty `jsLib`, `mainJs`, `loginCheckJs`, or `coverDecodeJs` disables the fast-path unconditionally. The existing conservative scan remains for every other descriptor field and raw JSON. Do not infer script absence from missing marker tokens.
+- **Required regressions:** plain unmarked `mainJs`, `jsLib`, `loginCheckJs`, and `coverDecodeJs` each delegate to the bounded Rhino runtime; empty/whitespace-only script fields may retain fast-path; compound embedded expressions and executable markers continue to delegate.
+- **Risk:** bypassing source initialization or shared scope setup can change upstream JS state and side effects. This correction is fail-closed and only affects the optimization eligibility test; it does not change Rhino semantics or limits.
+- **Allowed paths unchanged:** `RhinoEmbeddedUrlScriptEvaluator.kt`, its direct App unit test, this audit, and `03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Validation:** author focused App tests only in this amendment. No CI/workflow trigger, live network, APK, or Layer 2 activity is authorized. Status **AMENDMENT REGISTERED / FIX PENDING / NOT VERIFIED**.
