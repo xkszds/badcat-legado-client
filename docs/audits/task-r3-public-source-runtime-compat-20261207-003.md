@@ -325,3 +325,25 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Changed paths:** `SourceSearchActivity.kt`, new `SourceSearchTimeoutPolicyTest.kt`, this audit and runtime overview.
 - **Pinned basis:** `HttpHelper.kt` defaults to 60s read and 60s call timeout; URL-option-derived call timeout has a 60s minimum. The UI's old 15s wrapper could cancel a normal in-flight source request before the upstream-compatible transport deadline.
 - **Validation:** test authored but **not executed**. No push CI run or status check exists for this SHA; no workflow triggered/cancelled. No live-source campaign, APK, instrumentation or Layer 2. Status **IMPLEMENTED / NOT VERIFIED**.
+
+
+## Scope registration — decompose historical search-stage timeout sources (2026-12-08)
+
+- **Task ID:** `R3-SEARCH-TIMEOUT-DECOMPOSITION-20261208-010`
+- **Starting exact HEAD:** `c1ef78f4b64e09b747abbb11e0e37548f87a535c`; branch `integration/legado-upstream-runtime`; pinned upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Question:** determine which independent deadlines can terminate novel search: UI outer deadline, per-stage campaign harness deadline, per-evaluation Rhino deadline, transport call timeout, and cumulative parser/field work.
+- **Source facts:** UI search/explore outer deadline is now 60s (task #009); campaign `runStage("search")` imposes 20s; production `RhinoSourceScriptRuntime` defaults to 15s per evaluate and permits at most 30s; search parser processes candidate rows and fields sequentially, invoking Rhino for each applicable `@js` rule. Runtime timeout maps to `RULE_TIMEOUT`; campaign's own 20s timeout maps to `source_rule_or_parser_timeout`.
+- **Evidence limitation:** historical #5242 records only a stage-level failure category and elapsed total, not phase timings or per-script timings. It cannot distinguish slow HTTP, a single Rhino evaluation timeout, repeated field evaluations, or cumulative parser work. No source-specific root cause is proven.
+- **Allowed paths for this triage checkpoint:** this audit and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. No production code, instrumentation campaign, workflow, CI, APK, live-source test, or Layer 2 changes.
+- **Safety/compatibility guard:** do not raise the Rhino 30s hard maximum, remove instruction observation, disable cancellation, or broaden host access to hide timeouts. Do not treat the 60s UI change as proof that the historical ten failures are fixed.
+- **Next evidence needed:** per-stage breakdown separating transport elapsed time, rule/selector work, each Rhino evaluation duration/count, and parser total. Gathering it through the live public-source campaign is Layer 2 and requires separate explicit authorization; this registration does not authorize it.
+- **Status:** STATIC TRIAGE ONLY / NOT VERIFIED.
+
+
+### Triage checkpoint — R3-SEARCH-TIMEOUT-DECOMPOSITION-20261208-010
+
+- Static inspection at starting HEAD `c1ef78f4b64e09b747abbb11e0e37548f87a535c` confirms four distinct timing layers: app UI per-source search/explore deadline 60s (task #009); public-source campaign search-stage deadline 20s; production Rhino per-evaluation default 15s / hard maximum 30s; pinned HTTP transport default call timeout 60s.
+- `RhinoSourceScriptRuntime.evaluate` wraps initialization and script execution in its own timeout. A timeout is returned as `EngineErrorCode.RULE_TIMEOUT`. `CssSearchResultsParser.parseWithScripts` processes candidate cards and their configured fields sequentially; JS-backed bookList and field suffixes/template rules can each invoke the runtime. Therefore cumulative parser work can exceed the campaign's 20s even when individual script evaluations do not reach their 15s limit.
+- The campaign's `runStage` independently wraps the entire search operation in 20s and records only total stage duration plus a generic timeout category. The historical #5242 JSON does not contain per-request, per-rule, per-field or per-script timing, so it cannot establish whether the ten historical failures were slow network calls, single-script timeouts, or cumulative parsing.
+- No production change is justified from the available evidence. In particular, do not raise the Rhino hard maximum, bypass instruction observation, or weaken cancellation/security. The 60s UI fix only removes the old 15s app-side cap; it does not establish that the ten failures are resolved.
+- **Changed paths:** this audit and runtime overview only. **No code/test changes; no tests executed; no CI triggered/cancelled; no workflow, APK, live-source campaign or Layer 2 activity.** Status **STATIC TRIAGE ONLY / NOT VERIFIED**.
