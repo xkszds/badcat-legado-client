@@ -3,6 +3,9 @@ package app.badcat.engine
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.Strictness
 import java.net.URI
 
 /**
@@ -119,17 +122,26 @@ object LegadoUrlResolver {
     }
 
     private fun parseOptions(raw: String): JsonObject {
-        val parsed = runCatching { JsonParser.parseString(raw) }.getOrNull()
-        if (parsed != null && parsed.isJsonObject) return parsed.asJsonObject
+        // Match pinned AnalyzeUrl: GSONStrict first, then the default GSON parser.
+        parseJsonObject(STRICT_OPTIONS_GSON, raw)?.let { return it }
+        parseJsonObject(LEGACY_OPTIONS_GSON, raw)?.let { return it }
 
-        // Many established Legado sources use the historical Python/JS-style
-        // single-quoted option dictionary: {'method':'POST','body':'q={{key}}'}.
-        // Convert only quoted-string delimiters, preserving escaped content,
-        // then let Gson validate the resulting JSON structure and value types.
-        val normalized = normalizeSingleQuotedObject(raw)
-        return JsonParser.parseString(normalized).takeIf { it.isJsonObject }?.asJsonObject
-            ?: throw IllegalArgumentException("URL options must be an object")
+        // Retain the host's historical escape-preserving single-quote adapter as
+        // a final compatibility fallback for existing source fixtures. It must
+        // not replace or precede the two pinned Gson parsing passes.
+        val normalized = runCatching { normalizeSingleQuotedObject(raw) }.getOrNull()
+        if (normalized != null) {
+            parseJsonObject(STRICT_OPTIONS_GSON, normalized)?.let { return it }
+        }
+        throw IllegalArgumentException("URL options must be an object")
     }
+
+    private fun parseJsonObject(gson: Gson, raw: String): JsonObject? =
+        runCatching {
+            gson.fromJson(raw, JsonElement::class.java)
+                ?.takeIf(JsonElement::isJsonObject)
+                ?.asJsonObject
+        }.getOrNull()
 
     private fun normalizeSingleQuotedObject(raw: String): String {
         val output = StringBuilder(raw.length + 8)
@@ -296,6 +308,8 @@ object LegadoUrlResolver {
     private fun failure(message: String) =
         EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, message)
 
+    private val STRICT_OPTIONS_GSON = GsonBuilder().setStrictness(Strictness.STRICT).create()
+    private val LEGACY_OPTIONS_GSON = GsonBuilder().create()
     private val PAGE_TOKEN = Regex("<([^<>]*)>")
     private val OPTION_SEPARATOR = Regex("\\s*,\\s*(?=\\{)")
     private const val MAX_WEBVIEW_DELAY_MILLIS = 60_000L
