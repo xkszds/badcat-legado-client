@@ -1893,3 +1893,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Run #5286 / `47755014925` completed FAILURE on old code SHA `1b8fc23e4590ff3a9551a2b006cfde1579e88c98`; current integration branch has no active queued/in-progress runs at the latest check.
 - The existing Android Build workflow is push-triggered for app source/test changes (only docs paths are ignored), runs the second-layer Reader workflow and the third-layer Runtime workflow, and uses `cancel-in-progress: true` plus a superseded-run cancellation job. A push is therefore not a first-layer-only validation.
 - The prepared source/test repair has not been pushed. No workflow was changed and no CI was cancelled. Obtain explicit user approval before any push that starts eight-category complete acceptance; the user's approval gate takes precedence over automatic workflow behavior.
+
+
+## 2026-12-07 — 验证层级纠正与第一层范围门禁
+
+- 用户已明确：验证只有两层。第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试、第三类 App 单元测试；第二层是 8 大类完整验收。
+- “第三类”指 Legado Runtime 产品类别，不是第三验证层。此前工作流 job 名称“Third-layer Legado Runtime”属于错误命名，已在本任务的工作流修正中映射为第二层 8 大类验收门禁。
+- 当前任务只执行第一层；push/default workflow 必须将第二层 Reader 与 8 大类 Runtime 验收保持 skipped。只有用户在当前对话明确同意第二层后，才可手动启用输入。
+- 第一层实际执行项仍以 docs/required/03-LEGADO-VALIDATION-2026-12-06.md 与本任务登记范围为准；不把未执行项记作通过。

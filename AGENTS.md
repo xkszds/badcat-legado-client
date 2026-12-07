@@ -14,6 +14,7 @@ These instructions are persistent requirements for all future work on this repos
 - Treat search, book detail, TOC extraction, chapter opening, and chapter content as one end-to-end reading flow. Verify each stage independently.
 - Keep this file updated when the user gives new durable project requirements.
 - **Eight-category full acceptance requires explicit approval:** before starting or triggering the eight-category complete acceptance, ask the user in the current conversation and wait for an explicit yes. Do not infer approval from “continue”, completion of a category, or a request for ordinary repair/validation. Do not push a commit that automatically triggers that acceptance before approval.
+- For the user's current explicitly stated task scope, the words “开始” or “继续” authorize execution of that scope; do not repeatedly ask for the same approval. This does not waive the separate explicit approval gate before starting the second-layer eight-category full acceptance.
 - Do not routinely cancel existing CI runs. Leave active runs intact unless the user explicitly asks to cancel them.
 
 ## Compatibility workstreams

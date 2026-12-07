@@ -8,208 +8,23 @@ on:
     paths-ignore:
       - 'docs/**'
   workflow_dispatch:
+    inputs:
+      run_eight_category_acceptance:
+        description: "Run second-layer eight-category full acceptance (requires prior user approval)"
+        required: true
+        default: false
+        type: boolean
 
 concurrency:
-  # Only the newest push on this integration branch should consume the full
-  # emulator/build matrix; superseded exact-head validations are cancelled.
+  # Preserve active runs; do not cancel earlier CI snapshots automatically.
   group: badcat-android-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
-  actions: write
   contents: read
 
 jobs:
-  cancel-duplicates:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Cancel superseded queued and running workflow runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          GH_BRANCH: ${{ github.ref_name }}
-          GH_WORKFLOW: ${{ github.workflow }}
-          GH_WORKFLOW_PATH: .github/workflows/android-build.yml
-          GH_SHA: ${{ github.sha }}
-          CURRENT_RUN_ID: ${{ github.run_id }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import time
-          import urllib.error
-          import urllib.parse
-          import urllib.request
-
-          repo = os.environ["GH_REPOSITORY"]
-          branch = os.environ["GH_BRANCH"]
-          workflow_name = os.environ["GH_WORKFLOW"]
-          workflow_path = os.environ["GH_WORKFLOW_PATH"]
-          current_sha = os.environ["GH_SHA"]
-          current = int(os.environ["CURRENT_RUN_ID"])
-          token = os.environ["GH_TOKEN"]
-          base = f"https://api.github.com/repos/{repo}/actions/runs"
-
-          def request(url, method="GET"):
-              req = urllib.request.Request(
-                  url, method=method,
-                  headers={
-                      "Accept": "application/vnd.github+json",
-                      "Authorization": f"Bearer {token}",
-                      "X-GitHub-Api-Version": "2022-11-28",
-                      "User-Agent": "badcat-ci-deduplicator",
-                  },
-              )
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as response:
-                      return response.status, response.read()
-              except urllib.error.HTTPError as error:
-                  body = error.read()
-                  if error.code == 409:
-                      return error.code, body
-                  raise RuntimeError(f"GitHub API {error.code}: {body.decode('utf-8', 'replace')}") from error
-
-          candidates = {}
-          for page in range(1, 11):
-              query = urllib.parse.urlencode({"branch": branch, "per_page": 100, "page": page})
-              _, body = request(f"{base}?{query}")
-              runs = json.loads(body).get("workflow_runs", [])
-              for run in runs:
-                  if (
-                      run["id"] != current
-                      and (
-                          run.get("path") == workflow_path
-                          or run.get("name") in {
-                              workflow_name,
-                              "Comprehensive compatibility validation",
-                              "App unit tests only",
-                              "Pinned upstream App compile and JVM ABI proof",
-                              "Pinned upstream chapter identity and ReadConfig contract tests",
-                              "Pinned upstream model and lifecycle contract tests",
-                              "HtmlUnit SlotMap API 28 compatibility source PoC",
-                              "Pinned upstream Room and model persistence contracts",
-                          }
-                      )
-                      and run.get("status") in ("queued", "pending", "in_progress")
-                  ):
-                      candidates[run["id"]] = run
-              if len(runs) < 100:
-                  break
-
-          print(
-              f"Branch={branch}; workflow={workflow_name}; current_run={current}; "
-              f"current_sha={current_sha}; same_workflow_candidates={len(candidates)}"
-          )
-          failures = []
-          accepted = 0
-          confirmed = 0
-          already_terminal = 0
-          for run_id, run in candidates.items():
-              old_sha = run.get("head_sha", "")
-              try:
-                  compare_url = (
-                      f"https://api.github.com/repos/{repo}/compare/"
-                      f"{urllib.parse.quote(old_sha, safe='')}..."
-                      f"{urllib.parse.quote(current_sha, safe='')}"
-                  )
-                  _, compare_body = request(compare_url)
-                  comparison = json.loads(compare_body)
-                  merge_base = comparison.get("merge_base_commit", {}).get("sha")
-                  if comparison.get("status") not in ("ahead", "identical") or merge_base != old_sha:
-                      print(
-                          f"CANCEL_SKIPPED_NOT_ANCESTOR id={run_id} old_sha={old_sha} "
-                          f"current_sha={current_sha} status={comparison.get('status')} "
-                          f"merge_base={merge_base}"
-                      )
-                      continue
-
-                  status, body = request(f"{base}/{run_id}/cancel", method="POST")
-                  if status == 409:
-                      already_terminal += 1
-                      print(f"CANCEL_SKIPPED_ALREADY_TERMINAL id={run_id} sha={old_sha}")
-                      continue
-                  accepted += 1
-                  cancelled = False
-                  for _ in range(30):
-                      time.sleep(2)
-                      _, state_body = request(f"{base}/{run_id}")
-                      state = json.loads(state_body)
-                      if state.get("status") == "completed" and state.get("conclusion") == "cancelled":
-                          cancelled = True
-                          confirmed += 1
-                          print(
-                              f"CANCEL_CONFIRMED id={run_id} workflow={run.get('name')} "
-                              f"old_sha={old_sha} current_sha={current_sha}"
-                          )
-                          break
-                      if state.get("status") == "completed":
-                          print(
-                              f"CANCEL_RACE_TERMINAL id={run_id} status=completed "
-                              f"conclusion={state.get('conclusion')}"
-                          )
-                          cancelled = True
-                          already_terminal += 1
-                          break
-                  if not cancelled:
-                      print(f"CANCEL_FORCE_REQUEST id={run_id} old_sha={old_sha}")
-                      force_status, force_body = request(
-                          f"{base}/{run_id}/force-cancel", method="POST"
-                      )
-                      if force_status == 409:
-                          already_terminal += 1
-                          cancelled = True
-                          print(f"FORCE_CANCEL_SKIPPED_ALREADY_TERMINAL id={run_id}")
-                      else:
-                          for _ in range(30):
-                              time.sleep(2)
-                              _, state_body = request(f"{base}/{run_id}")
-                              state = json.loads(state_body)
-                              if state.get("status") == "completed":
-                                  cancelled = True
-                                  if state.get("conclusion") == "cancelled":
-                                      confirmed += 1
-                                      print(f"FORCE_CANCEL_CONFIRMED id={run_id} old_sha={old_sha}")
-                                  else:
-                                      already_terminal += 1
-                                      print(
-                                          f"FORCE_CANCEL_RACE_TERMINAL id={run_id} "
-                                          f"conclusion={state.get('conclusion')}"
-                                      )
-                                  break
-                      if not cancelled:
-                          # GitHub may finish cancellation just after the bounded polling window.
-                          # Re-read authoritative run state before failing the cleanup gate.
-                          _, final_state_body = request(f"{base}/{run_id}")
-                          final_state = json.loads(final_state_body)
-                          if final_state.get("status") == "completed":
-                              cancelled = True
-                              if final_state.get("conclusion") == "cancelled":
-                                  confirmed += 1
-                                  print(f"CANCEL_CONFIRMED_AFTER_POLL id={run_id} old_sha={old_sha}")
-                              else:
-                                  already_terminal += 1
-                                  print(
-                                      f"CANCEL_RACE_TERMINAL_AFTER_POLL id={run_id} "
-                                      f"conclusion={final_state.get('conclusion')}"
-                                  )
-                          if not cancelled:
-                              failures.append((run_id, "normal and force cancellation not confirmed"))
-                              print(f"CANCEL_UNCONFIRMED id={run_id} old_sha={old_sha}")
-              except Exception as error:
-                  failures.append((run_id, str(error)))
-                  print(f"CANCEL_FAILED id={run_id} workflow={run.get('name')} error={error}")
-
-          print(f"CANCEL_ACCEPTED_TOTAL={accepted}")
-          print(f"CANCEL_CONFIRMED_TOTAL={confirmed}")
-          print(f"CANCEL_ALREADY_TERMINAL_TOTAL={already_terminal}")
-          print(f"CANCEL_FAILED_TOTAL={len(failures)}")
-          if failures:
-              raise SystemExit(1)
-          PY
-
   assemble-debug:
-    needs: cancel-duplicates
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -1334,48 +1149,59 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  layer-2-reader:
-    name: Second-layer Badcat Reader validation
-    needs: cancel-duplicates
+  second-layer-reader-acceptance:
+    name: Second-layer Reader acceptance (approval-gated)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance }}
     uses: ./.github/workflows/layer-2-reader.yml
     permissions:
       contents: read
 
-  layer-3-runtime:
-    name: Third-layer Legado Runtime validation
-    needs: cancel-duplicates
+  second-layer-eight-category-acceptance:
+    name: Second-layer eight-category Legado acceptance (approval-gated)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance }}
     uses: ./.github/workflows/layer-3-runtime.yml
     permissions:
       actions: write
       contents: read
 
   aggregate:
-    name: Aggregate all build validation results
+    name: Aggregate first-layer results and optional approved second-layer results
     if: ${{ always() }}
     needs:
       - assemble-debug
-      - layer-2-reader
-      - layer-3-runtime
+      - second-layer-reader-acceptance
+      - second-layer-eight-category-acceptance
     runs-on: ubuntu-latest
     steps:
-      - name: Fail the build run if any suite did not pass
+      - name: Fail the build run if a required suite did not pass
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
+          RUN_FULL_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance }}
         run: |
           python3 - <<'PY'
           import json
           import os
           import sys
           results = json.loads(os.environ["JOB_RESULTS"])
+          run_full = os.environ.get("RUN_FULL_ACCEPTANCE", "false").lower() == "true"
+          required = {"assemble-debug"}
+          if run_full:
+              required.update({"second-layer-reader-acceptance", "second-layer-eight-category-acceptance"})
           failed = []
           for name, item in results.items():
               result = item.get("result", "missing")
               print(f"SUITE_RESULT {name}={result}")
-              if result != "success":
+              if name in required and result != "success":
                   failed.append(f"{name}={result}")
+              elif name not in required:
+                  print(f"SUITE_NOT_REQUESTED {name}={result}")
           if failed:
               print("ANDROID_BUILD_VALIDATION=FAIL")
-              print("NON_SUCCESS_SUITES=" + ",".join(failed))
+              print("NON_SUCCESS_REQUIRED_SUITES=" + ",".join(failed))
               sys.exit(1)
-          print("ANDROID_BUILD_VALIDATION=PASS")
+          print("ANDROID_FIRST_LAYER_VALIDATION=PASS")
+          if run_full:
+              print("ANDROID_SECOND_LAYER_EIGHT_CATEGORY_VALIDATION=PASS")
+          else:
+              print("ANDROID_SECOND_LAYER_VALIDATION=NOT_REQUESTED")
           PY
