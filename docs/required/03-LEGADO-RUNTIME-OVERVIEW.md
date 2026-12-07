@@ -2140,3 +2140,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - **Root cause:** host-only strict validation diverged from pinned Gson: Long adapters accept numeric strings; six rule adapters map arrays to null; Boolean adapters accept strings; IntJsonDeserializer has numeric-only/coercion semantics. Streaming catalog merge duplicated the timestamp/rule-array rejection.
 - **Repair scope:** codec decoding, streaming catalog merge coercion, focused contract tests, the R3 large-import audit and this overview. No workflow/branch changes, no TLS/security changes, no cap changes, and no public source script execution.
 - **Status:** implementation prepared; focused and Third-category first-layer exact-HEAD validation pending. The historical public campaign is not rerun as part of first-layer validation.
+
+
+## 2026-12-07 — Search URL normalization / legacy escape charset repair (R3-PUBLIC-SOURCE-RUNTIME-COMPAT-20261207-003)
+
+- User narrowed the active defect target to novel search failures (not source import).
+- Starting exact HEAD: `624af4ce603ddae4cad003ed9c5cd932f1345fe9`; pinned Legado SHA unchanged.
+- Corpus review confirmed two app-side search URL compatibility gaps: 多多书院 provides an absolute `searchUrl` while its unrelated legacy `baseUrl` has a malformed double-hash fragment; 铁血读书 uses pinned Legado `charset="escape"` query encoding, but host resolver/request validation rejected it and request preparation could re-encode the resolved query.
+- Repair: absolute HTTP(S) references bypass base parsing but continue rejecting unsafe schemes/credentials; relative references retain strict base validation. Escape-mode query encoding preserves the pinned `%uXXXX` output as URI-safe `%25uXXXX` wire text and suppresses resolved-query re-encoding while keeping POST body processing active.
+- Regression tests updated in WebUrlResolver, LegadoUrlResolver and SourceRequestFactory.
+- Verification pending: tests have not run; no CI, live-source E2E, API matrix, instrumentation, APK or eight-category acceptance was started. This is not a compatibility pass.

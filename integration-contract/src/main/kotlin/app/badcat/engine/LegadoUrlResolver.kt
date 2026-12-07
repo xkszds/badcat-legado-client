@@ -21,8 +21,8 @@ object LegadoUrlResolver {
         ruleUrl: String,
         page: Int? = null,
     ): EngineResult<LegadoResolvedUrl> {
-        if (baseUrl.isBlank() || ruleUrl.isBlank()) {
-            return failure("Base URL and rule URL must not be blank")
+        if (ruleUrl.isBlank()) {
+            return failure("Rule URL must not be blank")
         }
         if (page != null && page < 1) {
             return failure("Page number must be 1 or greater")
@@ -47,16 +47,7 @@ object LegadoUrlResolver {
             val options = if (optionJson == null) null else parseOptions(optionJson)
             // URI rejects raw Unicode and spaces in query values; Legado encodes them later.
             expanded = encodeQueryForUri(expanded, options?.string("charset"))
-            val base = URI(baseUrl)
-            require(
-                base.scheme.equals("http", true) &&
-                    !base.host.isNullOrBlank() ||
-                    base.scheme.equals("https", true) && !base.host.isNullOrBlank(),
-            ) { "Base URL must be an absolute HTTP(S) URL" }
-            require(base.rawUserInfo == null) { "Base URL must not contain embedded credentials" }
-
-            // Apply the shared fragment sanitizer as well as URI resolution. Source URLs
-            // frequently contain raw Unicode or a second '#' inside a hash-router fragment.
+            // Validate baseUrl only for relative references; absolute URLs stand alone.
             val resolvedUri = URI(WebUrlResolver.resolve(baseUrl, expanded))
             require(
                 (resolvedUri.scheme.equals("http", true) ||
@@ -97,12 +88,7 @@ object LegadoUrlResolver {
             require(webViewDelayMillis <= MAX_WEBVIEW_DELAY_MILLIS) {
                 "URL option webViewDelayTime exceeds the supported 60000ms limit"
             }
-            if (charset != null) {
-                if (charset.equals("escape", true)) {
-                    throw UnsupportedOperationException(
-                        "Legado escape response decoding is not implemented by the current transport",
-                    )
-                }
+            if (charset != null && !charset.equals("escape", ignoreCase = true)) {
                 java.nio.charset.Charset.forName(charset)
             }
 
@@ -204,8 +190,13 @@ object LegadoUrlResolver {
         if (queryAt < 0 || queryAt >= fragmentAt) return rule
         val query = rule.substring(queryAt + 1, fragmentAt)
         val encoded = LegadoUrlParameterEncoder.encodeQuery(query, charsetName)
+        // EncoderUtils.escape emits %uXXXX. Protect non-triplet percent signs
+        // for URI parsing; one URL decode restores the upstream %uXXXX text.
+        val uriSafeEncoded = if (charsetName == "escape") {
+            Regex("%(?![0-9A-Fa-f]{2})").replace(encoded, "%25")
+        } else encoded
         return rule.substring(0, queryAt) +
-            if (encoded.isEmpty()) rule.substring(fragmentAt) else "?$encoded" + rule.substring(fragmentAt)
+            if (uriSafeEncoded.isEmpty()) rule.substring(fragmentAt) else "?$uriSafeEncoded" + rule.substring(fragmentAt)
     }
     private fun replacePageTokens(rule: String, page: Int?): String {
         if (page == null) return rule

@@ -6,6 +6,17 @@ import kotlin.test.assertFailsWith
 
 class WebUrlResolverTest {
     @Test
+    fun absoluteHttpUrlDoesNotRequireParsingAnUnrelatedMalformedBaseUrl() {
+        assertEquals(
+            "https://www.txtduo.net/search.html?searchkey=cat",
+            WebUrlResolver.resolve(
+                "https://www.txtduo.net/##Rosiapng",
+                "https://www.txtduo.net/search.html?searchkey=cat",
+            ),
+        )
+    }
+
+    @Test
     fun preservesLegadoKeyAndPageTemplatesUntilRequestExecution() {
         assertEquals(
             "https://reader.example/toc?q={{key}}&page={{page}}",

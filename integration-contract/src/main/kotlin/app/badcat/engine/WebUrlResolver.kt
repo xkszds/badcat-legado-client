@@ -6,8 +6,6 @@ import java.net.URI
 object WebUrlResolver {
     fun resolve(baseUrl: String, value: String): String {
         require(value.isNotBlank()) { "URL reference must not be blank" }
-        val base = URI(baseUrl)
-        require(isWebUri(base) && base.userInfo == null) { "Base URL must be credential-free HTTP(S)" }
         val trimmedValue = value.trim()
         val optionsSeparator = Regex(",\\s*(?=\\{)").findAll(trimmedValue).lastOrNull()
         val referenceText = optionsSeparator?.let { trimmedValue.substring(0, it.range.first).trim() } ?: trimmedValue

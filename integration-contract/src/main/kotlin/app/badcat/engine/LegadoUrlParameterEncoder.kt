@@ -43,8 +43,10 @@ object LegadoUrlParameterEncoder {
         body: String?,
         headers: Map<String, String>,
         charsetName: String? = null,
+        queryAlreadyEncoded: Boolean = false,
     ): PreparedRequest {
         if (!method.equals("POST", ignoreCase = true)) {
+            if (queryAlreadyEncoded) return PreparedRequest(url, body)
             val fragmentAt = url.indexOf('#').let { if (it < 0) url.length else it }
             val queryAt = url.indexOf('?')
             if (queryAt < 0 || queryAt >= fragmentAt) return PreparedRequest(url, body)

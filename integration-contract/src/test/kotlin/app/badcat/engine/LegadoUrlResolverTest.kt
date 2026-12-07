@@ -5,6 +5,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class LegadoUrlResolverTest {
+    @Test
+    fun absoluteSearchUrlIgnoresMalformedLegacySourceBaseUrl() {
+        val result = LegadoUrlResolver.resolve(
+            "https://www.txtduo.net/##Rosiapng",
+            "https://www.txtduo.net/search.html?searchkey=cat",
+        )
+        val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
+        assertEquals("https://www.txtduo.net/search.html?searchkey=cat", value.url)
+    }
+
 
     @Test
     fun resolvesRelativeUrlAndPageList() {
@@ -142,14 +152,15 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsLegadoEscapeCharsetUntilItsDecoderExists() {
-        val failure = assertIs<EngineResult.Failure>(
+    fun supportsPinnedLegadoEscapeCharsetForSearchQueryEncoding() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
-                """search, {"charset":"escape"}""",
+                """search?q=中文, {"charset":"escape"}""",
             ),
-        )
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        ).value
+        assertEquals("escape", resolved.charset)
+        assertEquals("https://example.com/search?q=%25u4e2d%25u6587", resolved.url)
     }
 
     @Test

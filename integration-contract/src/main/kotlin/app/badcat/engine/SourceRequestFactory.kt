@@ -42,6 +42,7 @@ object SourceRequestFactory {
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
         responseCharset = resolved.charset,
+        queryAlreadyEncoded = true,
         sourceHeaders = sourceHeaders,
     )
 
@@ -55,6 +56,7 @@ object SourceRequestFactory {
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
         responseCharset: String? = null,
+        queryAlreadyEncoded: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
@@ -78,7 +80,7 @@ object SourceRequestFactory {
                 "Retry count must be 0..5 and timeout must be within the supported millisecond range",
             )
         }
-        if (responseCharset != null) {
+        if (responseCharset != null && responseCharset != "escape") {
             val validCharset = runCatching { java.nio.charset.Charset.forName(responseCharset) }.isSuccess
             if (!validCharset) {
                 return EngineResult.Failure(
@@ -139,6 +141,7 @@ object SourceRequestFactory {
             body = body,
             headers = merged,
             charsetName = responseCharset,
+            queryAlreadyEncoded = queryAlreadyEncoded,
         )
 
         val preparedUri = runCatching { URI(prepared.url) }.getOrNull()

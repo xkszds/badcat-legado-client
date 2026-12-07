@@ -6,6 +6,23 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class SourceRequestFactoryTest {
+    @Test
+    fun acceptsResolvedLegadoEscapeCharsetWithoutDoubleEncodingTheSearchQuery() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search?q=中文, {"charset":"escape"}""",
+            ),
+        ).value
+
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), resolved),
+        ).value
+
+        assertEquals("https://example.com/search?q=%25u4e2d%25u6587", request.url)
+        assertEquals("escape", request.responseCharset)
+    }
+
 
     private fun source(
         header: String? = null,
