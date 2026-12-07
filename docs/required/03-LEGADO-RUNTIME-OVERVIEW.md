@@ -2179,3 +2179,6 @@ Pinned `AnalyzeUrl.analyzeUrl()` confirms that if both strict and default Gson p
 ### Real-source regression — 独步小说（优） (#5242)
 
 The exact campaign descriptor for `www.dbxsn.com` has `searchUrl=/plus/search.php?q={{key}}, {"body": "id"="search-form"}`. Run #5242 reported this as `INVALID_SOURCE / MalformedJsonException ... path $.body`. Pinned AnalyzeUrl ignores URL options when both Gson passes fail and continues with default GET, so this was a host-side error-semantics mismatch. Added a resolver regression using the exact expression after key interpolation. It proves URL resolution semantics only, not live-site success. Descriptor SHA-256: `8b852713ece933472b67daac9d4503fdea7f96babdc9ac1d7eb9d41cbb132790`; corpus SHA-256: `f0dba6422190baf37ce3fe4a716cf79a14a650a8f98320e5c3abf0de27ba1dfb`.
+
+
+Final source/test snapshot: exact-source `dbxsn.com` regression was added in commit `1bb4776307c00ea0d6c124c55c5de326e8b7e111`; the production nullable-parser change remains in `LegadoUrlResolver.kt`. Latest branch HEAD before this note was `8721cd09f9a7ef2fb0913c56b1bfbacceda3add1`, confirmed identical. No test execution or CI is recorded.
