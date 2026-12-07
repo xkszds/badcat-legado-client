@@ -167,3 +167,13 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Regression tests:** valid strict JSON parsed; legacy syntax accepted by default Gson parsed; existing single-quoted source fixtures remain accepted; malformed and truncated option objects are ignored while URL resolves as GET with no body/headers; unsafe URL schemes and embedded credentials still fail.
 - **Remaining limitation:** the host uses a JsonElement representation for option parsing rather than the upstream typed `UrlOption`; this task only aligns syntax fallback and failure/ignore semantics. Typed field coercion/serialization differences (for example object-valued body/header fields) remain separate audit items and must not be declared fixed here.
 - **No Layer 2:** no live-source campaign, APK, Android instrumentation, or eight-category acceptance. No CI/workflow trigger in this correction.
+
+
+### Implementation checkpoint — malformed option fallback semantics (2026-12-07)
+
+- **Exact code HEAD before documentation closeout:** `065278f4a1d132af3998823d8bb16d66cbd492f4` (branch ref confirmed identical).
+- **Production change:** `LegadoUrlResolver.parseOptions` now returns nullable options. It tries strict Gson, then default/legacy Gson, then the existing single-quote compatibility normalizer. If all fail, it returns null so URL resolution continues with default request settings, matching pinned `AnalyzeUrl`'s `urlOption?.let` behavior.
+- **Tests authored:** malformed and truncated option objects resolve the URL with GET/no body/no custom headers; legacy unquoted names use default-Gson fallback; existing single-quoted POST remains covered; malformed options do not bypass HTTP(S)/credential validation.
+- **Exact changed paths:** `LegadoUrlResolver.kt`, `LegadoUrlResolverTest.kt`, this audit, and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. No other runtime, import, Rhino, transport, workflow, or branch files changed.
+- **Verification status:** source diff reviewed against pinned `AnalyzeUrl.kt` and `GsonExtensions.kt`; tests have not been executed. No Layer-1 CI was triggered; no Layer-2 activity. Status remains **IMPLEMENTED / NOT VERIFIED**.
+- **Open compatibility gap:** option parsing still uses a host `JsonObject` projection instead of upstream typed `AnalyzeUrl.UrlOption`. This can differ for Any?-typed body/headers, String/number coercion, aliases such as `resolveIp`, and option-specific setter normalization. Do not mark URL-option compatibility complete based on this task.
