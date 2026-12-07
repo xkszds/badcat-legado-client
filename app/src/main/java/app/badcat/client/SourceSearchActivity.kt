@@ -87,8 +87,6 @@ class SourceSearchActivity : Activity() {
     private lateinit var results: LinearLayout
     private lateinit var historyPanel: LinearLayout
     private lateinit var rootView: LinearLayout
-    private lateinit var searchScroll: ScrollView
-    private var restoredSearchScrollY = 0
     private var appliedDarkMode = false
     private lateinit var sourceTabs: LinearLayout
     private lateinit var sourceStripView: View
@@ -129,15 +127,8 @@ class SourceSearchActivity : Activity() {
         exploreFallbackSourceId = intent.getStringExtra(EXTRA_EXPLORE_FALLBACK_SOURCE_ID)
             ?.takeIf(String::isNotBlank)
         sourceScope = intent.getStringExtra(EXTRA_SOURCE_SCOPE)?.takeIf(String::isNotBlank)
-        val savedSearchState = savedInstanceState
-            ?.getString(SearchScreenStateCodec.BUNDLE_KEY)
-            ?.let(SearchScreenStateCodec::decode)
-        contentType = (savedSearchState?.contentType
-            ?: savedInstanceState?.getString("saved_search_content_type"))
-            ?.takeIf { it in listOf("小说", "漫画", "综合") }
-            ?: intent.getStringExtra(EXTRA_CONTENT_TYPE)
-                ?.takeIf { it in listOf("小说", "漫画", "综合") }
-            ?: if (exploreOnly) "综合" else "小说"
+        contentType = intent.getStringExtra(EXTRA_CONTENT_TYPE)
+            ?.takeIf { it in listOf("小说", "漫画", "综合") } ?: if (exploreOnly) "综合" else "小说"
         status = TextView(this).apply {
             textSize = 13f
             setTextColor(muted)
@@ -152,7 +143,7 @@ class SourceSearchActivity : Activity() {
         }
         rootView.addView(buildSearchControls())
 
-        searchScroll = ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(LinearLayout(this@SourceSearchActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -171,14 +162,14 @@ class SourceSearchActivity : Activity() {
                 addView(results)
             })
         }
-        rootView.addView(searchScroll, LinearLayout.LayoutParams(
+        rootView.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         paginationView = buildPagination().apply { visibility = View.GONE }
         rootView.addView(paginationView)
         setContentView(rootView)
         renderSearchHistory()
-        restoreSearchState(savedInstanceState, savedSearchState)
+        restoreSearchState(savedInstanceState)
         BadcatTheme.applyTree(this, rootView)
         if (intent.getBooleanExtra(EXTRA_FOCUS_SEARCH, false)) {
             keywordInput.requestFocus()
@@ -881,46 +872,14 @@ class SourceSearchActivity : Activity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun restoreSearchState(state: Bundle?, decoded: SearchScreenState?) {
-        val snapshot = decoded ?: legacySearchState(state) ?: return
-        keywordInput.setText(snapshot.query)
-        currentPage = snapshot.page.coerceAtLeast(1)
-        selectedSourcePosition = snapshot.selectedSourcePosition.coerceAtLeast(0)
-        lastDisplayedResults = snapshot.results
-        lastDisplayedFailures = snapshot.failures
-        hasSearchSnapshot = snapshot.hasCompletedSnapshot
-        // Only a completed result set suppresses the normal source-load search.
-        // An incomplete query is replayed once the enabled source list is ready.
-        restoredSearchState = snapshot.hasCompletedSnapshot
-        restoredSearchScrollY = snapshot.scrollY.coerceAtLeast(0)
-
-        if (snapshot.hasCompletedSnapshot || snapshot.results.isNotEmpty() || snapshot.failures.isNotEmpty()) {
-            historyPanel.visibility = View.GONE
-            sourceStripView.visibility = View.VISIBLE
-            disclaimerView.visibility = View.VISIBLE
-            paginationView.visibility = View.VISIBLE
-            status.visibility = View.VISIBLE
-            appendSearchSnapshot(
-                currentPage,
-                lastDisplayedResults,
-                lastDisplayedFailures,
-                complete = snapshot.hasCompletedSnapshot,
-            )
-            status.text = if (snapshot.hasCompletedSnapshot) {
-                "已恢复上次搜索 · " + lastDisplayedResults.size + " 本"
-            } else {
-                "正在恢复搜索…"
-            }
-            previousPageButton.isEnabled = currentPage > 1
-            nextPageButton.isEnabled = lastDisplayedResults.isNotEmpty()
-        }
-        searchScroll.post { searchScroll.scrollTo(0, restoredSearchScrollY) }
-    }
-
-    /** Keep old saved Bundles readable across an app update. */
-    private fun legacySearchState(state: Bundle?): SearchScreenState? {
-        if (state == null || !state.containsKey("saved_search_query")) return null
-        val results = runCatching {
+    private fun restoreSearchState(state: Bundle?) {
+        if (state == null || !state.getBoolean("saved_search_has_snapshot", false)) return
+        val query = state.getString("saved_search_query").orEmpty()
+        if (query.isBlank()) return
+        keywordInput.setText(query)
+        currentPage = state.getInt("saved_search_page", 1).coerceAtLeast(1)
+        selectedSourcePosition = state.getInt("saved_source_position", 0).coerceAtLeast(0)
+        lastDisplayedResults = runCatching {
             val array = org.json.JSONArray(state.getString("saved_search_results", "[]"))
             (0 until array.length()).mapNotNull { index ->
                 val item = array.optJSONObject(index) ?: return@mapNotNull null
@@ -938,43 +897,29 @@ class SourceSearchActivity : Activity() {
                 )
             }
         }.getOrDefault(emptyList())
-        val failures = runCatching {
+        lastDisplayedFailures = runCatching {
             val array = org.json.JSONArray(state.getString("saved_search_failures", "[]"))
             (0 until array.length()).map { array.optString(it) }
         }.getOrDefault(emptyList())
-        return SearchScreenState(
-            query = state.getString("saved_search_query").orEmpty(),
-            contentType = state.getString("saved_search_content_type")
-                ?.takeIf { it in listOf("小说", "漫画", "综合") } ?: contentType,
-            page = state.getInt("saved_search_page", 1).coerceAtLeast(1),
-            selectedSourcePosition = state.getInt("saved_source_position", 0).coerceAtLeast(0),
-            results = results,
-            failures = failures,
-            hasCompletedSnapshot = state.getBoolean("saved_search_has_snapshot", false),
-            scrollY = state.getInt("saved_search_scroll_y", 0).coerceAtLeast(0),
-        )
+        hasSearchSnapshot = true
+        restoredSearchState = true
+        historyPanel.visibility = View.GONE
+        sourceStripView.visibility = View.VISIBLE
+        disclaimerView.visibility = View.VISIBLE
+        paginationView.visibility = View.VISIBLE
+        status.visibility = View.VISIBLE
+        showResults(currentPage, lastDisplayedResults, lastDisplayedFailures)
+        status.text = "已恢复上次搜索 · " + lastDisplayedResults.size + " 本"
+        previousPageButton.isEnabled = currentPage > 1
+        nextPageButton.isEnabled = lastDisplayedResults.isNotEmpty()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (!::keywordInput.isInitialized) return
-        val snapshot = SearchScreenState(
-            query = keywordInput.text.toString(),
-            contentType = contentType,
-            page = currentPage,
-            selectedSourcePosition = selectedSourcePosition,
-            results = lastDisplayedResults.take(MAX_VISIBLE_SEARCH_RESULTS),
-            failures = lastDisplayedFailures,
-            hasCompletedSnapshot = hasSearchSnapshot,
-            scrollY = if (::searchScroll.isInitialized) searchScroll.scrollY else restoredSearchScrollY,
-        )
-        outState.putString(SearchScreenStateCodec.BUNDLE_KEY, SearchScreenStateCodec.encode(snapshot))
-        // Keep the legacy fields readable for older saved Bundles.
-        outState.putString("saved_search_query", snapshot.query)
-        outState.putString("saved_search_content_type", snapshot.contentType)
+        outState.putString("saved_search_query", keywordInput.text.toString())
         outState.putInt("saved_search_page", currentPage)
         outState.putInt("saved_source_position", selectedSourcePosition)
-        outState.putInt("saved_search_scroll_y", snapshot.scrollY)
         outState.putBoolean("saved_search_has_snapshot", hasSearchSnapshot)
         val items = org.json.JSONArray()
         lastDisplayedResults.take(MAX_VISIBLE_SEARCH_RESULTS).forEach { item ->
