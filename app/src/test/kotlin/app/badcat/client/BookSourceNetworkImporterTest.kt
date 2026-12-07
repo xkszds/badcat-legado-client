@@ -237,6 +237,20 @@ class BookSourceNetworkImporterTest {
     }
 
     @Test
+    fun fetchEachStreamsDecodedResponseIntoTheCallerReader() = withServer { server ->
+        val payload = """[{"bookSourceUrl":"https://stream.example","bookSourceName":"Stream"}]"""
+        server.enqueue(MockResponse.Builder().body(payload).build())
+        var consumed = ""
+
+        val result = BookSourceNetworkImporter().fetchEach(server.url("/stream").toString()) { reader ->
+            consumed = reader.readText()
+        }
+
+        assertEquals(EngineResult.Success(Unit), result)
+        assertEquals(payload, consumed)
+    }
+
+    @Test
     fun invalidUrlIsReportedWithoutOpeningNetwork() = runBlocking {
         val result = BookSourceNetworkImporter().fetch("file:///etc/passwd")
 
