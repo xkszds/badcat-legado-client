@@ -2351,3 +2351,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Static marker scanning alone is insufficient: plain unmarked `mainJs` / `jsLib` bodies can affect source initialization and shared JS scope.
 - Fail closed: any non-empty `jsLib`, `mainJs`, `loginCheckJs`, or `coverDecodeJs` disables the fast-path, even without `<js>` or `@js:` markers. Add explicit regressions for all four fields.
 - Scope remains the registered key/page URL-template optimization only; no CI/workflow, live-source, APK or Layer 2 validation. Details in audit task `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`.
+
+
+### 2026-12-08 — fail-closed source-JS guard correction
+
+- Corrected the primitive URL-template guard: non-empty `jsLib`, `mainJs`, `loginCheckJs`, or `coverDecodeJs` now unconditionally disables the fast-path, including plain unmarked JavaScript bodies.
+- Added regressions for all four script fields, blank fields, and complex embedded-expression fallback.
+- Production commit `42a73a3a8e59bdd6a86ac6b7dbddd45727568f29`; tests commit `b8587c3b5ac454b24c5c8169c1d411f40430c75c`.
+- Tests remain unexecuted; no CI/workflow, live-source, APK or Layer 2 activity. Status **IMPLEMENTATION CORRECTED / NOT VERIFIED**. See task `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`.
