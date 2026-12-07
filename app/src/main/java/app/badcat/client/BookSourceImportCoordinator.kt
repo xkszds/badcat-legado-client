@@ -87,6 +87,7 @@ class BookSourceImportCoordinator(
                 val urls = LegadoBookSourceCodec.forEachImportDocument(
                     buffered,
                     allowSourceUrls = allowManifest,
+                    maxSourceUrls = maxManifestUrls,
                     onSource = ::forward,
                 )
                 if (urls != null) {
