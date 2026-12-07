@@ -205,6 +205,28 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun matchesPinnedGsonHeaderMapCoercionForStringAndObjectForms() {
+        val stringHeaders = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":"{\\"X-Count\\":3.0}"}""",
+            ),
+        ).value
+        val objectHeaders = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":{"X-Count":3.0}}""",
+            ),
+        ).value
+
+        // Upstream parses a string-valued header object through its custom
+        // MapDeserializerDoubleAsIntFix, while an Any?-typed object uses Gson's
+        // ObjectTypeAdapter and retains an integral-looking Double.
+        assertEquals("3", stringHeaders.headers["X-Count"])
+        assertEquals("3.0", objectHeaders.headers["X-Count"])
+    }
+
+    @Test
     fun matchesPinnedTimeoutNumberCoercionAndRange() {
         val cases = listOf(
             "5000" to 5000L,
