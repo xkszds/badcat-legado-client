@@ -407,3 +407,14 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Compatibility/security:** no general JavaScript interpretation is replaced; do not rewrite arbitrary expressions, selector syntax, JSON-path placeholders, @js, @regex, or @get/@put; do not add host bindings or weaken Rhino sandbox/timeouts. The fast-path is restricted to the two exact injected identifiers.
 - **Validation boundary:** author focused App unit regressions only. No CI/workflow trigger, workflow edit, live network request, APK, or eight-category acceptance is authorized by this registration. Record exact HEAD and tests honestly.
 - **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
+
+
+### Implementation checkpoint — R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012
+
+- **Exact implementation HEAD:** `668c88284c3961a4e7394a9e359b1c039210ba25`; branch `integration/legado-upstream-runtime`; pinned upstream unchanged.
+- `RhinoEmbeddedUrlScriptEvaluator` now resolves only exact trimmed `key` and `page` expressions directly from their already-injected primitive bindings. The page value is emitted as decimal text, matching the existing Rhino primitive-result normalization used by URL interpolation.
+- All other expressions—including compound JavaScript, @js/@regex, selector and variable directives—continue through the existing bounded runtime/dispatcher. No sandbox, timeout, host-access or TLS policy was changed.
+- Added App unit regressions for whitespace around exact identifiers, empty keyword, maximum Int page, no delegate invocation on the two fast paths, compound-expression delegation with the full binding set, and preservation of bounded Rhino failure codes.
+- **Changed paths:** `RhinoEmbeddedUrlScriptEvaluator.kt`, `RhinoEmbeddedUrlScriptEvaluatorTest.kt`, this audit and `03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Validation:** tests authored but **not executed**. No CI/workflow was manually triggered or cancelled; no live-source request, APK, or Layer 2 acceptance was run. Automatic push-run lookup for the implementation commits returned no workflow runs.
+- **Status:** IMPLEMENTED / FOCUSED TESTS AUTHORED / NOT VERIFIED. The optimization is not yet evidence that the ten live sources now complete successfully; a permitted focused test run and fresh ten-source observation are still required.
