@@ -2100,3 +2100,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 ## 2026-12-07 — strengthen 5,000-source cold manager-reopen coverage
 - Review after #5296 found the 5,000-source stress fixture used only a small payload. The generated production Reader now emits a mixed distribution: every tenth source has approximately 4 KiB each in `mainJs`, `jsLib`, and nested rule data; the rest remain small, keeping the aggregate below the 32 MiB cap.
 - The 5,000-source test explicitly clears the process page cache and requests the first page through a new catalog instance, exercising cold manager reopen. This test-only refinement needs a new exact-HEAD first-layer run; no production/workflow changes. R3 remains **IN PROGRESS / NOT VERIFIED**.
+
+
+## 2026-12-07 — R3 first-layer CI #5297: strengthened cold manager reopen
+
+- Run #5297 / Run ID `47841858840`; exact SHA `66e60f9b6259b2e86610337f77ce19f1fbc9e081`; SUCCESS. Pinned upstream identity check, `:integration-contract:verifyPinnedLegadoRuntimeJar`, `:integration-contract:test`, fixed Rhino artifact restore/verification and third-category `:app:testDebugUnitTest` all passed.
+- App JUnit summary: 577 tests, 0 failures, 0 errors, 0 skipped. The suite executes the strengthened 5,000-source mixed-large-payload production import and cold manager-reopen regression (cache invalidation plus a new catalog instance), as well as the 10,000-source overflow/early-stop/no-partial-commit regression.
+- Second-layer Reader and eight-category jobs were SKIPPED. No API 28/35 or WebView instrumentation, APK/DEX verification, public/live-source E2E, physical-device import/reopen, or memory/latency profiling ran.
+- Exact-HEAD first-layer validation only; no claim that the user's device freeze/OOM is resolved. R3 remains **IN PROGRESS / NOT VERIFIED**; 5,000-source and 32 MiB host caps remain.
