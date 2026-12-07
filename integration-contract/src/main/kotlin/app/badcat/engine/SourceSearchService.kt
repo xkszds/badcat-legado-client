@@ -1,5 +1,8 @@
 package app.badcat.engine
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+
 /**
  * Runs the bounded search-result parser. URL script expressions are handled by
  * the gateway's opt-in, string-only Rhino evaluator before the HTTP request.
@@ -8,6 +11,7 @@ class SourceSearchService(
     private val http: SourceHttpGateway,
     private val parser: CssSearchResultsParser = CssSearchResultsParser(),
     private val scriptRuntime: SourceScriptRuntime? = null,
+    private val diagnostics: SourceRuntimeDiagnostics? = null,
 ) {
     suspend fun search(
         source: BookSource,
@@ -22,9 +26,55 @@ class SourceSearchService(
                 "Search is disabled for source '${source.id}'",
             )
         }
-        val response = when (val result = http.execute(source, searchRuleUrl, page, keyword, resolveJsonPathUrlTemplates = false)) {
-            is EngineResult.Failure -> return result
-            is EngineResult.Success -> result.value
+        val requestStarted = System.nanoTime()
+        val responseResult = try {
+            http.execute(source, searchRuleUrl, page, keyword, resolveJsonPathUrlTemplates = false)
+        } catch (cancelled: CancellationException) {
+            emit(
+                SourceSearchPhaseDiagnostic(
+                    sourceId = source.id,
+                    phase = SourceSearchDiagnosticPhase.REQUEST,
+                    elapsedMillis = elapsedMillis(requestStarted),
+                    errorCode = if (cancelled is TimeoutCancellationException) "TIMEOUT" else "CANCELLED",
+                ),
+            )
+            throw cancelled
+        } catch (failure: Throwable) {
+            emit(
+                SourceSearchPhaseDiagnostic(
+                    sourceId = source.id,
+                    phase = SourceSearchDiagnosticPhase.REQUEST,
+                    elapsedMillis = elapsedMillis(requestStarted),
+                    errorCode = failure.javaClass.simpleName,
+                ),
+            )
+            throw failure
+        }
+        val requestElapsed = elapsedMillis(requestStarted)
+        val response = when (responseResult) {
+            is EngineResult.Failure -> {
+                emit(
+                    SourceSearchPhaseDiagnostic(
+                        sourceId = source.id,
+                        phase = SourceSearchDiagnosticPhase.REQUEST,
+                        elapsedMillis = requestElapsed,
+                        errorCode = responseResult.code.name,
+                    ),
+                )
+                return responseResult
+            }
+            is EngineResult.Success -> responseResult.value.also { value ->
+                emit(
+                    SourceSearchPhaseDiagnostic(
+                        sourceId = source.id,
+                        phase = SourceSearchDiagnosticPhase.REQUEST,
+                        elapsedMillis = requestElapsed,
+                        transportCallTimeMillis = value.callTime.takeIf { it > 0 }?.toLong(),
+                        httpStatusCode = value.statusCode,
+                        errorCode = if (value.statusCode in 200..299) null else "HTTP_STATUS",
+                    ),
+                )
+            }
         }
         if (response.statusCode !in 200..299) {
             return EngineResult.Failure(
@@ -32,8 +82,57 @@ class SourceSearchService(
                 "Search request for source '${source.id}' returned HTTP ${response.statusCode}",
             )
         }
-        return scriptRuntime?.let {
-            parser.parseWithScripts(source, response, it, key = keyword, page = page ?: 1)
-        } ?: parser.parse(source, response)
+        val parseStarted = System.nanoTime()
+        val parsed = try {
+            scriptRuntime?.let {
+                parser.parseWithScripts(source, response, it, key = keyword, page = page ?: 1)
+            } ?: parser.parse(source, response)
+        } catch (cancelled: CancellationException) {
+            emit(
+                SourceSearchPhaseDiagnostic(
+                    sourceId = source.id,
+                    phase = SourceSearchDiagnosticPhase.PARSE,
+                    elapsedMillis = elapsedMillis(parseStarted),
+                    errorCode = if (cancelled is TimeoutCancellationException) "TIMEOUT" else "CANCELLED",
+                ),
+            )
+            throw cancelled
+        } catch (failure: Throwable) {
+            emit(
+                SourceSearchPhaseDiagnostic(
+                    sourceId = source.id,
+                    phase = SourceSearchDiagnosticPhase.PARSE,
+                    elapsedMillis = elapsedMillis(parseStarted),
+                    errorCode = failure.javaClass.simpleName,
+                ),
+            )
+            throw failure
+        }
+        when (parsed) {
+            is EngineResult.Success -> emit(
+                SourceSearchPhaseDiagnostic(
+                    sourceId = source.id,
+                    phase = SourceSearchDiagnosticPhase.PARSE,
+                    elapsedMillis = elapsedMillis(parseStarted),
+                    candidateCount = parsed.value.size,
+                ),
+            )
+            is EngineResult.Failure -> emit(
+                SourceSearchPhaseDiagnostic(
+                    sourceId = source.id,
+                    phase = SourceSearchDiagnosticPhase.PARSE,
+                    elapsedMillis = elapsedMillis(parseStarted),
+                    errorCode = parsed.code.name,
+                ),
+            )
+        }
+        return parsed
     }
+
+    private fun emit(event: SourceSearchPhaseDiagnostic) {
+        runCatching { diagnostics?.onSearchPhase(event) }
+    }
+
+    private fun elapsedMillis(startedAtNanos: Long): Long =
+        ((System.nanoTime() - startedAtNanos) / 1_000_000L).coerceAtLeast(0L)
 }
