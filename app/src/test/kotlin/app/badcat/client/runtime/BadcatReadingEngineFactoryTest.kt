@@ -63,7 +63,7 @@ class BadcatReadingEngineFactoryTest {
         }
         val delegate = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
-                EngineResult.Failure(EngineErrorCode.NETWORK, "offline")
+                EngineResult.Failure(EngineErrorCode.NETWORK, "network failed", java.net.SocketTimeoutException("timeout"))
         }
 
         val result = ObservedSourceRequestClient(delegate, diagnostics).execute(
@@ -71,7 +71,7 @@ class BadcatReadingEngineFactoryTest {
         )
 
         assertEquals(EngineErrorCode.NETWORK, (result as EngineResult.Failure).code)
-        assertEquals("NETWORK", events.single().errorCode)
+        assertEquals("NETWORK:SocketTimeoutException", events.single().errorCode)
         assertEquals(null, events.single().httpStatusCode)
     }
 
