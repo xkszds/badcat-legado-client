@@ -612,3 +612,7 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - Commit a9b64296fbf27b26c28aa7e640cad31cb5c54612 triggered run 47914891640, which failed before creating any jobs. The cause was malformed top-level indentation for the two reusable jobs' needs keys. The corrected workflow now indents needs as a job property and uses bracket lookup for the hyphenated job id.
 - Extended Task 017's inherited-global regression to exercise both a successful request and a timed-out request, then verify persistent inherited key/result values remain inherited (not shadowed) and the source remains usable.
 - Because the Build workflow ignores workflow-only and docs-only pushes, this test-file update intentionally causes a new push run for the corrected workflow. Dispatch remains unavailable through the connected GitHub actions; the push event keeps run_eight_category_acceptance disabled. No Layer 2 is started.
+
+## 2026-12-08 user instruction synchronization
+
+- Removed the stale category-overview sentence restricting all work to `integration/legado-upstream-runtime` and forbidding writes to `main`, matching the user's explicit instruction to remove that first restriction. This does not itself authorize any particular target branch; each write still follows the current explicit target and pre-write HEAD/CAS checks.
