@@ -22,6 +22,8 @@ data class SourceHttpRequest(
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
     val responseCharset: String? = null,
+    /** Per-request, target-host-scoped literal DNS override from AnalyzeUrl.UrlOption. */
+    val dnsIp: String? = null,
 )
 
 /**
