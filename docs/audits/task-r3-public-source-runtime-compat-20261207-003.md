@@ -394,3 +394,16 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - No existing workflow was modified. No push trigger was added, because that would also start the existing `android-build.yml` on this branch.
 - **Dispatch blocker:** repository default branch is `main`; GitHub requires a `workflow_dispatch` workflow file to exist on the default branch before it can be manually dispatched. This repository's GitHub integration exposes no workflow-dispatch operation, and the user has prohibited writes to `main`. Therefore the workflow is present on the authorized integration branch but cannot yet be dispatched from the available interface. Push-run lookup for the workflow commit returned no runs. No Android instrumentation ran and no live-source request was sent.
 - **Status:** WORKFLOW CREATED / NOT DISPATCHABLE FROM CURRENT BRANCH + TOOLING / LIVE DATA NOT COLLECTED. Do not claim results.
+
+
+## Scope registration — fast-path exact AnalyzeUrl key/page URL expressions (2026-12-08)
+
+- **Task ID:** `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`
+- **Starting exact HEAD:** `909080199ead01623114740439f8e20b7a3e6a03`; branch `integration/legado-upstream-runtime`; pinned upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Evidence:** the ten historical search-timeout descriptors contain only exact `{{key}}` / `{{page}}` identifiers in their URL templates (some contain only one). The current `RhinoEmbeddedUrlScriptEvaluator` sends both identifiers through the full per-source Rhino runtime, although the adapter already supplies `key` as a String and `page` as a numeric binding. These simple identifiers require no JavaScript operators, source state, or host APIs.
+- **Goal:** avoid constructing/evaluating a Rhino source scope for exact trimmed `key` and `page` URL expressions while preserving the pinned AnalyzeUrl output semantics. `key` returns the exact supplied String; `page` returns its base-10 integer text, matching the runtime's primitive-result normalization. All other expressions continue through the existing bounded Rhino runtime.
+- **Allowed paths:** `app/src/main/java/app/badcat/client/runtime/RhinoEmbeddedUrlScriptEvaluator.kt`; `app/src/test/kotlin/app/badcat/client/runtime/RhinoEmbeddedUrlScriptEvaluatorTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Required tests:** exact key and page fast-paths do not invoke the delegate; surrounding whitespace is handled; compound JavaScript expressions still delegate with the complete original source bindings; empty key and page boundary values preserve output; failures from non-fast-path scripts propagate unchanged.
+- **Compatibility/security:** no general JavaScript interpretation is replaced; do not rewrite arbitrary expressions, selector syntax, JSON-path placeholders, @js, @regex, or @get/@put; do not add host bindings or weaken Rhino sandbox/timeouts. The fast-path is restricted to the two exact injected identifiers.
+- **Validation boundary:** author focused App unit regressions only. No CI/workflow trigger, workflow edit, live network request, APK, or eight-category acceptance is authorized by this registration. Record exact HEAD and tests honestly.
+- **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
