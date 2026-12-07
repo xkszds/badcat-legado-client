@@ -2160,3 +2160,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Focused tests are to cover strict success, legacy-Gson fallback success, malformed/truncated and non-object rejection, plus existing single-quoted POST and URL-safety regressions.
 - Implementation authored in `LegadoUrlResolver.kt`: strict Gson parse, default Gson fallback matching pinned syntax mode, then the retained host single-quote escape-preserving fallback. Direct tests cover unquoted legacy member names and malformed/truncated rejection; prior URL safety and encoding regressions remain.
 - Exact implementation HEAD: `db82509140d20d045cc6b74b2227ac413d13f215`. Tests were not executed; no Layer-1 CI, Layer-2 validation, live-source campaign or APK. Status: **IMPLEMENTED / NOT VERIFIED**.
+
+
+### R3-ANALYZEURL-GSON-LEGACY-FALLBACK-20261207-004 — upstream failure semantics correction
+
+Pinned `AnalyzeUrl.analyzeUrl()` confirms that if both strict and default Gson parsing fail, `urlOption` remains null and the `urlOption?.let` block is skipped. The already-resolved URL continues with default request settings; malformed option JSON does not abort URL resolution. The earlier expected-failure test was incorrect and is replaced by tests proving malformed/truncated options are ignored and GET resolution continues. Existing single-quote fallback remains as a host compatibility extension. Object-valued option coercion/serialization remains outside this syntax/failure-semantics fix. No CI or Layer 2 validation was triggered; status remains **IMPLEMENTED / NOT VERIFIED**.
