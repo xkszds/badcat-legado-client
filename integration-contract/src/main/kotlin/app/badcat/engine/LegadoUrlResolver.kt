@@ -11,6 +11,7 @@ import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 import java.lang.reflect.Type
 import java.net.URI
+import kotlin.math.ceil
 
 /**
  * Resolves the deterministic, non-script subset of Legado AnalyzeUrl syntax.
@@ -290,6 +291,43 @@ object LegadoUrlResolver {
         val webViewDelayTime: Long? = null,
     )
 
+    /**
+     * Pinned GSON's MapDeserializerDoubleAsIntFix is used when headers are
+     * supplied as a JSON string and parsed as Map<String, Any>. Keep this
+     * separate from Any?-typed object fields, which use ObjectTypeAdapter.
+     */
+    private class PinnedMapJsonDeserializer : JsonDeserializer<Map<String, Any?>?> {
+        override fun deserialize(
+            json: JsonElement,
+            typeOfT: Type,
+            context: JsonDeserializationContext,
+        ): Map<String, Any?>? = read(json) as? Map<String, Any?>
+
+        private fun read(json: JsonElement): Any? = when {
+            json.isJsonArray -> json.asJsonArray.map(::read)
+            json.isJsonObject -> LinkedHashMap<String, Any?>().apply {
+                json.asJsonObject.entrySet().forEach { (key, value) -> put(key, read(value)) }
+            }
+            json.isJsonPrimitive -> {
+                val primitive = json.asJsonPrimitive
+                when {
+                    primitive.isBoolean -> primitive.asBoolean
+                    primitive.isString -> primitive.asString
+                    primitive.isNumber -> {
+                        val number = primitive.asNumber
+                        if (ceil(number.toDouble()) == number.toLong().toDouble()) {
+                            number.toLong()
+                        } else {
+                            number.toDouble()
+                        }
+                    }
+                    else -> null
+                }
+            }
+            else -> null
+        }
+    }
+
     private class PinnedStringJsonDeserializer : JsonDeserializer<String?> {
         override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): String? =
             when {
@@ -309,7 +347,9 @@ object LegadoUrlResolver {
     private fun failure(message: String) =
         EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, message)
 
+    private val MAP_ANY_TYPE = object : TypeToken<Map<String?, Any?>?>() {}.type
     private val URL_OPTIONS_GSON = GsonBuilder()
+        .registerTypeAdapter(MAP_ANY_TYPE, PinnedMapJsonDeserializer())
         .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)
         .registerTypeAdapter(String::class.java, PinnedStringJsonDeserializer())
         .registerTypeAdapter(Int::class.java, PinnedIntJsonDeserializer())
