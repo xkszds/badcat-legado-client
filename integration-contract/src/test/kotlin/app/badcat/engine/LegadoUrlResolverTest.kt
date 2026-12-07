@@ -199,6 +199,22 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun matchesPinnedAnalyzeUrlForDbxsnMalformedSearchOptions() {
+        // Exact public corpus descriptor: www.dbxsn.com, searchUrl
+        // "/plus/search.php?q={{key}}, {\"body\": \"id\"=\"search-form\"}".
+        // The key has already been interpolated before AnalyzeUrl resolves the URL.
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://www.dbxsn.com",
+                """/plus/search.php?q=cat, {"body": "id"="search-form"}""",
+            ),
+        ).value
+        assertEquals("https://www.dbxsn.com/plus/search.php?q=cat", resolved.url)
+        assertEquals("GET", resolved.method)
+        assertEquals(null, resolved.body)
+    }
+
+    @Test
     fun ignoresMalformedAndTruncatedOptionsLikePinnedAnalyzeUrl() {
         listOf(
             "search, {bad}",
