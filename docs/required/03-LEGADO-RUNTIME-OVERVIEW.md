@@ -2245,3 +2245,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Default OkHttp allows protocol upgrades. Per-source `followRedirects` now controls both `followRedirects` and `followSslRedirects`: null/default true, explicit true true/true, explicit false false/false, matching pinned AnalyzeUrlNetworkOptions.
 - SafeRedirectInterceptor remains installed and blocks HTTPS→HTTP downgrade, credential-bearing and non-HTTP(S) targets. TLS certificate and hostname validation unchanged.
 - Focused contract regression tests authored; not executed. No CI/workflow, live-site, APK, instrumentation or Layer 2. Status **IMPLEMENTED / NOT VERIFIED**. Detailed evidence in the task audit.
+
+
+## 2026-12-08 — R3-DASH-SEARCHURL-DAOMUBIJI-20261208-008 (registered)
+
+- Historical #5242 source `盗墓笔记（优+）`: base `http://www.daomubiji.com`, searchUrl `-`, failed locally with an absolute HTTP(S) URL validation message.
+- Pinned NetworkUtils resolves this relative reference to `http://www.daomubiji.com/-`. Current codec/search/gateway path appears to preserve the valid base and relative reference, so the historical failure is not yet reproduced. No source-specific bypass or security relaxation.
+- Add exact resolver regression only; no production change unless a current reproducer is found. Scope and acceptance in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
+- No test execution, CI, live request or Layer 2. Status **REGISTERED / NOT VERIFIED**.
