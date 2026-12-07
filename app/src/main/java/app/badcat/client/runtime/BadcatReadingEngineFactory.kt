@@ -23,6 +23,8 @@ import app.badcat.engine.SourceSearchService
 import app.badcat.engine.SourceTocService
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
+import app.badcat.engine.SourceRuntimeDiagnostics
+import app.badcat.engine.SourceScriptEvaluationDiagnostic
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoUrlResolver
@@ -33,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Builds the Android host's shared, multi-source reading-engine graph.
@@ -78,6 +81,53 @@ internal fun createSourceWebViewRequest(
     )
 }
 
+/** Opt-in decorator used by the real-source diagnostic harness; normal runtime calls are untouched. */
+internal class ObservedSourceScriptRuntime(
+    private val delegate: SourceScriptRuntime,
+    private val diagnostics: SourceRuntimeDiagnostics,
+) : SourceScriptRuntime {
+    override suspend fun evaluate(
+        source: app.badcat.engine.BookSource,
+        script: String,
+        bindings: Map<String, String>,
+    ): EngineResult<String> {
+        val startedAt = System.nanoTime()
+        var errorCode: String? = null
+        try {
+            val result = delegate.evaluate(source, script, bindings)
+            if (result is EngineResult.Failure) errorCode = result.code.name
+            return result
+        } catch (cancelled: CancellationException) {
+            errorCode = if (cancelled is kotlinx.coroutines.TimeoutCancellationException) "TIMEOUT" else "CANCELLED"
+            throw cancelled
+        } catch (failure: Throwable) {
+            errorCode = failure.javaClass.simpleName
+            throw failure
+        } finally {
+            runCatching {
+                diagnostics.onScriptEvaluation(
+                    SourceScriptEvaluationDiagnostic(
+                        sourceId = source.id,
+                        elapsedMillis = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
+                        errorCode = errorCode,
+                    ),
+                )
+            }
+        }
+    }
+
+    override suspend fun getString(
+        source: app.badcat.engine.BookSource,
+        key: String,
+    ): EngineResult<String?> = delegate.getString(source, key)
+
+    override suspend fun putString(
+        source: app.badcat.engine.BookSource,
+        key: String,
+        value: String,
+    ): EngineResult<Unit> = delegate.putString(source, key, value)
+}
+
 class BadcatReadingEngineFactory(
     private val context: Context,
     private val requestClient: SourceRequestClient? = null,
@@ -85,6 +135,7 @@ class BadcatReadingEngineFactory(
     private val bookTextReplacement: BookTextReplacement = BookTextReplacement { text -> text },
     private val loginSessionStore: SourceLoginSessionStore = SharedPreferencesSourceLoginSessionStore(context.applicationContext),
     private val blockSourceNavigation: Boolean = false,
+    private val runtimeDiagnostics: SourceRuntimeDiagnostics? = null,
 ) {
     private val catalog = FileBookSourceCatalog(context.applicationContext) { sourceId ->
         HostSourceLifecycleCoordinator.invalidateSource(sourceId)
@@ -113,7 +164,7 @@ class BadcatReadingEngineFactory(
             cookieWriter = { _, url, cookie -> sourceCookieStore.setCookie(url, cookie) },
         )
         lateinit var activeScriptRuntime: SourceScriptRuntime
-        activeScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
+        val delegateScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = defaultWebViewUserAgent,
             sourceBrowserDialogHost = app.badcat.client.SourceBrowserDialogHost(),
             sourceWebViewHost = sourceWebViewHost,
@@ -426,6 +477,11 @@ class BadcatReadingEngineFactory(
             },
             cryptoJsScript = pinnedCryptoJsScript,
         )
+        activeScriptRuntime = if (runtimeDiagnostics == null) {
+            delegateScriptRuntime
+        } else {
+            ObservedSourceScriptRuntime(delegateScriptRuntime, runtimeDiagnostics)
+        }
         HostSourceLifecycleCoordinator.registerRuntime(activeScriptRuntime)
 
         val gateway = BadcatSourceHttpGatewayFactory(
@@ -459,7 +515,7 @@ class BadcatReadingEngineFactory(
         return SourceReadingEngine(
             catalog = catalog,
             searchUrlResolver = BookSourceSearchUrlResolver(),
-            searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime),
+            searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime, diagnostics = runtimeDiagnostics),
             exploreService = SourceExploreService(gateway, scriptRuntime = activeScriptRuntime),
             detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime),
             tocService = SourceTocService(gateway, scriptRuntime = activeScriptRuntime),
