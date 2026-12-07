@@ -354,3 +354,17 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Correction commits: `1c02e6561091a9efdee1ff86c231c751454b8d6b` and `bcfe543d8c77c05d954b10093f4d8d89b38a31d4`.
 - The second-layer Reader and eight-category jobs remained skipped. No APK, emulator, live-source, device, server, or second-layer validation ran. The App test suite is not verified until a subsequent authorized first-layer run compiles and executes it.
 - R3 remains IN PROGRESS / NOT VERIFIED. Do not infer import/reopen runtime resolution from these test-compilation corrections.
+
+
+## 2026-12-07 — first-layer CI #5292 / #5293 exact results
+
+- **#5292** — Run ID `47830537444`; exact tested SHA `1c02e6561091a9efdee1ff86c231c751454b8d6b`; conclusion FAILURE. Contract tests completed successfully. The pinned Rhino dependency steps were not reached in this run. App unit-test compilation failed before execution because two lifecycle assertions still invoked `toEngineSource()` on host `BookSource`; no App JUnit tests ran. This is the intermediate commit that renamed the duplicate bounded-response test class but did not yet include the lifecycle assertion correction.
+- **#5293** — Run ID `47830543911`; exact tested SHA `bcfe543d8c77c05d954b10093f4d8d89b38a31d4`; conclusion SUCCESS. Verified exact run metadata and first-layer job logs:
+  - pinned upstream Legado source identity check: success;
+  - self-written contract test task: success (`:integration-contract:test`, Gradle build successful);
+  - pinned Legado Rhino dependency artifact restore and verification: both success;
+  - Third-category App unit suite: success; `:app:testDebugUnitTest` completed with `JUNIT_TESTS=575`, `JUNIT_FAILURES=0`, `JUNIT_ERRORS=0`, `JUNIT_SKIPPED=0`;
+  - unit-test report and diagnostic artifacts uploaded successfully.
+- The second-layer Reader and eight-category jobs were both **SKIPPED**. API 28/35 instrumentation, WebView tests, APK assembly/DEX checks, broad public-source checks and live-source E2E were not run. No device import/reopen or memory/latency measurement was performed.
+- #5293 validates only its exact SHA above; it does not validate later branch HEADs or prove the R3 freeze/OOM symptom resolved. #5292 was not cancelled. No workflow changes or CI cancellation were performed in this checkpoint.
+- **R3 status remains IN PROGRESS / NOT VERIFIED.** First-layer CI on #5293 is green, but required large-corpus import/reopen focused behavior, pinned upstream import-selection/local-preference parity, bounded memory evidence, and device behavior remain open.
