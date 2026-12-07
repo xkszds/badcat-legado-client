@@ -238,6 +238,7 @@ object LegadoBookSourceCodec {
         require(reader.peek() == JsonToken.BEGIN_OBJECT) {
             "Stored book-source entry is not an object"
         }
+        reader.beginObject()
         writer.beginObject()
         val fieldNames = HashSet<String>()
         var sourceId: String? = null
