@@ -98,7 +98,7 @@ internal class ObservedSourceRequestClient(
             when (result) {
                 is EngineResult.Success -> {
                     statusCode = result.value.statusCode
-                    if (statusCode !in 200..299) errorCode = "HTTP_STATUS"
+                    if (result.value.statusCode !in 200..299) errorCode = "HTTP_STATUS"
                 }
                 is EngineResult.Failure -> errorCode = result.code.name
             }
