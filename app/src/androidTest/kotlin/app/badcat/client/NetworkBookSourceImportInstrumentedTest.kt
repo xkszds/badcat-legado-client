@@ -246,13 +246,13 @@ class NetworkBookSourceImportInstrumentedTest {
         return (listOf(message) + causes)
             .distinct()
             .joinToString(" | ")
-            .replace(Regex("""(?i)https?://[^\\s"'<>]+"""), "<url>")
+            .replace(Regex("""(?i)https?://[^\s"'<>]+"""), "<url>")
             .replace(
-                Regex("""(?i)(cookie|authorization|token|api[_-]?key|secret|password)(\\s*[:=]\\s*)[^\\s,;"']+"""),
+                Regex("""(?i)(cookie|authorization|token|api[_-]?key|secret|password)(\s*[:=]\s*)[^\s,;"']+"""),
                 "$1$2<redacted>",
             )
-            .replace(Regex("""(?i)(bookSourceUrl\\s*[:=]\\s*)[^\\s,;"']+"""), "$1<url>")
-            .replace(Regex("""\\s+"""), " ")
+            .replace(Regex("""(?i)(bookSourceUrl\s*[:=]\s*)[^\s,;"']+"""), "$1<url>")
+            .replace(Regex("""\s+"""), " ")
             .take(320)
             .ifBlank { cause?.javaClass?.simpleName ?: "no_failure_detail" }
     }
