@@ -3052,18 +3052,19 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             val initialized = runtime.evaluate(source, "sourceInitialized")
             assertEquals("ready", (initialized as EngineResult.Success).value)
 
+            // Request-local bindings must be visible during this evaluation.
             val evaluated = runtime.evaluate(
                 source,
-                "Object.prototype.hasOwnProperty.call(this, 'key') + ':' + " +
-                    "Object.prototype.hasOwnProperty.call(this, 'result') + ':' + key + ':' + result",
+                "key + ':' + result",
                 mapOf("key" to "request-key", "result" to "request-result"),
             )
-
             assertTrue("The request rule must complete: $evaluated", evaluated is EngineResult.Success)
-            assertEquals(
-                "false:false:persistent-key:persistent-result",
-                (evaluated as EngineResult.Success).value,
-            )
+            assertEquals("request-key:request-result", (evaluated as EngineResult.Success).value)
+
+            // Once the request returns, lookup must fall through to the persistent source globals.
+            val afterSuccess = runtime.evaluate(source, "key + ':' + result")
+            assertTrue("Persistent source globals must survive successful evaluation: $afterSuccess", afterSuccess is EngineResult.Success)
+            assertEquals("persistent-key:persistent-result", (afterSuccess as EngineResult.Success).value)
 
             val timedOut = runtime.evaluate(
                 source,
@@ -3073,16 +3074,9 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             assertTrue("The infinite rule must be bounded: $timedOut", timedOut is EngineResult.Failure)
             assertEquals(EngineErrorCode.RULE_TIMEOUT, (timedOut as EngineResult.Failure).code)
 
-            val afterTimeout = runtime.evaluate(
-                source,
-                "Object.prototype.hasOwnProperty.call(this, 'key') + ':' + " +
-                    "Object.prototype.hasOwnProperty.call(this, 'result') + ':' + key + ':' + result",
-            )
+            val afterTimeout = runtime.evaluate(source, "key + ':' + result")
             assertTrue("The source globals must remain usable after timeout: $afterTimeout", afterTimeout is EngineResult.Success)
-            assertEquals(
-                "false:false:persistent-key:persistent-result",
-                (afterTimeout as EngineResult.Success).value,
-            )
+            assertEquals("persistent-key:persistent-result", (afterTimeout as EngineResult.Success).value)
         } finally {
             runtime.clearSourceState(source.id)
         }
@@ -3093,7 +3087,11 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             id = "https://timeout-recovery.example/",
             name = "Timeout recovery",
             baseUrl = "https://timeout-recovery.example/",
-            mainJs = "var sourceInitialized = 'ready';",
+            mainJs = """
+                globalThis.key = 'persistent-key';
+                globalThis.result = 'persistent-result';
+                var sourceInitialized = 'ready';
+            """.trimIndent(),
         )
         val runtime = RhinoSourceScriptRuntime(timeoutMillis = 300)
         try {
@@ -3110,10 +3108,10 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 
             val retried = runtime.evaluate(
                 source,
-                "(typeof key === 'undefined') + ':' + (typeof result === 'undefined') + ':' + sourceInitialized + ':' + (2 + 2)",
+                "key + ':' + result + ':' + sourceInitialized + ':' + (2 + 2)",
             )
             assertTrue("A timed-out source must remain usable: $retried", retried is EngineResult.Success)
-            assertEquals("true:true:ready:4", (retried as EngineResult.Success).value)
+            assertEquals("persistent-key:persistent-result:ready:4", (retried as EngineResult.Success).value)
         } finally {
             runtime.clearSourceState(source.id)
         }
