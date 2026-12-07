@@ -1,10 +1,10 @@
 package app.badcat.engine
 
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import com.google.gson.Strictness
 import java.net.URI
 
@@ -139,7 +139,7 @@ object LegadoUrlResolver {
     private fun parseJsonObject(gson: Gson, raw: String): JsonObject? =
         runCatching {
             gson.fromJson(raw, JsonElement::class.java)
-                ?.takeIf(JsonElement::isJsonObject)
+                ?.takeIf { it.isJsonObject }
                 ?.asJsonObject
         }.getOrNull()
 
