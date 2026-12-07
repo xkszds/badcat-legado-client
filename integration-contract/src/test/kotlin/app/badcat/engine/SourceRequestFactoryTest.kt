@@ -24,6 +24,20 @@ class SourceRequestFactoryTest {
     }
 
 
+    @Test
+    fun carriesResolvedDnsIpIntoTheTypedHttpRequest() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://reader.example/",
+                """/search, {"resolveIp":"192.0.2.10, 2001:db8::10"}""",
+            ),
+        ).value
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), resolved),
+        ).value
+        assertEquals("192.0.2.10, 2001:db8::10", request.dnsIp)
+    }
+
     private fun source(
         header: String? = null,
         cookieJar: Boolean? = true,
