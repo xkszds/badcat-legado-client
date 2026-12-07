@@ -515,3 +515,12 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Execution boundary:** the user asked to switch workflow and start validation. The new workflow may start only the four Layer-1 items above. A push trigger on the workflow file is intentional; no empty commit, manual API workaround, server, or other workflow trigger.
 - **Exit criteria:** workflow file and documentation are committed to the active branch; verify exact branch HEAD and that the new workflow run is created for that commit; inspect all four job steps and their exact-head results. A queued/running workflow is not a pass.
 - **Initial status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
+
+
+### Implementation and execution checkpoint — R3-LAYER1-DEDICATED-WORKFLOW-20261208-015
+
+- Added `.github/workflows/layer-1-runtime-validation.yml` in commit `60308836958b22546bba0c8a298c0e33b29cb6e1`; exact workflow blob `2ea192219096b5d14648be7bb22f7c3dbc90266c`.
+- The workflow has only the four registered Layer-1 validation groups, exact Badcat/pinned-Legado SHA checks, and `cancel-in-progress: false`. It has no APK build/package, emulator/instrumentation, live-source, shared-suite, Layer-2 or eight-category steps. Existing workflows were not edited and no existing run was cancelled.
+- GitHub Actions run: `47908787923`, event `push`, exact head `60308836958b22546bba0c8a298c0e33b29cb6e1`; workflow was confirmed active and the run was created successfully.
+- Initial job inspection: exact checkout, pinned upstream SHA verification and JDK setup passed; Android SDK setup was in progress at checkpoint. Remaining three validation groups had not started yet.
+- **Status:** WORKFLOW COMMITTED / CI RUNNING / VALIDATION NOT YET VERIFIED. Results must be read from run `47908787923`; do not infer pass from workflow creation or queued steps.
