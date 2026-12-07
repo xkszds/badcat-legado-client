@@ -155,7 +155,7 @@ class FileBookSourceCatalogLifecycleTest {
         ) is EngineResult.Success)
 
         val result = catalog.importJson(
-            """[${source("New", first)}, ${source("Stable", unchanged)}, ${source("Brand new", "https://new-life.example")}]"""
+            """[{"bookSourceUrl":"$first","bookSourceName":"New","lastUpdateTime":1}, ${source("Stable", unchanged)}, ${source("Brand new", "https://new-life.example")}]"""
         )
 
         assertEquals(3, (result as EngineResult.Success).value)
