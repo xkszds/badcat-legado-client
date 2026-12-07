@@ -2532,3 +2532,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - This only verifies first-layer contract/Rhino/App JVM coverage. Layer-2 Reader and eight-category jobs were skipped; no live aggregate HTTP import, Android emulator/device import/reopen, memory/latency or ANR/OOM measurement was run. The user's reported device freeze/crash is therefore **not yet declared fixed**.
 - **Next permitted implementation work:** close the already-identified pinned-upstream import-preview/selection and local-preference gaps within the registered R3 import allowlist. Physical-device import/reopen and memory/latency acceptance remain Layer 2 and are not started here.
 - R3 status: **IN PROGRESS / NOT ACCEPTED**; host limits remain 5,000 sources / 32 MiB and are not upstream limits.
+
+
+## 2026-12-08 — R3-BOOKSOURCE-IMPORT-SELECTION-PARITY-20261208-024 registered
+
+- Starting HEAD `8c706e44de2488c90425c9653647955f9de7c144`; pinned Legado SHA unchanged. Detailed scope, allowlist, upstream rules and regression gates are in `docs/audits/task-r3-large-booksource-import-20261207-005.md`.
+- Next first-layer implementation slice: bring Badcat's staged import flow closer to pinned `ImportBookSourceViewModel` / `ImportBookSourceDialog`: compare local/imported timestamps, default-select new and strictly newer sources, support manual selection plus new/update selection, and preserve local name/group/enabled/enabledExplore/customOrder according to user-selected import preferences and group assignment.
+- Large-import constraint remains mandatory: staged descriptors stay on disk; only lightweight candidate metadata and the visible page window may be retained. AtomicFile, duplicate last-write-wins, source order, revision publication and runtime invalidation must remain intact.
+- Replacement-rule preview/execution is excluded from this slice and remains a separate open gap. Device import/reopen and memory/latency acceptance are Layer 2 and are not started.
+- **Status: REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.** After implementation, run focused tests and only the four first-layer groups on the exact final HEAD.
