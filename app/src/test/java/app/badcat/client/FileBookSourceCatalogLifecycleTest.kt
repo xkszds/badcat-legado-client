@@ -61,6 +61,21 @@ class FileBookSourceCatalogLifecycleTest {
     }
 
     @Test
+    fun streamingCatalogIndexPreservesPerSourceNestingBoundaryInsideArrayStorage() = runBlocking {
+        val nested = "[".repeat(app.badcat.engine.LegadoBookSourceCodec.MAX_JSON_NESTING - 1) +
+            "0" +
+            "]".repeat(app.badcat.engine.LegadoBookSourceCodec.MAX_JSON_NESTING - 1)
+        catalogFile.writeText(
+            """[{"bookSourceUrl":"https://catalog-depth.example","bookSourceName":"Depth","future":$nested}]"""
+        )
+
+        val index = FileBookSourceCatalog(context).listIndex() as EngineResult.Success
+
+        assertEquals(1, index.value.totalCount)
+        assertEquals("https://catalog-depth.example", index.value.items.single().id)
+    }
+
+    @Test
     fun loadSourceReadsFullDescriptorOnlyWhenRequested() = runBlocking {
         val sourceId = "https://load-full-source.example"
         val catalog = FileBookSourceCatalog(context)
