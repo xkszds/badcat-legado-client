@@ -209,7 +209,7 @@ class LegadoUrlResolverTest {
         val stringHeaders = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
-                """search, {"headers":"{\\"X-Count\\":3.0}"}""",
+                """search, {"headers":"{\"X-Count\":3.0}"}""",
             ),
         ).value
         val objectHeaders = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
