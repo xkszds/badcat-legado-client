@@ -22,6 +22,8 @@ import app.badcat.engine.SourceReadingEngine
 import app.badcat.engine.SourceSearchService
 import app.badcat.engine.SourceTocService
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.SourceHttpRequestDiagnostic
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRuntimeDiagnostics
 import app.badcat.engine.SourceScriptEvaluationDiagnostic
@@ -80,6 +82,46 @@ internal fun createSourceWebViewRequest(
         timeoutMillis = request.timeoutMillis,
         sourceRegex = request.sourceRegex,
     )
+}
+
+/** Opt-in transport decorator; it records timings without retaining request URLs or headers. */
+internal class ObservedSourceRequestClient(
+    private val delegate: SourceRequestClient,
+    private val diagnostics: SourceRuntimeDiagnostics,
+) : SourceRequestClient {
+    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+        val startedAt = System.nanoTime()
+        var statusCode: Int? = null
+        var errorCode: String? = null
+        try {
+            val result = delegate.execute(request)
+            when (result) {
+                is EngineResult.Success -> {
+                    statusCode = result.value.statusCode
+                    if (statusCode !in 200..299) errorCode = "HTTP_STATUS"
+                }
+                is EngineResult.Failure -> errorCode = result.code.name
+            }
+            return result
+        } catch (cancelled: CancellationException) {
+            errorCode = if (cancelled is kotlinx.coroutines.TimeoutCancellationException) "TIMEOUT" else "CANCELLED"
+            throw cancelled
+        } catch (failure: Throwable) {
+            errorCode = failure.javaClass.simpleName
+            throw failure
+        } finally {
+            runCatching {
+                diagnostics.onHttpRequest(
+                    SourceHttpRequestDiagnostic(
+                        sourceIdentityHash = sourceIdentityHashForDiagnostics(request.sourceId),
+                        elapsedMillis = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
+                        httpStatusCode = statusCode,
+                        errorCode = errorCode,
+                    ),
+                )
+            }
+        }
+    }
 }
 
 /** Opt-in decorator used by the real-source diagnostic harness; normal runtime calls are untouched. */
@@ -154,9 +196,14 @@ class BadcatReadingEngineFactory(
     }
 
     fun create(): ReadingEngine {
-        val transport = requestClient ?: OkHttpSourceRequestClient(
+        val baseTransport = requestClient ?: OkHttpSourceRequestClient(
             cookieJarProvider = { sourceCookieStore },
         )
+        val transport = if (runtimeDiagnostics == null) {
+            baseTransport
+        } else {
+            ObservedSourceRequestClient(baseTransport, runtimeDiagnostics)
+        }
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val defaultWebViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext)
         val sourceWebViewHost = AndroidSourceWebViewHost(
