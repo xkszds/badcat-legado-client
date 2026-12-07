@@ -2043,3 +2043,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - Implementation checkpoints: 316f7dad565c036b528ecab72a1b9166efd6d67e, eadcc540567d68da028e15fe710cc795f27e0b8e, and 6b04e10daba9e0e46b5f7278e5cec2363628f295. Latest implementation commit changes only the manager cache to retain one page rather than a full metadata index.
+
+
+## R3 large BookSource import — first-layer verification checkpoint (2026-12-07)
+
+- Authorized first-layer run #5290 tested trigger SHA `8703ce7f97db947fa45eb7db4f4a6de809d171fd` and failed: 540 contract tests ran, 3 newly added streaming-copy tests failed because the root JsonReader object was not opened before reading its fields.
+- Corrective implementation commit: `bb9fc44a4bb5fe9e9378385fd975611fd5a7a165`, adding `reader.beginObject()` after the root token check. The fix is not yet verified.
+- #5290 stopped at the contract test failure; pinned Rhino artifact verification and third-category App unit tests did not execute. Both second-layer jobs were skipped; no APK/device validation occurred.
+- R3 remains IN PROGRESS / NOT VERIFIED. Next: focused codec/catalog/revision tests and then the authorized first-layer suite on the repaired exact HEAD. No eight-category acceptance.
