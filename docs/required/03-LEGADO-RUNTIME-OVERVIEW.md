@@ -2462,3 +2462,9 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 
 - Commit a9b64296fbf27b26c28aa7e640cad31cb5c54612 had a workflow parse/startup failure before jobs were created because the second-layer `needs` keys were misindented. Corrected the YAML structure; that run is not a validation pass or a code-test failure.
 - The next Build dispatch must set run_eight_category_acceptance=false; no second-layer work is authorized.
+
+## 2026-12-08 第一层 CI 后续修复
+
+- 修正第二层 Job 的 YAML needs 缩进；上一次 run 47914891640 在创建 Job 前失败，不属于测试结果。
+- 加强请求绑定回归：覆盖成功请求和超时请求后，继承的来源级 key/result 不得被临时请求绑定遮蔽。
+- 下一次由代码测试文件变更触发 Build 普通 push，仅运行第一层；第二层仍未获批准。

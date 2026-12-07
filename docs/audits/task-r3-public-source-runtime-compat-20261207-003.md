@@ -606,3 +606,9 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - Build run 47914891640 was created for commit a9b64296fbf27b26c28aa7e640cad31cb5c54612 but failed before any Job was created; it is not a test execution and provides no validation result.
 - Cause: the two reusable second-layer Job `needs` keys were emitted at top-level indentation. Corrected both to job-property indentation and changed the dependency result lookup to bracket notation for the hyphenated job id.
 - No existing run was cancelled. Next verification must be an explicit Build `workflow_dispatch` with run_eight_category_acceptance=false because the workflow file is path-ignored on push. Layer 2 remains disabled.
+
+## 2026-12-08 follow-up — Build YAML correction and stronger regression
+
+- Commit a9b64296fbf27b26c28aa7e640cad31cb5c54612 triggered run 47914891640, which failed before creating any jobs. The cause was malformed top-level indentation for the two reusable jobs' needs keys. The corrected workflow now indents needs as a job property and uses bracket lookup for the hyphenated job id.
+- Extended Task 017's inherited-global regression to exercise both a successful request and a timed-out request, then verify persistent inherited key/result values remain inherited (not shadowed) and the source remains usable.
+- Because the Build workflow ignores workflow-only and docs-only pushes, this test-file update intentionally causes a new push run for the corrected workflow. Dispatch remains unavailable through the connected GitHub actions; the push event keeps run_eight_category_acceptance disabled. No Layer 2 is started.

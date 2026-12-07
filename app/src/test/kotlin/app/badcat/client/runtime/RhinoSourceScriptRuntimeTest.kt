@@ -3064,6 +3064,25 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 "false:false:persistent-key:persistent-result",
                 (evaluated as EngineResult.Success).value,
             )
+
+            val timedOut = runtime.evaluate(
+                source,
+                "while (true) { }",
+                mapOf("key" to "timeout-key", "result" to "timeout-result"),
+            )
+            assertTrue("The infinite rule must be bounded: $timedOut", timedOut is EngineResult.Failure)
+            assertEquals(EngineErrorCode.RULE_TIMEOUT, (timedOut as EngineResult.Failure).code)
+
+            val afterTimeout = runtime.evaluate(
+                source,
+                "Object.prototype.hasOwnProperty.call(this, 'key') + ':' + " +
+                    "Object.prototype.hasOwnProperty.call(this, 'result') + ':' + key + ':' + result",
+            )
+            assertTrue("The source globals must remain usable after timeout: $afterTimeout", afterTimeout is EngineResult.Success)
+            assertEquals(
+                "false:false:persistent-key:persistent-result",
+                (afterTimeout as EngineResult.Success).value,
+            )
         } finally {
             runtime.clearSourceState(source.id)
         }
