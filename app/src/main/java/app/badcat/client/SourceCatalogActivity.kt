@@ -31,7 +31,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import java.io.InputStreamReader
 import java.io.Reader
-import java.io.StringReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -463,13 +462,10 @@ class SourceCatalogActivity : Activity() {
             .setMessage("此入口按内容识别 JSON、sourceUrls 清单或 JS。清单子地址会按顺序下载；不允许子清单递归。")
             .setView(textInput)
             .setNegativeButton("取消", null)
-            .setPositiveButton("开始导入") { _, _ -> importDirectText(textInput.text.toString()) }
+            .setPositiveButton("开始导入") { _, _ -> importDirectText(textInput.text) }
             .show()
     }
 
-
-    private suspend fun importStagedText(rawText: String, allowSourceUrls: Boolean): app.badcat.engine.EngineResult<Int> =
-        importStagedReader(StringReader(rawText), allowSourceUrls)
 
     private suspend fun importStagedReader(
         reader: Reader,
@@ -541,7 +537,7 @@ class SourceCatalogActivity : Activity() {
     private fun importDirectText(rawText: String) {
         message.text = "正在解析并暂存书源文本…"
         scope.launch {
-            showImportResult(importStagedText(rawText, allowSourceUrls = true), "文本导入")
+            showImportResult(importStagedReader(CharSequenceReader(rawText), allowSourceUrls = true), "文本导入")
         }
     }
 
@@ -557,7 +553,8 @@ class SourceCatalogActivity : Activity() {
         return when {
             message.contains("sourceUrls", ignoreCase = true) -> "书源清单格式或下载失败：" + message
             message.contains("JS 书源", ignoreCase = true) -> message
-            message.contains("UTF-8", ignoreCase = true) -> "书源文本编码无效"
+            error is java.nio.charset.CharacterCodingException ||
+                message.contains("UTF-8", ignoreCase = true) -> "书源文本编码无效"
             else -> "书源导入失败：" + message
         }
     }
@@ -676,4 +673,30 @@ class SourceCatalogActivity : Activity() {
         BadcatTheme.applyTree(this, window.decorView)
     }
 
+}
+
+
+/** Read an EditText CharSequence incrementally without creating another full-size String copy. */
+private class CharSequenceReader(
+    private val value: CharSequence,
+) : Reader() {
+    private var position = 0
+    private var closed = false
+
+    override fun read(buffer: CharArray, offset: Int, length: Int): Int {
+        if (closed) throw java.io.IOException("Reader is closed")
+        if (offset < 0 || length < 0 || offset > buffer.size - length) {
+            throw IndexOutOfBoundsException()
+        }
+        if (length == 0) return 0
+        if (position >= value.length) return -1
+        val count = minOf(length, value.length - position)
+        repeat(count) { index -> buffer[offset + index] = value[position + index] }
+        position += count
+        return count
+    }
+
+    override fun close() {
+        closed = true
+    }
 }
