@@ -2550,3 +2550,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - 搜索运行兼容、Explore、详情、目录、正文、多页、分页、登录/Cookie 与本地/网络书源导入是不同的验证维度。报告必须按实际测试逐项标注，不得将其中一类结果替代另一类。
 - 本批完成后继续原定 80 源计划及尚未覆盖的样本/阶段；不得擅自把任务改成导入修复、另起导入验收、改变总样本数或启动第二层八大类完整验收。
 - 此规则纠正了将 10 源搜索诊断误说成书源导入验证的错误；不改写此前 80 源 CI 的历史结果，也不对未执行的源/阶段作通过声明。
+
+
+## 2026-12-08 — 10-source search-only diagnostic Run #8: baseline collected
+
+- Exact evidence: dedicated diagnostic run `47895793014`, job `146897864843`, SHA `13e85e999f55435f697ddfd2611bd73070004344`, API 35; artifact `16096786066` (`b3faed507d4d62ff749f01e7acfe3e0b8911c402dd6718a34892bcb43ee2c8a9`). The instrumentation test itself passed 1/1 and its JUnit says `OK (1 test)`; workflow conclusion failed because `test_exit` was empty in the final shell (`exit: Illegal number:`), not because the test assertion failed.
+- The 10 sources are a subset of the fixed 80-source corpus: 10 imported, 10 search attempts, 0 security-blocked. All 10 stopped before HTTP (0 observed requests, no HTTP status, no parser phase/candidate count); each made one Rhino evaluation. Three were diagnostic-stage timeouts and seven were `RULE_TIMEOUT`. Per-source timings, host names, exact descriptor hashes and typed outcomes are recorded in the parent audit.
+- This run predates the exact `key`/`page` primitive fast-path implementation on the current branch. It is the pre-fast-path baseline, not evidence that the current optimization failed or passed. It identifies a Rhino-before-HTTP bottleneck to recheck.
+- First-layer Build run `47931854011` on SHA `ad59f68c7562f1a1c953e9a258265f512735ded3` passed all four Layer-1 groups; all second-layer steps/jobs were skipped. Current branch head has only documentation commits after that code snapshot, so this is not relabeled as an exact-current-HEAD pass.
+- **Next:** continue the existing Task 011/012 sequence, not a new task ID. Add a nested raw-descriptor executable-marker regression; strengthen the ten-source instrumentation to assert after all ten attempts that the script-free cohort used no Rhino evaluation and each attempted source reached an observed HTTP request; correct diagnostic shell exit-status preservation; and gate the dedicated diagnostic on a successful `android-build.yml` Layer-1 job for the same exact SHA. Run only this ten-source API 35 search diagnostic after that gate.
+- Scope remains 10/80 and search-only. No detail/TOC/content/pagination/login/Cookie, no other 70 sources yet, no import-UI work, no APK/device matrix, and no eight-category full acceptance. The 80-source denominator and original campaign sequence remain unchanged.
