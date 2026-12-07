@@ -35,7 +35,7 @@ class SourceHttpGatewayTest {
 
         val result = gateway.execute(
             source(),
-            """/search, {"webView":true,"webJs":"return document.title","webViewDelayTime":1500}""",
+            """/search, {"webView":true,"webJs":"return document.title","webViewDelayTime":1500,"timeout":5000}""",
         )
         val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
         assertEquals(null, client.captured)
@@ -43,6 +43,7 @@ class SourceHttpGatewayTest {
         assertEquals(null, captured?.html)
         assertEquals("return document.title", captured?.javascript)
         assertEquals(1500L, captured?.delayMillis)
+        // URL-option timeout belongs to the HTTP client; BackstageWebView has its own 60s timeout.
         assertEquals(60_000L, captured?.timeoutMillis)
         assertEquals("<html>rendered</html>", response.body)
     }
@@ -69,14 +70,63 @@ class SourceHttpGatewayTest {
 
         val result = gateway.execute(
             source(),
-            """/search, {"method":"POST","body":"q=cat","webView":true,"webJs":"return document.body.innerHTML"}""",
+            """/search, {"method":"POST","body":"q=cat","webView":true,"webJs":"return document.body.innerHTML","timeout":5000}""",
         )
         assertIs<EngineResult.Success<SourceHttpResponse>>(result)
         assertEquals("POST", capturedRequest?.method)
         assertEquals("q=cat", capturedRequest?.body)
+        assertEquals(5_000L, capturedRequest?.timeoutMillis)
+        assertEquals(60_000L, capturedWebView?.timeoutMillis)
         assertEquals("https://reader.example/search/result", capturedWebView?.url)
         assertEquals("<html>post result</html>", capturedWebView?.html)
         assertEquals("return document.body.innerHTML", capturedWebView?.javascript)
+    }
+
+    @Test
+    fun webViewUsesGetStrResponseJsFallbackAndForwardsSourceRegex() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        var captured: LegadoWebViewRequest? = null
+        val gateway = SourceHttpGateway(
+            client = client,
+            sourceWebViewExecutor = { _, request ->
+                captured = request
+                EngineResult.Success(SourceHttpResponse(200, request.url.orEmpty(), body = "captured"))
+            },
+        )
+
+        val result = gateway.execute(
+            source = source(),
+            ruleUrl = """/search, {"webView":true}""",
+            webViewJavaScript = "return document.title",
+            sourceRegex = "https://cdn\\.example/.*\\.js",
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals("return document.title", captured?.javascript)
+        assertEquals("https://cdn\\.example/.*\\.js", captured?.sourceRegex)
+        assertEquals(60_000L, captured?.timeoutMillis)
+        assertEquals(null, client.captured)
+    }
+
+    @Test
+    fun blankWebJsTakesPrecedenceOverGetStrResponseJsFallback() = kotlinx.coroutines.runBlocking {
+        var captured: LegadoWebViewRequest? = null
+        val gateway = SourceHttpGateway(
+            client = RecordingClient(),
+            sourceWebViewExecutor = { _, request ->
+                captured = request
+                EngineResult.Success(SourceHttpResponse(200, request.url.orEmpty(), body = "captured"))
+            },
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(
+                source(),
+                """/search, {"webView":true,"webJs":""}""",
+                webViewJavaScript = "return document.title",
+            ),
+        )
+        assertEquals("", captured?.javascript)
     }
 
     @Test
