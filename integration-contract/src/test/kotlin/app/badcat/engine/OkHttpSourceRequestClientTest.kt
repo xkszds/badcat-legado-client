@@ -1,11 +1,14 @@
 package app.badcat.engine
 
 import okhttp3.Cookie
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicReference
@@ -373,6 +376,74 @@ class OkHttpSourceRequestClientTest {
 
         assertTrue(jar.size <= 3_000)
         assertTrue(jar.loadForRequest(url).size <= 3_000)
+    }
+
+    @Test
+    fun parsesOnlyLiteralIpv4AndIpv6DnsAddresses() {
+        val addresses = parseDnsIpAddresses("192.0.2.10, [2001:db8::10]")
+        assertEquals(
+            listOf(
+                InetAddress.getByName("192.0.2.10"),
+                InetAddress.getByName("2001:db8::10"),
+            ),
+            addresses,
+        )
+        listOf(
+            "",
+            "reader.example",
+            "192.0.2.1/24",
+            "192.0.2.999",
+            "2001:db8::1%eth0",
+            "[2001:db8::1",
+        ).forEach { invalid ->
+            assertFailsWith<IllegalArgumentException> { parseDnsIpAddresses(invalid) }
+        }
+    }
+
+    @Test
+    fun scopedDnsOverridesOnlyTheRequestHostAndDelegatesOtherHosts() {
+        val fallbackLookups = mutableListOf<String>()
+        val fallbackAddress = InetAddress.getByName("198.51.100.7")
+        val fallback = Dns { hostname ->
+            fallbackLookups += hostname
+            listOf(fallbackAddress)
+        }
+        val overrideAddress = InetAddress.getByName("192.0.2.10")
+        val scoped = buildScopedDns("reader.example", listOf(overrideAddress), fallback)
+
+        assertEquals(listOf(overrideAddress), scoped.lookup("reader.example"))
+        assertEquals(listOf(overrideAddress), scoped.lookup("READER.EXAMPLE"))
+        assertEquals(listOf(fallbackAddress), scoped.lookup("cdn.example"))
+        assertEquals(listOf("cdn.example"), fallbackLookups)
+    }
+
+    @Test
+    fun perRequestDnsOptionIsAppliedToTheResolvedHostOnly() {
+        val client = OkHttpSourceRequestClient()
+        val configured = client.clientFor(
+            SourceHttpRequest(
+                sourceId = "dns-option-source",
+                url = "https://reader.example/search",
+                dnsIp = "192.0.2.10",
+            ),
+        )
+        assertEquals(
+            listOf(InetAddress.getByName("192.0.2.10")),
+            configured.dns.lookup("reader.example"),
+        )
+    }
+
+    @Test
+    fun invalidDnsOptionFailsBeforeAnyNetworkRequest() = runBlocking {
+        val result = OkHttpSourceRequestClient().execute(
+            SourceHttpRequest(
+                sourceId = "invalid-dns-option-source",
+                url = "http://127.0.0.1:1/search",
+                dnsIp = "not-an-ip-address",
+                useCookieJar = false,
+            ),
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, (result as EngineResult.Failure).code)
     }
 
     @Test
