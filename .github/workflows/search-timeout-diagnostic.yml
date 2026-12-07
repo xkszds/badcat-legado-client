@@ -27,14 +27,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           # Workflow is hosted on main; instrumented source lives on integration.
-          ref: bdeaed97e8a3dada4c854b8233d9587a1afbfb3b
+          ref: 53c87e3ae73a80c52100b32cb4eb63ead2fa6609
           submodules: recursive
 
       - name: Verify exact source and pinned Legado revisions
         shell: bash
         run: |
           set -euo pipefail
-          expected_badcat="bdeaed97e8a3dada4c854b8233d9587a1afbfb3b"
+          expected_badcat="53c87e3ae73a80c52100b32cb4eb63ead2fa6609"
           actual_badcat="$(git rev-parse HEAD | tr -d \"[:space:]\")"
           expected_legado="330e606c4d57e08adc056ff8ab7a4132c784da9a"
           actual_legado="$(git -C upstream/legado rev-parse HEAD | tr -d \"[:space:]\")"
