@@ -72,3 +72,14 @@ No new branch, no workflow edits, no original APK/data access, no user-data clea
 - Existing catalog survives interrupted/failed import.
 - Pinned upstream duplicate, update-selection and local-preference preservation behavior is matched or any deliberate UI adaptation is documented and tested.
 - Large-corpus focused tests pass on exact final HEAD; all unresolved capacity/compatibility differences remain explicitly listed.
+
+## Implementation snapshot — unverified on device / CI
+
+- Source implementation HEAD: `85dd3122c5541e1414ca955986be78776d939509`.
+- `FileBookSourceCatalog.importSources()` no longer calls `readSources()` and no longer constructs a full existing-catalog `List` plus merged `LinkedHashMap`. It opens the old AtomicFile reader before starting the atomic replacement, parses one existing JSON object at a time, writes the merged array incrementally, computes the source revision map from raw JSON, and commits/rolls back through AtomicFile.
+- Existing source identities retain their prior catalog position; newly imported identities append in first-seen order; duplicate imported IDs still use the last descriptor, matching pinned DAO REPLACE behavior.
+- Added `SourceRevisionRegistry.publishRevisions()` so catalog import can publish lightweight ID/hash state without constructing another full `BookSource` snapshot.
+- Compared pinned `ImportBookSourceViewModel` more precisely: an existing source is selected for update only when imported `lastUpdateTime` is strictly newer; local `customOrder` is always preserved. `importKeepName`, `importKeepGroup`, and `importKeepEnable` default false upstream, so overwriting those fields is not inherently a default-behavior mismatch; optional preference parity remains open.
+- Added lifecycle coverage for a 2,000-record existing catalog merged with 2,000 incoming records, preserving unrelated entries and order, plus older/newer timestamp and local customOrder behavior. Tests are authored only; no execution is claimed.
+- **Still open:** the incoming JSON/manifest pipeline still returns and retains a full `List<LegadoBookSource>`; `setEnabled()` and `remove()` still use `readSources()`; export necessarily materializes a JSON String. The 32 MiB/5,000-source and 100/500-manifest caps are unchanged. The full end-to-end import path is therefore not yet bounded-memory, and this task remains IN PROGRESS.
+- No CI was manually started/cancelled; no workflow or branch structure changed; no user data was read or modified.

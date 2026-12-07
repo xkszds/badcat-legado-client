@@ -1863,3 +1863,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Scope: bounded staged/streaming import and merge; preserve AtomicFile rollback, all existing records/unknown fields, source invalidation and runtime snapshot correctness; add large corpus and interrupted-write regression coverage. Capacity limits are to be measured before changing, not raised speculatively.
 - Acceptance: focused import/catalog tests, then only the user's first-layer Third-category gates (contract, fixed Rhino dependency verification, restricted Rhino host tests, Third-category App unit tests). No eight-category full acceptance for this task until the whole designated category is complete.
 - Status: REGISTERED / IN PROGRESS; no code changes or test results are claimed yet.
+
+## 2026-12-07 — large BookSource import merge implementation checkpoint
+
+- Task `R3-LARGE-BOOKSOURCE-IMPORT-20261207-005`; implementation snapshot HEAD `85dd3122c5541e1414ca955986be78776d939509`.
+- Catalog merge now streams existing catalog records into AtomicFile rather than materializing the old catalog and merged full-descriptor map; revision hashes are published without a second full BookSource snapshot. Existing order, DAO duplicate last-write-wins behavior, atomic rollback and source invalidation are retained in code.
+- Pinned import update comparison is now applied: existing records update only for strictly newer `lastUpdateTime`; local `customOrder` is preserved. Upstream keep-name/group/enable preferences default false, so these are optional compatibility preferences rather than unconditional defaults.
+- Added large merge and update-selection lifecycle tests; execution remains unverified. Incoming list materialization, 32 MiB/5,000 limits, manifest limits, and full-list setEnabled/remove/export paths remain open. Status IN PROGRESS; do not claim the large-import crash fully fixed.
