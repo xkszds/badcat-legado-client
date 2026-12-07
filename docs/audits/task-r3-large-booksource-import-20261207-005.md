@@ -339,3 +339,18 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Repair commit: `bb9fc44a4bb5fe9e9378385fd975611fd5a7a165`; added the missing `reader.beginObject()` immediately after the root-object guard. Existing tests already cover canonical-copy parity, duplicate top-level-key rejection and invalid known-field rejection; no assertion was weakened.
 - Run #5290 did not reach the Rhino artifact verification or third-category App unit tests because the contract suite failed first. The Reader and eight-category jobs were both skipped. No APK, emulator, live-source, or device validation ran.
 - Exact repaired-HEAD tests remain pending. R3 remains IN PROGRESS / NOT VERIFIED; do not infer success from this correction.
+
+
+## 2026-12-07 — first-layer run #5291 app-test compilation failure and correction
+
+- Run: [GitHub Actions #5291](https://github.com/xkszds/badcat-legado-client/actions/runs/47829065626), exact tested SHA `bb9fc44a4bb5fe9e9378385fd975611fd5a7a165`; conclusion FAILURE.
+- Exact run snapshot was confirmed from GitHub Actions metadata. The contract unit-test step completed successfully; the fixed pinned Rhino dependency artifact restore and verification steps also completed successfully.
+- The third-category App unit-test step failed at `:app:compileDebugUnitTestKotlin`, before tests executed. Compiler evidence identified:
+  1. `BookSourceNetworkImporterTest` was declared twice in the same package, once under `app/src/test/java` and once under `app/src/test/kotlin`. The resulting redeclaration made references in the latter test file unresolved.
+  2. Two new lifecycle assertions called `toEngineSource()` on the host `BookSource` returned by `FileBookSourceCatalog.loadSource`; that conversion method belongs to `LegadoBookSource`, while `SourceRevisionRegistry.isCurrent` accepts the host `BookSource` directly.
+- Focused test-only correction:
+  - Renamed the bounded-response test class in the Java-root test directory to `BookSourceNetworkImporterBoundedResponseTest`, retaining both test files and all assertions.
+  - Changed the two lifecycle assertions to pass the loaded host `BookSource` directly to `SourceRevisionRegistry.isCurrent`.
+- Correction commits: `1c02e6561091a9efdee1ff86c231c751454b8d6b` and `bcfe543d8c77c05d954b10093f4d8d89b38a31d4`.
+- The second-layer Reader and eight-category jobs remained skipped. No APK, emulator, live-source, device, server, or second-layer validation ran. The App test suite is not verified until a subsequent authorized first-layer run compiles and executes it.
+- R3 remains IN PROGRESS / NOT VERIFIED. Do not infer import/reopen runtime resolution from these test-compilation corrections.
