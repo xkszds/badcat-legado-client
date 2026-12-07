@@ -3043,8 +3043,11 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             baseUrl = "https://timeout-recovery.example/",
             mainJs = "var sourceInitialized = 'ready';",
         )
-        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 100)
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 300)
         try {
+            val initialized = runtime.evaluate(source, "sourceInitialized")
+            assertEquals("ready", (initialized as EngineResult.Success).value)
+
             val timedOut = runtime.evaluate(
                 source,
                 "while (true) { }",
@@ -3102,6 +3105,18 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             },
         )
         try {
+            val sourceWarmup = runtime.evaluate(source, "true")
+            val otherWarmup = runtime.evaluate(
+                BookSource(
+                    id = "https://independent-source.example/",
+                    name = "Independent source",
+                    baseUrl = "https://independent-source.example/",
+                ),
+                "true",
+            )
+            assertTrue(sourceWarmup is EngineResult.Success)
+            assertTrue(otherWarmup is EngineResult.Success)
+
             val first = async(Dispatchers.Default) {
                 runtime.evaluate(source, "java.ajax('/slow')")
             }
