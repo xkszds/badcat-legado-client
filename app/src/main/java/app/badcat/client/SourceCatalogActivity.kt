@@ -180,7 +180,7 @@ class SourceCatalogActivity : Activity() {
                 text = "下一页"
                 setOnClickListener {
                     catalogPageIndex++
-                    renderCatalogPage()
+                    loadCatalogPage()
                 }
             }
             addView(previousPageButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
