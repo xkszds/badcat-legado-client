@@ -2303,3 +2303,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Exact code/test HEAD: `a4e12521682d757421f742d61a2e608fb09ba969`. Tests not executed; no CI, workflow, live-source request, APK or broad acceptance run.
 - The current shared validation workflow does not invoke this new campaign. The only existing manual second-layer route invokes broad Reader/eight-category acceptance; no narrow workflow-dispatch capability is available through the connected GitHub integration. No workflow was changed. Fresh real-source data remains **BLOCKED / NOT COLLECTED** pending an explicitly authorized narrow execution path.
 - Detailed scope and implementation evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011`.
+
+
+### 2026-12-08 — R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011 execution authorization update
+
+- User explicitly authorized a dedicated GitHub workflow for only the ten historical search-timeout sources. New allowed workflow path: `.github/workflows/search-timeout-diagnostic.yml`; no existing workflow may be modified or invoked as a substitute.
+- The dedicated workflow is manual-dispatch only and must execute only the API 35 instrumentation method `PublicLegadoSourcesEndToEndInstrumentedTest#recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort`, restore pinned Rhino, and upload the redacted timing report/log. It must not run any other validation suite or eight-category acceptance.
+- GitHub integration lacks a workflow-dispatch action. A push trigger on the integration branch is prohibited because it would also start the existing Android build workflow. Workflow creation is authorized; dispatch must be performed through GitHub Actions UI unless dispatch capability becomes available. No real-source result is claimed before an observed run and inspected artifact.
+- Status: **WORKFLOW AUTHORIZED / MANUAL DISPATCH REQUIRED / NOT EXECUTED**.
