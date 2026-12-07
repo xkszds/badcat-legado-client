@@ -40,6 +40,15 @@ The previously authorized book-detail/search restoration remains in its separate
 4. Collect ADB version/server/devices, emulator process, KVM presence/permissions, and available logcat/startup logs in an `if: always()` step, including the boot-failure case.
 5. Preserve the exact-SHA Layer-1 gate and run only the existing API 35 ten-source search timing instrumentation. Do not add eight-category acceptance, Reader acceptance, APK delivery, or additional source campaigns.
 
+## GitHub execution record — current state
+
+- Implementation/test commit: `299d043716a2748cb64e08483d27b5987e958be8`.
+- First-layer Build run #5330 / `47947285431` validates earlier test-only SHA `63024387a5f08f69bed81be821b21da44229339f`; contract tests and pinned Rhino artifact verification passed, restricted Rhino host/WebView tests were still running at the latest inspection. This run does not validate the final SHA.
+- Exact-SHA first-layer Build run #5331 / `47947496988`: queued on `299d043716a2748cb64e08483d27b5987e958be8`.
+- Exact-SHA ten-source diagnostic run #12 / `47947496846`: queued on the same SHA. It will pass the Layer-1 gate before attempting API 35 instrumentation.
+- Intermediate diagnostic run #10 / `47947340927` was triggered by workflow-only commit `dfbceaada60d46699aa788f4556f52171bfdb203`; it is still waiting for a Layer-1 run on that exact SHA. It is not the accepted final diagnostic attempt. No CI runs were cancelled.
+- Current validation status: IMPLEMENTED / EXACT-SHA CI QUEUED / NOT YET VERIFIED.
+
 ## Acceptance
 
 - Workflow syntax and diff are reviewed before the workflow file is committed.
