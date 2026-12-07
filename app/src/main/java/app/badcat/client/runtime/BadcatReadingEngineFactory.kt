@@ -100,7 +100,7 @@ internal class ObservedSourceRequestClient(
                     statusCode = result.value.statusCode
                     if (result.value.statusCode !in 200..299) errorCode = "HTTP_STATUS"
                 }
-                is EngineResult.Failure -> errorCode = result.code.name
+                is EngineResult.Failure -> errorCode = result.cause?.let { "${result.code.name}:${it.javaClass.simpleName}" } ?: result.code.name
             }
             return result
         } catch (cancelled: CancellationException) {
@@ -138,7 +138,7 @@ internal class ObservedSourceScriptRuntime(
         var errorCode: String? = null
         try {
             val result = delegate.evaluate(source, script, bindings)
-            if (result is EngineResult.Failure) errorCode = result.code.name
+            if (result is EngineResult.Failure) errorCode = result.cause?.let { "${result.code.name}:${it.javaClass.simpleName}" } ?: result.code.name
             return result
         } catch (cancelled: CancellationException) {
             errorCode = if (cancelled is kotlinx.coroutines.TimeoutCancellationException) "TIMEOUT" else "CANCELLED"
