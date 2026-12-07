@@ -1934,3 +1934,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 
 - Workflow boundary correction: `:legado-runtime:testDebugUnitTest` is now explicitly second-layer gated because it is the upstream runtime model suite, not one of the four allowed first-layer items. The self-written integration-contract suite remains first-layer/default.
+
+
+- Latest workflow boundary verification (2026-12-07): branch HEAD `9380f7d10c4be8d5050bc7eac64551e5284cb0bd`. Default path runs self-written contract tests, pinned Rhino dependency verification and Third-category App unit tests; upstream Legado runtime model unit tests are approval-gated as Layer 2. No CI run exists on this exact HEAD; source/import repair remains unverified.

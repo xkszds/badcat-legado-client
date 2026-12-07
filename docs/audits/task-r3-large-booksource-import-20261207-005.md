@@ -161,7 +161,7 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 
 ## 2026-12-07 — implementation checkpoint after source-manager and streaming-import repairs
 
-- Current implementation branch: `integration/legado-upstream-runtime`; exact HEAD: `68db9fe7f9d0e39c44680969499dd7c5774d6497`. No workflow file was changed in this repair sequence; all source/test/doc commits used `[skip ci]`. No CI was started on this exact HEAD, no APK was built, and no active CI was cancelled.
+- Source implementation checkpoint: `68db9fe7f9d0e39c44680969499dd7c5774d6497`; latest branch HEAD after workflow boundary correction: `9380f7d10c4be8d5050bc7eac64551e5284cb0bd`. No workflow file was changed in this repair sequence; all source/test/doc commits used `[skip ci]`. No CI was started on this exact HEAD, no APK was built, and no active CI was cancelled.
 - Source-manager reopen: `FileBookSourceCatalog.listIndex()` now reads only metadata through `JsonReader`; it skips large rule/script/unknown fields instead of building a complete `JsonElement`, serializing it, and decoding the full source model. The catalog reader retains the per-source nesting and field-count ceilings. The 1,200-source heavy-payload fixture now includes 4 KiB each of `mainJs`, `jsLib`, and nested rule data; the existing 5,000-source boundary and 10,000-source rejection tests remain.
 - Import transport: JSON from network and local files now flows from a bounded Reader into callback decoding and disk staging. Manifest children are fetched sequentially and share one aggregate UTF-8 budget. Local files retain strict malformed-UTF-8 rejection; network uses the pinned Legado default UTF-8 replacement behavior. Direct EditText import reads the existing CharSequence incrementally without creating another full String copy. Only JS documents and the current individual JSON source object are materialized.
 - Added/updated tests: Reader manifest sequencing and aggregate byte budget; streaming HTTP response consumption and bounded response stream; streaming JSON nesting; persisted catalog nesting-boundary parity; heavy 1,200-source index fixture; pinned upstream network expectations.
@@ -174,3 +174,11 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Final step-by-step workflow audit found `:legado-runtime:testDebugUnitTest` was still executing by default. This is the upstream runtime model test suite, not one of the user's four Layer-1 items.
 - Added `if: inputs.run_eight_category_acceptance` to only that step. The self-written `:integration-contract:verifyPinnedLegadoRuntimeJar :integration-contract:test` remains in default Layer 1; Rhino dependency verification/setup and the restricted Rhino/App test lane remain default; API/device/WebView/APK/DEX/G2d/source E2E remain second-layer gated.
 - No CI was started by this correction. The next first-layer run must verify that the upstream model test step is skipped while all four permitted Layer-1 items execute.
+
+
+## 2026-12-07 — latest branch/workflow boundary verification
+
+- Latest branch HEAD: `9380f7d10c4be8d5050bc7eac64551e5284cb0bd`.
+- Default first-layer workflow steps were parsed by step boundaries and verified: contract unit tests run by default; pinned source verification and fixed Rhino dependency restore/verification run by default; Third-category App unit suite runs by default. The upstream `:legado-runtime:testDebugUnitTest` step is now gated by `inputs.run_eight_category_acceptance`. API 28/35, WebView, G2d, APK/DEX, broad source E2E and the two reusable acceptance jobs remain gated.
+- There are no workflow runs attached to this exact HEAD. No CI was started; old #5289 remains a failed run on its old SHA and was not cancelled. Its two incorrect network-test expectations were corrected against the pinned upstream OkHttp 5.4.0 source.
+- First-layer validation is still NOT RUN on the repaired code. The task is code-complete for this repair pass but NOT VERIFIED.
