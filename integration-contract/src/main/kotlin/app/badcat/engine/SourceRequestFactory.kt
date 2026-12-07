@@ -42,6 +42,7 @@ object SourceRequestFactory {
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
         responseCharset = resolved.charset,
+        dnsIp = resolved.dnsIp,
         queryAlreadyEncoded = true,
         sourceHeaders = sourceHeaders,
     )
@@ -56,6 +57,7 @@ object SourceRequestFactory {
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
         responseCharset: String? = null,
+        dnsIp: String? = null,
         queryAlreadyEncoded: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> {
@@ -170,6 +172,7 @@ object SourceRequestFactory {
                 followRedirects = followRedirects,
                 retryCount = retryCount,
                 responseCharset = responseCharset,
+                dnsIp = dnsIp,
             ),
         )
     }
