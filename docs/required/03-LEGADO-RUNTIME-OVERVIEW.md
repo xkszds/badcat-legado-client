@@ -1819,3 +1819,17 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Follow-up corrections: androidTest isolated storage now uses its defined target app context; the injected ajax test runtime now routes through the recording HTTP client with the pinned URL/request factories; SlotMap original verifier classifier now matches the previously recorded `Object[]` verifier type literally.
 - Follow-up exact source HEAD: `db2d991aaae1108e1fc27aa3bab54ee1a1f4efb3`; current full validation #5238 / ID `47699270794`. Do not borrow #5234 passes as acceptance for #5238; inspect all gates and evidence on #5238's exact SHA.
 - APK delivery remains blocked until the full required validation graph passes on one exact SHA.
+
+
+## 2026-12-07 — Run #5242 verification and next public-source runtime blockers
+
+- Exact validation SHA: `e8f092e67c5a81c185a9d4e2f295fcd38a9fb93a`; Run #5242 / ID `47703186137`; overall configured workflow SUCCESS.
+- Verified: App JVM 574/574; focused BookSource import 72/72; API28 and API35 WebView host 6/6 and RuleAnalyzer 16/16; patched SlotMap 4/4 on API28 and API35; upstream fork JVM promotion/concurrency tests and D8 minSdk28 proof pass; API35 network import instrumentation 1/1.
+- APK DEX proof confirms pinned `io.legado.app.model.analyzeRule.RuleAnalyzer` class definition and 16 DEX files. Diagnostic APK hash `b8bbd386adae95e251052777e9a02d3417aceeac10a90ce00eb931cc965ff5a5`; do not deliver it.
+- Public-source E2E is not accepted: 80 descriptors imported / 80 searches attempted / 5 complete search→detail→TOC→content; 54 Explore categories attempted / 11 passed / 43 failed. The test currently asserts only one complete source, not broad-source parity.
+- Proven runtime gap: AnalyzeUrl `webView` / `webJs` options are rejected by `LegadoUrlResolver`, even though the Android host WebView service is injected into Rhino. This is an integration gap, not a site failure.
+- Real-source CSS parser failures include `Index: 1, Size: 1` from the wrapped upstream CSS evaluator. Reproduce exact descriptors/responses and compare against the pinned upstream before changing behavior.
+- 19 stage timeouts are caused by the campaign harness's hard-coded 15s/20s timeout. The pinned HTTP default is 60s; add phase timing to distinguish request wait, decode, CSS/XPath/JSON parsing and Rhino execution. Investigate parser/runtime execution first.
+- Some Explore failures are missing/empty `ruleExplore.bookList` source configuration and must be classified as unconfigured rules, not as missing runtime API. Pinshuzhai Python smoke's raw descriptor URL returned 404; external endpoint-only probe, not in-app E2E.
+- New registered task: `R3-PUBLIC-SOURCE-RUNTIME-COMPAT-20261207-003`; audit `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`; status IN PROGRESS. It covers typed AnalyzeUrl WebView handoff, CSS differential repair, phase timing and campaign/source-failure accounting.
+- Overall Runtime-3.0 Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO. Full Legado compatibility and APK delivery remain blocked.
