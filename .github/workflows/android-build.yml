@@ -1184,7 +1184,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Fail the build run if a required suite did not pass
-        if: ${{ inputs.run_eight_category_acceptance }}
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
           RUN_FULL_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance }}
