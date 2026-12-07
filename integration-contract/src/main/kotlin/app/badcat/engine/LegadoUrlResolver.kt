@@ -121,7 +121,7 @@ object LegadoUrlResolver {
         }
     }
 
-    private fun parseOptions(raw: String): JsonObject {
+    private fun parseOptions(raw: String): JsonObject? {
         // Match pinned AnalyzeUrl: GSONStrict first, then the default GSON parser.
         parseJsonObject(STRICT_OPTIONS_GSON, raw)?.let { return it }
         parseJsonObject(LEGACY_OPTIONS_GSON, raw)?.let { return it }
@@ -133,7 +133,10 @@ object LegadoUrlResolver {
         if (normalized != null) {
             parseJsonObject(STRICT_OPTIONS_GSON, normalized)?.let { return it }
         }
-        throw IllegalArgumentException("URL options must be an object")
+
+        // Pinned AnalyzeUrl leaves UrlOption null when both Gson passes fail and
+        // simply skips applying URL options; it does not abort URL resolution.
+        return null
     }
 
     private fun parseJsonObject(gson: Gson, raw: String): JsonObject? =
