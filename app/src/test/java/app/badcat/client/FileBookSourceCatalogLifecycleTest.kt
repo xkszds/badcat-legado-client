@@ -595,7 +595,7 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals("Local", stored?.name)
         assertEquals(23, stored?.customOrder)
         assertTrue(stored?.rawJson?.contains(payload) == true)
-        assertTrue(SourceRevisionRegistry.processWide.isCurrent(stored!!.toEngineSource()))
+        assertTrue(SourceRevisionRegistry.processWide.isCurrent(stored!!))
 
         val newer = catalog.importJson(
             """{"bookSourceUrl":"$id","bookSourceName":"Updated","lastUpdateTime":11,"customOrder":1,"futureNew":true}"""
@@ -606,7 +606,7 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals(23, stored?.customOrder)
         assertTrue(stored?.rawJson?.contains("futureNew") == true)
         assertFalse(stored?.rawJson?.contains("futureLarge") == true)
-        assertTrue(SourceRevisionRegistry.processWide.isCurrent(stored!!.toEngineSource()))
+        assertTrue(SourceRevisionRegistry.processWide.isCurrent(stored!!))
     }
 
     @Test
