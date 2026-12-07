@@ -282,6 +282,8 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 
 ## 2026-12-07 — release old merge tree before decoding winning staged source
 
+- Implementation commit: `1f8489570bb5338d7daeb30422cb458e77ae2949`.
+
 - **Implementation checkpoint:** the staged merge now confines each existing catalog `JsonElement` to a short-lived inspection function. That function returns only source ID, local `customOrder`, the winner decision, and (only when the old record wins) its normalized JSON string. The caller decodes a newer staged descriptor only after the inspection function has returned, so the old Gson tree is no longer reachable from the merge caller during incoming model/script/rule materialization.
 - The newer-wins path no longer serializes the losing old JSON tree to a String. The old-wins path still normalizes the old JSON object to the same Gson JSON string used previously, preserving the revision hash input and unknown fields. Existing timestamp comparison, duplicate incoming ID consumption, catalog position, local customOrder, revision publication, invalidation, and AtomicFile transaction remain in place.
 - Added a production-path lifecycle regression with 256 KiB old/new script payloads, a strictly newer incoming timestamp, local customOrder preservation, and old/new unknown-field assertions.

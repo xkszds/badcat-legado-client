@@ -2003,6 +2003,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 ## 2026-12-07 — R3 staged-merge peak-overlap mitigation (unverified)
 
+- Implementation commit: `1f8489570bb5338d7daeb30422cb458e77ae2949`.
+
 - At branch source checkpoint `6fb1164a07d1ae73f1b00ddbb9144ac17187829d`, the existing-catalog merge retained a full old `JsonElement` in the caller while decoding a newer staged descriptor. The merge has been restructured so the old tree is confined to a short-lived inspection function; only merge metadata crosses that boundary. A newer staged descriptor is decoded after that function returns, and the losing old descriptor is no longer serialized to a String.
 - The old-wins path still emits the same normalized Gson JSON String, preserving unknown fields and the existing raw-JSON revision hash input. Timestamp comparison, duplicate incoming-ID handling, catalog order, local `customOrder`, AtomicFile rollback, revision publication and invalidation remain unchanged by design.
 - Added a 256 KiB old/new script production-path regression for newer-wins selection and local `customOrder` retention.
