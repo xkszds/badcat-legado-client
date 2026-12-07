@@ -188,14 +188,18 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsMalformedAndTruncatedOptionsAfterBothGsonPasses() {
+    fun ignoresMalformedAndTruncatedOptionsLikePinnedAnalyzeUrl() {
         listOf(
             "search, {bad}",
             """search, {"body":""",
         ).forEach { rule ->
-            assertIs<EngineResult.Failure>(
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve("https://example.com/", rule),
-            )
+            ).value
+            assertEquals("https://example.com/search", resolved.url)
+            assertEquals("GET", resolved.method)
+            assertEquals(null, resolved.body)
+            assertEquals(emptyMap(), resolved.headers)
         }
     }
 
