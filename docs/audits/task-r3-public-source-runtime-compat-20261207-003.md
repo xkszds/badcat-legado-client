@@ -260,3 +260,12 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Required tests:** direct target-policy tests for HTTP→HTTPS allowed, HTTPS→HTTP rejected, credential-bearing target rejected, non-HTTP schemes rejected; client configuration confirms protocol redirects enabled; ensure per-request `followRedirects=false` still disables redirects; existing URL/credential/TLS/cookie/redirect tests remain. If no HTTPS test fixture with a trusted local certificate exists, do not invent a trust-all test; clearly mark end-to-end upgrade unverified.
 - **Validation boundary:** tests may be authored only; no test execution or CI trigger is included. No live-site requests, server, APK, Android instrumentation or Layer 2.
 - **Exit criteria:** actual OkHttp setting and custom guard reviewed together; no TLS bypass; tests authored; exact diff/branch ref verified; report implementation separately from runtime verification.
+
+
+### Scope correction — upstream per-request redirect option semantics (2026-12-08)
+
+- Re-audit of the current branch found the initial safe-upgrade change is already present in `OkHttpSourceRequestClient`: the shared client has `followRedirects(true)` and `followSslRedirects(true)`, and the safe redirect interceptor rejects HTTPS→HTTP, credential-bearing and non-HTTP(S) targets.
+- However, the current per-request projection applies only `followRedirects(value)`. Its regression test explicitly expects `followSslRedirects` to remain true when `followRedirects=false`. This differs from pinned `AnalyzeUrlNetworkOptions.buildRequestClient`, which applies both `followRedirects(it)` and `followSslRedirects(it)` from the same option.
+- Corrected acceptance: default/null option permits both redirect classes subject to the host's safe-target guard; explicit true enables both; explicit false disables both. SafeRedirectInterceptor remains installed in every client. HTTPS→HTTP remains blocked when redirects are enabled; invalid certificate/hostname verification is unchanged.
+- The already-present HTTP→HTTPS enablement and associated tests are part of this task's in-progress branch diff; this task now closes the remaining false-option parity mismatch. No other files are added to the allowlist.
+- Tests must assert default=true/true, explicit true=true/true, explicit false=false/false, and that the safety interceptor remains present for all variants. No trust-all TLS fixture, live-source run, CI trigger or Layer 2.
