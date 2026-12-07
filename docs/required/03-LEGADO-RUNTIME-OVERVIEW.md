@@ -2191,3 +2191,14 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Host gap: URL option projection currently hand-coerces JsonElement fields and rejects dnsIp/resolveIp; SourceHttpRequest and OkHttp client have no per-request DNS override. Valid upstream DNS-option sources therefore fail before HTTP dispatch.
 - Registered scope and allowlist are recorded in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md` under task `R3-ANALYZEURL-TYPED-OPTIONS-DNS-20261207-005`. Work includes typed Gson-compatible option parsing and host-scoped DNS handoff, with resolver/factory/gateway/OkHttp tests. No importer, UI, workflow, branch, or TLS-policy changes.
 - Validation: registration only; no tests run, no CI triggered, no Layer 2. Status **REGISTERED / NOT VERIFIED**.
+
+
+## 2026-12-07 — R3-ANALYZEURL-TYPED-OPTIONS-DNS-20261207-005 implementation checkpoint
+
+- Exact code/test HEAD: `416c44c01aa5ed810df44b2d823796c154c00eeb`; branch ref verified identical before this documentation update. Pinned upstream SHA remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Replaced hand-projected URL option fields with a typed Gson-compatible option model, pinned String/Int and Map adapters, strict→default Gson parsing, and existing single-quote fallback last. Malformed option objects are ignored as upstream does.
+- Added upstream-compatible method/body/header/timeout/redirect/retry coercion and the `dnsIp`/`resolveIp` request-host-scoped DNS path through resolver, factory, request contract and OkHttp. Timeout now changes read timeout and derives the bounded call timeout without overwriting connect/write defaults.
+- Tests authored for typed coercion, header map variants, timeout derivation, DNS aliases/trimming/validation/scoping, and gateway/factory propagation. Existing URL security and transport regressions retained.
+- Remaining unsupported URL options: `type` and `serverID`; proxy + dnsIp compatibility and `origin` handling are not part of this slice. HTTPS downgrade remains blocked by host security policy. Not full AnalyzeUrl parity.
+- Exact changed paths and detailed audit: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-ANALYZEURL-TYPED-OPTIONS-DNS-20261207-005`.
+- No tests executed; no CI triggered/cancelled; no Layer 2, APK, device or live-source validation. Status **IMPLEMENTED / NOT VERIFIED**.
