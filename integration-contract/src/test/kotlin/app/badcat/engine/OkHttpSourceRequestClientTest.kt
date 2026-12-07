@@ -469,10 +469,20 @@ class OkHttpSourceRequestClientTest {
             ),
         )
 
-        assertEquals(timeoutMillis.toInt(), client.connectTimeoutMillis)
+        // AnalyzeUrlNetworkOptions changes readTimeout and derives callTimeout;
+        // shared connect/write timeout values remain those of the base client.
+        assertEquals(20_000, client.connectTimeoutMillis)
         assertEquals(timeoutMillis.toInt(), client.readTimeoutMillis)
-        assertEquals(timeoutMillis.toInt(), client.writeTimeoutMillis)
-        assertEquals(timeoutMillis.toInt(), client.callTimeoutMillis)
+        assertEquals(30_000, client.writeTimeoutMillis)
+        assertEquals(60_000, client.callTimeoutMillis)
+    }
+
+    @Test
+    fun derivesWholeCallTimeoutLikePinnedAnalyzeUrlNetworkOptions() {
+        assertEquals(60_000L, derivedCallTimeoutMillis(1_000L))
+        assertEquals(60_000L, derivedCallTimeoutMillis(30_000L))
+        assertEquals(120_000L, derivedCallTimeoutMillis(60_000L))
+        assertEquals(Int.MAX_VALUE.toLong(), derivedCallTimeoutMillis(Int.MAX_VALUE.toLong()))
     }
 
     @Test
