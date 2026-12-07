@@ -297,3 +297,11 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - **Change:** the staged reader now accepts the existing local `customOrder` override. The codec applies it to the already-parsed staged JSON object before constructing the model and canonical `rawJson`. The newer-wins merge no longer creates the throwaway incoming model or reparses its raw JSON. The ordinary staged read path and existing `withCustomOrder` API remain available for other callers.
 - **Regression extension:** the 256 KiB newer-wins lifecycle test now asserts the stored canonical JSON contains the preserved local order and that the published revision registry considers the loaded descriptor current.
 - Validation remains pending on the exact resulting HEAD. No build/CI/APK/device/second-layer validation is claimed. R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+## 2026-12-07 — exact implementation snapshot and validation status
+
+- Source/test implementation commit: `7073ee0eaa57ace50fe2b96911852de4552e2128`; preceding branch HEAD: `15257a31f0d59ad38bc2ba4366b46153d32d229e`.
+- Changed production files: `FileBookSourceCatalog.kt` and `LegadoBookSourceCodec.kt`. Focused regression file: `FileBookSourceCatalogLifecycleTest.kt`.
+- The new reader overload applies preserved local `customOrder` before model construction; the newer-wins path no longer decodes an incoming model and reparses it to produce a second model.
+- **Exact-HEAD validation status:** no focused test, first-layer suite, build, CI, APK, device, or second-layer validation has been executed for this commit. The regression is authored only. R3 remains IN PROGRESS / NOT VERIFIED.

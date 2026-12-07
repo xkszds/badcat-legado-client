@@ -2017,3 +2017,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The strictly-newer merge path previously decoded a staged descriptor into a full model, then reparsed its `rawJson` and decoded a second model to apply the existing local `customOrder`. The staged Reader and pinned codec now support applying the integer override to the already-parsed JSON object before constructing the model/rawJson representation.
 - This removes one redundant model decode and JSON parse from the winning update path. Existing source timestamp selection, local order preservation, unknown fields, canonical raw JSON revision calculation, and AtomicFile behavior are intended to remain unchanged.
 - The production lifecycle regression checks the canonical `customOrder` field and verifies `SourceRevisionRegistry.isCurrent` immediately after catalog reload. Test authored but not yet executed; no CI/build/APK/device/second-layer validation is claimed.
+
+
+## 2026-12-07 — R3 implementation snapshot 7073ee0 (unverified)
+
+- Source/test commit: `7073ee0eaa57ace50fe2b96911852de4552e2128`.
+- The staged merge applies the existing local `customOrder` directly to the parsed incoming JSON object before decoding the BookSource model, eliminating one redundant model decode and JSON reparse from strictly-newer updates.
+- Regression asserts the stored customOrder, preservation of unknown fields, and agreement between the persisted descriptor's raw-JSON hash and the revision map published by import.
+- No focused tests or first-layer validation have been executed on this exact commit. No CI, build, APK, device or second-layer acceptance is claimed. R3 remains IN PROGRESS / NOT VERIFIED.
