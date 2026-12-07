@@ -2276,3 +2276,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Exact code/test HEAD: `9129268baa272e05ec67649d3c07d82b0b49b985`; branch ref verified identical.
 - Per-source search/explore UI deadline increased from 15s to 60s, matching pinned Legado HttpHelper's default whole-call timeout. Concurrency, cancellation, result collection and UI remain unchanged.
 - Added an App unit test for the 60s deadline. Not executed; no CI or Layer 2. Status **IMPLEMENTED / NOT VERIFIED**.
+
+
+## 2026-12-08 — R3-SEARCH-TIMEOUT-DECOMPOSITION-20261208-010
+
+- Search timing now explicitly distinguishes the 60s app UI deadline (task #009), 20s historical campaign stage cap, 15s default / 30s maximum per Rhino evaluation, and 60s default HTTP call timeout.
+- Search result parsing can perform sequential Rhino evaluations across candidate rows and JS-backed fields. The 20s campaign timeout can therefore include both network and cumulative rule/parser work.
+- #5242 lacks phase-level timings; the ten historical timeout failures remain unattributed. No Rhino security limit was increased and no production fix was made from ambiguous evidence.
+- This is a docs-only static triage checkpoint. No tests, CI, workflows, APK, live-source or Layer 2 activity. Detailed scope and evidence limitations are in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
