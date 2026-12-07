@@ -7,6 +7,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceRuntimeDiagnostics
 import app.badcat.engine.SourceScriptEvaluationDiagnostic
 import app.badcat.engine.SourceScriptRuntime
+import app.badcat.engine.sourceIdentityHashForDiagnostics
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -42,7 +43,7 @@ class BadcatReadingEngineFactoryTest {
 
         assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
         assertEquals(1, events.size)
-        assertEquals(source.id, events.single().sourceId)
+        assertEquals(sourceIdentityHashForDiagnostics(source.id), events.single().sourceIdentityHash)
         assertEquals("RULE_TIMEOUT", events.single().errorCode)
         org.junit.Assert.assertTrue(events.single().elapsedMillis >= 0L)
         assertEquals(false, events.single().toString().contains("secret-script-content"))
