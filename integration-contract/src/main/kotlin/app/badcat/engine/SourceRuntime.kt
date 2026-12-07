@@ -68,6 +68,34 @@ data class SourceHttpResponse(
     val bodyPresent: Boolean = true,
 )
 
+/** Search diagnostics are opt-in and contain no request URL, headers, body, or source secrets. */
+enum class SourceSearchDiagnosticPhase {
+    REQUEST,
+    PARSE,
+}
+
+data class SourceSearchPhaseDiagnostic(
+    val sourceId: String,
+    val phase: SourceSearchDiagnosticPhase,
+    val elapsedMillis: Long,
+    val transportCallTimeMillis: Long? = null,
+    val httpStatusCode: Int? = null,
+    val candidateCount: Int? = null,
+    val errorCode: String? = null,
+)
+
+data class SourceScriptEvaluationDiagnostic(
+    val sourceId: String,
+    val elapsedMillis: Long,
+    val errorCode: String? = null,
+)
+
+/** Optional observer for search phase and bounded Rhino evaluation timing. */
+interface SourceRuntimeDiagnostics {
+    fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {}
+    fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {}
+}
+
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */
 enum class SourceRuleStage {
     EXPLORE,
