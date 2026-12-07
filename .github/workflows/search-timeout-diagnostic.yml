@@ -35,14 +35,15 @@ jobs:
         run: |
           set -euo pipefail
           expected_badcat="bdeaed97e8a3dada4c854b8233d9587a1afbfb3b"
-          actual_badcat="$(git rev-parse HEAD)"
+          actual_badcat="$(git rev-parse HEAD | tr -d \"[:space:]\")"
+          expected_legado="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual_legado="$(git -C upstream/legado rev-parse HEAD | tr -d \"[:space:]\")"
           echo "WORKFLOW_TRIGGER_SHA=$GITHUB_SHA"
           echo "BADCAT_SOURCE_SHA=$actual_badcat"
-          test "$actual_badcat" = "$expected_badcat"
-          expected_legado="330e606c4d57e08adc056ff8ab7a4132c784da9"
-          actual_legado="$(git -C upstream/legado rev-parse HEAD)"
           echo "PINNED_LEGADO_SHA=$actual_legado"
-          test "$actual_legado" = "$expected_legado"
+          if [[ "$actual_badcat" != "$expected_badcat" ]]; then echo "::error::Badcat source SHA mismatch"; exit 1; fi
+          if [[ "$actual_legado" != "$expected_legado" ]]; then echo "::error::Pinned Legado SHA mismatch"; exit 1; fi
+          echo "REVISION_CHECK=PASS"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
