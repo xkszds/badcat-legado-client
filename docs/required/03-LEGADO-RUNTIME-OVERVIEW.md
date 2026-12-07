@@ -2010,3 +2010,10 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added a 256 KiB old/new script production-path regression for newer-wins selection and local `customOrder` retention.
 - This is not token-streaming: one full old `JsonElement` is still parsed at a time; old-wins still allocates a normalized String. Heap peak is not measured. Token streaming remains deferred pending proof of duplicate-key, known-field/nested-rule validation, and revision-hash equivalence.
 - Test authored but NOT RUN; no build/CI/server/APK/device/Layer-2 validation. R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+## 2026-12-07 — R3 staged source customOrder applied before model materialization
+
+- The strictly-newer merge path previously decoded a staged descriptor into a full model, then reparsed its `rawJson` and decoded a second model to apply the existing local `customOrder`. The staged Reader and pinned codec now support applying the integer override to the already-parsed JSON object before constructing the model/rawJson representation.
+- This removes one redundant model decode and JSON parse from the winning update path. Existing source timestamp selection, local order preservation, unknown fields, canonical raw JSON revision calculation, and AtomicFile behavior are intended to remain unchanged.
+- The production lifecycle regression checks the canonical `customOrder` field and verifies `SourceRevisionRegistry.isCurrent` immediately after catalog reload. Test authored but not yet executed; no CI/build/APK/device/second-layer validation is claimed.

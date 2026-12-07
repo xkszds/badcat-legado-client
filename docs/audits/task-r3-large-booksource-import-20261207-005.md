@@ -289,3 +289,11 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Added a production-path lifecycle regression with 256 KiB old/new script payloads, a strictly newer incoming timestamp, local customOrder preservation, and old/new unknown-field assertions.
 - **Important limitation:** this is a targeted peak-overlap reduction, not the originally proposed token-streaming parser. Existing records are still parsed one at a time into a full JsonElement, and the old-wins path still creates one normalized raw JSON String. No deterministic heap bound or device memory measurement is claimed. Full token streaming remains deferred until duplicate-key semantics, field/type validation (including nested ruleContent.maxBatchSize), and revision-hash equivalence can be preserved without a large per-record buffer.
 - Validation: regression test authored but NOT executed. No build, CI, server, APK, device, or Layer-2 validation was started. R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+## 2026-12-07 — decode newer staged source only once when preserving local customOrder
+
+- **Finding:** after the prior peak-overlap mitigation released the old catalog tree, the strictly-newer path still called `staged.readSource()` to create a complete incoming model, then `withCustomOrder()` reparsed that model's `rawJson` into a second Gson tree and decoded a second model. This was a remaining avoidable per-source allocation peak.
+- **Change:** the staged reader now accepts the existing local `customOrder` override. The codec applies it to the already-parsed staged JSON object before constructing the model and canonical `rawJson`. The newer-wins merge no longer creates the throwaway incoming model or reparses its raw JSON. The ordinary staged read path and existing `withCustomOrder` API remain available for other callers.
+- **Regression extension:** the 256 KiB newer-wins lifecycle test now asserts the stored canonical JSON contains the preserved local order and that the published revision registry considers the loaded descriptor current.
+- Validation remains pending on the exact resulting HEAD. No build/CI/APK/device/second-layer validation is claimed. R3 remains IN PROGRESS / NOT VERIFIED.

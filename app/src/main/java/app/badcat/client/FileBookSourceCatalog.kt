@@ -86,7 +86,10 @@ internal class StagedBookSourceImport private constructor(private val stageFile:
         recordCount++
     }
 
-    fun readSource(sourceId: String): LegadoBookSource? {
+    fun readSource(
+        sourceId: String,
+        customOrderOverride: Int? = null,
+    ): LegadoBookSource? {
         val offset = offsets[sourceId]?.offset ?: return null
         records.seek(offset)
         val size = records.readInt()
@@ -118,7 +121,11 @@ internal class StagedBookSourceImport private constructor(private val stageFile:
             .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
             .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
         return InputStreamReader(input, decoder).use { reader ->
-            LegadoBookSourceCodec.decodeSingleSourceObject(reader)
+            if (customOrderOverride == null) {
+                LegadoBookSourceCodec.decodeSingleSourceObject(reader)
+            } else {
+                LegadoBookSourceCodec.decodeSingleSourceObject(reader, customOrderOverride)
+            }
         }
     }
 
@@ -728,12 +735,13 @@ class FileBookSourceCatalog(
                                 } else if (decision.incomingWins) {
                                     // Only materialize a staged descriptor when upstream's
                                     // strict newer-timestamp rule actually selects it.
-                                    val incoming = staged.readSource(decision.sourceId)
-                                        ?: throw IllegalStateException("Staged source disappeared: ${decision.sourceId}")
-                                    val selected = LegadoBookSourceCodec.withCustomOrder(
-                                        incoming,
-                                        decision.existingCustomOrder,
-                                    )
+                                    // Apply the preserved local order to the staged JSON tree
+                                    // before decoding its model. This avoids decoding an incoming
+                                    // model and then reparsing its rawJson into a second tree/model.
+                                    val selected = staged.readSource(
+                                        decision.sourceId,
+                                        customOrderOverride = decision.existingCustomOrder,
+                                    ) ?: throw IllegalStateException("Staged source disappeared: ${decision.sourceId}")
                                     append(decision.sourceId, selected.rawJson)
                                     replacedIds += decision.sourceId
                                 }

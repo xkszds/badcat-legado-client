@@ -613,7 +613,9 @@ class FileBookSourceCatalogLifecycleTest {
             assertEquals("New", stored?.name)
             assertEquals(newScript, stored?.mainJs)
             assertEquals(23, stored?.customOrder)
+            assertTrue(stored?.rawJson?.contains("\"customOrder\":23") == true)
             assertTrue(stored?.rawJson?.contains("futureNew") == true)
+            assertTrue(SourceRevisionRegistry.processWide.isCurrent(requireNotNull(stored)))
             assertFalse(stored?.rawJson?.contains("futureOld") == true)
         } finally {
             staged.close()

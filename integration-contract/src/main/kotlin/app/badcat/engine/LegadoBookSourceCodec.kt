@@ -161,14 +161,31 @@ object LegadoBookSourceCodec {
      * Decode one bounded staged record directly from a Reader. The caller owns the
      * Reader; nesting and trailing-data checks remain identical to other import paths.
      */
-    fun decodeSingleSourceObject(reader: Reader): LegadoBookSource {
+    fun decodeSingleSourceObject(reader: Reader): LegadoBookSource =
+        decodeSingleSourceObjectFromReader(reader, customOrderOverride = null)
+
+    /**
+     * Apply a local import preference while the staged JSON tree is already parsed,
+     * before constructing the BookSource model and canonical rawJson string.
+     */
+    fun decodeSingleSourceObject(reader: Reader, customOrderOverride: Int): LegadoBookSource =
+        decodeSingleSourceObjectFromReader(reader, customOrderOverride)
+
+    private fun decodeSingleSourceObjectFromReader(
+        reader: Reader,
+        customOrderOverride: Int?,
+    ): LegadoBookSource {
         val jsonReader = newValidatedJsonReader(reader)
         val root = JsonParser.parseReader(jsonReader)
         require(jsonReader.peek() == JsonToken.END_DOCUMENT) {
             "Stored catalog entry contains trailing data"
         }
         require(root.isJsonObject) { "Stored catalog entry must be a BookSource object" }
-        return decodeSingleSourceObject(root.asJsonObject)
+        val source = root.asJsonObject
+        if (customOrderOverride != null) {
+            source.addProperty("customOrder", customOrderOverride)
+        }
+        return decodeSingleSourceObject(source)
     }
 
     /** Decode an object already parsed by the validated streaming catalog reader. */
