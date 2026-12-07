@@ -2108,3 +2108,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - App JUnit summary: 577 tests, 0 failures, 0 errors, 0 skipped. The suite executes the strengthened 5,000-source mixed-large-payload production import and cold manager-reopen regression (cache invalidation plus a new catalog instance), as well as the 10,000-source overflow/early-stop/no-partial-commit regression.
 - Second-layer Reader and eight-category jobs were SKIPPED. No API 28/35 or WebView instrumentation, APK/DEX verification, public/live-source E2E, physical-device import/reopen, or memory/latency profiling ran.
 - Exact-HEAD first-layer validation only; no claim that the user's device freeze/OOM is resolved. R3 remains **IN PROGRESS / NOT VERIFIED**; 5,000-source and 32 MiB host caps remain.
+
+
+## 2026-12-07 — R3 near-cap 5,000-source cold-reopen fixture (pending validation)
+
+- Corrected the prior fixture-size characterization: #5297's every-tenth large-record distribution was approximately 6.85 MiB, not near the 32 MiB cap.
+- The new test fixture uses every-second large records and asserts the lazily generated JSON stream is between 30 and 32 MiB (approximately 31,745,561 bytes / 30.27 MiB, about 94.6% of the 32 MiB limit). Each large record carries ~4 KiB each in `mainJs`, `jsLib`, and nested rule data. It still tests 5,000-source staged import, cache invalidation, a new catalog instance and cold manager-page loading without constructing a full fixture String.
+- Static Activity call-path review confirms network import uses the same decode/stage/atomic-catalog path through `fetchEach`; no real HTTP transport test is claimed by this fixture.
+- Exact-HEAD first-layer validation is pending. No production/workflow change; R3 remains **IN PROGRESS / NOT VERIFIED**.

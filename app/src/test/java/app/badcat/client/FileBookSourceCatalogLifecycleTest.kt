@@ -786,7 +786,7 @@ class FileBookSourceCatalogLifecycleTest {
         val catalog = FileBookSourceCatalog(context)
         val staged = StagedBookSourceImport.create(context)
         val payload = "payload".repeat(585)
-        val reader = GeneratedBookSourceReader(5_000, payload, payload, largeEveryNth = 10)
+        val reader = GeneratedBookSourceReader(5_000, payload, payload, largeEveryNth = 2)
         val coordinator = BookSourceImportCoordinator(
             fetchText = { app.badcat.engine.EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "unexpected fetch") },
             extractJs = { throw AssertionError("JS extraction is not expected for JSON fixtures") },
@@ -794,6 +794,10 @@ class FileBookSourceCatalogLifecycleTest {
         try {
             val decoded = coordinator.decodeReaderEach(reader, allowSourceUrls = false) { staged.append(it) }
             assertEquals(5_000, decoded)
+            assertTrue(
+                "Generated JSON fixture must exercise a 30–32 MiB import payload",
+                reader.generatedCharacters in (30L * 1024 * 1024)..(32L * 1024 * 1024),
+            )
             assertEquals(5_000, staged.recordCount)
 
             val imported = catalog.importStagedSources(staged)
@@ -869,6 +873,8 @@ private class GeneratedBookSourceReader(
     private var closingBracketPrepared = false
     var generatedSources: Int = 0
         private set
+    var generatedCharacters: Long = 0
+        private set
 
     override fun read(target: CharArray, offset: Int, length: Int): Int {
         if (length == 0) return 0
@@ -896,6 +902,7 @@ private class GeneratedBookSourceReader(
             val copied = minOf(length - written, current.length - currentOffset)
             current.toCharArray().copyInto(target, offset + written, currentOffset, currentOffset + copied)
             currentOffset += copied
+            generatedCharacters += copied.toLong()
             written += copied
         }
         return written
