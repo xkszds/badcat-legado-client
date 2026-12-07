@@ -60,7 +60,6 @@ internal fun createSourceWebViewRequest(
     defaultUserAgent: String,
     cookieHeader: String,
 ): SourceWebViewRequest {
-    val targetUrl = request.url?.takeIf(String::isNotBlank) ?: source.baseUrl
     val userAgent = request.headers.entries.firstOrNull {
         it.key.equals("User-Agent", ignoreCase = true)
     }?.value?.takeIf(String::isNotBlank) ?: defaultUserAgent
