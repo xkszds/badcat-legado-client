@@ -45,6 +45,9 @@ import kotlinx.coroutines.withTimeout
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 
+/** Matches the pinned Legado HTTP client's default 60-second whole-call deadline. */
+internal const val SOURCE_SEARCH_TIMEOUT_MS = 60_000L
+
 /**
  * User-facing search screen around the existing Legado ReadingEngine.
  * The original search page's hierarchy is retained: back/type row, keyword
@@ -65,7 +68,6 @@ class SourceSearchActivity : Activity() {
         private const val MAX_SEARCH_HISTORY = 20
         private const val MAX_VISIBLE_SEARCH_RESULTS = 60
         private const val MAX_PARALLEL_SEARCHES = 6
-        private const val SOURCE_SEARCH_TIMEOUT_MS = 15_000L
     }
 
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
