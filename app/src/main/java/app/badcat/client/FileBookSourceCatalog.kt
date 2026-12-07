@@ -126,6 +126,99 @@ class FileBookSourceCatalog(
      * Reads only lightweight management metadata from the catalog. This streams one
      * JSON object at a time and never retains rule JSON, mainJs or jsLib in the index.
      */
+    /**
+     * Reads the catalog on IO but retains only the requested sorted page window.
+     * This keeps the first screen entry bounded even when the persisted catalog
+     * contains thousands of descriptors.
+     */
+    internal suspend fun listIndexPage(
+        query: String,
+        pageIndex: Int,
+        pageSize: Int,
+    ): EngineResult<BookSourceCatalogPage> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            try {
+                require(pageIndex >= 0) { "Catalog page index must not be negative" }
+                require(pageSize in 1..100) { "Catalog page size must be between 1 and 100" }
+                val offsetLong = pageIndex.toLong() * pageSize.toLong()
+                require(offsetLong <= LegadoBookSourceCodec.MAX_SOURCES.toLong()) {
+                    "Catalog page offset exceeds the source limit"
+                }
+                val queryText = query.trim()
+                val order = compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex }
+                val windowSize = if (offsetLong >= LegadoBookSourceCodec.MAX_SOURCES) {
+                    0
+                } else {
+                    (offsetLong + pageSize).coerceAtMost(LegadoBookSourceCodec.MAX_SOURCES.toLong()).toInt()
+                }
+                // A reversed heap keeps the greatest retained row at its head, so
+                // each matching source can be considered without retaining all rows.
+                val selected = java.util.PriorityQueue<BookSourceCatalogItem>(
+                    maxOf(1, windowSize),
+                    order.reversed(),
+                )
+                var enabledCount = 0
+                var totalCount = 0
+                var matchingCount = 0
+                val reader = openCatalogReader()
+                if (reader != null) reader.use { json ->
+                    fun append() {
+                        require(totalCount < LegadoBookSourceCodec.MAX_SOURCES) {
+                            "Local book-source catalog exceeds the source limit"
+                        }
+                        val item = readCatalogIndexItem(json, totalCount)
+                        if (item.enabled) enabledCount++
+                        val matches = queryText.isEmpty() ||
+                            item.name.contains(queryText, ignoreCase = true) ||
+                            item.id.contains(queryText, ignoreCase = true)
+                        if (matches) {
+                            matchingCount++
+                            if (windowSize > 0) {
+                                if (selected.size < windowSize) {
+                                    selected.add(item)
+                                } else if (order.compare(item, selected.peek()) < 0) {
+                                    selected.poll()
+                                    selected.add(item)
+                                }
+                            }
+                        }
+                        totalCount++
+                    }
+                    when (json.peek()) {
+                        JsonToken.BEGIN_ARRAY -> {
+                            json.beginArray()
+                            while (json.hasNext()) append()
+                            json.endArray()
+                        }
+                        JsonToken.BEGIN_OBJECT -> append()
+                        JsonToken.END_DOCUMENT -> Unit
+                        else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                    }
+                    require(json.peek() == JsonToken.END_DOCUMENT) {
+                        "Local book-source catalog contains trailing data"
+                    }
+                }
+                val pageItems = selected.toList().sortedWith(order)
+                    .drop(offsetLong.toInt())
+                    .take(pageSize)
+                EngineResult.Success(
+                    BookSourceCatalogPage(
+                        totalCount = totalCount,
+                        enabledCount = enabledCount,
+                        matchingCount = matchingCount,
+                        items = pageItems,
+                    )
+                )
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                EngineResult.Failure(
+                    EngineErrorCode.UNKNOWN,
+                    "Unable to read the requested book-source catalog page",
+                    error,
+                )
+            }
+        }
+    }
     internal suspend fun listIndex(): EngineResult<BookSourceCatalogIndex> = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
@@ -865,6 +958,13 @@ internal data class BookSourceCatalogItem(
 internal data class BookSourceCatalogIndex(
     val totalCount: Int,
     val enabledCount: Int,
+    val items: List<BookSourceCatalogItem>,
+)
+
+internal data class BookSourceCatalogPage(
+    val totalCount: Int,
+    val enabledCount: Int,
+    val matchingCount: Int,
     val items: List<BookSourceCatalogItem>,
 )
 
