@@ -511,11 +511,15 @@ class OkHttpSourceRequestClientTest {
         assertTrue(defaultClient.followSslRedirects)
         assertTrue(defaultClient.networkInterceptors.contains(SafeRedirectInterceptor))
 
+        val explicitRedirectClient = transport.clientFor(request.copy(followRedirects = true))
+        assertTrue(explicitRedirectClient.followRedirects)
+        assertTrue(explicitRedirectClient.followSslRedirects)
+        assertTrue(explicitRedirectClient.networkInterceptors.contains(SafeRedirectInterceptor))
+
         val noRedirectClient = transport.clientFor(request.copy(followRedirects = false))
         assertTrue(!noRedirectClient.followRedirects)
-        // The protocol-change capability stays enabled; source-level redirect
-        // control is independent, and the safety interceptor remains installed.
-        assertTrue(noRedirectClient.followSslRedirects)
+        // Pinned AnalyzeUrlNetworkOptions applies the same option to both flags.
+        assertTrue(!noRedirectClient.followSslRedirects)
         assertTrue(noRedirectClient.networkInterceptors.contains(SafeRedirectInterceptor))
     }
 
