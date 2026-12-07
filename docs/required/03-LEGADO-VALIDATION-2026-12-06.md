@@ -432,3 +432,17 @@ Required implementation and focused verification:
 - The importer implementation is changed to a dedicated OkHttp client with those semantics. The 32 MiB decoded-body cap is retained only as a documented Badcat resource guard and remains a known difference from upstream.
 - Added real MockWebServer tests for >5 redirects, HTTPS-to-HTTP, invalid certificate/hostname acceptance, URL user-info, 404 body parsing, UA/headers, no-UA marker, gzip/raw-deflate/Brotli/ZIP, unknown encoding, malformed UTF-8 replacement, cancellation and resource cap.
 - Exact-HEAD GitHub validation is required before marking this amendment passed. No workflow YAML is changed; the existing Android Build is the validation entry.
+
+## 2026-12-08 — 用户纠正：80 源总目标与 10 源批次不得混淆
+
+- **总语料目标仍为 80 个不同书源主机**，见 R8 的固定 80-source corpus 与 R9 验收标准；这不是书源导入功能测试任务。
+- 针对其中 10 个书源的后续 CI，是从既定 80 源计划中选取的限定 cohort/诊断批次。它的结论只覆盖这 10 个源和该 CI 实际执行的阶段；不能把 10 个替代 80，也不能把 10 个结果外推到其余 70 个。
+- 每次记录都必须写明：80 源总分母、当前实际 cohort 数量、来源标识、具体执行阶段（search / explore / detail / TOC / content / pagination / login / Cookie 等，以报告为准）、逐源结果、未执行阶段和剩余样本。
+- **严禁混淆两类任务：**
+  - 书源运行兼容验证：验证 Legado runtime 对真实书源规则、请求与阅读链路的执行能力。
+  - 书源导入验证：验证本地/网络文件或 URL 导入、格式识别、选择/去重、保存、重开和恢复。
+  本次 10 源验证不能仅因涉及“书源”就改记为导入验证；除非 CI 的测试代码和报告明确执行导入流程，否则不得作此结论。
+- CI 绿色只说明该 run 中实际执行的检查成功。80 条描述符被载入/导入或 80 个搜索请求被发起，不等于 80 条书源完整通过；必须依据逐源报告和登记的通过条件分别统计。
+- **执行要求：** 后续继续原定 80 源验证顺序，不另起导入任务、不擅自更换验证目标、不跳过剩余 cohort。任何总目标或任务类别调整必须由用户明确提出。
+- 本条是对本轮执行错误的纠正性流程规则，不改写历史 CI 结果，不宣称 80 源或 10 源之外的任何未执行范围通过。
+
