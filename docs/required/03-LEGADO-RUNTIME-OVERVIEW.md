@@ -2523,3 +2523,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - **CI/validation:** after focused tests, use only the existing Build workflow on the resulting exact HEAD for the four Layer-1 groups: contract tests, fixed-version Rhino dependency verification, restricted Rhino host/WebView bridge tests, and Third-category App unit tests. No APK, emulator, instrumentation, live-source, Layer-2 or eight-category acceptance. Do not change workflows or cancel any run.
 - **Exit criteria:** the non-enumerable Rhino regression passes with both descriptors checked; search position/height normalization and live application are covered by tests/code-path review; search-results header is a 48dp row with vertically aligned controls; existing search-state tests pass; all four Layer-1 groups pass on the same exact SHA; Layer 2 remains skipped. Physical-device visual parity remains a separate unverified Layer-2 item.
 - **Status:** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.
+
+
+## 2026-12-08 — R3 large BookSource import: Build #5326 first-layer result
+
+- Task: `R3-LARGE-BOOKSOURCE-IMPORT-20261207-005`; exact code/test SHA `b69ea5a350ed21f6dec4a14b02c6be3d2474ce75`; Build #5326 / Run ID `47926479775`; first-layer and aggregate jobs succeeded. Detailed run/job/artifact evidence is recorded in `docs/audits/task-r3-large-booksource-import-20261207-005.md`.
+- App JUnit: **603/603**, zero failures/errors/skips. The BookSource importer/catalog suites contributed 77 passing tests. The 5,000-source near-cap (30–32 MiB) staged-import + cold manager-reopen test and 10,000-source overflow/no-partial-commit test both executed and passed.
+- This only verifies first-layer contract/Rhino/App JVM coverage. Layer-2 Reader and eight-category jobs were skipped; no live aggregate HTTP import, Android emulator/device import/reopen, memory/latency or ANR/OOM measurement was run. The user's reported device freeze/crash is therefore **not yet declared fixed**.
+- **Next permitted implementation work:** close the already-identified pinned-upstream import-preview/selection and local-preference gaps within the registered R3 import allowlist. Physical-device import/reopen and memory/latency acceptance remain Layer 2 and are not started here.
+- R3 status: **IN PROGRESS / NOT ACCEPTED**; host limits remain 5,000 sources / 32 MiB and are not upstream limits.
