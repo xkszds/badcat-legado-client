@@ -2095,3 +2095,8 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Third-category App unit suite passed: 577 tests, 0 failures, 0 errors, 0 skipped. Both 5,000-source staged-import/page/load and 10,000-source overflow/early-stop/no-partial-commit production-path regressions executed successfully.
 - Second-layer Reader and eight-category jobs remained SKIPPED. No API 28/35, WebView instrumentation, APK/DEX, public/live source, device import/reopen, or memory/latency evidence was produced. Host caps remain 5,000 sources and 32 MiB.
 - First-layer gate is green on that exact SHA; R3 remains **IN PROGRESS / NOT VERIFIED** pending remaining compatibility audit and device behavior evidence. Do not infer the user's freeze/OOM symptom is resolved from unit tests alone.
+
+
+## 2026-12-07 — strengthen 5,000-source cold manager-reopen coverage
+- Review after #5296 found the 5,000-source stress fixture used only a small payload. The generated production Reader now emits a mixed distribution: every tenth source has approximately 4 KiB each in `mainJs`, `jsLib`, and nested rule data; the rest remain small, keeping the aggregate below the 32 MiB cap.
+- The 5,000-source test explicitly clears the process page cache and requests the first page through a new catalog instance, exercising cold manager reopen. This test-only refinement needs a new exact-HEAD first-layer run; no production/workflow changes. R3 remains **IN PROGRESS / NOT VERIFIED**.

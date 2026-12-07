@@ -785,8 +785,8 @@ class FileBookSourceCatalogLifecycleTest {
     fun productionReaderPipelineImportsFiveThousandSourcesWithLargeScriptAndRuleFields() = runBlocking {
         val catalog = FileBookSourceCatalog(context)
         val staged = StagedBookSourceImport.create(context)
-        val payload = "payload".repeat(64)
-        val reader = GeneratedBookSourceReader(5_000, payload, payload)
+        val payload = "payload".repeat(585)
+        val reader = GeneratedBookSourceReader(5_000, payload, payload, largeEveryNth = 10)
         val coordinator = BookSourceImportCoordinator(
             fetchText = { app.badcat.engine.EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "unexpected fetch") },
             extractJs = { throw AssertionError("JS extraction is not expected for JSON fixtures") },
@@ -799,7 +799,10 @@ class FileBookSourceCatalogLifecycleTest {
             val imported = catalog.importStagedSources(staged)
             assertEquals(5_000, (imported as EngineResult.Success).value)
 
-            val firstPage = catalog.listIndexPage("", pageIndex = 0, pageSize = 30) as EngineResult.Success
+            // Simulate reopening the manager with a cold process-wide page cache and a new catalog instance.
+            CatalogIndexPageCache.invalidate(File(context.filesDir, "legado-book-sources.json"))
+            val reopenedCatalog = FileBookSourceCatalog(context)
+            val firstPage = reopenedCatalog.listIndexPage("", pageIndex = 0, pageSize = 30) as EngineResult.Success
             assertEquals(5_000, firstPage.value.totalCount)
             assertEquals(5_000, firstPage.value.matchingCount)
             assertEquals(30, firstPage.value.items.size)
@@ -858,6 +861,7 @@ private class GeneratedBookSourceReader(
     private val sourceCount: Int,
     private val scriptPayload: String,
     private val rulePayload: String,
+    private val largeEveryNth: Int = 10,
 ) : java.io.Reader() {
     private var sourceIndex = -1
     private var current = "["
@@ -875,8 +879,11 @@ private class GeneratedBookSourceReader(
                     sourceIndex++
                     generatedSources++
                     val separator = if (sourceIndex == 0) "" else ","
+                    val largeRecord = largeEveryNth > 0 && sourceIndex % largeEveryNth == largeEveryNth - 1
+                    val script = if (largeRecord) scriptPayload else "x"
+                    val rule = if (largeRecord) rulePayload else "y"
                     current = separator +
-                        """{"bookSourceUrl":"https://pipeline-$sourceIndex.example","bookSourceName":"Pipeline $sourceIndex","customOrder":$sourceIndex,"mainJs":"$scriptPayload","jsLib":"$scriptPayload","ruleSearch":{"bookList":"$rulePayload","future":{"keep":true}},"futureField":{"index":$sourceIndex}}"""
+                        """{"bookSourceUrl":"https://pipeline-$sourceIndex.example","bookSourceName":"Pipeline $sourceIndex","customOrder":$sourceIndex,"mainJs":"$script","jsLib":"$script","ruleSearch":{"bookList":"$rule","future":{"keep":true}},"futureField":{"index":$sourceIndex}}"""
                     currentOffset = 0
                 } else if (!closingBracketPrepared) {
                     current = "]"
