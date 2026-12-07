@@ -177,3 +177,12 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Exact changed paths:** `LegadoUrlResolver.kt`, `LegadoUrlResolverTest.kt`, this audit, and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. No other runtime, import, Rhino, transport, workflow, or branch files changed.
 - **Verification status:** source diff reviewed against pinned `AnalyzeUrl.kt` and `GsonExtensions.kt`; tests have not been executed. No Layer-1 CI was triggered; no Layer-2 activity. Status remains **IMPLEMENTED / NOT VERIFIED**.
 - **Open compatibility gap:** option parsing still uses a host `JsonObject` projection instead of upstream typed `AnalyzeUrl.UrlOption`. This can differ for Any?-typed body/headers, String/number coercion, aliases such as `resolveIp`, and option-specific setter normalization. Do not mark URL-option compatibility complete based on this task.
+
+
+### Real-source reproduction — 独步小说（优） search URL (2026-12-07)
+
+- Retrieved the exact public corpus used by run #5242 from `app/src/androidTest/assets/legado-sources/public-source-campaign-20261206.json`; corpus SHA-256 recorded in report: `f0dba6422190baf37ce3fe4a716cf79a14a650a8f98320e5c3abf0de27ba1dfb`; descriptor SHA-256 for this source: `8b852713ece933472b67daac9d4503fdea7f96babdc9ac1d7eb9d41cbb132790`.
+- Exact descriptor: source `独步小说（优）`, host `www.dbxsn.com`, search URL `/plus/search.php?q={{key}}, {"body": "id"="search-form"}`.
+- Run #5242 report classified its search stage as `INVALID_SOURCE` with `MalformedJsonException: Unterminated object at line 1 column 15 path $.body`.
+- Pinned upstream behavior proves that when both typed Gson attempts fail, `urlOption` remains null and AnalyzeUrl continues with the interpolated URL and default GET behavior. This is therefore a host-side error-semantics mismatch, not evidence that the website rejected the request.
+- Added a focused resolver regression reproducing the exact malformed option expression after key interpolation, asserting the URL remains `https://www.dbxsn.com/plus/search.php?q=cat`, method GET, and null body. This is a deterministic parser contract test; it does not claim that the live site returns search results.
