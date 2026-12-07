@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 jobs:
-  assemble-debug:
+  first-layer-validation:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -1178,7 +1178,7 @@ jobs:
     name: Aggregate first-layer results and optional approved second-layer results
     if: ${{ always() }}
     needs:
-      - assemble-debug
+      - first-layer-validation
       - second-layer-reader-acceptance
       - second-layer-eight-category-acceptance
     runs-on: ubuntu-latest
@@ -1194,7 +1194,7 @@ jobs:
           import sys
           results = json.loads(os.environ["JOB_RESULTS"])
           run_full = os.environ.get("RUN_FULL_ACCEPTANCE", "false").lower() == "true"
-          required = {"assemble-debug"}
+          required = {"first-layer-validation"}
           if run_full:
               required.update({"second-layer-reader-acceptance", "second-layer-eight-category-acceptance"})
           failed = []
