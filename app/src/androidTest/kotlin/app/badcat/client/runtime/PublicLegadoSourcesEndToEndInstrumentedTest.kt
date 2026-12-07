@@ -99,7 +99,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     securityBlocked++
                     entry.put("status", "security_blocked")
                     entry.put("classification", blocked)
-                    continue
+                    return@forEach
                 }
 
                 val importResult = factory.sourceCatalog().importJson(
@@ -113,7 +113,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     } else {
                         entry.put("errorCode", "IMPORT_COUNT_MISMATCH")
                     }
-                    continue
+                    return@forEach
                 }
                 imported++
                 attempted++

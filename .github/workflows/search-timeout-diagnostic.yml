@@ -7,6 +7,7 @@ on:
       - integration/legado-upstream-runtime
     paths:
       - '.github/workflows/search-timeout-diagnostic.yml'
+      - 'app/src/androidTest/kotlin/app/badcat/client/runtime/PublicLegadoSourcesEndToEndInstrumentedTest.kt'
   workflow_dispatch:
 
 permissions:
