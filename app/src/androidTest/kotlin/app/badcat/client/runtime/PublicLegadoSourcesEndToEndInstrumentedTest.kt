@@ -12,6 +12,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceRuntimeDiagnostics
 import app.badcat.engine.SourceSearchDiagnosticPhase
 import app.badcat.engine.SourceSearchPhaseDiagnostic
+import app.badcat.engine.SourceHttpRequestDiagnostic
 import app.badcat.engine.SourceScriptEvaluationDiagnostic
 import app.badcat.engine.sourceIdentityHashForDiagnostics
 import kotlinx.coroutines.CancellationException
@@ -154,6 +155,7 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                 }
                 val totalElapsed = SystemClock.elapsedRealtime() - started
                 val sourceEvents = diagnostics.searchEvents(sourceId)
+                val httpEvents = diagnostics.httpEvents(sourceId)
                 val scriptEvents = diagnostics.scriptEvents(sourceId)
                 val requestEvent = sourceEvents.firstOrNull { it.phase == SourceSearchDiagnosticPhase.REQUEST }
                 val parseEvent = sourceEvents.firstOrNull { it.phase == SourceSearchDiagnosticPhase.PARSE }
@@ -166,6 +168,10 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
                     .put("parserElapsedMillis", parseEvent?.elapsedMillis ?: -1L)
                     .put("parserErrorCode", parseEvent?.errorCode ?: JSONObject.NULL)
                     .put("candidateCount", parseEvent?.candidateCount ?: resultCount)
+                    .put("httpRequestCount", httpEvents.size)
+                    .put("httpRequestElapsedTotalMillis", httpEvents.sumOf { it.elapsedMillis })
+                    .put("httpStatusCodes", JSONArray(httpEvents.mapNotNull { it.httpStatusCode }.distinct()))
+                    .put("httpFailureCodes", JSONArray(httpEvents.mapNotNull { it.errorCode }.distinct()))
                     .put("rhinoEvaluationCount", scriptEvents.size)
                     .put("rhinoEvaluationElapsedMillis", scriptEvents.sumOf { it.elapsedMillis })
                     .put("rhinoEvaluationFailureCount", scriptEvents.count { it.errorCode != null })
@@ -710,10 +716,15 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
     private class RecordingRuntimeDiagnostics : SourceRuntimeDiagnostics {
         private val lock = Any()
         private val searches = linkedMapOf<String, MutableList<SourceSearchPhaseDiagnostic>>()
+        private val httpRequests = linkedMapOf<String, MutableList<SourceHttpRequestDiagnostic>>()
         private val scripts = linkedMapOf<String, MutableList<SourceScriptEvaluationDiagnostic>>()
 
         override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
             synchronized(lock) { searches.getOrPut(event.sourceIdentityHash) { mutableListOf() }.add(event) }
+        }
+
+        override fun onHttpRequest(event: SourceHttpRequestDiagnostic) {
+            synchronized(lock) { httpRequests.getOrPut(event.sourceIdentityHash) { mutableListOf() }.add(event) }
         }
 
         override fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {
@@ -722,6 +733,9 @@ class PublicLegadoSourcesEndToEndInstrumentedTest {
 
         fun searchEvents(sourceId: String): List<SourceSearchPhaseDiagnostic> =
             synchronized(lock) { searches[sourceIdentityHashForDiagnostics(sourceId)]?.toList().orEmpty() }
+
+        fun httpEvents(sourceId: String): List<SourceHttpRequestDiagnostic> =
+            synchronized(lock) { httpRequests[sourceIdentityHashForDiagnostics(sourceId)]?.toList().orEmpty() }
 
         fun scriptEvents(sourceId: String): List<SourceScriptEvaluationDiagnostic> =
             synchronized(lock) { scripts[sourceIdentityHashForDiagnostics(sourceId)]?.toList().orEmpty() }
