@@ -59,6 +59,22 @@ class SearchScreenStateTest {
     }
 
     @Test
+    fun emptyIncompleteSearchSnapshotStillRetainsQueryAndCanBeRetried() {
+        val expected = SearchScreenState(
+            query = "三体",
+            contentType = "小说",
+            page = 1,
+            results = emptyList(),
+            failures = emptyList(),
+            hasCompletedSnapshot = false,
+            scrollY = 0,
+        )
+        val actual = SearchScreenStateCodec.decode(SearchScreenStateCodec.encode(expected))
+        assertEquals(expected, actual)
+        assertTrue(actual!!.shouldRetrySearchAfterRestore)
+    }
+
+    @Test
     fun malformedOrUnsupportedSavedStateIsIgnoredSafely() {
         assertNull(SearchScreenStateCodec.decode("{not-json"))
         assertNull(
