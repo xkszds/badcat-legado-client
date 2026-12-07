@@ -436,7 +436,7 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Required regressions:** plain unmarked `mainJs`, `jsLib`, `loginCheckJs`, and `coverDecodeJs` each delegate to the bounded Rhino runtime; empty/whitespace-only script fields may retain fast-path; compound embedded expressions and each executable marker (`<js>`, `@js:`, `@regex:`, `@get:`, `@put:`) continue to delegate. Explicit marker regressions were added in commit recorded below.
 - **Risk:** bypassing source initialization or shared scope setup can change upstream JS state and side effects. This correction is fail-closed and only affects the optimization eligibility test; it does not change Rhino semantics or limits.
 - **Allowed paths unchanged:** `RhinoEmbeddedUrlScriptEvaluator.kt`, its direct App unit test, this audit, and `03-LEGADO-RUNTIME-OVERVIEW.md`.
-- **Validation:** author focused App tests only in this amendment. No CI/workflow trigger, live network, APK, or Layer 2 activity is authorized. Status **AMENDMENT REGISTERED / FIX PENDING / NOT VERIFIED**.
+- **Validation:** author focused App tests only in this amendment. No CI/workflow trigger, live network, APK, or Layer 2 activity is authorized. Status **AMENDMENT IMPLEMENTED / REGRESSIONS AUTHORED / NOT VERIFIED**. Plain-JavaScript guard correction is in production commit `42a73a3a8e59bdd6a86ac6b7dbddd45727568f29`, its four-field regression is in `b8587c3b5ac454b24c5c8169c1d411f40430c75c`, and executable-marker regressions are in `049dc693e3edcba9d7c51f56bdc5f716d0cdf8ff`.
 
 
 ### Implementation checkpoint — fail-closed plain-JS guard correction (2026-12-08)
