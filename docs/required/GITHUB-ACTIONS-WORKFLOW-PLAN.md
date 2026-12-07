@@ -84,3 +84,12 @@ android-build.yml
 
 - 新增 `workflow-lint`：使用固定版本 actionlint 1.7.12 检查集中维护的全部工作流文件。
 - 旧工作流删除不等于删除验证历史；每个旧 Actions run 仍绑定原始 SHA，可追溯。
+
+
+## WebView、pinned 与 isolated 工作流归并（2026-12-07 补充）
+
+- **WebView**：API 28/35 CookieManager、WebView Provider、RuleAnalyzer、SlotMap、Android WebView Host、公共书源 E2E 与网络书源导入仪器测试统一迁入 `webview-focused-validation`。该 Job 负责 KVM、两个 API 模拟器和诊断/JUnit/报告上传；旧 `android-build.yml` 中对应模拟器步骤已移除。
+- **pinned**：固定上游模型契约、ABI、Room、SlotMap PoC 等独立验证继续集中在本文件；新增 `pinned-runtime-validation`，承载固定 Rhino 工件/扩展源码、RuleAnalyzer runtime classpath、JS API/依赖闭包清点及 G2d Stage-1 源码编译探针。
+- **isolated**：目录生命周期任务的 isolated Gradle 8.14.4（关闭 Gradle cache）保留在 `catalog-catalog-lifecycle`；新增 pinned runtime Job 同样采用独立 Gradle User Home 和关闭缓存，避免共享缓存污染。
+- **build 保留项**：`android-build.yml` 继续负责 APK 所需的 pinned Rhino 工件与扩展源码恢复、APK 组装、APK DEX 中 RuleAnalyzer 类定义检查和产物上传。构建依赖准备与 APK 后置检查不移出 build。
+- 所有迁移任务仍由第三层 `layer-3-runtime.yml` 调用公共验证集；不创建额外分支、不删除分支、不修改 `main`。
