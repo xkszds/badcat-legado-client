@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CancellationException
 
 class SourceSearchServiceTest {
     private class FixtureClient(
@@ -233,6 +234,34 @@ class SourceSearchServiceTest {
         assertEquals(listOf(SourceSearchDiagnosticPhase.REQUEST, SourceSearchDiagnosticPhase.PARSE), events.map { it.phase })
         assertEquals(200, events.first().httpStatusCode)
         assertEquals(result.code.name, events.last().errorCode)
+    }
+
+
+    @Test
+    fun requestCancellationIsReportedAndStillPropagates() = runBlocking {
+        val events = mutableListOf<SourceSearchPhaseDiagnostic>()
+        val diagnostics = object : SourceRuntimeDiagnostics {
+            override fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {
+                events += event
+            }
+        }
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                throw CancellationException("fixture cancellation")
+            }
+        }
+
+        try {
+            SourceSearchService(SourceHttpGateway(client), diagnostics = diagnostics)
+                .search(source(), "https://reader.example/search?q=cat")
+            throw AssertionError("Expected request cancellation to propagate")
+        } catch (cancelled: CancellationException) {
+            assertEquals("fixture cancellation", cancelled.message)
+        }
+
+        assertEquals(1, events.size)
+        assertEquals("CANCELLED", events.single().errorCode)
+        assertEquals(SourceSearchDiagnosticPhase.REQUEST, events.single().phase)
     }
 
     @Test
