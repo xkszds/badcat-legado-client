@@ -12,8 +12,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
+import java.net.InetAddress
 import okhttp3.Response
 import okhttp3.Interceptor
+import okhttp3.Dns
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -224,7 +226,15 @@ class OkHttpSourceRequestClient(
                 .addNetworkInterceptor(SafeRedirectInterceptor)
                 .build()
         }
-        if (request.timeoutMillis == null && request.followRedirects == null) return baseClient
+        val requestUrl = requireNotNull(request.url.toHttpUrlOrNull()) {
+            "DNS override requires a valid HTTP URL"
+        }
+        val dnsAddresses = request.dnsIp
+            ?.takeIf(String::isNotBlank)
+            ?.let(::parseDnsIpAddresses)
+        if (request.timeoutMillis == null && request.followRedirects == null && dnsAddresses == null) {
+            return baseClient
+        }
         return baseClient.newBuilder().apply {
             request.timeoutMillis?.let { timeout ->
                 // Legado's per-request timeout must cover connection setup,
@@ -240,6 +250,9 @@ class OkHttpSourceRequestClient(
                 followRedirects(it)
                 // The source option controls redirects, but not HTTPS downgrade safety.
                 followSslRedirects(false)
+            }
+            dnsAddresses?.let { addresses ->
+                dns(buildScopedDns(requestUrl.host, addresses, baseClient.dns))
             }
         }.build()
     }
@@ -312,6 +325,55 @@ class OkHttpSourceRequestClient(
     }
 }
 
+
+/** Parse only literal IPv4/IPv6 addresses, matching pinned AnalyzeUrlNetworkOptions. */
+internal fun parseDnsIpAddresses(value: String): List<InetAddress> {
+    val values = value.split(',')
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+    require(values.isNotEmpty()) { "dnsIp requires at least one IP address" }
+    return values.map { parseDnsIpLiteral(it) }
+}
+
+private fun parseDnsIpLiteral(value: String): InetAddress {
+    val unwrapped = when {
+        value.startsWith('[') && value.endsWith(']') -> value.substring(1, value.lastIndex)
+        value.startsWith('[') || value.endsWith(']') -> throw IllegalArgumentException("dnsIp must contain only IPv4 or IPv6 addresses")
+        else -> value
+    }
+    require(unwrapped.isNotBlank() && unwrapped.none(Char::isWhitespace) && '%' !in unwrapped) {
+        "dnsIp must contain only IPv4 or IPv6 addresses"
+    }
+    if (':' in unwrapped) {
+        return runCatching { InetAddress.getByName(unwrapped) }
+            .getOrElse { throw IllegalArgumentException("dnsIp must contain only IPv4 or IPv6 addresses", it) }
+            .also { require(it is java.net.Inet6Address) { "dnsIp must contain only IPv4 or IPv6 addresses" } }
+    }
+    val parts = unwrapped.split('.')
+    require(parts.size == 4 && parts.all { it.isNotEmpty() && it.all(Char::isDigit) }) {
+        "dnsIp must contain only IPv4 or IPv6 addresses"
+    }
+    val address = ByteArray(4)
+    parts.forEachIndexed { index, part ->
+        val octet = part.toIntOrNull()?.takeIf { it in 0..255 }
+            ?: throw IllegalArgumentException("dnsIp must contain only IPv4 or IPv6 addresses")
+        address[index] = octet.toByte()
+    }
+    return InetAddress.getByAddress(address)
+}
+
+/** Override DNS only for the request URL host; all other lookups use the normal resolver. */
+internal fun buildScopedDns(
+    targetHost: String,
+    addresses: List<InetAddress>,
+    fallback: Dns,
+): Dns {
+    require(targetHost.isNotBlank()) { "dnsIp requires a valid HTTP host" }
+    require(addresses.isNotEmpty()) { "dnsIp requires at least one IP address" }
+    return Dns { hostname ->
+        if (hostname.equals(targetHost, ignoreCase = true)) addresses else fallback.lookup(hostname)
+    }
+}
 
 /** Count UTF-8 bytes without allocating a second copy of an untrusted source body. */
 internal fun utf8EncodedLength(value: String): Long {
