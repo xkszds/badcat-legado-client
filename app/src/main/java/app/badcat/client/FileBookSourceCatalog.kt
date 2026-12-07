@@ -13,6 +13,8 @@ import app.badcat.engine.SourceRevisionRegistry
 import app.badcat.client.runtime.HostSourceLifecycleCoordinator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -136,6 +138,7 @@ class FileBookSourceCatalog(
         pageIndex: Int,
         pageSize: Int,
     ): EngineResult<BookSourceCatalogPage> = withContext(Dispatchers.IO) {
+        val requestJob = currentCoroutineContext()[Job]
         mutex.withLock {
             try {
                 require(pageIndex >= 0) { "Catalog page index must not be negative" }
@@ -163,6 +166,9 @@ class FileBookSourceCatalog(
                 val reader = openCatalogReader()
                 if (reader != null) reader.use { json ->
                     fun append() {
+                        if (totalCount % 32 == 0 && requestJob?.isActive == false) {
+                            throw CancellationException("Catalog page request cancelled")
+                        }
                         require(totalCount < LegadoBookSourceCodec.MAX_SOURCES) {
                             "Local book-source catalog exceeds the source limit"
                         }
