@@ -2337,3 +2337,10 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Focused App tests cover no-Rhino fast paths, whitespace, empty key, page boundary, compound-expression delegation and Rhino failure propagation.
 - Tests are authored but not executed. No CI/workflow, live network, APK or Layer 2 run. No claim that the ten historical live-source failures are resolved.
 - Detailed evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`. Status **IMPLEMENTED / NOT VERIFIED**.
+
+
+### 2026-12-08 — R3 URL identifier fast-path safety refinement
+
+- Full JSON scan of the ten target descriptors confirms their embedded template expressions are only `key` / `page`, with no executable/stateful script markers.
+- Fast-path is guarded by the complete descriptor: any custom script/state marker or non-primitive template expression disables it and keeps the original bounded Rhino path.
+- Tests cover a primitive-only full descriptor and verify script-bearing descriptors still invoke Rhino. Final code/test commit: `7b9cf476fd9b9dbce1d2d0bef3d2faeb4f920127`; tests not executed.
