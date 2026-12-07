@@ -418,3 +418,11 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Changed paths:** `RhinoEmbeddedUrlScriptEvaluator.kt`, `RhinoEmbeddedUrlScriptEvaluatorTest.kt`, this audit and `03-LEGADO-RUNTIME-OVERVIEW.md`.
 - **Validation:** tests authored but **not executed**. No CI/workflow was manually triggered or cancelled; no live-source request, APK, or Layer 2 acceptance was run. Automatic push-run lookup for the implementation commits returned no workflow runs.
 - **Status:** IMPLEMENTED / FOCUSED TESTS AUTHORED / NOT VERIFIED. The optimization is not yet evidence that the ten live sources now complete successfully; a permitted focused test run and fresh ten-source observation are still required.
+
+
+### Safety-gate refinement — 2026-12-08
+
+- Full-descriptor static scan (not only `searchUrl`) of all ten cohort JSON records found only exact `key` / `page` embedded expressions and no `<js>`, `@js:`, `@regex:`, `@get:`, or `@put:` markers.
+- The production fast-path is therefore additionally gated by a conservative scan of the complete mapped descriptor: any executable/stateful marker or any non-`key`/`page` embedded expression disables the optimization and retains Rhino evaluation. This prevents bypassing source-scope semantics for sources with script libraries, custom JS rules, or stateful template expressions.
+- The regression suite now covers both the primitive-only full-descriptor case and the fail-closed behavior for a source with `mainJs` or another embedded expression.
+- Final code/test commit: `7b9cf476fd9b9dbce1d2d0bef3d2faeb4f920127`. The implementation and tests remain **NOT EXECUTED**; this refinement does not upgrade the task to verified.
