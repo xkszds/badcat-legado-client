@@ -134,34 +134,23 @@ class FileBookSourceCatalog(
                 var count = 0
                 val reader = openCatalogReader()
                 if (reader != null) reader.use { json ->
-                    fun append(element: com.google.gson.JsonElement) {
+                    fun append() {
                         require(count < LegadoBookSourceCodec.MAX_SOURCES) {
                             "Local book-source catalog exceeds the source limit"
                         }
-                        require(element.isJsonObject) { "Stored book-source entry is not an object" }
-                        val source = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
-                        if (source.enabled) enabledCount++
-                        items += BookSourceCatalogItem(
-                            id = source.sourceId,
-                            name = source.name,
-                            enabled = source.enabled,
-                            enabledExplore = source.enabledExplore,
-                            canExplore = !source.exploreUrl.isNullOrBlank(),
-                            hasLoginUiV2 = LegadoLoginUiV2.isV2(source.loginUi),
-                            hasLoginCheck = !source.loginCheckJs.isNullOrBlank(),
-                            customOrder = source.customOrder,
-                            originalIndex = count,
-                        )
+                        val item = readCatalogIndexItem(json, count)
+                        if (item.enabled) enabledCount++
+                        items += item
                         count++
                     }
 
                     when (json.peek()) {
                         JsonToken.BEGIN_ARRAY -> {
                             json.beginArray()
-                            while (json.hasNext()) append(JsonParser.parseReader(json))
+                            while (json.hasNext()) append()
                             json.endArray()
                         }
-                        JsonToken.BEGIN_OBJECT -> append(JsonParser.parseReader(json))
+                        JsonToken.BEGIN_OBJECT -> append()
                         JsonToken.END_DOCUMENT -> Unit
                         else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
                     }
@@ -187,6 +176,105 @@ class FileBookSourceCatalog(
                 )
             }
         }
+    }
+
+    /**
+     * Read only the fields used by the management list. Large rule objects, mainJs,
+     * jsLib, headers and unknown fields are skipped directly by JsonReader instead
+     * of being materialized as JsonElement + raw JSON + a second decoded model.
+     */
+    private fun readCatalogIndexItem(reader: JsonReader, index: Int): BookSourceCatalogItem {
+        require(reader.peek() == JsonToken.BEGIN_OBJECT) {
+            "Stored book-source entry at index $index is not an object"
+        }
+        reader.beginObject()
+        var sourceId: String? = null
+        var sourceName: String? = null
+        var hasSourceName = false
+        var enabled = true
+        var enabledExplore = true
+        var canExplore = false
+        var loginUi: String? = null
+        var hasLoginCheck = false
+        var customOrder = 0
+
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "bookSourceUrl" -> sourceId = readCatalogIndexString(reader)
+                "bookSourceName" -> {
+                    hasSourceName = true
+                    sourceName = readCatalogIndexString(reader)
+                }
+                "enabled" -> enabled = readCatalogIndexBoolean(reader, true, "enabled", index)
+                "enabledExplore" -> enabledExplore = readCatalogIndexBoolean(reader, true, "enabledExplore", index)
+                "exploreUrl" -> canExplore = !readCatalogIndexString(reader).isNullOrBlank()
+                "loginUi" -> loginUi = readCatalogIndexString(reader)
+                "loginCheckJs" -> hasLoginCheck = !readCatalogIndexString(reader).isNullOrBlank()
+                "customOrder" -> customOrder = readCatalogIndexInt(reader, 0, "customOrder", index)
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+
+        val id = sourceId?.takeIf(String::isNotBlank)
+            ?: throw IllegalArgumentException("Book source at index $index has no bookSourceUrl")
+        val name = sourceName ?: if (!hasSourceName) "" else {
+            throw IllegalArgumentException("Book source '$id' has a null bookSourceName")
+        }
+        return BookSourceCatalogItem(
+            id = id,
+            name = name,
+            enabled = enabled,
+            enabledExplore = enabledExplore,
+            canExplore = canExplore,
+            hasLoginUiV2 = LegadoLoginUiV2.isV2(loginUi),
+            hasLoginCheck = hasLoginCheck,
+            customOrder = customOrder,
+            originalIndex = index,
+        )
+    }
+
+    /** Match the codec's primitive/string coercion for the small metadata fields only. */
+    private fun readCatalogIndexString(reader: JsonReader): String? = when (reader.peek()) {
+        JsonToken.NULL -> {
+            reader.nextNull()
+            null
+        }
+        JsonToken.STRING, JsonToken.NUMBER -> reader.nextString()
+        JsonToken.BOOLEAN -> reader.nextBoolean().toString()
+        JsonToken.BEGIN_OBJECT, JsonToken.BEGIN_ARRAY -> JsonParser.parseReader(reader).toString()
+        else -> throw IllegalArgumentException("Unexpected JSON token in book-source metadata: ${reader.peek()}")
+    }
+
+    private fun readCatalogIndexBoolean(
+        reader: JsonReader,
+        default: Boolean,
+        field: String,
+        index: Int,
+    ): Boolean = when (reader.peek()) {
+        JsonToken.NULL -> {
+            reader.nextNull()
+            default
+        }
+        JsonToken.BOOLEAN -> reader.nextBoolean()
+        else -> throw IllegalArgumentException("Book source at index $index has a non-boolean '$field' field")
+    }
+
+    private fun readCatalogIndexInt(
+        reader: JsonReader,
+        default: Int,
+        field: String,
+        index: Int,
+    ): Int = when (reader.peek()) {
+        JsonToken.NULL -> {
+            reader.nextNull()
+            default
+        }
+        JsonToken.NUMBER -> runCatching { reader.nextString().toBigDecimal().intValueExact() }
+            .getOrElse {
+                throw IllegalArgumentException("Book source at index $index has an invalid '$field' field", it)
+            }
+        else -> throw IllegalArgumentException("Book source at index $index has an invalid '$field' field")
     }
 
     /** Load the full descriptor only when a user explicitly opens a source-specific action. */

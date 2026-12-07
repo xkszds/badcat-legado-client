@@ -1910,3 +1910,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - The Android Build workflow had still run Layer 2 steps inside the default first job despite gating the two reusable acceptance jobs. Workflow has now been corrected so non-first-layer steps require the explicit run_eight_category_acceptance input; the default path contains only the four Layer 1 items and test evidence upload. The aggregate job still evaluates Layer 1 on default push. First-layer job ID is first-layer-validation.
 - Run #5287 / 47758322617 on SHA f04138a1e09c0af695c78af07cb43a23797effe4 predates this workflow correction and remains active; do not cancel without user instruction. Contract tests and pinned Rhino dependency verification passed; Third-category App unit tests failed; API 28 ran and API 35 was still running at last inspection. This run is not current-HEAD acceptance evidence.
 - Exact corrected workflow commit / code HEAD: 0d7055af084172b8d135dfadb451528326433fb5; first-layer-only Run #5289 / 47760367915 is pending on that SHA. Do not count it as passed until its jobs/steps and JUnit are inspected.
+
+
+## R3 large book-source import / source-manager reopen repair — 2026-12-07
+
+- Task: `R3-LARGE-BOOKSOURCE-IMPORT-20261207-005` (registered audit: `docs/audits/task-r3-large-booksource-import-20261207-005.md`).
+- Confirmed reopen bottleneck: `FileBookSourceCatalog.listIndex()` previously materialized every complete source JSON object (including large rule/script fields), converted it to text, and decoded the full model merely to create lightweight list rows. The UI's 30-row paging did not prevent this full-catalog parse/allocation.
+- Current repair changes the index to read only list metadata via `JsonReader` and skip large rule/script/unknown values. The 1,200-source regression fixture now includes 4 KiB each of `mainJs`, `jsLib`, and nested rule data.
+- Import transport still buffers bounded network/file response content before parsing; that separate large-import memory issue remains open and must be addressed before this task is complete.
+- Status: code patch authored, not yet executed. No CI or APK build was started. Validation must remain Layer 1 only (the four permitted items); all API/emulator/APK/large real-source acceptance is Layer 2 and remains unauthorized.

@@ -42,8 +42,10 @@ class FileBookSourceCatalogLifecycleTest {
     @Test
     fun streamingIndexHandlesLargeCatalogAndKeepsOnlyManagementMetadata() = runBlocking {
         val count = 1_200
+        val largeScript = "x".repeat(4_096)
+        val largeRule = "y".repeat(4_096)
         val json = (0 until count).joinToString(prefix = "[", postfix = "]") { index ->
-            """{"bookSourceUrl":"https://bulk-$index.example","bookSourceName":"Bulk $index","enabled":${index % 2 == 0},"customOrder":${count - index},"mainJs":"${"x".repeat(256)}","ruleSearch":{"bookList":"${"y".repeat(512)}"}}"""
+            """{"bookSourceUrl":"https://bulk-$index.example","bookSourceName":"Bulk $index","enabled":${index % 2 == 0},"customOrder":${count - index},"mainJs":"$largeScript","jsLib":"$largeScript","ruleSearch":{"bookList":"$largeRule","future":{"keep":true}}}"""
         }
         val catalog = FileBookSourceCatalog(context)
         assertEquals(count, (catalog.importJson(json) as EngineResult.Success).value)
