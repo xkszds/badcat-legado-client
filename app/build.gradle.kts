@@ -157,11 +157,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
+    // Pinned Legado transparently decompresses Brotli responses.\n    implementation("org.brotli:dec:0.1.2")
     // Pinned upstream Legado uses libarchive for RAR and 7z source helpers.
     implementation("me.zhanghai.android.libarchive:library:1.1.6")
     // Legado uses this dictionary-backed converter for its @js t2s/s2t helpers.
     implementation("com.github.liuyueyi:quick-transfer-core:0.2.17")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver3:5.4.0")
+    testImplementation("com.squareup.okhttp3:okhttp-tls:5.4.0")
     // Android Base64 behavior in crypto bridge tests must run against real Android shadows.
     testImplementation("org.robolectric:robolectric:4.14.1")
     // JVM unit tests need OkHttp's classpath-backed official PSL resource, not Android AAR assets.

@@ -7,7 +7,7 @@
 
 ## Starting implementation facts
 
-- `SourceCatalogActivity.importFromNetwork` reads one HTTP(S) response, with 12-second connect and 18-second read timeouts, at most five redirects, no HTTPS-to-HTTP downgrade, no URL credentials, and a 5 MiB response cap.
+- `SourceCatalogActivity.importFromNetwork` reads one HTTP(S) response, with 15-second connect/write, 60-second read/call timeouts, OkHttp-managed redirects (including HTTPS-to-HTTP), the pinned trust-all TLS/hostname policy, and no importer-level URL-credential rejection. The current 32 MiB decoded-body cap is a Badcat resource guard, not an upstream transport rule.
 - `LegadoBookSourceCodec.MAX_IMPORT_BYTES` is 5 MiB; `MAX_SOURCES` is 2,000.
 - `FileBookSourceCatalog.writeSources` serializes the entire catalog and applies the same 5 MiB cap, so individually valid imports can fail when the cumulative catalog crosses that bound.
 - `LegadoBookSourceCodec.decodeSourceEntries` rejects any repeated `bookSourceUrl` within one incoming JSON document. Whether that exactly matches the pinned DAO upsert behavior needs source-level confirmation.
@@ -37,7 +37,7 @@ The source-index evidence reports the two liufuyou/read novel files as about 3 M
 
 ## Non-goals / gates
 
-- Do not disable TLS verification or permit HTTPS downgrade.
+- Do not invent a stricter transport boundary than the pinned upstream. Its shared client accepts untrusted certificates/hostnames and follows HTTPS-to-HTTP redirects; the importer must match that behavior.
 - Do not remove size/count limits without measured Android memory/storage evidence.
 - Do not change duplicate-ID semantics until the exact pinned Legado import/DAO path is verified.
 - Do not implement recursive `sourceUrls` fetching until upstream recursion, redirect, cycles, duplicate handling, partial failures and security boundaries are confirmed.
@@ -51,10 +51,10 @@ Pending. No live URL has yet been fetched through the production Android import 
 ## Implementation snapshot — production importer and larger-bundle diagnostic (pending CI)
 
 - Starting source HEAD remained `cd0da9ceebba6feccbbd28fda6afa0c5fa0e63ce`; implementation is prepared on the same integration branch.
-- Extracted the screen's HTTP(S) fetch into `BookSourceNetworkImporter`; the UI now calls that same class. It retains the 5-redirect bound, credential rejection, HTTPS downgrade rejection and strict UTF-8 decoding, aligns read timeout to 60 seconds, and supports gzip/deflate HTTP content encoding with the decompressed body bounded.
+- Extracted the screen's HTTP(S) fetch into `BookSourceNetworkImporter`; the UI now calls that same class. It now uses OkHttp with the pinned 15s/15s/60s/60s timeouts, trust-all TLS and hostname verification, HTTPS downgrade redirects, OkHttp's redirect/retry behavior, upstream UA/header handling, gzip/raw-deflate/Brotli and ZIP decoding, and UTF-8 replacement decoding. The decoded response remains capped at 32 MiB as an explicit Badcat resource guard.
 - Raised the descriptor/catalog limits from 5 MiB / 2,000 sources to 32 MiB / 5,000 sources, sized to cover the reviewed 16.1 MB / 2,973-entry stress set while retaining finite bounds. This is a candidate limit change and is not accepted until Android memory/storage and exact-HEAD tests complete.
 - Catalog persistence errors now distinguish source-count and total-storage limits from other local write failures without echoing source URLs or query values.
-- Added JVM tests for redirect handling, HTTPS downgrade rejection, credential rejection, HTTP status reporting, gzip decoding and response-size enforcement.
+- Added local-server JVM tests for more-than-five redirects, HTTPS downgrade, untrusted TLS/hostname, URL credentials, non-2xx response bodies, default headers, no-UA marker, gzip/raw-deflate/Brotli/ZIP, unknown encoding, malformed UTF-8, cancellation and the explicit resource cap.
 - Added an API 28/35-independent live Android import campaign that attempts all five public aggregate URLs through the production importer, performs standalone and sequential imports into isolated test-package storage, and records byte size, SHA-256, descriptor count, duplicate IDs, import outcomes and persisted catalog size. It never executes third-party JS or requests book-site URLs.
 - Status: implementation pending GitHub Build, JUnit and Android instrumentation. No live import result is claimed yet.
 
@@ -70,3 +70,17 @@ Pending. No live URL has yet been fetched through the production Android import 
 
 - Run #5221 / Run ID 47652784231 failed in :app:compileDebugKotlin before JUnit execution. Four calls in BadcatSourceHttpGatewayFactory.kt used url = with a LegadoResolvedUrl result; SourceRequestFactory.create has a dedicated resolved = overload.
 - A narrowly scoped compile-only correction is registered in docs/required/03-LEGADO-VALIDATION-2026-12-06.md. Preserve the complete resolved request options; do not reduce the object to .url.
+
+
+## 2026-12-07 — pinned upstream HTTP boundary correction
+
+The user explicitly directed that the BookSource import transport security boundary must be the same as the fixed Legado upstream, not independently tightened by Badcat. This supersedes the earlier R10 notes that required certificate/hostname validation, HTTPS downgrade blocking, credential-URL rejection, and a five-redirect cap.
+
+Pinned evidence at `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`:
+- `HttpHelper.kt` configures the shared OkHttp client with `SSLHelper.unsafeSSLSocketFactory`, `unsafeTrustManager`, and `unsafeHostnameVerifier`; enables `followRedirects(true)`, `followSslRedirects(true)`, and `retryOnConnectionFailure(true)`.
+- `SSLHelper.kt` accepts every server certificate and hostname.
+- `ImportBookSourceViewModel.importSourceUrl()` delegates to that client and does not reject HTTP error status bodies or URL user-info before the request.
+- `DecompressInterceptor.kt` supports gzip, raw deflate, Brotli, and transparent `Accept-Encoding: gzip, deflate, br`; `ResponseBody.decompressed()` handles the first ZIP entry for exact `application/zip` content type.
+- Import text is read through `bufferedReader().readText()`, which uses UTF-8 replacement decoding in this path.
+
+Implementation/validation must not add certificate, hostname, HTTPS-downgrade, user-info, or five-redirect restrictions. The 32 MiB decoded-body cap remains a separately disclosed Badcat resource limit and is not claimed as upstream parity.

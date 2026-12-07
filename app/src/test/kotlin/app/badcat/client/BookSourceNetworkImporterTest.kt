@@ -2,251 +2,275 @@ package app.badcat.client
 
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
+import okio.Buffer
+import okio.ByteString.Companion.decodeHex
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.SocketTimeoutException
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.zip.GZIPOutputStream
+import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
+import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class BookSourceNetworkImporterTest {
-    private open class FakeConnection(
-        url: URL,
-        private val status: Int,
-        private val body: ByteArray = ByteArray(0),
-        private val headers: Map<String, String> = emptyMap(),
-    ) : HttpURLConnection(url) {
-        val requestProperties = linkedMapOf<String, String?>()
-        override fun setRequestProperty(key: String?, value: String?) {
-            if (key != null) requestProperties[key] = value
+
+    @Test
+    fun followsMoreThanFiveRedirectsUsingOkHttpDefaults() = withServer { server ->
+        repeat(6) { index ->
+            server.enqueue(
+                MockResponse.Builder()
+                    .code(302)
+                    .addHeader("Location", "/hop/${index + 1}")
+                    .build(),
+            )
         }
-        override fun connect() = Unit
-        override fun disconnect() = Unit
-        override fun usingProxy(): Boolean = false
-        override fun getResponseCode(): Int = status
-        override fun getHeaderField(name: String?): String? =
-            headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
-        override fun getInputStream() = ByteArrayInputStream(body)
-    }
+        server.enqueue(MockResponse.Builder().body("[]").build())
 
-    @Test
-    fun followsRelativeRedirectAndImportsUtf8Json() = runBlocking {
-        val requested = mutableListOf<String>()
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url ->
-                requested += url.toString()
-                if (url.path == "/start") {
-                    FakeConnection(url, 302, headers = mapOf("Location" to "/sources.json"))
-                } else {
-                    FakeConnection(url, 200, """[{"bookSourceUrl":"https://a.example","bookSourceName":"A"}]""".toByteArray())
-                }
-            },
-        )
-
-        val result = importer.fetch("https://example.org/start")
-
-        assertTrue(result is EngineResult.Success)
-        assertEquals(
-            listOf("https://example.org/start", "https://example.org/sources.json"),
-            requested,
-        )
-    }
-
-    @Test
-    fun honorsPinnedRequestWithoutUserAgentSuffix() = runBlocking {
-        var requestedUrl = ""
-        lateinit var connection: FakeConnection
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url ->
-                requestedUrl = url.toString()
-                connection = FakeConnection(url, 200, """[]""".toByteArray())
-                connection
-            },
-        )
-
-        val result = importer.fetch("https://example.org/sources.json#requestWithoutUA")
+        val result = BookSourceNetworkImporter().fetch(server.url("/hop/0").toString())
 
         assertEquals(EngineResult.Success("[]"), result)
-        assertEquals("https://example.org/sources.json", requestedUrl)
-        assertEquals("null", connection.requestProperties["User-Agent"])
+        repeat(7) { server.takeRequest() }
     }
 
     @Test
-    fun rejectsHttpsToHttpRedirectDowngrade() = runBlocking {
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url ->
-                FakeConnection(url, 302, headers = mapOf("Location" to "http://example.org/source.json"))
-            },
+    fun importsResponseBodyForNonSuccessfulHttpStatus() = withServer { server ->
+        server.enqueue(MockResponse.Builder().code(404).body("[]").build())
+
+        val result = BookSourceNetworkImporter()
+            .fetch(server.url("/missing?token=private").toString())
+
+        assertEquals(EngineResult.Success("[]"), result)
+        assertFalse((result as EngineResult.Success).value.contains("private"))
+    }
+
+    @Test
+    fun sendsPinnedDefaultUserAgentAndTransportHeaders() = withServer { server ->
+        server.enqueue(MockResponse.Builder().body("[]").build())
+
+        assertEquals(
+            EngineResult.Success("[]"),
+            BookSourceNetworkImporter().fetch(server.url("/sources").toString()),
         )
 
-        val result = importer.fetch("https://example.org/start")
-
-        assertEquals(EngineErrorCode.INVALID_SOURCE, (result as EngineResult.Failure).code)
-        assertTrue(result.message.contains("HTTPS"))
+        val request = server.takeRequest()
+        assertEquals(BookSourceNetworkImporter.DEFAULT_USER_AGENT, request.headers["User-Agent"])
+        assertEquals("gzip, deflate, br", request.headers["Accept-Encoding"])
+        assertEquals("300", request.headers["Keep-Alive"])
+        assertEquals("Keep-Alive", request.headers["Connection"])
+        assertEquals("no-cache", request.headers["Cache-Control"])
     }
 
     @Test
-    fun rejectsCredentialUrlsBeforeOpeningConnection() = runBlocking {
-        var opened = false
-        val importer = BookSourceNetworkImporter(openConnection = { url ->
-            opened = true
-            FakeConnection(url, 200)
-        })
+    fun requestWithoutUserAgentMarkerRemovesMarkerAndDoesNotSendLiteralNull() = withServer { server ->
+        server.enqueue(MockResponse.Builder().body("[]").build())
 
-        val result = importer.fetch("https://user:password@example.org/source.json")
-
-        assertEquals(EngineErrorCode.INVALID_SOURCE, (result as EngineResult.Failure).code)
-        assertTrue(!opened)
-    }
-
-    @Test
-    fun reportsHttpStatusWithoutEchoingRequestUrl() = runBlocking {
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url -> FakeConnection(url, 404) },
+        val result = BookSourceNetworkImporter().fetch(
+            server.url("/sources").toString() + BookSourceNetworkImporter.REQUEST_WITHOUT_UA_SUFFIX,
         )
 
-        val result = importer.fetch("https://example.org/source.json?token=private")
-
-        assertEquals(EngineErrorCode.NETWORK, (result as EngineResult.Failure).code)
-        assertEquals("服务器返回 HTTP 404", result.message)
-        assertTrue(!result.message.contains("private"))
+        assertEquals(EngineResult.Success("[]"), result)
+        val request = server.takeRequest()
+        assertFalse(request.url.toString().contains("requestWithoutUA"))
+        assertNotEquals("null", request.headers["User-Agent"])
     }
 
     @Test
-    fun decompressesGzipBeforeApplyingTheResponseLimit() = runBlocking {
+    fun followsHttpsToHttpRedirectAndAcceptsUntrustedHostnameLikePinnedUpstream() {
+        val certificate = HeldCertificate.Builder()
+            .addSubjectAlternativeName("not-the-request-host.invalid")
+            .build()
+        val serverCertificates = HandshakeCertificates.Builder()
+            .heldCertificate(certificate)
+            .build()
+        val httpsServer = MockWebServer()
+        val httpServer = MockWebServer()
+        try {
+            httpsServer.useHttps(serverCertificates.sslSocketFactory())
+            httpsServer.start()
+            httpServer.start()
+            httpsServer.enqueue(
+                MockResponse.Builder()
+                    .code(302)
+                    .addHeader("Location", httpServer.url("/plain-http").toString())
+                    .build(),
+            )
+            httpServer.enqueue(MockResponse.Builder().body("[]").build())
+
+            val result = BookSourceNetworkImporter().fetch(httpsServer.url("/start").toString())
+
+            assertEquals(EngineResult.Success("[]"), result)
+            assertEquals("/start", httpsServer.takeRequest().url.encodedPath)
+            assertEquals("/plain-http", httpServer.takeRequest().url.encodedPath)
+        } finally {
+            httpsServer.close()
+            httpServer.close()
+        }
+    }
+
+    @Test
+    fun doesNotRejectUrlCredentialsBeforeTheUpstreamRequest() = withServer { server ->
+        server.enqueue(MockResponse.Builder().body("[]").build())
+        val url = server.url("/sources").toString().replace(
+            "http://",
+            "http://reader:secret@",
+        )
+
+        val result = BookSourceNetworkImporter().fetch(url)
+
+        assertEquals(EngineResult.Success("[]"), result)
+        assertEquals("Basic cmVhZGVyOnNlY3JldA==", server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun decompressesGzipAndRawDeflate() = withServer { server ->
         val json = """[{"bookSourceUrl":"https://a.example","bookSourceName":"A"}]"""
-        val compressed = ByteArrayOutputStream().use { output ->
-            GZIPOutputStream(output).use { it.write(json.toByteArray()) }
-            output.toByteArray()
-        }
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url ->
-                FakeConnection(url, 200, compressed, mapOf("Content-Encoding" to "gzip"))
-            },
-            maxResponseBytes = json.toByteArray().size + 1,
+        server.enqueue(
+            MockResponse.Builder()
+                .addHeader("Content-Encoding", "gzip")
+                .body(Buffer().write(gzip(json.toByteArray())))
+                .build(),
+        )
+        server.enqueue(
+            MockResponse.Builder()
+                .addHeader("Content-Encoding", "deflate")
+                .body(Buffer().write(rawDeflate(json.toByteArray())))
+                .build(),
         )
 
-        val result = importer.fetch("https://example.org/source.json")
-
-        assertEquals(EngineResult.Success(json), result)
+        val importer = BookSourceNetworkImporter()
+        assertEquals(EngineResult.Success(json), importer.fetch(server.url("/gzip").toString()))
+        assertEquals(EngineResult.Success(json), importer.fetch(server.url("/deflate").toString()))
     }
 
     @Test
-    fun supportsDeflateAndRejectsUnsupportedOrCorruptCompression() = runBlocking {
-        val json = """{"bookSourceUrl":"https://deflate.example","bookSourceName":"Deflate"}"""
-        val compressed = ByteArrayOutputStream().use { output ->
-            DeflaterOutputStream(output).use { it.write(json.toByteArray()) }
-            output.toByteArray()
-        }
-        val deflateImporter = BookSourceNetworkImporter(
-            openConnection = { url ->
-                FakeConnection(url, 200, compressed, mapOf("Content-Encoding" to "deflate"))
-            },
+    fun decompressesBrotliAndFirstZipEntry() = withServer { server ->
+        val json = """[{"bookSourceUrl":"https://zip.example","bookSourceName":"Zip"}]"""
+        val brotli = (
+            "1bce00009c05ceb9f028d14e416230f718960a537b0922d2f7b6adef56532c08dff44551516690131494db" +
+                "6021c7e3616c82c1bc2416abb919aaa06e8d30d82cc2981c2f5c900bfb8ee29d5c03deb1c0dacff80e" +
+                "abe82ba64ed250a497162006824684db917963ecebe041b352a3e62d629cc97b95cac24265b175171e" +
+                "5cb384cd0912aeb5b5dd9555f2dd1a9b20688201"
+            ).decodeHex().toByteArray()
+        server.enqueue(
+            MockResponse.Builder()
+                .addHeader("Content-Encoding", "br")
+                .body(Buffer().write(brotli))
+                .build(),
         )
-        assertEquals(EngineResult.Success(json), deflateImporter.fetch("https://example.org/deflate"))
+        server.enqueue(
+            MockResponse.Builder()
+                .addHeader("Content-Type", "application/zip")
+                .body(Buffer().write(zip(json.toByteArray())))
+                .build(),
+        )
 
-        val unsupported = BookSourceNetworkImporter(
-            openConnection = { url -> FakeConnection(url, 200, byteArrayOf(1), mapOf("Content-Encoding" to "br")) },
-        ).fetch("https://example.org/br")
-        assertEquals(EngineErrorCode.INVALID_SOURCE, (unsupported as EngineResult.Failure).code)
-
-        val corrupt = BookSourceNetworkImporter(
-            openConnection = { url -> FakeConnection(url, 200, byteArrayOf(1, 2, 3), mapOf("Content-Encoding" to "gzip")) },
-        ).fetch("https://example.org/corrupt-gzip")
-        assertTrue(corrupt is EngineResult.Failure)
+        val importer = BookSourceNetworkImporter()
+        val brotliResult = importer.fetch(server.url("/br").toString())
+        assertTrue(brotliResult is EngineResult.Success)
+        assertTrue((brotliResult as EngineResult.Success).value.contains("\"brotli\": true"))
+        assertEquals(EngineResult.Success(json), importer.fetch(server.url("/zip").toString()))
     }
 
     @Test
-    fun rejectsMalformedUtf8AndReportsSocketTimeout() = runBlocking {
-        val malformed = BookSourceNetworkImporter(
-            openConnection = { url -> FakeConnection(url, 200, byteArrayOf(0xC3.toByte(), 0x28)) },
-        ).fetch("https://example.org/invalid-utf8")
-        assertEquals(EngineErrorCode.INVALID_SOURCE, (malformed as EngineResult.Failure).code)
-        assertTrue(malformed.message.contains("UTF-8"))
+    fun unknownContentEncodingIsPassedThroughAndMalformedUtf8UsesReplacement() = withServer { server ->
+        server.enqueue(
+            MockResponse.Builder()
+                .addHeader("Content-Encoding", "x-custom")
+                .body("[]")
+                .build(),
+        )
+        server.enqueue(MockResponse.Builder().body(Buffer().write(byteArrayOf(0xC3.toByte(), 0x28))).build())
 
-        val timedOut = BookSourceNetworkImporter(
-            openConnection = { url ->
-                object : FakeConnection(url, 200) {
-                    override fun getResponseCode(): Int = throw SocketTimeoutException("fixture")
-                }
-            },
-        ).fetch("https://example.org/timeout")
-        assertEquals(EngineErrorCode.NETWORK, (timedOut as EngineResult.Failure).code)
-        assertEquals("网络读取超时", timedOut.message)
+        val importer = BookSourceNetworkImporter()
+        assertEquals(EngineResult.Success("[]"), importer.fetch(server.url("/unknown").toString()))
+        assertEquals(EngineResult.Success("�("), importer.fetch(server.url("/malformed").toString()))
     }
 
     @Test
-    fun redirectLoopStopsAtConfiguredMaximum() = runBlocking {
-        var requests = 0
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url ->
-                requests++
-                FakeConnection(url, 302, headers = mapOf("Location" to url.toString()))
-            },
-            maxRedirects = 2,
-        )
+    fun retainsTheExplicitBadcatDecodedBodyResourceLimit() = withServer { server ->
+        server.enqueue(MockResponse.Builder().body("12345").build())
 
-        val result = importer.fetch("https://example.org/loop")
-
-        assertEquals(EngineErrorCode.NETWORK, (result as EngineResult.Failure).code)
-        assertEquals(3, requests)
-        assertTrue(result.message.contains("次数"))
-    }
-
-    @Test
-    fun cancellationDisconnectsTheActiveConnectionAndReleasesTheReader() = runBlocking {
-        val readStarted = CountDownLatch(1)
-        val disconnected = CountDownLatch(1)
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url ->
-                object : HttpURLConnection(url) {
-                    override fun connect() = Unit
-                    override fun usingProxy(): Boolean = false
-                    override fun getResponseCode(): Int = 200
-                    override fun disconnect() { disconnected.countDown() }
-                    override fun getInputStream(): InputStream = object : InputStream() {
-                        override fun read(): Int = -1
-                        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-                            readStarted.countDown()
-                            disconnected.await(5, TimeUnit.SECONDS)
-                            return -1
-                        }
-                    }
-                }
-            },
-        )
-
-        val task = async(Dispatchers.IO) { importer.fetch("https://example.org/slow-read") }
-        withContext(Dispatchers.IO) {
-            assertTrue("reader did not start", readStarted.await(2, TimeUnit.SECONDS))
-        }
-        task.cancel()
-        withTimeout(2_000) { task.join() }
-        assertTrue("active connection was not disconnected", disconnected.await(1, TimeUnit.SECONDS))
-    }
-
-    @Test
-    fun enforcesDecompressedResponseLimit() = runBlocking {
-        val importer = BookSourceNetworkImporter(
-            openConnection = { url -> FakeConnection(url, 200, "12345".toByteArray()) },
-            maxResponseBytes = 4,
-        )
-
-        val result = importer.fetch("https://example.org/source.json")
+        val result = BookSourceNetworkImporter(maxResponseBytes = 4)
+            .fetch(server.url("/large").toString())
 
         assertEquals(EngineErrorCode.INVALID_SOURCE, (result as EngineResult.Failure).code)
-        assertTrue(result.message.contains("MiB"))
+        assertTrue(result.message.contains("资源上限"))
     }
+
+    @Test
+    fun invalidUrlIsReportedWithoutOpeningNetwork() = runBlocking {
+        val result = BookSourceNetworkImporter().fetch("file:///etc/passwd")
+
+        assertEquals(EngineErrorCode.INVALID_SOURCE, (result as EngineResult.Failure).code)
+    }
+
+    @Test
+    fun cancellationCancelsTheActiveOkHttpCall() = withServer { server ->
+        server.enqueue(
+            MockResponse.Builder()
+                .bodyDelay(60, TimeUnit.SECONDS)
+                .body("[]")
+                .build(),
+        )
+        val task = async(Dispatchers.IO) {
+            BookSourceNetworkImporter().fetch(server.url("/slow").toString())
+        }
+        withContext(Dispatchers.IO) {
+            withTimeout(3_000) { server.takeRequest() }
+        }
+        task.cancelAndJoin()
+        assertTrue(task.isCancelled)
+    }
+
+    private fun withServer(block: suspend (MockWebServer) -> Unit) = runBlocking {
+        val server = MockWebServer()
+        server.start()
+        try {
+            block(server)
+        } finally {
+            server.close()
+        }
+    }
+
+    private fun gzip(bytes: ByteArray): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            GZIPOutputStream(output).use { it.write(bytes) }
+            output.toByteArray()
+        }
+
+    private fun rawDeflate(bytes: ByteArray): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            DeflaterOutputStream(output, Deflater(Deflater.DEFAULT_COMPRESSION, true)).use {
+                it.write(bytes)
+            }
+            output.toByteArray()
+        }
+
+    private fun zip(bytes: ByteArray): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            ZipOutputStream(output).use {
+                it.putNextEntry(ZipEntry("sources.json"))
+                it.write(bytes)
+                it.closeEntry()
+                it.putNextEntry(ZipEntry("ignored.json"))
+                it.write("not imported".toByteArray())
+                it.closeEntry()
+            }
+            output.toByteArray()
+        }
 }

@@ -19,7 +19,7 @@ Make every supported source-import entry point content-sniffed and behaviorally 
 ## Required behavior / investigation
 
 1. JSON single object and JSON array.
-2. JSON `sourceUrls` manifest; resolve each child sequentially through the same bounded network importer, with explicit depth/count/byte/redirect/cycle limits, deterministic deduplication and clear partial-failure semantics. Do not fetch arbitrary schemes or relax HTTPS downgrade/credential policy.
+2. JSON `sourceUrls` manifest; resolve each child sequentially through the same bounded network importer, with explicit depth/count/byte/redirect/cycle limits, deterministic deduplication and clear partial-failure semantics. Use the pinned upstream OkHttp URL/TLS/redirect behavior for child requests; do not add HTTPS-downgrade or URL-user-info rejection. Keep the upstream import dispatch rule that fetched child content is JSON/JS, not a nested manifest.
 3. Local document/URI text; dispatch by content, not `.txt`/ `.json` extension.
 4. Pure JavaScript single-file source using the pinned `JsSourceConfig.extract()` behavior and pinned Rhino dependency; validate required functions/config/source fallback and preserve `mainJs`. Do not replace this with regex extraction or JSON-only placeholders. Explicitly test and document the security boundary because extraction executes top-level JS.
 5. Exact pinned Gson StringJsonDeserializer coercion for supported BookSource fields; retain object/array rule payload shapes and unknown fields. Do not silently coerce malformed required identities.
@@ -38,13 +38,13 @@ Make every supported source-import entry point content-sniffed and behaviorally 
 - `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`
 - this audit note
 
-No new branch, no new workflow, no original APK/data access, no UI redesign, no TLS relaxation, no broad runtime refactor.
+No new branch, no new workflow, no original APK/data access, no UI redesign, no independent TLS/hostname/HTTPS-downgrade/credential policy beyond the fixed upstream, no broad runtime refactor.
 
 ## Required tests / acceptance
 
 - Contract matrix for object, array, sourceUrls, malformed JSON, blank/null/primitive/object-valued known fields, unknown fields, object-vs-string rule models, and round-trip preservation.
 - JS-source fixtures: valid `config`, legacy `source`, missing required functions, malformed script, wrong config types, file source required-function variant, and cancellation/timeout handling. Use only controlled local fixtures; never execute public third-party scripts in the aggregate metadata stress campaign.
-- Manifest tests: mixed child formats, nested manifests if allowed by the bounded design, cycles, duplicate URLs, redirect/downgrade, HTTP failures, count/depth/aggregate-byte limits and partial failure reporting.
+- Manifest tests: mixed child formats, nested manifests if allowed by the bounded design, cycles, duplicate URLs, upstream redirect behavior including HTTPS-to-HTTP, TLS/hostname compatibility, URL user-info handling, HTTP response bodies, count/depth/aggregate-byte limits and partial failure reporting.
 - Local file import tests for identical content with `.txt` and `.json` names; prove extension is not the parser.
 - Verify duplicate BookSource URL behavior against pinned DAO and test idempotent/replacement semantics.
 - Run focused codec/importer/catalog tests, full `:integration-contract:test`, third-category App tests, complete App JVM tests, API 28/35 applicable Android instrumentation, and the unified Android Build on the final exact HEAD. Inspect JUnit, source import report, job/step logs and artifacts.
@@ -165,3 +165,8 @@ The JS extractor now also mirrors the pinned `JsSourceConfig` normalization for:
 - Separate remaining compatibility gap: pinned `JsSourceConfig.extract()` registers in-memory review/reply capability through `JsSourceReview.rememberReviewCapability()` and `rememberReviewRepliesCapability()`; Badcat currently validates review function pairs but has no equivalent capability cache/consumer. Do not claim review feature parity; register and validate that as a separate runtime feature task.
 - Status: **R11 import-focused acceptance PASS**; full Legado/JS review parity remains open.
 
+
+
+## 2026-12-07 — network security boundary superseded by fixed upstream
+
+The previous R11 wording that prohibited TLS relaxation and HTTPS downgrade blocking is superseded for the BookSource import HTTP transport by the user's explicit direction: match the fixed Legado upstream exactly. Do not independently reject untrusted certificates, hostname mismatches, HTTPS-to-HTTP redirects, or URL user-info. This amendment is limited to the import transport and does not authorize unrelated WebView or source-execution policy changes. Resource caps remain separately recorded as Badcat host limits, not as upstream security behavior.

@@ -1734,7 +1734,7 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Starting HEAD: `f7242f7277bf2779f47c34d4b5b50492e5d56ecd`; branch remains `integration/legado-upstream-runtime`; pinned Legado SHA unchanged.
 - Confirmed importer bounds/gaps: 5 MiB per network response and whole catalog; 2,000 sources per JSON; duplicate `bookSourceUrl` entries rejected; `sourceUrls` manifest parser is not connected to the production import path; save errors hide the underlying size/count/storage cause.
 - Selected public import sets: XIU2 22/163 KB; YCK 267; Yiove 714; Shidahuilang backup 2,973/about 16.1 MB (metadata-only isolated stress; never execute scripts); cjj aggregate (measure at run time).
-- Status: REGISTERED / IN PROGRESS. No live URL import has yet been executed by the production Android importer. Preserve TLS/redirect/credential safety, isolate test storage, and inspect the exact Android Build evidence before claiming success.
+- Status: REGISTERED / IN PROGRESS. No live URL import has yet been executed by the production Android importer. Match the pinned upstream HTTP/TLS/hostname/redirect/user-info behavior exactly; do not independently tighten those transport boundaries. Isolate test storage and inspect exact Android Build evidence before claiming success.
 
 
 ## R10 — Network aggregate import implementation pending validation
@@ -1833,3 +1833,13 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Some Explore failures are missing/empty `ruleExplore.bookList` source configuration and must be classified as unconfigured rules, not as missing runtime API. Pinshuzhai Python smoke's raw descriptor URL returned 404; external endpoint-only probe, not in-app E2E.
 - New registered task: `R3-PUBLIC-SOURCE-RUNTIME-COMPAT-20261207-003`; audit `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`; status IN PROGRESS. It covers typed AnalyzeUrl WebView handoff, CSS differential repair, phase timing and campaign/source-failure accounting.
 - Overall Runtime-3.0 Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO. Full Legado compatibility and APK delivery remain blocked.
+
+
+## 2026-12-07 — R10 network importer pinned-upstream transport correction
+
+- User explicitly directed that BookSource import network security boundaries match the pinned Legado source; no independently invented restrictions.
+- Re-read fixed upstream files directly from GitHub at `330e606c4d57e08adc056ff8ab7a4132c784da9a`: `HttpHelper.kt`, `SSLHelper.kt`, `DecompressInterceptor.kt`, `OkHttpUtils.kt`, `ImportBookSourceViewModel.kt`, and `BookSourceImport.kt`.
+- Confirmed upstream: trust-all certificate manager; always-true hostname verifier; HTTPS-to-HTTP redirects enabled; OkHttp redirect/retry defaults; no import-level credential URL rejection; 15s connect/write, 60s read/call; UA marker removes the header; transparent gzip/raw-deflate/Brotli; exact application/zip first-entry extraction; non-2xx response bodies continue to parser; import uses default UTF-8 bufferedReader decoding.
+- Current Badcat importer and its tests are being aligned through a dedicated OkHttp client. The 32 MiB body cap remains explicitly marked as a Badcat resource limit and compatibility difference.
+- The current base SHA before this amendment was `0c66dc87ea5f40e6cc8b951dfc095b418f98a5b0`. Existing Run #47736888354 is not evidence for this new change; its BookSource-focused 72/72 job passed, while the overall workflow failed in independent Reader/Rhino-artifact/catalog-lifecycle/actionlint/storage gates.
+- No workflow YAML, branch structure, or main branch is changed. Validation is through the existing GitHub Android Build on the new exact SHA.
