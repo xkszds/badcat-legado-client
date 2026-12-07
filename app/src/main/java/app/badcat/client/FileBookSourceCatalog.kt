@@ -126,7 +126,7 @@ class FileBookSourceCatalog(
      * Reads only lightweight management metadata from the catalog. This streams one
      * JSON object at a time and never retains rule JSON, mainJs or jsLib in the index.
      */
-    suspend fun listIndex(): EngineResult<BookSourceCatalogIndex> = withContext(Dispatchers.IO) {
+    internal suspend fun listIndex(): EngineResult<BookSourceCatalogIndex> = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
                 val items = ArrayList<BookSourceCatalogItem>()
@@ -306,7 +306,7 @@ class FileBookSourceCatalog(
                             require(writtenCount < LegadoBookSourceCodec.MAX_SOURCES) {
                                 "Local book-source catalog exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
                             }
-                            val rawBytes = rawJson.toByteArray(Charsets.UTF_8).size.toLong()
+                            val rawBytes = LegadoBookSourceCodec.utf8Size(rawJson)
                             encodedBytes += rawBytes + if (writtenCount > 0) 1L else 0L
                             require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
                                 "Local book-source catalog exceeds the 32 MiB storage limit"
@@ -314,7 +314,7 @@ class FileBookSourceCatalog(
                             if (writtenCount > 0) writer.write(",")
                             writer.write(rawJson)
                             writtenCount++
-                            revisions[sourceId] = SourceRevisionRegistry.revisionOfRawJson(rawJson)
+                            revisions[sourceId] = SourceRevisionRegistry.processWide.revisionOfRawJson(rawJson)
                         }
                         existingReader?.use { reader ->
                             fun appendExisting(element: com.google.gson.JsonElement) {
@@ -367,7 +367,7 @@ class FileBookSourceCatalog(
                         runCatching { existingReader?.close() }
                     }
                     SourceRevisionRegistry.processWide.publishRevisions(revisions)
-                    val cleanupFailures = invalidateRuntimeSources(replacedIds)
+                    val cleanupFailures = invalidateRuntimeSources(replacedIds.toList())
                     if (cleanupFailures.isNotEmpty()) {
                         return@withLock EngineResult.Failure(
                             EngineErrorCode.UNKNOWN,
@@ -391,7 +391,7 @@ class FileBookSourceCatalog(
      * Atomically merges a disk-backed import. The stage retains only an ID/offset index,
      * and each full incoming descriptor is decoded only when its catalog slot is written.
      */
-    suspend fun importStagedSources(staged: StagedBookSourceImport): EngineResult<Int> =
+    internal suspend fun importStagedSources(staged: StagedBookSourceImport): EngineResult<Int> =
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 try {
@@ -422,7 +422,7 @@ class FileBookSourceCatalog(
                             if (writtenCount > 0) writer.write(",")
                             writer.write(rawJson)
                             writtenCount++
-                            revisions[sourceId] = SourceRevisionRegistry.revisionOfRawJson(rawJson)
+                            revisions[sourceId] = SourceRevisionRegistry.processWide.revisionOfRawJson(rawJson)
                         }
                         existingReader?.use { reader ->
                             fun appendExisting(element: com.google.gson.JsonElement) {
@@ -471,7 +471,7 @@ class FileBookSourceCatalog(
                         runCatching { existingReader?.close() }
                     }
                     SourceRevisionRegistry.processWide.publishRevisions(revisions)
-                    val cleanupFailures = invalidateRuntimeSources(replacedIds)
+                    val cleanupFailures = invalidateRuntimeSources(replacedIds.toList())
                     if (cleanupFailures.isNotEmpty()) {
                         return@withLock EngineResult.Failure(
                             EngineErrorCode.UNKNOWN,
@@ -586,14 +586,14 @@ class FileBookSourceCatalog(
                 require(count < LegadoBookSourceCodec.MAX_SOURCES) {
                     "Local book-source catalog exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
                 }
-                encodedBytes += source.rawJson.toByteArray(Charsets.UTF_8).size.toLong() +
+                encodedBytes += LegadoBookSourceCodec.utf8Size(source.rawJson) +
                     if (count > 0) 1L else 0L
                 require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
                     "Local book-source catalog exceeds the 32 MiB storage limit"
                 }
                 if (count > 0) writer.write(",")
                 writer.write(source.rawJson)
-                revisions[source.sourceId] = SourceRevisionRegistry.revisionOfRawJson(source.rawJson)
+                revisions[source.sourceId] = SourceRevisionRegistry.processWide.revisionOfRawJson(source.rawJson)
                 count++
             }
             existingReader.use { reader ->

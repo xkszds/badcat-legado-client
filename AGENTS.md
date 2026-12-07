@@ -13,6 +13,8 @@ These instructions are persistent requirements for all future work on this repos
 - Keep source compatibility broad: implement Legado-compatible JavaScript bridge APIs and rule semantics with regression tests; do not patch one source with brittle special cases when a shared compatibility fix is appropriate.
 - Treat search, book detail, TOC extraction, chapter opening, and chapter content as one end-to-end reading flow. Verify each stage independently.
 - Keep this file updated when the user gives new durable project requirements.
+- **Eight-category full acceptance requires explicit approval:** before starting or triggering the eight-category complete acceptance, ask the user in the current conversation and wait for an explicit yes. Do not infer approval from “continue”, completion of a category, or a request for ordinary repair/validation. Do not push a commit that automatically triggers that acceptance before approval.
+- Do not routinely cancel existing CI runs. Leave active runs intact unless the user explicitly asks to cancel them.
 
 ## Compatibility workstreams
 Track these as separate workstreams and verify each with fixtures and tests:

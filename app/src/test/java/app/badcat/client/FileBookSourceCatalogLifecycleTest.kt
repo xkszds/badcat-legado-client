@@ -522,6 +522,23 @@ class FileBookSourceCatalogLifecycleTest {
 
 
     @Test
+    fun tenThousandSourceImportIsRejectedWithoutChangingExistingCatalog() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val existingId = "https://preserve-on-overflow.example"
+        assertTrue(catalog.importJson(source("Existing", existingId)) is EngineResult.Success)
+
+        val oversized = (0 until 10_000).joinToString(prefix = "[", postfix = "]") { index ->
+            source("Overflow $index", "https://overflow-$index.example")
+        }
+        val result = catalog.importJson(oversized)
+
+        assertTrue(result is EngineResult.Failure)
+        val stored = (catalog.loadSource(existingId) as EngineResult.Success).value
+        assertEquals("Existing", stored?.name)
+        assertEquals(1, (catalog.listIndex() as EngineResult.Success).value.totalCount)
+    }
+
+    @Test
     fun stagedImportAcceptsTheConfiguredFiveThousandSourceLimit() = runBlocking {
         val catalog = FileBookSourceCatalog(context)
         val staged = StagedBookSourceImport.create(context)

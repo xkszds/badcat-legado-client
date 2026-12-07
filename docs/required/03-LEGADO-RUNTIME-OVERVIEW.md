@@ -1877,3 +1877,19 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Task R3-LARGE-BOOKSOURCE-IMPORT-20261207-005 remains IN PROGRESS. Production Activity and importJson entrypoints now decode JSON arrays incrementally, stage descriptors to a temporary disk spool, and atomically merge the spool with the existing catalog. The spool holds only an ID/offset index in memory and preserves duplicate last-write-wins ordering, newer-timestamp update selection, local customOrder, and raw unknown fields.
 - Focused tests have been added for callback decoding, sequential manifest children, a 2,000-record staged merge, the 5,000-source capacity boundary, large-catalog mutations, and UTF-8 size accounting. They are authored, not yet run; no test/CI pass is claimed.
 - all() and exportJson() still materialize complete results by contract. Network/file input APIs still expose bounded full String/byte buffers; 5,000/32 MiB caps have not been re-evaluated; 1,200/5,000/10,000 management reopen tests and exact-HEAD first-layer verification remain pending.
+
+
+## 2026-12-07 — large BookSource import revalidation / compile blocker
+
+- Revalidation inspected GitHub Actions #5286 / Run ID `47755014925`, whose code SHA is `1b8fc23e4590ff3a9551a2b006cfde1579e88c98`; current branch HEAD at inspection is `1bebf0b45b681faa9c6c0370f730bccdf294cf15`. The run is not exact-current-HEAD evidence.
+- The focused BookSource import job failed at App Kotlin compilation with seven diagnostics in `FileBookSourceCatalog.kt`; no BookSource import assertions ran. Prepared corrections cover internal visibility, instance-scoped revision hashing, cleanup collection type and allocation-free UTF-8 accounting. A 10,000-source overflow/no-data-loss regression is added but unexecuted.
+- The focused catalog lifecycle job failed before tests because its artifact restore step stages upstream HtmlUnit `.4`, while the Android module requires patched `.4-badcat.1`. The WebView-focused job reports the same missing patched artifact. These are workflow/dependency-staging blockers, not failed catalog assertions or proven Rhino host behavior. No workflow file is changed in this task.
+- Network responses and selected local files still enter as bounded whole-body buffers; manager index still materializes one full source object at a time. Those remain memory-pressure gaps for the large-import task; no capacity increase is authorized or claimed.
+- User's explicit instruction: ask and receive explicit approval in the current conversation before starting eight-category full acceptance. Do not push a commit that automatically starts it before approval.
+- Task `R3-LARGE-BOOKSOURCE-IMPORT-20261207-005` remains IN PROGRESS / NOT VERIFIED; this checkpoint is not acceptance evidence.
+
+### 2026-12-07 — before-push CI gate for large BookSource import repair
+
+- Run #5286 / `47755014925` completed FAILURE on old code SHA `1b8fc23e4590ff3a9551a2b006cfde1579e88c98`; current integration branch has no active queued/in-progress runs at the latest check.
+- The existing Android Build workflow is push-triggered for app source/test changes (only docs paths are ignored), runs the second-layer Reader workflow and the third-layer Runtime workflow, and uses `cancel-in-progress: true` plus a superseded-run cancellation job. A push is therefore not a first-layer-only validation.
+- The prepared source/test repair has not been pushed. No workflow was changed and no CI was cancelled. Obtain explicit user approval before any push that starts eight-category complete acceptance; the user's approval gate takes precedence over automatic workflow behavior.
