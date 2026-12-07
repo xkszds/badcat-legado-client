@@ -292,3 +292,12 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Required tests:** exact `LegadoUrlResolver.resolve("http://www.daomubiji.com", "-")` yields `http://www.daomubiji.com/-`; add a second assertion that the relative reference remains credential-free HTTP(S). Keep existing rejection tests for credential-bearing URLs, unsafe schemes and malformed bases.
 - **Validation boundary:** test authoring/source review only; no test execution or CI trigger in this task. No live-source call, APK, instrumentation, Layer 2 or broad public-source campaign.
 - **Exit criteria:** exact descriptor and pinned URL-join behavior represented by regression; determine whether current resolver is already correct or identify a concrete reproducer before any production change; record exact SHA and unverified status honestly.
+
+
+### Triage checkpoint — R3-DASH-SEARCHURL-DAOMUBIJI-20261208-008
+
+- **Exact code/test HEAD:** `1a1a72813d178a612dbb047fa4b0d6414c1f8635`; branch ref compared identical. Pinned upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Added `resolvesHistoricalDashSearchUrlAgainstValidSourceBaseLikePinnedNetworkUtils` to `LegadoUrlResolverTest.kt`. It uses the exact historical source base and `searchUrl="-"`, asserting `http://www.daomubiji.com/-`, GET semantics and no URL user-info.
+- Current source review shows the codec supplies `baseUrl=sourceId`, the search resolver returns the descriptor URL unchanged, and the URI resolver uses the same relative-reference resolution result as pinned Java URL joining. No current production mismatch was demonstrated; **no production file was changed**. The 2026-12-06 failure's exact historical runtime inputs/stack are unavailable in the report, so its original cause remains unconfirmed.
+- **Changed paths:** only the direct resolver test, this audit and the runtime overview.
+- **Validation:** regression authored but **not executed**; no CI run/workflow triggered; no live request or Layer 2. Status **TRIAGED / NOT VERIFIED**. Do not call the historical source fixed or the failure reproduced.
