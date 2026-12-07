@@ -422,7 +422,7 @@ class FileBookSourceCatalogLifecycleTest {
             if (index < 1_000) {
                 source("Updated $index", "https://large-merge-$index.example")
             } else {
-                source("New $index", "https://large-merge-$index.example")
+                source("New $index", "https://large-merge-new-$index.example")
             }
         }
         assertEquals(importedCount, (catalog.importJson(incomingJson) as EngineResult.Success).value)
@@ -431,10 +431,7 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals(existingCount + 1_000, index.value.totalCount)
         assertEquals("Updated 0", (catalog.loadSource("https://large-merge-0.example") as EngineResult.Success).value?.name)
         assertEquals("Existing 1999", (catalog.loadSource("https://large-merge-1999.example") as EngineResult.Success).value?.name)
-        assertEquals("New 1999", (catalog.loadSource("https://large-merge-1999.example") as EngineResult.Success).value?.name.let {
-            // The imported ID intentionally replaces the same URL; the imported descriptor wins.
-            it
-        })
+        assertEquals("New 1999", (catalog.loadSource("https://large-merge-new-1999.example") as EngineResult.Success).value?.name)
     }
 
     private fun source(name: String, id: String): String =
