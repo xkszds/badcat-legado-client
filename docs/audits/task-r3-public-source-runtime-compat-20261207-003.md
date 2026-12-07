@@ -134,3 +134,17 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - Acceptance: regression coverage for absolute URL with malformed base, invalid relative base, unsafe schemes/user-info, pinned escape output, no double-encoding, and existing UTF-8/GBK/POST behavior.
 - Exclusions: no source-specific special cases; no TLS/certificate/redirect security-policy changes; no importer changes; no live-source campaign, Android instrumentation, APK/DEX, or eight-category acceptance. This commit uses `[skip ci]`; no CI is started. Exact-HEAD Layer-1 validation remains pending user authorization.
 - Status: implementation/tests authored; execution and CI verification pending. Historical 80-source counts remain diagnostic baseline only.
+
+
+## Scope amendment — Pinned Gson URL-option fallback (2026-12-07)
+
+- **Task ID:** `R3-ANALYZEURL-GSON-LEGACY-FALLBACK-20261207-004`
+- **Starting exact HEAD:** `fbd705e46d71f296c255744f1bd9444e87321a33`; branch `integration/legado-upstream-runtime`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Confirmed upstream contract:** pinned `AnalyzeUrl.analyzeUrl()` first calls `GSONStrict.fromJsonObject<UrlOption>`; on failure it calls `GSON.fromJsonObject<UrlOption>`. Pinned `GsonExtensions.kt` builds `GSON` from `INITIAL_GSON.newBuilder().create()` and builds `GSONStrict` by setting `Strictness.STRICT`. Host `LegadoUrlResolver.parseOptions()` currently uses strict `JsonParser.parseString` plus a custom single-quote normalizer, but has no equivalent default-Gson fallback.
+- **Goal:** reproduce the pinned two-pass syntax acceptance for URL option objects without changing existing field extraction, validation, URL safety, HTTP transport, or script execution behavior.
+- **Allowed files:** `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`; `integration-contract/src/test/kotlin/app/badcat/engine/LegadoUrlResolverTest.kt`; this audit; `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`.
+- **Callers/data ownership:** `LegadoUrlResolver.resolve()` is the single URL-option parsing boundary; downstream `LegadoResolvedUrl` consumers and `SourceRequestFactory` retain ownership of request construction/encoding. No changes to importer, source catalog, Rhino, or Android host paths.
+- **Risks:** accidentally making all malformed JSON acceptable; diverging from Gson 2.14.0's default legacy strictness; changing current single-quoted source behavior; accepting non-object roots; changing scalar coercion; bypassing absolute HTTP(S), credential, TLS, or request validation.
+- **Regression tests:** strict valid JSON remains accepted; a syntax form accepted by pinned default Gson but rejected by strict Gson is accepted by fallback; malformed/truncated input and non-object roots still fail; existing single-quoted POST, backslash escape, method/header/body/timeout/retry, absolute URL, credential rejection and escape charset tests remain unchanged.
+- **Validation boundary:** focused contract test source is authored; no test execution, Layer-1 CI, Layer-2 validation, APK, live-source campaign, workflow edit, branch edit, or CI trigger is included without separate authorization. Any future validation must respect the two-layer rule; only Layer 1's four exhaustive items are eligible for Layer-1 execution.
+- **Acceptance:** code path demonstrably follows strict-then-default-Gson fallback with pinned Gson 2.14.0 behavior; regressions cover accepted and rejected syntax; exact diff reviewed; status remains NOT VERIFIED until authorized tests run.
