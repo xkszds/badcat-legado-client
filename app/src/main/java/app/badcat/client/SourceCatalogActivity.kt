@@ -35,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -84,9 +85,12 @@ class SourceCatalogActivity : Activity() {
     private lateinit var pageSummary: TextView
     private lateinit var previousPageButton: Button
     private lateinit var nextPageButton: Button
-    private var catalogItems: List<BookSourceCatalogItem> = emptyList()
+    private var catalogPageItems: List<BookSourceCatalogItem> = emptyList()
     private var catalogPageIndex = 0
+    private var catalogTotalCount = 0
+    private var catalogMatchingCount = 0
     private var catalogEnabledCount = 0
+    private var catalogLoadJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -143,7 +147,7 @@ class SourceCatalogActivity : Activity() {
                 override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
                     catalogPageIndex = 0
-                    renderCatalogPage()
+                    loadCatalogPage()
                 }
                 override fun afterTextChanged(text: Editable?) = Unit
             })
@@ -168,7 +172,7 @@ class SourceCatalogActivity : Activity() {
                 setOnClickListener {
                     if (catalogPageIndex > 0) {
                         catalogPageIndex--
-                        renderCatalogPage()
+                        loadCatalogPage()
                     }
                 }
             }
@@ -214,78 +218,83 @@ class SourceCatalogActivity : Activity() {
         }
 
     private fun refreshCatalog() {
-        message.text = "正在读取书源目录…"
-        scope.launch {
-            when (val result = catalog.listIndex()) {
+        catalogPageIndex = 0
+        loadCatalogPage()
+    }
+
+    /** Load only the visible metadata page; catalog scanning stays on Dispatchers.IO. */
+    private fun loadCatalogPage() {
+        if (!::sourceFilter.isInitialized) return
+        catalogLoadJob?.cancel()
+        val requestedPage = catalogPageIndex
+        val query = sourceFilter.text?.toString()?.trim().orEmpty()
+        catalogLoadJob = scope.launch {
+            message.text = "正在读取书源目录…"
+            when (val result = catalog.listIndexPage(query, requestedPage, CATALOG_PAGE_SIZE)) {
                 is app.badcat.engine.EngineResult.Success -> {
-                    catalogItems = result.value.items
+                    if (requestedPage != catalogPageIndex) return@launch
+                    catalogTotalCount = result.value.totalCount
                     catalogEnabledCount = result.value.enabledCount
-                    catalogPageIndex = 0
+                    catalogMatchingCount = result.value.matchingCount
+                    val pageCount = (catalogMatchingCount + CATALOG_PAGE_SIZE - 1) / CATALOG_PAGE_SIZE
+                    val lastPage = (pageCount - 1).coerceAtLeast(0)
+                    if (catalogPageIndex > lastPage) {
+                        catalogPageIndex = lastPage
+                        loadCatalogPage()
+                        return@launch
+                    }
+                    catalogPageItems = result.value.items
                     renderCatalogPage()
-                    message.text = if (result.value.totalCount > 0) {
-                        "书源目录已加载；列表按每页 ${CATALOG_PAGE_SIZE} 个显示"
-                    } else {
-                        "本地暂无书源"
+                    message.text = when {
+                        catalogTotalCount == 0 -> "本地暂无书源"
+                        catalogMatchingCount == 0 -> "没有匹配的书源"
+                        else -> "书源目录已加载；列表按每页 ${CATALOG_PAGE_SIZE} 个显示"
                     }
                 }
-                is app.badcat.engine.EngineResult.Failure ->
+                is app.badcat.engine.EngineResult.Failure -> {
+                    catalogPageItems = emptyList()
+                    catalogTotalCount = 0
+                    catalogMatchingCount = 0
+                    catalogEnabledCount = 0
+                    renderCatalogPage()
                     message.text = "读取书源失败：${result.message}"
+                }
             }
             window.decorView.post { BadcatTheme.applyTree(this@SourceCatalogActivity, window.decorView) }
         }
     }
 
-    /**
-     * Only one bounded page is materialized as Android Views. Previously every
-     * imported source created several controls on the Main dispatcher inside
-     * a ScrollView, causing ANR/OOM when a large catalog was reopened.
-     */
+    /** Render only the bounded page returned by FileBookSourceCatalog. */
     private fun renderCatalogPage() {
         if (!::listContainer.isInitialized || !::sourceFilter.isInitialized ||
             !::pageSummary.isInitialized || !::previousPageButton.isInitialized ||
             !::nextPageButton.isInitialized
         ) return
-        val query = sourceFilter.text?.toString()?.trim().orEmpty()
-        fun matches(item: BookSourceCatalogItem): Boolean =
-            query.isEmpty() ||
-                item.name.contains(query, ignoreCase = true) ||
-                item.id.contains(query, ignoreCase = true)
-
-        // Count and collect only the visible page. Avoid allocating a second list of
-        // thousands of row references on every search keystroke.
-        val filteredCount = catalogItems.count(::matches)
-        val pageCount = (filteredCount + CATALOG_PAGE_SIZE - 1) / CATALOG_PAGE_SIZE
-        catalogPageIndex = catalogPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-        val start = catalogPageIndex * CATALOG_PAGE_SIZE
-        val endExclusive = start + CATALOG_PAGE_SIZE
-        val visibleItems = ArrayList<BookSourceCatalogItem>(CATALOG_PAGE_SIZE)
-        var matchedIndex = 0
-        catalogItems.forEach { item ->
-            if (matches(item)) {
-                if (matchedIndex >= start && matchedIndex < endExclusive) visibleItems += item
-                matchedIndex++
-            }
-        }
 
         listContainer.removeAllViews()
-        if (visibleItems.isEmpty()) {
+        if (catalogPageItems.isEmpty()) {
             listContainer.addView(TextView(this).apply {
-                text = if (query.isBlank()) "本地暂无书源" else "没有匹配的书源"
+                text = if (sourceFilter.text.isNullOrBlank() && catalogTotalCount == 0) {
+                    "本地暂无书源"
+                } else {
+                    "没有匹配的书源"
+                }
                 textSize = 15f
             })
         } else {
-            visibleItems.forEach { item -> listContainer.addView(createSourceRow(item)) }
+            catalogPageItems.forEach { item -> listContainer.addView(createSourceRow(item)) }
         }
-        pageSummary.text = if (filteredCount == 0) {
+        val pageCount = (catalogMatchingCount + CATALOG_PAGE_SIZE - 1) / CATALOG_PAGE_SIZE
+        val start = catalogPageIndex * CATALOG_PAGE_SIZE
+        pageSummary.text = if (catalogMatchingCount == 0) {
             "0 个匹配书源"
         } else {
-            "匹配 ${filteredCount} 个 · 第 ${catalogPageIndex + 1}/${pageCount} 页 · 显示 ${start + 1}-${start + visibleItems.size}"
+            "匹配 ${catalogMatchingCount} 个 · 第 ${catalogPageIndex + 1}/${pageCount} 页 · 显示 ${start + 1}-${start + catalogPageItems.size}"
         }
         previousPageButton.isEnabled = catalogPageIndex > 0
         nextPageButton.isEnabled = catalogPageIndex + 1 < pageCount
-        sourceSummary.text = "共 ${catalogItems.size} 个书源 · 当前匹配 ${filteredCount} 个 · 已启用 ${catalogEnabledCount} 个"
+        sourceSummary.text = "共 ${catalogTotalCount} 个书源 · 当前匹配 ${catalogMatchingCount} 个 · 已启用 ${catalogEnabledCount} 个"
     }
-
     private fun createSourceRow(source: BookSourceCatalogItem): ViewGroup {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
