@@ -2131,3 +2131,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Fixed a concrete difference against pinned `ImportBookSourceViewModel`: selected URI/file imports now use UTF-8 replacement decoding like upstream `bufferedReader().readText()`, rather than strict malformed-byte rejection. Added a focused regression for malformed UTF-8.
 - Network import already used UTF-8 replacement decoding and its transport tests passed in #5298. This new selected-file change requires a new exact-HEAD first-layer run.
 - Still open: upstream per-source import selection and search, select-new/select-update, keep-name/group/enabled preferences, group assignment/remembering, and source-replacement processing. Host currently auto-commits new/strictly newer records; customOrder is always retained. R3 remains **IN PROGRESS / NOT VERIFIED**.
+
+
+## 4.5 R3 BookSource import — public bundle Gson compatibility repair
+
+- **Task ID:** `R3-BOOKSOURCE-GSON-IMPORT-COERCION-20261207-006`
+- **Evidence:** #5245 / Run ID `47722957967` fetched all five public bundles; four imported. `Shidahuilang-large` (2,973 descriptors, 16,138,248 bytes) failed at source index 0 because its numeric `lastUpdateTime` was encoded as a JSON string. Full-corpus inspection found eight quoted Long timestamps and four descriptors with empty-array rule fields.
+- **Root cause:** host-only strict validation diverged from pinned Gson: Long adapters accept numeric strings; six rule adapters map arrays to null; Boolean adapters accept strings; IntJsonDeserializer has numeric-only/coercion semantics. Streaming catalog merge duplicated the timestamp/rule-array rejection.
+- **Repair scope:** codec decoding, streaming catalog merge coercion, focused contract tests, the R3 large-import audit and this overview. No workflow/branch changes, no TLS/security changes, no cap changes, and no public source script execution.
+- **Status:** implementation prepared; focused and Third-category first-layer exact-HEAD validation pending. The historical public campaign is not rerun as part of first-layer validation.

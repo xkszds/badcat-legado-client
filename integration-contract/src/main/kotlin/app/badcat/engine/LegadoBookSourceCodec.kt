@@ -280,33 +280,32 @@ object LegadoBookSourceCodec {
                 "enabled", "enabledExplore", "enabledCookieJar", "enabledReview",
                 "eventListener", "customButton" -> {
                     val value = copyJsonValue(reader, listOf(writer))
-                    require(value.kind == JsonToken.NULL || value.kind == JsonToken.BOOLEAN) {
+                    require(
+                        value.kind == JsonToken.NULL ||
+                            value.kind == JsonToken.BOOLEAN ||
+                            value.kind == JsonToken.STRING
+                    ) {
                         "Stored book source has a non-boolean '$key' field"
                     }
                 }
                 "bookSourceType", "customOrder", "weight" -> {
                     val value = copyJsonValue(reader, listOf(writer))
-                    require(value.kind == JsonToken.NULL || (
-                        value.kind == JsonToken.NUMBER &&
-                            runCatching { java.math.BigDecimal(value.text).intValueExact() }.isSuccess
-                        )
-                    ) {
-                        "Stored book source has an invalid '$key' field"
-                    }
+                    // Pinned IntJsonDeserializer ignores non-number values and applies
+                    // Number.toInt() to numeric values, including fractional values.
                     if (key == "customOrder" && value.kind == JsonToken.NUMBER) {
-                        customOrder = java.math.BigDecimal(value.text).intValueExact()
+                        customOrder = java.math.BigDecimal(value.text).toInt()
                     }
                 }
                 "lastUpdateTime", "respondTime" -> {
                     val value = copyJsonValue(reader, listOf(writer))
-                    require(value.kind == JsonToken.NULL || (
-                        value.kind == JsonToken.NUMBER &&
+                    val validLong = value.kind == JsonToken.NULL || (
+                        (value.kind == JsonToken.NUMBER || value.kind == JsonToken.STRING) &&
                             runCatching { java.math.BigDecimal(value.text).longValueExact() }.isSuccess
-                        )
-                    ) {
+                    )
+                    require(validLong) {
                         "Stored book source has an invalid '$key' field"
                     }
-                    if (key == "lastUpdateTime" && value.kind == JsonToken.NUMBER) {
+                    if (key == "lastUpdateTime" && value.kind != JsonToken.NULL) {
                         lastUpdateTime = java.math.BigDecimal(value.text).longValueExact()
                     }
                 }
@@ -316,14 +315,10 @@ object LegadoBookSourceCodec {
                             reader.nextNull()
                             writer.nullValue()
                         }
-                        JsonToken.BEGIN_OBJECT -> {
-                            var maxBatchSize: CopiedJsonValue? = null
-                            copyJsonValue(reader, listOf(writer)) { field, value ->
-                                if (key == "ruleContent" && field == "maxBatchSize") {
-                                    maxBatchSize = value
-                                }
-                            }
-                            if (key == "ruleContent") validateCopiedMaxBatchSize(maxBatchSize)
+                        JsonToken.BEGIN_OBJECT -> copyJsonValue(reader, listOf(writer))
+                        JsonToken.BEGIN_ARRAY -> {
+                            // Pinned rule JsonDeserializers map array values to null.
+                            copyJsonValue(reader, listOf(writer))
                         }
                         JsonToken.STRING -> {
                             val ruleText = reader.nextString()
@@ -331,17 +326,6 @@ object LegadoBookSourceCodec {
                             val parsed = runCatching { JsonParser.parseString(ruleText) }.getOrNull()
                             require(parsed?.isJsonObject == true) {
                                 "Stored book source has an invalid '$key' rule object"
-                            }
-                            if (key == "ruleContent") {
-                                parsed.asJsonObject.get("maxBatchSize")?.let { batch ->
-                                    require(batch.isJsonNull || (
-                                        batch.isJsonPrimitive && batch.asJsonPrimitive.isNumber &&
-                                            runCatching { batch.asBigDecimal.intValueExact() }.isSuccess
-                                        )
-                                    ) {
-                                        "Stored book source has an invalid 'ruleContent.maxBatchSize' field"
-                                    }
-                                }
                             }
                         }
                         else -> {
@@ -368,15 +352,6 @@ object LegadoBookSourceCodec {
         val kind: JsonToken,
         val text: String? = null,
     )
-
-    private fun validateCopiedMaxBatchSize(value: CopiedJsonValue?) {
-        if (value == null || value.kind == JsonToken.NULL) return
-        require(value.kind == JsonToken.NUMBER &&
-            runCatching { java.math.BigDecimal(value.text).intValueExact() }.isSuccess
-        ) {
-            "Stored book source has an invalid 'ruleContent.maxBatchSize' field"
-        }
-    }
 
     private fun newCanonicalJsonWriter(writer: java.io.Writer): JsonWriter =
         JsonWriter(writer).apply {
@@ -684,49 +659,41 @@ object LegadoBookSourceCodec {
     }
 
     private fun validateKnownFieldTypes(source: JsonObject, index: Int) {
-        // Pinned Legado's StringJsonDeserializer accepts all JSON value shapes:
-        // primitives use asString, null stays null, arrays/objects become compact JSON.
+        // Keep validation aligned with the fixed Legado Gson adapters rather than
+        // imposing stricter host-only coercion rules on otherwise importable sources.
         listOf(
             "enabled", "enabledExplore", "enabledCookieJar", "enabledReview",
             "eventListener", "customButton",
         ).forEach { key ->
             val value = source.get(key) ?: return@forEach
-            require(value.isJsonNull || (value.isJsonPrimitive && value.asJsonPrimitive.isBoolean)) {
+            // Gson's Boolean adapter accepts JSON booleans and strings.
+            require(value.isJsonNull || (
+                value.isJsonPrimitive &&
+                    (value.asJsonPrimitive.isBoolean || value.asJsonPrimitive.isString)
+            )) {
                 "Book source at index $index has a non-boolean '$key' field"
             }
         }
-        val integerFields = mapOf(
-            "bookSourceType" to Int.MIN_VALUE..Int.MAX_VALUE,
-            "customOrder" to Int.MIN_VALUE..Int.MAX_VALUE,
-            "weight" to Int.MIN_VALUE..Int.MAX_VALUE,
-        )
-        integerFields.forEach { (key, range) ->
-            source.get(key)?.let { value ->
-                require(value.isJsonNull || (
-                    value.isJsonPrimitive && value.asJsonPrimitive.isNumber &&
-                        runCatching { value.asBigDecimal.intValueExact() }.getOrNull()?.let(range::contains) == true
-                    )
-                ) {
-                    "Book source at index $index has an invalid '$key' field"
-                }
-            }
-        }
         listOf("lastUpdateTime", "respondTime").forEach { key ->
-            source.get(key)?.let { value ->
-                require(value.isJsonNull || (
-                    value.isJsonPrimitive && value.asJsonPrimitive.isNumber &&
-                        runCatching { value.asBigDecimal.longValueExact() }.isSuccess
-                    )
-                ) {
-                    "Book source at index $index has an invalid '$key' field"
-                }
+            val value = source.get(key) ?: return@forEach
+            // Gson's Long adapter accepts numeric JSON values and numeric strings.
+            val validLong = value.isJsonNull || (
+                value.isJsonPrimitive &&
+                    (value.asJsonPrimitive.isNumber || value.asJsonPrimitive.isString) &&
+                    runCatching {
+                        java.math.BigDecimal(value.asJsonPrimitive.asString).longValueExact()
+                    }.isSuccess
+            )
+            require(validLong) {
+                "Book source at index $index has an invalid '$key' field"
             }
         }
         listOf(
             "ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview",
         ).forEach { key ->
             val value = source.get(key) ?: return@forEach
-            require(value.isJsonNull || value.isJsonObject || (
+            // The pinned six rule JsonDeserializers map JSON arrays to null.
+            require(value.isJsonNull || value.isJsonObject || value.isJsonArray || (
                 value.isJsonPrimitive && value.asJsonPrimitive.isString &&
                     runCatching {
                         com.google.gson.JsonParser.parseString(value.asString).isJsonObject
@@ -736,23 +703,8 @@ object LegadoBookSourceCodec {
                 "Book source at index $index has an invalid '$key' rule object"
             }
         }
-        source.get("ruleContent")?.let { value ->
-            if (value.isJsonObject || (value.isJsonPrimitive && value.asJsonPrimitive.isString)) {
-                val rule = runCatching {
-                    if (value.isJsonObject) value.asJsonObject
-                    else JsonParser.parseString(value.asString).asJsonObject
-                }.getOrNull() ?: return@let
-                rule.get("maxBatchSize")?.let { batchSize ->
-                    require(batchSize.isJsonNull || (
-                        batchSize.isJsonPrimitive && batchSize.asJsonPrimitive.isNumber &&
-                            runCatching { batchSize.asBigDecimal.intValueExact() }.isSuccess
-                        )
-                    ) {
-                        "Book source at index $index has an invalid 'ruleContent.maxBatchSize' field"
-                    }
-                }
-            }
-        }
+        // ContentRule.maxBatchSize is handled by the pinned IntJsonDeserializer:
+        // numeric values use Number.toInt(), while non-number values become null.
     }
 
     private fun JsonObject.stringOrNull(key: String): String? {
@@ -766,6 +718,9 @@ object LegadoBookSourceCodec {
 
     private fun JsonObject.intOrDefault(key: String, default: Int): Int {
         val value: JsonElement = get(key) ?: return default
+        // Pinned IntJsonDeserializer returns null for non-number values and uses
+        // Number.toInt() for numeric values.
+        if (!value.isJsonPrimitive || !value.asJsonPrimitive.isNumber) return default
         return runCatching { value.asInt }.getOrDefault(default)
     }
 

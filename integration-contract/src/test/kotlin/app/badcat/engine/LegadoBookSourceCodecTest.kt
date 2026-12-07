@@ -425,8 +425,12 @@ class LegadoBookSourceCodecTest {
             LegadoBookSourceCodec.decode(accepted).single().name,
         )
 
+        val stringBoolean = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://bool.example","bookSourceName":"String boolean","eventListener":"true"}"""
+        ).single()
+        assertTrue(stringBoolean.eventListener)
+
         val malformed = listOf(
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad event listener","eventListener":"true"}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad custom button","customButton":1}""",
             """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad review rule","ruleReview":"div.review"}"""
         )
@@ -440,8 +444,7 @@ class LegadoBookSourceCodecTest {
     @Test
     fun rejectsMalformedRuleObjectsInsteadOfSilentlyDroppingThem() {
         val malformedSources = listOf(
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad search","ruleSearch":"div.book"}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad content","ruleContent":[]}"""
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad search","ruleSearch":"div.book"}"""
         )
         malformedSources.forEach { json ->
             assertFailsWith<IllegalArgumentException> {
@@ -469,20 +472,18 @@ class LegadoBookSourceCodecTest {
         assertTrue(exported.get("ruleSearch").asString.contains("div.book"))
     }
     @Test
-    fun rejectsInvalidContentBatchSizes() {
-        val malformedRules = listOf(
+    fun acceptsPinnedContentRuleIntDeserializerCoercions() {
+        val ruleValues = listOf(
             """{"maxBatchSize":1.5}""",
             """{"maxBatchSize":2147483648}""",
             """{"maxBatchSize":"10"}""",
             """{"maxBatchSize":true}"""
         )
-        malformedRules.forEach { rule ->
+        ruleValues.forEach { rule ->
             val source = JsonParser.parseString(
                 """{"bookSourceUrl":"https://batch.example","bookSourceName":"Batch","ruleContent":$rule}"""
             )
-            assertFailsWith<IllegalArgumentException> {
-                LegadoBookSourceCodec.decode(source.toString())
-            }
+            assertEquals(1, LegadoBookSourceCodec.decode(source.toString()).size)
         }
         val legacyStringRule = """{"maxBatchSize":1.5}"""
         val legacySource = JsonParser.parseString(
@@ -490,9 +491,7 @@ class LegadoBookSourceCodecTest {
         ).asJsonObject.apply {
             addProperty("ruleContent", legacyStringRule)
         }
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBookSourceCodec.decode(legacySource.toString())
-        }
+        assertEquals(1, LegadoBookSourceCodec.decode(legacySource.toString()).size)
     }
 
     @Test
@@ -564,6 +563,73 @@ class LegadoBookSourceCodecTest {
         assertEquals(12, source.toEngineSource().customOrder)
     }
 
+
+    @Test
+    fun acceptsPinnedUpstreamQuotedLongTimestampsAndEmptyRuleArrays() {
+        val sources = LegadoBookSourceCodec.decode(
+            """[
+                {
+                    "bookSourceUrl":"https://quoted-time.example",
+                    "bookSourceName":"Quoted timestamp",
+                    "lastUpdateTime":"1768584833228",
+                    "respondTime":"2400"
+                },
+                {
+                    "bookSourceUrl":"https://empty-rules.example",
+                    "bookSourceName":"Empty rule arrays",
+                    "ruleExplore":[],
+                    "ruleSearch":[],
+                    "ruleBookInfo":[],
+                    "ruleToc":[],
+                    "ruleContent":[],
+                    "ruleReview":[]
+                }
+            ]"""
+        )
+
+        assertEquals(2, sources.size)
+        assertEquals(1768584833228L, sources[0].lastUpdateTime)
+        assertEquals(2400L, sources[0].respondTime)
+        assertNull(sources[1].ruleExploreJson)
+        assertNull(sources[1].ruleSearchJson)
+        assertNull(sources[1].ruleBookInfoJson)
+        assertNull(sources[1].ruleTocJson)
+        assertNull(sources[1].ruleContentJson)
+        assertNull(sources[1].ruleReviewJson)
+    }
+
+    @Test
+    fun matchesPinnedIntJsonDeserializerForTopLevelMetadata() {
+        val stringValues = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://int-string.example","bookSourceName":"Int string","bookSourceType":"3","customOrder":"12","weight":"9"}"""
+        ).single()
+        assertEquals(0, stringValues.sourceType)
+        assertEquals(0, stringValues.customOrder)
+        assertEquals(0, stringValues.weight)
+
+        val fractionalValues = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://int-fraction.example","bookSourceName":"Int fraction","customOrder":12.9,"weight":3.8}"""
+        ).single()
+        assertEquals(12, fractionalValues.customOrder)
+        assertEquals(3, fractionalValues.weight)
+    }
+
+    @Test
+    fun streamedMergeAcceptsPinnedQuotedLongAndEmptyRuleArrays() {
+        val raw = """{"bookSourceUrl":"https://merge-compat.example","bookSourceName":"Merge compatibility","lastUpdateTime":"1768584833228","customOrder":19,"enabled":"true","ruleExplore":[],"ruleContent":{"maxBatchSize":"10"},"ruleReview":[]}"""
+        val output = StringWriter()
+        val writer = JsonWriter(output)
+        val metadata = LegadoBookSourceCodec.copyStoredSourceForMerge(
+            com.google.gson.stream.JsonReader(StringReader(raw)),
+            writer,
+        )
+        writer.flush()
+
+        assertEquals("https://merge-compat.example", metadata.sourceId)
+        assertEquals(1768584833228L, metadata.lastUpdateTime)
+        assertEquals(19, metadata.customOrder)
+        assertEquals(JsonParser.parseString(raw), JsonParser.parseString(output.toString()))
+    }
 
     @Test
     fun callbackDecoderStreamsArrayEntriesAndRetainsDuplicateInputOrder() {
