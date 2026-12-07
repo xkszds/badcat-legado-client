@@ -2359,3 +2359,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Added regressions for all four script fields, blank fields, and complex embedded-expression fallback.
 - Production commit `42a73a3a8e59bdd6a86ac6b7dbddd45727568f29`; tests commit `b8587c3b5ac454b24c5c8169c1d411f40430c75c`.
 - Tests remain unexecuted; no CI/workflow, live-source, APK or Layer 2 activity. Status **IMPLEMENTATION CORRECTED / NOT VERIFIED**. See task `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`.
+
+
+### R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012 — marker regression follow-up (2026-12-08)
+
+- Added explicit fail-closed regression coverage for each descriptor marker: `<js>`, `@js:`, `@regex:`, `@get:`, and `@put:`. These cases prove the exact `{{key}}` optimization is disabled when executable/stateful markers coexist in the URL descriptor.
+- Test commit: `049dc693e3edcba9d7c51f56bdc5f716d0cdf8ff`.
+- Audit wording corrected to reflect that the plain-JavaScript guard is already implemented (audit commit `3a715852b408542a16f02c5cd37e32553d1ed834`).
+- All work remains within the registered allowlist. No CI/workflow was triggered or changed; no tests were executed; no live network, APK, or Layer 2 activity.
+- **Status:** implementation and regressions authored; **NOT VERIFIED**. Next permitted work remains the registered focused test authoring/review. Do not claim the ten historical source timeouts are fixed.
