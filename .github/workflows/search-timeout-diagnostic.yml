@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/search-timeout-diagnostic.yml'
       - 'app/src/androidTest/kotlin/app/badcat/client/runtime/PublicLegadoSourcesEndToEndInstrumentedTest.kt'
+      - 'app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt'
   workflow_dispatch:
 
 permissions:

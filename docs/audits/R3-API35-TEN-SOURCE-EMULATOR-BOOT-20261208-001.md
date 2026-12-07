@@ -21,6 +21,7 @@ The user explicitly authorized repair of the dedicated API 35 ten-source diagnos
 ## Allowed files
 
 - `.github/workflows/search-timeout-diagnostic.yml` — enable KVM permissions when available, initialize ADB before emulator launch, use an explicit bounded emulator boot timeout, and preserve startup diagnostics even when boot fails.
+- `app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt` — retain and extend the already-authorized search-state restoration regression suite; this focused test path also causes the diagnostic workflow and first-layer Build to run on the same exact SHA.
 - This audit file.
 - No Legado runtime, source parser, dependency, Android manifest, build workflow, branch configuration, or unrelated workflow changes.
 
@@ -52,3 +53,8 @@ The previously authorized book-detail/search restoration remains in its separate
 - No changes to the main Android Build workflow.
 - No eight-category full acceptance or Layer-2 Reader acceptance.
 - No cancellation of existing CI, no duplicate cleanup, no new branch, and no unrelated workflow edits.
+
+
+## Exact-SHA trigger refinement
+
+The first workflow-only push does not trigger the Android Build workflow because that workflow intentionally ignores workflow YAML changes. To preserve the exact-SHA Layer-1 gate without editing the main Build workflow, the dedicated diagnostic workflow now also watches the focused `SearchScreenStateTest.kt` regression file. The paired test change adds coverage for a blank-query incomplete snapshot, which must not schedule a keyword retry. The resulting single commit will trigger both the first-layer Build and the ten-source diagnostic on the same exact SHA. This is a narrow trigger link to the search regression, not an eight-category acceptance request.
