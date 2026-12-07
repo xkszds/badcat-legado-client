@@ -76,6 +76,13 @@ enum class SourceSearchDiagnosticPhase {
     PARSE,
 }
 
+data class SourceHttpRequestDiagnostic(
+    val sourceIdentityHash: String,
+    val elapsedMillis: Long,
+    val httpStatusCode: Int? = null,
+    val errorCode: String? = null,
+)
+
 data class SourceSearchPhaseDiagnostic(
     val sourceIdentityHash: String,
     val phase: SourceSearchDiagnosticPhase,
@@ -100,6 +107,7 @@ fun sourceIdentityHashForDiagnostics(sourceId: String): String =
 
 /** Optional observer for search phase and bounded Rhino evaluation timing. */
 interface SourceRuntimeDiagnostics {
+    fun onHttpRequest(event: SourceHttpRequestDiagnostic) {}
     fun onSearchPhase(event: SourceSearchPhaseDiagnostic) {}
     fun onScriptEvaluation(event: SourceScriptEvaluationDiagnostic) {}
 }
