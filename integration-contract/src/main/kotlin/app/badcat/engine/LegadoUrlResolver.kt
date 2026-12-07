@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
-import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.ToNumberPolicy
 import com.google.gson.annotations.SerializedName
@@ -54,7 +53,7 @@ object LegadoUrlResolver {
 
             val options = if (optionJson == null) null else parseOptions(optionJson)
             // URI rejects raw Unicode and spaces in query values; Legado encodes them later.
-            expanded = encodeQueryForUri(expanded, options?.string("charset"))
+            expanded = encodeQueryForUri(expanded, options?.charset)
             // Validate baseUrl only for relative references; absolute URLs stand alone.
             val resolvedUri = URI(WebUrlResolver.resolve(baseUrl, expanded))
             require(
