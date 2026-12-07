@@ -40,10 +40,10 @@ text = pom.read_text(encoding="utf-8")
 # Remove exactly the Sonatype release-publishing extension from this temporary
 # clone so Maven does not resolve an irrelevant build extension from Central.
 publishing_plugin = re.compile(
-    r"(?ms)^[ \\t]*<plugin>\\s*"
-    r"<groupId>org\\.sonatype\\.central</groupId>\\s*"
+    r"(?ms)^[ \t]*<plugin>\s*"
+    r"<groupId>org\.sonatype\.central</groupId>\s*"
     r"<artifactId>central-publishing-maven-plugin</artifactId>.*?"
-    r"^[ \\t]*</plugin>\\s*"
+    r"^[ \t]*</plugin>\s*"
 )
 text, removed = publishing_plugin.subn("", text)
 if removed != 1:
