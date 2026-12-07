@@ -391,7 +391,7 @@ private fun snapshotScriptScopeBindings(
     // Scriptable.has() includes inherited properties. Request values are installed
     // as own properties on the persistent source scope, so snapshot only own IDs;
     // otherwise restoring an inherited key/result creates a permanent shadow.
-    val ownPropertyNames = scope.getAllIds().mapTo(mutableSetOf()) { it.toString() }
+    val ownPropertyNames = scope.ids.mapTo(mutableSetOf()) { it.toString() }
     return names.associateWith { name ->
         val existed = name in ownPropertyNames
         ScriptScopeBindingSnapshot(existed, if (existed) scope.get(name, scope) else null)

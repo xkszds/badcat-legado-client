@@ -616,3 +616,10 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 ## 2026-12-08 user instruction synchronization
 
 - Removed the stale category-overview sentence restricting all work to `integration/legado-upstream-runtime` and forbidding writes to `main`, matching the user's explicit instruction to remove that first restriction. This does not itself authorize any particular target branch; each write still follows the current explicit target and pre-write HEAD/CAS checks.
+
+
+## 2026-12-08 Task 017 CI failure diagnosis and correction
+
+- Build run `47915147232` tested source snapshot `d891e8551cab33396492f62d7360da1b3da4ddaf` (the branch later received a docs-only commit `8aab2419debcb0d340361490a3aac28e9bdd5f56`). Contract tests and fixed-version Rhino dependency restore/verification passed. The restricted Rhino host suite failed during Kotlin compilation before executing tests: `ScriptBindings.getAllIds()` is not exposed by the pinned HtmlUnit Rhino type; app compilation reported an unresolved reference at `RhinoSourceScriptRuntime.kt:394`. The third-category App suite was skipped as a consequence. The second-layer jobs and all second-layer steps remained skipped.
+- Correction: use the public `Scriptable.getIds()` API exposed to Kotlin as `scope.ids` to enumerate own script-scope IDs. This keeps the registered Task 017 behavior: inherited properties are not mistaken for own request bindings; request-only own properties are deleted during restore, while pre-existing own values are restored. No timeout, cancellation, mutex, HTTP, security, workflow or test assertions are changed.
+- Validation after correction: pending a single Build run on the corrected exact HEAD. Layer 2 remains unapproved and must stay skipped.
