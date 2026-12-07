@@ -60,6 +60,46 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals("https://bulk-0.example", index.value.items.last().id)
         assertFalse(index.value.items.any { it.toString().contains("ruleSearch") })
         assertFalse(index.value.items.any { it.toString().contains("xxxxxxxx") })
+        val firstPage = catalog.listIndexPage("", pageIndex = 0, pageSize = 30) as EngineResult.Success
+        assertEquals(count, firstPage.value.totalCount)
+        assertEquals(count / 2, firstPage.value.enabledCount)
+        assertEquals(count, firstPage.value.matchingCount)
+        assertEquals(30, firstPage.value.items.size)
+        assertEquals("https://bulk-1199.example", firstPage.value.items.first().id)
+        assertEquals("https://bulk-1170.example", firstPage.value.items.last().id)
+
+        val secondPage = catalog.listIndexPage("", pageIndex = 1, pageSize = 30) as EngineResult.Success
+        assertEquals(30, secondPage.value.items.size)
+        assertEquals("https://bulk-1169.example", secondPage.value.items.first().id)
+        assertEquals("https://bulk-1140.example", secondPage.value.items.last().id)
+    }
+
+    @Test
+    fun catalogIndexPagesPreserveTieOrderingAndApplySearchBeforePaging() = runBlocking {
+        val count = 73
+        val json = (0 until count).joinToString(prefix = "[", postfix = "]") { index ->
+            val name = if (index % 3 == 0) "Needle $index" else "Other $index"
+            """{"bookSourceUrl":"https://page-$index.example","bookSourceName":"$name","enabled":${index % 2 == 0},"customOrder":${index % 7}}"""
+        }
+        val catalog = FileBookSourceCatalog(context)
+        assertEquals(count, (catalog.importJson(json) as EngineResult.Success).value)
+        val expectedOrder = (0 until count).sortedWith(compareBy<Int> { it % 7 }.thenBy { it })
+
+        val first = catalog.listIndexPage("", pageIndex = 0, pageSize = 10) as EngineResult.Success
+        val second = catalog.listIndexPage("", pageIndex = 1, pageSize = 10) as EngineResult.Success
+        assertEquals(count, first.value.totalCount)
+        assertEquals(count / 2 + count % 2, first.value.enabledCount)
+        assertEquals(count, first.value.matchingCount)
+        assertEquals(expectedOrder.take(10).map { "https://page-$it.example" }, first.value.items.map { it.id })
+        assertEquals(expectedOrder.drop(10).take(10).map { "https://page-$it.example" }, second.value.items.map { it.id })
+        assertTrue(first.value.items.size <= 10)
+        assertTrue(second.value.items.size <= 10)
+
+        val filtered = catalog.listIndexPage("needle", pageIndex = 0, pageSize = 10) as EngineResult.Success
+        val expectedFiltered = expectedOrder.filter { it % 3 == 0 }
+        assertEquals(expectedFiltered.size, filtered.value.matchingCount)
+        assertEquals(expectedFiltered.take(10).map { "https://page-$it.example" }, filtered.value.items.map { it.id })
+        assertTrue(filtered.value.items.size <= 10)
     }
 
     @Test
