@@ -230,3 +230,12 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Final implementation HEAD before this documentation update: dd10e549199704f1b1b290a09e8ac1c914d198ee.
 - Validation remains NOT RUN on this exact code HEAD. No CI run, server, APK, device test or second-layer acceptance was started. Do not interpret the implementation commits as proof of a runtime fix.
 - Remaining technical cost: each page/search request scans the persisted JSON catalog to calculate exact total/enabled/matching counts and identify the sorted page. Retained metadata is bounded by the requested page window, but scan time remains proportional to catalog size. A persisted sidecar index or measured device optimization is not part of this repair pass.
+
+
+## 2026-12-07 — prevent oversized sourceUrls manifest materialization
+
+- **Finding:** `LegadoBookSourceCodec.forEachImportDocument(Reader)` currently parses an entire top-level object with `JsonParser.parseReader(...).asJsonObject`, then converts its complete `sourceUrls` JsonArray to a `List<String>`. `BookSourceImportCoordinator` checks `maxManifestUrls` only after this allocation. A manifest under the 32 MiB text ceiling can therefore allocate a much larger Gson object graph and URL list before the configured 100/500 URL limit rejects it.
+- **Scope:** stream the top-level manifest object's fields; parse `sourceUrls` entries one at a time and enforce the caller's manifest count limit before appending each entry. Preserve the current URL coercion and validation semantics, reject nested manifests as before, and keep ordinary BookSource objects' unknown fields intact.
+- **Allowed files:** `integration-contract/src/main/kotlin/app/badcat/engine/LegadoBookSourceCodec.kt`, `app/src/main/java/app/badcat/client/BookSourceImportCoordinator.kt`, focused tests in `integration-contract/src/test/` and `app/src/test/`, plus this audit and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. No workflow changes, CI, server, APK, device, or Layer-2 work.
+- **Regression:** over-limit manifest with many URLs must fail as soon as the first excess URL is encountered, before any child fetch; retain coverage for null/blank/primitive/object URL values, valid manifests, nested manifest rejection, and aggregate byte accounting.
+- **Status:** finding registered for implementation; no code/test result is claimed yet.
