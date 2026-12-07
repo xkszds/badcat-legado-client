@@ -3076,4 +3076,48 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         }
     }
 
+    @Test
+    fun deadlineAlsoBoundsWaitingBehindNonCooperativeSourceCallback() = runBlocking {
+        val source = BookSource(
+            id = "https://queued-timeout.example/",
+            name = "Queued timeout",
+            baseUrl = "https://queued-timeout.example/",
+        )
+        val callbackStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 150,
+            sourceAjax = { _, _, _ ->
+                callbackStarted.complete(Unit)
+                // Simulate a host callback that cannot observe coroutine cancellation
+                // until it returns. A queued request must still have its own deadline.
+                Thread.sleep(500)
+                "late-response"
+            },
+        )
+        try {
+            val first = async(Dispatchers.Default) {
+                runtime.evaluate(source, "java.ajax('/slow')")
+            }
+            callbackStarted.await()
+
+            val queuedStartedAt = System.nanoTime()
+            val queued = runtime.evaluate(source, "'queued'")
+            val queuedElapsedMillis = (System.nanoTime() - queuedStartedAt) / 1_000_000L
+
+            assertTrue("Queued request should time out while the source lock is held: $queued", queued is EngineResult.Failure)
+            assertEquals(EngineErrorCode.RULE_TIMEOUT, (queued as EngineResult.Failure).code)
+            assertTrue("Lock wait must be included in the deadline, elapsed=$queuedElapsedMillis ms", queuedElapsedMillis < 400)
+
+            val firstResult = first.await()
+            assertTrue("The blocked first evaluation must eventually unwind: $firstResult", firstResult is EngineResult.Failure)
+            assertEquals(EngineErrorCode.RULE_TIMEOUT, (firstResult as EngineResult.Failure).code)
+
+            val retry = runtime.evaluate(source, "'recovered'")
+            assertTrue("Source must recover after the blocked callback unwinds: $retry", retry is EngineResult.Success)
+            assertEquals("recovered", (retry as EngineResult.Success).value)
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
 }
