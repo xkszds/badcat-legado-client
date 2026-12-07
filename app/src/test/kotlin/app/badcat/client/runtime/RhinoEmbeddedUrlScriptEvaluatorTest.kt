@@ -131,4 +131,33 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         assertEquals(1, runtime.callCount)
     }
 
+    @Test
+    fun sourceWithExecutableOrStatefulRulesDoesNotUsePrimitiveFastPath() = runBlocking {
+        val scriptedSource = BookSource(
+            id = "https://reader.example/source.json",
+            name = "Scripted source",
+            baseUrl = "https://reader.example/",
+            mainJs = "var key = 'source-defined';",
+        )
+        val runtime = CapturingRuntime()
+        val evaluator = RhinoEmbeddedUrlScriptEvaluator(scriptedSource, runtime)
+
+        val result = evaluator.evaluate("key", "request-key", 5)
+
+        assertEquals("https://reader.example/search?q=cat", (result as EngineResult.Success).value)
+        assertEquals(1, runtime.callCount)
+        assertEquals("key", runtime.capturedScript)
+        assertEquals("request-key", runtime.capturedBindings["key"])
+
+        val expressionSource = scriptedSource.copy(
+            mainJs = null,
+            rawJson = """{"searchUrl":"/search?q={{key + suffix}}"}""",
+        )
+        val secondRuntime = CapturingRuntime()
+        val secondEvaluator = RhinoEmbeddedUrlScriptEvaluator(expressionSource, secondRuntime)
+        secondEvaluator.evaluate("key", "request-key", 5)
+
+        assertEquals("A descriptor with another embedded expression must keep Rhino semantics", 1, secondRuntime.callCount)
+    }
+
 }
