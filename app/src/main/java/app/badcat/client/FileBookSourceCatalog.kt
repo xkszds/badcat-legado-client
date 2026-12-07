@@ -204,28 +204,77 @@ class FileBookSourceCatalog(
                 require(offsetLong <= LegadoBookSourceCodec.MAX_SOURCES.toLong()) {
                     "Catalog page offset exceeds the source limit"
                 }
-                val index = CatalogIndexCache.get(file.baseFile)
-                    ?: readCatalogIndexSnapshot(requestJob).also {
-                        CatalogIndexCache.put(file.baseFile, it)
-                    }
                 val queryText = query.trim()
+                CatalogIndexPageCache.get(file.baseFile, queryText, pageIndex, pageSize)?.let {
+                    return@withLock EngineResult.Success(it)
+                }
+                val order = compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex }
+                val windowSize = if (offsetLong >= LegadoBookSourceCodec.MAX_SOURCES) {
+                    0
+                } else {
+                    (offsetLong + pageSize).coerceAtMost(LegadoBookSourceCodec.MAX_SOURCES.toLong()).toInt()
+                }
+                // A reversed heap keeps the greatest retained row at its head, so
+                // each matching source can be considered without retaining all rows.
+                val selected = java.util.PriorityQueue<BookSourceCatalogItem>(
+                    maxOf(1, windowSize),
+                    order.reversed(),
+                )
+                var enabledCount = 0
+                var totalCount = 0
                 var matchingCount = 0
-                val pageItems = ArrayList<BookSourceCatalogItem>(pageSize)
-                index.items.forEachIndexed { itemIndex, item ->
-                    if (itemIndex % 32 == 0 && requestJob?.isActive == false) {
-                        throw CancellationException("Catalog page request cancelled")
+                val reader = openCatalogReader()
+                if (reader != null) reader.use { json ->
+                    fun append() {
+                        if (totalCount % 32 == 0 && requestJob?.isActive == false) {
+                            throw CancellationException("Catalog page request cancelled")
+                        }
+                        require(totalCount < LegadoBookSourceCodec.MAX_SOURCES) {
+                            "Local book-source catalog exceeds the source limit"
+                        }
+                        val item = readCatalogIndexItem(json, totalCount)
+                        if (item.enabled) enabledCount++
+                        val matches = queryText.isEmpty() ||
+                            item.name.contains(queryText, ignoreCase = true) ||
+                            item.id.contains(queryText, ignoreCase = true)
+                        if (matches) {
+                            matchingCount++
+                            if (windowSize > 0) {
+                                if (selected.size < windowSize) {
+                                    selected.add(item)
+                                } else if (order.compare(item, selected.peek()) < 0) {
+                                    selected.poll()
+                                    selected.add(item)
+                                }
+                            }
+                        }
+                        totalCount++
                     }
-                    if (queryText.isEmpty() ||
-                        item.name.contains(queryText, ignoreCase = true) ||
-                        item.id.contains(queryText, ignoreCase = true)
-                    ) {
-                        if (matchingCount >= offsetLong && pageItems.size < pageSize) pageItems += item
-                        matchingCount++
+                    when (json.peek()) {
+                        JsonToken.BEGIN_ARRAY -> {
+                            json.beginArray()
+                            while (json.hasNext()) append()
+                            json.endArray()
+                        }
+                        JsonToken.BEGIN_OBJECT -> append()
+                        JsonToken.END_DOCUMENT -> Unit
+                        else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                    }
+                    require(json.peek() == JsonToken.END_DOCUMENT) {
+                        "Local book-source catalog contains trailing data"
                     }
                 }
-                EngineResult.Success(
-                    BookSourceCatalogPage(index.totalCount, index.enabledCount, matchingCount, pageItems)
+                val pageItems = selected.toList().sortedWith(order)
+                    .drop(offsetLong.toInt())
+                    .take(pageSize)
+                val page = BookSourceCatalogPage(
+                    totalCount = totalCount,
+                    enabledCount = enabledCount,
+                    matchingCount = matchingCount,
+                    items = pageItems,
                 )
+                CatalogIndexPageCache.put(file.baseFile, queryText, pageIndex, pageSize, page)
+                EngineResult.Success(page)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 EngineResult.Failure(
@@ -236,49 +285,47 @@ class FileBookSourceCatalog(
             }
         }
     }
-
-    private fun readCatalogIndexSnapshot(requestJob: Job? = null): BookSourceCatalogIndex {
-        val items = ArrayList<BookSourceCatalogItem>()
-        var enabledCount = 0
-        var count = 0
-        val reader = openCatalogReader()
-        if (reader != null) reader.use { json ->
-            fun append() {
-                if (count % 32 == 0 && requestJob?.isActive == false) {
-                    throw CancellationException("Catalog index request cancelled")
-                }
-                require(count < LegadoBookSourceCodec.MAX_SOURCES) {
-                    "Local book-source catalog exceeds the source limit"
-                }
-                val item = readCatalogIndexItem(json, count)
-                if (item.enabled) enabledCount++
-                items += item
-                count++
-            }
-            when (json.peek()) {
-                JsonToken.BEGIN_ARRAY -> {
-                    json.beginArray()
-                    while (json.hasNext()) append()
-                    json.endArray()
-                }
-                JsonToken.BEGIN_OBJECT -> append()
-                JsonToken.END_DOCUMENT -> Unit
-                else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
-            }
-            require(json.peek() == JsonToken.END_DOCUMENT) {
-                "Local book-source catalog contains trailing data"
-            }
-        }
-        items.sortWith(compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex })
-        return BookSourceCatalogIndex(count, enabledCount, items)
-    }
-
     internal suspend fun listIndex(): EngineResult<BookSourceCatalogIndex> = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                val index = CatalogIndexCache.get(file.baseFile)
-                    ?: readCatalogIndexSnapshot().also { CatalogIndexCache.put(file.baseFile, it) }
-                EngineResult.Success(index)
+                val items = ArrayList<BookSourceCatalogItem>()
+                var enabledCount = 0
+                var count = 0
+                val reader = openCatalogReader()
+                if (reader != null) reader.use { json ->
+                    fun append() {
+                        require(count < LegadoBookSourceCodec.MAX_SOURCES) {
+                            "Local book-source catalog exceeds the source limit"
+                        }
+                        val item = readCatalogIndexItem(json, count)
+                        if (item.enabled) enabledCount++
+                        items += item
+                        count++
+                    }
+
+                    when (json.peek()) {
+                        JsonToken.BEGIN_ARRAY -> {
+                            json.beginArray()
+                            while (json.hasNext()) append()
+                            json.endArray()
+                        }
+                        JsonToken.BEGIN_OBJECT -> append()
+                        JsonToken.END_DOCUMENT -> Unit
+                        else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                    }
+                    require(json.peek() == JsonToken.END_DOCUMENT) {
+                        "Local book-source catalog contains trailing data"
+                    }
+                }
+                EngineResult.Success(
+                    BookSourceCatalogIndex(
+                        totalCount = count,
+                        enabledCount = enabledCount,
+                        items = items.apply {
+                            sortWith(compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex })
+                        },
+                    )
+                )
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 EngineResult.Failure(
@@ -596,7 +643,7 @@ class FileBookSourceCatalog(
                         writer.write("]")
                         writer.flush()
                         file.finishWrite(output)
-                        CatalogIndexCache.invalidate(file.baseFile)
+                        CatalogIndexPageCache.invalidate(file.baseFile)
                     } catch (error: Exception) {
                         runCatching { file.failWrite(output) }
                         if (error is CancellationException) throw error
@@ -740,7 +787,7 @@ class FileBookSourceCatalog(
                         writer.write("]")
                         writer.flush()
                         file.finishWrite(output)
-                        CatalogIndexCache.invalidate(file.baseFile)
+                        CatalogIndexPageCache.invalidate(file.baseFile)
                     } catch (error: Exception) {
                         runCatching { file.failWrite(output) }
                         if (error is CancellationException) throw error
@@ -894,7 +941,7 @@ class FileBookSourceCatalog(
             writer.write("]")
             writer.flush()
             file.finishWrite(output)
-            CatalogIndexCache.invalidate(file.baseFile)
+            CatalogIndexPageCache.invalidate(file.baseFile)
         } catch (error: Exception) {
             runCatching { file.failWrite(output) }
             if (error is CancellationException) throw error
@@ -1012,7 +1059,7 @@ class FileBookSourceCatalog(
             writer.write("]")
             writer.flush()
             file.finishWrite(output)
-            CatalogIndexCache.invalidate(file.baseFile)
+            CatalogIndexPageCache.invalidate(file.baseFile)
         } catch (error: Exception) {
             runCatching { file.failWrite(output) }
             if (error is CancellationException) throw error
@@ -1022,41 +1069,47 @@ class FileBookSourceCatalog(
 }
 
 
-/** Process-wide, file-versioned lightweight index shared by Activity/catalog instances. */
-internal object CatalogIndexCache {
+/** One-page process cache shared by catalog/Activity instances without retaining the full catalog index. */
+internal object CatalogIndexPageCache {
     private data class Entry(
         val path: String,
         val exists: Boolean,
         val length: Long,
         val lastModified: Long,
-        val index: BookSourceCatalogIndex,
+        val query: String,
+        val pageIndex: Int,
+        val pageSize: Int,
+        val page: BookSourceCatalogPage,
     )
     private var entry: Entry? = null
 
     @Synchronized
-    fun get(file: File): BookSourceCatalogIndex? {
+    fun get(file: File, query: String, pageIndex: Int, pageSize: Int): BookSourceCatalogPage? {
         val current = entry ?: return null
         val exists = file.exists()
         val length = if (exists) file.length() else 0L
         val modified = if (exists) file.lastModified() else 0L
         if (current.path != file.absolutePath || current.exists != exists ||
-            current.length != length || current.lastModified != modified
+            current.length != length || current.lastModified != modified ||
+            current.query != query || current.pageIndex != pageIndex || current.pageSize != pageSize
         ) {
-            entry = null
             return null
         }
-        return current.index
+        return current.page
     }
 
     @Synchronized
-    fun put(file: File, index: BookSourceCatalogIndex) {
+    fun put(file: File, query: String, pageIndex: Int, pageSize: Int, page: BookSourceCatalogPage) {
         val exists = file.exists()
         entry = Entry(
             file.absolutePath,
             exists,
             if (exists) file.length() else 0L,
             if (exists) file.lastModified() else 0L,
-            index,
+            query,
+            pageIndex,
+            pageSize,
+            page.copy(items = page.items.toList()),
         )
     }
 
@@ -1065,7 +1118,6 @@ internal object CatalogIndexCache {
         if (entry?.path == file.absolutePath) entry = null
     }
 }
-
 
 /** Forwards canonical JSON and computes its UTF-8 SHA-256 without creating a byte-array copy. */
 private class CatalogDigestingWriter(

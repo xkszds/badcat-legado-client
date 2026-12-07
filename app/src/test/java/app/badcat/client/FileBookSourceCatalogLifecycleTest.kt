@@ -35,7 +35,7 @@ class FileBookSourceCatalogLifecycleTest {
 
     @Before
     fun resetCatalog() {
-        CatalogIndexCache.invalidate(catalogFile)
+        CatalogIndexPageCache.invalidate(catalogFile)
         catalogFile.delete()
         File(catalogFile.path + ".bak").delete()
         File(catalogFile.path + ".new").delete()
