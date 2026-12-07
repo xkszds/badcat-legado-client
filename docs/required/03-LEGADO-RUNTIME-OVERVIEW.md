@@ -2440,3 +2440,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Canonical Build run `47909659761` is running on exact SHA `85f4589d6ef1953de537b053e0624003fdb526df`. Push event leaves the optional eight-category acceptance input disabled.
 - Earlier temporary workflow run failed at contract tests and is not counted as validation pass.
 - **Status: BUILD WORKFLOW CANONICAL / FIRST LAYER RUNNING / NOT VERIFIED.**
+
+
+### 2026-12-08 — R3-LAYER1-CONTRACT-TEST-REPAIR-20261208-016 (registered)
+
+- Canonical Build run `47909659761` failed at `:integration-contract:test`: 558 tests completed, 3 failed. Failures: retry-option coercion assertion, stale rejection of the pinned `charset="escape"` mode, and a JUnit test method returning a value instead of void/Unit.
+- Pinned upstream audit: `AnalyzeUrl.UrlOption.retry` is nullable `Int?`; `charset="escape"` selects the legacy `EncoderUtils.escape` request-encoding path. The current contract fixture resolves the string retry token to 2; correct the stale test assertion/comment, not production coercion. The diagnostics-observer test must retain its assertion but use a JUnit-compatible Unit return signature.
+- Registered a test-only repair. Allowed paths are the three failing contract test files, this overview and the R3 audit. No production code, workflow, Gradle, branch, APK, live-source, instrumentation or Layer-2 changes.
+- After repair, execute focused contract tests and then the existing Build workflow's four Layer-1 groups only. Keep the optional second-layer gates disabled and do not cancel existing runs.
+- The third-category retry-diagnostics upload also had no file because the preceding contract failure prevented that suite from starting; record it as secondary, without changing the workflow in this task.
+- Status: **REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED**. Details: `R3-LAYER1-CONTRACT-TEST-REPAIR-20261208-016` in the R3 task audit.
