@@ -2422,3 +2422,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - GitHub Actions run `47908787923` was created for the exact commit. Initial checkout, pinned upstream revision check and JDK 21 setup passed; Android SDK setup was in progress at the last inspection.
 - No existing workflow was edited or run cancelled; no APK, live-source, emulator, Layer-2 or eight-category work was started.
 - **Status: WORKFLOW COMMITTED / CI RUNNING / NOT VERIFIED.**
+
+
+### 2026-12-08 correction — canonical validation remains inside Build
+
+- User clarified that validation must remain in the existing Build workflow and no other branch is to be created/used.
+- Existing `.github/workflows/android-build.yml` already runs the contract tests, pinned Rhino restore/verification, and Third-category App unit suite as its first layer. Add the missing restricted Rhino host/WebView bridge unit-test allowlist there; keep all eight-category steps gated by the existing explicit dispatch input.
+- Remove the temporary separate `.github/workflows/layer-1-runtime-validation.yml`; do not touch any other workflows or branches.
+- Temporary run `47908787923` was already started before this correction; leave it running (no cancellation). The canonical workflow going forward is Build.
