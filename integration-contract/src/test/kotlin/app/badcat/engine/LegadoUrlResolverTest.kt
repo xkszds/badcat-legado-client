@@ -150,6 +150,17 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun ignoringMalformedOptionsDoesNotBypassResolvedUrlSecurityChecks() {
+        val failure = assertIs<EngineResult.Failure>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                "https://user:password@other.example/search, {malformed}",
+            ),
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
+    }
+
+    @Test
     fun rejectsTransportOptionsThatAreParsedButNotImplemented() {
         val unsupportedOptions = listOf(
             """search, {"dnsIp":"127.0.0.1"}""",
