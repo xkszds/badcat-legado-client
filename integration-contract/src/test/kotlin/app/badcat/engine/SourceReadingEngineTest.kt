@@ -639,15 +639,19 @@ class SourceReadingEngineTest {
         ).value
         assertEquals("Search Result Novel", detail.name)
         assertEquals("A fixture introduction", detail.intro)
+        val partialCatalogs = mutableListOf<List<BookChapter>>()
         val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(
-            engine.chaptersIncrementalWithFallback("fallback-fixture", candidate.bookUrl, candidate.name) { },
+            engine.chaptersFromDetail("fallback-fixture", candidate.bookUrl, detail) { partial ->
+                partialCatalogs += partial
+            },
         ).value
         assertEquals("First Chapter", chapters.single().title)
+        assertEquals(listOf("First Chapter"), partialCatalogs.flatten().map { it.title })
         val content = assertIs<EngineResult.Success<ChapterContent>>(
             engine.chapterContent("fallback-fixture", candidate.bookUrl, chapters.single().url, detail.name),
         ).value
         assertEquals("Fixture chapter body.", content.text)
-        assertEquals(5, requests.size)
+        assertEquals(4, requests.size) // search + one detail + TOC + chapter content
     }
     @Test
     fun typedChapterContentPreservesActualTocIndexAndTitle() = runBlocking {
