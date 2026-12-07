@@ -136,6 +136,17 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun searchGatewayCarriesResolvedDnsOptionToTransport() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val result = SourceHttpGateway(client).execute(
+            source(),
+            """/search, {"resolveIp":"192.0.2.10"}""",
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals("192.0.2.10", requireNotNull(client.captured).dnsIp)
+    }
+
+    @Test
     fun disabledSourceDoesNotReachTransport() {
         val client = RecordingClient()
         val result = kotlinx.coroutines.runBlocking {
