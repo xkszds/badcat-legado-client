@@ -163,3 +163,10 @@
 - **风险/禁止：** 不改首页/搜索页原有层级、搜索类型、来源筛选、导航栈和书源搜索行为；不以猜测方式修复尚未归因的“再次搜索跳主页”现象；不修改工作流/分支/数据库或 Legado Runtime。
 - **验收：** 位置配置只接受 `8/24/40`，旧值迁移到默认 `24`；高度只接受 `34/38/42/46` 且首页/结果页一致；返回设置页后无需重启即可应用；结果页控件处于同一 48dp 行；状态恢复测试通过。自动化测试不替代真机截图/触控验收。
 - **状态：** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED。
+
+
+### BADCAT-SEARCH-DETAIL-BACKSTACK-20261208-001 — follow-up
+
+- Preserve the existing search-state restoration implementation and tests; the empty in-flight search snapshot regression is now covered as well.
+- The detail toolbar still finishes only the detail Activity, preserving the existing search Activity beneath it. No source-backed cause has been found for the separate second-search-to-Home report, so that symptom remains open rather than receiving speculative navigation changes.
+- Focused tests / exact-HEAD validation: pending.
