@@ -52,7 +52,7 @@ class LegadoBookSourceCodecTest {
 
     @Test
     fun streamedExistingSourceCopyRejectsInvalidFinalKnownFields() {
-        val invalid = """{"bookSourceUrl":"https://invalid-stream-copy.example","ruleContent":{"maxBatchSize":1.5}}"""
+        val invalid = """{"bookSourceUrl":"https://invalid-stream-copy.example","lastUpdateTime":"not-a-number"}"""
         val writer = JsonWriter(StringWriter())
         assertFailsWith<IllegalArgumentException> {
             LegadoBookSourceCodec.copyStoredSourceForMerge(
@@ -221,11 +221,15 @@ class LegadoBookSourceCodecTest {
         ).asJsonArray.single().asJsonObject
         assertTrue(exportedNull.get("enabledCookieJar").isJsonNull)
 
-        listOf(
-            """{"bookSourceUrl":"https://bad-cookie-jar.example","bookSourceName":"Bad","enabledCookieJar":"true"}""",
-            """{"bookSourceUrl":"https://bad-cookie-jar.example","bookSourceName":"Bad","enabledCookieJar":1}""",
-        ).forEach { malformed ->
-            assertFailsWith<IllegalArgumentException> { LegadoBookSourceCodec.decode(malformed) }
+        val stringBoolean = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://string-cookie-jar.example","bookSourceName":"String","enabledCookieJar":"true"}"""
+        ).single()
+        assertEquals(true, stringBoolean.enabledCookieJar)
+
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBookSourceCodec.decode(
+                """{"bookSourceUrl":"https://bad-cookie-jar.example","bookSourceName":"Bad","enabledCookieJar":1}"""
+            )
         }
     }
 
@@ -371,20 +375,28 @@ class LegadoBookSourceCodecTest {
     }
 
     @Test
-    fun rejectsMalformedKnownFieldTypesInsteadOfApplyingDefaults() {
-        val malformedSources = listOf(
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad enabled","enabled":"yes"}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad type","bookSourceType":"web"}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Fractional type","bookSourceType":1.5}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Overflow type","bookSourceType":2147483648}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad review flag","enabledReview":"true"}""",
-            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Bad order","customOrder":1.25}""",
-        )
-        malformedSources.forEach { json ->
-            assertFailsWith<IllegalArgumentException> {
-                LegadoBookSourceCodec.decode(json)
-            }
-        }
+    fun coercesKnownFieldTypesLikePinnedGsonAdapters() {
+        val stringBoolean = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"String boolean","enabled":"yes","eventListener":"true"}"""
+        ).single()
+        assertFalse(stringBoolean.enabled)
+        assertTrue(stringBoolean.eventListener)
+
+        val nonNumericInt = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"String int","bookSourceType":"web"}"""
+        ).single()
+        assertEquals(0, nonNumericInt.sourceType)
+
+        val fractionalInt = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Fractional int","bookSourceType":1.5,"customOrder":1.25}"""
+        ).single()
+        assertEquals(1, fractionalInt.sourceType)
+        assertEquals(1, fractionalInt.customOrder)
+
+        val overflowInt = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://bad.example","bookSourceName":"Overflow int","bookSourceType":2147483648}"""
+        ).single()
+        assertEquals(Int.MIN_VALUE, overflowInt.sourceType)
     }
 
     @Test
@@ -628,6 +640,11 @@ class LegadoBookSourceCodecTest {
         assertEquals("https://merge-compat.example", metadata.sourceId)
         assertEquals(1768584833228L, metadata.lastUpdateTime)
         assertEquals(19, metadata.customOrder)
+        val treeMetadata = LegadoBookSourceCodec.readMergeMetadata(
+            JsonParser.parseString(raw).asJsonObject
+        )
+        assertEquals(1768584833228L, treeMetadata.lastUpdateTime)
+        assertEquals(19, treeMetadata.customOrder)
         assertEquals(JsonParser.parseString(raw), JsonParser.parseString(output.toString()))
     }
 

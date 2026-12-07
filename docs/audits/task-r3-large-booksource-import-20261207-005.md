@@ -465,3 +465,11 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - **Repair:** align decode and streaming merge with the pinned Gson adapter behavior: accept exact numeric strings for Long fields; accept rule arrays and map them to null in the typed projection while preserving raw JSON; accept string booleans; use numeric-only `IntJsonDeserializer` semantics for integer fields; remove the extra `maxBatchSize` validation; and preserve quoted timestamps/rule arrays during streaming merge.
 - **Regression tests:** added coverage for quoted `lastUpdateTime`/`respondTime`, empty arrays across all six rule fields, string boolean values, top-level Int coercion, ContentRule `maxBatchSize` coercion, and streaming merge of an already-persisted source with those shapes.
 - **Validation boundary:** no workflow, branch, TLS/security policy, size/count cap, public source execution, or second-layer acceptance was changed. The repair is pending focused tests and the authorized Third-category first-layer CI on its exact new HEAD. Do not infer the full 2,973-source campaign passes until that campaign is separately authorized and rerun.
+
+
+## CI #5300 — first-layer contract test feedback
+
+- Run ID `47852157774`, exact SHA `60fcf13a499aed152615e4ec48744c3b868fd1fc`; pinned upstream identity and build setup passed.
+- The contract module compiled, then 543 tests completed with 3 failures. All three were stale assertions that encoded the former stricter host-only policy: rejecting `enabledCookieJar:"true"`, rejecting arbitrary boolean strings such as `enabled:"yes"`, and rejecting fractional `ruleContent.maxBatchSize` during streaming copy. Pinned Gson actually accepts string booleans (using Boolean.parseBoolean), and the pinned ContentRule IntJsonDeserializer maps numeric values through Number.toInt().
+- The new regression tests compiled; the failures were expectation mismatches, not production compile errors. The first-layer job stopped at contract tests, so Rhino verification and the App suite did not execute. Both approval-gated second-layer jobs were skipped.
+- Updated the affected assertions to test the pinned adapter semantics and retained negative coverage for genuinely invalid numeric Long values, numeric Boolean fields, and non-JSON rule strings. This correction is pending a new exact-HEAD first-layer run.
