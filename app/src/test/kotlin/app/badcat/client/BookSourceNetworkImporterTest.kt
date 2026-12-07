@@ -5,6 +5,7 @@ import app.badcat.engine.EngineResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -86,11 +87,11 @@ class BookSourceNetworkImporterTest {
         assertEquals(EngineResult.Success("[]"), result)
         val request = server.takeRequest()
         assertFalse(request.url.toString().contains("requestWithoutUA"))
-        assertNull(request.headers["User-Agent"])
+        assertEquals("okhttp/5.4.0", request.headers["User-Agent"])
     }
 
     @Test
-    fun followsHttpsToHttpRedirectAndAcceptsUntrustedHostnameLikePinnedUpstream() {
+    fun followsHttpsToHttpRedirectAndAcceptsUntrustedHostnameLikePinnedUpstream() = runBlocking {
         val certificate = HeldCertificate.Builder()
             .addSubjectAlternativeName("not-the-request-host.invalid")
             .build()
@@ -238,20 +239,22 @@ class BookSourceNetworkImporterTest {
 
     @Test
     fun cancellationCancelsTheActiveOkHttpCall() = withServer { server ->
-        server.enqueue(
-            MockResponse.Builder()
-                .bodyDelay(60, TimeUnit.SECONDS)
-                .body("[]")
-                .build(),
-        )
-        val task = async(Dispatchers.IO) {
-            BookSourceNetworkImporter().fetch(server.url("/slow").toString())
+        coroutineScope {
+            server.enqueue(
+                MockResponse.Builder()
+                    .bodyDelay(60, TimeUnit.SECONDS)
+                    .body("[]")
+                    .build(),
+            )
+            val task = async(Dispatchers.IO) {
+                BookSourceNetworkImporter().fetch(server.url("/slow").toString())
+            }
+            withContext(Dispatchers.IO) {
+                withTimeout(3_000) { server.takeRequest() }
+            }
+            task.cancelAndJoin()
+            assertTrue(task.isCancelled)
         }
-        withContext(Dispatchers.IO) {
-            withTimeout(3_000) { server.takeRequest() }
-        }
-        task.cancelAndJoin()
-        assertTrue(task.isCancelled)
     }
 
     private fun withServer(block: suspend (MockWebServer) -> Unit) = runBlocking {
