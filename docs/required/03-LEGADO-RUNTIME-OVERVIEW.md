@@ -1874,6 +1874,6 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
  
 ### 2026-12-07 — large BookSource import streaming checkpoint
 
-- Task R3-LARGE-BOOKSOURCE-IMPORT-20261207-005 remains IN PROGRESS. Production import entrypoints now decode JSON arrays incrementally, stage descriptors to a temporary disk spool, and atomically merge the spool with the existing catalog. The spool holds only an ID/offset index in memory and preserves duplicate last-write-wins ordering, newer-timestamp update selection, local customOrder, and raw unknown fields.
+- Task R3-LARGE-BOOKSOURCE-IMPORT-20261207-005 remains IN PROGRESS. Production Activity and importJson entrypoints now decode JSON arrays incrementally, stage descriptors to a temporary disk spool, and atomically merge the spool with the existing catalog. The spool holds only an ID/offset index in memory and preserves duplicate last-write-wins ordering, newer-timestamp update selection, local customOrder, and raw unknown fields.
 - Focused tests have been added for callback decoding, sequential manifest children, a 2,000-record staged merge, the 5,000-source capacity boundary, large-catalog mutations, and UTF-8 size accounting. They are authored, not yet run; no test/CI pass is claimed.
 - all() and exportJson() still materialize complete results by contract. Network/file input APIs still expose bounded full String/byte buffers; 5,000/32 MiB caps have not been re-evaluated; 1,200/5,000/10,000 management reopen tests and exact-HEAD first-layer verification remain pending.
