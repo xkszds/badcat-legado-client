@@ -2404,3 +2404,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Fixture regression now asserts four requests total (search, one detail, TOC, content) and incremental chapter delivery.
 - Exact code/test HEAD: `ae5033b9e12a0ac7ab440a9629e514214e7eeb99`. Tests authored but not executed; no CI, live source, APK or Layer 2.
 - Status **IMPLEMENTED / NOT VERIFIED**. Details in the R3 task audit.
+
+
+### 2026-12-08 — R3-LAYER1-DEDICATED-WORKFLOW-20261208-015 (registered)
+
+- User requested switching to a dedicated workflow to run the currently authorized first validation layer.
+- Existing `layer-3-runtime.yml` calls the broad shared suite (including Layer-2 work and an old-run cancellation job); `search-timeout-diagnostic.yml` runs real-source/API-35 instrumentation. Neither is suitable for this scope.
+- Registered a new `.github/workflows/layer-1-runtime-validation.yml` with only: contract tests; fixed API-28-safe pinned Rhino dependency verification; restricted Rhino host/WebView bridge unit tests; Third-category App unit tests.
+- It must use GitHub Actions only, exact SHA checks, and `cancel-in-progress: false`; it must not build/package APKs, run emulators/instrumentation, live sources, Layer 2, the shared suite, or eight-category acceptance. Its narrow push path includes its own workflow file so the initial workflow commit starts the exact first-layer run without an empty commit.
+- Existing workflows and active runs remain untouched. Details and allowlist: `R3-LAYER1-DEDICATED-WORKFLOW-20261208-015` in the task audit.
+- Status **REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED**.
