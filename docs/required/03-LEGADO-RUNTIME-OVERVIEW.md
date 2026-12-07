@@ -2395,3 +2395,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Allowed files: `ReadingEngine.kt`, `SourceReadingEngine.kt`, `SourceReadingEngineTest.kt`, `SourceBookActivity.kt`, this overview and the R3 task audit. No workflow/UI redesign/other source changes.
 - Focused contract/App tests only; no CI/workflow, live-source, APK, device or Layer 2. Detailed registration in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
 - Status **REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED**.
+
+
+### 2026-12-08 — R3-BOOK-ENTRY-SINGLE-DETAIL-20261208-014 implementation checkpoint
+
+- Added a compatibility-preserving `chaptersFromDetail` API. The production engine reuses the loaded detail's TOC URL/name; the Activity no longer fetches the same detail page twice before entering the book/TOC screen.
+- Detail failure now avoids a second detail request and leaves an explicit retry; TOC partial updates and retry behavior remain.
+- Fixture regression now asserts four requests total (search, one detail, TOC, content) and incremental chapter delivery.
+- Exact code/test HEAD: `ae5033b9e12a0ac7ab440a9629e514214e7eeb99`. Tests authored but not executed; no CI, live source, APK or Layer 2.
+- Status **IMPLEMENTED / NOT VERIFIED**. Details in the R3 task audit.
