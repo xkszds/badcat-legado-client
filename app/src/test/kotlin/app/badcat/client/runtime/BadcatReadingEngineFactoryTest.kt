@@ -27,4 +27,41 @@ class BadcatReadingEngineFactoryTest {
 
         assertEquals("source-specific not-found page", sourceAjaxResponseBody(response))
     }
+    @Test
+    fun forwardsAnalyzeUrlSourceRegexAndWebViewRequestContextToAndroidHost() {
+        val source = app.badcat.engine.BookSource(
+            id = "https://reader.example/source.json",
+            name = "Fixture source",
+            baseUrl = "https://reader.example/",
+        )
+        val request = app.badcat.engine.LegadoWebViewRequest(
+            sourceId = source.id,
+            sourceName = source.name,
+            url = "https://reader.example/search",
+            html = null,
+            javascript = "return document.title",
+            headers = mapOf("User-Agent" to "FixtureAgent"),
+            delayMillis = 1500L,
+            timeoutMillis = 60_000L,
+            sourceRegex = """https://cdn\.example/.*\.js""",
+        )
+
+        val hostRequest = createSourceWebViewRequest(
+            source = source,
+            request = request,
+            defaultUserAgent = "DefaultAgent",
+            cookieHeader = "sid=fixture",
+        )
+
+        assertEquals(source.id, hostRequest.sourceId)
+        assertEquals(source.name, hostRequest.sourceName)
+        assertEquals(request.url, hostRequest.url)
+        assertEquals(request.javascript, hostRequest.javascript)
+        assertEquals("FixtureAgent", hostRequest.userAgent)
+        assertEquals("sid=fixture", hostRequest.cookieHeader)
+        assertEquals(1500L, hostRequest.delayMillis)
+        assertEquals(60_000L, hostRequest.timeoutMillis)
+        assertEquals(request.sourceRegex, hostRequest.sourceRegex)
+    }
+
 }
