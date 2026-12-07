@@ -2051,3 +2051,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Corrective implementation commit: `bb9fc44a4bb5fe9e9378385fd975611fd5a7a165`, adding `reader.beginObject()` after the root token check. The fix is not yet verified.
 - #5290 stopped at the contract test failure; pinned Rhino artifact verification and third-category App unit tests did not execute. Both second-layer jobs were skipped; no APK/device validation occurred.
 - R3 remains IN PROGRESS / NOT VERIFIED. Next: focused codec/catalog/revision tests and then the authorized first-layer suite on the repaired exact HEAD. No eight-category acceptance.
+
+
+## R3 large BookSource import — first-layer run #5291 follow-up (2026-12-07)
+
+- Run #5291: [GitHub Actions](https://github.com/xkszds/badcat-legado-client/actions/runs/47829065626), exact tested SHA `bb9fc44a4bb5fe9e9378385fd975611fd5a7a165`, FAILURE.
+- Contract unit tests passed; pinned Rhino dependency artifact restore and verification passed. Third-category App unit tests failed during Kotlin test compilation, before execution.
+- Compiler root causes: duplicate `BookSourceNetworkImporterTest` class declarations across the java/ and kotlin/ test roots; two R3 lifecycle assertions incorrectly invoked `toEngineSource()` on the host `BookSource` instead of passing it directly to `SourceRevisionRegistry.isCurrent`.
+- Test-only corrections: commit `1c02e6561091a9efdee1ff86c231c751454b8d6b` renames the bounded-response test class; commit `bcfe543d8c77c05d954b10093f4d8d89b38a31d4` corrects both revision assertions. No production or workflow files changed in these corrections.
+- App unit tests have not yet been rerun; first-layer acceptance remains incomplete. Second-layer Reader/eight-category jobs were skipped as required. No APK/device/server validation. R3 remains IN PROGRESS / NOT VERIFIED.
