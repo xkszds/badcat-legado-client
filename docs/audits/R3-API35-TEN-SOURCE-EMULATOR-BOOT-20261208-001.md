@@ -1,0 +1,54 @@
+# API 35 ten-source search diagnostic runner repair — 2026-12-08
+
+- Task ID: `R3-API35-TEN-SOURCE-EMULATOR-BOOT-20261208-001`
+- Branch: `integration/legado-upstream-runtime`
+- Starting HEAD before this registration: `f441ef9bbf93b37b5bbf760b4d92284518ea6cf1`
+- Failed diagnostic run: #9 / `47934014176`, job `147029692293`, tested source SHA `c20dbbc6`
+- Fixed Legado baseline: `330e606c4d57e08adc056ff8ab7a4132c784da9a`
+- Status: AUTHORIZED / REGISTERED / IMPLEMENTATION IN PROGRESS
+
+## User authorization
+
+The user explicitly authorized repair of the dedicated API 35 ten-source diagnostic workflow and rerunning the original diagnostic. The user additionally requested that the existing book-detail/back-to-search restoration fix be carried forward. This is not authorization for the eight-category full acceptance.
+
+## Evidence and root-cause boundary
+
+- The failed run passed checkout, pinned Legado revision verification, and the exact-SHA Layer-1 gate.
+- The failure occurred before instrumentation: the emulator did not boot and the action timed out. No ten-source request was executed; this run provides no evidence of source parser/search success or failure.
+- Emulator logs showed the x86_64 emulator launched with `-accel off`, warned that x86_64 emulation may not work without hardware acceleration, and reported `Unable to connect to adb daemon on port: 5037`. Polling `sys.boot_completed` never returned completion.
+- This is an emulator/ADB startup blocker, not a demonstrated application or book-source defect. The exact contribution of KVM availability and ADB server initialization must be distinguished by the rerun diagnostics.
+
+## Allowed files
+
+- `.github/workflows/search-timeout-diagnostic.yml` — enable KVM permissions when available, initialize ADB before emulator launch, use an explicit bounded emulator boot timeout, and preserve startup diagnostics even when boot fails.
+- This audit file.
+- No Legado runtime, source parser, dependency, Android manifest, build workflow, branch configuration, or unrelated workflow changes.
+
+The previously authorized book-detail/search restoration remains in its separate allowlist:
+- `app/src/main/java/app/badcat/client/SourceSearchActivity.kt`
+- `app/src/main/java/app/badcat/client/SearchScreenState.kt`
+- `app/src/test/kotlin/app/badcat/client/SearchScreenStateTest.kt`
+- `docs/audits/BADCAT-SEARCH-DETAIL-BACKSTACK-20261208-001.md`
+- `docs/required/01-BADCAT-UI.md`
+
+## Implementation plan
+
+1. Enable Linux KVM device permissions using the documented udev rule when `/dev/kvm` exists; do not fail setup solely because the runner has no KVM device.
+2. Start/inspect ADB before emulator launch and again in the action's pre-launch hook.
+3. Set an explicit 900-second emulator boot timeout; leave acceleration detection automatic so a runner with KVM can use it and a runner without it can report the software-emulation path.
+4. Collect ADB version/server/devices, emulator process, KVM presence/permissions, and available logcat/startup logs in an `if: always()` step, including the boot-failure case.
+5. Preserve the exact-SHA Layer-1 gate and run only the existing API 35 ten-source search timing instrumentation. Do not add eight-category acceptance, Reader acceptance, APK delivery, or additional source campaigns.
+
+## Acceptance
+
+- Workflow syntax and diff are reviewed before the workflow file is committed.
+- The resulting diagnostic run must pass the exact-SHA Layer-1 gate before starting the emulator test.
+- Emulator reaches boot-complete and the original ten-source instrumentation actually executes; inspect per-source timing output and JUnit.
+- If emulator boot still fails, retain and inspect the new startup diagnostics; do not claim the ten-source test ran.
+- Record the exact source SHA, run/job IDs, test count, and any per-source outcomes here.
+
+## Exclusions
+
+- No changes to the main Android Build workflow.
+- No eight-category full acceptance or Layer-2 Reader acceptance.
+- No cancellation of existing CI, no duplicate cleanup, no new branch, and no unrelated workflow edits.
