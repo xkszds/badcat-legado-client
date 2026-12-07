@@ -39,6 +39,8 @@ data class LegadoWebViewRequest(
     val headers: Map<String, String> = emptyMap(),
     val delayMillis: Long = 0L,
     val timeoutMillis: Long = 60_000L,
+    /** Optional resource URL capture expression from AnalyzeUrl.getStrResponse. */
+    val sourceRegex: String? = null,
 ) {
     init {
         require(sourceId.isNotBlank()) { "WebView source identity is required" }
