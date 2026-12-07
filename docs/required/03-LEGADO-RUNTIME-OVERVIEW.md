@@ -1977,3 +1977,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Static review only: no tests or build were executed; no CI, server, APK, device, or Layer-2 acceptance was started. Exact-HEAD first-layer validation remains pending.
 - Remaining bounded-memory caveat: each individual BookSource object is still materialized as one Gson object/model plus its `rawJson` string before being written to staging; staging currently creates a UTF-8 byte-array copy per source. Aggregate input is capped at 32 MiB, but peak memory for a single unusually large descriptor has not been measured. Existing-catalog merge parses one full existing descriptor at a time. Do not claim measured OOM safety until focused tests and memory profiling establish it.
 - Other open R3 gaps remain: upstream import preview/selection and source replacement-rule parity; host-specific 32 MiB/5,000 source/100-or-500 manifest limits; and real-device manager reopen/import behavior.
+
+
+## 2026-12-07 — large BookSource import staging follow-up
+
+- The staging spool no longer creates a full UTF-8 byte-array copy when appending a descriptor or a full record-sized byte array when reading it. It writes and reads each length-prefixed record through bounded streams and a strict UTF-8 Reader.
+- The codec can decode one staged object directly from a Reader with nesting/trailing-data checks; customOrder/enabled transformations decode the already-parsed JsonObject without a serialize-then-reparse cycle.
+- Added a large CJK/emoji descriptor staging round-trip regression fixture and unknown-field preservation assertion.
+- Static review only; tests remain unexecuted. This does not prove OOM safety: the current source object, Gson tree and canonical rawJson String are still materialized once per descriptor. No CI, APK, device or second-layer validation was run.

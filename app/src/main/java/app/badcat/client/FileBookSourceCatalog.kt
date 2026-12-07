@@ -52,11 +52,32 @@ internal class StagedBookSourceImport private constructor(private val stageFile:
         require(recordCount < LegadoBookSourceCodec.MAX_SOURCES) {
             "Book-source import exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
         }
-        val bytes = source.rawJson.toByteArray(Charsets.UTF_8)
+        val byteCount = LegadoBookSourceCodec.utf8Size(source.rawJson)
+        require(byteCount in 1..LegadoBookSourceCodec.MAX_IMPORT_BYTES.toLong()) {
+            "Invalid staged source record size"
+        }
         val offset = records.length()
         records.seek(offset)
-        records.writeInt(bytes.size)
-        records.write(bytes)
+        records.writeInt(byteCount.toInt())
+        var writtenBytes = 0L
+        val output = object : java.io.OutputStream() {
+            override fun write(value: Int) {
+                records.write(value)
+                writtenBytes++
+            }
+
+            override fun write(buffer: ByteArray, offset: Int, length: Int) {
+                records.write(buffer, offset, length)
+                writtenBytes += length
+            }
+        }
+        // Encode directly to the staging file; do not allocate a second full-size
+        // UTF-8 byte array for a large source descriptor.
+        java.io.OutputStreamWriter(output, Charsets.UTF_8).apply {
+            write(source.rawJson)
+            flush()
+        }
+        check(writtenBytes == byteCount) { "Staged source UTF-8 byte count mismatch" }
         // LinkedHashMap replacement retains first-seen ordering while the last duplicate wins.
         offsets[source.sourceId] = offset
         recordCount++
@@ -67,14 +88,35 @@ internal class StagedBookSourceImport private constructor(private val stageFile:
         records.seek(offset)
         val size = records.readInt()
         require(size in 1..LegadoBookSourceCodec.MAX_IMPORT_BYTES) { "Invalid staged source record size" }
-        val bytes = ByteArray(size)
-        records.readFully(bytes)
-        return LegadoBookSourceCodec.decodeSingleSourceObject(
-            Charsets.UTF_8.newDecoder()
-                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
-                .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
-        )
+        val input = object : InputStream() {
+            private var remaining = size
+
+            override fun read(): Int {
+                if (remaining == 0) return -1
+                val value = records.read()
+                if (value < 0) throw java.io.EOFException("Truncated staged source record")
+                remaining--
+                return value
+            }
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (offset < 0 || length < 0 || offset > buffer.size - length) {
+                    throw IndexOutOfBoundsException()
+                }
+                if (length == 0) return 0
+                if (remaining == 0) return -1
+                val count = records.read(buffer, offset, minOf(length, remaining))
+                if (count < 0) throw java.io.EOFException("Truncated staged source record")
+                remaining -= count
+                return count
+            }
+        }
+        val decoder = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+        return InputStreamReader(input, decoder).use { reader ->
+            LegadoBookSourceCodec.decodeSingleSourceObject(reader)
+        }
     }
 
     override fun close() {

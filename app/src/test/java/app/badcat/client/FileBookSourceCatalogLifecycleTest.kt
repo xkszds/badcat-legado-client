@@ -571,6 +571,28 @@ class FileBookSourceCatalogLifecycleTest {
 
 
     @Test
+    fun stagedLargeUtf8DescriptorRoundTripsWithoutWholeRecordByteArrayApi() = runBlocking {
+        val sourceId = "https://staged-large-utf8.example"
+        val script = ("脚本🙂" + "x".repeat(1024)).repeat(1024)
+        val source = app.badcat.engine.LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"$sourceId","bookSourceName":"大书源","mainJs":""" +
+                com.google.gson.JsonParser.parseString(com.google.gson.Gson().toJson(script)).toString() +
+                ""","futureField":{"preserve":"字段"}}"""
+        ).single()
+        val staged = StagedBookSourceImport.create(context)
+        try {
+            staged.append(source)
+            val restored = staged.readSource(sourceId)
+            assertEquals(sourceId, restored?.sourceId)
+            assertEquals("大书源", restored?.name)
+            assertEquals(script, restored?.mainJs)
+            assertTrue(restored?.rawJson?.contains("futureField") == true)
+        } finally {
+            staged.close()
+        }
+    }
+
+    @Test
     fun largeCatalogMutationsPreserveUnrelatedSourcesAndMetadata() = runBlocking {
         val catalog = FileBookSourceCatalog(context)
         val count = 1_500

@@ -250,3 +250,13 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Static review only: no tests or build were executed; no CI, server, APK, device, or Layer-2 acceptance was started. Exact-HEAD first-layer validation remains pending.
 - Remaining bounded-memory caveat: each individual BookSource object is still materialized as one Gson object/model plus its `rawJson` string before being written to staging; staging currently creates a UTF-8 byte-array copy per source. Aggregate input is capped at 32 MiB, but peak memory for a single unusually large descriptor has not been measured. Existing-catalog merge parses one full existing descriptor at a time. Do not claim measured OOM safety until focused tests and memory profiling establish it.
 - Other open R3 gaps remain: upstream import preview/selection and source replacement-rule parity; host-specific 32 MiB/5,000 source/100-or-500 manifest limits; and real-device manager reopen/import behavior.
+
+
+## 2026-12-07 — eliminate per-record staging byte-array copies
+
+- **Finding:** the disk spool still called `rawJson.toByteArray(UTF_8)` on append and allocated a second `ByteArray(recordSize)` on read. A single large descriptor therefore caused an avoidable full-record byte copy in addition to the live JSON string, parsed Gson tree/model and rule/script strings. The streaming transport and one-source-at-a-time parser did not remove this single-record OOM peak.
+- **Repair:** staging now writes UTF-8 through an `OutputStreamWriter` directly to the length-prefixed `RandomAccessFile`, verifies the exact byte count using the allocation-free UTF-8 counter, and reads a record through a size-bounded InputStream + strict UTF-8 Reader. Added a Reader overload to the pinned codec that validates nesting, object shape and trailing data without first constructing an intermediate String. Record boundaries and strict UTF-8 rejection remain enforced.
+- **Duplicate parse reduction:** `withEnabled` and `withCustomOrder` now decode their already-mutated `JsonObject` directly instead of serializing it to a String and parsing that String again.
+- **Regression:** added a staged large UTF-8 descriptor round-trip fixture with CJK/emoji script content and unknown-field preservation.
+- **Compatibility:** staging record layout remains a 4-byte length prefix plus UTF-8 JSON; import identity/order, last-duplicate-wins, timestamp selection, local customOrder, AtomicFile commit/rollback and source revision publication are unchanged.
+- **Validation:** static source review only. No tests/build/CI were run; no server, APK, device or Layer-2 validation was performed. Peak memory is not measured and the full per-source Gson tree/model + rawJson string remains intentionally materialized once.
