@@ -212,8 +212,10 @@ class SourceSearchActivity : Activity() {
         )
         keywordInput = sharedBar.input
         searchButton = sharedBar.searchAction
-        val configuredBarHeight = getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
-            .getInt("home_search_bar_height_dp", 40).coerceIn(34, 46)
+        val configuredBarHeight = HomeSearchBarLayout.normalizeHeight(
+            getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
+                .getInt("home_search_bar_height_dp", HomeSearchBarLayout.DEFAULT_HEIGHT_DP),
+        )
         return FrameLayout(this).apply {
             setBackgroundColor(page)
             val glow = View(this@SourceSearchActivity).apply {
@@ -232,7 +234,7 @@ class SourceSearchActivity : Activity() {
             val row = LinearLayout(this@SourceSearchActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(6), dp(14), dp(6))
+                setPadding(dp(14), 0, dp(14), 0)
                 addView(TextView(this@SourceSearchActivity).apply {
                     text = "<"
                     textSize = 26f
@@ -242,13 +244,12 @@ class SourceSearchActivity : Activity() {
                     isFocusable = true
                     contentDescription = "返回"
                     setOnClickListener { finish() }
-                }, LinearLayout.LayoutParams(dp(40), dp(configuredBarHeight)).apply { marginEnd = dp(5) })
+                }, LinearLayout.LayoutParams(dp(42), dp(48)).apply { marginEnd = dp(5) })
                 addView(sharedBar, LinearLayout.LayoutParams(0, dp(configuredBarHeight), 1f))
             }
             val topRow = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(configuredBarHeight + 20), Gravity.TOP
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP
             )
-            row.setPadding(dp(14), dp(10), dp(14), dp(10))
             addView(row, topRow)
         }
     }

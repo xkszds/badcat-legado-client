@@ -41,7 +41,7 @@ class BadcatSearchBarView(
         val compact = appearance == "small"
         val configuredHeight = context.getSharedPreferences("badcat_home_layout", Context.MODE_PRIVATE)
             .getInt("home_search_bar_height_dp", if (compact) 36 else 40)
-        val barHeight = configuredHeight.coerceIn(34, 46)
+        val barHeight = HomeSearchBarLayout.normalizeHeight(configuredHeight)
         setPadding(dp(if (compact) 4 else 5), 0, dp(if (compact) 4 else 5), 0)
         background = if (searchPageStyle) searchPageBackground(dark) else searchBackground(dark, dp(if (compact) 22 else 25))
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(barHeight))

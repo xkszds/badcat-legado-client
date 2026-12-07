@@ -3104,7 +3104,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         )
         val runtime = RhinoSourceScriptRuntime(timeoutMillis = 300)
         val persistentSnapshot = "globalThis.key + ':' + globalThis.result + ':' + " +
-            "Object.getOwnPropertyDescriptor(globalThis, 'key').enumerable + ':' + "
+            "Object.getOwnPropertyDescriptor(globalThis, 'key').enumerable + ':' + " +
             "Object.getOwnPropertyDescriptor(globalThis, 'result').enumerable"
         try {
             val initialized = runtime.evaluate(source, persistentSnapshot)

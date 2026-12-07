@@ -17,7 +17,8 @@ class MainActivity : Activity() {
     private var contentType = "小说"
     private var appliedSearchBarMode = "integrated"
     private var appliedCategoryMode = "top"
-    private var appliedSearchBarTopSpacing = 24
+    private var appliedSearchBarTopSpacing = HomeSearchBarLayout.DEFAULT_TOP_SPACING_DP
+    private var appliedSearchBarHeight = HomeSearchBarLayout.DEFAULT_HEIGHT_DP
     private var darkMode = false
     private lateinit var homeSearchBar: BadcatSearchBarView
     private lateinit var recentReadingPanel: LinearLayout
@@ -33,6 +34,7 @@ class MainActivity : Activity() {
         appliedSearchBarMode = searchBarMode()
         appliedCategoryMode = categoryDisplayMode()
         appliedSearchBarTopSpacing = searchBarTopSpacing()
+        appliedSearchBarHeight = searchBarHeight()
         window.statusBarColor = blue
         window.navigationBarColor = if (darkMode) Color.rgb(25, 28, 33) else Color.WHITE
         @Suppress("DEPRECATION")
@@ -135,8 +137,7 @@ class MainActivity : Activity() {
         }
         homeSearchBar = bar
         syncSearchType = { selected -> bar.setContentType(selected) }
-        val configuredBarHeight = getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
-            .getInt("home_search_bar_height_dp", 40).coerceIn(34, 46)
+        val configuredBarHeight = searchBarHeight()
         addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(configuredBarHeight)
         ).apply {
@@ -258,10 +259,24 @@ class MainActivity : Activity() {
 
     private fun searchBarTopSpacing(): Int {
         val prefs = getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
-        val saved = prefs.getInt("home_search_top_spacing_dp", 12)
-        val migrated = if (saved !in listOf(4, 12, 24)) 12 else saved
-        if (migrated != saved) prefs.edit().putInt("home_search_top_spacing_dp", migrated).apply()
-        return migrated
+        val saved = prefs.getInt(
+            "home_search_top_spacing_dp",
+            HomeSearchBarLayout.DEFAULT_TOP_SPACING_DP,
+        )
+        val normalized = HomeSearchBarLayout.normalizeTopSpacing(saved)
+        if (normalized != saved) prefs.edit().putInt("home_search_top_spacing_dp", normalized).apply()
+        return normalized
+    }
+
+    private fun searchBarHeight(): Int {
+        val prefs = getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
+        val saved = prefs.getInt(
+            "home_search_bar_height_dp",
+            HomeSearchBarLayout.DEFAULT_HEIGHT_DP,
+        )
+        val normalized = HomeSearchBarLayout.normalizeHeight(saved)
+        if (normalized != saved) prefs.edit().putInt("home_search_bar_height_dp", normalized).apply()
+        return normalized
     }
 
     private fun searchBarMode(): String = "integrated"
@@ -275,6 +290,7 @@ class MainActivity : Activity() {
         super.onResume()
         val selected = searchBarMode()
         val selectedSpacing = searchBarTopSpacing()
+        val selectedHeight = searchBarHeight()
         val selectedCategoryMode = categoryDisplayMode()
         if (selectedCategoryMode != appliedCategoryMode) {
             appliedCategoryMode = selectedCategoryMode
@@ -285,12 +301,17 @@ class MainActivity : Activity() {
         if (selected != appliedSearchBarMode) {
             appliedSearchBarMode = selected
             appliedSearchBarTopSpacing = selectedSpacing
+            appliedSearchBarHeight = selectedHeight
             recreate()
             return
         }
         if (selectedSpacing != appliedSearchBarTopSpacing) {
             appliedSearchBarTopSpacing = selectedSpacing
             applyHomeSearchBarPosition(selectedSpacing)
+        }
+        if (selectedHeight != appliedSearchBarHeight) {
+            appliedSearchBarHeight = selectedHeight
+            applyHomeSearchBarHeight(selectedHeight)
         }
         val currentDark = getSharedPreferences("badcat_appearance", MODE_PRIVATE)
             .getString("appearance_mode", "light") == "dark"
@@ -310,6 +331,7 @@ class MainActivity : Activity() {
         setIntent(intent)
         val mode = searchBarMode()
         val spacing = searchBarTopSpacing()
+        val height = searchBarHeight()
         val categoryMode = categoryDisplayMode()
         if (categoryMode != appliedCategoryMode) {
             appliedCategoryMode = categoryMode
@@ -319,11 +341,26 @@ class MainActivity : Activity() {
         if (mode != appliedSearchBarMode) {
             appliedSearchBarMode = mode
             appliedSearchBarTopSpacing = spacing
+            appliedSearchBarHeight = height
             recreate()
-        } else if (spacing != appliedSearchBarTopSpacing) {
-            appliedSearchBarTopSpacing = spacing
-            applyHomeSearchBarPosition(spacing)
+        } else {
+            if (spacing != appliedSearchBarTopSpacing) {
+                appliedSearchBarTopSpacing = spacing
+                applyHomeSearchBarPosition(spacing)
+            }
+            if (height != appliedSearchBarHeight) {
+                appliedSearchBarHeight = height
+                applyHomeSearchBarHeight(height)
+            }
         }
+    }
+
+    private fun applyHomeSearchBarHeight(heightDp: Int) {
+        if (!::homeSearchBar.isInitialized) return
+        val params = homeSearchBar.layoutParams as? LinearLayout.LayoutParams ?: return
+        params.height = dp(heightDp)
+        homeSearchBar.layoutParams = params
+        homeSearchBar.requestLayout()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

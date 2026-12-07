@@ -129,9 +129,11 @@ class LayoutSettingsActivity : Activity() {
 
     private fun choosePosition() {
         val prefs = getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
-        val current = prefs.getInt("home_search_top_spacing_dp", 12)
-        val labels = arrayOf("靠上（4dp）", "居中（12dp）", "靠下（24dp）")
-        val values = intArrayOf(4, 12, 24)
+        val current = HomeSearchBarLayout.normalizeTopSpacing(
+            prefs.getInt("home_search_top_spacing_dp", HomeSearchBarLayout.DEFAULT_TOP_SPACING_DP),
+        )
+        val labels = arrayOf("靠上（8dp）", "居中（24dp）", "靠下（40dp）")
+        val values = HomeSearchBarLayout.POSITION_OPTIONS.toIntArray()
         BadcatTheme.alertBuilder(this).setTitle("首页搜索栏位置")
             .setSingleChoiceItems(labels, values.indexOf(current).takeIf { it >= 0 } ?: 1) { dialog, which ->
                 prefs.edit().putInt("home_search_top_spacing_dp", values[which]).apply()
@@ -142,9 +144,11 @@ class LayoutSettingsActivity : Activity() {
 
     private fun chooseHeight() {
         val prefs = getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
-        val current = prefs.getInt("home_search_bar_height_dp", 40)
-        val values = intArrayOf(34, 38, 42, 46)
-        val labels = arrayOf("更矮（34dp）", "偏矮（38dp）", "标准（42dp）", "稍高（46dp）")
+        val current = HomeSearchBarLayout.normalizeHeight(
+            prefs.getInt("home_search_bar_height_dp", HomeSearchBarLayout.DEFAULT_HEIGHT_DP),
+        )
+        val values = HomeSearchBarLayout.HEIGHT_OPTIONS.toIntArray()
+        val labels = arrayOf("更矮（34dp）", "偏矮（38dp）", "标准（40dp）", "稍高（42dp）", "最高（46dp）")
         BadcatTheme.alertBuilder(this).setTitle("首页搜索栏高度")
             .setSingleChoiceItems(labels, values.indexOf(current).takeIf { it >= 0 } ?: 1) { dialog, which ->
                 prefs.edit().putInt("home_search_bar_height_dp", values[which]).apply()
@@ -164,13 +168,16 @@ class LayoutSettingsActivity : Activity() {
             "显示在搜索栏上方：" + listOf("小说", "漫画", "综合").filter { it in categories }
                 .ifEmpty { listOf("至少默认显示小说") }.joinToString(" · ")
         }
-        positionSummary.text = when (prefs.getInt("home_search_top_spacing_dp", 12)) {
-            4 -> "靠上（4dp）"
-            24 -> "靠下（24dp）"
-            else -> "居中（12dp）"
+        positionSummary.text = when (HomeSearchBarLayout.normalizeTopSpacing(
+            prefs.getInt("home_search_top_spacing_dp", HomeSearchBarLayout.DEFAULT_TOP_SPACING_DP),
+        )) {
+            8 -> "靠上（8dp）"
+            40 -> "靠下（40dp）"
+            else -> "居中（24dp）"
         }
-        heightSummary.text = getSharedPreferences("badcat_home_layout", MODE_PRIVATE)
-            .getInt("home_search_bar_height_dp", 40).coerceIn(34, 46).let { "高度（${it}dp）" }
+        heightSummary.text = HomeSearchBarLayout.normalizeHeight(
+            prefs.getInt("home_search_bar_height_dp", HomeSearchBarLayout.DEFAULT_HEIGHT_DP),
+        ).let { "高度（${it}dp）" }
     }
 
     private fun divider(parent: LinearLayout) {
