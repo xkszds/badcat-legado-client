@@ -71,6 +71,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             id = "https://reader.example/source.json",
             name = "Fixture source",
             baseUrl = "https://reader.example/",
+            rawJson = """{"searchUrl":"/search?q={{key}}&page={{page}}"}""",
         )
         val runtime = CapturingRuntime()
         val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
