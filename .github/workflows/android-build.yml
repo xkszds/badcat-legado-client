@@ -1334,46 +1334,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  app-unit-tests:
-    name: BookSource import-focused tests
+  layer-2-reader:
+    name: Second-layer Badcat Reader validation
     needs: cancel-duplicates
-    uses: ./.github/workflows/app-unit-tests-only.yml
+    uses: ./.github/workflows/layer-2-reader.yml
     permissions:
       contents: read
 
-  upstream-abi:
-    name: Pinned upstream compile and JVM ABI proof
+  layer-3-runtime:
+    name: Third-layer Legado Runtime validation
     needs: cancel-duplicates
-    uses: ./.github/workflows/pinned-upstream-abi-compile.yml
+    uses: ./.github/workflows/layer-3-runtime.yml
     permissions:
-      contents: read
-
-  chapter-readconfig:
-    name: Pinned chapter identity and ReadConfig contracts
-    needs: cancel-duplicates
-    uses: ./.github/workflows/pinned-upstream-chapter-readconfig-contract.yml
-    permissions:
-      contents: read
-
-  model-lifecycle:
-    name: Pinned model and lifecycle contracts
-    needs: cancel-duplicates
-    uses: ./.github/workflows/pinned-upstream-model-contract.yml
-    permissions:
-      contents: read
-
-  htmlunit-api28:
-    name: HtmlUnit SlotMap API 28 compatibility proof
-    needs: cancel-duplicates
-    uses: ./.github/workflows/pinned-htmlunit-slotmap-api28-compatibility-poc.yml
-    permissions:
-      contents: read
-
-  room-persistence:
-    name: Pinned Room and model persistence contracts
-    needs: cancel-duplicates
-    uses: ./.github/workflows/pinned-upstream-room-model-persistence-contract.yml
-    permissions:
+      actions: write
       contents: read
 
   aggregate:
@@ -1381,12 +1354,8 @@ jobs:
     if: ${{ always() }}
     needs:
       - assemble-debug
-      - app-unit-tests
-      - upstream-abi
-      - chapter-readconfig
-      - model-lifecycle
-      - htmlunit-api28
-      - room-persistence
+      - layer-2-reader
+      - layer-3-runtime
     runs-on: ubuntu-latest
     steps:
       - name: Fail the build run if any suite did not pass
