@@ -329,3 +329,13 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 
 - **Implementation commits:** 316f7dad565c036b528ecab72a1b9166efd6d67e (streaming merge, bounded digest, initial manager cache), eadcc540567d68da028e15fe710cc795f27e0b8e (finalize digest encoder and remove duplicate page-index list copy), and 6b04e10daba9e0e46b5f7278e5cec2363628f295 (replace full-index cache with a bounded single-page cache).
 - **Current implementation HEAD:** 6b04e10daba9e0e46b5f7278e5cec2363628f295 before this documentation-only update.
+
+
+## 2026-12-07 — first-layer run #5290 failure and focused correction
+
+- Run: [GitHub Actions #5290](https://github.com/xkszds/badcat-legado-client/actions/runs/47828446101), exact validation-trigger SHA `8703ce7f97db947fa45eb7db4f4a6de809d171fd`; result FAILURE.
+- The pinned upstream source identity check passed and `:integration-contract:compilePinnedLegadoKotlin`, local contract compilation, and `:integration-contract:verifyPinnedLegadoRuntimeJar` completed. The contract suite executed 540 tests; 3 failed in the newly added `LegadoBookSourceCodecTest` streaming merge cases.
+- Root cause: `copyStoredSourceForMerge` checked that the reader was positioned at `BEGIN_OBJECT`, but did not call `reader.beginObject()` before `hasNext()/nextName()`. Gson therefore threw `IllegalStateException: Expected a name but was BEGIN_OBJECT` for every object fixture. This is an implementation defect, not a source-data rejection.
+- Repair commit: `bb9fc44a4bb5fe9e9378385fd975611fd5a7a165`; added the missing `reader.beginObject()` immediately after the root-object guard. Existing tests already cover canonical-copy parity, duplicate top-level-key rejection and invalid known-field rejection; no assertion was weakened.
+- Run #5290 did not reach the Rhino artifact verification or third-category App unit tests because the contract suite failed first. The Reader and eight-category jobs were both skipped. No APK, emulator, live-source, or device validation ran.
+- Exact repaired-HEAD tests remain pending. R3 remains IN PROGRESS / NOT VERIFIED; do not infer success from this correction.
