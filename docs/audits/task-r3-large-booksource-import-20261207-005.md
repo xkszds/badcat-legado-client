@@ -376,3 +376,14 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Added a 5,000-source success case with non-trivial `mainJs`, `jsLib`, nested rule data and unknown fields; it checks the 30-row manager page and on-demand full descriptor preservation.
 - Added a 10,000-source overflow case that verifies decoding stops at the configured 5,000-source cap and the pre-existing catalog remains unchanged because the staged import is never committed.
 - The generated Reader emits source records lazily, avoiding a second giant test-input String. These are test additions only; exact-HEAD first-layer validation is pending. No production behavior, workflow, APK, server, device or Layer-2 scope changed.
+
+
+## 2026-12-07 — first-layer CI #5294 compile failure and focused test repair
+
+- Run: [GitHub Actions #5294](https://github.com/xkszds/badcat-legado-client/actions/runs/47832805331), exact tested SHA `bb0a70018042d8ac3aa4e164c7c0e7878a13f23f`; conclusion FAILURE.
+- Exact first-layer results: pinned upstream source identity check passed; `:integration-contract:test` passed; pinned Rhino dependency artifact restore and verification both passed. Third-category App unit-test compilation failed before JUnit execution.
+- Compiler findings were confined to the newly added stress-test fixture:
+  1. Kotlin string escaping in two unknown-field assertions was over-escaped, causing syntax/interpolation errors.
+  2. The Java `String.getChars` method was not callable using that Kotlin syntax in the custom Reader.
+- Focused test-only repair: assert the JSON field names using ordinary escaped Kotlin string literals and copy the current chunk with Kotlin `String.toCharArray().copyInto(...)`. The generated Reader remains lazy and does not build a full test-input JSON String.
+- No production source, workflow, branch, or CI configuration changed. The next authorized first-layer run must compile and execute the App suite, including the 5,000/10,000 production-path stress cases. Second-layer Reader and eight-category jobs remain skipped. No APK/device/memory measurement is claimed; R3 remains IN PROGRESS / NOT VERIFIED.

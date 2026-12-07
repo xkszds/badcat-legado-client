@@ -2076,3 +2076,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Added exact production-path tests for a lazily generated 5,000-source JSON Reader through coordinator, disk staging, AtomicFile merge, manager paging and on-demand descriptor loading. Each record carries script/rule/unknown-field payloads.
 - Added a 10,000-source Reader overflow test confirming the parser stops at the 5,000-source host cap and leaves a pre-existing catalog untouched without committing the partial stage.
 - Tests are authored and await exact-HEAD first-layer validation. No production implementation or workflow was changed; Layer 2 remains skipped/unauthorized. See the R3 task audit.
+
+
+### 2026-12-07 — R3 first-layer CI #5294 failure and test-only repair
+
+- #5294 / Run ID `47832805331`, exact SHA `bb0a70018042d8ac3aa4e164c7c0e7878a13f23f`: FAILURE. Pinned upstream identity, contract tests, pinned Rhino artifact restore and verification all passed. App unit-test compilation failed before JUnit because of over-escaped JSON field-name assertions and an invalid Kotlin call form for Java `String.getChars` in the new lazy Reader stress fixture.
+- Test-only repair: correct Kotlin JSON string escaping and use `toCharArray().copyInto(...)` for Reader chunk copying. Production implementation and workflows are unchanged. Exact-HEAD first-layer rerun pending; Layer 2 remains skipped. R3 remains **IN PROGRESS / NOT VERIFIED**.

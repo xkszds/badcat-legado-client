@@ -810,8 +810,8 @@ class FileBookSourceCatalogLifecycleTest {
             assertEquals("Pipeline 4999", last?.name)
             assertEquals(payload, last?.mainJs)
             assertEquals(payload, last?.jsLib)
-            assertTrue(last?.rawJson?.contains("\\"futureField\\"") == true)
-            assertTrue(last?.rawJson?.contains("\\"keep\\":true") == true)
+            assertTrue(last?.rawJson?.contains("\"futureField\"") == true)
+            assertTrue(last?.rawJson?.contains("\"keep\":true") == true)
         } finally {
             staged.close()
         }
@@ -887,7 +887,7 @@ private class GeneratedBookSourceReader(
                 }
             }
             val copied = minOf(length - written, current.length - currentOffset)
-            current.getChars(currentOffset, currentOffset + copied, target, offset + written)
+            current.toCharArray().copyInto(target, offset + written, currentOffset, currentOffset + copied)
             currentOffset += copied
             written += copied
         }
