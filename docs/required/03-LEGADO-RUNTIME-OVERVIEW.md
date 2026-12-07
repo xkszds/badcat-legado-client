@@ -2237,3 +2237,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Pinned `AnalyzeUrlNetworkOptions.buildRequestClient` applies the source's `followRedirects` value to both OkHttp `followRedirects` and `followSslRedirects`. Current per-request projection only changes the first, and its test expects the second to stay true even when the source says false.
 - Close the parity gap: null/default and explicit true => both true; explicit false => both false. Keep SafeRedirectInterceptor installed; continue blocking HTTPS→HTTP, credentials and non-HTTP(S) redirects. TLS chain/hostname validation is unchanged.
 - See the task scope correction in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`. Only the already-registered OkHttp client, direct test and two checklist files are touched. No CI, live-site test or Layer 2.
+
+
+### 2026-12-08 — R3-SAFE-HTTP-HTTPS-REDIRECT-20261207-007 implementation checkpoint
+
+- Exact code/test HEAD: `ac7813d045b9a11a7a035fc09a7df87490d55cff`; branch ref was identical at closeout; pinned upstream unchanged.
+- Default OkHttp allows protocol upgrades. Per-source `followRedirects` now controls both `followRedirects` and `followSslRedirects`: null/default true, explicit true true/true, explicit false false/false, matching pinned AnalyzeUrlNetworkOptions.
+- SafeRedirectInterceptor remains installed and blocks HTTPS→HTTP downgrade, credential-bearing and non-HTTP(S) targets. TLS certificate and hostname validation unchanged.
+- Focused contract regression tests authored; not executed. No CI/workflow, live-site, APK, instrumentation or Layer 2. Status **IMPLEMENTED / NOT VERIFIED**. Detailed evidence in the task audit.
