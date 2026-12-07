@@ -135,9 +135,7 @@ internal object SourceWebViewHostEventPolicy {
         return values.takeIf { isValidAction(eventType, it) }
     }
 
-    private val MIME_TYPE = Regex("^[A-Za-z0-9!#\\    private fun isCredentialFreeHttpUrl(value: String): Boolean = runCatching {
-^_.+-]+/[A-Za-z0-9!#\\    private fun isCredentialFreeHttpUrl(value: String): Boolean = runCatching {
-^_.+-]+$")
+    private val MIME_TYPE = Regex("""^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$""")
 
     private fun isCredentialFreeHttpUrl(value: String): Boolean = runCatching {
         val uri = URI(value)

@@ -50,8 +50,6 @@ class SourceWebViewHostEventPolicyTest {
             delivered,
         )
     }
-}
-
 
     @Test
     fun openUrlAllowsOnlyCredentialFreeHttpLinksAndValidMimeTypes() {

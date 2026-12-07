@@ -1946,3 +1946,11 @@ The next local increment now passes `BookSource.sourceType` through the foregrou
 ## 2026-12-05 WebView openUrl external-navigation host action
 
 Pinned Legado `JsExtensions.openUrl(url[, mimeType])` now has both JavaScript bridge overloads. The action is request-correlated and source-name tagged; the foreground host rechecks the active source and displays an explicit confirmation dialog before launching Android `ACTION_VIEW`. The first safe compatibility slice accepts only credential-free HTTP(S) URLs and a bounded MIME type; app/deep-link schemes such as `legado://` and `yuedu://` remain unsupported pending a dedicated import route. Search, explore, book detail, catalog and chapter-reader hosts consume the event. Contract tests cover overload dispatch, confirmation payload, URL scheme/credential rejection and MIME validation. Await fresh Core CI and lint; Android external-intent behavior still requires device validation.
+
+
+## 2026-12-07 Core CI #5263 — compile regression found and corrected
+
+- Branch HEAD `b73b78d87e52b7422efdf526bc815716c14de477`, run [#47733979609](https://github.com/xkszds/badcat-legado-client/actions/runs/47733979609), failed in app Kotlin compilation after `:integration-contract:test` and pinned Rhino artifact restore/checksum passed.
+- Root cause was a malformed MIME type Regex declaration in `SourceWebViewHostEvent.kt`; duplicated function text had been spliced into the string. Parser errors also caused cascading unresolved `SourceWebViewHostEventDelivery` references.
+- OPEN_URL policy test methods were outside their test class due to an early closing brace. Both defects are corrected in the follow-up commit; fresh CI is required before treating them as resolved.
+- No APK was assembled by #5263. No emulator/device test was run.

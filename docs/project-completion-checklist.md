@@ -1507,3 +1507,11 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 
 - Added terminal failure delivery for cancelled synchronous WebView RPCs, race-safe registration for the singleTask browser Activity, and pinned Legado browser result fallback/empty-body semantics. The previous foreground-host coverage expansion for SourceChapterActivity and SourceCatalogActivity is already in HEAD `99a940b`.
 - Added focused regression tests for RPC waiter release, Activity registration races and browser result validation. This follow-up is pending commit/CI; actual Android WebView JavaScript-interface dispatch, Messenger IPC, API 28+ emulator/device and real-site challenge flows remain acceptance gates.
+
+
+## 2026-12-07 Core CI #5263 compile failure correction
+
+- [x] Identified exact production compile break in `SourceWebViewHostEvent.kt`: malformed MIME regex literal caused syntax errors and cascading unresolved `SourceWebViewHostEventDelivery` references.
+- [x] Restored the MIME type token regex as a single raw Kotlin string.
+- [x] Moved the OPEN_URL policy test methods back inside `SourceWebViewHostEventPolicyTest`; they had been placed after the class terminator.
+- [ ] Re-run Core CI on the correction commit. Do not claim APK assembly or Android validation until the new run completes.
