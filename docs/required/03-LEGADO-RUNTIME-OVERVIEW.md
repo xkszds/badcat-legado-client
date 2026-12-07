@@ -2328,3 +2328,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Allowed code/test paths: `RhinoEmbeddedUrlScriptEvaluator.kt` and `RhinoEmbeddedUrlScriptEvaluatorTest.kt`; this overview and the dedicated R3 audit.
 - No general script bypass, no security/timeout weakening, no live-source request, no workflow/CI trigger, no APK or Layer 2 acceptance. Focused unit regressions must prove fast-path isolation and normal expression delegation.
 - Detailed scope and evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012`. Status **REGISTERED / NOT VERIFIED**.
+
+
+### 2026-12-08 — R3-URL-TEMPLATE-IDENTIFIER-FASTPATH-20261208-012 implementation checkpoint
+
+- Exact implementation HEAD: `668c88284c3961a4e7394a9e359b1c039210ba25`.
+- Exact `key` and `page` URL expressions now use their existing primitive bindings directly; every other expression remains on the bounded Rhino path.
+- Focused App tests cover no-Rhino fast paths, whitespace, empty key, page boundary, compound-expression delegation and Rhino failure propagation.
+- Tests are authored but not executed. No CI/workflow, live network, APK or Layer 2 run. No claim that the ten historical live-source failures are resolved.
+- Detailed evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`. Status **IMPLEMENTED / NOT VERIFIED**.
