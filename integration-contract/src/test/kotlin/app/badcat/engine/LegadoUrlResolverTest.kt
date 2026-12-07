@@ -99,27 +99,27 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun acceptsBodyMethodsImplementedByTheHttpTransport() {
-        listOf("PUT", "PATCH", "PROPPATCH", "REPORT").forEach { method ->
-            val result = LegadoUrlResolver.resolve(
-                "https://example.com/",
-                """search, {"method":"$method","body":"payload"}""",
-            )
-            val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
-            assertEquals(method, value.method)
-            assertEquals("payload", value.body)
-        }
-    }
-
-    @Test
-    fun rejectsMethodsNotImplementedByTheHttpTransport() {
-        val failure = assertIs<EngineResult.Failure>(
-            LegadoUrlResolver.resolve(
-                "https://example.com/",
-                """search, {"method":"DELETE"}""",
-            ),
+    fun mapsOnlyPinnedAnalyzeUrlMethodsAndDefaultsUnknownMethodsToGet() {
+        val cases = mapOf(
+            "GET" to "GET",
+            "POST" to "POST",
+            "HEAD" to "HEAD",
+            "PUT" to "GET",
+            "PATCH" to "GET",
+            "PROPPATCH" to "GET",
+            "REPORT" to "GET",
+            "DELETE" to "GET",
         )
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        cases.forEach { (configured, expected) ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve(
+                    "https://example.com/",
+                    """search, {"method":"$configured","body":"payload"}""",
+                ),
+            ).value
+            assertEquals(expected, resolved.method, "method=$configured")
+            assertEquals("payload", resolved.body)
+        }
     }
 
     @Test
@@ -161,17 +161,69 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsTransportOptionsThatAreParsedButNotImplemented() {
-        val unsupportedOptions = listOf(
-            """search, {"dnsIp":"127.0.0.1"}""",
-            """search, {"resolveIp":"127.0.0.1"}""",
+    fun parsesPinnedDnsIpAndResolveIpAliases() {
+        listOf("dnsIp", "resolveIp").forEach { key ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve(
+                    "https://example.com/",
+                    """search, {"$key":"127.0.0.1, ::1"}""",
+                ),
+            ).value
+            assertEquals("127.0.0.1, ::1", resolved.dnsIp)
+        }
+    }
+
+    @Test
+    fun keepsExplicitlyUnimplementedAnalyzeUrlTypeAndServerIdFailClosed() {
+        listOf(
             """search, {"type":"image"}""",
-        )
-        unsupportedOptions.forEach { rule ->
+            """search, {"serverID":123}""",
+        ).forEach { rule ->
             val failure = assertIs<EngineResult.Failure>(
                 LegadoUrlResolver.resolve("https://example.com/", rule),
             )
             assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        }
+    }
+
+    @Test
+    fun matchesPinnedTypedUrlOptionCoercionForHeadersBodyTimeoutAndRetry() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"method":"POST","headers":{"X-Count":3,"X-Flag":true},"body":{"q":"<cat>","count":3.0},"timeout":"5000","retry":"2"}""",
+            ),
+        ).value
+        assertEquals("POST", resolved.method)
+        assertEquals("3", resolved.headers["X-Count"])
+        assertEquals("true", resolved.headers["X-Flag"])
+        assertEquals("""{"q":"<cat>","count":3.0}""", resolved.body)
+        assertEquals(5000L, resolved.timeoutMillis)
+        // Pinned IntJsonDeserializer accepts numeric tokens only; a string retry
+        // becomes null and UrlOption.getRetry() therefore returns zero.
+        assertEquals(0, resolved.retryCount)
+    }
+
+    @Test
+    fun matchesPinnedTimeoutNumberCoercionAndRange() {
+        val cases = listOf(
+            "5000" to 5000L,
+            "\"5000\"" to 5000L,
+            "5000.0" to 5000L,
+            "0" to null,
+            "-1" to null,
+            "1.5" to null,
+            "\"invalid\"" to null,
+            "2147483648" to null,
+        )
+        cases.forEach { (raw, expected) ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve(
+                    "https://example.com/",
+                    """/search, {"timeout":$raw}""",
+                ),
+            ).value
+            assertEquals(expected, resolved.timeoutMillis, "timeout=$raw")
         }
     }
 
