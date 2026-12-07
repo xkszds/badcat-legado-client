@@ -535,3 +535,13 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - The already-started temporary workflow run `47908787923` is an immutable run snapshot; do not cancel it. Let it finish as a one-off diagnostic while the corrected Build workflow starts on the next eligible push. Do not treat it as the canonical workflow after this correction.
 - Allowed files amended: `.github/workflows/android-build.yml`, delete `.github/workflows/layer-1-runtime-validation.yml`, this audit, and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. No other workflow/branch changes.
 - Canonical future validation entry: existing `android-build.yml` / Build workflow, first-layer only. Layer 2 remains opt-in and unauthorized.
+
+
+### Canonical Build workflow migration completed — 2026-12-08
+
+- Branch remains `integration/legado-upstream-runtime`; current code/workflow commit at migration checkpoint: `85f4589d6ef1953de537b053e0624003fdb526df`.
+- Added the restricted Rhino host/WebView bridge unit-test allowlist to `.github/workflows/android-build.yml` first-layer job (workflow blob `43eb027bd7214dd6af63ce3a9734442a3d1cd157`). The Build workflow now contains all four required first-layer groups: contract tests; fixed-version/API-28-safe Rhino artifact restore and bytecode verification; restricted Rhino host/WebView tests; Third-category App unit tests.
+- Deleted temporary standalone `.github/workflows/layer-1-runtime-validation.yml`. No additional branch was created; no other workflow was modified; no existing run was cancelled.
+- Canonical Build workflow run: `47909659761`, event `push`, exact SHA `85f4589d6ef1953de537b053e0624003fdb526df`, status IN_PROGRESS at checkpoint. Because this is a push event, `run_eight_category_acceptance` is not enabled; eight-category/Layer-2 steps remain gated off.
+- Earlier temporary standalone run `47908787923` failed at `Run contract tests`; subsequent steps were skipped. It is not the canonical workflow and is not a pass. Earlier Build run `47908787527` on the temporary workflow-creation SHA also failed at contract tests. Inspect logs and exact-HEAD reports from canonical run `47909659761` before claiming validation results.
+- **Status:** CANONICAL WORKFLOW = BUILD / FIRST LAYER RUNNING / VALIDATION NOT VERIFIED.
