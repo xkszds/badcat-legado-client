@@ -22,7 +22,21 @@ object WebUrlResolver {
             token
         }
         val reference = URI(encodeInvalidFragmentCharacters(templateSafeReference))
-        val resolved = resolveReference(base, reference).normalize()
+        // Pinned Legado returns an already-absolute URL without parsing baseUrl.
+        // Some imported sources retain legacy fragments in baseUrl even though
+        // their searchUrl is a valid absolute HTTP(S) URL.
+        val resolved = if (reference.isAbsolute) {
+            require(isWebUri(reference) && reference.userInfo == null) {
+                "Resolved URL must be credential-free HTTP(S)"
+            }
+            reference.normalize()
+        } else {
+            val base = URI(baseUrl)
+            require(isWebUri(base) && base.userInfo == null) {
+                "Base URL must be credential-free HTTP(S)"
+            }
+            resolveReference(base, reference).normalize()
+        }
         require(isWebUri(resolved) && resolved.userInfo == null) {
             "Resolved URL must be credential-free HTTP(S)"
         }
