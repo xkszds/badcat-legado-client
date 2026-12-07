@@ -84,7 +84,7 @@ class BookSourceImportCoordinator(
             buffered.unread(first)
 
             if (first == '{'.code || first == '['.code) {
-                val urls = LegadoBookSourceCodec.forEachImportDocument(
+                val urls = LegadoBookSourceCodec.forEachImportDocumentBounded(
                     buffered,
                     allowSourceUrls = allowManifest,
                     maxSourceUrls = maxManifestUrls,
