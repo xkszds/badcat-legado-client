@@ -3045,13 +3045,20 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         )
         val runtime = RhinoSourceScriptRuntime(timeoutMillis = 100)
         try {
-            val timedOut = runtime.evaluate(source, "while (true) { }")
+            val timedOut = runtime.evaluate(
+                source,
+                "while (true) { }",
+                mapOf("key" to "stale-key", "result" to "stale-result"),
+            )
             assertTrue("The infinite rule must be bounded: $timedOut", timedOut is EngineResult.Failure)
             assertEquals(EngineErrorCode.RULE_TIMEOUT, (timedOut as EngineResult.Failure).code)
 
-            val retried = runtime.evaluate(source, "sourceInitialized + ':' + (2 + 2)")
+            val retried = runtime.evaluate(
+                source,
+                "(typeof key === 'undefined') + ':' + (typeof result === 'undefined') + ':' + sourceInitialized + ':' + (2 + 2)",
+            )
             assertTrue("A timed-out source must remain usable: $retried", retried is EngineResult.Success)
-            assertEquals("ready:4", (retried as EngineResult.Success).value)
+            assertEquals("true:true:ready:4", (retried as EngineResult.Success).value)
         } finally {
             runtime.clearSourceState(source.id)
         }
@@ -3099,6 +3106,15 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 runtime.evaluate(source, "java.ajax('/slow')")
             }
             callbackStarted.await()
+
+            val otherSource = BookSource(
+                id = "https://independent-source.example/",
+                name = "Independent source",
+                baseUrl = "https://independent-source.example/",
+            )
+            val independent = runtime.evaluate(otherSource, "'independent'")
+            assertTrue("A blocked source must not block a different source: $independent", independent is EngineResult.Success)
+            assertEquals("independent", (independent as EngineResult.Success).value)
 
             val queued = runtime.evaluate(source, "'queued'")
 
