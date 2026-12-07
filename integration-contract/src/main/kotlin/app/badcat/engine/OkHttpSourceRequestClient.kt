@@ -237,14 +237,11 @@ class OkHttpSourceRequestClient(
         }
         return baseClient.newBuilder().apply {
             request.timeoutMillis?.let { timeout ->
-                // Legado's per-request timeout must cover connection setup,
-                // request writes, response reads and the complete redirected
-                // call. Applying it only to reads allowed slow connects and
-                // redirect chains to exceed the source's configured limit.
-                connectTimeout(timeout, TimeUnit.MILLISECONDS)
+                // Pinned AnalyzeUrlNetworkOptions applies the URL option to
+                // readTimeout and derives a bounded whole-call timeout. It does
+                // not overwrite the shared connect/write timeout settings.
                 readTimeout(timeout, TimeUnit.MILLISECONDS)
-                writeTimeout(timeout, TimeUnit.MILLISECONDS)
-                callTimeout(timeout, TimeUnit.MILLISECONDS)
+                callTimeout(derivedCallTimeoutMillis(timeout), TimeUnit.MILLISECONDS)
             }
             request.followRedirects?.let {
                 followRedirects(it)
@@ -360,6 +357,17 @@ private fun parseDnsIpLiteral(value: String): InetAddress {
         address[index] = octet.toByte()
     }
     return InetAddress.getByAddress(address)
+}
+
+/** Port of pinned AnalyzeUrlNetworkOptions.derivedCallTimeoutMillis. */
+internal fun derivedCallTimeoutMillis(readTimeoutMillis: Long): Long {
+    val maxTimeout = Int.MAX_VALUE.toLong()
+    val doubled = if (readTimeoutMillis > maxTimeout / 2) {
+        maxTimeout
+    } else {
+        readTimeoutMillis * 2
+    }
+    return maxOf(60_000L, doubled)
 }
 
 /** Override DNS only for the request URL host; all other lookups use the normal resolver. */
