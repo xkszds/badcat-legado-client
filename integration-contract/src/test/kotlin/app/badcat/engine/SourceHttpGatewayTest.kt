@@ -20,6 +20,101 @@ class SourceHttpGatewayTest {
         searchUrl = "/search?q={{key}}",
     )
 
+
+    @Test
+    fun webViewGetUsesTypedHostAndSkipsHttpTransport() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        var captured: LegadoWebViewRequest? = null
+        val gateway = SourceHttpGateway(
+            client = client,
+            sourceWebViewExecutor = { _, request ->
+                captured = request
+                EngineResult.Success(SourceHttpResponse(200, request.url.orEmpty(), body = "<html>rendered</html>"))
+            },
+        )
+
+        val result = gateway.execute(
+            source(),
+            """/search, {"webView":true,"webJs":"return document.title","webViewDelayTime":1500}""",
+        )
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+        assertEquals(null, client.captured)
+        assertEquals("https://reader.example/search", captured?.url)
+        assertEquals(null, captured?.html)
+        assertEquals("return document.title", captured?.javascript)
+        assertEquals(1500L, captured?.delayMillis)
+        assertEquals(60_000L, captured?.timeoutMillis)
+        assertEquals("<html>rendered</html>", response.body)
+    }
+
+    @Test
+    fun webViewPostLoadsTheHttpResponseHtmlAtItsFinalUrl() = kotlinx.coroutines.runBlocking {
+        var capturedRequest: SourceHttpRequest? = null
+        var capturedWebView: LegadoWebViewRequest? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                capturedRequest = request
+                return EngineResult.Success(
+                    SourceHttpResponse(200, "https://reader.example/search/result", body = "<html>post result</html>"),
+                )
+            }
+        }
+        val gateway = SourceHttpGateway(
+            client = client,
+            sourceWebViewExecutor = { _, request ->
+                capturedWebView = request
+                EngineResult.Success(SourceHttpResponse(200, request.url.orEmpty(), body = "<html>rendered post</html>"))
+            },
+        )
+
+        val result = gateway.execute(
+            source(),
+            """/search, {"method":"POST","body":"q=cat","webView":true,"webJs":"return document.body.innerHTML"}""",
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals("POST", capturedRequest?.method)
+        assertEquals("q=cat", capturedRequest?.body)
+        assertEquals("https://reader.example/search/result", capturedWebView?.url)
+        assertEquals("<html>post result</html>", capturedWebView?.html)
+        assertEquals("return document.body.innerHTML", capturedWebView?.javascript)
+    }
+
+    @Test
+    fun webViewPostReturnsRedirectWhenPinnedRedirectOptionIsFalse() = kotlinx.coroutines.runBlocking {
+        var webViewCalled = false
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(302, request.url, body = "redirect"))
+        }
+        val gateway = SourceHttpGateway(
+            client = client,
+            sourceWebViewExecutor = { _, request ->
+                webViewCalled = true
+                EngineResult.Success(SourceHttpResponse(200, request.url.orEmpty(), body = "unexpected"))
+            },
+        )
+
+        val result = gateway.execute(
+            source(),
+            """/search, {"method":"POST","body":"q=cat","webView":true,"followRedirects":false}""",
+        )
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+        assertEquals(302, response.statusCode)
+        assertEquals("redirect", response.body)
+        assertEquals(false, webViewCalled)
+    }
+
+    @Test
+    fun webViewWithoutAHostFailsClosedBeforeNetworkDispatch() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val result = SourceHttpGateway(client).execute(
+            source(),
+            """/search, {"webView":true}""",
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        assertEquals(null, client.captured)
+    }
+
     @Test
     fun resolvesPageAndOptionsThenExecutesTransportRequest() {
         val client = RecordingClient()

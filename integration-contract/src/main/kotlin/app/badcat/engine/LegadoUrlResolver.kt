@@ -89,11 +89,13 @@ object LegadoUrlResolver {
             }
             val webView = options?.get("webView")?.let(::useWebViewOption) ?: false
             val js = options?.string("js")
+            // Pinned AnalyzeUrl stores webJs even when webView is false; it is
+            // only executed by BackstageWebView when the webView option is enabled.
+            val webJs = options?.string("webJs")?.takeIf(String::isNotBlank)
             val bodyJs = options?.string("bodyJs")
-            if (options?.has("webJs") == true || webView) {
-                throw UnsupportedOperationException(
-                    "URL options webJs and webView require the Legado WebView runtime",
-                )
+            val webViewDelayMillis = options?.get("webViewDelayTime")?.let(::nonNegativeLong) ?: 0L
+            require(webViewDelayMillis <= MAX_WEBVIEW_DELAY_MILLIS) {
+                "URL option webViewDelayTime exceeds the supported 60000ms limit"
             }
             if (charset != null) {
                 if (charset.equals("escape", true)) {
@@ -116,6 +118,9 @@ object LegadoUrlResolver {
                     charset = charset,
                     js = js,
                     bodyJs = bodyJs,
+                    webView = webView,
+                    webJs = webJs,
+                    webViewDelayMillis = webViewDelayMillis,
                 ),
             )
         }.getOrElse { error ->
@@ -251,6 +256,13 @@ object LegadoUrlResolver {
         return number
     }
 
+    /** Pinned AnalyzeUrl clamps a negative webViewDelayTime to zero. */
+    private fun nonNegativeLong(value: JsonElement): Long {
+        val number = scalarString(value).toLongOrNull()
+            ?: throw IllegalArgumentException("URL option webViewDelayTime must be an integer")
+        return number.coerceAtLeast(0L)
+    }
+
     /** Mirrors pinned AnalyzeUrl.UrlOption.getFollowRedirects()/parseBooleanOption(). */
     private fun followRedirectsOption(value: JsonElement): Boolean? {
         if (value.isJsonNull || !value.isJsonPrimitive) return null
@@ -295,6 +307,7 @@ object LegadoUrlResolver {
 
     private val PAGE_TOKEN = Regex("<([^<>]*)>")
     private val OPTION_SEPARATOR = Regex("\\s*,\\s*(?=\\{)")
+    private const val MAX_WEBVIEW_DELAY_MILLIS = 60_000L
 }
 
 data class LegadoResolvedUrl(
@@ -308,4 +321,7 @@ data class LegadoResolvedUrl(
     val charset: String? = null,
     val js: String? = null,
     val bodyJs: String? = null,
+    val webView: Boolean = false,
+    val webJs: String? = null,
+    val webViewDelayMillis: Long = 0L,
 )

@@ -24,6 +24,30 @@ data class SourceHttpRequest(
     val responseCharset: String? = null,
 )
 
+/**
+ * Typed request passed from AnalyzeUrl to the platform WebView host.
+ * Android WebView, Context and UI objects never cross this contract boundary.
+ */
+data class LegadoWebViewRequest(
+    val sourceId: String,
+    val sourceName: String,
+    val url: String?,
+    val html: String?,
+    val javascript: String?,
+    val headers: Map<String, String> = emptyMap(),
+    val delayMillis: Long = 0L,
+    val timeoutMillis: Long = 60_000L,
+) {
+    init {
+        require(sourceId.isNotBlank()) { "WebView source identity is required" }
+        require(!url.isNullOrBlank() || !html.isNullOrEmpty()) {
+            "WebView requires either a URL or HTML input"
+        }
+        require(delayMillis in 0L..60_000L) { "WebView delay must be between 0 and 60000ms" }
+        require(timeoutMillis in 1L..120_000L) { "WebView timeout must be between 1 and 120000ms" }
+    }
+}
+
 data class SourceHttpResponse(
     val statusCode: Int,
     val finalUrl: String,

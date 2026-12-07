@@ -3,6 +3,8 @@ package app.badcat.client.runtime
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUrlResolver
+import app.badcat.engine.LegadoWebViewRequest
+import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.OkHttpSourceRequestClient
 import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestClient
@@ -17,12 +19,14 @@ import kotlinx.coroutines.runBlocking
  * shared service graph from evaluating every source with the first source's context.
  * The default Rhino host routes java.ajax through the same bounded source HTTP
  * transport as ordinary rules; it does not open an unrestricted network bridge.
- * Full bodyJs, WebView and upstream Java host APIs remain unsupported.
+ * WebView options are delegated through a typed platform host port; the
+ * Rhino Java host API remains separately bounded and source-scoped.
  */
 class BadcatSourceHttpGatewayFactory(
     private val client: SourceRequestClient = OkHttpSourceRequestClient(),
     scriptRuntime: SourceScriptRuntime? = null,
     private val defaultUserAgent: () -> String = { RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT },
+    private val sourceWebViewExecutor: (suspend (BookSource, LegadoWebViewRequest) -> EngineResult<SourceHttpResponse>)? = null,
 ) {
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
         sourceAjax = { source, baseUrl, raw ->
@@ -211,6 +215,7 @@ class BadcatSourceHttpGatewayFactory(
             sourceHeaderResolver = { source ->
                 SourceRequestFactory.resolveSourceHeaders(source, scriptRuntime, defaultUserAgent())
             },
+            sourceWebViewExecutor = sourceWebViewExecutor,
         )
 
     /** Convenience for an intentionally single-source service graph. */
@@ -224,6 +229,7 @@ class BadcatSourceHttpGatewayFactory(
             sourceHeaderResolver = { currentSource ->
                 SourceRequestFactory.resolveSourceHeaders(currentSource, scriptRuntime, defaultUserAgent())
             },
+            sourceWebViewExecutor = sourceWebViewExecutor,
         )
 }
 

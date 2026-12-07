@@ -213,7 +213,7 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun preservesSupportedScriptOptionsAndRejectsWebViewOptions() {
+    fun preservesScriptOptionsAndParsesWebViewOptions() {
         val supported = LegadoUrlResolver.resolve(
             "https://example.com/",
             """search, {"js":"return key","bodyJs":"return result"}""",
@@ -222,16 +222,25 @@ class LegadoUrlResolverTest {
         assertEquals("return key", resolved.js)
         assertEquals("return result", resolved.bodyJs)
 
-        val unsupported = listOf(
-            """search, {"webView":true}""",
-            """search, {"webJs":"return result"}""",
-        )
-        unsupported.forEach { rule ->
-            val failure = assertIs<EngineResult.Failure>(
-                LegadoUrlResolver.resolve("https://example.com/", rule),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-        }
+        val webView = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"webView":true,"webJs":"return document.title","webViewDelayTime":1250}""",
+            ),
+        ).value
+        assertEquals(true, webView.webView)
+        assertEquals("return document.title", webView.webJs)
+        assertEquals(1250L, webView.webViewDelayMillis)
+
+        // Pinned AnalyzeUrl stores webJs but does not enable WebView by itself.
+        val webJsOnly = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"webJs":"return document.title"}""",
+            ),
+        ).value
+        assertEquals(false, webJsOnly.webView)
+        assertEquals("return document.title", webJsOnly.webJs)
     }
     @Test
     fun parsesUrlAndBodyJavaScriptOptionsForTheGatewayRuntime() {
@@ -303,8 +312,28 @@ class LegadoUrlResolverTest {
         assertEquals(null, missing.followRedirects)
     }
 
+
     @Test
-    fun followsPinnedWebViewFalseSetAndFailsClosedForEveryOtherPresentValue() {
+    fun clampsNegativeWebViewDelayAndRejectsDelayBeyondHostLimit() {
+        val negative = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"webView":true,"webViewDelayTime":-10}""",
+            ),
+        ).value
+        assertEquals(0L, negative.webViewDelayMillis)
+
+        val tooLong = assertIs<EngineResult.Failure>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"webView":true,"webViewDelayTime":60001}""",
+            ),
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, tooLong.code)
+    }
+
+    @Test
+    fun followsPinnedWebViewFalseSetAndPreservesEveryOtherPresentValue() {
         val falseValues = listOf("null", "\"\"", "false", "\"false\"")
         falseValues.forEach { raw ->
             val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
@@ -314,17 +343,18 @@ class LegadoUrlResolverTest {
                 ),
             ).value
             assertEquals("https://example.com/search", resolved.url)
+            assertEquals(false, resolved.webView, "webView=$raw")
         }
 
         val trueValues = listOf("0", "\"0\"", "\"true\"", "true", "\"FALSE\"", "\" false \"", "[]", "{}")
         trueValues.forEach { raw ->
-            val failure = assertIs<EngineResult.Failure>(
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve(
                     "https://example.com/",
                     """/search, {"webView":$raw}""",
                 ),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code, "webView=$raw")
+            ).value
+            assertEquals(true, resolved.webView, "webView=$raw")
         }
     }
 

@@ -30,6 +30,7 @@ import app.badcat.engine.WebUrlResolver
 import app.badcat.engine.EngineResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -79,15 +80,17 @@ class BadcatReadingEngineFactory(
             cookieJarProvider = { sourceCookieStore },
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
+        val defaultWebViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext)
+        val sourceWebViewHost = AndroidSourceWebViewHost(
+            context.applicationContext,
+            cookieReader = { _, url -> sourceCookieStore.getCookie(url) },
+            cookieWriter = { _, url, cookie -> sourceCookieStore.setCookie(url, cookie) },
+        )
         lateinit var activeScriptRuntime: SourceScriptRuntime
         activeScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
-            webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),
+            webViewUserAgent = defaultWebViewUserAgent,
             sourceBrowserDialogHost = app.badcat.client.SourceBrowserDialogHost(),
-            sourceWebViewHost = AndroidSourceWebViewHost(
-                context.applicationContext,
-                cookieReader = { _, url -> sourceCookieStore.getCookie(url) },
-                cookieWriter = { _, url, cookie -> sourceCookieStore.setCookie(url, cookie) },
-            ),
+            sourceWebViewHost = sourceWebViewHost,
             sourceUiNavigationAllowed = { _, coroutineContext ->
                 !shouldSuppressSourceNavigation(blockSourceNavigation, coroutineContext)
             },
@@ -402,7 +405,39 @@ class BadcatReadingEngineFactory(
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
-            defaultUserAgent = { android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext) },
+            defaultUserAgent = { defaultWebViewUserAgent },
+            sourceWebViewExecutor = { source, request ->
+                val targetUrl = request.url?.takeIf(String::isNotBlank) ?: source.baseUrl
+                val userAgent = request.headers.entries.firstOrNull {
+                    it.key.equals("User-Agent", ignoreCase = true)
+                }?.value?.takeIf(String::isNotBlank) ?: defaultWebViewUserAgent
+                val response = withContext(Dispatchers.IO) {
+                    sourceWebViewHost.execute(
+                        SourceWebViewRequest(
+                            sourceId = source.id,
+                            sourceName = source.name,
+                            url = request.url,
+                            html = request.html,
+                            javascript = request.javascript,
+                            userAgent = userAgent,
+                            headers = request.headers,
+                            cookieHeader = sourceCookieStore.getCookie(targetUrl),
+                            delayMillis = request.delayMillis,
+                            timeoutMillis = request.timeoutMillis,
+                        ),
+                    )
+                }
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = response.statusCode,
+                        finalUrl = response.finalUrl ?: response.requestedUrl ?: targetUrl,
+                        headers = response.headers,
+                        body = response.body,
+                        statusMessage = response.statusMessage,
+                        callTime = response.callTime,
+                    ),
+                )
+            },
         ).create()
 
         return SourceReadingEngine(

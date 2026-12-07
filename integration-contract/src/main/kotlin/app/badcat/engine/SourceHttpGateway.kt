@@ -3,14 +3,19 @@ package app.badcat.engine
 /**
  * Executes bounded AnalyzeUrl script stages around the shared HTTP transport.
  * URL option js transforms the resolved URL before dispatch; bodyJs transforms
- * the response body after dispatch. WebView-only options remain fail-closed.
+ * the response body after dispatch. AnalyzeUrl WebView options are handed to a
+ * typed host executor; this module never owns Android UI.
  */
 class SourceHttpGateway(
     private val client: SourceRequestClient,
     private val embeddedScriptEvaluator: LegadoEmbeddedScriptEvaluator? = null,
     private val embeddedScriptEvaluatorProvider: ((BookSource) -> LegadoEmbeddedScriptEvaluator?)? = null,
     private val sourceHeaderResolver: (suspend (BookSource) -> EngineResult<Map<String, String>>)? = null,
+    private val sourceWebViewExecutor: (suspend (BookSource, LegadoWebViewRequest) -> EngineResult<SourceHttpResponse>)? = null,
 ) {
+    private fun shouldReturnRedirectBeforeWebView(followRedirects: Boolean?, responseCode: Int): Boolean =
+        followRedirects == false && responseCode in 300..399
+
     suspend fun execute(
         source: BookSource,
         ruleUrl: String,
@@ -97,6 +102,51 @@ class SourceHttpGateway(
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
         }
+        if (resolved.webView) {
+            val webViewExecutor = sourceWebViewExecutor ?: return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "AnalyzeUrl webView requires a connected Android source WebView host",
+            )
+            val timeoutMillis = resolved.timeoutMillis ?: DEFAULT_WEBVIEW_TIMEOUT_MILLIS
+            if (timeoutMillis !in 1L..MAX_WEBVIEW_TIMEOUT_MILLIS) {
+                return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "AnalyzeUrl WebView timeout must be between 1 and 120000ms",
+                )
+            }
+            val webViewRequest = if (request.method == "POST") {
+                val postResponse = when (val result = client.execute(request)) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                if (shouldReturnRedirectBeforeWebView(resolved.followRedirects, postResponse.statusCode)) {
+                    return EngineResult.Success(postResponse)
+                }
+                LegadoWebViewRequest(
+                    sourceId = source.id,
+                    sourceName = source.name,
+                    url = postResponse.finalUrl,
+                    html = postResponse.body,
+                    javascript = resolved.webJs,
+                    headers = request.headers,
+                    delayMillis = resolved.webViewDelayMillis,
+                    timeoutMillis = timeoutMillis,
+                )
+            } else {
+                LegadoWebViewRequest(
+                    sourceId = source.id,
+                    sourceName = source.name,
+                    url = request.url,
+                    html = null,
+                    javascript = resolved.webJs,
+                    headers = request.headers,
+                    delayMillis = resolved.webViewDelayMillis,
+                    timeoutMillis = timeoutMillis,
+                )
+            }
+            return webViewExecutor(source, webViewRequest)
+        }
+
         val response = when (val result = client.execute(request)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
@@ -118,5 +168,10 @@ class SourceHttpGateway(
             return EngineResult.Success(response.copy(body = transformed))
         }
         return EngineResult.Success(response)
+    }
+
+    private companion object {
+        const val DEFAULT_WEBVIEW_TIMEOUT_MILLIS = 60_000L
+        const val MAX_WEBVIEW_TIMEOUT_MILLIS = 120_000L
     }
 }
