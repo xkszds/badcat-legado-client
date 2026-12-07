@@ -1901,3 +1901,12 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - “第三类”指 Legado Runtime 产品类别，不是第三验证层。此前工作流 job 名称“Third-layer Legado Runtime”属于错误命名，已在本任务的工作流修正中映射为第二层 8 大类验收门禁。
 - 当前任务只执行第一层；push/default workflow 必须将第二层 Reader 与 8 大类 Runtime 验收保持 skipped。只有用户在当前对话明确同意第二层后，才可手动启用输入。
 - 第一层实际执行项仍以 docs/required/03-LEGADO-VALIDATION-2026-12-06.md 与本任务登记范围为准；不把未执行项记作通过。
+
+
+## 2026-12-07 — large BookSource import task and final validation-layer boundary
+
+- Current active repair: R3-LARGE-BOOKSOURCE-IMPORT-20261207-005; task audit: docs/audits/task-r3-large-booksource-import-20261207-005.md. Status remains IN PROGRESS / NOT VERIFIED.
+- The final Layer 1 list is exhaustive: self-written feature/functionality and contract tests; fixed-version Rhino dependency verification; restricted Rhino host tests; Third-category App unit tests. All other validation/build/acceptance is Layer 2, including API 28/35 device/emulator tests, WebView instrumentation, APK/DEX, G2d probes, broad public-source checks and full source E2E. API 28 remains the minimum supported Android API; its compatibility validation is Layer 2.
+- The Android Build workflow had still run Layer 2 steps inside the default first job despite gating the two reusable acceptance jobs. Workflow has now been corrected so non-first-layer steps require the explicit run_eight_category_acceptance input; the default path contains only the four Layer 1 items and test evidence upload. The aggregate job still evaluates Layer 1 on default push. First-layer job ID is first-layer-validation.
+- Run #5287 / 47758322617 on SHA f04138a1e09c0af695c78af07cb43a23797effe4 predates this workflow correction and remains active; do not cancel without user instruction. Contract tests and pinned Rhino dependency verification passed; Third-category App unit tests failed; API 28 ran and API 35 was still running at last inspection. This run is not current-HEAD acceptance evidence.
+- Exact corrected workflow commit / code HEAD: 0d7055af084172b8d135dfadb451528326433fb5; first-layer-only Run #5289 / 47760367915 is pending on that SHA. Do not count it as passed until its jobs/steps and JUnit are inspected.
