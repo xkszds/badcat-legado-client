@@ -646,3 +646,12 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Added regression:** non-enumerable own persistent `key/result` values and DONTENUM attributes must survive both success-path request replacement and timeout cleanup. Existing inherited-global and same-source retry tests remain required.
 - **Allowed paths amended:** add `docs/required/03-LEGADO-RUNTIME.md` to the existing Task 019 documentation allowlist. All other Task 019 paths and exclusions remain unchanged.
 - **Status:** DOCUMENTATION GATE AMENDED / CODE CHANGE NOT YET STARTED / NOT VERIFIED. No CI was triggered by this documentation-only registration update.
+
+
+### Task 019 implementation checkpoint — own-slot API correction
+
+- Replaced the unsupported `ScriptBindings.getAllIds()` call with the pinned fork's `TopLevel.getAttributes(name)` own-slot query. Only `EvaluatorException` is interpreted as absence; existing own values are still captured and restored, and temporary request-only values are deleted.
+- Added `nonEnumerableOwnSourceGlobalsAreRestoredAfterSuccessAndTimeout`: defines non-enumerable persistent `globalThis.key/result`, verifies request values are visible during a request, and verifies persistent values plus DONTENUM attributes survive successful and timed-out evaluations.
+- Existing inherited-global success/timeout coverage and same-source retry coverage remain unchanged.
+- Changed source/test paths: `RhinoSourceScriptRuntime.kt`, `RhinoSourceScriptRuntimeTest.kt`.
+- **Status:** IMPLEMENTED / REGRESSION ADDED / EXACT-HEAD BUILD CI PENDING / NOT VERIFIED. First-layer only; Layer 2 remains unauthorized.

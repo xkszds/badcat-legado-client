@@ -3082,6 +3082,67 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         }
     }
     @Test
+    fun nonEnumerableOwnSourceGlobalsAreRestoredAfterSuccessAndTimeout() = runBlocking {
+        val source = BookSource(
+            id = "https://non-enumerable-request-bindings.example/",
+            name = "Non-enumerable request bindings",
+            baseUrl = "https://non-enumerable-request-bindings.example/",
+            mainJs = """
+                Object.defineProperty(globalThis, 'key', {
+                    value: 'persistent-key',
+                    writable: true,
+                    configurable: true,
+                    enumerable: false
+                });
+                Object.defineProperty(globalThis, 'result', {
+                    value: 'persistent-result',
+                    writable: true,
+                    configurable: true,
+                    enumerable: false
+                });
+            """.trimIndent(),
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 300)
+        val persistentSnapshot = "key + ':' + result + ':' + " +
+            "Object.getOwnPropertyDescriptor(globalThis, 'key').enumerable + ':' + " +
+            "Object.getOwnPropertyDescriptor(globalThis, 'result').enumerable"
+        try {
+            val initialized = runtime.evaluate(source, persistentSnapshot)
+            assertTrue("Non-enumerable source globals must initialize: $initialized", initialized is EngineResult.Success)
+            assertEquals(
+                "persistent-key:persistent-result:false:false",
+                (initialized as EngineResult.Success).value,
+            )
+
+            val successfulRequest = runtime.evaluate(
+                source,
+                "key + ':' + result",
+                mapOf("key" to "request-key", "result" to "request-result"),
+            )
+            assertTrue("Request bindings must be visible during evaluation: $successfulRequest", successfulRequest is EngineResult.Success)
+            assertEquals("request-key:request-result", (successfulRequest as EngineResult.Success).value)
+
+            val afterSuccess = runtime.evaluate(source, persistentSnapshot)
+            assertTrue("Non-enumerable globals must survive success: $afterSuccess", afterSuccess is EngineResult.Success)
+            assertEquals("persistent-key:persistent-result:false:false", (afterSuccess as EngineResult.Success).value)
+
+            val timedOut = runtime.evaluate(
+                source,
+                "while (true) { }",
+                mapOf("key" to "timeout-key", "result" to "timeout-result"),
+            )
+            assertTrue("The infinite rule must be bounded: $timedOut", timedOut is EngineResult.Failure)
+            assertEquals(EngineErrorCode.RULE_TIMEOUT, (timedOut as EngineResult.Failure).code)
+
+            val afterTimeout = runtime.evaluate(source, persistentSnapshot)
+            assertTrue("Non-enumerable globals must survive timeout: $afterTimeout", afterTimeout is EngineResult.Success)
+            assertEquals("persistent-key:persistent-result:false:false", (afterTimeout as EngineResult.Success).value)
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+
+    @Test
     fun timedOutSourceEvaluationReleasesItsLockAndAllowsSameSourceRetry() = runBlocking {
         val source = BookSource(
             id = "https://timeout-recovery.example/",

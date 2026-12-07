@@ -20,6 +20,7 @@ import com.script.SharedGlobalStateHandle
 import com.google.gson.JsonParser
 import com.script.rhino.RhinoContext
 import org.htmlunit.corejs.javascript.Context
+import org.htmlunit.corejs.javascript.EvaluatorException
 import org.htmlunit.corejs.javascript.NativeJSON
 import org.htmlunit.corejs.javascript.NativeObject
 import org.htmlunit.corejs.javascript.Scriptable
@@ -388,12 +389,16 @@ private fun snapshotScriptScopeBindings(
     scope: ScriptBindings,
     names: Set<String>,
 ): Map<String, ScriptScopeBindingSnapshot> {
-    // Scriptable.has() includes inherited properties. Request values are installed
-    // as own properties on the persistent source scope, so snapshot only own IDs;
-    // otherwise restoring an inherited key/result creates a permanent shadow.
-    val ownPropertyNames = scope.getAllIds().mapTo(mutableSetOf()) { it.toString() }
+    // TopLevel.getAttributes checks the current global object's own slot table,
+    // unlike has(), which also sees names inherited from the shared source global.
+    // It includes DONTENUM properties, so persistent non-enumerable globals are kept.
     return names.associateWith { name ->
-        val existed = name in ownPropertyNames
+        val existed = try {
+            scope.getAttributes(name)
+            true
+        } catch (_: EvaluatorException) {
+            false
+        }
         ScriptScopeBindingSnapshot(existed, if (existed) scope.get(name, scope) else null)
     }
 }

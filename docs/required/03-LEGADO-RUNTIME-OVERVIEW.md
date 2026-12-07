@@ -2487,3 +2487,14 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Re-read the pinned fork source `mgz0227/htmlunit-rhino-fork@76460c0312bfd351df6f2bb11168102cdb54170a`. Its `TopLevel.getAttributes(name)` delegates to the per-source `globalThis.getAttributes(name)` when the name is not a direct TopLevel slot. That method checks the own slot table, so inherited shared-global names are not mistaken for own bindings, and DONTENUM properties are still found.
 - Task 019 is amended to use this exact API per requested binding name, treating `EvaluatorException` as absence, and to add a non-enumerable own `key/result` regression across success and timeout. The existing inherited-global and same-source retry regressions remain.
 - Documentation pre-registration only; no source change or CI triggered yet. First-layer only; Layer 2 remains unauthorized.
+
+
+
+### Task 019 implementation checkpoint — own-slot API correction
+
+- Replaced the unsupported `ScriptBindings.getAllIds()` call with the pinned fork's `TopLevel.getAttributes(name)` own-slot query. Only `EvaluatorException` is interpreted as absence; existing own values are still captured and restored, and temporary request-only values are deleted.
+- Added `nonEnumerableOwnSourceGlobalsAreRestoredAfterSuccessAndTimeout`: defines non-enumerable persistent `globalThis.key/result`, verifies request values are visible during a request, and verifies persistent values plus DONTENUM attributes survive successful and timed-out evaluations.
+- Existing inherited-global success/timeout coverage and same-source retry coverage remain unchanged.
+- Changed source/test paths: `RhinoSourceScriptRuntime.kt`, `RhinoSourceScriptRuntimeTest.kt`.
+- **Status:** IMPLEMENTED / REGRESSION ADDED / EXACT-HEAD BUILD CI PENDING / NOT VERIFIED. First-layer only; Layer 2 remains unauthorized.
+

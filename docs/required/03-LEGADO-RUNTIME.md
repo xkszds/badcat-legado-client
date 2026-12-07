@@ -6094,3 +6094,11 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **Validation:** run the focused `RhinoSourceScriptRuntimeTest` cases; then use only the existing Build workflow for the four Layer-1 groups on the exact resulting HEAD. No APK, emulator, live-source, Layer-2, or eight-category acceptance.
 - **Exit criteria:** source compiles; inherited globals remain inherited after success/timeout; non-enumerable own globals retain value and attributes after success/timeout; retry works; third-category suite has zero failures/errors; all four Layer-1 groups pass on the same exact SHA. Second layer remains skipped.
 - **Status:** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.
+
+
+### R3-LAYER1-APP-UNIT-ASSERTION-REPAIR-20261208-019 — implementation checkpoint
+
+- Replaced unsupported `getAllIds()` enumeration with the pinned `TopLevel.getAttributes(name)` own-slot API; it distinguishes inherited shared-global names and includes DONTENUM properties.
+- Added a regression covering non-enumerable own `key/result` restoration after success and timeout. Existing inherited-global and same-source retry regressions remain.
+- Changed source/test paths: `RhinoSourceScriptRuntime.kt`, `RhinoSourceScriptRuntimeTest.kt`.
+- **Status:** IMPLEMENTED / REGRESSION ADDED / FIRST-LAYER BUILD PENDING / NOT VERIFIED. No Layer-2 work.
