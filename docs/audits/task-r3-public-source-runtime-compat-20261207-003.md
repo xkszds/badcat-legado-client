@@ -315,3 +315,13 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Required tests:** app unit test asserts the exposed search deadline is exactly 60,000ms and documents the pinned default; retain compile coverage for the activity's timeout call and existing app unit suite. No broad acceptance.
 - **Validation boundary:** only Layer 1 is relevant; author the Third-category App unit test. No workflow/CI trigger, APK, instrumentation, API matrix, live-source campaign, server or Layer 2.
 - **Exit criteria:** 15s host-only cutoff removed; 60s cap explicit/tested; diff limited to allowlist; exact branch HEAD and no-CI status recorded. Status must remain unverified until the relevant App unit tests are actually run.
+
+
+### Implementation checkpoint — R3-SEARCH-REQUEST-DEADLINE-20261208-009
+
+- **Exact code/test HEAD:** `9129268baa272e05ec67649d3c07d82b0b49b985`; branch ref compared identical. Pinned upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Changed `SourceSearchActivity`'s per-source outer `withTimeout` from 15,000ms to 60,000ms. Exposed the constant as internal for a direct app unit test. Existing semaphore (six parallel requests), coroutine cancellation propagation, result aggregation and UI/error copy are unchanged.
+- Added `SourceSearchTimeoutPolicyTest.perSourceSearchDeadlineMatchesPinnedLegadoHttpCallTimeout`, asserting the 60,000ms deadline. Search confirms the activity is the only production reference to this constant and no 15s search deadline remains.
+- **Changed paths:** `SourceSearchActivity.kt`, new `SourceSearchTimeoutPolicyTest.kt`, this audit and runtime overview.
+- **Pinned basis:** `HttpHelper.kt` defaults to 60s read and 60s call timeout; URL-option-derived call timeout has a 60s minimum. The UI's old 15s wrapper could cancel a normal in-flight source request before the upstream-compatible transport deadline.
+- **Validation:** test authored but **not executed**. No push CI run or status check exists for this SHA; no workflow triggered/cancelled. No live-source campaign, APK, instrumentation or Layer 2. Status **IMPLEMENTED / NOT VERIFIED**.
