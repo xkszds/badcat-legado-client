@@ -2311,3 +2311,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - The dedicated workflow is manual-dispatch only and must execute only the API 35 instrumentation method `PublicLegadoSourcesEndToEndInstrumentedTest#recordsRealSearchPhaseTimingsForHistoricalTimeoutCohort`, restore pinned Rhino, and upload the redacted timing report/log. It must not run any other validation suite or eight-category acceptance.
 - GitHub integration lacks a workflow-dispatch action. A push trigger on the integration branch is prohibited because it would also start the existing Android build workflow. Workflow creation is authorized; dispatch must be performed through GitHub Actions UI unless dispatch capability becomes available. No real-source result is claimed before an observed run and inspected artifact.
 - Status: **WORKFLOW AUTHORIZED / MANUAL DISPATCH REQUIRED / NOT EXECUTED**.
+
+
+### 2026-12-08 — R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011 dedicated workflow checkpoint
+
+- Added `.github/workflows/search-timeout-diagnostic.yml` at commit `8e5f2a4010bac87394c4ba7ef0dd6af5b4e12ffa` (workflow blob `fa468a8b60d7ae3c22de68a28437ec788f4c86b6`). It runs only the ten-source API 35 search timing instrumentation, restores the pinned Rhino artifact, and uploads redacted timing/instrumentation evidence.
+- Existing workflows were not modified; the new workflow has no push trigger to avoid accidentally invoking the existing Android build/Layer 1 pipeline.
+- Dispatch is blocked: repo default branch is `main`, and GitHub requires the workflow_dispatch file on the default branch. The connected GitHub tools do not expose workflow dispatch; no write to main was made. No run exists for the workflow commit and no real source request has been sent.
+- Status: **WORKFLOW CREATED ON INTEGRATION / DISPATCH BLOCKED / REAL DATA NOT COLLECTED**.
