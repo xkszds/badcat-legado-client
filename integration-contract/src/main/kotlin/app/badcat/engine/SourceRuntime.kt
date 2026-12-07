@@ -92,7 +92,7 @@ data class SourceScriptEvaluationDiagnostic(
     val errorCode: String? = null,
 )
 
-/** Stable, non-reversible source correlation key for redacted diagnostics. */
+/** Stable hashed source correlation key for redacted diagnostics. */
 fun sourceIdentityHashForDiagnostics(sourceId: String): String =
     MessageDigest.getInstance("SHA-256")
         .digest(sourceId.toByteArray(Charsets.UTF_8))
