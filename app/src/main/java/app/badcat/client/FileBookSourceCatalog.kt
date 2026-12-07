@@ -766,7 +766,8 @@ class FileBookSourceCatalog(
                     BoundedCatalogInputStream(input, LegadoBookSourceCodec.MAX_IMPORT_BYTES),
                     Charsets.UTF_8,
                 )
-            )
+            ),
+            ignoreTopLevelArrayDepth = true,
         )
     }
 

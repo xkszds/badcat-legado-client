@@ -179,8 +179,10 @@ object LegadoBookSourceCodec {
      * Create a JsonReader that enforces the shared nesting ceiling while reading a
      * persisted or imported JSON document. The caller owns the returned reader.
      */
-    fun newValidatedJsonReader(reader: Reader): JsonReader =
-        JsonReader(JsonNestingValidatingReader(reader))
+    fun newValidatedJsonReader(
+        reader: Reader,
+        ignoreTopLevelArrayDepth: Boolean = false,
+    ): JsonReader = JsonReader(JsonNestingValidatingReader(reader, ignoreTopLevelArrayDepth))
 
     /**
      * Reader-based counterpart used by file/network import. JSON arrays are decoded one
@@ -307,7 +309,7 @@ object LegadoBookSourceCodec {
                 '"' -> inString = true
                 '{', '[' -> {
                     depth++
-                    require(depth <= MAX_JSON_NESTING) {
+                    require(depth - ignoredRootArrayDepth <= MAX_JSON_NESTING) {
                         "Book-source JSON exceeds the maximum nesting depth of $MAX_JSON_NESTING"
                     }
                 }
@@ -486,8 +488,13 @@ object LegadoBookSourceCodec {
     }
 
     /** Streaming equivalent of validateJsonNesting for Reader-based documents. */
-    private class JsonNestingValidatingReader(reader: Reader) : FilterReader(reader) {
+    private class JsonNestingValidatingReader(
+        reader: Reader,
+        private val ignoreTopLevelArrayDepth: Boolean,
+    ) : FilterReader(reader) {
         private var depth = 0
+        private var ignoredRootArrayDepth = 0
+        private var rootTokenSeen = false
         private var inString = false
         private var escaped = false
         private var finished = false
@@ -509,6 +516,10 @@ object LegadoBookSourceCodec {
         }
 
         private fun accept(char: Char) {
+            if (!rootTokenSeen && !char.isWhitespace()) {
+                rootTokenSeen = true
+                if (ignoreTopLevelArrayDepth && char == '[') ignoredRootArrayDepth = 1
+            }
             if (inString) {
                 when {
                     escaped -> escaped = false
