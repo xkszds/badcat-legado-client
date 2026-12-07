@@ -83,6 +83,13 @@ Pending investigation. No production changes or tests have been made at registra
 - Validation: pending. This change does not alter Activity launch flags or the normal detail back-stack behavior. The reported second jump to Home remains un-attributed pending additional navigation evidence/runtime reproduction.
 
 
+## CI linkage — 2026-12-08
+
+- Added regression coverage for the empty in-flight query snapshot and for a blank query that must not schedule a keyword retry.
+- Exact-SHA validation commit: `299d043716a2748cb64e08483d27b5987e958be8`.
+- First-layer Build #5331 / `47947496988` is queued for that exact SHA; previous Build #5330 / `47947285431` validates the earlier test-only commit and is not final evidence.
+- The detail-to-search Activity back stack remains the normal Android stack (`startActivity` then detail `finish()`). The separate second-search-to-Home report remains unattributed and unverified; no speculative task-clearing or navigation changes were made.
+
 ## Follow-up authorization and regression checkpoint — 2026-12-08
 
 - User explicitly authorized continuing the API 35 ten-source diagnostic workflow repair and asked to carry forward the prior book-detail/back-to-search repair.
