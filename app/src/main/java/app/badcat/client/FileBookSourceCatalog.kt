@@ -213,6 +213,7 @@ class FileBookSourceCatalog(
                     val incomingById = LinkedHashMap<String, LegadoBookSource>()
                     imported.forEach { source -> incomingById[source.sourceId] = source }
                     val replacedIds = linkedSetOf<String>()
+                    val writtenIncomingIds = linkedSetOf<String>()
                     val revisions = LinkedHashMap<String, String>()
                     val existingReader = openCatalogReader()
                     val output = try {
@@ -247,8 +248,12 @@ class FileBookSourceCatalog(
                                 val incoming = incomingById[existingSource.sourceId]
                                 if (incoming == null) {
                                     append(existingSource.sourceId, existingSource.rawJson)
-                                } else if (existingSource.rawJson != incoming.rawJson) {
-                                    replacedIds += existingSource.sourceId
+                                } else if (writtenIncomingIds.add(existingSource.sourceId)) {
+                                    // Existing identities keep their previous catalog position.
+                                    append(existingSource.sourceId, incoming.rawJson)
+                                    if (existingSource.rawJson != incoming.rawJson) {
+                                        replacedIds += existingSource.sourceId
+                                    }
                                 }
                             }
                             when (reader.peek()) {
@@ -265,9 +270,11 @@ class FileBookSourceCatalog(
                                 "Local book-source catalog contains trailing data"
                             }
                         }
-                        // LinkedHashMap replacement retains the first identity position while the last
-                        // imported descriptor wins, matching DAO INSERT OR REPLACE semantics.
-                        incomingById.forEach { (sourceId, source) -> append(sourceId, source.rawJson) }
+                        // Existing identities were emitted at their old positions. New identities
+                        // append in first-seen order; duplicate imported IDs use the last descriptor.
+                        incomingById.forEach { (sourceId, source) ->
+                            if (writtenIncomingIds.add(sourceId)) append(sourceId, source.rawJson)
+                        }
                         writer.write("]")
                         writer.flush()
                         file.finishWrite(output)

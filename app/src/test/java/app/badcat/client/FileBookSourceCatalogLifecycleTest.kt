@@ -432,6 +432,9 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals("Updated 0", (catalog.loadSource("https://large-merge-0.example") as EngineResult.Success).value?.name)
         assertEquals("Existing 1999", (catalog.loadSource("https://large-merge-1999.example") as EngineResult.Success).value?.name)
         assertEquals("New 1999", (catalog.loadSource("https://large-merge-new-1999.example") as EngineResult.Success).value?.name)
+        assertEquals("https://large-merge-0.example", index.value.items.first().id)
+        assertEquals("https://large-merge-1999.example", index.value.items[1_999].id)
+        assertEquals("https://large-merge-new-1000.example", index.value.items[2_000].id)
     }
 
     private fun source(name: String, id: String): String =
