@@ -415,3 +415,13 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - Strengthened the generated production Reader fixture: every tenth descriptor now carries approximately 4 KiB each in `mainJs`, `jsLib`, and nested `ruleSearch.bookList`; other records remain small. The final descriptor is in the large cohort, so full descriptor preservation is still asserted. The overall generated document remains below the 32 MiB import cap.
 - The 5,000-source case now explicitly invalidates the process-wide page cache and reopens through a new `FileBookSourceCatalog` instance before requesting the first 30-row manager page. This tests the cold metadata-scan path, not merely same-page cache reuse. Duplicate-ID last-write-wins behavior remains covered by the separate staged merge regression.
 - This is a test-only strengthening; production code and workflow are unchanged. It requires a fresh exact-HEAD first-layer run. R3 remains **IN PROGRESS / NOT VERIFIED** pending that run and device/cold-start evidence.
+
+
+## 2026-12-07 — first-layer CI #5297 passed on strengthened cold-reopen stress fixture
+
+- Run #5297 / ID `47841858840`; exact tested SHA `66e60f9b6259b2e86610337f77ce19f1fbc9e081`; workflow conclusion SUCCESS. [GitHub Actions run](https://github.com/xkszds/badcat-legado-client/actions/runs/47841858840).
+- Pinned upstream identity verification passed; `:integration-contract:verifyPinnedLegadoRuntimeJar` and `:integration-contract:test` completed successfully. Fixed pinned Rhino dependency artifact restore and verification both passed.
+- Third-category App unit suite completed successfully: `:app:testDebugUnitTest`; `JUNIT_TESTS=577`, failures 0, errors 0, skipped 0.
+- This exact run executes the strengthened 5,000-source production Reader import and cold manager-reopen path: every tenth source carries approximately 4 KiB in each of `mainJs`, `jsLib`, and nested rule data; the process page cache is invalidated and a new catalog instance loads the first manager page. The 10,000-source overflow/early-stop/no-partial-catalog-commit regression also remains in the passing App suite.
+- Reader and eight-category second-layer jobs were SKIPPED. API 28/35 instrumentation, WebView instrumentation, APK/DEX checks, live/public-source E2E, physical-device import/reopen, and memory/latency profiling did not run.
+- First-layer validation is green only for exact SHA `66e60f9b6259b2e86610337f77ce19f1fbc9e081`. It is stronger cold-reopen fixture evidence, not physical-device evidence and not proof the reported freeze/OOM is resolved. Host limits remain 5,000 sources and 32 MiB. R3 remains **IN PROGRESS / NOT VERIFIED**.
