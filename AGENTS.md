@@ -3,6 +3,9 @@
 These instructions are persistent requirements for all future work on this repository. Read this file before making changes.
 
 ## User requirements
+
+- **Hard pre-task checklist gate (mandatory for every technical task):** Before any code inspection intended to lead to edits, source/test changes, workflow changes, CI execution, commits, builds or APK packaging, reread this entire `AGENTS.md`, the entire `docs/required/00-MASTER-WORKFLOW.md`, the entire single relevant category checklist, and the current task audit/registration. Do not rely on chat memory, summaries or a previous session's reading. Confirm that the task has a registered ID, exact scope, allowed paths, pinned source revision where applicable, risks, tests and pass/fail exit criteria. If any required document is missing, unread or incomplete, stop before modifying files or triggering CI and repair the documentation gate first. This is a hard stop, not a suggestion.
+- **Layered validation gate:** Layer 1 consists of exactly four groups: (1) contract tests, (2) fixed-version Rhino dependency verification, (3) restricted Rhino host tests, and (4) Third-category App unit tests. No other acceptance work may run as part of Layer 1. Layer 2/eight-category acceptance may begin only after all four Layer-1 groups pass on the same exact HEAD and the user explicitly approves it in the current conversation. A request to continue ordinary repair is not approval for Layer 2.
 - Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.
 - Prioritize fixing reported defects with code changes and regression tests. Do not stop at explanations or merely list likely causes.
 - Preserve the existing app UI and visual design unless the user explicitly requests UI changes.
@@ -44,7 +47,7 @@ The user's explicit requirement is a **complete Legado implementation**, not a s
 7. **No partial release labeling.** Do not call the result “Legado complete/full version” and do not deliver it as the requested final APK until the required upstream runtime, host integration, regression suite, real-source checks and Android installation/device validation have passed. Report incomplete items plainly.
 8. **Mandatory pre-change checklist (perform every time):**
    - Re-read this `AGENTS.md` in full.
-   - Confirm the active branch is `integration/legado-upstream-runtime`; never write to `main`.
+   - Record the active branch and starting HEAD; honor the user's explicit current write-target instructions.
    - Confirm the pinned upstream revision and inspect the exact upstream API/source being changed.
    - Search all existing code, adapters, compatibility layers, call sites and tests for affected behavior.
    - Write down the compatibility and regression risks before editing.
@@ -70,7 +73,7 @@ Canonical checklist system:
 Do not require every session to reread all five category lists or all historical audits. For a cross-category task, read only the additional category lists actually affected. Historical audit files are supporting evidence, not routine entry checklists. In particular, Legado work uses the master workflow plus the single consolidated category-3 checklist.
 
 For every task:
-1. Confirm branch `integration/legado-upstream-runtime`; never write to `main`.
+1. Record the current branch and starting HEAD; honor the user's explicit current write-target instructions.
 2. Read this AGENTS file, the master workflow and the relevant category checklist.
 3. Before code changes, register scope, exact target, upstream source/pinned SHA, callers, data ownership, compatibility/security risks, contract/regression tests and acceptance/exit criteria in the relevant category checklist.
 4. Execute only the registered scope. If the checklist is incomplete, correct it before code.
@@ -97,7 +100,7 @@ Each stage requires a separate pre-registration, full caller/adapter/test audit,
 ## 2026-11-20 pre-registered implementation scope — Stage 1 official models and lossless serialization (NO RUNTIME CODE EDITS YET)
 
 ### Current branch and evidence baseline
-- Active branch: integration/legado-upstream-runtime; inspected branch head: 2b2bf91afca2dce8c07642eae4ae95f1a228937c. Do not modify main.
+- Historical baseline recorded at the time: integration/legado-upstream-runtime, inspected HEAD 2b2bf91afca2dce8c07642eae4ae95f1a228937c. This historical note does not impose a current branch-only restriction.
 - Pinned upstream Legado revision: 330e606c4d57e08adc056ff8ab7a4132c784da9a.
 - Latest exact-code-head Actions run: 44630795195, head 2b2bf91afca2dce8c07642eae4ae95f1a228937c; all reported job steps completed successfully, including contract tests, app unit tests, Rhino verification, Debug APK assembly and live source sampling. JUnit/APK/live-source artifacts still require inspection before recording detailed counts or source outcomes.
 - Existing host boundary: integration-contract/.../ReadingEngine.kt defines simplified BookSource, BookCandidate, BookDetail, and BookChapter; LegadoBookSourceCodec parses selected source fields and stores rawJson, while the engine consumes selected fields. FileBookSourceCatalog persists descriptors and mutates enabled state through the codec. The rule entities currently present under app/src/main/java/io/legado/app/data/entities/rule/ are only a partial set of pinned models.

@@ -558,4 +558,36 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Required changes/tests:** assert the actual pinned-compatible retry coercion for the nullable `Int?` option; assert `escape` is accepted and preserved as the request encoding marker (with encoding behavior already covered by `LegadoUrlParameterEncoderTest`); make the diagnostics test a JUnit-4-compatible void/Unit test while preserving the assertion that observer exceptions cannot alter search results. Run the focused contract tests, then the authorized existing Build workflow's four Layer-1 groups on the exact resulting HEAD.
 - **Risks/guardrails:** do not weaken URL encoding, response decoding, source security, runtime behavior, or tests unrelated to the three failures. No production code, Gradle, workflow, branch, APK, instrumentation, live-source, Layer-2, or eight-category acceptance changes. Do not cancel existing CI runs. Existing Build workflow remains the only validation workflow; normal push must remain first-layer-only.
 - **Secondary CI observation:** the `Upload third-category unit test retry diagnostics` step also reported no files because the contract-test failure prevented the Third-category App test step from running. Record this as a conditional artifact-path/reporting issue; do not modify the workflow in this task.
-- **Status:** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.
+- **Status:** IMPLEMENTED / CONTRACT TESTS PASS ON EXACT HEAD `5ff586f`; FIRST LAYER BLOCKED BY THIRD-CATEGORY APP UNIT FAILURE IN RUN `47910572234` / NOT COMPLETE.
+
+
+### Exact-SHA result — R3-LAYER1-CONTRACT-TEST-REPAIR-20261208-016
+
+- **Implementation commit / tested HEAD:** `5ff586f3092dc237600fa996c3379dcbeece5ede`.
+- **Build run:** `47910572234`; terminal conclusion FAILURE. `:integration-contract:test` passed; fixed Rhino dependency restore/verification passed; restricted Rhino host/WebView bridge tests passed.
+- **Third-category App unit suite:** `596 tests completed, 1 failed`. Failure: `BadcatSourceHttpGatewayFactoryAjaxTest.timedOutSourceEvaluationReleasesItsLockAndAllowsSameSourceRetry`; expected `true:true:ready:4`, actual `false:false:ready:4`. This is a real binding-cleanup regression, not an external Maven 429. JUnit artifact `16100698425`; retry diagnostics artifact `16100773173`.
+- **Second layer:** both approval-gated jobs were skipped. No Layer-2/eight-category acceptance ran.
+- **Workflow scope observation:** step 3 pinned upstream source verification and step 21 Rhino extension source restoration ran without the Layer-2 gate; additional second-layer preflight steps were placed before the first-layer host/App tests. Correct this under Task 018, not by broadening Task 016.
+- **Status:** Task 016's three contract-test repairs are implemented and their contract suite passed; overall first-layer acceptance remains blocked by Task 017 and workflow sequencing correction Task 018.
+
+## Scope registration — R3-LAYER1-APP-UNIT-FAILURE-REPAIR-20261208-017
+
+- **Starting exact HEAD:** `5ff586f3092dc237600fa996c3379dcbeece5ede`; pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- **Evidence:** Build run `47910572234`, Third-category App suite: 596 tests, 1 failure. The retry test expected request bindings to be absent after timeout, but got `false:false:ready:4`; the source-global `sourceInitialized` correctly remained `ready`.
+- **Goal:** distinguish own properties from inherited properties when snapshotting request-scoped Rhino bindings. Restore only pre-existing own bindings; delete temporary request bindings that did not exist as own properties before evaluation. Preserve source-global declarations and shared source state.
+- **Allowed paths:** `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`; `app/src/test/kotlin/app/badcat/client/runtime/RhinoSourceScriptRuntimeTest.kt`; this audit and the relevant required checklist.
+- **Required tests:** add a successful-request cleanup regression; keep and pass the timeout/retry cleanup test; run the restricted Rhino host test allowlist and the complete Third-category App unit profile.
+- **Risks/guardrails:** do not weaken the failing assertion; do not clear persistent mainJs/jsLib globals; do not change timeout duration, cancellation, lock semantics, HTTP behavior, security policy or unrelated APIs.
+- **Exit criteria:** both binding cleanup tests pass, third-category suite reports zero failures/errors, and the exact-head Build first-layer four groups pass. No Layer-2 activity.
+- **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
+
+## Scope registration — R3-LAYER1-WORKFLOW-SEQUENCING-20261208-018
+
+- **Starting exact HEAD:** `5ff586f3092dc237600fa996c3379dcbeece5ede`; pinned Legado unchanged.
+- **Evidence:** Build run `47910572234` shows 'Verify pinned upstream Legado source' and 'Restore pinned Legado Rhino extension sources' executing outside the Layer-2 gate; optional Layer-2 preflight steps 9–15 and 19–25 appear before first-layer groups 3 and 4; second-layer reusable workflow jobs have no dependency on successful completion of the first-layer job.
+- **Goal:** keep Layer 1 to exactly four groups and ensure all Layer-2 preflight/acceptance steps occur only after the four groups succeed and the explicit user-approved input is true. Make both second-layer jobs depend on successful first-layer validation.
+- **Allowed path:** `.github/workflows/android-build.yml` only, plus this audit and the required checklists. No other workflow/branch changes.
+- **Required verification:** inspect the complete workflow step order and every if condition; confirm ordinary push runs only the four Layer-1 groups; confirm second-layer steps/jobs are skipped; confirm a failed/incomplete Layer 1 cannot start second-layer work.
+- **Risks/guardrails:** do not dispatch or run Layer 2; do not create workflows/branches; do not cancel existing runs; preserve `cancel-in-progress: false`; do not move APK/emulator/live-source/API inventory work into Layer 1.
+- **Exit criteria:** exact-head Build run confirms all four Layer-1 groups run in order and second-layer jobs remain skipped on push; both second-layer jobs have an explicit `needs: first-layer-validation` success gate.
+- **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.

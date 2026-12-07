@@ -1,7 +1,17 @@
 # 第三类必读清单：Legado 运行时总框架与分级任务树
 
 > **唯一入口：** 每次第三类任务先读 `00-MASTER-WORKFLOW.md`，再读本文件。本文按“总框架流程 → 大类 → 小类 → 程序/模块 → 验收门禁”组织；后半部分保留按日期记录的原始审计证据。
-> **固定基准：** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；GPL-3.0；只允许在 `integration/legado-upstream-runtime` 工作，禁止改 `main`。
+> **固定基准：** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；GPL-3.0。写入目标遵循用户本次明确指示，不额外施加分支限制。
+
+## 每次第三类任务的强制开工门禁（硬性要求）
+
+每次第三类新任务或“继续”，包括 CI 检查、CI 修复、源码/测试修改、工作流修改和 APK 构建，必须重新完整读取 `AGENTS.md`、`docs/required/00-MASTER-WORKFLOW.md`、本文件及当前任务审计。必须先确认任务 ID、起始 HEAD、允许文件、固定上游 SHA、调用方、兼容/安全风险、测试命令和验收/退出条件，并将本次工作登记在本清单和审计中。任何一项未完成，停止代码/工作流修改和 CI 操作；不得以聊天记录、摘要或之前读过为由跳过。
+
+### 两层验证的硬性边界
+
+1. **第一层恰好四项：** 契约测试；固定版本 Rhino 依赖校验；受限 Rhino 宿主测试；第三类 App 单元测试。第一层不得混入任何额外源码盘点、扩展源码恢复、API inventory、模拟器、APK/DEX、真实书源或其他验收步骤。
+2. **第二层八大类完整验收：** 只能在第一层四项全部于同一 exact HEAD 通过后开始，并且必须有用户在当前对话中的明确批准。
+3. “继续修复 CI”只授权当前已登记的第一层修复范围，不自动授权第二层。第二层的工作流 Job 必须依赖第一层成功；第二层步骤不得在第一层四项结束前执行。
 
 ## 最高优先级硬门槛：完整 Legado 书源运行层 + 坏坏猫产品外壳（不可降级）
 
@@ -6042,3 +6052,30 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **不扩大修复范围。** 不为难触发、无实际使用影响的小 Bug 引入大改动或重构。优先局部修复，保护原有功能、用户数据和兼容性。
 - **例外。** 即使触发频率低，只要可能造成数据丢失、隐私/安全风险或不可恢复损害，仍按高优先级处理。
 - **验收原则。** 以正常用户流程是否恢复为准；低优先级暂缓项不得阻塞主要功能交付，也不得将暂缓项写成已修复。
+
+
+## 2026-12-08 第一层 CI 修复任务预登记
+
+### R3-LAYER1-APP-UNIT-FAILURE-REPAIR-20261208-017 — registration
+
+- **状态：** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED。
+- **起始 exact HEAD：** `5ff586f3092dc237600fa996c3379dcbeece5ede`；固定 Legado SHA：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- **触发证据：** Build run `47910572234` 在前三个第一层组中，契约测试、固定 Rhino 依赖验证、受限 Rhino host/WebView bridge 测试均通过；第三类 App 单元测试 596 项中 1 项失败。JUnit 报告显示 `timedOutSourceEvaluationReleasesItsLockAndAllowsSameSourceRetry` 期望 `true:true:ready:4`，实际 `false:false:ready:4`，请求级 `key` / `result` 在超时后仍可见。
+- **目标：** 修复 Rhino 请求绑定快照把继承属性误判为当前作用域自有属性的清理缺陷；成功执行和超时执行后都必须清除临时请求绑定，同时保留来源级 mainJs/jsLib 全局状态。
+- **允许文件：** `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`；`app/src/test/kotlin/app/badcat/client/runtime/RhinoSourceScriptRuntimeTest.kt`；本分类清单和当前任务审计。
+- **必须测试：** 增加成功执行后请求绑定清理的回归测试；保留并通过超时后同源重试测试；运行受限 Rhino host 测试和第三类 App 单元测试。
+- **风险/禁止：** 不得放宽断言或把期望改为保留请求绑定；不得清除合法来源级全局变量；不得改 HTTP/TLS/超时策略、安全沙箱、其他 JS API 或无关业务逻辑。
+- **验收：** 两个绑定清理回归测试通过；第三类 App 单元测试零失败；第一层四组在同一 exact HEAD 全部通过。未完成前第一层不得标记通过。
+- **状态：** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED。
+
+### R3-LAYER1-WORKFLOW-SEQUENCING-20261208-018 — registration
+
+- **状态：** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED。
+- **起始 exact HEAD：** `5ff586f3092dc237600fa996c3379dcbeece5ede`；固定 Legado SHA 不变。
+- **触发证据：** Build run `47910572234` 的工作流快照中，`Verify pinned upstream Legado source` 和 `Restore pinned Legado Rhino extension sources` 未受第二层开关限制；多个第二层预检步骤位于第一层受限 Rhino host 测试和第三类 App 单元测试之前；第二层 reusable workflow Jobs 未依赖第一层成功。
+- **目标：** 确保 Build 的第一层严格只有四组；将第二层预检步骤放在第一层四组之后；所有第二层步骤同时要求显式开关和第一层 App 单元测试成功；两个第二层 Job 必须依赖第一层 Job 成功。
+- **允许文件：** 仅 `.github/workflows/android-build.yml`、本分类清单和当前任务审计。
+- **必须验证：** 检查工作流步骤顺序和条件；普通 push 的精确 SHA CI 只执行四组第一层；第二层两个 Job 在普通 push 中 skipped；任何第二层步骤都不能在第一层失败/未完成时启动。
+- **风险/禁止：** 不创建新 workflow/branch；不改其他 workflow；不取消任何既有 run；不通过 workflow_dispatch 启动第二层；不把 APK、模拟器、真实源、API inventory 或 G2d 预检并入第一层。
+- **验收：** YAML/Actions 配置结构正确；同一 exact HEAD 的 Build run 显示第一层四组顺序执行，第二层未授权步骤 skipped；第二层 Jobs 明确 needs 第一层成功。第二层本身不运行。
+- **状态：** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED。
