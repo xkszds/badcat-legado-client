@@ -1,0 +1,9 @@
+R3 first-layer validation authorization
+Date: 2026-12-07
+Branch: integration/legado-upstream-runtime
+Source HEAD before trigger: 60d1d8a275bb637ce92b799e24d558d030d3177c
+Authorization: user explicitly approved starting first-layer GitHub verification in this conversation.
+Scope: Android debug build workflow first-layer-validation job only.
+Included: pinned Legado identity, integration-contract tests, fixed-version Rhino dependency checks, restricted Rhino host coverage through the third-category app unit-test profile.
+Excluded: second-layer Reader acceptance, eight-category full acceptance, APK assembly, device validation, workflow edits, CI cancellation.
+Purpose: durable authorization marker so a non-doc-only push triggers the existing push workflow without changing production source or workflow definitions.
