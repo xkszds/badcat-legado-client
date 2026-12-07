@@ -499,6 +499,27 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun clientAllowsProtocolUpgradesWhileKeepingTheHttpsDowngradeGuard() {
+        val transport = OkHttpSourceRequestClient()
+        val request = SourceHttpRequest(
+            sourceId = "redirect-policy-fixture",
+            url = "http://reader.example/search",
+            useCookieJar = false,
+        )
+        val defaultClient = transport.clientFor(request)
+        assertTrue(defaultClient.followRedirects)
+        assertTrue(defaultClient.followSslRedirects)
+        assertTrue(defaultClient.networkInterceptors.contains(SafeRedirectInterceptor))
+
+        val noRedirectClient = transport.clientFor(request.copy(followRedirects = false))
+        assertTrue(!noRedirectClient.followRedirects)
+        // The protocol-change capability stays enabled; source-level redirect
+        // control is independent, and the safety interceptor remains installed.
+        assertTrue(noRedirectClient.followSslRedirects)
+        assertTrue(noRedirectClient.networkInterceptors.contains(SafeRedirectInterceptor))
+    }
+
+    @Test
     fun redirectValidatorAllowsSafeRelativeAndCrossHostHttpsRedirects() {
         val from = "https://reader.example/book/1".toHttpUrl()
         assertTrue(isSafeRedirectTarget(from, "../login"))
