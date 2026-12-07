@@ -79,7 +79,7 @@ object LegadoUrlResolver {
             val retry = options?.retry ?: 0
             require(retry in 0..5) { "URL option retry must be between 0 and 5" }
             val charset = options?.charset
-            val dnsIp = options?.dnsIp?.takeIf(String::isNotBlank)
+            val dnsIp = options?.dnsIp?.trim()?.takeIf(String::isNotEmpty)
             if (options?.type?.isNotBlank() == true || options?.serverID != null) {
                 throw UnsupportedOperationException(
                     "URL options type and serverID are not implemented by the current request runtime",
