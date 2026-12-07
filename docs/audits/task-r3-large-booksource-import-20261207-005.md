@@ -387,3 +387,12 @@ No new branch; the only workflow edit permitted for this task is to make the exi
   2. The Java `String.getChars` method was not callable using that Kotlin syntax in the custom Reader.
 - Focused test-only repair: assert the JSON field names using ordinary escaped Kotlin string literals and copy the current chunk with Kotlin `String.toCharArray().copyInto(...)`. The generated Reader remains lazy and does not build a full test-input JSON String.
 - No production source, workflow, branch, or CI configuration changed. The next authorized first-layer run must compile and execute the App suite, including the 5,000/10,000 production-path stress cases. Second-layer Reader and eight-category jobs remain skipped. No APK/device/memory measurement is claimed; R3 remains IN PROGRESS / NOT VERIFIED.
+
+
+## 2026-12-07 — first-layer run #5295: large-import limit assertion mismatch
+
+- Run #5295 / ID `47833859897`; exact tested SHA `c52ad5ed1b3335a0f89936d2e779e085db621e6f`; overall FAILURE.
+- Pinned upstream source identity verification passed; `:integration-contract:test` passed; pinned Rhino artifact restore and verification both passed.
+- Third-category App unit tests compiled and executed: 577 tests, 1 failure. The sole failure was `FileBookSourceCatalogLifecycleTest.productionReaderPipelineRejectsTenThousandSourcesWithoutPartialCatalogCommit`, at the assertion requiring the error message to contain the Chinese phrase `超过限制`. The pinned codec's actual bounded-array error is `Book-source document exceeds the 5000 source limit`; the thrown exception is an `IllegalArgumentException`, so the mismatch is in the test's expected wording, not evidence of a production import defect. The subsequent staged-count, early-reader-stop and pre-existing-catalog-preservation assertions were not reached in this failed attempt and remain to be verified on rerun.
+- Focused test-only correction: assert the stable `source limit` phrase emitted by the current parser. No production code or workflow change is included.
+- Reader and eight-category jobs remained skipped. No APK, device, API 28/35, live-source or memory/latency validation ran. R3 remains **IN PROGRESS / NOT VERIFIED** until the corrected exact HEAD passes first-layer validation and device behavior is separately evidenced.

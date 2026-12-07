@@ -2082,3 +2082,9 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 
 - #5294 / Run ID `47832805331`, exact SHA `bb0a70018042d8ac3aa4e164c7c0e7878a13f23f`: FAILURE. Pinned upstream identity, contract tests, pinned Rhino artifact restore and verification all passed. App unit-test compilation failed before JUnit because of over-escaped JSON field-name assertions and an invalid Kotlin call form for Java `String.getChars` in the new lazy Reader stress fixture.
 - Test-only repair: correct Kotlin JSON string escaping and use `toCharArray().copyInto(...)` for Reader chunk copying. Production implementation and workflows are unchanged. Exact-HEAD first-layer rerun pending; Layer 2 remains skipped. R3 remains **IN PROGRESS / NOT VERIFIED**.
+
+
+## 2026-12-07 — R3 large BookSource import first-layer run #5295
+- Run #5295 / ID `47833859897`, exact SHA `c52ad5ed1b3335a0f89936d2e779e085db621e6f`: FAILURE. Upstream identity check, contract tests, and pinned Rhino artifact restore/verification passed. Third-category App suite executed 577 tests with one failure.
+- The only failure was a test assertion expecting Chinese `超过限制`; the pinned codec actually emits `Book-source document exceeds the 5000 source limit`. This is an assertion-message mismatch. The 10,000-source test's later checks (5,000 staged records, early stop, and preservation of the old catalog) were not reached and remain unverified.
+- A test-only wording correction is prepared; no production or workflow change. Reader and eight-category jobs stayed skipped. R3 remains **IN PROGRESS / NOT VERIFIED**; no device import/reopen or memory/latency evidence exists.

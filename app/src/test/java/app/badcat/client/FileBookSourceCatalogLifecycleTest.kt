@@ -835,7 +835,7 @@ class FileBookSourceCatalogLifecycleTest {
             }.exceptionOrNull()
 
             assertTrue(error is IllegalArgumentException)
-            assertTrue(error?.message.orEmpty().contains("超过限制"))
+            assertTrue(error?.message.orEmpty().contains("source limit"))
             assertEquals(5_000, staged.recordCount)
             assertTrue("The reader must stop before consuming the full 10,000-source document", reader.generatedSources < 10_000)
 
