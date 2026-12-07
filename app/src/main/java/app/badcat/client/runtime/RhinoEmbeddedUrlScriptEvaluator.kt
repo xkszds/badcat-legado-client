@@ -34,9 +34,11 @@ class RhinoEmbeddedUrlScriptEvaluator(
         // primitive is equivalent and avoids creating a complete Rhino source
         // scope for the common {{key}} / {{page}} search URL forms.
         // Deliberately do not optimize compound expressions or any other name.
-        when (script.trim()) {
-            "key" -> return EngineResult.Success(key)
-            "page" -> return EngineResult.Success(page.toString())
+        if (isScriptFreePrimitiveTemplateSource(source)) {
+            when (script.trim()) {
+                "key" -> return EngineResult.Success(key)
+                "page" -> return EngineResult.Success(page.toString())
+            }
         }
         return when (val evaluated = runtime.evaluate(
             source,
@@ -57,5 +59,43 @@ class RhinoEmbeddedUrlScriptEvaluator(
             is EngineResult.Success -> EngineResult.Success(evaluated.value)
             is EngineResult.Failure -> evaluated
         }
+    }
+}
+
+/**
+ * A primitive identifier can be returned without Rhino only when the complete
+ * imported descriptor contains no other executable/stateful source rule that
+ * could have changed the persistent source-scope binding for key/page.
+ */
+private fun isScriptFreePrimitiveTemplateSource(source: BookSource): Boolean {
+    val descriptorFields = listOf(
+        source.searchUrl,
+        source.header,
+        source.jsLib,
+        source.loginUrl,
+        source.loginCheckJs,
+        source.coverDecodeJs,
+        source.exploreUrl,
+        source.exploreScreen,
+        source.mainJs,
+        source.ruleExploreJson,
+        source.ruleSearchJson,
+        source.ruleBookInfoJson,
+        source.ruleTocJson,
+        source.ruleContentJson,
+        source.ruleReviewJson,
+        source.rawJson,
+    )
+    val executableMarkers = listOf("<js>", "@js:", "@regex:", "@get:", "@put:")
+    val templateExpression = Regex("""\\{\\{([\\s\\S]*?)\\}\\}""")
+    return descriptorFields.all { field ->
+        if (field == null) return@all true
+        if (executableMarkers.any { marker -> field.contains(marker, ignoreCase = true) }) {
+            return@all false
+        }
+        val expressions = templateExpression.findAll(field).toList()
+        val openingMarkers = field.windowed(2).count { it == "{{" }
+        expressions.size == openingMarkers &&
+            expressions.all { it.groupValues[1].trim() in setOf("key", "page") }
     }
 }
