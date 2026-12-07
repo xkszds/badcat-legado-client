@@ -173,12 +173,13 @@ object LegadoBookSourceCodec {
     fun forEachImportDocument(
         json: String,
         allowSourceUrls: Boolean = true,
+        maxSourceUrls: Int = MAX_SOURCES,
         onSource: (LegadoBookSource) -> Unit,
     ): List<String>? {
         require(utf8Size(json) <= MAX_IMPORT_BYTES) {
             "Book-source JSON exceeds the 32 MiB import limit"
         }
-        return forEachImportDocument(StringReader(json), allowSourceUrls, onSource)
+        return forEachImportDocument(StringReader(json), allowSourceUrls, maxSourceUrls, onSource)
     }
 
     /**
@@ -198,8 +199,10 @@ object LegadoBookSourceCodec {
     fun forEachImportDocument(
         reader: Reader,
         allowSourceUrls: Boolean = true,
+        maxSourceUrls: Int = MAX_SOURCES,
         onSource: (LegadoBookSource) -> Unit,
     ): List<String>? {
+        require(maxSourceUrls in 0..MAX_SOURCES) { "Invalid sourceUrls count limit" }
         val jsonReader = newValidatedJsonReader(reader)
         return when (jsonReader.peek()) {
             JsonToken.BEGIN_ARRAY -> {
@@ -223,26 +226,46 @@ object LegadoBookSourceCodec {
                 null
             }
             JsonToken.BEGIN_OBJECT -> {
-                val root = JsonParser.parseReader(jsonReader).asJsonObject
+                jsonReader.beginObject()
+                val source = JsonObject()
+                var sourceUrls: List<String>? = null
+                while (jsonReader.hasNext()) {
+                    val name = jsonReader.nextName()
+                    if (name != "sourceUrls") {
+                        source.add(name, JsonParser.parseReader(jsonReader))
+                    } else {
+                        require(allowSourceUrls) {
+                            "sourceUrls manifests are not allowed in this import context"
+                        }
+                        require(jsonReader.peek() == JsonToken.BEGIN_ARRAY) {
+                            "sourceUrls must be a non-null array"
+                        }
+                        jsonReader.beginArray()
+                        val urls = ArrayList<String>(minOf(maxSourceUrls, 32))
+                        while (jsonReader.hasNext()) {
+                            require(urls.size < maxSourceUrls) {
+                                "sourceUrls manifest exceeds the $maxSourceUrls URL limit"
+                            }
+                            val element = JsonParser.parseReader(jsonReader)
+                            require(!element.isJsonNull) {
+                                "sourceUrls item at index ${urls.size} must not be null"
+                            }
+                            val url = if (element.isJsonPrimitive) element.asString else element.toString()
+                            require(url.isNotBlank()) {
+                                "sourceUrls item at index ${urls.size} must not be blank"
+                            }
+                            urls += url
+                        }
+                        jsonReader.endArray()
+                        sourceUrls = urls
+                    }
+                }
+                jsonReader.endObject()
                 require(jsonReader.peek() == JsonToken.END_DOCUMENT) {
                     "Book-source JSON contains trailing data"
                 }
-                if (root.has("sourceUrls")) {
-                    require(allowSourceUrls) {
-                        "sourceUrls manifests are not allowed in this import context"
-                    }
-                    val value = root.get("sourceUrls")
-                    require(value != null && !value.isJsonNull && value.isJsonArray) {
-                        "sourceUrls must be a non-null array"
-                    }
-                    value.asJsonArray.mapIndexed { index, element ->
-                        require(!element.isJsonNull) { "sourceUrls item at index $index must not be null" }
-                        val url = if (element.isJsonPrimitive) element.asString else element.toString()
-                        require(url.isNotBlank()) { "sourceUrls item at index $index must not be blank" }
-                        url
-                    }
-                } else {
-                    onSource(decodeObject(root, 0))
+                sourceUrls ?: run {
+                    onSource(decodeObject(source, 0))
                     null
                 }
             }
