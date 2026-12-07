@@ -2377,3 +2377,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Allowed paths: `RhinoSourceScriptRuntime.kt`, its direct App unit test, this overview and the dedicated R3 task audit. No UI/catalog/importer/workflow/Gradle changes.
 - Focused App tests only; no CI/workflow, live source, APK, device/API matrix or Layer 2. No existing run may be cancelled.
 - Detailed registration: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-SOURCE-ENTRY-RECOVERY-20261208-013`. Status **REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED**.
+
+ 
+### 2026-12-08 — R3-SOURCE-ENTRY-RECOVERY-20261208-013 implementation checkpoint
+
+- Bounded the per-source Rhino mutex wait by the configured runtime timeout; timeout/cancellation mapping now preserves parent cancellation.
+- Added App regressions for timeout→retry, request binding restoration, cancellation propagation, queued timeout behind a blocking callback, and independent execution of another source.
+- Exact code/test HEAD: `46a7fad03ab86b406b6d40547a7442fc2b9808c2`. Tests authored but not executed; no CI/workflow, live source, APK or Layer 2.
+- This closes the host-runtime lock-wait gap only; actual UI source-entry integration remains to be audited. Detailed evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
+- Status **IMPLEMENTED / TESTS AUTHORED / NOT VERIFIED**.
