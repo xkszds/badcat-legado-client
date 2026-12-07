@@ -36,15 +36,6 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Verify pinned upstream Legado source
-        run: |
-          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
-          actual="$(git -C upstream/legado rev-parse HEAD)"
-          echo "Pinned Legado revision: $actual"
-          test "$actual" = "$expected"
-          test -f upstream/legado/LICENSE
-          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
-
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -72,10 +63,93 @@ jobs:
           gradle-version: '8.14.4'
 
       - name: Run contract unit tests
+        id: contract_tests
         run: gradle --no-daemon :integration-contract:verifyPinnedLegadoRuntimeJar :integration-contract:test
 
+      - name: Install Maven for pinned Rhino source rebuild
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
+          mvn -version
+
+      - name: Restore pinned Legado Rhino dependency artifact
+        run: bash .github/scripts/restore-api28-safe-pinned-rhino.sh
+
+      - name: Verify pinned Legado Rhino dependency artifact
+        id: verify_pinned_rhino_dependency
+        run: |
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-badcat.1/htmlunit-core-js-5.3.0-legado.4-badcat.1.jar"
+          test -s "$artifact"
+          sha256sum "$artifact" | tee build/pinned-htmlunit-slotmap-api28/production-artifact.sha256
+          javap -classpath "$artifact" -p -c 'org.htmlunit.corejs.javascript.SlotMapOwner$ThreadedAccess' \
+            > build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          ! grep -E 'VarHandle|MethodHandle|findVarHandle|compareAndExchange|AtomicReferenceFieldUpdater' \
+            build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorenter' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          grep -F 'monitorexit' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
+          javap -classpath "$artifact" -p -v org.htmlunit.corejs.javascript.SlotMapOwner \
+            > build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+          grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' \
+            build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
+
+      - name: Run restricted Rhino host and WebView bridge unit tests
+        id: restricted_rhino_host_tests
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest \
+            --tests app.badcat.client.runtime.RhinoHostSurfaceInventoryTest \
+            --tests app.badcat.client.runtime.RhinoOverloadResolutionTest \
+            --tests app.badcat.client.runtime.RhinoSourceJsAbiBytecodeTest \
+            --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest \
+            --tests app.badcat.client.runtime.RhinoSourceWebViewExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
+            --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
+            --tests app.badcat.client.runtime.SourceBrowserDialogConfigTest \
+            --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
+            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \
+            --tests app.badcat.client.runtime.SourceWebViewCookieHeaderTest \
+            --tests app.badcat.client.runtime.SourceLoginSessionTest \
+            --tests app.badcat.client.runtime.SourceWebViewInteractionCoordinatorTest \
+            --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
+
+      - name: Run app unit suite for Third-category Runtime (exclude Fourth-category tests)
+        id: bounded_rhino_tests
+        run: bash .github/scripts/run-third-category-unit-tests.sh
+
+      - name: Upload third-category unit test retry diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: third-category-unit-test-retry-diagnostics
+          path: build/third-category-unit-test-retry/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcat-unit-test-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+            legado-runtime/build/reports/tests/testDebugUnitTest/**
+            legado-runtime/build/test-results/testDebugUnitTest/**
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Verify pinned upstream Legado source
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
+        run: |
+          expected="330e606c4d57e08adc056ff8ab7a4132c784da9a"
+          actual="$(git -C upstream/legado rev-parse HEAD)"
+          echo "Pinned Legado revision: $actual"
+          test "$actual" = "$expected"
+          test -f upstream/legado/LICENSE
+          grep -q "GNU GENERAL PUBLIC LICENSE" upstream/legado/LICENSE
+
       - name: Diagnose Kotlin Parcelize Maven endpoints
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         id: parcelize_endpoint_diagnostic
         continue-on-error: true
         run: |
@@ -203,7 +277,7 @@ jobs:
           exit "$overall"
 
       - name: Upload Kotlin Parcelize Maven endpoint diagnostic
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: kotlin-parcelize-maven-endpoint-diagnostic
@@ -212,11 +286,11 @@ jobs:
           retention-days: 14
 
       - name: Run authentic Legado runtime model contract tests
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: gradle --no-daemon :legado-runtime:testDebugUnitTest
 
       - name: Generate pinned Legado JavaScript API inventory
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: |
           python3 -m py_compile .github/scripts/legado-js-abi-inventory.py
           python3 .github/scripts/legado-js-abi-inventory.py \
@@ -225,7 +299,7 @@ jobs:
             --output build/legado-js-abi-inventory.json
 
       - name: Upload pinned Legado JavaScript API inventory
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-js-abi-inventory
@@ -234,7 +308,7 @@ jobs:
           retention-days: 14
 
       - name: Generate pinned Legado source dependency closure
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: |
           python3 -m py_compile .github/scripts/legado-runtime-dependency-closure.py
           python3 .github/scripts/legado-runtime-dependency-closure.py --self-test
@@ -243,7 +317,7 @@ jobs:
             --output build/legado-runtime-dependency-closure.json
 
       - name: Upload pinned Legado source dependency closure
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-runtime-dependency-closure
@@ -251,37 +325,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Install Maven for pinned Rhino source rebuild
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y maven
-          mvn -version
-
-      - name: Restore pinned Legado Rhino dependency artifact
-        run: bash .github/scripts/restore-api28-safe-pinned-rhino.sh
-
-      - name: Verify pinned Legado Rhino dependency artifact
-        run: |
-          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4-badcat.1/htmlunit-core-js-5.3.0-legado.4-badcat.1.jar"
-          test -s "$artifact"
-          sha256sum "$artifact" | tee build/pinned-htmlunit-slotmap-api28/production-artifact.sha256
-          javap -classpath "$artifact" -p -c 'org.htmlunit.corejs.javascript.SlotMapOwner$ThreadedAccess' \
-            > build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
-          ! grep -E 'VarHandle|MethodHandle|findVarHandle|compareAndExchange|AtomicReferenceFieldUpdater' \
-            build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
-          grep -F 'monitorenter' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
-          grep -F 'monitorexit' build/pinned-htmlunit-slotmap-api28/production-threaded-access.javap
-          javap -classpath "$artifact" -p -v org.htmlunit.corejs.javascript.SlotMapOwner \
-            > build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
-          grep -E 'private volatile .*slotMap|ACC_PRIVATE, ACC_VOLATILE' \
-            build/pinned-htmlunit-slotmap-api28/production-slotmap-owner.javap
-
       - name: Verify pinned RuleAnalyzer on Android runtime classpath
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: gradle --no-daemon :app:verifyPinnedLegadoRuleAnalyzerRuntimeClasspath
 
       - name: Upload Runtime-3.2f.46 Android runtime classpath report
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-runtime-3.2f.46-runtime-classpath
@@ -290,6 +339,7 @@ jobs:
           retention-days: 14
 
       - name: Restore pinned Legado Rhino extension sources
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: |
           upstream_commit="330e606c4d57e08adc056ff8ab7a4132c784da9"
           upstream_root="modules/rhino/src/main/java/org/htmlunit/corejs/javascript"
@@ -316,7 +366,7 @@ jobs:
           done
 
       - name: Verify G2d stage-1 authentic source manifest
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: |
           python3 - <<'PY'
           import json
@@ -344,7 +394,7 @@ jobs:
           PY
 
       - name: Compile G2d stage-1 authentic rule/model source group
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: |
           mkdir -p build/runtime-g2d-stage1
           cp legado-runtime-poc/source-closure-stage1.json build/runtime-g2d-stage1/
@@ -361,7 +411,7 @@ jobs:
           fi
 
       - name: Upload G2d stage-1 compiler probe evidence
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-runtime-g2d-stage1-probe
@@ -370,43 +420,11 @@ jobs:
           retention-days: 14
 
       - name: Validate transient Maven 429 retry classification
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         run: bash .github/scripts/run-third-category-unit-tests.sh --self-test
 
-      - name: Run restricted Rhino host and WebView bridge unit tests
-        run: |
-          gradle --no-daemon :app:testDebugUnitTest \
-            --tests app.badcat.client.runtime.RhinoHostSurfaceInventoryTest \
-            --tests app.badcat.client.runtime.RhinoOverloadResolutionTest \
-            --tests app.badcat.client.runtime.RhinoSourceJsAbiBytecodeTest \
-            --tests app.badcat.client.runtime.RhinoSourceScriptRuntimeTest \
-            --tests app.badcat.client.runtime.RhinoSourceWebViewExtensionsTest \
-            --tests app.badcat.client.runtime.RhinoSourceCacheExtensionsTest \
-            --tests app.badcat.client.runtime.RhinoSafeSourceJavaExtensionsCompatTest \
-            --tests app.badcat.client.runtime.SourceBrowserApiAbiTest \
-            --tests app.badcat.client.runtime.SourceBrowserDialogConfigTest \
-            --tests app.badcat.client.runtime.SourceBrowserApiContractTest \
-            --tests app.badcat.client.runtime.SourceBrowserJavascriptBridgeTest \
-            --tests app.badcat.client.runtime.SourceWebViewCookieHeaderTest \
-            --tests app.badcat.client.runtime.SourceLoginSessionTest \
-            --tests app.badcat.client.runtime.SourceWebViewInteractionCoordinatorTest \
-            --tests app.badcat.client.runtime.SourceWebViewPreloadPolicyTest
-
-      - name: Run app unit suite for Third-category Runtime (exclude Fourth-category tests)
-        id: bounded_rhino_tests
-        run: bash .github/scripts/run-third-category-unit-tests.sh
-
-      - name: Upload third-category unit test retry diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: third-category-unit-test-retry-diagnostics
-          path: build/third-category-unit-test-retry/**
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Upload compiled Rhino host surface inventory
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-host-rhino-surface
@@ -415,7 +433,7 @@ jobs:
           retention-days: 14
 
       - name: Enable KVM access for Android emulator
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         id: enable_kvm
         run: |
           if [ ! -e /dev/kvm ]; then
@@ -430,7 +448,7 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
 
       - name: Run real Android CookieManager instrumentation (API 28)
-        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure')) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure')) }}
         timeout-minutes: 120
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -443,7 +461,7 @@ jobs:
           script: bash .github/scripts/runtime-webview-emulator-suite.sh 28
 
       - name: Upload API 28 WebView emulator ADB diagnostics
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-webview-emulator-diagnostics-api28
@@ -452,7 +470,7 @@ jobs:
           retention-days: 14
 
       - name: Upload RuleAnalyzer API 28 instrumentation evidence
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-rule-analyzer-instrumentation-api28
@@ -464,7 +482,7 @@ jobs:
           retention-days: 14
 
       - name: Upload API 28 WebView provider instrumentation report
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-webview-provider-runtime-2.3-api28
@@ -473,7 +491,7 @@ jobs:
           retention-days: 14
 
       - name: Run real Android WebView provider instrumentation (API 35)
-        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure')) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' && steps.enable_kvm.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure')) }}
         timeout-minutes: 120
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -488,7 +506,7 @@ jobs:
           script: bash .github/scripts/runtime-webview-emulator-suite.sh 35
 
       - name: Upload API 35 WebView emulator ADB diagnostics
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-webview-emulator-diagnostics-api35
@@ -497,7 +515,7 @@ jobs:
           retention-days: 14
 
       - name: Upload RuleAnalyzer API 35 instrumentation evidence
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-rule-analyzer-instrumentation-api35
@@ -509,7 +527,7 @@ jobs:
           retention-days: 14
 
       - name: Upload API 35 WebView provider instrumentation report
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-webview-provider-runtime-2.3-api35
@@ -518,7 +536,7 @@ jobs:
           retention-days: 14
 
       - name: Upload large public-source Android E2E report
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: badcat-public-source-e2e-api35
@@ -527,7 +545,7 @@ jobs:
           retention-days: 14
 
       - name: Capture compiled host JavaScript bridge JVM ABI
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         run: |
           class_file="$(find app/build -type f -name 'RhinoSafeSourceJavaExtensions.class' -print -quit)"
           if [ -z "$class_file" ]; then
@@ -539,38 +557,25 @@ jobs:
           sha256sum build/legado-host-jvm-abi/RhinoSafeSourceJavaExtensions.javap.txt | tee build/legado-host-jvm-abi/SHA256SUMS.txt
 
       - name: Upload compiled host JavaScript bridge JVM ABI
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-host-jvm-abi
           path: build/legado-host-jvm-abi/**
           if-no-files-found: warn
           retention-days: 14
-      - name: Upload unit test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: badcat-unit-test-reports
-          path: |
-            app/build/reports/tests/testDebugUnitTest/**
-            app/build/test-results/testDebugUnitTest/**
-            legado-runtime/build/reports/tests/testDebugUnitTest/**
-            legado-runtime/build/test-results/testDebugUnitTest/**
-          if-no-files-found: ignore
-          retention-days: 7
-
       - name: Assemble debug APK
-        if: ${{ inputs.run_eight_category_acceptance && (always() && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure')) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' && (steps.bounded_rhino_tests.outcome == 'success' || steps.bounded_rhino_tests.outcome == 'failure')) }}
         id: assemble_debug_apk
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Verify authentic pinned RuleAnalyzer class definition in APK DEX
-        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.assemble_debug_apk.outcome == 'success') }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' && steps.assemble_debug_apk.outcome == 'success') }}
         id: verify_rule_analyzer_apk_dex
         run: bash .github/scripts/verify-rule-analyzer-apk-dex.sh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload RuleAnalyzer APK DEX class-definition evidence
-        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.assemble_debug_apk.outcome == 'success') }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' && steps.assemble_debug_apk.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: legado-runtime-3.2f.46-apk-dex-class-definitions
@@ -579,7 +584,7 @@ jobs:
           retention-days: 14
 
       - name: Upload debug APK
-        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.assemble_debug_apk.outcome == 'success') }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' && steps.assemble_debug_apk.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: badcat-legado-debug
@@ -588,7 +593,7 @@ jobs:
           retention-days: 14
 
       - name: Live smoke imported Nyasama source endpoints (best effort)
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         timeout-minutes: 4
         continue-on-error: true
         run: |
@@ -771,7 +776,7 @@ jobs:
           PY
 
       - name: Probe public Legado source repositories (best effort)
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         timeout-minutes: 4
         continue-on-error: true
         run: |
@@ -1149,7 +1154,7 @@ jobs:
           PY
 
       - name: Live end-to-end imported Feisuzhong source reading (best effort)
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         timeout-minutes: 3
         continue-on-error: true
         run: |
@@ -1157,7 +1162,7 @@ jobs:
           python3 .github/scripts/live-bixiange-reading-smoke.py 2>&1 | tee live-bixiange-reading-smoke.log
 
       - name: Live end-to-end maintained Pinshuzhai source reading (best effort)
-        if: ${{ inputs.run_eight_category_acceptance }}
+        if: ${{ inputs.run_eight_category_acceptance && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success' }}
         timeout-minutes: 3
         continue-on-error: true
         run: |
@@ -1165,7 +1170,7 @@ jobs:
           python3 .github/scripts/live-pinshuzhai-reading-smoke.py 2>&1 | tee live-pinshuzhai-reading-smoke.log
 
       - name: Upload Pinshuzhai live source smoke report
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: badcat-pinshuzhai-live-source-smoke-report
@@ -1174,7 +1179,7 @@ jobs:
           retention-days: 7
 
       - name: Upload live source smoke report
-        if: ${{ inputs.run_eight_category_acceptance && (always()) }}
+        if: ${{ inputs.run_eight_category_acceptance && (always() && steps.contract_tests.outcome == 'success' && steps.verify_pinned_rhino_dependency.outcome == 'success' && steps.restricted_rhino_host_tests.outcome == 'success' && steps.bounded_rhino_tests.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: badcat-live-source-smoke-report
@@ -1183,15 +1188,17 @@ jobs:
           retention-days: 7
 
   second-layer-reader-acceptance:
+  needs: first-layer-validation
     name: Second-layer Reader acceptance (approval-gated)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance && needs.first-layer-validation.result == 'success' }}
     uses: ./.github/workflows/layer-2-reader.yml
     permissions:
       contents: read
 
   second-layer-eight-category-acceptance:
+  needs: first-layer-validation
     name: Second-layer eight-category Legado acceptance (approval-gated)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_eight_category_acceptance && needs.first-layer-validation.result == 'success' }}
     uses: ./.github/workflows/layer-3-runtime.yml
     permissions:
       actions: write

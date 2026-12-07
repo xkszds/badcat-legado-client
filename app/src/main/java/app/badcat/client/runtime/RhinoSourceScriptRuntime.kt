@@ -387,9 +387,15 @@ private data class ScriptScopeBindingSnapshot(val existed: Boolean, val value: A
 private fun snapshotScriptScopeBindings(
     scope: ScriptBindings,
     names: Set<String>,
-): Map<String, ScriptScopeBindingSnapshot> = names.associateWith { name ->
-    val existed = scope.has(name, scope)
-    ScriptScopeBindingSnapshot(existed, if (existed) scope.get(name, scope) else null)
+): Map<String, ScriptScopeBindingSnapshot> {
+    // Scriptable.has() includes inherited properties. Request values are installed
+    // as own properties on the persistent source scope, so snapshot only own IDs;
+    // otherwise restoring an inherited key/result creates a permanent shadow.
+    val ownPropertyNames = scope.getAllIds().mapTo(mutableSetOf()) { it.toString() }
+    return names.associateWith { name ->
+        val existed = name in ownPropertyNames
+        ScriptScopeBindingSnapshot(existed, if (existed) scope.get(name, scope) else null)
+    }
 }
 
 private fun restoreScriptScopeBindings(

@@ -579,7 +579,7 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Required tests:** add a successful-request cleanup regression; keep and pass the timeout/retry cleanup test; run the restricted Rhino host test allowlist and the complete Third-category App unit profile.
 - **Risks/guardrails:** do not weaken the failing assertion; do not clear persistent mainJs/jsLib globals; do not change timeout duration, cancellation, lock semantics, HTTP behavior, security policy or unrelated APIs.
 - **Exit criteria:** both binding cleanup tests pass, third-category suite reports zero failures/errors, and the exact-head Build first-layer four groups pass. No Layer-2 activity.
-- **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
+- **Status:** IMPLEMENTED / FOCUSED REGRESSION TEST ADDED / CI PENDING / NOT VERIFIED
 
 ## Scope registration — R3-LAYER1-WORKFLOW-SEQUENCING-20261208-018
 
@@ -590,4 +590,13 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - **Required verification:** inspect the complete workflow step order and every if condition; confirm ordinary push runs only the four Layer-1 groups; confirm second-layer steps/jobs are skipped; confirm a failed/incomplete Layer 1 cannot start second-layer work.
 - **Risks/guardrails:** do not dispatch or run Layer 2; do not create workflows/branches; do not cancel existing runs; preserve `cancel-in-progress: false`; do not move APK/emulator/live-source/API inventory work into Layer 1.
 - **Exit criteria:** exact-head Build run confirms all four Layer-1 groups run in order and second-layer jobs remain skipped on push; both second-layer jobs have an explicit `needs: first-layer-validation` success gate.
-- **Status:** REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED.
+- **Status:** IMPLEMENTED / EXACT-HEAD BUILD CI PENDING / NOT VERIFIED
+
+
+## 2026-12-08 execution checkpoint — Layer-1 CI repair continuation
+
+- Checklist gate: the hard pre-task gate is committed in AGENTS.md, docs/required/00-MASTER-WORKFLOW.md, and the category checklist at 9abc693a0eb7e2c93c1fcce044f17099f88adfac. It applies to CI inspection, CI repair, workflow edits and reruns; unread/missing scope documentation is a hard stop.
+- Starting branch/HEAD for this continuation: integration/legado-upstream-runtime / 9abc693a0eb7e2c93c1fcce044f17099f88adfac; pinned Legado remains 330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Task 017 implementation: snapshotScriptScopeBindings now determines pre-existing bindings from Rhino own property IDs (getAllIds()) rather than has(), which can include inherited properties. Added a success-path regression where request key/result values must not shadow persistent source-global properties; the existing timeout/retry regression remains unchanged.
+- Task 018 implementation: Build steps reordered so the four Layer-1 groups run consecutively before any Layer-2 preparation. Pinned upstream source verification and Rhino extension source restoration are gated as Layer 2. Every second-layer step explicitly checks all four Layer-1 step outcomes; both second-layer reusable jobs explicitly depend on successful first-layer-validation.
+- Validation status at this checkpoint: implementation prepared; no new CI has been triggered yet. Exact-head Build run after this commit is required. Layer 2 remains unapproved and must stay skipped.

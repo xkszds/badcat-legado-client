@@ -3036,6 +3036,39 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun requestBindingsDoNotCreateOwnShadowsOfInheritedSourceGlobalsAfterSuccessfulEvaluation() = runBlocking {
+        val source = BookSource(
+            id = "https://request-binding-inheritance.example/",
+            name = "Request binding inheritance",
+            baseUrl = "https://request-binding-inheritance.example/",
+            mainJs = """
+                globalThis.key = 'persistent-key';
+                globalThis.result = 'persistent-result';
+                var sourceInitialized = 'ready';
+            """.trimIndent(),
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        try {
+            val initialized = runtime.evaluate(source, "sourceInitialized")
+            assertEquals("ready", (initialized as EngineResult.Success).value)
+
+            val evaluated = runtime.evaluate(
+                source,
+                "Object.prototype.hasOwnProperty.call(this, 'key') + ':' + " +
+                    "Object.prototype.hasOwnProperty.call(this, 'result') + ':' + key + ':' + result",
+                mapOf("key" to "request-key", "result" to "request-result"),
+            )
+
+            assertTrue("The request rule must complete: $evaluated", evaluated is EngineResult.Success)
+            assertEquals(
+                "false:false:persistent-key:persistent-result",
+                (evaluated as EngineResult.Success).value,
+            )
+        } finally {
+            runtime.clearSourceState(source.id)
+        }
+    }
+    @Test
     fun timedOutSourceEvaluationReleasesItsLockAndAllowsSameSourceRetry() = runBlocking {
         val source = BookSource(
             id = "https://timeout-recovery.example/",

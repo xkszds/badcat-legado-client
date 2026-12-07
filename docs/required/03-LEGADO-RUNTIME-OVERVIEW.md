@@ -2450,3 +2450,10 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - After repair, execute focused contract tests and then the existing Build workflow's four Layer-1 groups only. Keep the optional second-layer gates disabled and do not cancel existing runs.
 - The third-category retry-diagnostics upload also had no file because the preceding contract failure prevented that suite from starting; record it as secondary, without changing the workflow in this task.
 - Status: **REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED**. Details: `R3-LAYER1-CONTRACT-TEST-REPAIR-20261208-016` in the R3 task audit.
+
+
+## 2026-12-08 当前第一层 CI 修复状态
+
+- 当前硬性开工门禁已写入并提交于 AGENTS.md、docs/required/00-MASTER-WORKFLOW.md 与本清单；每次新任务或“继续”均须重新完整读取，不得凭聊天摘要跳过。
+- 第一层严格四项；第二层只有在四项同一 exact HEAD 全通过且当前对话明确批准后才可开始。
+- 当前处理任务：R3-LAYER1-APP-UNIT-FAILURE-REPAIR-20261208-017 与 R3-LAYER1-WORKFLOW-SEQUENCING-20261208-018。代码修复和 Build 步骤重排已准备，待 exact-head GitHub Build 结果验证；未启动第二层。
