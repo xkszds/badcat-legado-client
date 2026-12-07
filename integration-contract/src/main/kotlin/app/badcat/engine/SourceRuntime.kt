@@ -1,5 +1,7 @@
 package app.badcat.engine
 
+import java.security.MessageDigest
+
 /**
  * Transport boundary for the Legado-compatible source runtime.
  *
@@ -75,7 +77,7 @@ enum class SourceSearchDiagnosticPhase {
 }
 
 data class SourceSearchPhaseDiagnostic(
-    val sourceId: String,
+    val sourceIdentityHash: String,
     val phase: SourceSearchDiagnosticPhase,
     val elapsedMillis: Long,
     val transportCallTimeMillis: Long? = null,
@@ -85,10 +87,16 @@ data class SourceSearchPhaseDiagnostic(
 )
 
 data class SourceScriptEvaluationDiagnostic(
-    val sourceId: String,
+    val sourceIdentityHash: String,
     val elapsedMillis: Long,
     val errorCode: String? = null,
 )
+
+/** Stable, non-reversible source correlation key for redacted diagnostics. */
+fun sourceIdentityHashForDiagnostics(sourceId: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(sourceId.toByteArray(Charsets.UTF_8))
+        .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
 /** Optional observer for search phase and bounded Rhino evaluation timing. */
 interface SourceRuntimeDiagnostics {
