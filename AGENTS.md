@@ -132,3 +132,31 @@ No UI redesign; no changes to main; no selector/rule-engine rewrite; no Rhino ex
 
 ### Required self-review before code
 Re-read AGENTS, docs/required/00-MASTER-WORKFLOW.md, docs/required/03-LEGADO-RUNTIME.md and this registration; verify branch head again; inspect full pinned upstream model declarations and every affected host caller/adapter/test; list compatibility risks and test cases before editing. If inspection shows this registered scope is incomplete, amend this ledger first. After implementation, record exact changed paths, test results, CI run/head, artifact inspection, remaining gaps and a checklist self-review.
+
+
+## Validation layer boundary — user-confirmed 2026-12-07 (highest priority)
+
+There are exactly **two validation layers**. This boundary overrides any older checklist, workflow, task note, or historical CI plan that places additional validation in Layer 1.
+
+### Layer 1 — only these four items
+1. Self-written feature/functionality tests and contract tests.
+2. Pinned/fixed-version Rhino dependency validation.
+3. Restricted Rhino host tests.
+4. Third-category App unit tests (第三类 App 单元测试).
+
+No other validation, build, packaging, or acceptance activity belongs to Layer 1. The four items above are exhaustive, not examples.
+
+### Layer 2 — everything else
+All validation or verification not explicitly listed in Layer 1 belongs to Layer 2. This expressly includes, but is not limited to:
+- Debug/release APK assembly, packaging, signing, DEX inspection, and artifact verification;
+- Android API 28/API 35 emulator, device, instrumentation, compatibility, and installation tests;
+- WebView device/emulator or end-to-end validation beyond the restricted Rhino host tests listed in Layer 1;
+- large-scale real-book-source acceptance and full search/detail/TOC/content flow acceptance;
+- the eight-category complete acceptance and any other broader integration, system, product, or release acceptance.
+
+### Execution and authorization
+- During a Layer 1 task, run only the four listed items. Do not add APK assembly, API matrices, device tests, broad integration checks, or other convenient CI jobs to Layer 1.
+- Layer 2 must not start unless the user gives explicit approval in the current conversation. “开始” or “继续” for a Layer 1 task does not authorize Layer 2.
+- Do not remove or weaken project requirements such as minimum Android API 28 merely because its compatibility verification is in Layer 2. A support requirement and the layer in which it is validated are separate things.
+- Do not cancel active CI runs unless the user explicitly asks to cancel them. Do not change workflows or trigger additional CI beyond the authorized task scope.
+- When workflow structure currently bundles Layer 1 with Layer 2 activities (for example, an assemble-debug job), separate/gate those activities so the Layer 1 path executes only the four permitted items. Preserve Layer 2 work behind its explicit approval gate.
