@@ -32,7 +32,7 @@ class SourceSearchService(
         } catch (cancelled: CancellationException) {
             emit(
                 SourceSearchPhaseDiagnostic(
-                    sourceId = source.id,
+                    sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                     phase = SourceSearchDiagnosticPhase.REQUEST,
                     elapsedMillis = elapsedMillis(requestStarted),
                     errorCode = if (cancelled is TimeoutCancellationException) "TIMEOUT" else "CANCELLED",
@@ -42,7 +42,7 @@ class SourceSearchService(
         } catch (failure: Throwable) {
             emit(
                 SourceSearchPhaseDiagnostic(
-                    sourceId = source.id,
+                    sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                     phase = SourceSearchDiagnosticPhase.REQUEST,
                     elapsedMillis = elapsedMillis(requestStarted),
                     errorCode = failure.javaClass.simpleName,
@@ -55,7 +55,7 @@ class SourceSearchService(
             is EngineResult.Failure -> {
                 emit(
                     SourceSearchPhaseDiagnostic(
-                        sourceId = source.id,
+                        sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                         phase = SourceSearchDiagnosticPhase.REQUEST,
                         elapsedMillis = requestElapsed,
                         errorCode = responseResult.code.name,
@@ -66,7 +66,7 @@ class SourceSearchService(
             is EngineResult.Success -> responseResult.value.also { value ->
                 emit(
                     SourceSearchPhaseDiagnostic(
-                        sourceId = source.id,
+                        sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                         phase = SourceSearchDiagnosticPhase.REQUEST,
                         elapsedMillis = requestElapsed,
                         transportCallTimeMillis = value.callTime.takeIf { it > 0 }?.toLong(),
@@ -90,7 +90,7 @@ class SourceSearchService(
         } catch (cancelled: CancellationException) {
             emit(
                 SourceSearchPhaseDiagnostic(
-                    sourceId = source.id,
+                    sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                     phase = SourceSearchDiagnosticPhase.PARSE,
                     elapsedMillis = elapsedMillis(parseStarted),
                     errorCode = if (cancelled is TimeoutCancellationException) "TIMEOUT" else "CANCELLED",
@@ -100,7 +100,7 @@ class SourceSearchService(
         } catch (failure: Throwable) {
             emit(
                 SourceSearchPhaseDiagnostic(
-                    sourceId = source.id,
+                    sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                     phase = SourceSearchDiagnosticPhase.PARSE,
                     elapsedMillis = elapsedMillis(parseStarted),
                     errorCode = failure.javaClass.simpleName,
@@ -111,7 +111,7 @@ class SourceSearchService(
         when (parsed) {
             is EngineResult.Success -> emit(
                 SourceSearchPhaseDiagnostic(
-                    sourceId = source.id,
+                    sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                     phase = SourceSearchDiagnosticPhase.PARSE,
                     elapsedMillis = elapsedMillis(parseStarted),
                     candidateCount = parsed.value.size,
@@ -119,7 +119,7 @@ class SourceSearchService(
             )
             is EngineResult.Failure -> emit(
                 SourceSearchPhaseDiagnostic(
-                    sourceId = source.id,
+                    sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                     phase = SourceSearchDiagnosticPhase.PARSE,
                     elapsedMillis = elapsedMillis(parseStarted),
                     errorCode = parsed.code.name,
