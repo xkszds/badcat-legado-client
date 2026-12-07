@@ -1958,3 +1958,11 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Code HEAD: 5dbf53df056ef046b012e0e973610acf8cdc64be. Changed files are limited to FileBookSourceCatalog.kt, SourceCatalogActivity.kt, FileBookSourceCatalogLifecycleTest.kt, and this task documentation.
 - Validation status: tests have NOT been executed; no CI, server, APK, device or Layer-2 validation was started. This is an implementation checkpoint, not proof that the reported device freeze/crash is resolved.
 - Remaining: each page request still scans the persisted catalog to compute exact counts/order, so CPU and disk read time remain O(N), although retained page metadata and Android rows are bounded. The 32 MiB/5,000-source/manifest caps and upstream import-preview/selection parity remain open. Exact-HEAD first-layer tests are pending.
+
+
+## 2026-12-07 — stale page-scan cancellation and current implementation status
+
+- Added cooperative cancellation checks every 32 catalog records in the page scan. Rapid search edits or navigation cancel the prior page job; the prior scan now exits promptly rather than continuing to consume IO/CPU behind the catalog mutex.
+- Final implementation HEAD before this documentation update: dd10e549199704f1b1b290a09e8ac1c914d198ee.
+- Validation remains NOT RUN on this exact code HEAD. No CI run, server, APK, device test or second-layer acceptance was started. Do not interpret the implementation commits as proof of a runtime fix.
+- Remaining technical cost: each page/search request scans the persisted JSON catalog to calculate exact total/enabled/matching counts and identify the sorted page. Retained metadata is bounded by the requested page window, but scan time remains proportional to catalog size. A persisted sidecar index or measured device optimization is not part of this repair pass.
