@@ -211,3 +211,14 @@ No new branch; the only workflow edit permitted for this task is to make the exi
 - **Regression tests:** exercise page 1/page 2 with tied customOrder values, filtering, enabled count/total count, and a 1,200+ heavy-payload catalog; assert each returned page retains at most the requested page size while preserving exact order. Existing full-index tests remain as compatibility checks only if the API is still used.
 - **Exclusions:** no changes to import security/TLS semantics, source count/byte limits, workflow files, CI triggers/cancellations, server execution, APK/device/API/second-layer acceptance, or original app/user data.
 - **Status:** registered for implementation; no code changes or test results are claimed by this addendum.
+
+
+## 2026-12-07 — bounded source-manager page materialization repair
+
+- Follow-up audit found that the prior lightweight index still returned and sorted metadata for every stored source, even though the Activity displayed only 30 rows. The first screen entry therefore retained up to 5,000 metadata objects unnecessarily.
+- Added FileBookSourceCatalog.listIndexPage(query, pageIndex, pageSize): catalog scanning remains on Dispatchers.IO; it counts total/enabled/matching sources while a reversed priority queue retains only the sorted window needed for the requested page. First-page retained metadata is capped at 30 rows.
+- SourceCatalogActivity no longer stores the complete metadata index. Search, previous/next navigation, refresh after import/mutation, and page rendering request only the visible page. The existing customOrder ASC + originalIndex ASC order and case-insensitive name/URL search are preserved.
+- Added regression coverage for 1,200 descriptors carrying 4 KiB mainJs, jsLib, loginCheckJs and nested rule payloads; verifies first/second page boundaries, bounded page result size, metadata-only rows, enabled/total counts, tied customOrder ordering and search-before-pagination.
+- Code HEAD: 5dbf53df056ef046b012e0e973610acf8cdc64be. Changed files are limited to FileBookSourceCatalog.kt, SourceCatalogActivity.kt, FileBookSourceCatalogLifecycleTest.kt, and this task documentation.
+- Validation status: tests have NOT been executed; no CI, server, APK, device or Layer-2 validation was started. This is an implementation checkpoint, not proof that the reported device freeze/crash is resolved.
+- Remaining: each page request still scans the persisted catalog to compute exact counts/order, so CPU and disk read time remain O(N), although retained page metadata and Android rows are bounded. The 32 MiB/5,000-source/manifest caps and upstream import-preview/selection parity remain open. Exact-HEAD first-layer tests are pending.
