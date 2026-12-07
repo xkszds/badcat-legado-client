@@ -17,6 +17,20 @@ class LegadoUrlResolverTest {
 
 
     @Test
+    fun resolvesHistoricalDashSearchUrlAgainstValidSourceBaseLikePinnedNetworkUtils() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                baseUrl = "http://www.daomubiji.com",
+                ruleUrl = "-",
+            ),
+        ).value
+
+        assertEquals("http://www.daomubiji.com/-", resolved.url)
+        assertEquals("GET", resolved.method)
+        assertEquals(null, java.net.URI(resolved.url).rawUserInfo)
+    }
+
+    @Test
     fun resolvesRelativeUrlAndPageList() {
         val result = LegadoUrlResolver.resolve(
             "https://example.com/books/",
