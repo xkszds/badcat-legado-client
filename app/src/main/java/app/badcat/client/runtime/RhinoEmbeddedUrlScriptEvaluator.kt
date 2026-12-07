@@ -87,7 +87,7 @@ private fun isScriptFreePrimitiveTemplateSource(source: BookSource): Boolean {
         source.rawJson,
     )
     val executableMarkers = listOf("<js>", "@js:", "@regex:", "@get:", "@put:")
-    val templateExpression = Regex("""\\{\\{([\\s\\S]*?)\\}\\}""")
+    val templateExpression = Regex("""\{\{([\s\S]*?)\}\}""")
     return descriptorFields.all { field ->
         if (field == null) return@all true
         if (executableMarkers.any { marker -> field.contains(marker, ignoreCase = true) }) {
