@@ -26,6 +26,7 @@ import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoUrlResolver
+import app.badcat.engine.LegadoWebViewRequest
 import app.badcat.engine.WebUrlResolver
 import app.badcat.engine.EngineResult
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,32 @@ internal fun sourceAjaxResponseBody(response: SourceHttpResponse): String? {
         "java.ajax response exceeds the size limit"
     }
     return response.body.takeIf { response.bodyPresent }
+}
+
+/** Pure projection for the pinned AnalyzeUrl → BackstageWebView host boundary. */
+internal fun createSourceWebViewRequest(
+    source: app.badcat.engine.BookSource,
+    request: LegadoWebViewRequest,
+    defaultUserAgent: String,
+    cookieHeader: String,
+): SourceWebViewRequest {
+    val targetUrl = request.url?.takeIf(String::isNotBlank) ?: source.baseUrl
+    val userAgent = request.headers.entries.firstOrNull {
+        it.key.equals("User-Agent", ignoreCase = true)
+    }?.value?.takeIf(String::isNotBlank) ?: defaultUserAgent
+    return SourceWebViewRequest(
+        sourceId = source.id,
+        sourceName = source.name,
+        url = request.url,
+        html = request.html,
+        javascript = request.javascript,
+        userAgent = userAgent,
+        headers = request.headers,
+        cookieHeader = cookieHeader,
+        delayMillis = request.delayMillis,
+        timeoutMillis = request.timeoutMillis,
+        sourceRegex = request.sourceRegex,
+    )
 }
 
 class BadcatReadingEngineFactory(
@@ -408,24 +435,14 @@ class BadcatReadingEngineFactory(
             defaultUserAgent = { defaultWebViewUserAgent },
             sourceWebViewExecutor = { source, request ->
                 val targetUrl = request.url?.takeIf(String::isNotBlank) ?: source.baseUrl
-                val userAgent = request.headers.entries.firstOrNull {
-                    it.key.equals("User-Agent", ignoreCase = true)
-                }?.value?.takeIf(String::isNotBlank) ?: defaultWebViewUserAgent
+                val hostRequest = createSourceWebViewRequest(
+                    source = source,
+                    request = request,
+                    defaultUserAgent = defaultWebViewUserAgent,
+                    cookieHeader = sourceCookieStore.getCookie(targetUrl),
+                )
                 val response = withContext(Dispatchers.IO) {
-                    sourceWebViewHost.execute(
-                        SourceWebViewRequest(
-                            sourceId = source.id,
-                            sourceName = source.name,
-                            url = request.url,
-                            html = request.html,
-                            javascript = request.javascript,
-                            userAgent = userAgent,
-                            headers = request.headers,
-                            cookieHeader = sourceCookieStore.getCookie(targetUrl),
-                            delayMillis = request.delayMillis,
-                            timeoutMillis = request.timeoutMillis,
-                        ),
-                    )
+                    sourceWebViewHost.execute(hostRequest)
                 }
                 EngineResult.Success(
                     SourceHttpResponse(
