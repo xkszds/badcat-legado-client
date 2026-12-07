@@ -2368,3 +2368,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Audit wording corrected to reflect that the plain-JavaScript guard is already implemented (audit commit `3a715852b408542a16f02c5cd37e32553d1ed834`).
 - All work remains within the registered allowlist. No CI/workflow was triggered or changed; no tests were executed; no live network, APK, or Layer 2 activity.
 - **Status:** implementation and regressions authored; **NOT VERIFIED**. Next permitted work remains the registered focused test authoring/review. Do not claim the ten historical source timeouts are fixed.
+
+
+## 2026-12-08 — R3-SOURCE-ENTRY-RECOVERY-20261208-013 (registered)
+
+- Source entry/retry is not guaranteed merely by bounding script execution. Static review found the per-source Mutex acquisition happens before the inner Rhino timeout, so queue wait is unbounded by the configured deadline.
+- Registered a narrow host-runtime repair: include same-source lock wait in the timeout budget, preserve caller cancellation, and prove timeout → retry success plus request-binding restoration and cross-source independence.
+- Allowed paths: `RhinoSourceScriptRuntime.kt`, its direct App unit test, this overview and the dedicated R3 task audit. No UI/catalog/importer/workflow/Gradle changes.
+- Focused App tests only; no CI/workflow, live source, APK, device/API matrix or Layer 2. No existing run may be cancelled.
+- Detailed registration: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-SOURCE-ENTRY-RECOVERY-20261208-013`. Status **REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED**.
