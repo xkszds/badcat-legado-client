@@ -339,4 +339,5 @@ data class LegadoResolvedUrl(
     val webView: Boolean = false,
     val webJs: String? = null,
     val webViewDelayMillis: Long = 0L,
+    val dnsIp: String? = null,
 )
