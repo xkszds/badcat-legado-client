@@ -182,8 +182,13 @@ class FileBookSourceCatalog(
     }
 
     /**
-     * Reads lightweight management metadata on IO and caches the sorted snapshot for
-     * this catalog file version. Repeated page/search requests avoid rescanning JSON.
+     * Reads only lightweight management metadata from the catalog. This streams one
+     * JSON object at a time and never retains rule JSON, mainJs or jsLib in the index.
+     */
+    /**
+     * Reads the catalog on IO but retains only the requested sorted page window.
+     * This keeps the first screen entry bounded even when the persisted catalog
+     * contains thousands of descriptors.
      */
     internal suspend fun listIndexPage(
         query: String,
@@ -265,7 +270,7 @@ class FileBookSourceCatalog(
             }
         }
         items.sortWith(compareBy<BookSourceCatalogItem> { it.customOrder }.thenBy { it.originalIndex })
-        return BookSourceCatalogIndex(count, enabledCount, items.toList())
+        return BookSourceCatalogIndex(count, enabledCount, items)
     }
 
     internal suspend fun listIndex(): EngineResult<BookSourceCatalogIndex> = withContext(Dispatchers.IO) {
@@ -1102,7 +1107,10 @@ private class CatalogDigestingWriter(
     }
 
     fun finish(): String {
-        flush()
+        target.flush()
+        // Close the digest encoder (not the AtomicFile target) so a trailing unmatched
+        // surrogate is replaced exactly as it is by String.toByteArray(UTF_8).
+        digestWriter.close()
         return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 }
