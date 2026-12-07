@@ -2269,3 +2269,10 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Scope: change only the UI outer deadline to 60s, expose it for an App unit regression, preserve concurrency/cancellation/UI. Do not interpret `respondTime` as request timeout.
 - Detailed allowlist and tests in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`. No CI, APK, live source or Layer 2.
 - Status **REGISTERED / NOT VERIFIED**.
+
+
+### 2026-12-08 — R3-SEARCH-REQUEST-DEADLINE-20261208-009 implementation checkpoint
+
+- Exact code/test HEAD: `9129268baa272e05ec67649d3c07d82b0b49b985`; branch ref verified identical.
+- Per-source search/explore UI deadline increased from 15s to 60s, matching pinned Legado HttpHelper's default whole-call timeout. Concurrency, cancellation, result collection and UI remain unchanged.
+- Added an App unit test for the 60s deadline. Not executed; no CI or Layer 2. Status **IMPLEMENTED / NOT VERIFIED**.
