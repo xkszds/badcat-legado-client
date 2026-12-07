@@ -30,6 +30,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
@@ -522,649 +523,650 @@ class RhinoSourceScriptRuntime(
             withTimeout(timeoutMillis) {
                 sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
                     try {
-                require(script.isNotBlank()) { "Source JavaScript must not be blank" }
-                require(script.length <= MAX_SCRIPT_CHARS) { "Source JavaScript exceeds the size limit" }
-                require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
-                require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
-                require(bindings.values.all { it.length <= MAX_BINDING_VALUE_CHARS }) {
-                    "Source JavaScript binding exceeds the size limit"
-                }
-                require(bindings.values.sumOf { it.length } <= MAX_TOTAL_BINDING_CHARS) {
-                    "Source JavaScript bindings exceed the total size limit"
-                }
-
-                val jsLib = source.jsLib.orEmpty()
-                val mainJs = source.mainJs.orEmpty()
-                require(jsLib.length <= MAX_SCRIPT_CHARS) { "Source JavaScript library exceeds the size limit" }
-                require(mainJs.length <= MAX_SCRIPT_CHARS) { "Source mainJs exceeds the size limit" }
-                require(script.length + jsLib.length + mainJs.length <= MAX_TOTAL_SCRIPT_CHARS) {
-                    "Source JavaScript, library and mainJs exceed the combined size limit"
-                }
-                val jsLibHash = jsLib.takeIf(String::isNotBlank)?.let(::scriptHash)
-                val mainJsHash = mainJs.takeIf(String::isNotBlank)?.let(::scriptHash)
-                val cryptoJsHash = cryptoJsScript?.takeIf(String::isNotBlank)?.let(::scriptHash)
-                val previousJsLibHash = sourceJsLibHashes[source.id]
-                val previousMainJsHash = sourceMainJsHashes[source.id]
-                val previousCryptoJsHash = sourceCryptoJsHashes[source.id]
-                if ((previousJsLibHash != null && previousJsLibHash != jsLibHash) ||
-                    (previousMainJsHash != null && previousMainJsHash != mainJsHash) ||
-                    (previousCryptoJsHash != null && previousCryptoJsHash != cryptoJsHash)
-                ) {
-                    // A source may be edited in place. Reset its old global scope so
-                    // top-level let/const declarations from the previous library do not collide.
-                    sourceScopes.remove(source.id)
-                    sourceGlobals.remove(source.id)
-                    ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + source.id)
-                    sourceJsLibHashes.remove(source.id)
-                    sourceMainJsHashes.remove(source.id)
-                    sourceCryptoJsHashes.remove(source.id)
-                }
-
-                // Keep one VarScope per source. A shared globalThis alone is not
-                // sufficient: Rhino stores top-level let/const declarations in the
-                // lexical environment attached to the VarScope, not on its prototype.
-                val scope = sourceScopes.computeIfAbsent(source.id) {
-                    ScriptBindings().apply {
-                        chainTo(
-                            RhinoScriptEngine.newStandardTopLevel(),
-                            sourceGlobals.computeIfAbsent(source.id) {
-                                ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + it)
-                            },
-                        )
+     { "Source JavaScript must not be blank" }
+                    require(script.length <= MAX_SCRIPT_CHARS) { "Source JavaScript exceeds the size limit" }
+                    require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
+                    require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
+                    require(bindings.values.all { it.length <= MAX_BINDING_VALUE_CHARS }) {
+                        "Source JavaScript binding exceeds the size limit"
                     }
-                }
-                // The actual rule script runs on the persistent source VarScope so
-                // top-level var declarations keep their established cross-rule semantics.
-                // Nested WebView/header/login callbacks use a child scope below.
-                var currentRuleScope: ScriptBindings = scope
-                var requestBindingSnapshots: Map<String, ScriptScopeBindingSnapshot>? = null
-                // Common, low-risk Legado helpers are exposed through a
-                // source-scoped bridge. This shadows Rhino's package namespace;
-                // untrusted rules still cannot reach java.lang or Android APIs.
-                var currentRuleContent = bindings["result"].orEmpty()
-                var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
-                var currentRuleRedirectUrl = bindings["redirectUrl"]?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
-                val currentRuleKey = bindings["key"].orEmpty()
-                val currentRulePageBinding: Any = bindings["page"]?.let { it.toIntOrNull() ?: it } ?: 1
-                val currentRulePage = currentRulePageBinding as? Int ?: 1
-                // The AnalyzeRule request scope is a child ScriptBindings whose source
-                // globals are not ordinary own-properties. Keep the host bridges directly
-                // so dynamic header evaluation receives the same source-scoped APIs as the
-                // rule script instead of Scriptable.NOT_FOUND from property lookup.
-                var javaBridge: RhinoSafeSourceJavaExtensions? = null
-                var sourceBridge: RhinoSourceLoginExtensions? = null
-                var cacheBridge: RhinoSourceCacheExtensions? = null
-                var cookieBridge: RhinoSourceCookieExtensions? = null
-                var resolvingSourceHeaders = false
-                fun sourceRequestHeaders(): Map<String, String> {
-                    check(!resolvingSourceHeaders) { "Recursive HTTP requests are not allowed while resolving source headers" }
-                    resolvingSourceHeaders = true
-                    try {
+                    require(bindings.values.sumOf { it.length } <= MAX_TOTAL_BINDING_CHARS) {
+                        "Source JavaScript bindings exceed the total size limit"
+                    }
+
+                    val jsLib = source.jsLib.orEmpty()
+                    val mainJs = source.mainJs.orEmpty()
+                    require(jsLib.length <= MAX_SCRIPT_CHARS) { "Source JavaScript library exceeds the size limit" }
+                    require(mainJs.length <= MAX_SCRIPT_CHARS) { "Source mainJs exceeds the size limit" }
+                    require(script.length + jsLib.length + mainJs.length <= MAX_TOTAL_SCRIPT_CHARS) {
+                        "Source JavaScript, library and mainJs exceed the combined size limit"
+                    }
+                    val jsLibHash = jsLib.takeIf(String::isNotBlank)?.let(::scriptHash)
+                    val mainJsHash = mainJs.takeIf(String::isNotBlank)?.let(::scriptHash)
+                    val cryptoJsHash = cryptoJsScript?.takeIf(String::isNotBlank)?.let(::scriptHash)
+                    val previousJsLibHash = sourceJsLibHashes[source.id]
+                    val previousMainJsHash = sourceMainJsHashes[source.id]
+                    val previousCryptoJsHash = sourceCryptoJsHashes[source.id]
+                    if ((previousJsLibHash != null && previousJsLibHash != jsLibHash) ||
+                        (previousMainJsHash != null && previousMainJsHash != mainJsHash) ||
+                        (previousCryptoJsHash != null && previousCryptoJsHash != cryptoJsHash)
+                    ) {
+                        // A source may be edited in place. Reset its old global scope so
+                        // top-level let/const declarations from the previous library do not collide.
+                        sourceScopes.remove(source.id)
+                        sourceGlobals.remove(source.id)
+                        ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + source.id)
+                        sourceJsLibHashes.remove(source.id)
+                        sourceMainJsHashes.remove(source.id)
+                        sourceCryptoJsHashes.remove(source.id)
+                    }
+
+                    // Keep one VarScope per source. A shared globalThis alone is not
+                    // sufficient: Rhino stores top-level let/const declarations in the
+                    // lexical environment attached to the VarScope, not on its prototype.
+                    val scope = sourceScopes.computeIfAbsent(source.id) {
+                        ScriptBindings().apply {
+                            chainTo(
+                                RhinoScriptEngine.newStandardTopLevel(),
+                                sourceGlobals.computeIfAbsent(source.id) {
+                                    ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + it)
+                                },
+                            )
+                        }
+                    }
+                    // The actual rule script runs on the persistent source VarScope so
+                    // top-level var declarations keep their established cross-rule semantics.
+                    // Nested WebView/header/login callbacks use a child scope below.
+                    var currentRuleScope: ScriptBindings = scope
+                    var requestBindingSnapshots: Map<String, ScriptScopeBindingSnapshot>? = null
+                    // Common, low-risk Legado helpers are exposed through a
+                    // source-scoped bridge. This shadows Rhino's package namespace;
+                    // untrusted rules still cannot reach java.lang or Android APIs.
+                    var currentRuleContent = bindings["result"].orEmpty()
+                    var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
+                    var currentRuleRedirectUrl = bindings["redirectUrl"]?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
+                    val currentRuleKey = bindings["key"].orEmpty()
+                    val currentRulePageBinding: Any = bindings["page"]?.let { it.toIntOrNull() ?: it } ?: 1
+                    val currentRulePage = currentRulePageBinding as? Int ?: 1
+                    // The AnalyzeRule request scope is a child ScriptBindings whose source
+                    // globals are not ordinary own-properties. Keep the host bridges directly
+                    // so dynamic header evaluation receives the same source-scoped APIs as the
+                    // rule script instead of Scriptable.NOT_FOUND from property lookup.
+                    var javaBridge: RhinoSafeSourceJavaExtensions? = null
+                    var sourceBridge: RhinoSourceLoginExtensions? = null
+                    var cacheBridge: RhinoSourceCacheExtensions? = null
+                    var cookieBridge: RhinoSourceCookieExtensions? = null
+                    var resolvingSourceHeaders = false
+                    fun sourceRequestHeaders(): Map<String, String> {
+                        check(!resolvingSourceHeaders) { "Recursive HTTP requests are not allowed while resolving source headers" }
+                        resolvingSourceHeaders = true
+                        try {
+                            val headerScope = createSourceWebViewHeaderScope(
+                                java = requireNotNull(javaBridge),
+                                source = requireNotNull(sourceBridge),
+                                cache = requireNotNull(cacheBridge),
+                                cookie = requireNotNull(cookieBridge),
+                                sourceKey = source.id,
+                                sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
+                                parentScope = currentRuleScope,
+                            )
+                            val headers = resolveSourceWebViewHeaderObject(
+                                source.header,
+                                headerScope,
+                                evaluationCoroutineContext,
+                            )
+                            return if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
+                                webViewUserAgent.isNotBlank()
+                            ) {
+                                mergeWebViewHeaders(headers, mapOf("User-Agent" to webViewUserAgent))
+                            } else {
+                                headers
+                            }
+                        } finally {
+                            resolvingSourceHeaders = false
+                        }
+                    }
+                    fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
                         val headerScope = createSourceWebViewHeaderScope(
-                            java = requireNotNull(javaBridge),
-                            source = requireNotNull(sourceBridge),
-                            cache = requireNotNull(cacheBridge),
-                            cookie = requireNotNull(cookieBridge),
+                            java = ScriptableObject.getProperty(scope, "java"),
+                            source = ScriptableObject.getProperty(scope, "source"),
+                            cache = ScriptableObject.getProperty(scope, "cache"),
+                            cookie = ScriptableObject.getProperty(scope, "cookie"),
                             sourceKey = source.id,
                             sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
-                            parentScope = currentRuleScope,
+                            parentScope = scope,
                         )
-                        val headers = resolveSourceWebViewHeaderObject(
+                        val sourceHeaders = resolveSourceWebViewHeaderObject(
                             source.header,
                             headerScope,
                             evaluationCoroutineContext,
                         )
-                        return if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
-                            webViewUserAgent.isNotBlank()
-                        ) {
-                            mergeWebViewHeaders(headers, mapOf("User-Agent" to webViewUserAgent))
+                        val loginHeaders = if (shouldAttachSourceLoginHeader(source.id, targetUrl)) {
+                            parseWebViewHeaderObject(sourceLoginSessionStore.getLoginHeader(source.id))
                         } else {
-                            headers
+                            emptyMap()
+                        }
+                        return mergeWebViewHeaders(sourceHeaders, loginHeaders)
+                    }
+                    fun sourceWebViewCookie(targetUrl: String): String =
+                        if (targetUrl.isNotBlank()) sourceCookieReader(source.id, targetUrl) else ""
+                    fun sourceWebViewUserAgent(headers: Map<String, String>): String =
+                        headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                            ?: webViewUserAgent
+                    javaBridge = RhinoSafeSourceJavaExtensions(
+                        sourceId = source.id,
+                        sourceTag = source.name,
+                        sourceDescriptor = sourceDescriptor(source),
+                        rateLimit = { skip -> sourceRateLimit(source, skip) },
+                        store = sourceKeyValueStore,
+                        androidIdProvider = androidIdProvider,
+                        toastPresenter = toastPresenter,
+                        refreshBookInfoAction = { refreshBookInfoAction(source.id) },
+                        refreshBookTocAction = { refreshBookTocAction(source.id) },
+                        refreshContentAction = { refreshContentAction(source.id) },
+                        cookieReader = { url -> sourceCookieReader(source.id, url) },
+                        sourceHeadersProvider = { sourceRequestHeaders() },
+                        ajaxRequestWithResolvedHeaders = { raw, headers ->
+                            sourceAjaxWithResolvedHeaders(source, currentRuleBaseUrl, raw, headers)
+                        },
+                        ajaxRequestWithTimeoutAndResolvedHeaders = { raw, timeout, headers ->
+                            sourceAjaxWithTimeoutAndResolvedHeaders(source, currentRuleBaseUrl, raw, timeout, headers)
+                        },
+                        httpGetWithResolvedHeaders = { url, requestHeaders, sourceHeaders ->
+                            sourceGetWithResolvedHeaders(source, currentRuleBaseUrl, url, requestHeaders, sourceHeaders)
+                        },
+                        httpRequestWithResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders ->
+                            sourceHttpRequestWithResolvedHeaders(
+                                source, currentRuleBaseUrl, method, url, body, requestHeaders, sourceHeaders,
+                            )
+                        },
+                        httpRequestWithTimeoutAndResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders, timeout ->
+                            sourceHttpRequestWithTimeoutAndResolvedHeaders(
+                                source, currentRuleBaseUrl, method, url, body, requestHeaders, timeout, sourceHeaders,
+                            )
+                        },
+                        httpRequestNoRedirectWithResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders, timeout ->
+                            sourceHttpRequestNoRedirectWithResolvedHeaders(
+                                source, currentRuleBaseUrl, method, url, body, requestHeaders, timeout, sourceHeaders,
+                            )
+                        },
+                        ajaxRequest = { raw ->
+                            sourceAjax(source, currentRuleBaseUrl, raw)
+                        },
+                        ajaxRequestWithTimeout = { raw, timeout ->
+                            sourceAjaxWithTimeout(source, currentRuleBaseUrl, raw, timeout)
+                        },
+                        httpGet = { url, headers ->
+                            sourceGet(
+                                source,
+                                currentRuleBaseUrl,
+                                url,
+                                headers,
+                            )
+                        },
+                        httpRequest = { method, url, body, headers ->
+                            sourceHttpRequest(
+                                source,
+                                currentRuleBaseUrl,
+                                method,
+                                url,
+                                body,
+                                headers,
+                            )
+                        },
+                        httpRequestWithTimeout = { method, url, body, headers, timeout ->
+                            if (timeout == null) {
+                                require(method.equals("GET", true) && body == null) {
+                                    "connect without an explicit timeout supports GET only"
+                                }
+                                sourceGet(source, currentRuleBaseUrl, url, headers)
+                            } else {
+                                sourceHttpRequestWithTimeout(source, currentRuleBaseUrl, method, url, body, headers, timeout)
+                            }
+                        },
+                        httpRequestNoRedirectWithTimeout = { method, url, body, headers, timeout ->
+                            if (timeout == null) {
+                                sourceHttpRequest(source, currentRuleBaseUrl, method, url, body, headers)
+                            } else {
+                                sourceHttpRequestNoRedirectWithTimeout(
+                                    source, currentRuleBaseUrl, method, url, body, headers, timeout
+                                )
+                            }
+                        },
+                        ruleStringReader = { rule ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> ""
+                                    is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                                }
+                            }.getOrDefault("")
+                        },
+                        ruleStringReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> ""
+                                    is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                                }
+                            }.getOrDefault("")
+                        },
+                        ruleStringListReader = { rule ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> emptyList()
+                                    is EngineResult.Success -> parsed.value
+                                }
+                            }.getOrDefault(emptyList())
+                        },
+                        ruleStringListReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> emptyList()
+                                    is EngineResult.Success -> parsed.value
+                                }
+                            }.getOrDefault(emptyList())
+                        },
+                        ruleElementReader = { rule ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> null
+                                    is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                                }
+                            }.getOrNull()
+                        },
+                        ruleElementReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> null
+                                    is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                                }
+                            }.getOrNull()
+                        },
+                        ruleElementsReader = { rule ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> LegadoSourceElementList(emptyList())
+                                    is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                                }
+                            }.getOrDefault(LegadoSourceElementList(emptyList()))
+                        },
+                        ruleElementsReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = sourceRuleDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                    key = currentRuleKey,
+                                    page = currentRulePage,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> LegadoSourceElementList(emptyList())
+                                    is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                                }
+                            }.getOrDefault(LegadoSourceElementList(emptyList()))
+                        },
+                        contentWriter = { content ->
+                            currentRuleContent = content
+                            scope["src"] = content
+                            currentRuleScope["src"] = content
+                        },
+                        currentContentReader = { currentRuleContent },
+                        baseUrlWriter = { baseUrl ->
+                            if (baseUrl != null) {
+                                currentRuleBaseUrl = baseUrl
+                                scope["baseUrl"] = baseUrl
+                                currentRuleScope["baseUrl"] = baseUrl
+                            }
+                        },
+                        baseUrlReader = { currentRuleBaseUrl },
+                        redirectUrlReader = { currentRuleRedirectUrl },
+                        redirectUrlWriter = { url ->
+                            currentRuleRedirectUrl = url
+                            scope["redirectUrl"] = url
+                            currentRuleScope["redirectUrl"] = url
+                        },
+                        fileStore = sourceFileCacheStore,
+                        fileRoot = sourceFileRoot?.let { ensureSourcePhysicalCacheDirectory(it, source.id) },
+                        webViewUserAgent = webViewUserAgent,
+                        evaluationCoroutineContext = evaluationCoroutineContext,
+
+                        sourceType = source.sourceType,
+                        bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
+                        webViewExecutor = { request ->
+                            val targetUrl = request.url?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
+                            val mergedHeaders = sourceWebViewHeaders(targetUrl)
+                            val host = sourceWebViewHost
+                                ?: throw UnsupportedOperationException("Android source WebView host is not connected")
+                            host.execute(
+                                request.copy(
+                                    headers = mergeWebViewHeaders(mergedHeaders, request.headers),
+                                    cookieHeader = sourceWebViewCookie(targetUrl),
+                                    userAgent = sourceWebViewUserAgent(mergedHeaders),
+                                ),
+                            )
+                        },
+                        browserDialogLauncher = { request ->
+                            val headers = sourceWebViewHeaders(request.url)
+                            val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source browser dialog host is not connected")
+                            dialogHost.showBrowserDialog(request.copy(
+                                headers = headers,
+                                cookieHeader = sourceWebViewCookie(request.url),
+                                userAgent = sourceWebViewUserAgent(headers),
+                                cookieSnapshot = { url -> sourceCookieReader(source.id, url) },
+                                cookieCommit = { url, sourceBefore, webViewBefore, webViewAfter ->
+                                    val delta = diffSourceWebViewCookieHeaders(sourceBefore, webViewBefore, webViewAfter)
+                                    if (delta.upserts.isNotEmpty()) {
+                                        sourceCookieReplacer(
+                                            source.id,
+                                            url,
+                                            delta.upserts.entries.joinToString("; ") { (name, value) -> "$name=$value" },
+                                        )
+                                    }
+                                    delta.removedKeys.forEach { key -> sourceCookieKeyRemover(source.id, url, key) }
+                                },
+                                bridge = RhinoSourceBrowserDialogBridge(
+                                    requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                                    uiHost = dialogHost,
+                                    sourceId = request.sourceId,
+                                    sourceKey = request.sourceKey,
+                                    bookType = request.bookType,
+                                    runScript = { code, runCoroutineContext ->
+                                        require(code.length <= MAX_SCRIPT_CHARS) {
+                                            "WebView run script exceeds the source script size limit"
+                                        }
+                                        val runScope = createWebViewRunScope(
+                                            java = requireNotNull(javaBridge),
+                                            source = requireNotNull(sourceBridge),
+                                            cache = requireNotNull(cacheBridge),
+                                            cookie = requireNotNull(cookieBridge),
+                                            baseUrl = currentRuleBaseUrl,
+                                            content = currentRuleContent,
+                                            key = currentRuleKey,
+                                            page = currentRulePageBinding,
+                                            rule = bindings["rule"].orEmpty(),
+                                            bookJson = bindings["bookJson"],
+                                            chapterJson = bindings["chapterJson"],
+                                            parentScope = currentRuleScope,
+                                            sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
+                                                GLOBAL_KEY_PREFIX + source.id,
+                                            ),
+                                        )
+                                        RhinoScriptEngine.compile(code).eval(runScope, runCoroutineContext)
+                                    },
+                                ),
+                            ))
+                        },
+                        openUrlConfirmer = { request ->
+                            val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source URL confirmation host is not connected")
+                            dialogHost.confirmOpenUrl(request)
+                        },
+                        browserLauncher = { request ->
+                            val headers = sourceWebViewHeaders(request.url)
+                            val host = sourceWebViewHost
+                                ?: throw UnsupportedOperationException("Android source browser host is not connected")
+                            host.openBrowser(
+                                request.copy(
+                                    headers = headers,
+                                    cookieHeader = sourceWebViewCookie(request.url),
+                                    userAgent = sourceWebViewUserAgent(headers),
+                                ),
+                            )
+                        },
+                        browserAwaiter = { request ->
+                            val headers = sourceWebViewHeaders(request.url)
+                            val host = sourceWebViewHost
+                                ?: throw UnsupportedOperationException("Android source browser host is not connected")
+                            host.awaitBrowser(
+                                request.copy(
+                                    headers = headers,
+                                    cookieHeader = sourceWebViewCookie(request.url),
+                                    userAgent = sourceWebViewUserAgent(headers),
+                                ),
+                            )
+                        },
+                        verificationCodeRequester = { request ->
+                            val headers = sourceWebViewHeaders(request.imageUrl)
+                            val host = sourceWebViewHost
+                                ?: throw UnsupportedOperationException("Android image CAPTCHA host is not connected")
+                            host.requestVerificationCode(
+                                request.copy(
+                                    headers = headers,
+                                    cookieHeader = sourceWebViewCookie(request.imageUrl),
+                                    userAgent = sourceWebViewUserAgent(headers),
+                                ),
+                            )
+                        },
+                        browserRefetcher = { url ->
+                            val headers = sourceWebViewHeaders(url)
+                            val response = sourceGet(source, currentRuleBaseUrl, url, headers)
+                            SourceWebViewResponse(
+                                requestedUrl = url,
+                                finalUrl = response.finalUrl,
+                                body = response.body,
+                                redirected = !response.finalUrl.equals(url, true),
+                                statusCode = response.statusCode,
+                                statusMessage = response.statusMessage,
+                                headers = response.headers,
+                                callTime = response.callTime,
+                            )
+                        },
+                        sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
+                        functionInvoker = { action ->
+                            val callbackScope = action.parentScope as? ScriptBindings ?: currentRuleScope
+                            RhinoScriptEngine.callSourceFunction(action, callbackScope)
+                        },
+                    )
+                    javaExtensions[source.id] = requireNotNull(javaBridge)
+                    scope["java"] = requireNotNull(javaBridge)
+                    cookieBridge = RhinoSourceCookieExtensions(
+                        cookieReader = { url -> sourceCookieReader(source.id, url) },
+                        cookieRemover = { url -> sourceCookieRemover(source.id, url) },
+                        cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
+                        cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
+                        cookieKeyRemover = { url, key -> sourceCookieKeyRemover(source.id, url, key) },
+                    )
+                    scope["cookie"] = requireNotNull(cookieBridge)
+                    sourceBridge = RhinoSourceLoginExtensions(
+                        source.id,
+                        sourceLoginSessionStore,
+                        sourceKeyValueStore,
+                        source.id,
+                        sourceLoginCookieWriter,
+                        sourceLoginCookieRemover,
+                        bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
+                        customButtonKey = bindings["customButtonKey"],
+                        sourceName = source.name,
+                        sourceType = source.sourceType,
+                        sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
+                        browserDialogLauncher = { request ->
+                            val headers = sourceWebViewHeaders(request.url)
+                            val dialogHost = sourceBrowserDialogHost
+                                ?: throw UnsupportedOperationException("Android source login browser dialog host is not connected")
+                            dialogHost.showBrowserDialog(request.copy(
+                                headers = headers,
+                                cookieHeader = sourceWebViewCookie(request.url),
+                                userAgent = sourceWebViewUserAgent(headers),
+                                cookieSnapshot = { url -> sourceCookieReader(source.id, url) },
+                                cookieCommit = { url, sourceBefore, webViewBefore, webViewAfter ->
+                                    val delta = diffSourceWebViewCookieHeaders(sourceBefore, webViewBefore, webViewAfter)
+                                    if (delta.upserts.isNotEmpty()) {
+                                        sourceCookieReplacer(
+                                            source.id,
+                                            url,
+                                            delta.upserts.entries.joinToString("; ") { (name, value) -> "$name=$value" },
+                                        )
+                                    }
+                                    delta.removedKeys.forEach { key -> sourceCookieKeyRemover(source.id, url, key) }
+                                },
+                                bridge = RhinoSourceBrowserDialogBridge(
+                                    requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
+                                    uiHost = dialogHost,
+                                    sourceId = request.sourceId,
+                                    sourceKey = request.sourceKey,
+                                    bookType = request.bookType,
+                                    runScript = { code, runCoroutineContext ->
+                                        require(code.length <= MAX_SCRIPT_CHARS) {
+                                            "WebView run script exceeds the source script size limit"
+                                        }
+                                        val runScope = createWebViewRunScope(
+                                            java = requireNotNull(javaBridge),
+                                            source = requireNotNull(sourceBridge),
+                                            cache = requireNotNull(cacheBridge),
+                                            cookie = requireNotNull(cookieBridge),
+                                            baseUrl = currentRuleBaseUrl,
+                                            content = currentRuleContent,
+                                            key = currentRuleKey,
+                                            page = currentRulePageBinding,
+                                            rule = bindings["rule"].orEmpty(),
+                                            bookJson = bindings["bookJson"],
+                                            chapterJson = bindings["chapterJson"],
+                                            parentScope = currentRuleScope,
+                                            sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
+                                                GLOBAL_KEY_PREFIX + source.id,
+                                            ),
+                                        )
+                                        RhinoScriptEngine.compile(code).eval(runScope, runCoroutineContext)
+                                    },
+                                ),
+                            ))
+                        },
+                        browserUserAgent = webViewUserAgent,
+                        evaluationCoroutineContext = evaluationCoroutineContext,
+                        loginInvoker = {
+                            val loginRule = source.loginUrl?.trim().orEmpty()
+                            if (loginRule.isNotBlank()) {
+                                val match = Regex("(?is)^<js>(.*?)</js>$|^@js:([\\s\\S]*)$").matchEntire(loginRule)
+                                val loginJs = match?.groupValues?.get(1)?.takeIf(String::isNotEmpty)
+                                    ?: match?.groupValues?.get(2)?.takeIf(String::isNotEmpty)
+                                    ?: loginRule
+                                RhinoScriptEngine.evalSuspend(
+                                    "$loginJs\nif(typeof login=='function'){login.apply(this)}else{throw('Function login not implements!!!')}",
+                                    currentRuleScope,
+                                )
+                            }
+                        },
+                    )
+                    sourceExtensions[source.id] = requireNotNull(sourceBridge)
+                    scope["source"] = requireNotNull(sourceBridge)
+                    cacheBridge = cacheExtensions.computeIfAbsent(source.id) {
+                        RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore)
+                    }
+                    scope["cache"] = requireNotNull(cacheBridge)
+                    val result = try {
+                        withTimeout(timeoutMillis) {
+                            // Install pinned CryptoJS once in the persistent source scope before
+                            // mainJs/jsLib can call it. The random patch is backed by SecureRandom.
+                            if (cryptoJsHash != null && sourceCryptoJsHashes[source.id] == null) {
+                                LegadoCryptoJsInstaller.install(scope, requireNotNull(cryptoJsScript))
+                                sourceCryptoJsHashes[source.id] = cryptoJsHash
+                            }
+                            // Initialize the persistent source scope before applying per-request
+                            // AnalyzeRule bindings. jsLib/mainJs declarations must remain persistent.
+                            RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
+                            // jsLib declarations are installed once per source/library version.
+                            // Re-evaluating top-level let/const declarations on every request
+                            // would cause duplicate lexical declaration errors.
+                            if (jsLibHash != null && sourceJsLibHashes[source.id] == null) {
+                                RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(jsLib), scope)
+                                sourceJsLibHashes[source.id] = jsLibHash
+                            }
+                            // Source mainJs initializes helper functions and globals once,
+                            // after jsLib and before the first rule for this source.
+                            if (mainJsHash != null && sourceMainJsHashes[source.id] == null) {
+                                RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
+                                sourceMainJsHashes[source.id] = mainJsHash
+                            }
+                            val requestBindingNames = (bindings.keys - setOf("bookJson", "chapterJson")) +
+                                setOf(
+                                    "result", "src", "baseUrl", "redirectUrl", "key", "page", "rule",
+                                    "book", "chapter", "title", "chapters", "nextChapterUrl",
+                                    "fromBookInfo", "rssArticle",
+                                )
+                            requestBindingSnapshots = snapshotScriptScopeBindings(scope, requestBindingNames)
+                            bindings.forEach { (name, value) ->
+                                if (name == "bookJson" || name == "chapterJson") return@forEach
+                                // AnalyzeUrl binds page as a number, not a string.
+                                scope[name] = if (name == "page") value.toIntOrNull() ?: value else value
+                            }
+                            scope["result"] = bindings["result"]
+                            scope["src"] = currentRuleContent
+                            scope["baseUrl"] = currentRuleBaseUrl
+                            scope["redirectUrl"] = currentRuleRedirectUrl
+                            scope["key"] = currentRuleKey
+                            scope["page"] = currentRulePageBinding
+                            scope["rule"] = bindings["rule"].orEmpty()
+                            bindWebViewContextObjects(scope, bindings["bookJson"], bindings["chapterJson"])
+                            currentRuleScope = ScriptBindings().apply {
+                                chainTo(
+                                    scope,
+                                    ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
+                                )
+                            }
+                            try {
+                                // Keep the source rule itself on the persistent VarScope;
+                                // the child is only the active context for nested callbacks.
+                                RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope)
+                            } finally {
+                                currentRuleScope = scope
+                            }
                         }
                     } finally {
-                        resolvingSourceHeaders = false
+                        currentRuleScope = scope
+                        requestBindingSnapshots?.let { restoreScriptScopeBindings(scope, it) }
                     }
-                }
-                fun sourceWebViewHeaders(targetUrl: String): Map<String, String> {
-                    val headerScope = createSourceWebViewHeaderScope(
-                        java = ScriptableObject.getProperty(scope, "java"),
-                        source = ScriptableObject.getProperty(scope, "source"),
-                        cache = ScriptableObject.getProperty(scope, "cache"),
-                        cookie = ScriptableObject.getProperty(scope, "cookie"),
-                        sourceKey = source.id,
-                        sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
-                        parentScope = scope,
-                    )
-                    val sourceHeaders = resolveSourceWebViewHeaderObject(
-                        source.header,
-                        headerScope,
-                        evaluationCoroutineContext,
-                    )
-                    val loginHeaders = if (shouldAttachSourceLoginHeader(source.id, targetUrl)) {
-                        parseWebViewHeaderObject(sourceLoginSessionStore.getLoginHeader(source.id))
-                    } else {
-                        emptyMap()
+                    when (result) {
+                        null -> EngineResult.Success("")
+                        is String -> EngineResult.Success(result)
+                        is CharSequence -> EngineResult.Success(result.toString())
+                        is Number, is Boolean -> EngineResult.Success(result.toString())
+                        else -> arrayResultToHtml(result)?.let { EngineResult.Success(it) }
+                            ?: EngineResult.Failure(
+                                EngineErrorCode.UNSUPPORTED_RULE,
+                                "Source JavaScript result must be a primitive value or a bounded array",
+                            )
                     }
-                    return mergeWebViewHeaders(sourceHeaders, loginHeaders)
-                }
-                fun sourceWebViewCookie(targetUrl: String): String =
-                    if (targetUrl.isNotBlank()) sourceCookieReader(source.id, targetUrl) else ""
-                fun sourceWebViewUserAgent(headers: Map<String, String>): String =
-                    headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
-                        ?: webViewUserAgent
-                javaBridge = RhinoSafeSourceJavaExtensions(
-                    sourceId = source.id,
-                    sourceTag = source.name,
-                    sourceDescriptor = sourceDescriptor(source),
-                    rateLimit = { skip -> sourceRateLimit(source, skip) },
-                    store = sourceKeyValueStore,
-                    androidIdProvider = androidIdProvider,
-                    toastPresenter = toastPresenter,
-                    refreshBookInfoAction = { refreshBookInfoAction(source.id) },
-                    refreshBookTocAction = { refreshBookTocAction(source.id) },
-                    refreshContentAction = { refreshContentAction(source.id) },
-                    cookieReader = { url -> sourceCookieReader(source.id, url) },
-                    sourceHeadersProvider = { sourceRequestHeaders() },
-                    ajaxRequestWithResolvedHeaders = { raw, headers ->
-                        sourceAjaxWithResolvedHeaders(source, currentRuleBaseUrl, raw, headers)
-                    },
-                    ajaxRequestWithTimeoutAndResolvedHeaders = { raw, timeout, headers ->
-                        sourceAjaxWithTimeoutAndResolvedHeaders(source, currentRuleBaseUrl, raw, timeout, headers)
-                    },
-                    httpGetWithResolvedHeaders = { url, requestHeaders, sourceHeaders ->
-                        sourceGetWithResolvedHeaders(source, currentRuleBaseUrl, url, requestHeaders, sourceHeaders)
-                    },
-                    httpRequestWithResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders ->
-                        sourceHttpRequestWithResolvedHeaders(
-                            source, currentRuleBaseUrl, method, url, body, requestHeaders, sourceHeaders,
-                        )
-                    },
-                    httpRequestWithTimeoutAndResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders, timeout ->
-                        sourceHttpRequestWithTimeoutAndResolvedHeaders(
-                            source, currentRuleBaseUrl, method, url, body, requestHeaders, timeout, sourceHeaders,
-                        )
-                    },
-                    httpRequestNoRedirectWithResolvedHeaders = { method, url, body, requestHeaders, sourceHeaders, timeout ->
-                        sourceHttpRequestNoRedirectWithResolvedHeaders(
-                            source, currentRuleBaseUrl, method, url, body, requestHeaders, timeout, sourceHeaders,
-                        )
-                    },
-                    ajaxRequest = { raw ->
-                        sourceAjax(source, currentRuleBaseUrl, raw)
-                    },
-                    ajaxRequestWithTimeout = { raw, timeout ->
-                        sourceAjaxWithTimeout(source, currentRuleBaseUrl, raw, timeout)
-                    },
-                    httpGet = { url, headers ->
-                        sourceGet(
-                            source,
-                            currentRuleBaseUrl,
-                            url,
-                            headers,
-                        )
-                    },
-                    httpRequest = { method, url, body, headers ->
-                        sourceHttpRequest(
-                            source,
-                            currentRuleBaseUrl,
-                            method,
-                            url,
-                            body,
-                            headers,
-                        )
-                    },
-                    httpRequestWithTimeout = { method, url, body, headers, timeout ->
-                        if (timeout == null) {
-                            require(method.equals("GET", true) && body == null) {
-                                "connect without an explicit timeout supports GET only"
-                            }
-                            sourceGet(source, currentRuleBaseUrl, url, headers)
-                        } else {
-                            sourceHttpRequestWithTimeout(source, currentRuleBaseUrl, method, url, body, headers, timeout)
-                        }
-                    },
-                    httpRequestNoRedirectWithTimeout = { method, url, body, headers, timeout ->
-                        if (timeout == null) {
-                            sourceHttpRequest(source, currentRuleBaseUrl, method, url, body, headers)
-                        } else {
-                            sourceHttpRequestNoRedirectWithTimeout(
-                                source, currentRuleBaseUrl, method, url, body, headers, timeout
-                            )
-                        }
-                    },
-                    ruleStringReader = { rule ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> ""
-                                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
-                            }
-                        }.getOrDefault("")
-                    },
-                    ruleStringReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> ""
-                                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
-                            }
-                        }.getOrDefault("")
-                    },
-                    ruleStringListReader = { rule ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> emptyList()
-                                is EngineResult.Success -> parsed.value
-                            }
-                        }.getOrDefault(emptyList())
-                    },
-                    ruleStringListReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> emptyList()
-                                is EngineResult.Success -> parsed.value
-                            }
-                        }.getOrDefault(emptyList())
-                    },
-                    ruleElementReader = { rule ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> null
-                                is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
-                            }
-                        }.getOrNull()
-                    },
-                    ruleElementReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> null
-                                is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
-                            }
-                        }.getOrNull()
-                    },
-                    ruleElementsReader = { rule ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
-                            }
-                        }.getOrDefault(LegadoSourceElementList(emptyList()))
-                    },
-                    ruleElementsReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = sourceRuleDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                                key = currentRuleKey,
-                                page = currentRulePage,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
-                            }
-                        }.getOrDefault(LegadoSourceElementList(emptyList()))
-                    },
-                    contentWriter = { content ->
-                        currentRuleContent = content
-                        scope["src"] = content
-                        currentRuleScope["src"] = content
-                    },
-                    currentContentReader = { currentRuleContent },
-                    baseUrlWriter = { baseUrl ->
-                        if (baseUrl != null) {
-                            currentRuleBaseUrl = baseUrl
-                            scope["baseUrl"] = baseUrl
-                            currentRuleScope["baseUrl"] = baseUrl
-                        }
-                    },
-                    baseUrlReader = { currentRuleBaseUrl },
-                    redirectUrlReader = { currentRuleRedirectUrl },
-                    redirectUrlWriter = { url ->
-                        currentRuleRedirectUrl = url
-                        scope["redirectUrl"] = url
-                        currentRuleScope["redirectUrl"] = url
-                    },
-                    fileStore = sourceFileCacheStore,
-                    fileRoot = sourceFileRoot?.let { ensureSourcePhysicalCacheDirectory(it, source.id) },
-                    webViewUserAgent = webViewUserAgent,
-                    evaluationCoroutineContext = evaluationCoroutineContext,
-
-                    sourceType = source.sourceType,
-                    bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
-                    webViewExecutor = { request ->
-                        val targetUrl = request.url?.takeIf(String::isNotBlank) ?: currentRuleBaseUrl
-                        val mergedHeaders = sourceWebViewHeaders(targetUrl)
-                        val host = sourceWebViewHost
-                            ?: throw UnsupportedOperationException("Android source WebView host is not connected")
-                        host.execute(
-                            request.copy(
-                                headers = mergeWebViewHeaders(mergedHeaders, request.headers),
-                                cookieHeader = sourceWebViewCookie(targetUrl),
-                                userAgent = sourceWebViewUserAgent(mergedHeaders),
-                            ),
-                        )
-                    },
-                    browserDialogLauncher = { request ->
-                        val headers = sourceWebViewHeaders(request.url)
-                        val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source browser dialog host is not connected")
-                        dialogHost.showBrowserDialog(request.copy(
-                            headers = headers,
-                            cookieHeader = sourceWebViewCookie(request.url),
-                            userAgent = sourceWebViewUserAgent(headers),
-                            cookieSnapshot = { url -> sourceCookieReader(source.id, url) },
-                            cookieCommit = { url, sourceBefore, webViewBefore, webViewAfter ->
-                                val delta = diffSourceWebViewCookieHeaders(sourceBefore, webViewBefore, webViewAfter)
-                                if (delta.upserts.isNotEmpty()) {
-                                    sourceCookieReplacer(
-                                        source.id,
-                                        url,
-                                        delta.upserts.entries.joinToString("; ") { (name, value) -> "$name=$value" },
-                                    )
-                                }
-                                delta.removedKeys.forEach { key -> sourceCookieKeyRemover(source.id, url, key) }
-                            },
-                            bridge = RhinoSourceBrowserDialogBridge(
-                                requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
-                                uiHost = dialogHost,
-                                sourceId = request.sourceId,
-                                sourceKey = request.sourceKey,
-                                bookType = request.bookType,
-                                runScript = { code, runCoroutineContext ->
-                                    require(code.length <= MAX_SCRIPT_CHARS) {
-                                        "WebView run script exceeds the source script size limit"
-                                    }
-                                    val runScope = createWebViewRunScope(
-                                        java = requireNotNull(javaBridge),
-                                        source = requireNotNull(sourceBridge),
-                                        cache = requireNotNull(cacheBridge),
-                                        cookie = requireNotNull(cookieBridge),
-                                        baseUrl = currentRuleBaseUrl,
-                                        content = currentRuleContent,
-                                        key = currentRuleKey,
-                                        page = currentRulePageBinding,
-                                        rule = bindings["rule"].orEmpty(),
-                                        bookJson = bindings["bookJson"],
-                                        chapterJson = bindings["chapterJson"],
-                                        parentScope = currentRuleScope,
-                                        sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
-                                            GLOBAL_KEY_PREFIX + source.id,
-                                        ),
-                                    )
-                                    RhinoScriptEngine.compile(code).eval(runScope, runCoroutineContext)
-                                },
-                            ),
-                        ))
-                    },
-                    openUrlConfirmer = { request ->
-                        val dialogHost = sourceBrowserDialogHost ?: throw UnsupportedOperationException("Android source URL confirmation host is not connected")
-                        dialogHost.confirmOpenUrl(request)
-                    },
-                    browserLauncher = { request ->
-                        val headers = sourceWebViewHeaders(request.url)
-                        val host = sourceWebViewHost
-                            ?: throw UnsupportedOperationException("Android source browser host is not connected")
-                        host.openBrowser(
-                            request.copy(
-                                headers = headers,
-                                cookieHeader = sourceWebViewCookie(request.url),
-                                userAgent = sourceWebViewUserAgent(headers),
-                            ),
-                        )
-                    },
-                    browserAwaiter = { request ->
-                        val headers = sourceWebViewHeaders(request.url)
-                        val host = sourceWebViewHost
-                            ?: throw UnsupportedOperationException("Android source browser host is not connected")
-                        host.awaitBrowser(
-                            request.copy(
-                                headers = headers,
-                                cookieHeader = sourceWebViewCookie(request.url),
-                                userAgent = sourceWebViewUserAgent(headers),
-                            ),
-                        )
-                    },
-                    verificationCodeRequester = { request ->
-                        val headers = sourceWebViewHeaders(request.imageUrl)
-                        val host = sourceWebViewHost
-                            ?: throw UnsupportedOperationException("Android image CAPTCHA host is not connected")
-                        host.requestVerificationCode(
-                            request.copy(
-                                headers = headers,
-                                cookieHeader = sourceWebViewCookie(request.imageUrl),
-                                userAgent = sourceWebViewUserAgent(headers),
-                            ),
-                        )
-                    },
-                    browserRefetcher = { url ->
-                        val headers = sourceWebViewHeaders(url)
-                        val response = sourceGet(source, currentRuleBaseUrl, url, headers)
-                        SourceWebViewResponse(
-                            requestedUrl = url,
-                            finalUrl = response.finalUrl,
-                            body = response.body,
-                            redirected = !response.finalUrl.equals(url, true),
-                            statusCode = response.statusCode,
-                            statusMessage = response.statusMessage,
-                            headers = response.headers,
-                            callTime = response.callTime,
-                        )
-                    },
-                    sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
-                    functionInvoker = { action ->
-                        val callbackScope = action.parentScope as? ScriptBindings ?: currentRuleScope
-                        RhinoScriptEngine.callSourceFunction(action, callbackScope)
-                    },
-                )
-                javaExtensions[source.id] = requireNotNull(javaBridge)
-                scope["java"] = requireNotNull(javaBridge)
-                cookieBridge = RhinoSourceCookieExtensions(
-                    cookieReader = { url -> sourceCookieReader(source.id, url) },
-                    cookieRemover = { url -> sourceCookieRemover(source.id, url) },
-                    cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
-                    cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
-                    cookieKeyRemover = { url, key -> sourceCookieKeyRemover(source.id, url, key) },
-                )
-                scope["cookie"] = requireNotNull(cookieBridge)
-                sourceBridge = RhinoSourceLoginExtensions(
-                    source.id,
-                    sourceLoginSessionStore,
-                    sourceKeyValueStore,
-                    source.id,
-                    sourceLoginCookieWriter,
-                    sourceLoginCookieRemover,
-                    bookType = bindings["bookType"]?.toIntOrNull() ?: 0,
-                    customButtonKey = bindings["customButtonKey"],
-                    sourceName = source.name,
-                    sourceType = source.sourceType,
-                    sourceUiNavigationAllowed = { sourceUiNavigationAllowed(source, evaluationCoroutineContext) },
-                    browserDialogLauncher = { request ->
-                        val headers = sourceWebViewHeaders(request.url)
-                        val dialogHost = sourceBrowserDialogHost
-                            ?: throw UnsupportedOperationException("Android source login browser dialog host is not connected")
-                        dialogHost.showBrowserDialog(request.copy(
-                            headers = headers,
-                            cookieHeader = sourceWebViewCookie(request.url),
-                            userAgent = sourceWebViewUserAgent(headers),
-                            cookieSnapshot = { url -> sourceCookieReader(source.id, url) },
-                            cookieCommit = { url, sourceBefore, webViewBefore, webViewAfter ->
-                                val delta = diffSourceWebViewCookieHeaders(sourceBefore, webViewBefore, webViewAfter)
-                                if (delta.upserts.isNotEmpty()) {
-                                    sourceCookieReplacer(
-                                        source.id,
-                                        url,
-                                        delta.upserts.entries.joinToString("; ") { (name, value) -> "$name=$value" },
-                                    )
-                                }
-                                delta.removedKeys.forEach { key -> sourceCookieKeyRemover(source.id, url, key) }
-                            },
-                            bridge = RhinoSourceBrowserDialogBridge(
-                                requireNotNull(javaBridge), requireNotNull(sourceBridge), requireNotNull(cacheBridge),
-                                uiHost = dialogHost,
-                                sourceId = request.sourceId,
-                                sourceKey = request.sourceKey,
-                                bookType = request.bookType,
-                                runScript = { code, runCoroutineContext ->
-                                    require(code.length <= MAX_SCRIPT_CHARS) {
-                                        "WebView run script exceeds the source script size limit"
-                                    }
-                                    val runScope = createWebViewRunScope(
-                                        java = requireNotNull(javaBridge),
-                                        source = requireNotNull(sourceBridge),
-                                        cache = requireNotNull(cacheBridge),
-                                        cookie = requireNotNull(cookieBridge),
-                                        baseUrl = currentRuleBaseUrl,
-                                        content = currentRuleContent,
-                                        key = currentRuleKey,
-                                        page = currentRulePageBinding,
-                                        rule = bindings["rule"].orEmpty(),
-                                        bookJson = bindings["bookJson"],
-                                        chapterJson = bindings["chapterJson"],
-                                        parentScope = currentRuleScope,
-                                        sharedGlobalState = ScriptBindings.getSharedGlobalStateHandle(
-                                            GLOBAL_KEY_PREFIX + source.id,
-                                        ),
-                                    )
-                                    RhinoScriptEngine.compile(code).eval(runScope, runCoroutineContext)
-                                },
-                            ),
-                        ))
-                    },
-                    browserUserAgent = webViewUserAgent,
-                    evaluationCoroutineContext = evaluationCoroutineContext,
-                    loginInvoker = {
-                        val loginRule = source.loginUrl?.trim().orEmpty()
-                        if (loginRule.isNotBlank()) {
-                            val match = Regex("(?is)^<js>(.*?)</js>$|^@js:([\\s\\S]*)$").matchEntire(loginRule)
-                            val loginJs = match?.groupValues?.get(1)?.takeIf(String::isNotEmpty)
-                                ?: match?.groupValues?.get(2)?.takeIf(String::isNotEmpty)
-                                ?: loginRule
-                            RhinoScriptEngine.evalSuspend(
-                                "$loginJs\nif(typeof login=='function'){login.apply(this)}else{throw('Function login not implements!!!')}",
-                                currentRuleScope,
-                            )
-                        }
-                    },
-                )
-                sourceExtensions[source.id] = requireNotNull(sourceBridge)
-                scope["source"] = requireNotNull(sourceBridge)
-                cacheBridge = cacheExtensions.computeIfAbsent(source.id) {
-                    RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore)
-                }
-                scope["cache"] = requireNotNull(cacheBridge)
-                val result = try {
-                    withTimeout(timeoutMillis) {
-                        // Install pinned CryptoJS once in the persistent source scope before
-                        // mainJs/jsLib can call it. The random patch is backed by SecureRandom.
-                        if (cryptoJsHash != null && sourceCryptoJsHashes[source.id] == null) {
-                            LegadoCryptoJsInstaller.install(scope, requireNotNull(cryptoJsScript))
-                            sourceCryptoJsHashes[source.id] = cryptoJsHash
-                        }
-                        // Initialize the persistent source scope before applying per-request
-                        // AnalyzeRule bindings. jsLib/mainJs declarations must remain persistent.
-                        RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
-                        // jsLib declarations are installed once per source/library version.
-                        // Re-evaluating top-level let/const declarations on every request
-                        // would cause duplicate lexical declaration errors.
-                        if (jsLibHash != null && sourceJsLibHashes[source.id] == null) {
-                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(jsLib), scope)
-                            sourceJsLibHashes[source.id] = jsLibHash
-                        }
-                        // Source mainJs initializes helper functions and globals once,
-                        // after jsLib and before the first rule for this source.
-                        if (mainJsHash != null && sourceMainJsHashes[source.id] == null) {
-                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
-                            sourceMainJsHashes[source.id] = mainJsHash
-                        }
-                        val requestBindingNames = (bindings.keys - setOf("bookJson", "chapterJson")) +
-                            setOf(
-                                "result", "src", "baseUrl", "redirectUrl", "key", "page", "rule",
-                                "book", "chapter", "title", "chapters", "nextChapterUrl",
-                                "fromBookInfo", "rssArticle",
-                            )
-                        requestBindingSnapshots = snapshotScriptScopeBindings(scope, requestBindingNames)
-                        bindings.forEach { (name, value) ->
-                            if (name == "bookJson" || name == "chapterJson") return@forEach
-                            // AnalyzeUrl binds page as a number, not a string.
-                            scope[name] = if (name == "page") value.toIntOrNull() ?: value else value
-                        }
-                        scope["result"] = bindings["result"]
-                        scope["src"] = currentRuleContent
-                        scope["baseUrl"] = currentRuleBaseUrl
-                        scope["redirectUrl"] = currentRuleRedirectUrl
-                        scope["key"] = currentRuleKey
-                        scope["page"] = currentRulePageBinding
-                        scope["rule"] = bindings["rule"].orEmpty()
-                        bindWebViewContextObjects(scope, bindings["bookJson"], bindings["chapterJson"])
-                        currentRuleScope = ScriptBindings().apply {
-                            chainTo(
-                                scope,
-                                ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + source.id),
-                            )
-                        }
-                        try {
-                            // Keep the source rule itself on the persistent VarScope;
-                            // the child is only the active context for nested callbacks.
-                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope)
-                        } finally {
-                            currentRuleScope = scope
-                        }
-                    }
-                } finally {
-                    currentRuleScope = scope
-                    requestBindingSnapshots?.let { restoreScriptScopeBindings(scope, it) }
-                }
-                when (result) {
-                    null -> EngineResult.Success("")
-                    is String -> EngineResult.Success(result)
-                    is CharSequence -> EngineResult.Success(result.toString())
-                    is Number, is Boolean -> EngineResult.Success(result.toString())
-                    else -> arrayResultToHtml(result)?.let { EngineResult.Success(it) }
-                        ?: EngineResult.Failure(
-                            EngineErrorCode.UNSUPPORTED_RULE,
-                            "Source JavaScript result must be a primitive value or a bounded array",
-                        )
-                }
             } catch (error: TimeoutCancellationException) {
+                evaluationCoroutineContext.ensureActive()
                 EngineResult.Failure(
                     EngineErrorCode.RULE_TIMEOUT,
                     "Source JavaScript exceeded the execution time limit",
