@@ -1852,3 +1852,14 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Confirmed root cause: management screen materialized every full source descriptor and synchronously built every row's controls on the UI thread inside a ScrollView.
 - Implemented streaming lightweight metadata index, on-demand full descriptor load for login-check action, and 30-row pagination. Existing catalog contents are preserved.
 - Added 1,200-source Robolectric regression coverage; not yet executed on the resulting commit. Task remains IN PROGRESS; first-layer validation only.
+
+## 2026-12-07 — large BookSource import memory and merge correctness
+
+- Task: `R3-LARGE-BOOKSOURCE-IMPORT-20261207-005`; registration audit: `docs/audits/task-r3-large-booksource-import-20261207-005.md`.
+- Registration HEAD before this checklist update: `c7bb8ebaf2f26c6fa5df2585c1b64c854d928d92`; current branch remains `integration/legado-upstream-runtime`; pinned upstream remains `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Confirmed: current limit is 5,000 descriptors (not 1,000), 32 MiB document/catalog, sourceUrls default 100 / max 500. These are host limits, not upstream import limits.
+- Confirmed remaining peak-memory path: coordinator and codec return a full descriptor List; catalog import reads all existing descriptors, creates a merged LinkedHashMap, and publishes a full snapshot. Streaming JSON parsing and file output alone do not make the end-to-end pipeline streaming.
+- Confirmed upstream import behavior: update timestamp comparison, default selection of new/updated sources, optional preservation of local name/group/enabled/enabledExplore/customOrder, source replacement processing, and DAO REPLACE keyed by bookSourceUrl. Current host direct import does not provide the full comparison/preservation workflow.
+- Scope: bounded staged/streaming import and merge; preserve AtomicFile rollback, all existing records/unknown fields, source invalidation and runtime snapshot correctness; add large corpus and interrupted-write regression coverage. Capacity limits are to be measured before changing, not raised speculatively.
+- Acceptance: focused import/catalog tests, then only the user's first-layer Third-category gates (contract, fixed Rhino dependency verification, restricted Rhino host tests, Third-category App unit tests). No eight-category full acceptance for this task until the whole designated category is complete.
+- Status: REGISTERED / IN PROGRESS; no code changes or test results are claimed yet.
