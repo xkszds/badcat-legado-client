@@ -2430,3 +2430,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Existing `.github/workflows/android-build.yml` already runs the contract tests, pinned Rhino restore/verification, and Third-category App unit suite as its first layer. Add the missing restricted Rhino host/WebView bridge unit-test allowlist there; keep all eight-category steps gated by the existing explicit dispatch input.
 - Remove the temporary separate `.github/workflows/layer-1-runtime-validation.yml`; do not touch any other workflows or branches.
 - Temporary run `47908787923` was already started before this correction; leave it running (no cancellation). The canonical workflow going forward is Build.
+
+
+### 2026-12-08 — Canonical Build workflow migration completed
+
+- Continued on the existing `integration/legado-upstream-runtime` branch only; no new branch created.
+- Added the missing restricted Rhino host/WebView bridge test allowlist to `.github/workflows/android-build.yml`. It now contains all four first-layer validation groups.
+- Removed the temporary standalone Layer-1 workflow. No other workflow changed; no active run cancelled.
+- Canonical Build run `47909659761` is running on exact SHA `85f4589d6ef1953de537b053e0624003fdb526df`. Push event leaves the optional eight-category acceptance input disabled.
+- Earlier temporary workflow run failed at contract tests and is not counted as validation pass.
+- **Status: BUILD WORKFLOW CANONICAL / FIRST LAYER RUNNING / NOT VERIFIED.**
