@@ -1917,8 +1917,17 @@ CI 审计按连续编号区间建立分册，每册最多 200 个 CI 编号，�
 - Task: `R3-LARGE-BOOKSOURCE-IMPORT-20261207-005` (registered audit: `docs/audits/task-r3-large-booksource-import-20261207-005.md`).
 - Confirmed reopen bottleneck: `FileBookSourceCatalog.listIndex()` previously materialized every complete source JSON object (including large rule/script fields), converted it to text, and decoded the full model merely to create lightweight list rows. The UI's 30-row paging did not prevent this full-catalog parse/allocation.
 - Current repair changes the index to read only list metadata via `JsonReader` and skip large rule/script/unknown values. The 1,200-source regression fixture now includes 4 KiB each of `mainJs`, `jsLib`, and nested rule data.
-- Import transport still buffers bounded network/file response content before parsing; that separate large-import memory issue remains open and must be addressed before this task is complete.
+- Superseded by the later Reader transport repair: production network/file JSON now streams into disk staging; only JS documents and the current source object are materialized. The 32 MiB/5,000-source/manifest caps remain Badcat-specific differences from upstream.
 - Status: code patch authored, not yet executed. No CI or APK build was started. Validation must remain Layer 1 only (the four permitted items); all API/emulator/APK/large real-source acceptance is Layer 2 and remains unauthorized.
 
 
-- R3 import transport repair: JSON network/file responses now flow as bounded Readers into callback decoding and disk staging; manifest children remain sequential and share the aggregate UTF-8 budget. Network byte buffering was removed from the production path; JS documents and pasted EditText text remain necessarily String-backed. Added Reader/manifest regression coverage. Not yet tested; no CI or APK build started.
+- R3 import transport repair: JSON network/file responses flow as bounded Readers into callback decoding and disk staging; manifest children remain sequential and share the aggregate UTF-8 budget. Direct EditText input is read from its existing CharSequence without an extra full String copy. JS documents and the current individual JSON source object remain per-document materialized. Added Reader/manifest and bounded-HTTP regression coverage. Not yet tested; no CI or APK build started.
+
+
+## R3 large BookSource import — implementation checkpoint 2026-12-07
+
+- Current branch HEAD: `68db9fe7f9d0e39c44680969499dd7c5774d6497`; audit: `docs/audits/task-r3-large-booksource-import-20261207-005.md`.
+- Source-manager reopen now indexes only metadata and skips large script/rule fields. Network/file import streams JSON Readers into disk staging; direct pasted text avoids a second full String copy. Manifest child URLs remain sequential.
+- The previous #5289 App-unit failure (2 tests) was traced to incorrect test expectations versus pinned upstream OkHttp 5.4.0: URL user-info does not synthesize Authorization, and a 205 response with a payload is rejected. The assertions were corrected after checking pinned upstream `OkHttpUtils.kt` and `DecompressInterceptor.kt`.
+- Tests authored: 1,200-source heavy-payload index; existing 5,000-source limit/10,000-source rejection; Reader manifest/aggregate-budget; HTTP Reader and bounded response; JSON nesting parity. None has been run on this exact HEAD.
+- No current-head CI, APK, device test, or Layer-2 acceptance was started. Task remains IN PROGRESS / NOT VERIFIED.
