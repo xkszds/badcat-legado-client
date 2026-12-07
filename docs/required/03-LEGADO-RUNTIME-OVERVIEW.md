@@ -2294,3 +2294,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Dedicated search-only campaign uses a bounded 60s stage cap and does not run explore/detail/TOC/content or eight-category acceptance. TLS, hostname validation, redirect protections, Rhino limits and cancellation remain unchanged.
 - No workflow/CI trigger is authorized by this registration. The GitHub connection currently exposes no workflow-dispatch action, so actual Android instrumentation may remain blocked pending a separate authorized execution path. No real-source result is claimed yet.
 - Detailed allowlist, risks and acceptance: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011`. Status **REGISTERED / NOT VERIFIED**.
+
+
+### 2026-12-08 — R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011 implementation checkpoint
+
+- Implemented opt-in request/transport/parser/Rhino timing with hashed source correlation, typed errors and cancellation-preserving observers. Diagnostic callbacks cannot change runtime results; the concrete Rhino delegate remains registered for source-state invalidation.
+- Added contract and App unit regressions plus a search-only API 35 instrumentation test for the ten historical timeout sources. The test keeps the existing security preflight and isolates catalog/cookie/script state in device-protected storage.
+- Exact code/test HEAD: `de9a9eeb2f818cebd149d6705f4ff8355ea892a2`. Tests not executed; no CI, workflow, live-source request, APK or broad acceptance run.
+- The current shared validation workflow does not invoke this new campaign. The only existing manual second-layer route invokes broad Reader/eight-category acceptance; no narrow workflow-dispatch capability is available through the connected GitHub integration. No workflow was changed. Fresh real-source data remains **BLOCKED / NOT COLLECTED** pending an explicitly authorized narrow execution path.
+- Detailed scope and implementation evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`, task `R3-REAL-SEARCH-PHASE-TELEMETRY-20261208-011`.
