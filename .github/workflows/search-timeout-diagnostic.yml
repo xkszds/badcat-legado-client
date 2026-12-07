@@ -2,6 +2,12 @@ name: Search timeout diagnostic (ten public sources)
 run-name: Ten-source search timing diagnostic (${{ github.sha }})
 
 on:
+  # A workflow-file-only push is the fallback dispatch path when the Actions
+  # workflow-dispatch API is unavailable. Scope it to this diagnostic file.
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/search-timeout-diagnostic.yml'
   workflow_dispatch:
 
 permissions:
