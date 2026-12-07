@@ -427,7 +427,7 @@ class FileBookSourceCatalog(
                         existingReader?.use { reader ->
                             fun appendExisting(element: com.google.gson.JsonElement) {
                                 require(element.isJsonObject) { "Stored book-source entry is not an object" }
-                                val existingSource = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
+                                val existingSource = LegadoBookSourceCodec.decodeSingleSourceObject(element.asJsonObject)
                                 val incoming = incomingById[existingSource.sourceId]
                                 if (incoming == null) {
                                     append(existingSource.sourceId, existingSource.rawJson)
@@ -535,7 +535,7 @@ class FileBookSourceCatalog(
                         existingReader?.use { reader ->
                             fun appendExisting(element: com.google.gson.JsonElement) {
                                 require(element.isJsonObject) { "Stored book-source entry is not an object" }
-                                val existing = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
+                                val existing = LegadoBookSourceCodec.decodeSingleSourceObject(element.asJsonObject)
                                 val incoming = staged.readSource(existing.sourceId)
                                 if (incoming == null) {
                                     append(existing.sourceId, existing.rawJson)
@@ -707,7 +707,7 @@ class FileBookSourceCatalog(
             existingReader.use { reader ->
                 fun process(element: com.google.gson.JsonElement) {
                     require(element.isJsonObject) { "Stored book-source entry is not an object" }
-                    transform(LegadoBookSourceCodec.decodeSingleSourceObject(element.toString()))?.let(::append)
+                    transform(LegadoBookSourceCodec.decodeSingleSourceObject(element.asJsonObject))?.let(::append)
                 }
                 when (reader.peek()) {
                     JsonToken.BEGIN_ARRAY -> {
