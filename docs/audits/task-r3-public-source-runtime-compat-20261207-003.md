@@ -186,3 +186,6 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - Run #5242 report classified its search stage as `INVALID_SOURCE` with `MalformedJsonException: Unterminated object at line 1 column 15 path $.body`.
 - Pinned upstream behavior proves that when both typed Gson attempts fail, `urlOption` remains null and AnalyzeUrl continues with the interpolated URL and default GET behavior. This is therefore a host-side error-semantics mismatch, not evidence that the website rejected the request.
 - Added a focused resolver regression reproducing the exact malformed option expression after key interpolation, asserting the URL remains `https://www.dbxsn.com/plus/search.php?q=cat`, method GET, and null body. This is a deterministic parser contract test; it does not claim that the live site returns search results.
+
+
+- **Final source/test snapshot after exact-source regression:** test update commit `1bb4776307c00ea0d6c124c55c5de326e8b7e111`; latest audited branch HEAD before this note `8721cd09f9a7ef2fb0913c56b1bfbacceda3add1`. Branch was confirmed identical to that SHA. The only production source change remains the nullable fallback in `LegadoUrlResolver.kt`; the exact `dbxsn.com` regression is test-only. All tests remain unexecuted.
