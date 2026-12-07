@@ -58,7 +58,7 @@ class SourceSearchService(
                         sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                         phase = SourceSearchDiagnosticPhase.REQUEST,
                         elapsedMillis = requestElapsed,
-                        errorCode = responseResult.code.name,
+                        errorCode = responseResult.cause?.let { "${responseResult.code.name}:${it.javaClass.simpleName}" } ?: responseResult.code.name,
                     ),
                 )
                 return responseResult
@@ -122,7 +122,7 @@ class SourceSearchService(
                     sourceIdentityHash = sourceIdentityHashForDiagnostics(source.id),
                     phase = SourceSearchDiagnosticPhase.PARSE,
                     elapsedMillis = elapsedMillis(parseStarted),
-                    errorCode = parsed.code.name,
+                    errorCode = parsed.cause?.let { "${parsed.code.name}:${it.javaClass.simpleName}" } ?: parsed.code.name,
                 ),
             )
         }
