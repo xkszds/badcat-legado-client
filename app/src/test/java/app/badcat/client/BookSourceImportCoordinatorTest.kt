@@ -163,6 +163,35 @@ class BookSourceImportCoordinatorTest {
 
 
     @Test
+    fun oversizedManifestStopsParsingBeforeMaterializingAllUrlsOrFetchingChildren() = runBlocking {
+        var fetchCount = 0
+        val coordinator = BookSourceImportCoordinator(
+            fetchText = { fetchCount++; EngineResult.Success("[]") },
+            extractJs = { jsExtractor.extract(it) },
+            maxManifestUrls = 1,
+        )
+        val manifest = """{"sourceUrls":[""" +
+            (0 until 2_000).joinToString(",") { index -> "\"https://manifest-$index.example/source.json\"" } +
+            "]}"
+        var charactersRead = 0
+        val trackingReader = object : java.io.FilterReader(StringReader(manifest)) {
+            override fun read(buffer: CharArray, offset: Int, length: Int): Int {
+                val count = super.read(buffer, offset, length)
+                if (count > 0) charactersRead += count
+                return count
+            }
+        }
+
+        val error = runCatching {
+            coordinator.decodeReaderEach(trackingReader, allowSourceUrls = true) { }
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("URL limit"))
+        assertEquals(0, fetchCount)
+        assertTrue(charactersRead < manifest.length)
+    }
+    @Test
     fun streamingDecodeEmitsEachSourceAndManifestChildrenWithoutBuildingAList() = runBlocking {
         val emitted = mutableListOf<String>()
         val calls = mutableListOf<String>()
