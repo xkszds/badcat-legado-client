@@ -13,6 +13,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
+import java.net.ProtocolException
 import okio.Buffer
 import okio.ByteString.Companion.decodeHex
 import org.junit.Assert.assertEquals
@@ -124,7 +125,7 @@ class BookSourceNetworkImporterTest {
     }
 
     @Test
-    fun doesNotRejectUrlCredentialsBeforeTheUpstreamRequest() = withServer { server ->
+    fun doesNotSynthesizeAuthorizationFromUrlUserInfoLikePinnedOkHttp() = withServer { server ->
         server.enqueue(MockResponse.Builder().body("[]").build())
         val url = server.url("/sources").toString().replace(
             "http://",
@@ -134,7 +135,9 @@ class BookSourceNetworkImporterTest {
         val result = BookSourceNetworkImporter().fetch(url)
 
         assertEquals(EngineResult.Success("[]"), result)
-        assertEquals("Basic cmVhZGVyOnNlY3JldA==", server.takeRequest().headers["Authorization"])
+        // Pinned Legado's OkHttp request builder forwards URL user-info but does not
+        // synthesize an Authorization header from it.
+        assertNull(server.takeRequest().headers["Authorization"])
     }
 
     @Test
@@ -159,7 +162,7 @@ class BookSourceNetworkImporterTest {
     }
 
     @Test
-    fun followsPinnedPromisesBodySemanticsForStatus205() = withServer { server ->
+    fun rejectsMalformedStatus205BodyLikePinnedOkHttp() = withServer { server ->
         val json = """[{"bookSourceUrl":"https://a.example","bookSourceName":"A"}]"""
         server.enqueue(
             MockResponse.Builder()
@@ -169,10 +172,13 @@ class BookSourceNetworkImporterTest {
                 .build(),
         )
 
-        assertEquals(
-            EngineResult.Success(json),
-            BookSourceNetworkImporter().fetch(server.url("/reset-content").toString()),
-        )
+        val result = BookSourceNetworkImporter().fetch(server.url("/reset-content").toString())
+
+        // HTTP 205 must not carry a payload. OkHttp rejects this malformed response
+        // before the decompression interceptor can consume the gzip body.
+        assertTrue(result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.NETWORK, (result as EngineResult.Failure).code)
+        assertTrue(result.cause is ProtocolException)
     }
 
     @Test
