@@ -210,16 +210,75 @@ class FileBookSourceCatalog(
                     )
                 }
                 try {
-                    val existing = readSources().associateBy { it.sourceId }
-                    val replacedIds = imported
-                        .filter { incoming -> existing[incoming.sourceId]?.let { it != incoming } == true }
-                        .map { it.sourceId }
-                        .distinct()
-                    val merged = LinkedHashMap<String, LegadoBookSource>()
-                    existing.values.forEach { source -> merged[source.sourceId] = source }
-                    imported.forEach { source -> merged[source.sourceId] = source }
-                    writeSources(merged.values.toList())
-                    SourceRevisionRegistry.processWide.publishSnapshot(merged.values.map { it.toEngineSource() })
+                    val incomingById = LinkedHashMap<String, LegadoBookSource>()
+                    imported.forEach { source -> incomingById[source.sourceId] = source }
+                    val replacedIds = linkedSetOf<String>()
+                    val revisions = LinkedHashMap<String, String>()
+                    val existingReader = openCatalogReader()
+                    val output = try {
+                        file.startWrite()
+                    } catch (error: Exception) {
+                        existingReader?.close()
+                        throw error
+                    }
+                    var writtenCount = 0
+                    var encodedBytes = 2L
+                    try {
+                        val writer = java.io.BufferedWriter(java.io.OutputStreamWriter(output, Charsets.UTF_8))
+                        writer.write("[")
+                        fun append(sourceId: String, rawJson: String) {
+                            require(writtenCount < LegadoBookSourceCodec.MAX_SOURCES) {
+                                "Local book-source catalog exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
+                            }
+                            val rawBytes = rawJson.toByteArray(Charsets.UTF_8).size.toLong()
+                            encodedBytes += rawBytes + if (writtenCount > 0) 1L else 0L
+                            require(encodedBytes <= LegadoBookSourceCodec.MAX_IMPORT_BYTES) {
+                                "Local book-source catalog exceeds the 32 MiB storage limit"
+                            }
+                            if (writtenCount > 0) writer.write(",")
+                            writer.write(rawJson)
+                            writtenCount++
+                            revisions[sourceId] = SourceRevisionRegistry.revisionOfRawJson(rawJson)
+                        }
+                        existingReader?.use { reader ->
+                            fun appendExisting(element: com.google.gson.JsonElement) {
+                                require(element.isJsonObject) { "Stored book-source entry is not an object" }
+                                val existingSource = LegadoBookSourceCodec.decodeSingleSourceObject(element.toString())
+                                val incoming = incomingById[existingSource.sourceId]
+                                if (incoming == null) {
+                                    append(existingSource.sourceId, existingSource.rawJson)
+                                } else if (existingSource.rawJson != incoming.rawJson) {
+                                    replacedIds += existingSource.sourceId
+                                }
+                            }
+                            when (reader.peek()) {
+                                JsonToken.BEGIN_ARRAY -> {
+                                    reader.beginArray()
+                                    while (reader.hasNext()) appendExisting(JsonParser.parseReader(reader))
+                                    reader.endArray()
+                                }
+                                JsonToken.BEGIN_OBJECT -> appendExisting(JsonParser.parseReader(reader))
+                                JsonToken.END_DOCUMENT -> Unit
+                                else -> throw IllegalArgumentException("Local book-source catalog must be a JSON object or array")
+                            }
+                            require(reader.peek() == JsonToken.END_DOCUMENT) {
+                                "Local book-source catalog contains trailing data"
+                            }
+                        }
+                        // LinkedHashMap replacement retains the first identity position while the last
+                        // imported descriptor wins, matching DAO INSERT OR REPLACE semantics.
+                        incomingById.forEach { (sourceId, source) -> append(sourceId, source.rawJson) }
+                        writer.write("]")
+                        writer.flush()
+                        file.finishWrite(output)
+                    } catch (error: Exception) {
+                        runCatching { file.failWrite(output) }
+                        if (error is CancellationException) throw error
+                        throw error
+                    } finally {
+                        runCatching { existingReader?.close() }
+                    }
+                    SourceRevisionRegistry.processWide.publishRevisions(revisions)
                     val cleanupFailures = invalidateRuntimeSources(replacedIds)
                     if (cleanupFailures.isNotEmpty()) {
                         return@withLock EngineResult.Failure(

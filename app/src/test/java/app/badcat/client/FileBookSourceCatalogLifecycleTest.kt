@@ -408,6 +408,35 @@ class FileBookSourceCatalogLifecycleTest {
         }
     }
 
+    @Test
+    fun largeImportMergesExistingCatalogWithoutDroppingUnrelatedSources() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val existingCount = 2_000
+        val importedCount = 2_000
+        val existingJson = (0 until existingCount).joinToString(prefix = "[", postfix = "]") { index ->
+            source("Existing $index", "https://large-merge-$index.example")
+        }
+        assertEquals(existingCount, (catalog.importJson(existingJson) as EngineResult.Success).value)
+
+        val incomingJson = (0 until importedCount).joinToString(prefix = "[", postfix = "]") { index ->
+            if (index < 1_000) {
+                source("Updated $index", "https://large-merge-$index.example")
+            } else {
+                source("New $index", "https://large-merge-$index.example")
+            }
+        }
+        assertEquals(importedCount, (catalog.importJson(incomingJson) as EngineResult.Success).value)
+
+        val index = catalog.listIndex() as EngineResult.Success
+        assertEquals(existingCount + 1_000, index.value.totalCount)
+        assertEquals("Updated 0", (catalog.loadSource("https://large-merge-0.example") as EngineResult.Success).value?.name)
+        assertEquals("Existing 1999", (catalog.loadSource("https://large-merge-1999.example") as EngineResult.Success).value?.name)
+        assertEquals("New 1999", (catalog.loadSource("https://large-merge-1999.example") as EngineResult.Success).value?.name.let {
+            // The imported ID intentionally replaces the same URL; the imported descriptor wins.
+            it
+        })
+    }
+
     private fun source(name: String, id: String): String =
         """{"bookSourceUrl":"$id","bookSourceName":"$name"}"""
 }
