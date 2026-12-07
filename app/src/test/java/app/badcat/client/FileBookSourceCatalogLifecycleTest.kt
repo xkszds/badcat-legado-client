@@ -464,6 +464,42 @@ class FileBookSourceCatalogLifecycleTest {
         assertEquals(true, stored?.enabled)
     }
 
+
+    @Test
+    fun stagedImportMergesLargeIncomingSetAndKeepsLastDuplicateOnDisk() = runBlocking {
+        val catalog = FileBookSourceCatalog(context)
+        val firstId = "https://staged-existing.example"
+        assertTrue(catalog.importJson(
+            """{"bookSourceUrl":"$firstId","bookSourceName":"Before","lastUpdateTime":1,"customOrder":9}"""
+        ) is EngineResult.Success)
+        val staged = StagedBookSourceImport.create(context)
+        try {
+            repeat(2_000) { index ->
+                val id = if (index == 0) firstId else "https://staged-$index.example"
+                val name = if (index == 0) "Updated" else "Staged $index"
+                val timestamp = if (index == 0) 2 else 1
+                val json = """{"bookSourceUrl":"$id","bookSourceName":"$name","lastUpdateTime":$timestamp,"customOrder":1,"futureField":{"kept":true}}"""
+                staged.append(app.badcat.engine.LegadoBookSourceCodec.decode(json).single())
+            }
+            staged.append(
+                app.badcat.engine.LegadoBookSourceCodec.decode(
+                    """{"bookSourceUrl":"https://staged-1.example","bookSourceName":"Last duplicate","lastUpdateTime":2}"""
+                ).single()
+            )
+            val result = catalog.importStagedSources(staged)
+            assertEquals(2_001, (result as EngineResult.Success).value)
+            val updated = (catalog.loadSource(firstId) as EngineResult.Success).value
+            assertEquals("Updated", updated?.name)
+            assertEquals(9, updated?.customOrder)
+            assertTrue(updated?.rawJson?.contains("futureField") == true)
+            assertEquals("Last duplicate", (catalog.loadSource("https://staged-1.example") as EngineResult.Success).value?.name)
+            val index = catalog.listIndex() as EngineResult.Success
+            assertEquals(2_000, index.value.totalCount)
+        } finally {
+            staged.close()
+        }
+    }
+
     private fun source(name: String, id: String): String =
         """{"bookSourceUrl":"$id","bookSourceName":"$name"}"""
 }

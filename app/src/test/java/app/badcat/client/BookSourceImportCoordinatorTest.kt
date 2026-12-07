@@ -160,6 +160,35 @@ class BookSourceImportCoordinatorTest {
         assertTrue(bytesError?.message.orEmpty().contains("累计下载"))
     }
 
+
+    @Test
+    fun streamingDecodeEmitsEachSourceAndManifestChildrenWithoutBuildingAList() = runBlocking {
+        val emitted = mutableListOf<String>()
+        val calls = mutableListOf<String>()
+        val coordinator = coordinator { url ->
+            calls += url
+            when (url) {
+                "https://stream.example/one" -> EngineResult.Success(
+                    """[
+                        {"bookSourceUrl":"https://stream-a.example","bookSourceName":"A"},
+                        {"bookSourceUrl":"https://stream-b.example","bookSourceName":"B"}
+                    ]"""
+                )
+                "https://stream.example/two" -> EngineResult.Success(
+                    """{"bookSourceUrl":"https://stream-c.example","bookSourceName":"C"}"""
+                )
+                else -> EngineResult.Failure(EngineErrorCode.NETWORK, "missing fixture")
+            }
+        }
+        val count = coordinator.decodeTextEach(
+            """{"sourceUrls":["https://stream.example/one","https://stream.example/two"]}""",
+            allowSourceUrls = true,
+        ) { source -> emitted += source.sourceId }
+        assertEquals(3, count)
+        assertEquals(listOf("https://stream-a.example", "https://stream-b.example", "https://stream-c.example"), emitted)
+        assertEquals(listOf("https://stream.example/one", "https://stream.example/two"), calls)
+    }
+
     private fun coordinator(
         fetch: suspend (String) -> EngineResult<String> = {
             EngineResult.Failure(EngineErrorCode.NETWORK, "unexpected fetch")

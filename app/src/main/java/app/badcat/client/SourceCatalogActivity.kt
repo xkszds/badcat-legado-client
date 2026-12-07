@@ -468,7 +468,9 @@ class SourceCatalogActivity : Activity() {
     private suspend fun importStagedText(rawText: String, allowSourceUrls: Boolean): app.badcat.engine.EngineResult<Int> {
         val staged = StagedBookSourceImport.create(this)
         return try {
-            importCoordinator.decodeTextEach(rawText, allowSourceUrls) { source -> staged.append(source) }
+            withContext(Dispatchers.IO) {
+                importCoordinator.decodeTextEach(rawText, allowSourceUrls) { source -> staged.append(source) }
+            }
             catalog.importStagedSources(staged)
         } catch (error: Exception) {
             if (error is CancellationException) throw error

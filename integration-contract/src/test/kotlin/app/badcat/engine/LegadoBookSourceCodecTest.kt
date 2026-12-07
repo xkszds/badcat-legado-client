@@ -515,4 +515,18 @@ class LegadoBookSourceCodecTest {
         assertEquals(12, source.toEngineSource().customOrder)
     }
 
+
+    @Test
+    fun callbackDecoderStreamsArrayEntriesAndRetainsDuplicateInputOrder() {
+        val emitted = mutableListOf<String>()
+        val manifest = LegadoBookSourceCodec.forEachImportDocument(
+            """[
+                {"bookSourceUrl":"https://callback.example","bookSourceName":"First"},
+                {"bookSourceUrl":"https://callback.example","bookSourceName":"Second"}
+            ]""",
+        ) { emitted += it.name }
+        assertEquals(null, manifest)
+        assertEquals(listOf("First", "Second"), emitted)
+    }
+
 }
