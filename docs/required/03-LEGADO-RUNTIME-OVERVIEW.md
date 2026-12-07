@@ -2386,3 +2386,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Exact code/test HEAD: `46a7fad03ab86b406b6d40547a7442fc2b9808c2`. Tests authored but not executed; no CI/workflow, live source, APK or Layer 2.
 - This closes the host-runtime lock-wait gap only; actual UI source-entry integration remains to be audited. Detailed evidence: `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
 - Status **IMPLEMENTED / TESTS AUTHORED / NOT VERIFIED**.
+
+
+## 2026-12-08 — R3-BOOK-ENTRY-SINGLE-DETAIL-20261208-014 (registered)
+
+- Static caller audit confirmed `SourceBookActivity.loadBook()` concurrently requests book detail and incremental TOC; `SourceReadingEngine.chaptersIncrementalWithFallback()` requests the detail page again before loading TOC. This duplicates the detail request and same-source Rhino work.
+- Registered a compatibility-preserving `chaptersFromDetail` contract method: legacy adapters default to the old fallback path; production `SourceReadingEngine` reuses the already-loaded `BookDetail.tocUrl/name` and calls TOC directly. Update the book-entry Activity to fetch detail once, then load TOC from that detail while retaining retry and partial-catalog UI.
+- Allowed files: `ReadingEngine.kt`, `SourceReadingEngine.kt`, `SourceReadingEngineTest.kt`, `SourceBookActivity.kt`, this overview and the R3 task audit. No workflow/UI redesign/other source changes.
+- Focused contract/App tests only; no CI/workflow, live-source, APK, device or Layer 2. Detailed registration in `docs/audits/task-r3-public-source-runtime-compat-20261207-003.md`.
+- Status **REGISTERED / IMPLEMENTATION PENDING / NOT VERIFIED**.
