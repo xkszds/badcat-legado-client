@@ -111,7 +111,7 @@ class SourceTocService(
                 }
             }
         }
-        if (reverseChapterOrder) onChapters(formatted)
+        if (reverseChapterOrder || !formatJs.isNullOrBlank()) onChapters(formatted)
         return EngineResult.Success(formatted)
     }
 }
