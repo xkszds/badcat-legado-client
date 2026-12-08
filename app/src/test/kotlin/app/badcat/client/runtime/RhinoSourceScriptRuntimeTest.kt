@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import app.badcat.engine.BookChapter
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpResponse
@@ -1669,6 +1670,58 @@ text + re.test('aa}}')"""
         assertTrue("java.ajax + String.match failed: $result", result is EngineResult.Success)
         assertEquals("/search.php", (result as EngineResult.Success).value)
         assertEquals(1, requested.get())
+        runtime.clearSourceState(source.id)
+    }
+
+
+    @Test
+    fun formatJsUsesBoundedMutableChapterProjectionAndLegadoIndexBindings() = runBlocking {
+        val source = BookSource(
+            id = "https://format-toc.example/",
+            name = "TOC format fixture",
+            baseUrl = "https://format-toc.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val chapter = BookChapter(
+            index = 4,
+            title = "Chapter",
+            url = "https://format-toc.example/chapter/4",
+            isVip = true,
+            tag = "updated",
+        )
+
+        val result = runtime.formatTocChapter(
+            source = source,
+            formatJs = "chapter.title = title + ':' + index + ':' + gInt + ':' + chapter.isVip;",
+            chapter = chapter,
+            index = 1,
+        )
+
+        assertTrue("formatJs chapter bridge failed: $result", result is EngineResult.Success)
+        assertEquals("Chapter:1:0:true", (result as EngineResult.Success).value.title)
+        assertEquals(chapter.url, result.value.url)
+        assertEquals(chapter.tag, result.value.tag)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun formatJsReturnValueReplacesTitleWhenScriptDoesNotMutateChapter() = runBlocking {
+        val source = BookSource(
+            id = "https://format-return.example/",
+            name = "TOC format return fixture",
+            baseUrl = "https://format-return.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val result = runtime.formatTocChapter(
+            source = source,
+            formatJs = "title.toUpperCase()",
+            chapter = BookChapter(0, "Chapter", "https://format-return.example/1"),
+            index = 1,
+        )
+
+        assertTrue(result is EngineResult.Success)
+        assertEquals("CHAPTER", (result as EngineResult.Success).value.title)
         runtime.clearSourceState(source.id)
     }
 
