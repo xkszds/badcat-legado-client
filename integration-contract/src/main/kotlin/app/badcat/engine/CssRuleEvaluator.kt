@@ -149,7 +149,7 @@ object CssRuleEvaluator {
         allowChainedSelectors: Boolean,
     ): EngineResult<List<String>> {
         val chain = splitRuleChain(expression)
-        if (allowChainedSelectors && chain.size >= 2) {
+        if (allowChainedSelectors && chain.size >= 2 && chain.first().isNotBlank()) {
             return evaluateChained(document, chain, expression)
         }
 
@@ -166,7 +166,12 @@ object CssRuleEvaluator {
             // class named "4". Apply it before extracting text/attributes.
             val indexedRule = if (allowChainedSelectors) LegadoElementIndex.parse(parsed.selector) else null
             val selector = indexedRule?.selector ?: parsed.selector
-            val selected = if (allowChainedSelectors) {
+            val selected = if (selector.isBlank() && parsed.valueMode == ValueMode.ATTRIBUTE) {
+                // TOC item rules are evaluated against an isolated record fragment.
+                // A leading @attr(name) (or @name) reads the current record element,
+                // rather than selecting a descendant element first.
+                doc.body().children().firstOrNull()?.let(::listOf).orEmpty()
+            } else if (allowChainedSelectors) {
                 selectLegadoStep(doc, selector)
             } else {
                 doc.select(selector).toList()
@@ -397,7 +402,15 @@ object CssRuleEvaluator {
 
         val selector = expression.substring(0, marker).trim()
         val suffix = expression.substring(marker + 1).trim()
-        if (selector.isEmpty()) return null
+        if (selector.isEmpty()) {
+            val rootAttribute = when {
+                suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")") ->
+                    suffix.substringAfter('(').dropLast(1).trim().takeIf(String::isNotEmpty)
+                suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) -> suffix
+                else -> null
+            } ?: return null
+            return ParsedExpression("", ValueMode.ATTRIBUTE, rootAttribute)
+        }
 
         return when {
             suffix.equals("text", ignoreCase = true) ->
