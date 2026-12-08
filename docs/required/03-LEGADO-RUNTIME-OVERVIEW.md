@@ -2643,3 +2643,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Catalog mutation invalidation and host source-scope cleanup have a useful existing foundation, but all mutation and cleanup callers remain to be closed. BatchContentContext remains a confirmed production blocker: null context and throwing cacheContent.
 - Detailed exact blob hashes, source lines, method counts, behavior differences, ownership notes and remaining Stage-0 work are in `docs/audits/legado-runtime-3.0-stage0-architecture-audit.md` §24.415.
 - **Disposition:** intermediate static audit only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO. No production/test/Gradle/workflow/CI/APK/live-source/device changes or validation execution.
+
+
+### 2026-12-08 — Task 026 dependency/resource checkpoint
+
+- Reconciled current module declarations: production App depends on integration-contract, legado-runtime and legado-rhino; Runtime still compiles only seven rule models plus GsonExtensions and declares only coroutines-core/Gson/AndroidX annotation. The Rhino engine module and parser source set do not supply the complete upstream BaseSource/AnalyzeRule/AnalyzeUrl and book lifecycle closure.
+- Reused the historical dependency/notice evidence in §24.249 rather than rerunning resolution. Runtime dependency ownership, Room/DAO, Commons Text, App-only host APIs, native libarchive/zlib provenance and packaged notices remain open.
+- CryptoJS app asset matches the pinned upstream content except for the final newline. Host Rhino consumer rules are comment-only while pinned upstream Rhino has an explicit keep rule; current App build does not declare Release minification/R8, so no release ABI/shrinker parity is established.
+- Current manifest/resource comparison is partial: host App has INTERNET and cleartext enabled; pinned upstream references a network security config and a larger set of App components. Reachable source browser/WebView/login/verification/file/native operations still need explicit manifest/resource/Host Port mapping.
+- Exact build/resource blobs, prior dependency evidence reuse, limits and remaining closure are in audit §24.416.
+- **Disposition:** static checkpoint only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO. No source, tests, Gradle, dependencies, workflow, manifest, license, notice, packaging, CI, APK or device changes/execution.
