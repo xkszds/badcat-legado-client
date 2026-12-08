@@ -151,3 +151,13 @@
 - 本轮完成的工作：读取并核对项目清单、当前主线 SHA、兼容矩阵、移植图、SourceRuntime 接口、搜索详情跳转及搜索状态保存代码；建立本故障的准确描述和未证实边界。
 - 本轮尚未完成代码修复或 Legado 功能实现；尚未运行测试/构建，也未手动触发 CI。
 - 后续按移植图顺序推进：①完整上游模型/规则实体与序列化契约；②AnalyzeRule/解析模式和规则链；③AnalyzeUrl/请求选项与脚本绑定；④搜索/详情/目录/正文端到端纵向切片；⑤持久化、初始化及真实书源兼容性。每完成一个有代码和测试证据的子项，立即在本清单追加完成记录及验证范围；未验证项继续标为进行中。
+
+
+### 2026-12-08 Legado 模型层首个代码增量
+
+- 新增 `LegadoUpstreamModels.kt`：按固定上游 revision 的字段定义建立独立的 typed projection，覆盖 BookSource 元数据与 Explore/Search/BookInfo/TOC/Content/Review 六类规则对象；保留上游原字段命名和默认值。
+- 解码器支持嵌套规则对象及旧格式 JSON 字符串规则对象，并校验书源身份字段。
+- 新增 `LegadoUpstreamModelsTest.kt`，覆盖五类主要执行规则、Review 规则、上游默认值、旧格式嵌套 JSON 与缺失身份字段。
+- 代码提交：`46ac1a37047473b8de4a7f469d9abfea78286817`（包含模型文件和测试文件）。
+- **状态：代码与测试已写入仓库，尚未执行测试/编译；因此不标记为完成或兼容通过。** 下一步先验证模型契约测试，再将 typed projection 与现有 `LegadoBookSourceCodec` / `BookSource` 映射接通；随后继续补齐 Book、BookChapter 和完整规则实体。
+- 本次没有手动触发 CI；任何自动触发的 Actions 结果必须按对应 commit 单独核实，不能套用旧提交的通过记录。
