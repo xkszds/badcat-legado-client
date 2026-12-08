@@ -353,3 +353,13 @@
 - 本批次不修改固定书源文件 legado-book-sources (1).json。
 - 验证状态：仅提交代码与测试；未运行 Gradle 测试/编译，未构建 APK、未真机计时，未手动触发 CI。测试结果仍未知。
 - 下一步：在获准的验证窗口执行 :integration-contract:test、受限 Rhino 测试与 Android Debug 构建；之后继续检查连接/读取超时的实际配置和书源管理页的独立卡顿。
+
+### 2026-12-09 大量书源搜索：HTTP 超时与 Rhino 同步桥接二次排查（待修复）
+
+- 本轮先重新读取 main 必读清单，再复核 OkHttpSourceRequestClient、SourceHttpRequest、SourceRequestFactory、BadcatReadingEngineFactory 与 SourceSearchActivity.search()。
+- HTTP transport 默认值已确认：连接 20 秒、读取 45 秒、写入 30 秒、完整 call 60 秒；若 SourceHttpRequest.timeoutMillis 有值，则该值同时覆盖 connect/read/write/call。现有 transport 测试只验证 client timeout 配置，没有真实慢连接/慢响应/取消场景。
+- Android 工厂的 Rhino 同步宿主回调存在关键限制：sourceGet、sourceHttpRequest、sourceAjax 均通过 runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) } 把挂起 HTTP 调用变成同步 JS host 调用。外层 SourceSearchActivity 的 withTimeout(15_000) 只能取消外层 coroutine，不能可靠中断正在执行的同步 Rhino 调用及其独立 runBlocking；因此“每个入口 15 秒”不是严格的端到端上限。
+- 已确认重试会放大阻塞时间：sourceGet 为 GET 至少设置 1 次重试；sourceHttpRequest 的 GET/HEAD 至少 1 次重试；sourceAjax 可把 timeout 提到最多 30 秒、retryCount 最多 3。每次重试会重新执行完整 HTTP call，因此实际同步阻塞可能超过搜索页标注的 15 秒；多次 JS HTTP 调用还会串行累加。
+- 这解释了为何仅把协程调度改为固定 worker，仍不能保证慢书源迅速释放 worker；当前不能简单缩短全局 OkHttp 默认值或直接禁用 Legado 重试，否则可能破坏合法书源兼容。
+- 下一步应先为 Rhino 同步 HTTP bridge 设计可取消的等待机制：同步 JS 调用等待独立 HTTP job 时，必须在外层取消/超时/线程中断时取消对应 OkHttp Call，并确保重试与多个 ajax 请求共享可追踪的预算；补充测试覆盖外层超时能实际取消底层 call、重试不突破预算、正常重定向/响应仍遵守 Legado per-request timeout。完成前不应宣称 15 秒入口超时有效。
+- 本轮只做静态源码调用链核对并记录发现；没有修改运行时代码，没有运行 Gradle 测试/构建，没有真机计时，也没有手动触发 CI。搜索性能问题仍未解决。
