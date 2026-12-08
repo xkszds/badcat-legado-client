@@ -73,6 +73,18 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun readsAttributesFromTheCurrentRecordRootWithLeadingAtSuffix() {
+        val record = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """<li data-volume="1" data-update="卷一"><a>卷一</a></li>""",
+        )
+        val direct = CssRuleEvaluator.evaluate(record, "@data-volume")
+        val explicit = CssRuleEvaluator.evaluate(record, "@attr(data-update)")
+        assertEquals(listOf("1"), assertIs<EngineResult.Success<List<String>>>(direct).value)
+        assertEquals(listOf("卷一"), assertIs<EngineResult.Success<List<String>>>(explicit).value)
+    }
+
+    @Test
     fun extractsAttributesAndResolvesRelativeUrls() {
         val href = CssRuleEvaluator.evaluate(document, "a.title@href")
         val src = CssRuleEvaluator.evaluate(document, "img@src")
