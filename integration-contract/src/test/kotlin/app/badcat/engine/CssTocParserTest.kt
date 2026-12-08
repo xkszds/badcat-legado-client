@@ -318,10 +318,10 @@ class CssTocParserTest {
                 "chapterList":"ul.chapters li",
                 "chapterName":"a@text",
                 "chapterUrl":"a@href",
-                "isVolume":"@attr(data-volume)",
-                "isVip":"@attr(data-vip)",
-                "isPay":"@attr(data-pay)",
-                "updateTime":"@attr(data-update)"
+                "isVolume":"@data-volume",
+                "isVip":"@data-vip",
+                "isPay":"@data-pay",
+                "updateTime":"@data-update"
             }""",
         )
         val response = SourceHttpResponse(
