@@ -171,3 +171,15 @@
 - 本轮已确认详情页会调用目录增量加载，且目录失败被单独展示；尚未获得用户端具体失败码/消息，也未完成端到端真实书源复现，根因未确认。
 - 下一步检查 `BadcatReadingEngineFactory` 到 `SourceTocService` 的实际调用链、TOC 请求 URL/请求头/Cookie/重定向、规则 JSON 解码与字段映射、章节列表/章节名/章节 URL 提取，以及分页终止条件；补充与固定上游版本一致的契约测试。
 - 状态：**已登记，待定位与修复**；本轮未修改目录运行时代码、未运行测试/构建、未触发 CI。
+
+
+### 2026-12-09 搜索详情返回故障第二轮排查
+
+- 用户再次明确预期路径：正常搜索书籍 → 点击搜索结果 → 查看小说简介/详情 → 返回必须回到原搜索结果页，而不是主页。
+- 重新核对当前 main 的完整相关路径：`MainActivity.openSearch()` 启动 `SourceSearchActivity`；`SourceSearchActivity.createResultCard()` 以普通显式 Intent 启动 `SourceBookActivity`；详情页顶部返回按钮调用 `finish()`。
+- 重新核对 Manifest：搜索页和详情页均未声明 `launchMode`、`noHistory`、自定义 `taskAffinity` 或 parent activity。
+- 全仓搜索未发现 `finishAffinity()`、`finishAndRemoveTask()`、`FLAG_ACTIVITY_NEW_TASK`、`moveTaskToBack()`；搜索→详情路径也未设置 `CLEAR_TOP`。`CLEAR_TOP | SINGLE_TOP` 只出现在 `MainBottomNavigation` 从其他主页面切换回主页的导航分支；搜索结果页和详情页当前均未挂载该底部导航，因此这段代码不是本路径的直接触发点。
+- 新发现的恢复薄弱点：搜索页的 `onSaveInstanceState()` 会保存搜索关键词和结果，但 `restoreSearchState()` 在 `saved_search_has_snapshot=false` 时直接返回；搜索尚未完整结束时，增量结果已经可点击，但快照标志仍可能为 false。若搜索页在详情页期间被系统销毁并重建，这种时序可能造成结果状态无法恢复。它能解释搜索结果丢失/恢复异常，不能单独解释 Activity 任务栈为何会直接回到主页，暂列待验证风险，不认定为根因。
+- `SourceSearchActivity.onDestroy()` 会取消搜索任务、移除 Handler 回调并关闭 worker；正常压栈进入详情不会调用 `onDestroy()`，只有搜索页实际被销毁/重建时才需要进一步查明原因。
+- 当前结论：源码中未找到应用主动清空搜索→详情任务栈的直接指令。剩余关键证据是运行时 Activity 生命周期和任务栈状态（搜索页 `onStop/onDestroy/onCreate/onSaveInstanceState`，详情页 `taskId/isTaskRoot`，返回时的目标 Activity）。必须通过诊断日志或复现设备记录确认搜索页是否被销毁、是否重建以及返回时任务栈是否仍保留搜索页。
+- 本轮仅静态排查；未修改运行时代码，未运行测试/构建，未手动触发 CI。故障仍标记为未解决，不能声称已修复。
