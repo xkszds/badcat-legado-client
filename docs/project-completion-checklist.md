@@ -161,3 +161,13 @@
 - 代码提交：`46ac1a37047473b8de4a7f469d9abfea78286817`（包含模型文件和测试文件）。
 - **状态：代码与测试已写入仓库，尚未执行测试/编译；因此不标记为完成或兼容通过。** 下一步先验证模型契约测试，再将 typed projection 与现有 `LegadoBookSourceCodec` / `BookSource` 映射接通；随后继续补齐 Book、BookChapter 和完整规则实体。
 - 本次没有手动触发 CI；任何自动触发的 Actions 结果必须按对应 commit 单独核实，不能套用旧提交的通过记录。
+
+
+### 2026-12-09 新增故障：书籍目录加载失败
+
+- [ ] **书籍目录加载失败**：用户新增反馈，搜索结果进入小说详情页后，书籍章节目录也无法加载。与「搜索详情返回闪退/错误回主页」并列登记，两个故障分别追踪，不混为同一根因。
+- 当前 UI 路径：`SourceBookActivity.loadBook()` 并行请求书籍详情与 `engine.chaptersIncrementalWithFallback(sourceId, bookUrl, bookName)`；目录失败时 UI 会显示 `目录加载失败（错误码）：错误信息`。因此必须拿到该失败码和具体书源/规则/响应才能确认故障点。
+- 当前目录实现为自建的受限 `SourceTocService/CssTocParser`，不是上游完整 `AnalyzeRule`。已有实现覆盖有限的 CSS/正则/JS 入口和分页处理，但仍存在上游规则操作、变量、formatJs、卷/VIP/付费字段及其他目录语义缺口；不能仅凭现有单测宣称兼容。
+- 本轮已确认详情页会调用目录增量加载，且目录失败被单独展示；尚未获得用户端具体失败码/消息，也未完成端到端真实书源复现，根因未确认。
+- 下一步检查 `BadcatReadingEngineFactory` 到 `SourceTocService` 的实际调用链、TOC 请求 URL/请求头/Cookie/重定向、规则 JSON 解码与字段映射、章节列表/章节名/章节 URL 提取，以及分页终止条件；补充与固定上游版本一致的契约测试。
+- 状态：**已登记，待定位与修复**；本轮未修改目录运行时代码、未运行测试/构建、未触发 CI。
