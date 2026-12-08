@@ -131,3 +131,23 @@
 - Legado contract tests (362), bounded Rhino host tests, Android Debug APK assembly and artifact upload all passed for that exact commit. Artifact SHA-256: `a0227b5b66675954a12e8b544a1d788a1b836bf00e5a57fa8999fcc3007b5339`.
 - Reader/UI stability: cover image loading now needs a bounded pending-work queue; this is being added with an executor contract test to prevent unbounded task accumulation during rapid list scrolling.
 - Passing CI does not close the remaining P0 gates: full upstream Legado compatibility, full original UI parity, complete AdMark/PPRule behavior, real-device acceptance and release signing remain incomplete.
+
+
+## 2026-12-08 搜索详情返回故障与 Legado 核心补齐记录
+
+### 已登记故障（待修复/待验证）
+
+- [ ] **搜索结果详情返回闪退/错误回主页**：故障入口明确为「搜索小说 → 点击搜索结果 → 进入 SourceBookActivity → 返回」。不是书架中的小说入口。用户反馈返回时闪退，或错误跳回主页。
+- 当前代码检查：搜索结果卡片通过普通显式 Intent 启动 SourceBookActivity，没有发现该处主动清空任务栈的 flag；详情页应由 finish() 返回原搜索页。
+- SourceSearchActivity 已实现 onSaveInstanceState/onRestoreSearchState 保存关键词、页码、选中书源、最多 60 条结果和失败信息；onDestroy 会取消搜索任务并关闭 worker。仅凭静态片段尚不能确定闪退根因，不能把 Bundle 恢复、任务栈或 WebView 生命周期猜测写成已证实原因。
+- 下一步必须核对完整 Activity 生命周期、Manifest task/launchMode/noHistory 配置、SourceBookActivity 异步回调和崩溃栈；补充搜索→详情→系统返回/页面返回的回归测试。当前未修复、未运行验证、未提交 CI。
+
+### 本轮 Legado 核心补齐启动基线
+
+- 当前检查基线：main，commit `909080199ead01623114740439f8e20b7a3e6a03`。
+- 必读清单、Legado 兼容矩阵和上游移植图已检查。
+- 已确认当前 `SelectorLegadoRuleRuntime` 仍是 selector-only bounded adapter；`LegadoRuleRuntime` 接口只提供 stage/ruleJson/source/document 的窄入口，不能代表完整上游 AnalyzeRule。
+- 已确认上游固定基线为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。上游完整链路横跨 BookSource/Book/BookChapter 与规则实体、AnalyzeRule/AnalyzeUrl、BookList/BookInfo/BookChapterList/BookContent、网络/Cookie/缓存/JS 宿主及初始化依赖；不能只加一个解析器或只接 Rhino JAR 就宣称完成。
+- 本轮完成的工作：读取并核对项目清单、当前主线 SHA、兼容矩阵、移植图、SourceRuntime 接口、搜索详情跳转及搜索状态保存代码；建立本故障的准确描述和未证实边界。
+- 本轮尚未完成代码修复或 Legado 功能实现；尚未运行测试/构建，也未手动触发 CI。
+- 后续按移植图顺序推进：①完整上游模型/规则实体与序列化契约；②AnalyzeRule/解析模式和规则链；③AnalyzeUrl/请求选项与脚本绑定；④搜索/详情/目录/正文端到端纵向切片；⑤持久化、初始化及真实书源兼容性。每完成一个有代码和测试证据的子项，立即在本清单追加完成记录及验证范围；未验证项继续标为进行中。
