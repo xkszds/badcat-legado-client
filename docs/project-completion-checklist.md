@@ -512,3 +512,5 @@
 - 已对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `AnalyzeByJSoup.kt`、`RuleAnalyzer.kt`、`AnalyzeRule.kt`。上游 JSoup 解析区分显式 `@CSS:` 与默认规则模式；默认模式由 RuleAnalyzer 进行带括号/方括号平衡的组合切分，再按 `@` 链逐级执行 ElementsSingle，最后一个阶段才做 text/attribute/html 等提取。当前客户端的 bounded selector adapter 仍只是子集；后续规则兼容应按这个真实分阶段语义补齐，不能把整个规则串直接当成一条 CSS selector，也不能把上游类名/接口投影误称为完整 AnalyzeRule。
 - 本次未改动上游代码、固定 1,572 书源 JSON 或用户原 APK/数据。#5350 没有生成 APK。
 - 下一步：在本次修正后运行完整既定 `android-build.yml`；先确认 App Kotlin 编译与 Rhino host/App 单测，再确认 Debug APK 组装和产物上传。所有结果按新 run 记录，未通过前不发布 APK。
+
+- 已确认 #5350 及此前 Android build 均结束；搜索 worker 与协程 Job 导入修正已提交并写入本清单。现以本次清单记录作为修正后完整验证触发点，等待新的 GitHub Actions run；不并发启动或取消任何运行。
