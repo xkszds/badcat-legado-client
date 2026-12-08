@@ -478,3 +478,13 @@
 - TOC 回归夹具改用上游风格 `@data-volume`、`@data-vip`、`@data-pay`、`@data-update`，验证卷标识、VIP/付费标识和更新时间字段。
 - 本批生产代码提交 `048c8e9dd584a98878243061e468b417e99ddcd4`；测试夹具提交 `c4b8959d02aed38558832047e4c58f71021703d1`。均使用 `[skip ci]` 暂存，避免中间版本触发并发构建。
 - 当前只完成静态差异复核；修正尚未运行。下一步按此前授权的完整 Android 验证入口检查契约测试、固定 Rhino 依赖、App 单测和 Debug APK 组装；结果必须按实际 run 记录。固定 1,572 书源验证 JSON 未改动。
+
+### 2026-12-09 完整验证 #5348 失败根因复核与根属性规则修正（待验证）
+
+- run #5348（head `bc97a3efa4865db82b875dae395dda26a3b33e0b`）已结束，结果为 failure。Kotlin 主代码和测试代码编译通过；446 项契约测试中 1 项失败：`CssTocParserTest.parsesLegadoTocMetadataAndVolumeFallback`，断言位置 `CssTocParserTest.kt:337`。
+- 失败根因已明确：虽然上一批 `parseExpression` 已支持空选择器的根属性后缀，但更早执行的 `normalizeLegacyRootMarker` 会把 `@data-volume` 无条件去掉开头的 `@`，导致规则变成普通 `data-volume` 选择器；因此根属性解析分支根本没有收到原始规则。上一批修正不完整，不能视为修复。
+- 修正 `normalizeLegacyRootMarker`：对 `@data-volume` 这种裸属性后缀和 `@attr(data-update)` 这种显式属性后缀保留开头标记；仍继续规范化 `@.w_txt` 等上游旧式根选择器写法。
+- 新增直接回归测试 `readsAttributesFromTheCurrentRecordRootWithLeadingAtSuffix`，分别验证 `@data-volume` 与 `@attr(data-update)` 从当前隔离记录根元素读取属性；原 TOC 端到端测试同时覆盖卷标识、VIP/付费标识及更新时间。
+- 生产修正提交：`74be41acb1174a0ea8aaf80ecfaae7a2f1f065ea`（`[skip ci]`）；直接回归测试提交：`9730e62bb6a6b7a1f1cbc054316913a029a2b129`（`[skip ci]`）。
+- #5348 在契约测试失败后跳过固定 Rhino 依赖恢复/校验、受限 Rhino 宿主测试、App 单测及 Debug APK 组装/上传；没有生成 APK，也没有完整验证通过。该 run 的测试报告上传步骤未找到 App 单测报告，不代表 App 单测执行过。
+- 下一步：将本次修正记录提交后，按此前用户授权的完整 `android-build.yml` 验证流程检查全部阶段；不并发启动，不取消运行中的 Actions。固定书源验证文件 `legado-book-sources (1).json` 未修改。
