@@ -7,7 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CancellationException
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.Job
+import kotlinx.coroutines.Job
 
 /**
  * Runs suspend HTTP work for Rhino's synchronous Java host methods.
