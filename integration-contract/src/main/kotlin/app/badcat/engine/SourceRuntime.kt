@@ -101,7 +101,7 @@ interface SourceScriptRuntime {
         val scriptJson = gson.toJson(formatJs)
         val wrapper = """
             (function () {
-                var chapter = JSON.parse($chapterJson);
+                var chapter = JSON.parse(${gson.toJson(chapterJson)});
                 var title = chapter.title;
                 var index = $index;
                 var gInt = 0;
