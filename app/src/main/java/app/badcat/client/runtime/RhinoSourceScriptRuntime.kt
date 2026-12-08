@@ -28,6 +28,18 @@ import kotlin.coroutines.cancellation.CancellationException
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
 
+private fun findCancellationCause(error: Throwable): CancellationException? {
+    val seen = java.util.Collections.newSetFromMap(
+        java.util.IdentityHashMap<Throwable, Boolean>(),
+    )
+    var current: Throwable? = error
+    while (current != null && seen.add(current)) {
+        if (current is CancellationException) return current
+        current = current.cause
+    }
+    return null
+}
+
 /**
  * Android host adapter for bounded source JavaScript.
  *
@@ -281,6 +293,12 @@ class RhinoSourceScriptRuntime(
                         CompletedRhinoEvaluation(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope),
                         )
+                        } catch (error: Exception) {
+                            // Rhino wraps exceptions thrown by synchronous host methods.
+                            // Recover cancellation so withTimeoutOrNull can distinguish its
+                            // own timeout from a script parse/runtime failure.
+                            findCancellationCause(error)?.let { throw it }
+                            throw error
                         } finally {
                             httpBridge.close()
                         }
