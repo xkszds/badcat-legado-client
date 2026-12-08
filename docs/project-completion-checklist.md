@@ -363,3 +363,14 @@
 - 这解释了为何仅把协程调度改为固定 worker，仍不能保证慢书源迅速释放 worker；当前不能简单缩短全局 OkHttp 默认值或直接禁用 Legado 重试，否则可能破坏合法书源兼容。
 - 下一步应先为 Rhino 同步 HTTP bridge 设计可取消的等待机制：同步 JS 调用等待独立 HTTP job 时，必须在外层取消/超时/线程中断时取消对应 OkHttp Call，并确保重试与多个 ajax 请求共享可追踪的预算；补充测试覆盖外层超时能实际取消底层 call、重试不突破预算、正常重定向/响应仍遵守 Legado per-request timeout。完成前不应宣称 15 秒入口超时有效。
 - 本轮只做静态源码调用链核对并记录发现；没有修改运行时代码，没有运行 Gradle 测试/构建，没有真机计时，也没有手动触发 CI。搜索性能问题仍未解决。
+
+### 2026-12-09 大量书源搜索：取消链路进一步核对（修正上一条表述，待实施）
+
+- 重新读取 main 必读清单后，继续核对 SourceRequestClient/SourceHttpRequest、OkHttpSourceRequestClient.awaitResponse、SourceLoginSessionRequestClient、RhinoSourceScriptRuntime、BadcatReadingEngineFactory 与 BadcatSourceHttpGatewayFactory。
+- 重要修正：底层 OkHttp transport 并非完全不可取消。awaitResponse 使用 suspendCancellableCoroutine，并在 continuation 取消时调用 okhttp3.Call.cancel()；OkHttp call 本身具备协程取消钩子。此前“外层取消不能可靠中断底层 OkHttp”的表述过于绝对，应精确限定在同步 Rhino bridge 的调用边界。
+- 真正断开的链路是 Rhino 的同步 Java 扩展回调：sourceGet/sourceHttpRequest/sourceAjax 是同步函数类型，内部用 runBlocking(Dispatchers.IO) 等待 suspend SourceRequestClient.execute()。搜索层的 withTimeout 位于 SourceSearchActivity 的另一个 coroutine 作用域，不能自动向这个独立 runBlocking 作用域传播取消；因此入口超时后，Rhino 同步调用可能仍继续占用线程并持有 HTTP 请求。
+- 用户主动取消/重新搜索走 activeSearch.cancel(true)，其 Java Future 中断与 runBlocking 的线程中断行为需要专门测试，不能等同于协程 withTimeout 已能取消 Rhino 内部网络请求。
+- `BadcatSourceHttpGatewayFactory` 还有一条独立 sourceAjax -> runBlocking(client.execute(request)) 路径；不仅要修复 `BadcatReadingEngineFactory` 中的三种回调，也要覆盖此工厂，避免只修一半。
+- 推荐实施边界：建立显式、可追踪的同步桥接请求作用域/句柄，在每次 Rhino 规则执行期间登记当前底层 OkHttp Call 或 request job；外层搜索 operation 超时、取消或 Future 中断时，向该作用域发出取消并等待请求终止。若采用线程中断传播，必须验证 runBlocking 在 Android/协程版本下的行为；若采用 request scope/token，则需保证并发 source operation 的 token 隔离，不能误取消同一书源的其他请求。
+- 需要新增测试：transport coroutine cancel -> Call.cancel；Rhino 同步回调在 operation timeout 时确实停止底层 call；Future interrupt 主动取消能停止请求；sourceGet/sourceHttpRequest/sourceAjax 与 BadcatSourceHttpGatewayFactory 两条路径都覆盖；重试 delay/下一次 attempt 遵守取消；并发同源不同 operation 不互相取消。保留每请求 Legado timeout、重定向、Cookie、重试策略，不通过全局缩短 timeout 或禁用重试来规避问题。
+- 本轮仅做源码调用链核对并修正前一条清单中的绝对化描述；没有修改运行时代码，没有运行测试/构建、没有真机计时，也没有手动触发 CI。搜索性能问题仍未解决。
