@@ -474,12 +474,17 @@ class SourceSearchActivity : Activity() {
             val failures = Collections.synchronizedList(mutableListOf<String>())
             val completed = AtomicInteger(0)
             runBlocking {
-                val semaphore = Semaphore(MAX_PARALLEL_SEARCHES)
+                val nextOperation = AtomicInteger(0)
                 supervisorScope {
-                    operations.map { operation ->
-                        val source = operation.source
+                    // A fixed worker pool bounds coroutine count as well as active network requests.
+                    // Every planned operation is still consumed exactly once.
+                    repeat(minOf(MAX_PARALLEL_SEARCHES, operations.size)) {
                         async(Dispatchers.IO) {
-                            semaphore.withPermit {
+                            while (true) {
+                                val operationIndex = nextOperation.getAndIncrement()
+                                if (operationIndex >= operations.size) break
+                                val operation = operations[operationIndex]
+                                val source = operation.source
                                 val result = try {
                                     withTimeout(SOURCE_SEARCH_TIMEOUT_MS) {
                                         when (operation.kind) {
@@ -534,6 +539,7 @@ class SourceSearchActivity : Activity() {
                             }
                         }
                     }.awaitAll()
+                }
                 }
             }
             val unique = synchronized(collected) { collected.distinctBy { it.sourceId + "|" + it.bookUrl } }
