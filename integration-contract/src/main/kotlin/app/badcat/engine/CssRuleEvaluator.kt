@@ -136,7 +136,14 @@ object CssRuleEvaluator {
      */
     private fun normalizeLegacyRootMarker(rule: String): String {
         val reserved = listOf("@@", "@css:", "@xpath:", "@json:", "@jsonpath:", "@regex:", "@js:")
-        return if (rule.startsWith("@") && reserved.none { rule.startsWith(it, ignoreCase = true) }) {
+        val rootAttributeSuffix = rule.removePrefix("@").trim().let { suffix ->
+            suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
+                (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
+        }
+        return if (rule.startsWith("@") &&
+            reserved.none { rule.startsWith(it, ignoreCase = true) } &&
+            !rootAttributeSuffix
+        ) {
             rule.substring(1).trim()
         } else {
             rule
