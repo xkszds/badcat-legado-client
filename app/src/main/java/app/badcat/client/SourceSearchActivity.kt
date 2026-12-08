@@ -58,6 +58,7 @@ class SourceSearchActivity : Activity() {
         private const val SEARCH_HISTORY_KEY = "queries_v1"
         private const val MAX_SEARCH_HISTORY = 20
         private const val MAX_VISIBLE_SEARCH_RESULTS = 60
+        private const val MAX_INLINE_SOURCE_TABS = 24
         private const val MAX_PARALLEL_SEARCHES = 6
         private const val SOURCE_SEARCH_TIMEOUT_MS = 15_000L
     }
@@ -333,9 +334,7 @@ class SourceSearchActivity : Activity() {
 
     private fun renderSourceTabs() {
         sourceTabs.removeAllViews()
-        val labels = enabledSources.map { it.name }
-        labels.forEachIndexed { index, label ->
-            val selected = selectedSourcePosition == index + 1
+        fun addSourceChip(label: String, selected: Boolean, action: () -> Unit) {
             sourceTabs.addView(TextView(this).apply {
                 text = label
                 textSize = 13f
@@ -347,19 +346,52 @@ class SourceSearchActivity : Activity() {
                 setPadding(dp(15), dp(8), dp(15), dp(8))
                 isClickable = true
                 isFocusable = true
-                setOnClickListener {
-                    selectedSourcePosition = index + 1
-                    currentPage = 1
-                    renderSourceTabs()
-                    if (::keywordInput.isInitialized && keywordInput.text.toString().isNotBlank()) {
-                        search()
-                    } else {
-                        status.text = "已选择书源：$label"
-                    }
-                }
+                setOnClickListener { action() }
             }, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)
             ).apply { marginEnd = dp(8) })
+        }
+
+        addSourceChip("全部（" + enabledSources.size + "）", selectedSourcePosition == 0) {
+            selectedSourcePosition = 0
+            currentPage = 1
+            renderSourceTabs()
+            if (keywordInput.text.toString().isNotBlank()) search()
+        }
+
+        val visibleIndexes = (0 until minOf(enabledSources.size, MAX_INLINE_SOURCE_TABS)).toMutableList()
+        if (selectedSourcePosition > MAX_INLINE_SOURCE_TABS &&
+            selectedSourcePosition - 1 in enabledSources.indices
+        ) {
+            visibleIndexes += selectedSourcePosition - 1
+        }
+        visibleIndexes.distinct().forEach { index ->
+            val source = enabledSources[index]
+            addSourceChip(source.name, selectedSourcePosition == index + 1) {
+                selectedSourcePosition = index + 1
+                currentPage = 1
+                renderSourceTabs()
+                if (keywordInput.text.toString().isNotBlank()) {
+                    search()
+                } else {
+                    status.text = "已选择书源：" + source.name
+                }
+            }
+        }
+
+        if (enabledSources.size > MAX_INLINE_SOURCE_TABS) {
+            addSourceChip("更多书源…", selectedSourcePosition > MAX_INLINE_SOURCE_TABS) {
+                BadcatTheme.alertBuilder(this)
+                    .setTitle("选择书源（共 " + enabledSources.size + " 个）")
+                    .setItems(enabledSources.map { it.name }.toTypedArray()) { _, index ->
+                        selectedSourcePosition = index + 1
+                        currentPage = 1
+                        renderSourceTabs()
+                        if (keywordInput.text.toString().isNotBlank()) search()
+                    }
+                    .setNegativeButton("取消", null)
+                    .show()
+            }
         }
     }
 
@@ -437,6 +469,7 @@ class SourceSearchActivity : Activity() {
         lastDisplayedResults = emptyList()
         lastDisplayedFailures = emptyList()
         activeSearch = worker.submit {
+            val firstResultPublished = java.util.concurrent.atomic.AtomicBoolean(false)
             val collected = Collections.synchronizedList(mutableListOf<BookCandidate>())
             val failures = Collections.synchronizedList(mutableListOf<String>())
             val completed = AtomicInteger(0)
@@ -476,7 +509,9 @@ class SourceSearchActivity : Activity() {
                                     )
                                 }
                                 val count = completed.incrementAndGet()
-                                if (count % 3 == 0 || count == operations.size) {
+                                val firstUsefulResult = result is EngineResult.Success && result.value.isNotEmpty() &&
+                                    firstResultPublished.compareAndSet(false, true)
+                                if (firstUsefulResult || count % 3 == 0 || count == operations.size) {
                                     val resultSnapshot = synchronized(collected) {
                                         collected.distinctBy { it.sourceId + "|" + it.bookUrl }
                                     }
