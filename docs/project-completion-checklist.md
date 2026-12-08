@@ -453,3 +453,11 @@
 - 唯一明确编译错误：`OkHttpSourceRequestClient.kt:49` 将 `EventListener.NONE`（EventListener 实例）赋给 `EventListener.Factory`，类型不匹配。
 - 已将测试观察 hook 的默认值改为 `EventListener.Factory { EventListener.NONE }`；仍保持生产默认不添加监听逻辑，测试可继续注入自定义 Factory。
 - 本次只修正该类型错误并记录 CI 证据；尚未验证后续是否还有编译/测试问题。没有触发新的 Actions run、没有构建 APK、没有真机测试，也没有改动固定书源验证文件。
+
+
+### 2026-12-09 完整 Android 验证修复后重试（等待 Actions）
+
+- 在 run #5346 的编译错误修正后，已复核 main 上 OkHttp transport 的 EventListener.Factory 默认值及慢响应体取消测试注入代码；静态签名现一致。
+- 按用户此前对完整 `android-build.yml` 验证的明确授权，提交本次清单记录作为一次修复后完整验证触发点。预期先运行 `:integration-contract:test`，再进行固定 Rhino 依赖校验、`:app:testDebugUnitTest` 和 `:app:assembleDebug`。
+- 当前仅等待 GitHub Actions 为本提交创建 run；在读取实际结果前，不把编译、测试或 APK 构建标为通过。若仍未出现 run，需如实说明触发限制，不再制造空提交。
+- 固定书源验证文件 `legado-book-sources (1).json` 未修改。
