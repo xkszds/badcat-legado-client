@@ -532,3 +532,14 @@
 - `formatJs` 根因：章节 JSON 对象被直接拼入 `JSON.parse(...)`，传入 Rhino 的是对象而非 JSON 字符串。修正为先将章节序列化成 JSON 字符串，再由 Gson 对该字符串进行 JS 字面量编码后传给 `JSON.parse`，避免对象类型错误和字符串转义问题。
 - 超时测试根因边界：同步 Rhino Java host 方法抛出的取消异常可能被 Rhino 包装；原 `evaluate()` 只在最外层识别直接 `CancellationException`，包装后的取消会被误判为普通 `PARSE`。在 Rhino evaluation 边界沿 cause 链恢复取消异常并重新抛给 `withTimeoutOrNull`，使本地脚本超时继续映射为 `RULE_TIMEOUT`，父任务取消仍向上传播。
 - 本批修正已写入生产代码；测试与构建尚未重新运行。固定书源 JSON、原 APK 与原应用数据均未修改。下一步只在本批改动完整复核后进行一次 GitHub 完整 Android 验证；不得并发触发或取消 CI。
+
+
+### 2026-12-09 Legado PoC-3 方法级服务契约映射（第一轮，未完成）
+
+- 本轮开始前重新读取 main 最新必读清单、Legado 固定上游兼容矩阵、runtime porting map 与 PoC-2 架构门槛；当前 main 基线为 `f37e0ccdc7aa0d768f4ceb0392a63e1ecb7e6832`，固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 对照上游源码完成第一轮方法族映射：`BaseSource` 的身份、登录 UI v1/v2、动态请求头、登录头/Cookie、副作用、加密登录信息、来源变量、JS 库刷新、并发率与 JS 绑定；`JsExtensions` 的 HTTP、WebView/浏览器、验证、文件/压缩包、Cookie、编码、缓存、字体/媒体及批量正文接口；`SharedJsScope` 的 CryptoJS/远程 jsLib、缓存、作用域 key、线程归属、共享全局状态和清理；`JsSourceEngine` 的 mainJs 初始化、参数绑定、函数缺失语义、批量上下文和返回值归一化；`AnalyzeRule` 的状态隔离、解析模式、规则阶段、变量优先级和 JS bindings；`AnalyzeUrl` 的 URL options、HTTP 执行、Cookie、代理/DNS/WebView、响应体与错误处理；另核对 CookieStore、CacheManager、登录和验证生命周期。
+- 关键结论：当前 Badcat 已有的 source-scoped Cookie jar、有限 HTTP gateway、章节缓存和受限 Rhino runtime 是可复用基础，但不等价于上游全局 CookieStore、完整 CacheManager、完整 JsExtensions ABI、SharedJsScope 或 AnalyzeUrl 全部选项。WebView/浏览器/验证码/交互登录/媒体等能力不能用空实现冒充。
+- 新增审计文档：`docs/audits/legado-runtime-poc3-service-contract-map.md`。记录方法族行为、副作用、状态归属、所需宿主服务、当前差距及线程/取消不变量。
+- **状态仍为第一轮映射，PoC-3 未通过，也未获准进入源码编译切片。** 尚缺直接调用点逐项定位、全部 JsExtensions overload 的精确参数/返回与错误语义、AnalyzeUrl 完整 option/response 矩阵、Badcat 服务复用/适配/缺失逐项判定及每项确定性测试映射。
+- 本轮只更新审计文档和必读清单；未修改生产 Kotlin/Java、原版 APK/数据或固定 1,572 书源 JSON；未运行 Gradle 测试/构建，未触发 CI，未构建 APK或真机验收。
+- 下一步继续完成上述第二轮调用点与方法级契约映射；在该门槛完成前，不新增 PoC-3 生产源码、不迁移生产调用方、不修改数据库 schema、不启动 CI。
