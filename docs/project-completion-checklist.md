@@ -499,3 +499,4 @@
 - 生产修正提交：`3c650ba651ed38f35b1bb43861120fe9389446b7`（`[skip ci]`）；回归测试提交：`a5d6c04fe8e71195efc373bff18d34400dd417ce`（`[skip ci]`）。
 - #5349 的契约测试失败后，固定 Rhino 依赖恢复/校验、受限 Rhino 宿主测试、App 单测和 Debug APK 组装均跳过；没有生成 APK。#5349 不能标记为完整验证通过。
 - 当前分派修正与新测试仅已提交，尚未执行。下一步按此前授权的完整 `android-build.yml` 验证流程统一检查；不并发启动、不取消运行中的 Actions。固定书源验证文件 `legado-book-sources (1).json` 未修改。
+- 已在确认 #5349 结束且没有活动 Android build 后，将本次修正后的主线快照作为完整验证触发点；等待 GitHub Actions 创建新 run，再按实际步骤与日志逐项核对。
