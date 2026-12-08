@@ -543,3 +543,16 @@
 - **状态仍为第一轮映射，PoC-3 未通过，也未获准进入源码编译切片。** 尚缺直接调用点逐项定位、全部 JsExtensions overload 的精确参数/返回与错误语义、AnalyzeUrl 完整 option/response 矩阵、Badcat 服务复用/适配/缺失逐项判定及每项确定性测试映射。
 - 本轮只更新审计文档和必读清单；未修改生产 Kotlin/Java、原版 APK/数据或固定 1,572 书源 JSON；未运行 Gradle 测试/构建，未触发 CI，未构建 APK或真机验收。
 - 下一步继续完成上述第二轮调用点与方法级契约映射；在该门槛完成前，不新增 PoC-3 生产源码、不迁移生产调用方、不修改数据库 schema、不启动 CI。
+
+
+### 2026-12-09 Legado PoC-3 方法级服务契约映射（第二轮，静态审计，未通过门槛）
+
+- 本轮先重新读取 main 最新必读清单，再固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 逐项核对 `JsExtensions.kt`、`AnalyzeUrl.kt`、`CookieStore.kt`、`CacheManager.kt` 及直接调用方。
+- 已补全 JS ABI 主要 overload 与语义：`ajax/ajaxAll/ajaxTestAll/connect/get/head/post` 的不同返回类型、错误映射、并发/限流；WebView/sourceRegex/overrideUrlRegex、浏览器等待和验证码；批量正文 cacheContent；文件、压缩包、Cookie、编码/格式、字体/媒体、导航与锁等 helper 家族。特别纠正 `getCookie(tag,key)` 的 tag 是上游 CookieStore lookup key/domain 字符串，不等同于 Badcat sourceId。
+- 已定位关键上游调用链：普通源批量正文 `BookContent.analyzeContentBatch`；JS 源批量正文 `JsSourceBook.getContentBatchAwait`；统一分流 `WebBook.getContentBatchAwait`；验证 UI `SourceVerificationHelp.getVerificationResult`；AnalyzeUrl 还被 WebBook、RSS、WebViewModel、Glide 图片加载、VideoPlay、WebDAV 与书架来源选择使用。
+- 对照当前 Badcat main 的 `RhinoSafeSourceJavaExtensions`、`RhinoSourceScriptRuntime`、`RhinoSyncHttpBridge`、`SourceRequestFactory`、`LegadoUrlResolver`、`SharedPreferencesSourceCookieJar`、`SourceLoginSessionStore` 后，形成 reuse/adapter/missing 矩阵：HTTP transport、有限 URL resolver、source-scoped cookie、登录存储、受限 Rhino 可复用为基础；但都不能直接宣称完整上游兼容。UI/WebView/验证码、完整文件/压缩包、全局 CookieStore/session merge、完整 CacheManager、refresh reader events、完整 SharedJsScope/jsLib 等仍缺失。
+- 发现必须先处理的 URL adapter 语义差异：当前 resolver 解析出 `js/bodyJs` 后，`SourceRequestFactory` 并未把它们传入 `SourceHttpRequest`，存在静默丢失风险；当前 retry 默认 1，而 pinned upstream UrlOption.getRetry() 默认 0；当前 factory 接受额外 HTTP method，但 upstream AnalyzeUrl 仅 POST/HEAD 特殊处理、其余回退 GET；`origin` 与 `serverID` 是来源/WebDAV 元数据，不应误当普通请求参数。此处只记录差异，未改生产代码。
+- 新增第二轮详细审计章节，记录 exact JS ABI overload、caller map、服务复用/适配/缺失矩阵、URL option/response matrix 和确定性测试命名：`docs/audits/legado-runtime-poc3-service-contract-map.md`。
+- **PoC-3 仍未通过。** 还需核对上游 ConcurrentRateLimiter、重试/client builder、CookieManager session store、BackstageWebView 生命周期、文件/压缩包工具实现；并解决 silent-drop/retry/method/cookie 语义差异，完成服务方法与测试逐项映射后再审架构门槛。
+- 本轮只更新审计文档和必读清单；未修改生产代码、数据库 schema、原版 APK/数据或固定 1,572 书源 JSON；未运行 Gradle 测试/构建，未启动/取消 CI，未构建 APK，未进行真机测试。
+- 下一步继续第三轮依赖行为审计和差异定位；不得在 PoC-3 门槛通过前移植生产源码或修改调用方。
