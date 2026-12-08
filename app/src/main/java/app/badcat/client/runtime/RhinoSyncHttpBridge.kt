@@ -20,10 +20,12 @@ import kotlin.coroutines.Job
  */
 internal class RhinoSyncHttpBridge(parentContext: CoroutineContext) : AutoCloseable {
     private val bridgeJob = SupervisorJob(parentContext[Job])
-    private val requestScope = CoroutineScope(parentContext + bridgeJob + Dispatchers.IO)
+    @Volatile private var requestScope: CoroutineScope? =
+        CoroutineScope(parentContext + bridgeJob + Dispatchers.IO)
 
     fun <T> execute(request: suspend () -> T): T {
-        val deferred = requestScope.async { request() }
+        val scope = requestScope ?: throw CancellationException("Rhino HTTP bridge is already closed")
+        val deferred = scope.async { request() }
         try {
             return runBlocking { deferred.await() }
         } catch (interrupted: InterruptedException) {
@@ -38,6 +40,7 @@ internal class RhinoSyncHttpBridge(parentContext: CoroutineContext) : AutoClosea
     }
 
     override fun close() {
+        requestScope = null
         bridgeJob.cancel()
     }
 }

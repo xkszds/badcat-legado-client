@@ -85,6 +85,7 @@ class BadcatSourceHttpGatewayFactoryTest {
         withTimeout(5_000) { started.await() }
         search.cancel()
         withTimeout(2_000) { search.join() }
+        assertTrue(search.isCancelled)
         withTimeout(2_000) { cancelled.await() }
     }
 
