@@ -479,7 +479,7 @@ class SourceSearchActivity : Activity() {
                 supervisorScope {
                     // A fixed worker pool bounds coroutine count as well as active network requests.
                     // Every planned operation is still consumed exactly once.
-                    repeat(minOf(MAX_PARALLEL_SEARCHES, operations.size)) {
+                    List(minOf(MAX_PARALLEL_SEARCHES, operations.size)) {
                         async(Dispatchers.IO) {
                             while (true) {
                                 currentCoroutineContext().ensureActive()
