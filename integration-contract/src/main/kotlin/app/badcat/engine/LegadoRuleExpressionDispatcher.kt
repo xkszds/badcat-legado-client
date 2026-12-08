@@ -243,6 +243,19 @@ object LegadoRuleExpressionDispatcher {
                 "Regex and JavaScript rule expressions require their dedicated Legado runtime",
             )
         }
+        // A leading @ followed only by an attribute suffix addresses the
+        // current record element itself (for example @data-volume or
+        // @attr(data-update)). Preserve it for CssRuleEvaluator's root-element
+        // extraction path; treating it as the legacy selector marker would
+        // turn the attribute name into a descendant CSS selector.
+        val rootAttributeSuffix = raw.removePrefix("@").let { suffix ->
+            suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
+                (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
+        }
+        if (raw.startsWith("@") && rootAttributeSuffix) {
+            return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, raw))
+        }
+
         // Legado's default JSoup mode uses a single leading '@' to mark a
         // selector rule (for example @.w_txt li.4@textNodes). Strip that
         // marker here, before the expression is dispatched to any evaluator;
