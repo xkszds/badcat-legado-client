@@ -61,6 +61,7 @@ class SourceBookActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ActivityDiagnosticLog.record(this, "detail_onCreate", "saved=" + (savedInstanceState != null))
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         bookUrl = intent.getStringExtra(EXTRA_BOOK_URL).orEmpty()
         bookName = intent.getStringExtra(EXTRA_BOOK_NAME).orEmpty()
@@ -106,7 +107,10 @@ class SourceBookActivity : Activity() {
             addView(BadcatLineIconView(this@SourceBookActivity, "back", Color.DKGRAY).apply {
                 contentDescription = "返回"
                 isClickable = true
-                setOnClickListener { finish() }
+                setOnClickListener {
+                    ActivityDiagnosticLog.record(this@SourceBookActivity, "detail_toolbar_back")
+                    finish()
+                }
             }, LinearLayout.LayoutParams(dpBook(42), dpBook(48)))
             addView(TextView(this@SourceBookActivity).apply {
                 text = "小说详情"; textSize = 18f; setTextColor(Color.DKGRAY)
@@ -513,14 +517,31 @@ class SourceBookActivity : Activity() {
         }
     }
 
+    override fun onStop() {
+        ActivityDiagnosticLog.record(this, "detail_onStop")
+        super.onStop()
+    }
+
+    override fun onBackPressed() {
+        ActivityDiagnosticLog.record(this, "detail_system_back")
+        super.onBackPressed()
+    }
+
     override fun onDestroy() {
+        ActivityDiagnosticLog.record(this, "detail_onDestroy", "changingConfig=" + isChangingConfigurations)
         worker.shutdownNow()
         coverWorker.shutdownNow()
         super.onDestroy()
     }
 
+    override fun onStart() {
+        super.onStart()
+        ActivityDiagnosticLog.record(this, "detail_onStart")
+    }
+
     override fun onResume() {
         super.onResume()
+        ActivityDiagnosticLog.record(this, "detail_onResume")
         BadcatTheme.applyTree(this, window.decorView)
     }
 
@@ -1218,6 +1239,7 @@ class SourceChapterActivity : Activity() {
     }
 
     override fun onPause() {
+        ActivityDiagnosticLog.record(this, "detail_onPause")
         mainHandler.removeCallbacks(infoRefreshRunnable)
         saveCurrentScrollPosition()
         if (readingSessionStartedAt > 0L) {
@@ -1270,4 +1292,43 @@ private fun chapterBookmarkKey(
 ): String {
     val raw = "$sourceId\n$bookUrl\n$chapterUrl".toByteArray(Charsets.UTF_8)
     return "chapter_bookmark_" + Base64.encodeToString(raw, Base64.URL_SAFE or Base64.NO_WRAP)
+}
+
+
+/** Bounded, privacy-conscious lifecycle trace for search/detail return diagnosis. */
+internal object ActivityDiagnosticLog {
+    private const val PREFS = "badcat_activity_diagnostics"
+    private const val KEY_EVENTS = "events_v1"
+    private const val TAG = "BadcatActivityTrace"
+    private const val MAX_EVENTS = 120
+
+    @Synchronized
+    fun record(activity: Activity, event: String, extra: String = "") {
+        val line = System.currentTimeMillis().toString() + "|" + event +
+            "|task=" + activity.taskId +
+            "|root=" + activity.isTaskRoot +
+            "|finishing=" + activity.isFinishing +
+            "|destroyed=" + activity.isDestroyed +
+            "|changingConfig=" + activity.isChangingConfigurations +
+            "|flags=" + activity.intent.flags +
+            if (extra.isBlank()) "" else "|" + extra
+        android.util.Log.i(TAG, line)
+        val prefs = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE)
+        val previous = prefs.getString(KEY_EVENTS, "").orEmpty()
+        val lines = (previous.split('\n').filter { it.isNotBlank() } + line).takeLast(MAX_EVENTS)
+        prefs.edit().putString(KEY_EVENTS, lines.joinToString("\n")).apply()
+    }
+
+    fun share(activity: Activity) {
+        val trace = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE)
+            .getString(KEY_EVENTS, "").orEmpty()
+        val payload = if (trace.isBlank()) "暂无搜索/详情生命周期诊断记录" else trace
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "坏坏猫搜索返回诊断")
+            putExtra(Intent.EXTRA_TEXT, payload)
+        }
+        android.widget.Toast.makeText(activity, "正在导出最近的页面生命周期记录", android.widget.Toast.LENGTH_SHORT).show()
+        activity.startActivity(Intent.createChooser(send, "分享诊断记录"))
+    }
 }
