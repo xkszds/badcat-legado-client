@@ -386,3 +386,12 @@
 - 新增桥接单测：父 Job 取消后同步 host 等待解除且挂起请求 finally 执行；线程中断会取消请求并恢复中断标志。新增 gateway 级测试：搜索外层 timeout 会取消 `java.ajax` 中的挂起 SourceRequestClient。
 - 保留请求本身 timeoutMillis、重定向、Cookie、重试策略与 OkHttp transport 实现；没有通过缩短全局超时或禁用重试来规避问题。搜索页 15 秒是 operation 预算；一个规则内的多个 HTTP 子请求共同受该 operation Job 的剩余时间约束。
 - **验证状态：** 仅完成源码改动与测试源码添加；尚未运行 Gradle 测试/编译、未运行 CI、未构建 APK、未真机计时。不能标记为已验证修复。固定书源基准文件 `legado-book-sources (1).json` 未改动。
+
+
+### 2026-12-09 大量书源搜索：HTTP 响应体阶段取消覆盖补齐（待验证）
+
+- 继续审查上一批 Rhino 取消桥接后，发现 OkHttp transport 之前在收到响应头时就恢复 suspend continuation，随后才在协程线程同步读取响应体。取消处理器虽然能取消“等待响应头”的 Call，但不能可靠覆盖 continuation 已恢复后的阻塞式响应体读取阶段。
+- 调整 `OkHttpSourceRequestClient.awaitResponse`：将完整响应体读取和解析移动到 OkHttp `onResponse` 回调中，只有响应体读取完成后才恢复 continuation。这样外层 coroutine 在慢响应体读取期间取消时，`invokeOnCancellation { call.cancel() }` 仍处于有效挂起阶段，可以关闭当前 Call/响应流。
+- 新增本地 ServerSocket 慢响应体回归测试：服务端先返回响应头和少量数据，再持续缓慢发送大响应体；测试在响应体读取期间取消请求，并断言服务端观察到客户端连接关闭。该测试用于验证真正的底层连接取消，而不只是 fake SourceRequestClient 的 finally 回调。
+- 保持原有请求重试、每请求 timeout、响应大小限制、Cookie、重定向和字符集处理语义；响应体仍在 `Response.use` 内读取，失败/取消路径会关闭响应。
+- **验证状态：** 本轮只写入 transport 改动和测试源码；未运行 Gradle 测试/编译、未运行 CI、未构建 APK、未真机验证。测试结果未知，不能宣称响应体取消已通过。没有手动触发 CI；所有改动计划放入一个 `[skip ci]` 提交。固定书源验证文件未改动。

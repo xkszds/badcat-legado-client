@@ -6,7 +6,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import java.net.ServerSocket
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
@@ -178,4 +185,70 @@ class OkHttpSourceRequestClientTest {
         assertTrue(!shouldRetryIOException("GET", javax.net.ssl.SSLHandshakeException("certificate verify failed")))
         assertTrue(!shouldRetryIOException("POST", java.net.SocketTimeoutException("write timed out")))
     }
+    @Test
+    fun cancellationDuringResponseBodyReadCancelsUnderlyingCall() = runBlocking {
+        val server = ServerSocket(0)
+        val firstChunkSent = CountDownLatch(1)
+        val clientDisconnected = CountDownLatch(1)
+        val acceptedSocket = AtomicReference<java.net.Socket?>()
+        val serverThread = thread(isDaemon = true) {
+            try {
+                server.accept().use { socket ->
+                    acceptedSocket.set(socket)
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    while (reader.readLine()?.isNotEmpty() == true) {
+                        // Consume request headers before sending the response.
+                    }
+                    val output = socket.getOutputStream()
+                    output.write(
+                        "HTTP/1.1 200 OK\r\nContent-Length: 10000000\r\nConnection: close\r\n\r\n"
+                            .toByteArray(StandardCharsets.US_ASCII),
+                    )
+                    output.write(ByteArray(1_024) { 'x'.code.toByte() })
+                    output.flush()
+                    firstChunkSent.countDown()
+                    val chunk = ByteArray(1_024) { 'y'.code.toByte() }
+                    try {
+                        while (true) {
+                            output.write(chunk)
+                            output.flush()
+                            Thread.sleep(10)
+                        }
+                    } catch (_: IOException) {
+                        clientDisconnected.countDown()
+                    }
+                }
+            } catch (_: IOException) {
+                clientDisconnected.countDown()
+            }
+        }
+
+        try {
+            val client = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 5,
+                readTimeoutSeconds = 5,
+            )
+            val request = SourceHttpRequest(
+                sourceId = "cancel-body-fixture",
+                url = "http://127.0.0.1:${server.localPort}/slow-body",
+                timeoutMillis = 10_000,
+                retryCount = 0,
+            )
+            val pending = async(Dispatchers.IO) { client.execute(request) }
+
+            assertTrue(firstChunkSent.await(2, TimeUnit.SECONDS))
+            // Let the response headers and initial body bytes reach OkHttp before cancellation.
+            delay(150)
+            pending.cancelAndJoin()
+            assertTrue(
+                clientDisconnected.await(2, TimeUnit.SECONDS),
+                "Cancelling during body consumption should close the active HTTP call",
+            )
+        } finally {
+            acceptedSocket.get()?.close()
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
 }

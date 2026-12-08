@@ -87,8 +87,7 @@ class OkHttpSourceRequestClient(
             var attempt = 0
             while (true) {
                 try {
-                    val response = awaitResponse(client.newCall(builder.build()))
-                    val parsed = response.use { readResponse(it, request.responseCharset) }
+                    val parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset)
                     if (attempt < request.retryCount &&
                         shouldRetryHttpResponse(method, parsed.statusCode)
                     ) {
@@ -171,23 +170,35 @@ class OkHttpSourceRequestClient(
         }.build()
     }
 
-    private suspend fun awaitResponse(call: okhttp3.Call): Response =
-        suspendCancellableCoroutine { continuation ->
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : okhttp3.Callback {
-                override fun onFailure(call: okhttp3.Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(e)
-                }
+    /**
+     * Keep the cancellable continuation suspended until the response body has
+     * been fully consumed. This keeps invokeOnCancellation wired to Call.cancel()
+     * during slow body reads, not only while waiting for response headers.
+     */
+    private suspend fun awaitResponse(
+        call: okhttp3.Call,
+        responseCharset: String?,
+    ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : okhttp3.Callback {
+            override fun onFailure(call: okhttp3.Call, e: IOException) {
+                if (continuation.isActive) continuation.resumeWithException(e)
+            }
 
-                override fun onResponse(call: okhttp3.Call, response: Response) {
-                    if (continuation.isActive) {
-                        continuation.resume(response)
-                    } else {
-                        response.close()
-                    }
+            override fun onResponse(call: okhttp3.Call, response: Response) {
+                if (!continuation.isActive) {
+                    response.close()
+                    return
                 }
-            })
-        }
+                try {
+                    val parsed = response.use { readResponse(it, responseCharset) }
+                    if (continuation.isActive) continuation.resume(parsed)
+                } catch (failure: Exception) {
+                    if (continuation.isActive) continuation.resumeWithException(failure)
+                }
+            }
+        })
+    }
 
     private fun readResponse(response: Response, responseCharset: String?): SourceHttpResponse {
         val responseBody = response.body
