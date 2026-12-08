@@ -28,6 +28,7 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import app.badcat.engine.SourceSearchPlanner
+import app.badcat.engine.BoundedOperationQueue
 import app.badcat.engine.SourceSearchOperationKind
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -36,9 +37,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeout
 import java.util.Collections
@@ -474,15 +475,15 @@ class SourceSearchActivity : Activity() {
             val failures = Collections.synchronizedList(mutableListOf<String>())
             val completed = AtomicInteger(0)
             runBlocking {
-                val nextOperation = AtomicInteger(0)
+                val operationQueue = BoundedOperationQueue(operations.size)
                 supervisorScope {
                     // A fixed worker pool bounds coroutine count as well as active network requests.
                     // Every planned operation is still consumed exactly once.
                     repeat(minOf(MAX_PARALLEL_SEARCHES, operations.size)) {
                         async(Dispatchers.IO) {
                             while (true) {
-                                val operationIndex = nextOperation.getAndIncrement()
-                                if (operationIndex >= operations.size) break
+                                currentCoroutineContext().ensureActive()
+                                val operationIndex = operationQueue.nextIndex() ?: break
                                 val operation = operations[operationIndex]
                                 val source = operation.source
                                 val result = try {
