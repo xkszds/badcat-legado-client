@@ -96,25 +96,36 @@ interface SourceScriptRuntime {
             EngineErrorCode.INVALID_SOURCE,
             "TOC formatJs index must be one-based",
         )
-        val gson = com.google.gson.Gson()
+        // Keep the projection bounded to the contract's BookChapter fields, but
+        // round-trip the complete mutable JavaScript object just like Legado does.
+        val gson = com.google.gson.GsonBuilder().serializeNulls().create()
         val chapterJson = gson.toJson(chapter)
-        val scriptJson = gson.toJson(formatJs)
+        val chapterJsonLiteral = gson.toJson(chapterJson)
+        val scriptJsonLiteral = gson.toJson(formatJs)
         val wrapper = """
             (function () {
-                var chapter = JSON.parse(${gson.toJson(chapterJson)});
+                var chapter = JSON.parse($chapterJsonLiteral);
                 var title = chapter.title;
                 var index = $index;
                 var gInt = 0;
-                var formatted = eval($scriptJson);
+                var formatted = eval($scriptJsonLiteral);
                 if (formatted !== null && typeof formatted !== 'undefined') {
                     chapter.title = String(formatted);
                 }
-                return chapter.title == null ? '' : String(chapter.title);
+                return JSON.stringify(chapter);
             })()
         """.trimIndent()
         return when (val evaluated = evaluate(source, wrapper)) {
             is EngineResult.Failure -> evaluated
-            is EngineResult.Success -> EngineResult.Success(chapter.copy(title = evaluated.value))
+            is EngineResult.Success -> try {
+                EngineResult.Success(gson.fromJson(evaluated.value, BookChapter::class.java))
+            } catch (error: Exception) {
+                EngineResult.Failure(
+                    EngineErrorCode.PARSE,
+                    "TOC formatJs returned an invalid chapter projection",
+                    error,
+                )
+            }
         }
     }
 
