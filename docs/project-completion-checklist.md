@@ -523,3 +523,12 @@
 - 已删除该多余右花括号；保留 `runBlocking → supervisorScope → 固定数量 async worker` 的嵌套结构，并使结果去重、失败汇总和 UI 发布仍位于 worker lambda 内。
 - 修正提交：`675fb5ea4988ac2bf379c955c4e86b0e5562689f`（`[skip ci]`）。本轮只完成源码结构修正；尚未重新编译、运行 App 单测或组装 APK。固定书源验证 JSON 未修改。
 - 已确认 main 上没有活动 Android build；修正后的作用域边界已复核。现以本清单记录提交作为修正后的完整 GitHub Android 验证触发点；等待 Actions 创建新 run，并按实际步骤/日志核对，未得到结果前不得标记通过或交付 APK。
+
+
+### 2026-12-09 #5352 App 单测失败复核与修正（待验证）
+
+- run #5352（run ID `48150682034`，head `fc85d814131bb9bd9942c1b6977d10434dcbc987`）已结束，结果 failure。契约测试 447 项通过，固定 Rhino JAR 恢复与哈希校验、扩展源码恢复均通过；App 主代码与测试代码编译成功。
+- `:app:testDebugUnitTest` 共执行 168 项，4 项失败：2 项 Rhino 本地超时取消测试（`java.ajax` / `java.ajaxAll`），2 项 TOC `formatJs` 章节对象/返回值测试。Debug APK 组装与上传因单测失败跳过，没有 APK 产物。
+- `formatJs` 根因：章节 JSON 对象被直接拼入 `JSON.parse(...)`，传入 Rhino 的是对象而非 JSON 字符串。修正为先将章节序列化成 JSON 字符串，再由 Gson 对该字符串进行 JS 字面量编码后传给 `JSON.parse`，避免对象类型错误和字符串转义问题。
+- 超时测试根因边界：同步 Rhino Java host 方法抛出的取消异常可能被 Rhino 包装；原 `evaluate()` 只在最外层识别直接 `CancellationException`，包装后的取消会被误判为普通 `PARSE`。在 Rhino evaluation 边界沿 cause 链恢复取消异常并重新抛给 `withTimeoutOrNull`，使本地脚本超时继续映射为 `RULE_TIMEOUT`，父任务取消仍向上传播。
+- 本批修正已写入生产代码；测试与构建尚未重新运行。固定书源 JSON、原 APK 与原应用数据均未修改。下一步只在本批改动完整复核后进行一次 GitHub 完整 Android 验证；不得并发触发或取消 CI。
