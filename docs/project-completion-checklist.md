@@ -276,3 +276,13 @@
 - **验证状态：测试源码已添加，但尚未执行 Gradle 测试或编译；没有手动触发 GitHub Actions；没有真机验证。** 不能标记为 formatJs 已验证通过或目录故障已解决。
 - 兼容边界：当前提供的是 BookChapter JSON 字段投影，不是上游真实 Room 实体/RuleDataInterface/Java 方法对象；依赖章节字段以外的 formatJs 脚本仍需继续核对。目录服务的书籍级 reverseToc、preUpdateJs、tocCountWords 字数识别和多 nextTocUrl 并发语义仍未实现。
 - 下一步：先在用户允许的验证时机执行契约测试与固定 Rhino 宿主测试；确认后再继续 preUpdateJs 执行时机和字数识别。未获明确授权前不手动触发 CI。
+
+
+### 2026-12-09 书籍目录兼容：formatJs 静态复核与 preUpdateJs 接入边界
+
+- 本轮先重新读取 main 的本清单，再对照固定上游 BookChapterList.kt 与 WebBook.kt，复核上一批 formatJs 桥接。
+- 上游确认：`formatJs` 在最终目录顺序确定、去重和 index 赋值后逐章运行；每次绑定 `gInt=0`、一基 `index`、真实 `chapter` 与 `title`；脚本返回非空值时覆盖标题，执行异常仅记录并继续处理其他章节。当前实现对应其中的字段投影与标题更新，但不是上游真实 BookChapter 实体，不应声称完全对象兼容。
+- 复核新加的目录契约测试时发现 HTML fixture 顺序与断言不一致（原 fixture 是 second/first，断言却按 first/second）；已修正 fixture 为 first/second，提交 `b1d5e85`。这是静态发现并修正的测试数据问题，不代表测试已执行或通过。
+- `preUpdateJs` 上游执行点已确认：`WebBook.getChapterListAwait()` 仅在 `runPerJs=true` 时先调用 `runPreUpdateJs()`；脚本以完整 `Book`、`BookSource` 和 AnalyzeRule 上下文执行，允许脚本影响后续目录获取所使用的书籍状态（例如 TOC URL/书籍字段）。当前 `SourceTocService.load()` 只有 source、bookUrl、tocUrl、key，没有上游 Book 状态模型或 `runPerJs` 开关；直接在这里执行脚本并构造临时对象会改变上游语义，故本轮不做猜测式接入。
+- 下一步应先对照上游 `Book` 实体与本项目 `BookDetail`/目录调用链，定义最小但有明确字段契约的 TOC 更新上下文，并把 `runPerJs` 执行开关从引擎入口传递至目录服务；契约测试需验证脚本在 TOC 请求前执行、失败容错与状态变更确实影响请求 URL。随后才实现 `preUpdateJs`。
+- 验证状态：没有运行 Gradle 测试/编译、没有真机验证、没有手动触发 CI。formatJs 与测试修正仍为待验证状态；目录故障未解决。未完成事项仍包括 `preUpdateJs`、`tocCountWords`、书籍级 `reverseToc`、多 `nextTocUrl` 并发和真实书源端到端验证。
