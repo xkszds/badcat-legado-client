@@ -35,7 +35,7 @@ class RhinoSyncHttpBridgeTest {
             }.exceptionOrNull()
         }
 
-        requestStarted.await()
+        withTimeout(2_000) { requestStarted.await() }
         operationJob.cancel()
         withTimeout(2_000) { requestCancelled.await() }
         assertTrue(withTimeout(2_000) { hostCall.await() } is CancellationException)

@@ -4,6 +4,7 @@ import app.badcat.engine.BookSource
 import app.badcat.engine.BookChapter
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
+import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.SourceHttpResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
@@ -1821,6 +1822,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val result = runtime.evaluate(source, "java.ajax('/slow')")
 
         assertTrue(result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
         withTimeout(2_000) { started.await() }
         withTimeout(2_000) { cancelled.await() }
         runtime.clearSourceState(source.id)
