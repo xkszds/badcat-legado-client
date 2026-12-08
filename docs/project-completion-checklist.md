@@ -500,3 +500,15 @@
 - #5349 的契约测试失败后，固定 Rhino 依赖恢复/校验、受限 Rhino 宿主测试、App 单测和 Debug APK 组装均跳过；没有生成 APK。#5349 不能标记为完整验证通过。
 - 当前分派修正与新测试仅已提交，尚未执行。下一步按此前授权的完整 `android-build.yml` 验证流程统一检查；不并发启动、不取消运行中的 Actions。固定书源验证文件 `legado-book-sources (1).json` 未修改。
 - 已在确认 #5349 结束且没有活动 Android build 后，将本次修正后的主线快照作为完整验证触发点；等待 GitHub Actions 创建新 run，再按实际步骤与日志逐项核对。
+
+
+### 2026-12-09 完整验证 #5350 失败复核、搜索 worker 修正与 Legado 上游对照（待验证）
+
+- run #5350（head `8d34195e52dd6e16c859a622cffa8a68092104c9`）已结束，结果 failure。此前失败的 TOC 契约测试已全部通过；固定 Rhino JAR 恢复、哈希校验和扩展源码恢复均成功。
+- 失败发生在工作流步骤 `Run bounded Rhino replacement host tests` 执行的 `:app:testDebugUnitTest` 编译阶段，尚未进入单测执行和 APK 组装。实际阻塞是 `:app:compileDebugKotlin`。
+- `SourceSearchActivity.search()` 使用 `repeat(workerCount) { async { ... } }.awaitAll()`：`repeat` 返回 Unit，内部 async 返回的 Deferred 未被收集，故 `awaitAll` 接收者类型错误；后续解析器错误导致局部变量和 Activity 成员被误判为类外引用。修正为 `List(workerCount) { async { ... } }.awaitAll()`，明确收集固定数量 worker 的 Deferred 并等待全部完成。仍由 `BoundedOperationQueue` 分配任务，每个入口只领取一次，最大 worker 数不变。
+- `RhinoSyncHttpBridge.kt` 错误从 `kotlin.coroutines.Job` 导入 Job；协程 Job 的正确包为 `kotlinx.coroutines.Job`，已修正。
+- 代码提交：`756853f772ebea3a586872019590eaadf86112b9`（搜索 worker）；`97f18e2a5a3432eeb59aac46206b4b1d6270d9ee`（Job import）。均为 `[skip ci]` 暂存。
+- 已对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `AnalyzeByJSoup.kt`、`RuleAnalyzer.kt`、`AnalyzeRule.kt`。上游 JSoup 解析区分显式 `@CSS:` 与默认规则模式；默认模式由 RuleAnalyzer 进行带括号/方括号平衡的组合切分，再按 `@` 链逐级执行 ElementsSingle，最后一个阶段才做 text/attribute/html 等提取。当前客户端的 bounded selector adapter 仍只是子集；后续规则兼容应按这个真实分阶段语义补齐，不能把整个规则串直接当成一条 CSS selector，也不能把上游类名/接口投影误称为完整 AnalyzeRule。
+- 本次未改动上游代码、固定 1,572 书源 JSON 或用户原 APK/数据。#5350 没有生成 APK。
+- 下一步：在本次修正后运行完整既定 `android-build.yml`；先确认 App Kotlin 编译与 Rhino host/App 单测，再确认 Debug APK 组装和产物上传。所有结果按新 run 记录，未通过前不发布 APK。
