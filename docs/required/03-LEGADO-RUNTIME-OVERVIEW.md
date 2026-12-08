@@ -2570,3 +2570,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Static trace of 次元姬子 found simple `{{key}}`/`{{page}}` URL templates, no source bootstrap JS bodies, and an unrelated JavaScript template in `ruleBookInfo.intro`. The current URL primitive fast-path scans unrelated rule fields and is disabled by that template; this may leave the URL expansion on the slower Rhino path. This is a plausible code-path cause, not a fresh live reproduction.
 - Current campaign still uses 20s Search / 15s other-stage wrappers, while current UI and HTTP whole-call defaults are 60s. Pinned HTTP defaults differ from the current client on connect/write (upstream 15s/15s; current 20s/30s); causal impact is unproven.
 - **Status:** static triage only; no production/test changes, live requests, CI, workflow edits, APK, Layer 2 or eight-category acceptance. Do not mark the additional source fixed or the 80-source corpus accepted.
+
+
+### Cross-run update — two additional sources outside the ten-source cohort
+
+- Compared the full API35 80-source report artifacts from Run #5242 (artifact `16009924380`) and Run #5245 (artifact `16019800678`). Both use corpus SHA `f0dba6422190baf37ce3fe4a716cf79a14a650a8f98320e5c3abf0de27ba1dfb`.
+- Run #5242 adds **铅笔轻说 (`www.qxsw.cc`)** as an Explore-only 15s stage timeout; its Search failure was a separate TLS chain validation error. Run #5245 adds **次元姬子 (`www.ciyuanji.com`)** with Search 20s and Explore 15s stage timeouts.
+- The union is 12 unique sources across the two historical runs: the original ten-source cohort plus 铅笔轻说 and 次元姬子. Neither report has phase-level timing; do not label these as proven network or Rhino timeouts.
+- Static review suggests 铅笔轻说's Explore timeout occurs before parsing because its Explore rule has no `bookList`; 次元姬子's exact key/page URL fast-path is blocked by unrelated BookInfo templates. Both are hypotheses pending phase evidence.
+- See task audit `R3-ADDITIONAL-PUBLIC-SOURCE-TIMEOUT-TRIAGE-20261208-025` for source-level detail. Status remains **historical static triage only / no current live-source verification / no code change**.
