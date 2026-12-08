@@ -1,5 +1,8 @@
 package app.badcat.engine
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 /** Persistence boundary for imported Legado book sources. */
 fun interface BookSourceCatalog {
     suspend fun all(): EngineResult<List<BookSource>>
@@ -21,7 +24,27 @@ class SourceReadingEngine(
     private val exploreService: SourceExploreService? = null,
 ) : ReadingEngine {
 
-    override suspend fun sources(): EngineResult<List<BookSource>> = catalog.all()
+    /**
+     * Search fans out one operation per source. Re-reading and decoding the
+     * complete on-disk catalog in every findSource() serialized those requests
+     * behind the catalog file mutex. Keep one immutable snapshot per engine;
+     * sources() is the explicit refresh boundary used when the search screen
+     * resumes after source management/import.
+     */
+    @Volatile
+    private var sourceSnapshot: List<BookSource>? = null
+    private val sourceSnapshotMutex = Mutex()
+
+    override suspend fun sources(): EngineResult<List<BookSource>> =
+        sourceSnapshotMutex.withLock {
+            when (val result = catalog.all()) {
+                is EngineResult.Failure -> result
+                is EngineResult.Success -> {
+                    sourceSnapshot = result.value.toList()
+                    EngineResult.Success(sourceSnapshot!!)
+                }
+            }
+        }
 
     override suspend fun search(sourceId: String, keyword: String): EngineResult<List<BookCandidate>> =
         searchPage(sourceId, keyword, 1)
@@ -156,23 +179,28 @@ class SourceReadingEngine(
         )
     }
 
-    private suspend fun findSource(sourceId: String): EngineResult<BookSource> =
-        when (val result = catalog.all()) {
-            is EngineResult.Failure -> result
-            is EngineResult.Success -> {
-                val source = result.value.firstOrNull { it.id == sourceId }
-                    ?: return EngineResult.Failure(
-                        EngineErrorCode.NOT_FOUND,
-                        "Book source '$sourceId' was not found",
-                    )
-                if (!source.enabled) {
-                    EngineResult.Failure(
-                        EngineErrorCode.INVALID_SOURCE,
-                        "Book source '${source.id}' is disabled",
-                    )
-                } else {
-                    EngineResult.Success(source)
-                }
+    private suspend fun findSource(sourceId: String): EngineResult<BookSource> {
+        val snapshot = sourceSnapshot ?: sourceSnapshotMutex.withLock {
+            sourceSnapshot ?: when (val loaded = catalog.all()) {
+                is EngineResult.Failure -> return@withLock null
+                is EngineResult.Success -> loaded.value.toList().also { sourceSnapshot = it }
             }
+        } ?: return EngineResult.Failure(
+            EngineErrorCode.UNKNOWN,
+            "Unable to load the local book-source catalog",
+        )
+        val source = snapshot.firstOrNull { it.id == sourceId }
+            ?: return EngineResult.Failure(
+                EngineErrorCode.NOT_FOUND,
+                "Book source '$sourceId' was not found",
+            )
+        return if (!source.enabled) {
+            EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Book source '${source.id}' is disabled",
+            )
+        } else {
+            EngineResult.Success(source)
         }
+    }
 }
