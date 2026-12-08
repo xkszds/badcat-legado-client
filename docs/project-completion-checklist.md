@@ -342,3 +342,14 @@
 - 运行时代码提交：`acd13e941c6faf3774bee121a5cf1869e8a2f67e`（标记 `[skip ci]`）。
 - **验证状态：** 尚未运行 Gradle 编译/测试，未进行 1,572 源规模调度测试、未构建 APK、未真机计时；没有手动触发 CI。该实现尚待验证。
 - 下一步：补充平台无关的有界 worker 调度契约测试，覆盖 1,572 个 operation 全部执行一次、最大并发不超过 worker 数、失败不阻断其他 worker、取消能停止领取新任务；再核对 Android 端网络连接/读取超时是否能安全分层配置。只有有测试证据后才评估是否调整并发值。
+
+
+### 2026-12-09 大量书源搜索性能：有界任务队列与调度契约测试（待验证）
+
+- 重新读取 main 必读清单并复核 SourceSearchActivity；确认固定 worker 循环已存在，但实现内仍直接使用局部 AtomicInteger，且保留了不再需要的 Semaphore imports。
+- 新增平台无关 BoundedOperationQueue：只负责线程安全地分配每个 operation 的唯一索引，不创建协程或线程；Android 搜索页继续由固定数量的 coroutine worker 消费队列，并在领取任务前检查协程取消状态。
+- 新增 1,572 项调度契约测试：全部索引恰好领取一次、并发 worker 上限、单项异常隔离、取消后停止继续领取、空队列边界。
+- SourceSearchActivity 改为使用该队列，清理 Semaphore/withPermit imports；网络并发仍为 6，单入口超时仍为 15 秒，未缩减搜索计划，保留首条结果即时发布与批量 UI 刷新。
+- 本批次不修改固定书源文件 legado-book-sources (1).json。
+- 验证状态：仅提交代码与测试；未运行 Gradle 测试/编译，未构建 APK、未真机计时，未手动触发 CI。测试结果仍未知。
+- 下一步：在获准的验证窗口执行 :integration-contract:test、受限 Rhino 测试与 Android Debug 构建；之后继续检查连接/读取超时的实际配置和书源管理页的独立卡顿。
