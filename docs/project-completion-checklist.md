@@ -522,4 +522,4 @@
 - 编译日志显示 `SourceSearchActivity.kt` 中 Activity 成员（如 `sourcesLoaded`、`refreshSourcesOnResume`）被识别为类外引用，多个 `override` 被识别为顶层函数。逐段检查搜索协程结构后确认：`supervisorScope` 结束后多出一个右花括号，提前关闭 `worker.submit` lambda，导致后续结果归并与 Activity 方法落在错误作用域。
 - 已删除该多余右花括号；保留 `runBlocking → supervisorScope → 固定数量 async worker` 的嵌套结构，并使结果去重、失败汇总和 UI 发布仍位于 worker lambda 内。
 - 修正提交：`675fb5ea4988ac2bf379c955c4e86b0e5562689f`（`[skip ci]`）。本轮只完成源码结构修正；尚未重新编译、运行 App 单测或组装 APK。固定书源验证 JSON 未修改。
-- 下一步：核对修正后的作用域边界及当前主线文件，再按既定 GitHub Android 验证流程验证；未得到新 run 的实际结果前不得标记通过或交付 APK。
+- 已确认 main 上没有活动 Android build；修正后的作用域边界已复核。现以本清单记录提交作为修正后的完整 GitHub Android 验证触发点；等待 Actions 创建新 run，并按实际步骤/日志核对，未得到结果前不得标记通过或交付 APK。
