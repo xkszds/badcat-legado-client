@@ -2670,3 +2670,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Five typed Runtime Host Port interfaces exist in `:legado-runtime`, but the inspected production runtime uses separate App-owned WebView/browser interfaces and callbacks rather than those types. The v2 login/catalog standalone runtimes also lack the browser-dialog host wired by the main reading factory.
 - Exact activity/service/parser call graph, source blob hashes, port ownership and next boundary work are in audit §24.418.
 - **Disposition:** static audit only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO.
+
+
+### 2026-12-08 — Task 026 data-owner and transaction checkpoint
+
+- Mapped upstream Room owners (BookSourceDao, BookDao, BookChapterDao, CookieDao, CacheDao) against current host AtomicFile catalog, FileChapterContentCache, SharedPreferences login/KV/Cookie stores and process-local SourceRevisionRegistry.
+- Confirmed the BookSource identity mapping is aligned: pinned `BookSource.getKey()` returns `bookSourceUrl`; the host codec reads that field as `sourceId` and projects it as `BookSource.id`.
+- Host login-info AES encryption is already aligned in key derivation/crypto shape; preserve it. Cookie is domain-bucketed on both sides. These partial matches do not make the storage owners or transaction semantics identical.
+- The host has atomic file writes and revision/save-token fences, but no authoritative Book/BookChapter Room owner or full upstream metadata write path. BatchContentContext still requires live chapter candidates and the upstream ContentSaveToken.
+- Detailed owner/writer/transaction matrix and remaining Stage-0 blockers are in audit §24.419.
+- **Disposition:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO.
