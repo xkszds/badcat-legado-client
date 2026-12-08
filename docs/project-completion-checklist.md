@@ -374,3 +374,15 @@
 - 推荐实施边界：建立显式、可追踪的同步桥接请求作用域/句柄，在每次 Rhino 规则执行期间登记当前底层 OkHttp Call 或 request job；外层搜索 operation 超时、取消或 Future 中断时，向该作用域发出取消并等待请求终止。若采用线程中断传播，必须验证 runBlocking 在 Android/协程版本下的行为；若采用 request scope/token，则需保证并发 source operation 的 token 隔离，不能误取消同一书源的其他请求。
 - 需要新增测试：transport coroutine cancel -> Call.cancel；Rhino 同步回调在 operation timeout 时确实停止底层 call；Future interrupt 主动取消能停止请求；sourceGet/sourceHttpRequest/sourceAjax 与 BadcatSourceHttpGatewayFactory 两条路径都覆盖；重试 delay/下一次 attempt 遵守取消；并发同源不同 operation 不互相取消。保留每请求 Legado timeout、重定向、Cookie、重试策略，不通过全局缩短 timeout 或禁用重试来规避问题。
 - 本轮仅做源码调用链核对并修正前一条清单中的绝对化描述；没有修改运行时代码，没有运行测试/构建、没有真机计时，也没有手动触发 CI。搜索性能问题仍未解决。
+
+ 
+### 2026-12-09 大量书源搜索：Rhino 同步 HTTP 取消桥接实现（待验证）
+
+- 在 Rhino 每次 `evaluate()` 的本地脚本超时作用域内建立独立 `RhinoSyncHttpBridge`。桥接使用该次规则执行 timeout Job 创建子 SupervisorJob；sourceAjax/sourceGet/sourceHttpRequest 的 suspend HTTP 操作由子任务执行，Rhino 同步 host 方法等待对应 Deferred。
+- 外层搜索 operation 超时或取消会取消本次规则执行 Job，进而取消该桥接下所有正在进行的 HTTP 子任务；本地 Rhino 脚本 timeout 也会取消桥接子任务。OkHttp `suspendCancellableCoroutine` 的取消钩子会调用对应 `Call.cancel()`。每次 evaluate 独立桥接，不按 sourceId 全局取消，避免同一书源不同任务互相干扰。
+- 用户主动中断同步 host 线程时，桥接取消对应 Deferred、恢复线程中断标志并抛出 CancellationException；脚本的 `java.ajaxAll` 对并行请求异常进行解包，使取消异常不被 ExecutionException 包装成普通解析失败。
+- 将 Rhino HTTP 回调改为 suspend 函数，由桥接统一转换为同步 Java 扩展调用；`BadcatReadingEngineFactory` 与 `BadcatSourceHttpGatewayFactory` 不再各自创建独立 `runBlocking`，两条生产路径统一受当前规则执行 Job 管理。
+- 将 Rhino 自身脚本时间限制改用 `withTimeoutOrNull` 区分本地脚本超时与父任务取消：仅本地脚本执行超时映射为 `RULE_TIMEOUT`；父搜索取消继续向上抛出，不再被错误吞成普通规则失败。
+- 新增桥接单测：父 Job 取消后同步 host 等待解除且挂起请求 finally 执行；线程中断会取消请求并恢复中断标志。新增 gateway 级测试：搜索外层 timeout 会取消 `java.ajax` 中的挂起 SourceRequestClient。
+- 保留请求本身 timeoutMillis、重定向、Cookie、重试策略与 OkHttp transport 实现；没有通过缩短全局超时或禁用重试来规避问题。搜索页 15 秒是 operation 预算；一个规则内的多个 HTTP 子请求共同受该 operation Job 的剩余时间约束。
+- **验证状态：** 仅完成源码改动与测试源码添加；尚未运行 Gradle 测试/编译、未运行 CI、未构建 APK、未真机计时。不能标记为已验证修复。固定书源基准文件 `legado-book-sources (1).json` 未改动。

@@ -17,13 +17,16 @@ import com.google.gson.JsonPrimitive
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
+
+private data class CompletedRhinoEvaluation(val value: Any?)
+private object RhinoEvaluationTimedOut
 
 /**
  * Android host adapter for bounded source JavaScript.
@@ -46,9 +49,9 @@ class RhinoSourceScriptRuntime(
     private val sourceCookieReplacer: (sourceId: String, url: String, cookie: String) -> Unit = { _, _, _ ->
         throw UnsupportedOperationException("cookie.replaceCookie is not connected to the source cookie jar")
     },
-    private val sourceAjax: (source: BookSource, baseUrl: String, urlAndOptions: String) -> String = { _, _, _ -> throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
-    private val sourceGet: (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ -> throw UnsupportedOperationException("java.get is not connected to the source HTTP transport") },
-    private val sourceHttpRequest: (source: BookSource, baseUrl: String, method: String, url: String, body: String?, headers: Map<String, String>) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers ->
+    private val sourceAjax: suspend (source: BookSource, baseUrl: String, urlAndOptions: String) -> String = { _, _, _ -> throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
+    private val sourceGet: suspend (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ -> throw UnsupportedOperationException("java.get is not connected to the source HTTP transport") },
+    private val sourceHttpRequest: suspend (source: BookSource, baseUrl: String, method: String, url: String, body: String?, headers: Map<String, String>) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers ->
         if (method.equals("GET", true) && body == null) sourceGet(source, baseUrl, url, headers)
         else throw UnsupportedOperationException("java.$method is not connected to the source HTTP transport")
     },
@@ -126,150 +129,139 @@ class RhinoSourceScriptRuntime(
                 // untrusted rules still cannot reach java.lang or Android APIs.
                 var currentRuleContent = bindings["result"].orEmpty()
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
-                val javaBridge = RhinoSafeSourceJavaExtensions(
-                    sourceId = source.id,
-                    store = sourceKeyValueStore,
-                    cookieReader = { url -> sourceCookieReader(source.id, url) },
-                    ajaxRequest = { raw ->
-                        sourceAjax(
-                            source,
-                            currentRuleBaseUrl,
-                            raw,
-                        )
-                    },
-                    httpGet = { url, headers ->
-                        sourceGet(
-                            source,
-                            currentRuleBaseUrl,
-                            url,
-                            headers,
-                        )
-                    },
-                    httpRequest = { method, url, body, headers ->
-                        sourceHttpRequest(
-                            source,
-                            currentRuleBaseUrl,
-                            method,
-                            url,
-                            body,
-                            headers,
-                        )
-                    },
-                    ruleStringReader = { rule ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> ""
-                                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                val timedResult = try {
+                    withTimeoutOrNull(timeoutMillis) {
+                        val httpBridge = RhinoSyncHttpBridge(currentCoroutineContext())
+                        try {
+                    val javaBridge = RhinoSafeSourceJavaExtensions(
+                        sourceId = source.id,
+                        store = sourceKeyValueStore,
+                        cookieReader = { url -> sourceCookieReader(source.id, url) },
+                        ajaxRequest = { raw ->
+                            httpBridge.execute { sourceAjax(source, currentRuleBaseUrl, raw) }
+                        },
+                        httpGet = { url, headers ->
+                            httpBridge.execute { sourceGet(source, currentRuleBaseUrl, url, headers) }
+                        },
+                        httpRequest = { method, url, body, headers ->
+                            httpBridge.execute {
+                                sourceHttpRequest(source, currentRuleBaseUrl, method, url, body, headers)
                             }
-                        }.getOrDefault("")
-                    },
-                    ruleStringReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> ""
-                                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
-                            }
-                        }.getOrDefault("")
-                    },
-                    ruleStringListReader = { rule ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> emptyList()
-                                is EngineResult.Success -> parsed.value
-                            }
-                        }.getOrDefault(emptyList())
-                    },
-                    ruleStringListReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                is EngineResult.Failure -> emptyList()
-                                is EngineResult.Success -> parsed.value
-                            }
-                        }.getOrDefault(emptyList())
-                    },
-                    ruleElementReader = { rule ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> null
-                                is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
-                            }
-                        }.getOrNull()
-                    },
-                    ruleElementReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> null
-                                is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
-                            }
-                        }.getOrNull()
-                    },
-                    ruleElementsReader = { rule ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = currentRuleContent,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
-                            }
-                        }.getOrDefault(LegadoSourceElementList(emptyList()))
-                    },
-                    ruleElementsReaderWithContent = { rule, content ->
-                        runCatching {
-                            val document = SourceDocument(
-                                url = currentRuleBaseUrl,
-                                body = content,
-                            )
-                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
-                            }
-                        }.getOrDefault(LegadoSourceElementList(emptyList()))
-                    },
-                    contentWriter = { content -> currentRuleContent = content },
-                    baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
-                    fileStore = sourceFileCacheStore,
-                    webViewUserAgent = webViewUserAgent,
-                )
-                javaExtensions[source.id] = javaBridge
-                scope["java"] = javaBridge
-                scope["cookie"] = RhinoSourceCookieExtensions(
-                    cookieReader = { url -> sourceCookieReader(source.id, url) },
-                    cookieRemover = { url -> sourceCookieRemover(source.id, url) },
-                    cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
-                    cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
-                )
-                scope["source"] = sourceExtensions.computeIfAbsent(source.id) {
-                    RhinoSourceLoginExtensions(source.id, sourceLoginSessionStore, sourceKeyValueStore, source.id)
-                }
-                scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
-                val result = try {
-                    withTimeout(timeoutMillis) {
+                        },
+                        ruleStringReader = { rule ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> ""
+                                    is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                                }
+                            }.getOrDefault("")
+                        },
+                        ruleStringReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> ""
+                                    is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                                }
+                            }.getOrDefault("")
+                        },
+                        ruleStringListReader = { rule ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> emptyList()
+                                    is EngineResult.Success -> parsed.value
+                                }
+                            }.getOrDefault(emptyList())
+                        },
+                        ruleStringListReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                    is EngineResult.Failure -> emptyList()
+                                    is EngineResult.Success -> parsed.value
+                                }
+                            }.getOrDefault(emptyList())
+                        },
+                        ruleElementReader = { rule ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> null
+                                    is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                                }
+                            }.getOrNull()
+                        },
+                        ruleElementReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> null
+                                    is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                                }
+                            }.getOrNull()
+                        },
+                        ruleElementsReader = { rule ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = currentRuleContent,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> LegadoSourceElementList(emptyList())
+                                    is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                                }
+                            }.getOrDefault(LegadoSourceElementList(emptyList()))
+                        },
+                        ruleElementsReaderWithContent = { rule, content ->
+                            runCatching {
+                                val document = SourceDocument(
+                                    url = currentRuleBaseUrl,
+                                    body = content,
+                                )
+                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                    is EngineResult.Failure -> LegadoSourceElementList(emptyList())
+                                    is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                                }
+                            }.getOrDefault(LegadoSourceElementList(emptyList()))
+                        },
+                        contentWriter = { content -> currentRuleContent = content },
+                        baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
+                        fileStore = sourceFileCacheStore,
+                        webViewUserAgent = webViewUserAgent,
+                    )
+                    javaExtensions[source.id] = javaBridge
+                    scope["java"] = javaBridge
+                    scope["cookie"] = RhinoSourceCookieExtensions(
+                        cookieReader = { url -> sourceCookieReader(source.id, url) },
+                        cookieRemover = { url -> sourceCookieRemover(source.id, url) },
+                        cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
+                        cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
+                    )
+                    scope["source"] = sourceExtensions.computeIfAbsent(source.id) {
+                        RhinoSourceLoginExtensions(source.id, sourceLoginSessionStore, sourceKeyValueStore, source.id)
+                    }
+                    scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
+    
                         // A tightly scoped compatibility shim exposes only the crypto classes
                         // required by legacy source rules; it does not restore general Packages access.
                         RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
@@ -286,12 +278,24 @@ class RhinoSourceScriptRuntime(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                             sourceMainJsHashes[source.id] = mainJsHash
                         }
-                        RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope)
-                    }
+                        CompletedRhinoEvaluation(
+                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope),
+                        )
+                        } finally {
+                            httpBridge.close()
+                        }
+                    } ?: RhinoEvaluationTimedOut
                 } finally {
                     // Request bindings must not leak into the persistent source scope.
                     bindings.keys.forEach(scope::delete)
                 }
+                if (timedResult === RhinoEvaluationTimedOut) {
+                    return@withLock EngineResult.Failure(
+                        EngineErrorCode.RULE_TIMEOUT,
+                        "Source JavaScript exceeded the execution time limit",
+                    )
+                }
+                val result = (timedResult as CompletedRhinoEvaluation).value
                 when (result) {
                     null -> EngineResult.Success("")
                     is String -> EngineResult.Success(result)
@@ -303,12 +307,6 @@ class RhinoSourceScriptRuntime(
                             "Source JavaScript result must be a primitive value or a bounded array",
                         )
                 }
-            } catch (error: TimeoutCancellationException) {
-                EngineResult.Failure(
-                    EngineErrorCode.RULE_TIMEOUT,
-                    "Source JavaScript exceeded the execution time limit",
-                    error,
-                )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: IllegalArgumentException) {

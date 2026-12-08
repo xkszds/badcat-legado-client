@@ -6,6 +6,9 @@ import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpResponse
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
@@ -1794,4 +1797,33 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         assertEquals("q=cat", requests.first().body)
         assertEquals("https://reader.example/lookup", requests.first().url)
     }
+    @Test
+    fun localRhinoTimeoutCancelsItsInFlightHttpRequest() = runBlocking {
+        val source = BookSource(
+            id = "https://rhino-timeout.example/",
+            name = "Rhino timeout fixture",
+            baseUrl = "https://rhino-timeout.example/",
+        )
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 2_000,
+            sourceAjax = { _, _, _ ->
+                started.complete(Unit)
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled.complete(Unit)
+                }
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.ajax('/slow')")
+
+        assertTrue(result is EngineResult.Failure)
+        withTimeout(2_000) { started.await() }
+        withTimeout(2_000) { cancelled.await() }
+        runtime.clearSourceState(source.id)
+    }
+
 }

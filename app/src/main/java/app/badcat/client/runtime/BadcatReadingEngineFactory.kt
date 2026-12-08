@@ -22,8 +22,6 @@ import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.LegadoUrlResolver
 import app.badcat.engine.WebUrlResolver
 import app.badcat.engine.EngineResult
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 
 /**
  * Builds the Android host's shared, multi-source reading-engine graph.
@@ -82,7 +80,7 @@ class BadcatReadingEngineFactory(
                         retryCount = created.value.retryCount.coerceAtMost(3),
                     )
                 }
-                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                when (val result = durableRequestClient.execute(request)) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)
                     is EngineResult.Success -> {
                         require(result.value.statusCode in 200..299) {
@@ -108,7 +106,7 @@ class BadcatReadingEngineFactory(
                         retryCount = maxOf(created.value.retryCount, 1),
                     )
                 }
-                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                when (val result = durableRequestClient.execute(request)) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)
                     is EngineResult.Success -> result.value
                 }
@@ -128,7 +126,7 @@ class BadcatReadingEngineFactory(
                         retryCount = maxOf(created.value.retryCount, if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0),
                     )
                 }
-                when (val result = runBlocking(Dispatchers.IO) { durableRequestClient.execute(request) }) {
+                when (val result = durableRequestClient.execute(request)) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)
                     is EngineResult.Success -> result.value
                 }

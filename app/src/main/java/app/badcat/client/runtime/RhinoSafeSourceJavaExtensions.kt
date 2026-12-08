@@ -12,6 +12,8 @@ import java.util.UUID
 import java.util.Base64
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.ExecutionException
+import kotlin.coroutines.cancellation.CancellationException
 import java.net.URL
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
@@ -242,7 +244,18 @@ class RhinoSafeSourceJavaExtensions(
             val tasks = normalizedUrls.map { url ->
                 Callable { RhinoSourceHttpResponse(httpRequest("GET", url, null, emptyMap())) }
             }
-            executor.invokeAll(tasks).map { future -> future.get() }.toTypedArray()
+            executor.invokeAll(tasks).map { future ->
+                try {
+                    future.get()
+                } catch (failure: ExecutionException) {
+                    val cause = failure.cause
+                    if (cause is CancellationException) throw cause
+                    throw cause ?: failure
+                }
+            }.toTypedArray()
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw CancellationException("java.ajaxAll was interrupted").also { it.initCause(interrupted) }
         } finally {
             executor.shutdownNow()
         }
