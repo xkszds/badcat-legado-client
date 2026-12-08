@@ -180,15 +180,28 @@ class SourceReadingEngine(
     }
 
     private suspend fun findSource(sourceId: String): EngineResult<BookSource> {
-        val snapshot = sourceSnapshot ?: sourceSnapshotMutex.withLock {
-            sourceSnapshot ?: when (val loaded = catalog.all()) {
-                is EngineResult.Failure -> return@withLock null
-                is EngineResult.Success -> loaded.value.toList().also { sourceSnapshot = it }
+        sourceSnapshot?.let { return findSourceInSnapshot(it, sourceId) }
+        return sourceSnapshotMutex.withLock {
+            val snapshot = sourceSnapshot
+            if (snapshot != null) {
+                findSourceInSnapshot(snapshot, sourceId)
+            } else {
+                when (val loaded = catalog.all()) {
+                    is EngineResult.Failure -> loaded
+                    is EngineResult.Success -> {
+                        val current = loaded.value.toList()
+                        sourceSnapshot = current
+                        findSourceInSnapshot(current, sourceId)
+                    }
+                }
             }
-        } ?: return EngineResult.Failure(
-            EngineErrorCode.UNKNOWN,
-            "Unable to load the local book-source catalog",
-        )
+        }
+    }
+
+    private fun findSourceInSnapshot(
+        snapshot: List<BookSource>,
+        sourceId: String,
+    ): EngineResult<BookSource> {
         val source = snapshot.firstOrNull { it.id == sourceId }
             ?: return EngineResult.Failure(
                 EngineErrorCode.NOT_FOUND,
