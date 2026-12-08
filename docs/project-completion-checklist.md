@@ -514,3 +514,12 @@
 - 下一步：在本次修正后运行完整既定 `android-build.yml`；先确认 App Kotlin 编译与 Rhino host/App 单测，再确认 Debug APK 组装和产物上传。所有结果按新 run 记录，未通过前不发布 APK。
 
 - 已确认 #5350 及此前 Android build 均结束；搜索 worker 与协程 Job 导入修正已提交并写入本清单。现以本次清单记录作为修正后完整验证触发点，等待新的 GitHub Actions run；不并发启动或取消任何运行。
+
+
+### 2026-12-09 完整验证 #5351 编译失败复核与搜索协程作用域修正（待验证）
+
+- run #5351（head `b519793cf12164204db45176f3db5cb122db52ff`，run ID `48149897960`）已结束，结果 failure。契约测试、固定 Rhino JAR 恢复与哈希校验、扩展源码恢复均通过；失败发生于 `:app:compileDebugKotlin`，App 单测没有执行，Debug APK 组装/上传跳过。
+- 编译日志显示 `SourceSearchActivity.kt` 中 Activity 成员（如 `sourcesLoaded`、`refreshSourcesOnResume`）被识别为类外引用，多个 `override` 被识别为顶层函数。逐段检查搜索协程结构后确认：`supervisorScope` 结束后多出一个右花括号，提前关闭 `worker.submit` lambda，导致后续结果归并与 Activity 方法落在错误作用域。
+- 已删除该多余右花括号；保留 `runBlocking → supervisorScope → 固定数量 async worker` 的嵌套结构，并使结果去重、失败汇总和 UI 发布仍位于 worker lambda 内。
+- 修正提交：`675fb5ea4988ac2bf379c955c4e86b0e5562689f`（`[skip ci]`）。本轮只完成源码结构修正；尚未重新编译、运行 App 单测或组装 APK。固定书源验证 JSON 未修改。
+- 下一步：核对修正后的作用域边界及当前主线文件，再按既定 GitHub Android 验证流程验证；未得到新 run 的实际结果前不得标记通过或交付 APK。
