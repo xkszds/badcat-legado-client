@@ -215,3 +215,15 @@
 - 该缺陷不等于已找到返回主页或闪退根因。当前静态审查已经覆盖 Activity 生命周期、Manifest、应用级生命周期钩子、任务栈 flags、返回键分发和详情页异步回调；没有新证据支持继续猜测导航根因。
 - 下一步必须进入运行时诊断实施：为 `SourceSearchActivity` / `SourceBookActivity` 记录生命周期与 task 状态，并提供不含搜索关键词原文的手机端诊断导出；同时把搜索状态保存标志改为表达“当前有可恢复状态”，而不是“搜索已完整结束”，并补充状态恢复测试。实施前需确认诊断数据大小/隐私边界和测试可行性；不能只改 flag 而不验证恢复流程。
 - 本轮仅静态核查并更新清单；没有修改运行时代码，没有运行测试/构建，没有手动触发 CI。故障仍未解决。
+
+
+### 2026-12-09 搜索详情返回故障：运行时诊断与状态恢复改动
+
+- 按清单要求重新核对故障范围后，开始从静态猜测转向可收集的运行时证据。
+- `SourceSearchActivity` 已增加 onCreate/onStart/onResume/onPause/onStop/onDestroy、onSaveInstanceState、restore、点击搜索结果进入详情等事件记录；每条记录包含时间、taskId、isTaskRoot、isFinishing、isDestroyed、isChangingConfigurations、Intent flags，以及必要的结果数量/状态标志。
+- `SourceBookActivity` 已增加 onCreate/onStart/onResume/onPause/onStop/onDestroy、系统返回和详情页返回按钮事件记录。
+- 新增 `ActivityDiagnosticLog`（暂放在 `SourceBookActivity.kt` 文件末尾）：使用应用私有 SharedPreferences 保存最近 120 条事件，并同步写入 Logcat；搜索页返回按钮长按可通过 Android 分享面板导出记录。日志不记录搜索关键词、书名、书源 ID、书籍 URL 或正文。
+- 搜索状态恢复改动：搜索开始时即标记存在可恢复状态；保存时额外记录是否仍在搜索；若保存时搜索尚未完成，恢复后先显示已保存的结果，再在书源加载后重新执行该次搜索，避免因旧 `hasSearchSnapshot` 仅在完整结束时置 true 而跳过结果恢复。
+- 代码提交：`7cd087d4bc47815a2688b92ccd764e65af110d23`、`a73df0c08dcdbc4a81332de11b2e9111c6fd2be7`、`4d5060fe3eb8a0dcff428fa9f7d91ed8df663e49`。第三个提交修正了详情生命周期记录的作用域，确保详情 onPause 记录位于 `SourceBookActivity` 而非阅读页。
+- 自动 Actions：前两个提交对应的 Debug build run #5341/#5342 被后续 push 自动取消（不是手动取消）；当前最终代码提交 `4d5060f` 对应 run #5343 正在执行。未手动触发或取消任何 workflow。
+- **验证状态：尚未有 CI 通过结论；未安装真机验证；故障根因尚未确认。** 等待 run #5343 对当前代码编译/测试；通过后再用手机复现一次并长按搜索页返回按钮导出诊断记录。
