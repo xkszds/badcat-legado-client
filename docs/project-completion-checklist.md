@@ -469,3 +469,12 @@
 - 定位到该测试夹具把独立字段写成 @attr(data-volume) 等形式。按固定上游 Legado AnalyzeByJSoup 语义，属性提取应先选中当前记录元素，再使用 @attr(...) 后缀；测试夹具现改为 li@attr(data-volume)、li@attr(data-vip)、li@attr(data-pay)、li@attr(data-update)。
 - 日志中的 BadcatPpRuleEvaluatorTest ... STANDARD_ERROR 是测试输出标记，不是第二个失败；唯一明确的失败栈指向上述 TOC 元数据测试。
 - run #5347 未进入 Rhino 依赖恢复、App 单测或 APK 组装；不能标记完整验证通过。夹具修正已提交为 d8609da5714e0aa8ed07518e002e19f9c54b95c5（[skip ci]）；尚未运行修正后的测试，也未触发新 CI。固定 1,572 书源验证 JSON 未改动。
+
+
+### 2026-12-09 TOC 根记录属性提取修正（待完整验证）
+
+- 根据 run #5347 的实际失败栈，复核固定上游 Legado `AnalyzeByJSoup.getStringList/getResultLast`：字段规则的属性后缀作用于当前记录元素本身；上轮将规则改成 `li@attr(...)` 只是错误地继续查找子元素，不能作为修复。
+- 修正 `CssRuleEvaluator`：允许默认模式以 `@属性名` 开始的规则；当选择器为空且提取模式为属性时，从当前隔离记录 HTML 的根元素读取属性；避免把空选择器拆成无效链式 CSS 步骤。
+- TOC 回归夹具改用上游风格 `@data-volume`、`@data-vip`、`@data-pay`、`@data-update`，验证卷标识、VIP/付费标识和更新时间字段。
+- 本批生产代码提交 `048c8e9dd584a98878243061e468b417e99ddcd4`；测试夹具提交 `c4b8959d02aed38558832047e4c58f71021703d1`。均使用 `[skip ci]` 暂存，避免中间版本触发并发构建。
+- 当前只完成静态差异复核；修正尚未运行。下一步按此前授权的完整 Android 验证入口检查契约测试、固定 Rhino 依赖、App 单测和 Debug APK 组装；结果必须按实际 run 记录。固定 1,572 书源验证 JSON 未改动。
