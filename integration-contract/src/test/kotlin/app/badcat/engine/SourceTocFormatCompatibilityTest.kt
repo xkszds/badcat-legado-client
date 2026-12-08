@@ -44,8 +44,8 @@ class SourceTocFormatCompatibilityTest {
                         statusCode = 200,
                         finalUrl = request.url,
                         body = """<ul>
-                            <li class="chapter"><a href="/2">second</a></li>
                             <li class="chapter"><a href="/1">first</a></li>
+                            <li class="chapter"><a href="/2">second</a></li>
                         </ul>""",
                     ),
                 )
