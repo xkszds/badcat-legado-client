@@ -286,3 +286,14 @@
 - `preUpdateJs` 上游执行点已确认：`WebBook.getChapterListAwait()` 仅在 `runPerJs=true` 时先调用 `runPreUpdateJs()`；脚本以完整 `Book`、`BookSource` 和 AnalyzeRule 上下文执行，允许脚本影响后续目录获取所使用的书籍状态（例如 TOC URL/书籍字段）。当前 `SourceTocService.load()` 只有 source、bookUrl、tocUrl、key，没有上游 Book 状态模型或 `runPerJs` 开关；直接在这里执行脚本并构造临时对象会改变上游语义，故本轮不做猜测式接入。
 - 下一步应先对照上游 `Book` 实体与本项目 `BookDetail`/目录调用链，定义最小但有明确字段契约的 TOC 更新上下文，并把 `runPerJs` 执行开关从引擎入口传递至目录服务；契约测试需验证脚本在 TOC 请求前执行、失败容错与状态变更确实影响请求 URL。随后才实现 `preUpdateJs`。
 - 验证状态：没有运行 Gradle 测试/编译、没有真机验证、没有手动触发 CI。formatJs 与测试修正仍为待验证状态；目录故障未解决。未完成事项仍包括 `preUpdateJs`、`tocCountWords`、书籍级 `reverseToc`、多 `nextTocUrl` 并发和真实书源端到端验证。
+
+### 2026-12-09 书籍目录兼容：preUpdateJs 上下文模型核对（设计阶段）
+
+- 本轮先重新读取 main 必读清单，再读取固定上游 `Book.kt`、`WebBook.kt`，以及本项目 `ReadingEngine.kt`、`SourceReadingEngine.kt`、`SourceTocService.kt`、`SourceBookDetailService.kt`、`SourceBookActivity.kt`。
+- 上游 `Book` 的 TOC 相关状态已核实：`bookUrl`、`tocUrl`、`origin`、`originName`、`name`、`author`、`kind`、`coverUrl`、`intro`、`latestChapterTitle`、`wordCount`、`variable`，以及 `ReadConfig.reverseToc`。Book 还含有大量阅读进度/偏好字段，但不应全部暴露给当前目录脚本宿主。
+- 上游执行契约已从固定 revision 的 `WebBook.kt` 直接确认：`getChapterListAwait(bookSource, book, runPerJs=false, isFromBookInfo=false)` 先设置书籍类型；只有 `runPerJs=true` 才调用 `runPreUpdateJs(bookSource, book, isFromBookInfo)`；该脚本通过 `AnalyzeRule(book, bookSource, true, isFromBookInfo)` 运行，随后才读取 `book.tocUrl` 并构造 `AnalyzeUrl` 发起目录请求。脚本失败通过上游 Result/日志处理，取消状态仍会传播。
+- 本项目当前调用链已确认：`SourceBookActivity.loadBook()` 先请求 `BookDetail`，随后调用 `ReadingEngine.chaptersIncrementalFromDetail(sourceId, bookUrl, tocUrl, bookName)`；`SourceReadingEngine` 仅将这些值传给 `SourceTocService.load(source, bookUrl, tocUrl, key)`。当前 `BookDetail` 没有 author/kind/cover/intro/latestChapter/wordCount/variable 的完整 TOC 脚本状态承载，也没有 `runPerJs` 或 `isFromBookInfo` 参数。
+- 因此已排除“在 SourceTocService 临时 new 一个只有 bookUrl/tocUrl 的 Book 形状对象并执行脚本”的做法：这会丢失上游脚本可读写状态，也无法正确处理脚本修改后的 tocUrl。
+- 下一步实现边界：新增平台无关、字段白名单明确的 `TocUpdateContext`（至少包含上游上述书籍规则字段、书源身份/规则字段、`reverseToc` 配置及 `runPerJs/isFromBookInfo` 控制）；详情解析结果需能填充该上下文；`ReadingEngine` 的 TOC 入口显式传递上下文与开关；`preUpdateJs` 在首次 TOC 请求前执行，并将脚本修改后的 `tocUrl` 作为实际请求地址。不得把 Room/Parcelable/Android Book 实体直接暴露给 Rhino。
+- 必须先添加契约测试覆盖：默认 `runPerJs=false` 不执行脚本；开启时脚本在 TOC 网络请求前执行；脚本修改 `tocUrl` 后请求新 URL；脚本异常按上游容错策略记录/处理且不吞取消；`isFromBookInfo` 正确传入；书籍字段修改不会丢失。随后再接入 Rhino 实现。
+- 本轮为上游/本项目调用链静态核对和设计边界确认；没有修改运行时代码，没有运行 Gradle 测试/编译，没有真机验证，也没有手动触发 CI。preUpdateJs 仍未实现，formatJs 仍待验证；目录故障仍未解决。
