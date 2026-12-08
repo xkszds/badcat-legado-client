@@ -2653,3 +2653,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Current manifest/resource comparison is partial: host App has INTERNET and cleartext enabled; pinned upstream references a network security config and a larger set of App components. Reachable source browser/WebView/login/verification/file/native operations still need explicit manifest/resource/Host Port mapping.
 - Exact build/resource blobs, prior dependency evidence reuse, limits and remaining closure are in audit §24.416.
 - **Disposition:** static checkpoint only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO. No source, tests, Gradle, dependencies, workflow, manifest, license, notice, packaging, CI, APK or device changes/execution.
+
+
+### 2026-12-08 — Task 026 BaseSource login parity checkpoint
+
+- Confirmed a concrete JS-source login gap: pinned `BookSource.getLoginJs()` uses `mainJs` for JS sources; current host `source.login()` callback reads only `loginUrl` and can no-op when it is blank. Login UI v2 is a separate Activity/service and does not replace the normal BaseSource login v1/default-form path.
+- Corrected the storage assessment: host login-info persistence already uses Android-ID-derived AES through `SymmetricCryptoAndroid`, matching the pinned storage format shape, and migrates legacy plain JSON. Do not treat it as a plaintext-storage gap.
+- Remaining differences include nullable/return/error contracts, legacy `getLoginInfoMap()` initialization, missing source receiver methods (`getHeaderMap`, `refreshExplore`, `refreshJSLib`, `putConcurrent`, `evalJS`) and split java/source/cookie/cache object identity.
+- Exact caller evidence and Stage-1 implications are recorded in audit §24.417. Static audit only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO.
