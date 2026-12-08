@@ -402,3 +402,11 @@
 - 重新审查取消桥接测试后，发现父 Job 取消测试对“请求已启动”的等待没有超时保护；补上 2 秒测试等待上限，避免实现回归时测试套件无限挂起。
 - Rhino 本地脚本超时测试此前只断言返回任意 `EngineResult.Failure`，可能把错误的 PARSE/其他失败误判为超时成功；现明确断言错误码必须为 `EngineErrorCode.RULE_TIMEOUT`，并继续断言挂起 HTTP 回调的 finally 确实执行。
 - 这是测试质量加固，不代表测试已经执行或取消链路已通过。没有修改运行时代码、没有触发 CI、没有构建 APK、没有真机验证。
+
+
+### 2026-12-09 大量书源搜索：Rhino 执行上下文与 HTTP 取消路径复核（待验证）
+
+- 继续核对固定版本 Rhino 的 `evalSuspend`、`RhinoContextElement` 与 `RhinoContext.ensureActive()`：规则执行使用当前协程上下文，指令观察器会周期性检查 Job 是否仍 active；因此规则执行期间发生父任务取消/超时，不只依赖 HTTP bridge 的子请求取消，也有 Rhino 脚本指令级取消检查。
+- 再次读取 main 上 `BadcatReadingEngineFactory` 与 `BadcatSourceHttpGatewayFactory`：当前 HTTP host 回调已通过 `RhinoSyncHttpBridge`，未发现这两条生产 HTTP 路径仍使用独立 `runBlocking(client.execute())` 的旧实现。仓库代码搜索索引可能落后于 main，判断以本轮直接读取的 main 文件为准。
+- 补充 `java.ajaxAll(['/one', '/two'])` 的本地 Rhino 超时回归测试：两个 HTTP 子请求必须都已启动，并在本地规则超时后都执行取消清理；明确断言错误码为 `RULE_TIMEOUT`。该测试覆盖 `ajaxAll` 的 executor/invokeAll 同步等待路径，不只覆盖单次 `java.ajax`。
+- 代码与测试仍待运行；没有触发 CI、没有构建 APK、没有真实书源计时或真机验证。固定书源 JSON 未修改。

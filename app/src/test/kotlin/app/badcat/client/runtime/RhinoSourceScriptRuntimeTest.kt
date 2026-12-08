@@ -1799,6 +1799,38 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         assertEquals("https://reader.example/lookup", requests.first().url)
     }
     @Test
+    fun javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest() = runBlocking {
+        val source = BookSource(
+            id = "https://rhino-ajax-all-timeout.example/",
+            name = "Rhino ajaxAll timeout fixture",
+            baseUrl = "https://rhino-ajax-all-timeout.example/",
+        )
+        val startedCount = AtomicInteger(0)
+        val cancelledCount = AtomicInteger(0)
+        val allStarted = CompletableDeferred<Unit>()
+        val allCancelled = CompletableDeferred<Unit>()
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 2_000,
+            sourceGet = { _, _, _, _ ->
+                if (startedCount.incrementAndGet() == 2) allStarted.complete(Unit)
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (cancelledCount.incrementAndGet() == 2) allCancelled.complete(Unit)
+                }
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.ajaxAll(['/one', '/two']).length")
+
+        assertTrue(result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
+        withTimeout(2_000) { allStarted.await() }
+        withTimeout(2_000) { allCancelled.await() }
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun localRhinoTimeoutCancelsItsInFlightHttpRequest() = runBlocking {
         val source = BookSource(
             id = "https://rhino-timeout.example/",
