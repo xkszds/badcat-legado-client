@@ -77,6 +77,47 @@ interface SourceScriptRuntime {
         bindings: Map<String, String> = emptyMap(),
     ): EngineResult<String>
 
+    /**
+     * Apply the pinned Legado TOC formatJs contract to a chapter.
+     *
+     * The chapter is exposed to JavaScript as a bounded JSON-backed plain object,
+     * never as a live JVM/Android object. Legado's gInt is 0 and index is one-based.
+     * The script's return value, when present, replaces chapter.title; otherwise a
+     * mutation of chapter.title is retained.
+     */
+    suspend fun formatTocChapter(
+        source: BookSource,
+        formatJs: String,
+        chapter: BookChapter,
+        index: Int,
+    ): EngineResult<BookChapter> {
+        if (formatJs.isBlank()) return EngineResult.Success(chapter)
+        if (index < 1) return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE,
+            "TOC formatJs index must be one-based",
+        )
+        val gson = com.google.gson.Gson()
+        val chapterJson = gson.toJson(chapter)
+        val scriptJson = gson.toJson(formatJs)
+        val wrapper = """
+            (function () {
+                var chapter = JSON.parse($chapterJson);
+                var title = chapter.title;
+                var index = $index;
+                var gInt = 0;
+                var formatted = eval($scriptJson);
+                if (formatted !== null && typeof formatted !== 'undefined') {
+                    chapter.title = String(formatted);
+                }
+                return chapter.title == null ? '' : String(chapter.title);
+            })()
+        """.trimIndent()
+        return when (val evaluated = evaluate(source, wrapper)) {
+            is EngineResult.Failure -> evaluated
+            is EngineResult.Success -> EngineResult.Success(chapter.copy(title = evaluated.value))
+        }
+    }
+
     /** Persistent per-source variables used by AnalyzeRule's @get:{key}. */
     suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Persistent source variables are unavailable")
