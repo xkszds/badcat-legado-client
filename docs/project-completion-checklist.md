@@ -194,3 +194,14 @@
 - 再次确认状态恢复缺口：搜索进行中 `hasSearchSnapshot=false`，但增量结果卡片已经可点击；此时若 Activity/进程被销毁，Bundle 恢复会因该标志为 false 而跳过结果恢复。该缺陷可能导致重建后搜索列表丢失，但不能解释任务栈直接返回主页，也不能解释未提供堆栈的闪退。
 - 本轮静态排除结果：没有找到应用显式清理搜索页任务栈、详情页主动跳主页、搜索页 onPause/onStop 主动结束、或近期导航代码变更的证据。剩余必须依赖运行时证据：复现时的崩溃堆栈、Activity 生命周期日志、taskId/isTaskRoot、进程是否被系统杀死。静态代码审查已不足以确认根因。
 - 状态仍为未解决；本轮只更新清单，未改运行时代码，未运行测试/构建，未手动触发 CI。
+
+
+### 2026-12-09 搜索详情返回故障第四轮排查
+
+- 复核当前 main 的 `SourceSearchActivity`完整实现：`screenDestroyed` 仅在 `onDestroy()` 中置为 true；全文件检索没有其他写入点。`postToUi()` 会在页面销毁后丢弃回调，未发现它会启动主页或结束 Activity。
+- 复核 `SourceBookActivity`：返回按钮仍只调用 `finish()`；该 Activity 的 `onDestroy()` 仅关闭详情与封面线程池，`onResume()` 仅应用主题，没有 `onPause()` 中结束页面、重建页面或跳转主页的实现。详情/目录加载回调有 `isFinishing/isDestroyed` 检查。
+- 复核 Manifest：应用未声明自定义 `Application` 类、独立 `android:process`、`launchMode`、`noHistory`、`taskAffinity` 或 `configChanges`；全仓检索未发现 `ActivityLifecycleCallbacks`、`onTaskRemoved`、`onConfigurationChanged`、`onLowMemory` 等全局生命周期接管逻辑。
+- 复核主题重建路径：搜索页 `onResume()` 在外观设置发生变化时调用 `recreate()`。`BadcatTheme.isDark()` 与页面 `darkMode` 属性读取同一 SharedPreferences 键 `badcat_appearance/appearance_mode`，正常情况下二者值一致；目前没有证据表明它会在打开详情后无故触发重建。
+- 新的静态排查仍未找到能解释“返回主页”或“闪退”的确定根因。Manifest/应用级生命周期钩子/详情页生命周期已基本排除；搜索快照恢复缺口仍只解释潜在结果丢失，不解释任务栈跳转。
+- 下一步不再重复无证据的静态导航猜测，转向可观测性：为搜索页与详情页加入最小生命周期/任务栈诊断（`taskId`、`isTaskRoot`、`isFinishing`、`isChangingConfigurations`、Intent flags、保存/恢复状态及返回路径），并修复搜索进行中可点击结果却未保存快照的状态恢复缺口；同时设计 phone-only 可导出的诊断记录。该步骤尚未实施。
+- 本轮只做静态源码检查与清单记录；未修改运行时代码，未运行测试/构建，未手动触发 CI。故障仍未解决。
