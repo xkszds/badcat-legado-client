@@ -461,3 +461,11 @@
 - 按用户此前对完整 `android-build.yml` 验证的明确授权，提交本次清单记录作为一次修复后完整验证触发点。预期先运行 `:integration-contract:test`，再进行固定 Rhino 依赖校验、`:app:testDebugUnitTest` 和 `:app:assembleDebug`。
 - 当前仅等待 GitHub Actions 为本提交创建 run；在读取实际结果前，不把编译、测试或 APK 构建标为通过。若仍未出现 run，需如实说明触发限制，不再制造空提交。
 - 固定书源验证文件 `legado-book-sources (1).json` 未修改。
+
+
+### 2026-12-09 完整 Android 验证 #5347 测试失败定位与夹具修正（待验证）
+
+- 修复后的完整工作流已成功通过 Kotlin 主代码编译与测试代码编译；:integration-contract:test 执行 446 项测试时失败 1 项：CssTocParserTest.parsesLegadoTocMetadataAndVolumeFallback。
+- 定位到该测试夹具把独立字段写成 @attr(data-volume) 等形式。按固定上游 Legado AnalyzeByJSoup 语义，属性提取应先选中当前记录元素，再使用 @attr(...) 后缀；测试夹具现改为 li@attr(data-volume)、li@attr(data-vip)、li@attr(data-pay)、li@attr(data-update)。
+- 日志中的 BadcatPpRuleEvaluatorTest ... STANDARD_ERROR 是测试输出标记，不是第二个失败；唯一明确的失败栈指向上述 TOC 元数据测试。
+- run #5347 未进入 Rhino 依赖恢复、App 单测或 APK 组装；不能标记完整验证通过。夹具修正已提交为 d8609da5714e0aa8ed07518e002e19f9c54b95c5（[skip ci]）；尚未运行修正后的测试，也未触发新 CI。固定 1,572 书源验证 JSON 未改动。
