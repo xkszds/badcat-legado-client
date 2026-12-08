@@ -2579,3 +2579,10 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - The union is 12 unique sources across the two historical runs: the original ten-source cohort plus 铅笔轻说 and 次元姬子. Neither report has phase-level timing; do not label these as proven network or Rhino timeouts.
 - Static review suggests 铅笔轻说's Explore timeout occurs before parsing because its Explore rule has no `bookList`; 次元姬子's exact key/page URL fast-path is blocked by unrelated BookInfo templates. Both are hypotheses pending phase evidence.
 - See task audit `R3-ADDITIONAL-PUBLIC-SOURCE-TIMEOUT-TRIAGE-20261208-025` for source-level detail. Status remains **historical static triage only / no current live-source verification / no code change**.
+
+
+### 2026-12-08 — Historical ten-source phase report reviewed as a baseline
+
+- Inspected Run #8 artifact `16096786066` (run `47895793014`, SHA `13e85e999f55435f697ddfd2611bd73070004344`). All ten original timeout sources had zero HTTP calls, zero parser phase events and one failed Rhino evaluation each; 3 hit the 65s diagnostic cap and 7 returned `RULE_TIMEOUT`. The instrumentation JUnit passed, while the workflow shell status-capture step failed on an empty exit variable.
+- This is pre-fast-path evidence and must not be treated as a current-HEAD result. It supports investigating 次元姬子's guard-blocked key/page expansion; 铅笔轻说's Explore-only timeout has a static URL and missing Explore `bookList`, so it needs a separate transport-phase diagnosis.
+- No new live requests or CI were started. Detailed records remain in the R3 task audit.
