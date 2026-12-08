@@ -517,6 +517,11 @@ class SourceBookActivity : Activity() {
         }
     }
 
+    override fun onPause() {
+        ActivityDiagnosticLog.record(this, "detail_onPause")
+        super.onPause()
+    }
+
     override fun onStop() {
         ActivityDiagnosticLog.record(this, "detail_onStop")
         super.onStop()
@@ -1239,7 +1244,6 @@ class SourceChapterActivity : Activity() {
     }
 
     override fun onPause() {
-        ActivityDiagnosticLog.record(this, "detail_onPause")
         mainHandler.removeCallbacks(infoRefreshRunnable)
         saveCurrentScrollPosition()
         if (readingSessionStartedAt > 0L) {
