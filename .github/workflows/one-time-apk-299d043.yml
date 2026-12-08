@@ -1,0 +1,91 @@
+name: One-time APK package (299d043)
+run-name: One-time APK package from 299d043716a2748cb64e08483d27b5987e958be8
+
+on:
+  push:
+    branches:
+      - one-time/apk-299d043
+
+permissions:
+  contents: read
+
+concurrency:
+  group: one-time-apk-299d043
+  cancel-in-progress: false
+
+jobs:
+  package-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the exact authorized source commit
+        uses: actions/checkout@v4
+        with:
+          ref: 299d043716a2748cb64e08483d27b5987e958be8
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Verify source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          expected="299d043716a2748cb64e08483d27b5987e958be8"
+          test "$actual" = "$expected"
+          printf 'SOURCE_COMMIT=%s\n' "$actual" | tee package-provenance.txt
+          printf 'WORKFLOW_TRIGGER_COMMIT=%s\n' "${GITHUB_SHA}" | tee -a package-provenance.txt
+          printf 'PACKAGE_TYPE=Debug APK; unsigned/debug build variant\n' | tee -a package-provenance.txt
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Install Maven for pinned Rhino reconstruction
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y maven
+          mvn -version
+
+      - name: Restore and verify pinned API-28-safe Rhino artifact
+        run: bash .github/scripts/restore-api28-safe-pinned-rhino.sh
+
+      - name: Assemble Debug APK only
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify APK exists and record checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          sha256sum "$apk" | tee apk-sha256.txt
+          wc -c "$apk" | tee apk-size.txt
+          printf '\nAPK_VARIANT=debug\nAPK_PATH=%s\n' "$apk" >> package-provenance.txt
+
+      - name: Upload one-time APK and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcat-legado-debug-299d043-one-time
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            package-provenance.txt
+            apk-sha256.txt
+            apk-size.txt
+            build/pinned-htmlunit-slotmap-api28/source-identity.txt
+            build/pinned-htmlunit-slotmap-api28/artifact.sha256
+          if-no-files-found: warn
+          retention-days: 7
