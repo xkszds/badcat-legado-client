@@ -1710,6 +1710,42 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun formatJsRoundTripsMutableChapterProjectionFields() = runBlocking {
+        val source = BookSource(
+            id = "https://format-projection.example/",
+            name = "TOC format projection fixture",
+            baseUrl = "https://format-projection.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val chapter = BookChapter(
+            index = 2,
+            title = "Chapter",
+            url = "https://format-projection.example/2",
+            isVip = true,
+            isPay = true,
+            tag = "updated",
+        )
+
+        val result = runtime.formatTocChapter(
+            source = source,
+            formatJs = "chapter.isVip = false; chapter.wordCount = '1234'; undefined;",
+            chapter = chapter,
+            index = 3,
+        )
+
+        assertTrue("formatJs chapter mutation failed: $result", result is EngineResult.Success)
+        val formatted = (result as EngineResult.Success).value
+        assertEquals("Chapter", formatted.title)
+        assertEquals(2, formatted.index)
+        assertEquals(chapter.url, formatted.url)
+        assertEquals(false, formatted.isVip)
+        assertEquals(true, formatted.isPay)
+        assertEquals("updated", formatted.tag)
+        assertEquals("1234", formatted.wordCount)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun formatJsReturnValueReplacesTitleWhenScriptDoesNotMutateChapter() = runBlocking {
         val source = BookSource(
             id = "https://format-return.example/",
