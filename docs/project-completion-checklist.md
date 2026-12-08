@@ -418,3 +418,14 @@
 - 为 OkHttp transport 增加仅供模块内部测试使用的 EventListener factory 注入点；默认仍为 `EventListener.NONE`，生产行为不变。
 - 慢响应体测试现在等待 OkHttp 明确触发 `responseBodyStart` 事件后才取消请求，不再用固定延迟猜测阶段。仍断言服务端观察到客户端断开连接。
 - 本轮仅增强测试可证伪性；未运行 Gradle 测试/编译、未触发 CI、未构建 APK、未进行真机或 1,572 书源计时。固定书源 JSON 未修改。
+
+
+### 2026-12-09 大量书源搜索：worker 与取消链路静态复核（待验证）
+
+- 本轮开始前重新读取 main 上的本清单；随后从 main 直接读取当前生产代码与测试，未依赖可能滞后的 GitHub 代码搜索索引。
+- 复核 `SourceSearchActivity`：任务计划仍完整传入 `BoundedOperationQueue`；固定 6 个 worker 循环领取索引；每次领取前调用 `ensureActive()`；单入口 15 秒 `withTimeout` 包围实际 search/explore 调用；父取消继续抛出，不会被当成普通书源超时吞掉。首条非空结果即时发布、每 3 项/全部完成批量刷新、generation 检查均仍保留。
+- 复核 `BoundedOperationQueue`：索引由 AtomicInteger 单调分配，每个有效索引最多返回一次；队列不创建线程/协程，worker 数量由搜索页控制。现有测试覆盖 1,572 个索引恰好一次、最多 6 个 worker、单项异常隔离、取消后停止继续领取及空队列。
+- 复核 `RhinoSafeSourceJavaExtensions.ajaxAll`：并发数有上限；`invokeAll` 在中断时按 JDK 契约取消未完成任务；异常解包会重新抛出 CancellationException；finally 调用 `shutdownNow()`。Rhino 本地超时测试要求两个并发 HTTP 子请求都启动并执行取消清理。
+- 复核 `RhinoSyncHttpBridge`：每次 evaluate 独立子 Job；父任务取消会取消所有对应 HTTP Deferred；host 线程中断测试断言请求清理与中断标志恢复。没有发现按 sourceId 全局取消其他并发任务的逻辑。
+- 复核 OkHttp 响应体读取：continuation 在完整 body 读取完成前保持挂起，取消 handler 仍连接当前 Call.cancel；慢响应体测试现等待 `responseBodyStart` 再取消，并检查服务端连接断开。
+- **本轮结论仅为静态代码复核，没有发现需要立即追加的生产代码修正；不等于运行验证通过。** 尚未运行 Gradle 测试/编译、未触发 CI、未构建 APK、未进行设备测试，也未对固定 1,572 源文件执行真实搜索计时。后续仍需在获准验证窗口先运行契约/transport/Rhino 测试，再统一构建，最后用原始固定数据集全量实测；不得把理论估算当作实测。
