@@ -410,3 +410,11 @@
 - 再次读取 main 上 `BadcatReadingEngineFactory` 与 `BadcatSourceHttpGatewayFactory`：当前 HTTP host 回调已通过 `RhinoSyncHttpBridge`，未发现这两条生产 HTTP 路径仍使用独立 `runBlocking(client.execute())` 的旧实现。仓库代码搜索索引可能落后于 main，判断以本轮直接读取的 main 文件为准。
 - 补充 `java.ajaxAll(['/one', '/two'])` 的本地 Rhino 超时回归测试：两个 HTTP 子请求必须都已启动，并在本地规则超时后都执行取消清理；明确断言错误码为 `RULE_TIMEOUT`。该测试覆盖 `ajaxAll` 的 executor/invokeAll 同步等待路径，不只覆盖单次 `java.ajax`。
 - 代码与测试仍待运行；没有触发 CI、没有构建 APK、没有真实书源计时或真机验证。固定书源 JSON 未修改。
+
+
+### 2026-12-09 OkHttp 响应体取消测试确定性加固（待验证）
+
+- 复核慢响应体测试后发现，原先依赖 `delay(150)` 推断客户端已经开始读取响应体，存在时序竞态：在慢机器/调度拥塞时，取消可能发生在响应头到达后、真正读取响应体之前。
+- 为 OkHttp transport 增加仅供模块内部测试使用的 EventListener factory 注入点；默认仍为 `EventListener.NONE`，生产行为不变。
+- 慢响应体测试现在等待 OkHttp 明确触发 `responseBodyStart` 事件后才取消请求，不再用固定延迟猜测阶段。仍断言服务端观察到客户端断开连接。
+- 本轮仅增强测试可证伪性；未运行 Gradle 测试/编译、未触发 CI、未构建 APK、未进行真机或 1,572 书源计时。固定书源 JSON 未修改。

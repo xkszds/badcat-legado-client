@@ -1,6 +1,8 @@
 package app.badcat.engine
 
 import okhttp3.Cookie
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,7 +11,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import java.net.ServerSocket
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -189,6 +190,7 @@ class OkHttpSourceRequestClientTest {
     fun cancellationDuringResponseBodyReadCancelsUnderlyingCall() = runBlocking {
         val server = ServerSocket(0)
         val firstChunkSent = CountDownLatch(1)
+        val responseBodyReadStarted = CountDownLatch(1)
         val clientDisconnected = CountDownLatch(1)
         val acceptedSocket = AtomicReference<java.net.Socket?>()
         val serverThread = thread(isDaemon = true) {
@@ -227,7 +229,15 @@ class OkHttpSourceRequestClientTest {
             val client = OkHttpSourceRequestClient(
                 connectTimeoutSeconds = 5,
                 readTimeoutSeconds = 5,
-            )
+            ).apply {
+                eventListenerFactory = EventListener.Factory {
+                    object : EventListener() {
+                        override fun responseBodyStart(call: Call) {
+                            responseBodyReadStarted.countDown()
+                        }
+                    }
+                }
+            }
             val request = SourceHttpRequest(
                 sourceId = "cancel-body-fixture",
                 url = "http://127.0.0.1:${server.localPort}/slow-body",
@@ -237,8 +247,7 @@ class OkHttpSourceRequestClientTest {
             val pending = async(Dispatchers.IO) { client.execute(request) }
 
             assertTrue(firstChunkSent.await(2, TimeUnit.SECONDS))
-            // Let the response headers and initial body bytes reach OkHttp before cancellation.
-            delay(150)
+            assertTrue(responseBodyReadStarted.await(2, TimeUnit.SECONDS))
             pending.cancelAndJoin()
             assertTrue(
                 clientDisconnected.await(2, TimeUnit.SECONDS),

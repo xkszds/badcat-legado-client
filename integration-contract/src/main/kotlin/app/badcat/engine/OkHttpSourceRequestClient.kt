@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Cookie
 import okhttp3.CookieJar
+import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -42,6 +43,10 @@ class OkHttpSourceRequestClient(
     /** Optional host-owned cookie persistence; jars remain isolated by source ID. */
     private val cookieJarProvider: ((String) -> CookieJar)? = null,
 ) : SourceRequestClient {
+
+    /** Internal observation hook for deterministic transport lifecycle tests. */
+    @Volatile
+    internal var eventListenerFactory: EventListener.Factory = EventListener.NONE
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
     private val clients = ConcurrentHashMap<String, OkHttpClient>()
@@ -138,6 +143,7 @@ class OkHttpSourceRequestClient(
                 NoSourceCookies
             }
             OkHttpClient.Builder()
+                .eventListenerFactory(eventListenerFactory)
                 .cookieJar(jar)
                 .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
                 .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
