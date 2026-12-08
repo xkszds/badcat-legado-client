@@ -241,10 +241,25 @@
 
 ### 2026-12-09 书籍目录加载故障：第二轮上游语义补齐（代码待验证）
 
-- 已重新读取本清单并确认本轮基线为 main `a0bf2e0ce6d4311cc57d92136e658b19d715b439`。
+- 已重新读取本清单；本轮开始时 main 基线为 `e5d8f56f47ad5ac87654375343c36d633e1f31f7`。
 - 对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `BookChapterList.kt`，补充章节模型字段：卷目录、VIP、付费、目录附加信息（tag）及可选字数字段。
 - CSS/脚本目录解析两条路径均开始提取 `isVolume/isVip/isPay/updateTime`；卷目录缺少 URL 时按上游方式用“标题 + 当前列表位置”生成内部标识，普通章节继续使用目录请求 URL 回退。
 - 目录规则 `chapterList` 的前缀处理增加：`-` 标记反转来源章节顺序，`+` 作为显式正序标记；分页服务在合并后统一处理反转，避免逐页反转造成页间顺序错乱。
 - 修正两个与首轮 URL 回退逻辑相冲突的旧测试，并新增元数据、卷目录回退和 `-` 前缀契约测试。
 - 尚未完成：`formatJs` 仍需受限 Rhino 对象绑定设计；字数提取配置、章节对象脚本上下文、目录分页多链接并发语义及与书籍 `reverseToc` 状态的完整交互仍需继续对照上游。
 - **验证状态：本轮改动尚未运行测试或编译，未进行真机验证；没有手动触发 CI。** 不得据此标记目录兼容完成。
+
+
+### 2026-12-09 书籍目录加载故障：第三轮固定上游逐项核对
+
+- 重新读取本清单后，确认当前 main 基线为 `e5d8f56f47ad5ac87654375343c36d633e1f31f7`；本轮没有触发 CI。
+- 直接读取固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `BookChapterList.kt`、`BookChapter.kt`、`TocRule.kt`，核对到的上游目录语义：
+  - `chapterList` 前缀 `-` 表示跳过第一阶段反转；`+` 表示移除显式正序前缀。之后还会根据书籍级 `reverseToc` 再决定是否反转。因此仅实现源规则前缀但没有书籍级 `reverseToc` 状态，尚不等于完整顺序兼容。
+  - 目录项按上游 `AnalyzeRule` 逐项执行 `chapterName/chapterUrl/isVolume/isVip/isPay/updateTime`；卷目录与普通章节的 URL 回退不同：卷目录用“标题 + 列表位置”作为内部 URL，普通章节用该页 `baseUrl`。卷目录的绝对 URL 还应回退到该目录页。
+  - `updateTime` 不只是 `tag`：当全局 `tocCountWords` 打开时，上游会从文本识别字数，并把剩余信息保存在 `tag`。当前项目还没有这项设置/提取行为。
+  - 上游在目录全部合并、反转、去重、重编号后执行 `formatJs`；每章绑定 `gInt/index/chapter/title`，并允许脚本格式化标题。当前项目尚未执行 `preUpdateJs` 或 `formatJs`，且脚本运行时接口目前只支持字符串绑定，未提供可变章节对象绑定。
+  - 上游对单个 nextTocUrl 和多个 nextTocUrl 分别采用顺序跟进与并发获取；当前项目队列统一顺序请求多个下一页 URL，尚未对齐多链接并发语义。
+- 已确认生产工厂 `BadcatReadingEngineFactory` 默认注入固定 Rhino `RhinoSourceScriptRuntime`，因此生产目录调用会走 `parseWithScripts()`；但当前脚本宿主仍将 `chapter` 等绑定限制为字符串，不能直接等价于上游的 `BookChapter` 对象。
+- 当前已提交的卷目录元数据、VIP/付费和 tag 提取只是部分字段投影；此前新增的 `wordCount` 字段尚未由解析器填充，也没有上游 `tocCountWords` 设置映射。不得把这部分描述成完整字段兼容。
+- 下一轮实施顺序：先扩展安全 Rhino 宿主，增加最小可变章节对象桥接和逐章 `formatJs` 契约测试；再实现 `preUpdateJs` 执行时机；然后补充 `tocCountWords` 与字数正则语义；最后把书籍级 `reverseToc` 纳入目录排序，并增加多 nextTocUrl 顺序/并发契约测试。每项先写测试与契约，再接入实现。
+- 本轮仅做固定上游源码对照与当前调用链静态核对；未修改目录运行时代码，未运行测试/构建，未进行真机验证，未手动触发 CI。目录故障仍未解决。
