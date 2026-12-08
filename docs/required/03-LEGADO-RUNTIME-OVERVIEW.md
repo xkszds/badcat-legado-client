@@ -2586,3 +2586,9 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Inspected Run #8 artifact `16096786066` (run `47895793014`, SHA `13e85e999f55435f697ddfd2611bd73070004344`). All ten original timeout sources had zero HTTP calls, zero parser phase events and one failed Rhino evaluation each; 3 hit the 65s diagnostic cap and 7 returned `RULE_TIMEOUT`. The instrumentation JUnit passed, while the workflow shell status-capture step failed on an empty exit variable.
 - This is pre-fast-path evidence and must not be treated as a current-HEAD result. It supports investigating 次元姬子's guard-blocked key/page expansion; 铅笔轻说's Explore-only timeout has a static URL and missing Explore `bookList`, so it needs a separate transport-phase diagnosis.
 - No new live requests or CI were started. Detailed records remain in the R3 task audit.
+
+
+### 2026-12-08 — Existing workflow state left untouched during timeout triage
+
+- Observed existing ten-source diagnostic Run #12 (`47947496846`) still in progress and First-layer Build Run #5331 (`47947496988`) successful, both on SHA `299d043716a2748cb64e08483d27b5987e958be8`, not this triage's documentation HEAD.
+- No CI was triggered or cancelled. Documentation updates used `[skip ci]`; do not treat these older-SHA runs as current 80-source timeout verification.

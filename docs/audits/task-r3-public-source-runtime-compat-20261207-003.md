@@ -770,3 +770,11 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 - This run's SHA predates the current key/page primitive fast-path. It is a pre-fast-path baseline only; it does not prove that the ten-source cohort still fails on current HEAD or that the fast-path succeeds.
 - **Cross-run interpretation:** the ten-source baseline identifies a prior Rhino-before-HTTP bottleneck for the original cohort. 次元姬子 is a plausible recurrence candidate because its exact key/page URL identifiers are still ineligible for the current fast-path due unrelated BookInfo template content. 铅笔轻说's Explore-only timeout is different: its Explore URL is static and its Explore rule lacks `bookList`, so the existing data cannot attribute that timeout to URL Rhino evaluation.
 - No new live request was sent; this was inspection of an already-uploaded artifact. Current exact-HEAD behavior remains unverified.
+
+
+### Existing GitHub run state observed during this triage (2026-12-08)
+
+- Branch ref was verified at `c9a97695dae923d609463314c1213697abf261d7` after the documentation-only `[skip ci]` commits.
+- GitHub Actions currently lists Ten-source diagnostic Run #12 / ID `47947496846` as `in_progress`, targeting SHA `299d043716a2748cb64e08483d27b5987e958be8`; First-layer Build Run #5331 / ID `47947496988` is `success` on that same SHA.
+- These runs target a different, older exact SHA than this triage documentation HEAD. They are not fresh 80-source evidence and cannot verify the current static fast-path hypothesis.
+- No run was started, cancelled, modified or treated as a result of this triage. Documentation commits use `[skip ci]`; no new workflow execution was observed.
