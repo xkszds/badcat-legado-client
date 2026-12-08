@@ -103,6 +103,7 @@ class SourceSearchActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ActivityDiagnosticLog.record(this, "search_onCreate", "saved=" + (savedInstanceState != null))
         appliedDarkMode = darkMode
         BadcatTheme.applyWindow(this)
         engine = BadcatReadingEngineFactory(applicationContext).create()
@@ -211,7 +212,14 @@ class SourceSearchActivity : Activity() {
                     isClickable = true
                     isFocusable = true
                     contentDescription = "返回"
-                    setOnClickListener { finish() }
+                    setOnClickListener {
+                        ActivityDiagnosticLog.record(this@SourceSearchActivity, "search_toolbar_back")
+                        finish()
+                    }
+                    setOnLongClickListener {
+                        ActivityDiagnosticLog.share(this@SourceSearchActivity)
+                        true
+                    }
                 }, LinearLayout.LayoutParams(dp(40), dp(configuredBarHeight)).apply { marginEnd = dp(5) })
                 addView(sharedBar, LinearLayout.LayoutParams(0, dp(configuredBarHeight), 1f))
             }
@@ -425,7 +433,7 @@ class SourceSearchActivity : Activity() {
         results.removeAllViews()
         renderedResultKeys.clear()
         failureSummaryView = null
-        hasSearchSnapshot = false
+        hasSearchSnapshot = true
         lastDisplayedResults = emptyList()
         lastDisplayedFailures = emptyList()
         activeSearch = worker.submit {
@@ -662,7 +670,7 @@ class SourceSearchActivity : Activity() {
     ) {
         lastDisplayedResults = items
         lastDisplayedFailures = failures
-        if (complete) hasSearchSnapshot = true
+        hasSearchSnapshot = true
         status.text = "第 " + page + " 页 · 找到 " + items.size + " 条结果" +
             if (failures.isNotEmpty()) " · " + failures.size + " 个书源失败" else ""
         items.take(MAX_VISIBLE_SEARCH_RESULTS).forEach { item ->
@@ -705,6 +713,7 @@ class SourceSearchActivity : Activity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
+                ActivityDiagnosticLog.record(this@SourceSearchActivity, "search_open_detail", "results=" + lastDisplayedResults.size)
                 startActivity(Intent(this@SourceSearchActivity, SourceBookActivity::class.java).apply {
                     putExtra(SourceBookActivity.EXTRA_SOURCE_ID, item.sourceId)
                     putExtra(SourceBookActivity.EXTRA_BOOK_URL, item.bookUrl)
@@ -787,6 +796,7 @@ class SourceSearchActivity : Activity() {
         (value * resources.displayMetrics.density).toInt()
 
     private fun restoreSearchState(state: Bundle?) {
+        ActivityDiagnosticLog.record(this, "search_restore", "saved=" + (state != null))
         if (state == null || !state.getBoolean("saved_search_has_snapshot", false)) return
         val query = state.getString("saved_search_query").orEmpty()
         if (query.isBlank()) return
@@ -816,7 +826,8 @@ class SourceSearchActivity : Activity() {
             (0 until array.length()).map { array.optString(it) }
         }.getOrDefault(emptyList())
         hasSearchSnapshot = true
-        restoredSearchState = true
+        val savedSearchInProgress = state.getBoolean("saved_search_in_progress", false)
+        restoredSearchState = !savedSearchInProgress
         historyPanel.visibility = View.GONE
         sourceStripView.visibility = View.VISIBLE
         disclaimerView.visibility = View.VISIBLE
@@ -830,11 +841,13 @@ class SourceSearchActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        ActivityDiagnosticLog.record(this, "search_onSaveInstanceState", "results=" + lastDisplayedResults.size + ";inProgress=" + (activeSearch?.isDone == false))
         if (!::keywordInput.isInitialized) return
         outState.putString("saved_search_query", keywordInput.text.toString())
         outState.putInt("saved_search_page", currentPage)
         outState.putInt("saved_source_position", selectedSourcePosition)
         outState.putBoolean("saved_search_has_snapshot", hasSearchSnapshot)
+        outState.putBoolean("saved_search_in_progress", activeSearch?.isDone == false)
         val items = org.json.JSONArray()
         lastDisplayedResults.take(MAX_VISIBLE_SEARCH_RESULTS).forEach { item ->
             items.put(org.json.JSONObject()
@@ -851,8 +864,14 @@ class SourceSearchActivity : Activity() {
         outState.putString("saved_search_failures", org.json.JSONArray(lastDisplayedFailures).toString())
     }
 
+    override fun onStart() {
+        super.onStart()
+        ActivityDiagnosticLog.record(this, "search_onStart")
+    }
+
     override fun onResume() {
         super.onResume()
+        ActivityDiagnosticLog.record(this, "search_onResume")
         val currentDark = BadcatTheme.isDark(this)
         if (currentDark != appliedDarkMode) {
             recreate()
@@ -865,7 +884,18 @@ class SourceSearchActivity : Activity() {
         }
     }
 
+    override fun onPause() {
+        ActivityDiagnosticLog.record(this, "search_onPause")
+        super.onPause()
+    }
+
+    override fun onStop() {
+        ActivityDiagnosticLog.record(this, "search_onStop")
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        ActivityDiagnosticLog.record(this, "search_onDestroy", "changingConfig=" + isChangingConfigurations)
         screenDestroyed = true
         searchGeneration++
         activeSearch?.cancel(true)
