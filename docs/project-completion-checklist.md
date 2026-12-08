@@ -437,3 +437,11 @@
 - 发现 `app/build.gradle.kts` 的 `minSdk` 仍为 26，与项目既定最低支持 Android API 28 的要求不一致。
 - 已将 `minSdk` 调整为 28；不改变 compileSdk 36、targetSdk 36、Java/Kotlin 21，也不触碰书源基准 JSON。
 - **验证状态：** 仅修改 Gradle 配置并提交；尚未运行 Gradle 配置/编译、测试或 APK 构建。后续统一验证时需确认依赖和 Manifest 没有更高版本要求，并确认 API 28 安装兼容性。
+
+
+### 2026-12-09 经用户授权启动完整 GitHub Android 验证
+
+- 用户明确授权触发一次 GitHub `android-build.yml` 完整验证。
+- 为避免改动任何业务代码或固定书源数据，先创建仅用于启动验证的空提交；该提交没有文件变更。由于空提交没有产生可见 Actions run，随后以本清单的真实记录更新作为 push 触发提交。
+- 本次目标工作流步骤：`:integration-contract:test`、固定 Rhino 依赖恢复及哈希校验、`:app:testDebugUnitTest`、`:app:assembleDebug`，并上传测试报告与 Debug APK。
+- **状态：** 已获授权并开始触发；等待 GitHub Actions 创建 run 后读取具体结果。不得在 run 完成前宣称测试或 APK 构建通过。
