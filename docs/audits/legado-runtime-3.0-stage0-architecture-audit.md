@@ -10199,3 +10199,39 @@ The 026DV overview preregistration's phrase “existing pure-JVM runtime” was 
 5. Continue the all-production-caller and data-owner/transaction matrix, then make the Stage-0 boundary decision. No implementation is authorized by this checkpoint.
 
 - **Disposition:** intermediate static evidence only. Task 026 remains REGISTERED / IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. No source/test/fixture/Gradle/dependency/workflow/manifest/license/notice/packaging/schema/UI change; no build/test/CI/APK/live-source/device/emulator execution.
+
+
+## 24.417 Runtime-3.0 Stage-0 — BaseSource login v1/v2 and JS-source login caller parity (2026-12-08)
+
+### Exact caller/source snapshot
+
+- Badcat branch HEAD before this docs-only checkpoint: `0558246eda507921880ef0d2173850c74329e4a1`; fixed Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Host source blobs: `RhinoSourceScriptRuntime.kt` `bee968edaf6cb2659f405103da0a16d70a82941e`; `SourceLoginSession.kt` `cdc909fb145c0081381176b43163ac69469e5cfe`; `LegadoSourceLoginUiV2Service.kt` `b196ab20b915b75862e68b9031bcdc20bc5f77ed`; `SourceLoginUiV2Activity.kt` `e177dd99a32704ee47d5d4a269f6f4f3c85dd88d`.
+- Pinned source blobs: `BaseSource.kt` `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa`; `BookSource.kt` `7f63496ebf25c820b7d0c715d2fbce8e7bd29b9c`.
+
+### Confirmed JS-source login mismatch
+
+- Pinned `BaseSource.getLoginJs()` extracts the inline JS from `loginUrl`; pinned `BookSource.getLoginJs()` overrides it and returns `mainJs` whenever `isJsSource()` is true (`BookSource.kt:239,265–267`). Pinned `BaseSource.login()` invokes `getLoginJs()`, then calls the global `login()` function through `evalJS` (`BaseSource.kt:160–190)).
+- Current host `RhinoSourceLoginExtensions.login()` delegates to `loginInvoker` (`SourceLoginSession.kt:236–240`). The production callback in `RhinoSourceScriptRuntime.kt:1085–1097` reads only `source.loginUrl`; when it is blank, it performs no login script evaluation. It does not select `source.mainJs` for JS sources. Therefore the host `source.login()` path does not reproduce pinned BookSource behavior for JS sources whose login implementation is the `login()` function in `mainJs`. This is a concrete source-backed caller mismatch, not a general suspicion about login.
+- The separate host Login UI v2 service is not a substitute for this path: it implements `render`, `dispatchAction` and `checkLogin`, and `SourceLoginUiV2Activity` calls those operations. The activity explicitly rejects sources that do not declare Login UI v2; the BaseSource login v1/default-form path remains a separate compatibility requirement.
+
+### Login-info storage and map semantics
+
+- Correction to any inference that host login info is stored in plaintext: host `SourceLoginInfoCipher` uses the same 16-byte Android-ID-derived key and `SymmetricCryptoAndroid("AES", key).encryptBase64/decrypt` shape as pinned BaseSource. `SharedPreferencesSourceLoginSessionStore` encrypts writes and decrypts reads; it also migrates legacy plain JSON to encrypted storage (`SourceLoginSession.kt:90–115,118–148)). This is a useful compatibility/security foundation and should not be misclassified as a plaintext-storage gap.
+- Remaining method contract differences are still present: pinned `putLoginInfo(String)` returns Boolean and logs/returns false on failure; host `putLoginInfo(String)` returns the normalized JSON String and lets store failures propagate. Pinned `getLoginInfo()` returns nullable String; host bridge maps missing values to an empty String. Pinned `putLoginHeader(String)` returns Unit; host bridge returns normalized JSON. Pinned `getLoginInfoMap()` can derive defaults from legacy `loginUi` v1, run `getLoginJs()` in the setup script and persist the resulting non-button form values; host `getLoginInfoMap()` only parses the stored map and does not perform that initialization.
+- Host Login UI v2 action results are persisted through `loginSessions.putLoginInfo(sourceId, loginJson)` in `SourceLoginUiV2Activity.kt:211–215`, so the store's AES path is used for v2 results too. The activity also persists form state separately in its UI preferences; do not confuse that state with BaseSource's encrypted login-info store.
+
+### Header and source method ownership
+
+- Pinned `BaseSource.getHeaderMap(hasLoginHeader)` evaluates inline header JS, normalizes its result, applies the default User-Agent if absent, and optionally merges `getLoginHeaderMap()` (`BaseSource.kt:197–222)). Host currently resolves source headers in local functions `sourceRequestHeaders()` and `sourceWebViewHeaders()` inside `RhinoSourceScriptRuntime.evaluate`; login headers are separately merged for WebView requests based on `shouldAttachSourceLoginHeader`. This is an adapter seam, not a source-visible `source.getHeaderMap()` method or proof of exact default/error/merge parity.
+- Pinned `refreshExplore()`, `refreshJSLib()`, `putConcurrent()` and `evalJS()` have concrete source-owned effects (`BaseSource.kt:380–434)). The current `RhinoSourceLoginExtensions` does not expose these methods. Runtime source-scope hash invalidation and host catalog cleanup are separate host lifecycle mechanisms; they do not make `source.refreshJSLib()` or the other source methods available to scripts.
+- Pinned `BaseSource.evalJS()` binds `java`, `source`, and `sourceApi` to the same live BaseSource object, plus `baseUrl`, `CookieStore`, `CacheManager` and caller bindings. Current host `source` is a login facade, `java` is a separate security facade, and `cookie/cache` are further separate facades. The source-object identity gap in §24.414 therefore affects login/header and arbitrary source JS, not only method-name completeness.
+
+### Stage-0 implications
+
+1. The Stage-1 login bridge must select the pinned `getLoginJs()` behavior, including the JS-source `mainJs` override, and must preserve the source's single receiver/scope identity; it must not silently no-op when a JS source has no `loginUrl`.
+2. Keep the existing Android-ID AES storage implementation as a parity foundation. Close return/error/null semantics and legacy Login UI v1 initialization separately; do not rewrite the already matching encryption path without evidence.
+3. Map header evaluation/default User-Agent/login-header merge, `refreshExplore`, `refreshJSLib`, `putConcurrent` and `evalJS` to typed ports with exact caller context and lifecycle. The v2 Activity/service remains an App UI adapter, not the canonical BaseSource API.
+4. No source/test change is authorized in Task 026. These are Stage-0 findings to feed the dependency-ordered Stage-1 preregistration.
+
+- **Disposition:** static caller/contract checkpoint only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. No source/test/fixture/Gradle/dependency/workflow/database/schema/UI edits or validation execution.
