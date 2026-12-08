@@ -488,3 +488,14 @@
 - 生产修正提交：`74be41acb1174a0ea8aaf80ecfaae7a2f1f065ea`（`[skip ci]`）；直接回归测试提交：`9730e62bb6a6b7a1f1cbc054316913a029a2b129`（`[skip ci]`）。
 - #5348 在契约测试失败后跳过固定 Rhino 依赖恢复/校验、受限 Rhino 宿主测试、App 单测及 Debug APK 组装/上传；没有生成 APK，也没有完整验证通过。该 run 的测试报告上传步骤未找到 App 单测报告，不代表 App 单测执行过。
 - 下一步：将本次修正记录提交后，按此前用户授权的完整 `android-build.yml` 验证流程检查全部阶段；不并发启动，不取消运行中的 Actions。固定书源验证文件 `legado-book-sources (1).json` 未修改。
+
+
+### 2026-12-09 完整验证 #5349 失败复核与根属性分派修正（待验证）
+
+- run #5349（head `d58ee8e103f74ee7eec9c14108633810af0c4a33`）已结束，结果为 failure。Kotlin 主代码与测试代码编译通过；447 项契约测试中 1 项失败：`CssTocParserTest.parsesLegadoTocMetadataAndVolumeFallback`，失败断言为章节卷标识。
+- 进一步沿 TOC 同步解析链路追踪后，确认上一轮根因分析仍不完整：`CssTocParser.parse()` 对每条记录调用 `LegadoRuleExpressionDispatcher.evaluate()`；其 `resolve()` 会先把所有单个前导 `@` 当作旧式 CSS 根标记去掉，再交给 `CssRuleEvaluator`。因此 `@data-volume` 在到达 CSS evaluator 前已变成 `data-volume`，此前只修改 `CssRuleEvaluator.normalizeLegacyRootMarker()` 无法修复真实调用链。直接调用 CSS evaluator 的回归测试通过不了解这个分派缺口。
+- 本次修正 `LegadoRuleExpressionDispatcher.resolve()`：在剥离旧式根标记之前，先识别仅由裸属性名组成的 `@data-volume` 或显式 `@attr(data-update)`，将原始表达式保留为 CSS 规则交给根元素属性提取路径；原有 `@.w_txt...` 旧式 CSS 规则仍继续剥离标记。
+- 新增 dispatcher 端到端回归测试，直接通过 `LegadoRuleExpressionDispatcher.evaluate()` 验证 `@data-volume` 和 `@attr(data-update)` 从当前记录根元素取值；不再只测试绕过 dispatcher 的底层 evaluator。
+- 生产修正提交：`3c650ba651ed38f35b1bb43861120fe9389446b7`（`[skip ci]`）；回归测试提交：`a5d6c04fe8e71195efc373bff18d34400dd417ce`（`[skip ci]`）。
+- #5349 的契约测试失败后，固定 Rhino 依赖恢复/校验、受限 Rhino 宿主测试、App 单测和 Debug APK 组装均跳过；没有生成 APK。#5349 不能标记为完整验证通过。
+- 当前分派修正与新测试仅已提交，尚未执行。下一步按此前授权的完整 `android-build.yml` 验证流程统一检查；不并发启动、不取消运行中的 Actions。固定书源验证文件 `legado-book-sources (1).json` 未修改。
