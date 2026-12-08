@@ -90,7 +90,28 @@ class SourceTocService(
         val ordered = if (reverseChapterOrder) chapters.asReversed() else chapters
         val result = ordered.distinctBy { it.url }
             .mapIndexed { index, chapter -> chapter.copy(index = index) }
-        if (reverseChapterOrder) onChapters(result)
-        return EngineResult.Success(result)
+        val formatJs = when (val ruleResult = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
+            is EngineResult.Failure -> return ruleResult
+            is EngineResult.Success -> ruleResult.value.fields["formatJs"]?.takeIf(String::isNotBlank)
+        }
+        val formatted = if (formatJs.isNullOrBlank() || scriptRuntime == null) {
+            result
+        } else {
+            result.mapIndexed { index, chapter ->
+                // Upstream treats an individual formatJs exception as non-fatal:
+                // keep that chapter's original title and continue with the rest.
+                when (val formattedChapter = scriptRuntime.formatTocChapter(
+                    source = source,
+                    formatJs = formatJs,
+                    chapter = chapter,
+                    index = index + 1,
+                )) {
+                    is EngineResult.Success -> formattedChapter.value.copy(index = index)
+                    is EngineResult.Failure -> chapter
+                }
+            }
+        }
+        if (reverseChapterOrder) onChapters(formatted)
+        return EngineResult.Success(formatted)
     }
 }
