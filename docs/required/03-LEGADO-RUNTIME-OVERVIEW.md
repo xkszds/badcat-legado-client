@@ -2621,3 +2621,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - **Interpretation:** the current app is not the complete Legado core. This is now a source-backed architectural gap, not merely an unverified concern. Do not call the current build full-compatible or patch only one class at a time.
 - **Next work:** close the remaining complete API/overload inventory, transitive dependencies/assets/manifest/reflection/R8/native/license closure, production caller graph, typed HostPort contracts and single-owner data boundaries. Then issue the Runtime-3.0 Stage-0 GO/NO-GO and preregister implementation slices in upstream dependency order.
 - **Gate:** Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; no source/test/Gradle/workflow/CI/APK/live-source work performed in this checkpoint.
+
+
+### 2026-12-08 — Task 026 second checkpoint: Rhino receiver and batch-content closure
+
+- Added §24.414 to docs/audits/legado-runtime-3.0-stage0-architecture-audit.md and mirrored the result in docs/required/03-LEGADO-RUNTIME.md.
+- Confirmed current host Rhino binds java to RhinoSafeSourceJavaExtensions and source to a separate RhinoSourceLoginExtensions; host java.getSource() returns a Map snapshot. Pinned AnalyzeRule/AnalyzeUrl use live receiver objects and BaseSource as source. This is a JS object-identity and behavior gap.
+- Confirmed the host has no functional batch-content context: getBatchContext() returns null and cacheContent() throws. Pinned JsExtensions routes through a live BatchContentContext with chapter identity, save tokens, replacement and persistence.
+- The first-class method-name scan is only a coarse screen; no full overload/JVM descriptor parity is inferred. Existing JsExtensions ABI tasks remain to be consolidated.
+- **Next:** finish current exact-branch method/overload map, login/header/cookie/jsLib/navigation lifecycle, BatchContentContext and durable cache/save-token ownership, then close dependency/resource/reflection and all production callers before Stage-0 GO/NO-GO.
+- **Gate:** Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; static audit only; no source/test/Gradle/workflow/CI/APK/live-source work.
