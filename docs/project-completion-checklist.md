@@ -263,3 +263,16 @@
 - 当前已提交的卷目录元数据、VIP/付费和 tag 提取只是部分字段投影；此前新增的 `wordCount` 字段尚未由解析器填充，也没有上游 `tocCountWords` 设置映射。不得把这部分描述成完整字段兼容。
 - 下一轮实施顺序：先扩展安全 Rhino 宿主，增加最小可变章节对象桥接和逐章 `formatJs` 契约测试；再实现 `preUpdateJs` 执行时机；然后补充 `tocCountWords` 与字数正则语义；最后把书籍级 `reverseToc` 纳入目录排序，并增加多 nextTocUrl 顺序/并发契约测试。每项先写测试与契约，再接入实现。
 - 本轮仅做固定上游源码对照与当前调用链静态核对；未修改目录运行时代码，未运行测试/构建，未进行真机验证，未手动触发 CI。目录故障仍未解决。
+
+
+### 2026-12-09 书籍目录兼容：formatJs 章节对象桥接首个实现批次（待验证）
+
+- 本批次开始前已重新读取本清单；实现目标限定为固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a 的 TOC formatJs 行为，不扩展到八大类完整验收。
+- 新增 SourceScriptRuntime.formatTocChapter(...) 契约：将 BookChapter 序列化为 JSON，在 Rhino 中构造普通可变 JavaScript 对象；不向脚本暴露真实 JVM/Android BookChapter 实例、反射或方法。绑定 chapter、title、一基 index 和上游固定 gInt=0。
+- 桥接按上游规则处理脚本返回值：脚本返回非 null/undefined 时用返回值更新标题；脚本只修改 chapter.title 时保留对象修改。脚本执行失败按上游逐章容错原则保留原章节标题，不中断整份目录。
+- SourceTocService 在目录页合并、排序、去重、重编号之后读取 formatJs 并逐章执行；格式化完成后发布最终目录快照，避免 UI 只收到格式化前的增量目录。
+- 新增契约测试，覆盖最终排序后逐章调用、一基 index、章节对象字段传递和标题格式化；新增 Rhino 宿主测试，覆盖可变 chapter 投影、gInt=0、返回值更新标题以及章节其他字段保持不变。
+- 代码提交（均标记 [skip ci]）：3f8f8a6（TOC 格式契约测试）、bb7a71c（SourceScriptRuntime 安全对象桥接）、69e741b / f31d924（目录格式化时机与最终快照）、a943ba1 / 5bd1085（Rhino 宿主测试及断言修正）。
+- **验证状态：测试源码已添加，但尚未执行 Gradle 测试或编译；没有手动触发 GitHub Actions；没有真机验证。** 不能标记为 formatJs 已验证通过或目录故障已解决。
+- 兼容边界：当前提供的是 BookChapter JSON 字段投影，不是上游真实 Room 实体/RuleDataInterface/Java 方法对象；依赖章节字段以外的 formatJs 脚本仍需继续核对。目录服务的书籍级 reverseToc、preUpdateJs、tocCountWords 字数识别和多 nextTocUrl 并发语义仍未实现。
+- 下一步：先在用户允许的验证时机执行契约测试与固定 Rhino 宿主测试；确认后再继续 preUpdateJs 执行时机和字数识别。未获明确授权前不手动触发 CI。
