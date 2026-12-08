@@ -74,6 +74,20 @@ interface ReadingEngine {
         onChapters: suspend (List<BookChapter>) -> Unit,
     ): EngineResult<List<BookChapter>> = chaptersIncremental(sourceId, bookUrl, onChapters)
 
+    /**
+     * Loads a catalog using a detail result already fetched by the caller.
+     * Native TOC implementations should not fetch the same book detail twice.
+     * Legacy adapters retain their existing fallback behavior.
+     */
+    suspend fun chaptersIncrementalFromDetail(
+        sourceId: String,
+        bookUrl: String,
+        tocUrl: String?,
+        bookName: String?,
+        onChapters: suspend (List<BookChapter>) -> Unit,
+    ): EngineResult<List<BookChapter>> =
+        chaptersIncrementalWithFallback(sourceId, bookUrl, bookName, onChapters)
+
     suspend fun chapterContent(
         sourceId: String,
         bookUrl: String,

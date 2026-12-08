@@ -261,21 +261,25 @@ class SourceBookActivity : Activity() {
         startReadingButton.text = "正在加载目录…"
         worker.execute {
             val (detail, toc) = runBlocking {
-                coroutineScope {
-                    val detailTask = async(Dispatchers.IO) {
-                        safeEngineCall { engine.bookDetailWithFallback(sourceId, bookUrl, bookName) }
-                    }
-                    val tocTask = async(Dispatchers.IO) {
-                        safeEngineCall {
-                            engine.chaptersIncrementalWithFallback(sourceId, bookUrl, bookName) { partial ->
-                                mainHandler.post {
-                                    if (!isFinishing && !isDestroyed) showChapters(partial)
-                                }
-                            }
+                // Fetch detail once, then reuse its TOC URL/name. The old parallel path
+                // fetched the same detail page again inside chaptersIncrementalWithFallback.
+                val loadedDetail = safeEngineCall {
+                    engine.bookDetailWithFallback(sourceId, bookUrl, bookName)
+                }
+                val detailValue = (loadedDetail as? EngineResult.Success)?.value
+                val tocResult = safeEngineCall {
+                    engine.chaptersIncrementalFromDetail(
+                        sourceId = sourceId,
+                        bookUrl = bookUrl,
+                        tocUrl = detailValue?.tocUrl,
+                        bookName = detailValue?.name?.ifBlank { bookName } ?: bookName,
+                    ) { partial ->
+                        mainHandler.post {
+                            if (!isFinishing && !isDestroyed) showChapters(partial)
                         }
                     }
-                    detailTask.await() to tocTask.await()
                 }
+                loadedDetail to tocResult
             }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post

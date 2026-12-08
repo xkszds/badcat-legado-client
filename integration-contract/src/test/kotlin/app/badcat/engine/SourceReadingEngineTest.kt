@@ -649,4 +649,116 @@ class SourceReadingEngineTest {
         assertEquals("Fixture chapter body.", content.text)
         assertEquals(5, requests.size)
     }
+
+    @Test
+    fun reusesLoadedBookDetailInsteadOfFetchingTheSamePageTwiceForToc() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{"name":"h1.title@text","tocUrl":"a.toc@href"}""",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href"
+            }""",
+        )
+        val requests = mutableListOf<String>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request.url
+                val body = when {
+                    request.url.endsWith("/book/1") ->
+                        """<h1 class="title">Novel</h1><a class="toc" href="/toc">Catalog</a>"""
+                    request.url.endsWith("/toc") ->
+                        """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>"""
+                    else -> error("Unexpected request: ${request.url}")
+                }
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
+            }
+        }
+        val gateway = SourceHttpGateway(client)
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = BookSourceSearchUrlResolver(),
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+        )
+
+        val detail = assertIs<EngineResult.Success<BookDetail>>(
+            engine.bookDetailWithFallback("fixture", "https://reader.example/book/1", "Novel"),
+        ).value
+        val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(
+            engine.chaptersIncrementalFromDetail(
+                sourceId = "fixture",
+                bookUrl = detail.bookUrl,
+                tocUrl = detail.tocUrl,
+                bookName = detail.name,
+            ) { },
+        ).value
+
+        assertEquals(listOf("Chapter One"), chapters.map { it.title })
+        assertEquals(
+            listOf("https://reader.example/book/1", "https://reader.example/toc"),
+            requests,
+        )
+    }
+
+    @Test
+    fun stillAttemptsTocFromBookUrlWhenBookDetailRequestFails() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href"
+            }""",
+        )
+        var bookUrlRequests = 0
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                bookUrlRequests++
+                return if (bookUrlRequests == 1) {
+                    EngineResult.Failure(EngineErrorCode.NETWORK, "temporary detail failure")
+                } else {
+                    EngineResult.Success(
+                        SourceHttpResponse(
+                            200,
+                            request.url,
+                            body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>""",
+                        ),
+                    )
+                }
+            }
+        }
+        val gateway = SourceHttpGateway(client)
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = BookSourceSearchUrlResolver(),
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+        )
+
+        val detail = engine.bookDetailWithFallback("fixture", "https://reader.example/book/1", "Novel")
+        assertIs<EngineResult.Failure>(detail)
+        val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(
+            engine.chaptersIncrementalFromDetail(
+                sourceId = "fixture",
+                bookUrl = "https://reader.example/book/1",
+                tocUrl = null,
+                bookName = "Novel",
+            ) { },
+        )
+
+        assertEquals(listOf("Chapter One"), chapters.value.map { it.title })
+        assertEquals(2, bookUrlRequests)
+    }
+
+
 }

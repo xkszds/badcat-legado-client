@@ -20,6 +20,7 @@ class CssTocParser {
         bookUrl: String,
         scriptRuntime: SourceScriptRuntime,
         page: Int = 1,
+        fallbackChapterUrl: String = response.finalUrl,
     ): EngineResult<ParsedTocPage> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
             is EngineResult.Failure -> return result
@@ -194,8 +195,11 @@ class CssTocParser {
             val rawUrl = when (val result = extract(item, "chapterUrl")) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
-            } ?: continue
-            val url = runCatching { WebUrlResolver.resolve(response.finalUrl, rawUrl) }.getOrElse {
+            }
+            // Upstream Legado retains a titled chapter when chapterUrl is absent/empty,
+            // using the requested TOC page URL as its fallback.
+            val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
+            val url = runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
                 return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
             }
             chapters += BookChapter(chapters.size, title, url)
@@ -288,6 +292,7 @@ class CssTocParser {
         source: BookSource,
         response: SourceHttpResponse,
         bookUrl: String,
+        fallbackChapterUrl: String = response.finalUrl,
     ): EngineResult<ParsedTocPage> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
             is EngineResult.Failure -> return result
@@ -297,9 +302,6 @@ class CssTocParser {
             ?: return unsupported(source, "missing chapterList rule")
         if (rules["chapterName"].isNullOrBlank()) {
             return unsupported(source, "missing chapterName rule")
-        }
-        if (rules["chapterUrl"].isNullOrBlank()) {
-            return unsupported(source, "missing chapterUrl rule")
         }
         if (listOf(listRule, rules["chapterName"], rules["chapterUrl"], rules["nextTocUrl"])
                 .filterNotNull().any { it.contains("@js:", true) || it.contains("{{") || it.contains("}}") }) {
@@ -367,10 +369,10 @@ class CssTocParser {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
-            if (rawUrl.isNullOrBlank()) {
-                return unsupported(source, "chapterUrl did not produce a URL for chapter '$title'")
-            }
-            val url = runCatching { WebUrlResolver.resolve(response.finalUrl, rawUrl) }.getOrElse {
+            // Match the pinned Legado behavior: retain the title and use the
+            // requested TOC page URL when chapterUrl is missing or empty.
+            val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
+            val url = runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
                 return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
             }
             chapters += BookChapter(index = chapters.size, title = title, url = url)
@@ -379,7 +381,7 @@ class CssTocParser {
         if (chapters.isEmpty() && items.isNotEmpty()) {
             return unsupported(
                 source,
-                "chapterList matched ${items.size} records but chapterName/chapterUrl were empty; first record: ${items.first().take(180)}",
+                "chapterList matched ${items.size} records but chapterName values were empty; first record: ${items.first().take(180)}",
             )
         }
         val nextUrls = ArrayList<String>()

@@ -595,4 +595,73 @@ class CssTocParserTest {
         assertEquals(listOf("https://reader.example/chapter/c-19"), page.chapters.map { it.url })
     }
 
+
+    @Test
+    fun keepsChaptersWhenChapterUrlRuleIsMissingUsingRequestedTocUrl() {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/catalog/canonical",
+            body = """<ul class="chapters"><li><a>Chapter without URL</a></li></ul>""",
+        )
+
+        val result = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(
+                source,
+                response,
+                "https://reader.example/book/1",
+                fallbackChapterUrl = "https://reader.example/catalog/requested",
+            ),
+        )
+
+        assertEquals(listOf("Chapter without URL"), result.value.chapters.map { it.title })
+        assertEquals(
+            listOf("https://reader.example/catalog/requested"),
+            result.value.chapters.map { it.url },
+        )
+    }
+
+    @Test
+    fun usesRequestedTocUrlWhenChapterUrlRuleReturnsBlank() {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@attr(data-missing)"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/catalog/final",
+            body = """<ul class="chapters"><li><a>Chapter with blank URL</a></li></ul>""",
+        )
+
+        val result = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(
+                source,
+                response,
+                "https://reader.example/book/1",
+                fallbackChapterUrl = "https://reader.example/catalog/requested",
+            ),
+        )
+
+        assertEquals(listOf("Chapter with blank URL"), result.value.chapters.map { it.title })
+        assertEquals(
+            listOf("https://reader.example/catalog/requested"),
+            result.value.chapters.map { it.url },
+        )
+    }
+
+
 }
