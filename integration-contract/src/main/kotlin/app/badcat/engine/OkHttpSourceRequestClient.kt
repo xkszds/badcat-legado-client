@@ -46,7 +46,7 @@ class OkHttpSourceRequestClient(
 
     /** Internal observation hook for deterministic transport lifecycle tests. */
     @Volatile
-    internal var eventListenerFactory: EventListener.Factory = EventListener.NONE
+    internal var eventListenerFactory: EventListener.Factory = EventListener.Factory { EventListener.NONE }
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
     private val clients = ConcurrentHashMap<String, OkHttpClient>()

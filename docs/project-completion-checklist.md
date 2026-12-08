@@ -445,3 +445,11 @@
 - 为避免改动任何业务代码或固定书源数据，先创建仅用于启动验证的空提交；该提交没有文件变更。由于空提交没有产生可见 Actions run，随后以本清单的真实记录更新作为 push 触发提交。
 - 本次目标工作流步骤：`:integration-contract:test`、固定 Rhino 依赖恢复及哈希校验、`:app:testDebugUnitTest`、`:app:assembleDebug`，并上传测试报告与 Debug APK。
 - **状态：** 已获授权并开始触发；等待 GitHub Actions 创建 run 后读取具体结果。不得在 run 完成前宣称测试或 APK 构建通过。
+
+### 2026-12-09 GitHub 完整验证 #5346 首次失败与编译修正（待重新验证）
+
+- 已在 GitHub Actions 找到此前授权触发的 Android debug build，run #5346，head commit `1a3525343a093a0bac41e5643ba75c93d65e591d`，结果为 failure。
+- 失败发生在第一步 `:integration-contract:compileKotlin`，尚未进入契约测试执行；后续 Rhino 依赖恢复、App 单测和 APK 组装均因前置失败而跳过。
+- 唯一明确编译错误：`OkHttpSourceRequestClient.kt:49` 将 `EventListener.NONE`（EventListener 实例）赋给 `EventListener.Factory`，类型不匹配。
+- 已将测试观察 hook 的默认值改为 `EventListener.Factory { EventListener.NONE }`；仍保持生产默认不添加监听逻辑，测试可继续注入自定义 Factory。
+- 本次只修正该类型错误并记录 CI 证据；尚未验证后续是否还有编译/测试问题。没有触发新的 Actions run、没有构建 APK、没有真机测试，也没有改动固定书源验证文件。
