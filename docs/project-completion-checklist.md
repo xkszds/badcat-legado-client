@@ -556,3 +556,17 @@
 - **PoC-3 仍未通过。** 还需核对上游 ConcurrentRateLimiter、重试/client builder、CookieManager session store、BackstageWebView 生命周期、文件/压缩包工具实现；并解决 silent-drop/retry/method/cookie 语义差异，完成服务方法与测试逐项映射后再审架构门槛。
 - 本轮只更新审计文档和必读清单；未修改生产代码、数据库 schema、原版 APK/数据或固定 1,572 书源 JSON；未运行 Gradle 测试/构建，未启动/取消 CI，未构建 APK，未进行真机测试。
 - 下一步继续第三轮依赖行为审计和差异定位；不得在 PoC-3 门槛通过前移植生产源码或修改调用方。
+
+
+### 2026-12-09 Legado PoC-3 依赖行为第三轮审计（静态，门槛仍未通过）
+
+- 本轮开始前重新读取 main 最新必读清单；固定上游仍为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
+- 核对 ConcurrentRateLimiter.kt：上游按 source key 保存独立记录，支持 N/M 次/毫秒与普通整数 1 次/毫秒；suspend 路径用可取消 delay，blocking 路径用 Thread.sleep；批量正文先占一个 source slot，批内 AnalyzeUrl 请求再次独立限流；ajaxAll(skipRateLimit) 可显式跳过。当前 Badcat 六 worker 只是全局任务并发上限，HTTP gateway 尚未承接 source.concurrentRate，因此不能以 worker 数量代替上游限流语义。
+- 核对 OkHttpUtils.kt 与 HttpHelper.kt：上游 newCallResponse(retry=0) 仅对非成功且非 3xx 的 HTTP 响应重试，并关闭被丢弃响应；该 helper 本身不重试 IOException。共享客户端默认 connect/write 15s、read/call 60s；URL option timeout 调整 read timeout，并在未指定 call timeout 时按 max(60s, 2×readTimeout) 派生。当前 Badcat transport 对选定 IOException 和部分临时状态码重试，默认 connect/read/write/call 为 20/45/30/60s，单项 timeout 覆盖全部四个维度；运行时 wrapper 还对 ajax/sourceGet/sourceHttpRequest 加了不同默认 timeout/retry。这些是可观察差异。
+- 纠正并细化 retry 结论：SourceRequestFactory 自身默认 retryCount=0，但 LegadoUrlResolver 对未指定 retry 的 option 明确默认 1；BadcatReadingEngineFactory 的 sourceAjax/sourceGet/sourceHttpRequest 又会施加各自的默认值、上限或至少一次 GET/HEAD retry。兼容判断必须以实际调用链为准，不能只看 factory 构造默认值。
+- 核对 AnalyzeUrlNetworkOptions.kt：上游支持校验 IPv4/IPv6 地址列表、仅对目标 host 覆盖 DNS、禁止 dnsIp 与 proxy 同用；read timeout 与派生 call timeout 分离。Badcat 当前尚不支持 dnsIp，HTTPS→HTTP downgrade 被明确阻断，与上游 redirect 策略不同；需列为有意安全限制还是必须兼容，不能隐去差异。
+- 核对 CookieStore.kt、CookieManager.kt、HttpHelper.kt：上游网络拦截器通过内部 CookieJar marker 开关 cookie；持久 Cookie 写数据库/缓存，session cookie 独立内存缓存；请求前合并数据库 cookie、session cookie 与显式 Cookie header；响应后按 Set-Cookie 属性拆分保存；WebView 入口导入 cookie，页面完成后回写 CookieStore。Badcat sourceId 隔离的持久 CookieJar 有域/路径/过期/secure 等匹配与跨 engine instance merge，但不等于上游 domain-global persistent/session CookieStore + WebView 同步。
+- 核对 BackstageWebView.kt：上游 WebView 在 UI thread 创建/加载，通过可取消 continuation 等待，默认 60s timeout；取消会在 UI thread 销毁并释放 pooled WebView；导航 coroutine context 与 view ownership 检查防止旧 callback 写入新任务；支持 HTML/URL、headers、JS 注入、cache-first、delay、sourceRegex、overrideUrlRegex、cookie round-trip 与 redirect response 合成。当前 Badcat source host 不提供 WebView/browser/verification UI。
+- 核对 JsExtensions.kt、ArchiveUtils.kt：上游文件路径根植于 external cache 并验证安全目录包含；readFile 缺失返回 null，readTxtFile 缺失返回空字符串，deleteFile 返回 Boolean；ZIP/RAR/7z 解压进入临时目录并返回相对目录；网络 URL 或 hex bytes 可读取压缩包内条目，缺条目 byte API 返回 null、string API 返回空字符串。Badcat 目前只有 source-owned opaque text download token，不能宣称文件/压缩包 ABI 兼容。
+- 更新第三轮依赖行为、限流/重试/超时、Cookie/WebView、文件归档差异与测试要求：docs/audits/legado-runtime-poc3-service-contract-map.md。
+- **PoC-3 仍未批准。** 下一步先把所有差异分成：必须上游一致、明确保留的安全限制（并记录兼容影响）、当前范围外且必须显式失败；再逐项映射服务与确定性测试，之后才能评审有限架构切片。当前未修改生产代码/调用方/schema，未运行 Gradle、未启动/取消 CI、未构建 APK、未真机验证；固定 1,572 书源 JSON 与原 APK/数据均未修改。

@@ -246,3 +246,82 @@ Open before PoC-3 approval:
 2. Resolve the concrete adapter defects/gaps identified above (`js/bodyJs` silent drop, retry default mismatch, method mapping mismatch, source/global cookie namespace).
 3. Add direct local call-site links/line references and map each existing Badcat service method to the tests above.
 4. Only after these are closed may the architecture gate be reviewed for a bounded source slice. No production code migration is authorized by this audit document.
+
+
+## 17. Third pass: dependency behavior and lifecycle audit
+
+Pinned upstream remains LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a. This section is based on the exact pinned implementations of ConcurrentRateLimiter.kt, OkHttpUtils.kt, HttpHelper.kt, CookieStore.kt, CookieManager.kt, BackstageWebView.kt, ArchiveUtils.kt, AnalyzeUrl.kt and AnalyzeUrlNetworkOptions.kt.
+
+### 17.1 Per-source concurrency is separate from the search worker pool
+
+Upstream ConcurrentRateLimiter:
+- Uses a process-wide ConcurrentHashMap keyed by BaseSource.getKey(); each source has its own synchronized record.
+- A rate string N/M means at most N accesses per M milliseconds. A plain positive integer means 1 access per that many milliseconds. Empty or 0 disables the limiter.
+- First access initializes the window/frequency. Later calls synchronize the record, reset frequency when the interval expires, admit calls while frequency is below the access limit, otherwise wait for the remaining interval.
+- Suspending path loops with coroutine delay(waitTime); blocking path loops with Thread.sleep(waitTime). The suspend delay is cancellable.
+- Batch content reserves one source slot before processing a batch, and individual requests issued by the batch are independently limited by AnalyzeUrl. JS ajaxAll can explicitly bypass the per-source limiter through skipRateLimit.
+
+Badcat's six-worker SourceSearchActivity queue bounds total concurrent source jobs, but it is not equivalent to the upstream per-source concurrentRate policy. The current HTTP gateway/request contract does not carry the source's concurrentRate string or a shared per-source admission record. Therefore global worker bounds alone do not prove upstream source pacing, nor do they reproduce batch reservation plus per-request nested limiting. Required adapter: source-keyed cancellable limiter with upstream syntax and an explicit bypass flag only for the corresponding ABI overload. Tests must cover multiple sources independently, same-source contention, window rollover, cancellation while waiting, blocking-vs-suspend behavior, batch reservation, and skipRateLimit.
+
+### 17.2 HTTP retry and timeout semantics differ materially
+
+Pinned upstream:
+- newCallResponse(retry = 0) retries only completed HTTP responses that are neither successful nor 3xx, closing each discarded response before retry. The helper does not itself retry IOException; it awaits one OkHttp call and lets I/O errors escape.
+- Shared client defaults in HttpHelper.kt: connect 15 s, write 15 s, read 60 s, call 60 s; retryOnConnectionFailure is enabled by OkHttp itself. The source URL option timeout sets the per-request read timeout; when there is no explicit call timeout, buildRequestClient derives call timeout as max(60 s, 2 × read timeout), capped to OkHttp's supported maximum.
+- followRedirects changes both normal and SSL redirect following in the pinned upstream request client. A redirect-disabled 3xx may be returned before WebView fallback.
+- Proxy and dnsIp cannot be combined. dnsIp accepts a validated list of IPv4/IPv6 literals and applies the override only to the requested target hostname; other hosts use the fallback resolver. Configured network options may use the Cronet interceptor path.
+
+Current Badcat main:
+- Resolver default retry remains 1 when option is omitted. The factory's own fallback default 0 does not change this, because resolver output explicitly carries 1. In addition, BadcatReadingEngineFactory applies per-call timeout/retry policy: java.ajax defaults to 15 s and caps timeout at 30 s, while sourceGet/sourceHttpRequest impose 15 s and may force at least one retry for GET/HEAD.
+- OkHttpSourceRequestClient retries selected I/O failures and selected transient HTTP statuses for idempotent reads, with backoff. This is a different policy from upstream newCallResponse response-only retry loop.
+- Transport defaults are connect 20 s/read 45 s/write 30 s/call 60 s. A per-request timeout currently overwrites all four timeout dimensions, whereas upstream URL option timeout is specifically read timeout plus a derived call timeout.
+- Badcat intentionally pins followSslRedirects(false); upstream's default client follows SSL redirects and the pinned per-request helper ties SSL redirect policy to followRedirects. This is a security hardening difference with potential compatibility impact, not an implementation detail to silently normalize.
+
+These are observable policy differences. Before a compatibility slice, decide which are intentional security/performance restrictions and which require upstream parity. Add tests for status-code retry boundaries (including 3xx), I/O failure, retry count 0/default, request method replay safety, response closing, retry delay cancellation, connect/read/call timeout separation, HTTP-to-HTTPS and HTTPS-to-HTTP redirects, DNS/proxy incompatibility and target-host-only DNS override.
+
+### 17.3 Cookie storage, request injection and WebView are a coordinated system
+
+Pinned upstream cookie path:
+1. OkHttp network interceptor only enables CookieManager behavior when the internal CookieJar request marker is present.
+2. CookieManager.loadRequest derives the registrable/subdomain key, loads persistent CookieStore cookies, merges the request's explicit Cookie header, and injects the merged header.
+3. CookieManager.saveResponse parses Set-Cookie attributes. Persistent cookies are merged into database-backed CookieStore; non-persistent/session cookies are stored separately in memory cache.
+4. CookieStore.getCookie(url) merges persistent and session cookies, trims headers above 4096 characters by removing entries, and provides URL/key lookup. Remove clears DB, both cache entries and WebView cookie state.
+5. CookieManager.applyToWebView imports merged cookies into Android WebView CookieManager; BackstageWebView writes cookies observed after page completion back to CookieStore by source tag.
+6. Source login header persistence can call CookieStore replacement, so login state is not just a standalone Cookie header.
+
+Badcat's SharedPreferencesSourceCookieJar correctly preserves cookie domain/path/expiry/hostOnly/secure/HttpOnly attributes, scopes storage by sourceId, reloads shared preferences under a lock and merges concurrent engine instances. This is a deliberate source-isolation model, unlike upstream's domain-global CookieStore. It does not reproduce the same global/session cache namespace, CookieJar marker activation, 4096-character trimming, WebView import/export or source-login CookieStore side effects. Do not replace the source-isolated jar with a global jar without explicit data isolation/security review; instead build a compatibility adapter that maps upstream tag/domain operations to source ownership while preserving cookie matching and session/persistent distinction. Test two source IDs on the same domain, same source across search and reader engine instances, session expiry on process restart, cookie precedence/replace/remove, login-header side effects, WebView round-trip and 4096-character handling.
+
+### 17.4 BackstageWebView is a cancellable UI resource, not a transport flag
+
+Pinned BackstageWebView.getStrResponse():
+- Runs WebView creation/loading on the UI thread and suspends the caller with a cancellable continuation; default timeout is 60 s.
+- Cancellation schedules destroy() on UI thread; destroy clears Handler callbacks and releases the pooled WebView.
+- Each callback is guarded by the navigation coroutine context and ownership check so stale callbacks from a cancelled/reused pooled WebView cannot publish results.
+- Supports HTML-with-base-URL or URL loading, request headers, source tag, WebView JS injection, cache-first, delayed evaluation, source-regex resource capture and override-URL capture. JS result polling retries with increasing delays and has a bounded timeout.
+- Page completion syncs cookies back to CookieStore. Redirect capture can synthesize a 302 prior response. Active owned WebView SSL errors are proceeded; stale/unowned views cancel the SSL handler.
+- Main-thread calls are rejected by JsExtensions wrappers. The WebView pool and lifecycle are coupled to app navigation/coroutine context.
+
+Current Badcat source-script host does not provide WebView/browser/verification UI. A future adapter must be lifecycle-bound and cancellable, and must never substitute an empty string or ordinary OkHttp response for WebView execution. Compatibility and security review must explicitly address the upstream active-view SSL proceed behavior rather than accidentally inheriting or silently changing it.
+
+### 17.5 File/archive helper behavior is more specific than a generic download cache
+
+Pinned upstream:
+- getFile(path) roots relative paths under external cache and validates that the resulting path is the safe cache descendant; traversal throws SecurityException.
+- readFile returns null for missing files; readTxtFile returns empty string for missing files and auto-detects charset unless an explicit charset is supplied; deleteFile returns Boolean.
+- unzipFile, un7zFile and unrarFile delegate to unArchiveFile; the archive utility validates zip/7z/rar suffix and extracts into the temporary ArchiveTemp/<md5(filename)> area. The JS helper returns the relative temporary directory token, not a generic absolute path.
+- getTxtInFolder concatenates text files with newlines and then deletes the extracted folder.
+- ZIP/RAR/7z string and byte-array helpers accept either an absolute URL (downloaded via AnalyzeUrl) or a hex-encoded archive byte string. Missing entries yield null at byte level and empty string at string level; implicit charset is detected, explicit charset overloads decode directly.
+
+Badcat's current file capability is an opaque, source-owned text download token with an 8 MiB limit. It is intentionally not an arbitrary filesystem API and is not equivalent to upstream file/archive ABI. Do not weaken this boundary by exposing raw paths. A compatible implementation needs a virtual source-private path namespace with canonical containment, binary storage, archive entry APIs and cleanup policy; preserve opaque tokens at the JS boundary and map them to virtual paths. Required tests: traversal and encoded traversal, absolute paths, symlink/canonical escape, missing-file null/empty/Boolean differences, charset auto-detection, ZIP/RAR/7z extraction and missing entry, hex-vs-URL input, temporary-folder cleanup, and source cross-access rejection.
+
+### 17.6 Third-pass status and gate
+
+The dependency audit now establishes the concrete upstream mechanics for per-source pacing, response retry, timeout dimensions, CookieStore/session/WebView coupling, BackstageWebView cancellation and archive path semantics. It also confirms material current differences in Badcat's resolver/factory/transport:
+- source concurrentRate is not yet represented by the HTTP gateway;
+- resolver defaults retry to 1, and runtime wrappers add retry/timeout policies that differ from pinned upstream;
+- Badcat timeout applies to all transport timeout dimensions rather than upstream read timeout plus derived call timeout;
+- HTTPS downgrade is intentionally blocked;
+- source-isolated CookieJar does not reproduce global persistent/session CookieStore plus WebView synchronization;
+- WebView and archive APIs remain unavailable in the restricted source host.
+
+**PoC-3 remains NOT APPROVED.** The next work is a discrepancy-resolution table that classifies each difference as (A) required upstream parity, (B) intentional security restriction with explicit compatibility fallout, or (C) out-of-scope capability that must fail explicitly. Then produce exact test-to-service mapping and review the bounded architecture slice. No production migration is authorized by this static audit.
