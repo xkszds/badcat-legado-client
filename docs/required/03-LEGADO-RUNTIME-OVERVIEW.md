@@ -2661,3 +2661,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Corrected the storage assessment: host login-info persistence already uses Android-ID-derived AES through `SymmetricCryptoAndroid`, matching the pinned storage format shape, and migrates legacy plain JSON. Do not treat it as a plaintext-storage gap.
 - Remaining differences include nullable/return/error contracts, legacy `getLoginInfoMap()` initialization, missing source receiver methods (`getHeaderMap`, `refreshExplore`, `refreshJSLib`, `putConcurrent`, `evalJS`) and split java/source/cookie/cache object identity.
 - Exact caller evidence and Stage-1 implications are recorded in audit §24.417. Static audit only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO.
+
+
+### 2026-12-08 — Task 026 production caller and Host Port checkpoint
+
+- Current production flow is a host CSS/parser subset plus string-only Rhino callbacks: Search/Explore/Detail/TOC/Content services are wired by `BadcatReadingEngineFactory`; the source-facing `LegadoRuleRuntime` interface is not injected into `SourceReadingEngine`, and `PinnedLegadoRuleAnalyzer` only splits rule expressions.
+- Content parsing explicitly rejects `webJs`, `sourceRegex`, `subContent`, `imageDecode`, `payAction`, `callBackJs` and `contentBatch`. The five upstream lifecycle objects are still not in the production call graph.
+- Five typed Runtime Host Port interfaces exist in `:legado-runtime`, but the inspected production runtime uses separate App-owned WebView/browser interfaces and callbacks rather than those types. The v2 login/catalog standalone runtimes also lack the browser-dialog host wired by the main reading factory.
+- Exact activity/service/parser call graph, source blob hashes, port ownership and next boundary work are in audit §24.418.
+- **Disposition:** static audit only; Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO.
