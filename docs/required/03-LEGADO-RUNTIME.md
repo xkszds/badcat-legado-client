@@ -6125,3 +6125,16 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - 当前用户主线是既定 **80 个书源的真实兼容验证**。某次验证其中 10 个，只是原 80 源语料的子批次/诊断 cohort；不能重置总目标、不能改变既有顺序、不能将任务切换成导入功能。
 - 继续前必须从原有真实书源任务登记、成功 CI 的 exact SHA、逐源报告和原先批次顺序恢复下一项。不得新建补救任务 ID，不得凭任务标题推断 CI 内容，不得把导入历史缺口插入当前验证主线。
 - 此记录只撤销错误的“下一步”指派，不删除真实存在的导入缺口，不改写历史 CI 结果，不授权代码/工作流变更或第二层验收。
+
+
+## 2026-12-08 — Runtime-3.0 core closure task 026: production runtime gap checkpoint
+
+- Task ID: R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026.
+- Registration and current evidence are in docs/required/03-LEGADO-RUNTIME-OVERVIEW.md and docs/audits/legado-runtime-3.0-stage0-architecture-audit.md §24.413.
+- Reconciled Gradle modules and production source sets: app consumes integration-contract, legado-runtime and legado-rhino; legado-runtime-poc is not an app dependency. Production legado-runtime compiles only seven upstream rule model classes plus GsonExtensions. integration-contract compiles four upstream parser classes and locally adapted parser bridges, not AnalyzeRule or AnalyzeUrl.
+- Current app runtime graph is BadcatReadingEngineFactory → SourceReadingEngine → host Search/Explore/Detail/TOC/Content services → SourceHttpGateway/OkHttp/Rhino host/WebView. It does not call upstream WebBook, BookList, BookInfo, BookChapterList, BookContent, AnalyzeRule or AnalyzeUrl.
+- Current search/detail/TOC/content parsers explicitly identify bounded behavior and unsupported upstream semantics. Examples include full stateful AnalyzeRule behavior, Book/BookChapter runtime context, all AnalyzeUrl response/request branches, content webJs/sourceRegex/subContent/imageDecode/payAction/callBackJs/contentBatch, and BatchContentContext.
+- Pinned source declarations and exact blob identities for AnalyzeRule, AnalyzeUrl, BaseSource, JsExtensions, WebBook, BookChapterList, BookContent and BatchContentContext are recorded in §24.413.
+- **Result:** confirmed that the current production runtime is a host-authored bounded subset, not the complete pinned Legado execution core. This is static source evidence; no behavior, compilation, tests, CI, APK or live-source result is claimed.
+- **Next:** finish the remaining full API/overload, dependency/resource/manifest/reflection, production caller, typed HostPort and data-owner closure. Do not copy one upstream class in isolation or promote Stage-1 before the Stage-0 GO/NO-GO decision.
+- **Status:** checkpoint recorded; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; full pinned compatibility NOT ESTABLISHED. No code/test/Gradle/workflow/schema/UI changes and no CI triggered.
