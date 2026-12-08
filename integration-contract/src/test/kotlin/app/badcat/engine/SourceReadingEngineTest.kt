@@ -761,4 +761,40 @@ class SourceReadingEngineTest {
     }
 
 
+
+    @Test
+    fun reusesOneLoadedCatalogSnapshotAcrossManySearchSourceLookups() = runBlocking {
+        var catalogReads = 0
+        val sources = (1..120).map { index ->
+            BookSource(
+                id = "source-$index",
+                name = "Source $index",
+                baseUrl = "https://reader.example/",
+                searchUrl = "/search?q={{key}}",
+            )
+        }
+        val gateway = SourceHttpGateway(NoNetworkClient())
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog {
+                catalogReads++
+                EngineResult.Success(sources)
+            },
+            searchUrlResolver = SearchUrlResolver { _, _ ->
+                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "fixture stops before HTTP")
+            },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+        )
+
+        assertEquals(120, assertIs<EngineResult.Success<List<BookSource>>>(engine.sources()).value.size)
+        sources.forEach { source ->
+            val result = engine.searchPage(source.id, "cat", 1)
+            assertIs<EngineResult.Failure>(result)
+        }
+
+        assertEquals(1, catalogReads, "search lookups must reuse the loaded catalog snapshot")
+    }
+
 }
