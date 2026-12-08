@@ -2609,3 +2609,15 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - **Validation boundary:** this Stage-0 slice is static/source architecture audit only. No production/test changes, no Gradle/build/test/CI/APK, no live-source requests, no emulator/device work, no Layer 2 or eight-category acceptance. Layer 1 remains exactly four groups and is not run as part of this audit.
 - **Exit criteria:** every reachable book-source API and dependency is classified; no unexplained production caller or transitive dependency remains; all data domains have explicit owners/writers/transactions or recorded blockers; Runtime-3.0 boundary has evidence-backed GO/NO-GO; Stage-1 work is split into preregistered allowlists with regression/contract tests. Until these criteria are met, do not start broad production implementation or claim the core is complete.
 - **Status:** REGISTERED / STAGE-0 AUDIT IN PROGRESS / NO CODE OR CI AUTHORIZED.
+
+
+### 2026-12-08 — Task 026 checkpoint result: production runtime is a bounded host subset
+
+- Added exact source/Gradle evidence in stage-0 architecture audit §24.413 and mirrored the result in docs/required/03-LEGADO-RUNTIME.md.
+- Confirmed app module dependencies: integration-contract + legado-runtime + legado-rhino; legado-runtime-poc is not connected to production app.
+- Confirmed production legado-runtime compile source set contains only the seven upstream rule model classes and GsonExtensions. integration-contract compiles a small pinned parser subset and local bridges, but not pinned AnalyzeRule or AnalyzeUrl.
+- Confirmed BadcatReadingEngineFactory wires host SourceReadingEngine/services, custom HTTP gateway, Rhino host and Android WebView. It does not call pinned WebBook/BookList/BookInfo/BookChapterList/BookContent/AnalyzeRule/AnalyzeUrl.
+- The host Search/Detail/TOC/Content pipeline is explicitly bounded; the content parser rejects several upstream features including webJs, sourceRegex, subContent, imageDecode, payAction, callBackJs and contentBatch. Full AnalyzeRule state, live upstream Book/BookChapter objects and BatchContentContext are not connected.
+- **Interpretation:** the current app is not the complete Legado core. This is now a source-backed architectural gap, not merely an unverified concern. Do not call the current build full-compatible or patch only one class at a time.
+- **Next work:** close the remaining complete API/overload inventory, transitive dependencies/assets/manifest/reflection/R8/native/license closure, production caller graph, typed HostPort contracts and single-owner data boundaries. Then issue the Runtime-3.0 Stage-0 GO/NO-GO and preregister implementation slices in upstream dependency order.
+- **Gate:** Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; no source/test/Gradle/workflow/CI/APK/live-source work performed in this checkpoint.
