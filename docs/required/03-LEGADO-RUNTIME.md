@@ -6138,3 +6138,12 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - **Result:** confirmed that the current production runtime is a host-authored bounded subset, not the complete pinned Legado execution core. This is static source evidence; no behavior, compilation, tests, CI, APK or live-source result is claimed.
 - **Next:** finish the remaining full API/overload, dependency/resource/manifest/reflection, production caller, typed HostPort and data-owner closure. Do not copy one upstream class in isolation or promote Stage-1 before the Stage-0 GO/NO-GO decision.
 - **Status:** checkpoint recorded; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; full pinned compatibility NOT ESTABLISHED. No code/test/Gradle/workflow/schema/UI changes and no CI triggered.
+
+
+### 2026-12-08 — Task 026 second checkpoint: Rhino receiver identity and batch-content API
+
+- Exact current host and pinned upstream source hashes, receiver comparison and method-surface limits are in stage-0 architecture audit §24.414.
+- Pinned AnalyzeRule/AnalyzeUrl/BaseSource receiver identity differs from current host wiring: host java is RhinoSafeSourceJavaExtensions, host source is RhinoSourceLoginExtensions, and host java.getSource() returns a Map projection rather than the live BaseSource object.
+- The login bridge is a narrow class, not a BaseSource implementation; login UI, headers and source lifecycle are distributed across separate adapters. A name-level comparison is only a preliminary screen, not signature/overload parity.
+- Confirmed concrete gap: host getBatchContext() returns null and cacheContent() throws; the pinned extension calls a real BatchContentContext to save chapters with index/save-token and replacement semantics.
+- **Disposition:** preserve the sandbox boundary, but design typed HostPorts for the authentic source/rule receiver contracts and implement batch lifecycle only after owner/cache/save-token closure. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO. Static audit only; no source/test/build/CI changes or execution.
