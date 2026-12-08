@@ -1698,9 +1698,10 @@ text + re.test('aa}}')"""
         )
 
         assertTrue("formatJs chapter bridge failed: $result", result is EngineResult.Success)
-        assertEquals("Chapter:1:0:true", (result as EngineResult.Success).value.title)
-        assertEquals(chapter.url, result.value.url)
-        assertEquals(chapter.tag, result.value.tag)
+        val formatted = (result as EngineResult.Success).value
+        assertEquals("Chapter:1:0:true", formatted.title)
+        assertEquals(chapter.url, formatted.url)
+        assertEquals(chapter.tag, formatted.tag)
         runtime.clearSourceState(source.id)
     }
 
