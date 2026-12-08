@@ -10078,3 +10078,37 @@ The 026DV overview preregistration's phrase “existing pure-JVM runtime” was 
 - **No-go items:** do not label current runtime complete; do not simply add one missing API or copy WebBook/AnalyzeRule in isolation; do not expand the current projection DTOs into shadow entities as a substitute for upstream models; do not wire the quarantined PoC into production without a separately approved boundary and caller/owner review.
 - **Required remaining Stage-0 work:** finish the complete upstream reachable declaration/overload inventory (including all JsExtensions inheritance, response/DOM objects, login and source JS, replacement-only JS, WebView callbacks and batch APIs); close all Gradle transitive dependencies, assets/resources, manifest, reflection/R8, JNI/native and licence edges; enumerate every production caller and data owner; design typed Host Ports preserving exact input/output/null/error/cancellation/thread/callback/resource lifecycle semantics; compare runtime extraction candidates and record a GO/NO-GO decision.
 - **Disposition:** this checkpoint is accepted only as static evidence of the current production path and its missing upstream core. Runtime-3.0 Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; full pinned Legado compatibility NOT ESTABLISHED. No source/test/Gradle/workflow/schema/UI changes or validation execution.
+
+
+## 24.414 Runtime-3.0 Stage-0 — current Rhino java/source and BaseSource bridge closure checkpoint (2026-12-08)
+
+### Exact source identity
+
+- Badcat branch integration/legado-upstream-runtime; source files are read-only evidence in this checkpoint.
+- Host RhinoSafeSourceJavaExtensions.kt blob 09e23b5ac3a7d4504886a0eef023970d669a322d (2,644 lines); host SourceLoginSession.kt blob cdc909fb145c0081381176b43163ac69469e5cfe (323 lines); host RhinoSourceScriptRuntime.kt blob bee968edaf6cb2659f405103da0a16d70a82941e (1,493 lines).
+- Pinned BaseSource.kt blob 9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa (436 lines); pinned JsExtensions.kt blob f6808edd2a0d312e8bd13649935dea444cb82581 (1,390 lines); pinned JsEncodeUtils.kt blob c75b61650db2abdd64a09d2bd8340ef14c2947b3 (518 lines); all at Legado SHA 330e606c4d57e08adc056ff8ab7a4132c784da9a.
+
+### Receiver and object identity
+
+- Pinned JsExtensions.getSource() returns BaseSource?; pinned BaseSource.getSource() returns the same BaseSource receiver. Pinned AnalyzeRule's java=this receiver is the live AnalyzeRule object, while source is the live BaseSource object. AnalyzeUrl is a third distinct JsExtensions receiver.
+- Host RhinoSourceScriptRuntime binds java to RhinoSafeSourceJavaExtensions and source to RhinoSourceLoginExtensions. These are two separate host facade objects, neither is the pinned BaseSource/AnalyzeRule/AnalyzeUrl class. Host RhinoSafeSourceJavaExtensions.getSource() returns a Map<String,Any?> snapshot of imported source JSON, not a BaseSource object. This is an observable JS object-identity/type/behavior difference, not just a naming difference.
+- The host source/login methods are split between RhinoSourceLoginExtensions, source-header resolver, login UI service and factory callbacks. The split may be a deliberate Android boundary, but it does not yet provide one BaseSource-compatible object with the upstream source identity, state, lifecycle and inherited extension surface.
+
+### Current method-surface screen (name-level only)
+
+- The pinned JsExtensions interface source declares 77 own function names in the inspected source file (including the source-context/batch defaults and helpers). A name-only scan of the first RhinoSafeSourceJavaExtensions class body finds 125 names; six pinned names are not present in that class: getReadBookConfig, getReadBookConfigMap, getThemeConfig, getThemeConfigMap, getThemeMode and openVideoPlayer. This is only a coarse presence screen: it does not establish parameter/return/overload/annotation/JVM descriptor/behavior parity, and a missing method may be separately handled or explicitly unsupported elsewhere.
+- Pinned BaseSource source declares 29 function names; SourceLoginSession.kt's RhinoSourceLoginExtensions declares 24. Fourteen pinned names are not present on that narrow host class: evalJS, evalLoginActionV2, evalLoginUiV2, getHeaderMap, getLoginJs, getLoginUiJs, getSource, getTag, hasLogin, hasLoginForm, isLoginUiV2, putConcurrent, refreshExplore and refreshJSLib. Some are handled by separate host services/callbacks, so this is not a whole-project missing-method count. It proves that the login bridge class itself is not a BaseSource implementation and that the current behavior is distributed across several adapters.
+- The first RhinoSafeSourceJavaExtensions class body explicitly documents itself as an allow-listed subset rather than a general Java bridge. This is intentional security posture, but its subset must be compared against every reachable upstream source script and every typed HostPort before Stage-0 can approve the final design.
+
+### Confirmed batch and source-object gaps
+
+- Host getBatchContext() returns null. Host cacheContent(chapter, content) always throws IllegalStateException stating that it can only be called in a batch content rule; its adjacent source comment says batch chapter persistence is not connected. Pinned JsExtensions.cacheContent obtains the live BatchContentContext and calls saveContent; pinned BatchContentContext maps URL aliases to candidate chapters, rejects ambiguous URL matches, uses chapter index/save tokens, applies content replacement and persists individual chapters. The host therefore has no functional batch content context or cacheContent support.
+- Host source bridge exposes a Map projection; upstream source exposes BaseSource with login methods, header/jsLib/source key and inherited JsExtensions/JS scope behavior. Source login UI v2 is partly implemented in a separate service, but the single receiver and shared runtime lifecycle are not equivalent.
+- This checkpoint does not re-audit the full 1,390-line JsExtensions declaration/overload table already tracked in prior ABI tasks. It identifies current branch object wiring and the concrete batch gap; prior signature/return/overload findings remain open until consolidated against this exact source snapshot.
+
+### Stage-0 disposition
+
+- **Confirmed:** the current Rhino runtime uses security-bounded, split host facades, not the authentic pinned BaseSource/AnalyzeRule/AnalyzeUrl receiver graph. The batch API is explicitly nonfunctional in production (null context + throwing cacheContent).
+- **Design requirement:** preserve the safety boundary while providing typed host ports and upstream-compatible JS receiver behavior; do not solve it by exposing Android Context or arbitrary reflection, and do not return fake success for batch writes.
+- **Next:** consolidate existing JsExtensions ABI tasks with this current object-identity map; close loginUi/loginAction, header, cookie, source variable, jsLib, navigation and cleanup lifecycle into typed ports; design a real BatchContentContext + durable cache/save-token integration as a later dependency-ordered implementation task.
+- **Disposition:** static source audit only; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. No source/test/Gradle/workflow/schema/UI edits or validation execution.
