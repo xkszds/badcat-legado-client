@@ -2680,3 +2680,5 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - The host has atomic file writes and revision/save-token fences, but no authoritative Book/BookChapter Room owner or full upstream metadata write path. BatchContentContext still requires live chapter candidates and the upstream ContentSaveToken.
 - Detailed owner/writer/transaction matrix and remaining Stage-0 blockers are in audit §24.419.
 - **Disposition:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO.
+
+- The concrete browser host implements video-player and reader/theme configuration calls and the WebView bridge exposes them; however the Rhino source-script `java` facade still lacks the six corresponding pinned methods (including map variants), and floating video remains unsupported. See audit §24.418.
