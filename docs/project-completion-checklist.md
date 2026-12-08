@@ -183,3 +183,14 @@
 - `SourceSearchActivity.onDestroy()` 会取消搜索任务、移除 Handler 回调并关闭 worker；正常压栈进入详情不会调用 `onDestroy()`，只有搜索页实际被销毁/重建时才需要进一步查明原因。
 - 当前结论：源码中未找到应用主动清空搜索→详情任务栈的直接指令。剩余关键证据是运行时 Activity 生命周期和任务栈状态（搜索页 `onStop/onDestroy/onCreate/onSaveInstanceState`，详情页 `taskId/isTaskRoot`，返回时的目标 Activity）。必须通过诊断日志或复现设备记录确认搜索页是否被销毁、是否重建以及返回时任务栈是否仍保留搜索页。
 - 本轮仅静态排查；未修改运行时代码，未运行测试/构建，未手动触发 CI。故障仍标记为未解决，不能声称已修复。
+
+
+### 2026-12-09 搜索详情返回故障第三轮排查
+
+- 再次从当前 main 检查 `SourceSearchActivity` 创建/恢复、结果卡片点击、详情页加载与销毁路径；确认搜索页没有实现 `onPause()`/`onStop()` 中主动 finish 或跳主页，也没有覆写返回键处理。
+- 全仓引用检查：从 `MainActivity` 启动搜索页的入口存在；搜索结果点击启动详情页的入口存在；没有其他代码路径在搜索详情期间再次启动 `MainActivity`。`SourceSearchActivity` 不包含底部导航组件；因此底部导航中切回主页的 `CLEAR_TOP | SINGLE_TOP` 分支不在该页面的可见操作路径内。
+- 详情页 `SourceBookActivity.loadBook()` 的详情/目录请求回调均通过 Handler 回到主线程，并在更新 UI 前检查 `isFinishing/isDestroyed`；`onDestroy()` 仅关闭工作线程池，没有调用 finish 父页面、启动主页或改变任务栈的操作。静态检查未发现其异步回调直接导致返回主页的代码。
+- 最近 main 提交历史中，搜索详情故障登记之前的近期提交主要是诊断配置和 Legado 模型/docs 记录；最近两次提交仅修改项目清单，没有改动 Activity 运行时代码。因此当前故障不能归因于最近两次提交引入的导航变更。
+- 再次确认状态恢复缺口：搜索进行中 `hasSearchSnapshot=false`，但增量结果卡片已经可点击；此时若 Activity/进程被销毁，Bundle 恢复会因该标志为 false 而跳过结果恢复。该缺陷可能导致重建后搜索列表丢失，但不能解释任务栈直接返回主页，也不能解释未提供堆栈的闪退。
+- 本轮静态排除结果：没有找到应用显式清理搜索页任务栈、详情页主动跳主页、搜索页 onPause/onStop 主动结束、或近期导航代码变更的证据。剩余必须依赖运行时证据：复现时的崩溃堆栈、Activity 生命周期日志、taskId/isTaskRoot、进程是否被系统杀死。静态代码审查已不足以确认根因。
+- 状态仍为未解决；本轮只更新清单，未改运行时代码，未运行测试/构建，未手动触发 CI。
