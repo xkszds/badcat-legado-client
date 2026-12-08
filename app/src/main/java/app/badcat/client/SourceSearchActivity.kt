@@ -541,7 +541,6 @@ class SourceSearchActivity : Activity() {
                         }
                     }.awaitAll()
                 }
-                }
             }
             val unique = synchronized(collected) { collected.distinctBy { it.sourceId + "|" + it.bookUrl } }
             val failureSnapshot = synchronized(failures) { failures.toList() }
