@@ -429,3 +429,11 @@
 - 复核 `RhinoSyncHttpBridge`：每次 evaluate 独立子 Job；父任务取消会取消所有对应 HTTP Deferred；host 线程中断测试断言请求清理与中断标志恢复。没有发现按 sourceId 全局取消其他并发任务的逻辑。
 - 复核 OkHttp 响应体读取：continuation 在完整 body 读取完成前保持挂起，取消 handler 仍连接当前 Call.cancel；慢响应体测试现等待 `responseBodyStart` 再取消，并检查服务端连接断开。
 - **本轮结论仅为静态代码复核，没有发现需要立即追加的生产代码修正；不等于运行验证通过。** 尚未运行 Gradle 测试/编译、未触发 CI、未构建 APK、未进行设备测试，也未对固定 1,572 源文件执行真实搜索计时。后续仍需在获准验证窗口先运行契约/transport/Rhino 测试，再统一构建，最后用原始固定数据集全量实测；不得把理论估算当作实测。
+
+
+### 2026-12-09 Android 最低版本配置对齐
+
+- 本轮继续检查当前 GitHub Actions 验证入口及 app Gradle 配置，确认统一工作流包含 `:integration-contract:test`、`:app:testDebugUnitTest` 和 `:app:assembleDebug`；但本轮未触发工作流。
+- 发现 `app/build.gradle.kts` 的 `minSdk` 仍为 26，与项目既定最低支持 Android API 28 的要求不一致。
+- 已将 `minSdk` 调整为 28；不改变 compileSdk 36、targetSdk 36、Java/Kotlin 21，也不触碰书源基准 JSON。
+- **验证状态：** 仅修改 Gradle 配置并提交；尚未运行 Gradle 配置/编译、测试或 APK 构建。后续统一验证时需确认依赖和 Manifest 没有更高版本要求，并确认 API 28 安装兼容性。
