@@ -152,6 +152,14 @@ data class BookChapter(
     val index: Int,
     val title: String,
     val url: String,
+    /** Legado TOC volume heading; volume rows may use a synthetic URL. */
+    val isVolume: Boolean = false,
+    /** Legado chapter access flags. */
+    val isVip: Boolean = false,
+    val isPay: Boolean = false,
+    /** Source-provided chapter metadata, normally the TOC update-time text. */
+    val tag: String? = null,
+    val wordCount: String? = null,
 )
 
 data class ChapterContent(

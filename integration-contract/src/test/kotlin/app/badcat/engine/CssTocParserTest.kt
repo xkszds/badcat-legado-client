@@ -262,7 +262,7 @@ class CssTocParserTest {
     }
 
     @Test
-    fun rejectsMissingChapterUrlRuleInsteadOfUsingTocPageAsChapterUrl() {
+    fun retainsChapterAndUsesRequestedTocPageWhenChapterUrlRuleIsMissing() {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -278,13 +278,15 @@ class CssTocParserTest {
             body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>""",
         )
 
-        val result = CssTocParser().parse(source, response, "https://reader.example/book")
-        val failure = assertIs<EngineResult.Failure>(result)
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(source, response, "https://reader.example/book"),
+        ).value
+        assertEquals(listOf("Chapter One"), page.chapters.map { it.title })
+        assertEquals(listOf("https://reader.example/catalog"), page.chapters.map { it.url })
     }
 
     @Test
-    fun rejectsChapterItemWithoutResolvableChapterUrl() {
+    fun retainsChapterAndUsesRequestedTocPageWhenExtractedChapterUrlIsEmpty() {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -301,9 +303,63 @@ class CssTocParserTest {
             body = """<ul class="chapters"><li><a>Chapter One</a></li></ul>""",
         )
 
-        val result = CssTocParser().parse(source, response, "https://reader.example/book")
-        val failure = assertIs<EngineResult.Failure>(result)
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(source, response, "https://reader.example/book"),
+        ).value
+        assertEquals(listOf("Chapter One"), page.chapters.map { it.title })
+        assertEquals(listOf("https://reader.example/catalog"), page.chapters.map { it.url })
+    }
+
+    @Test
+    fun parsesLegadoTocMetadataAndVolumeFallback() {
+        val source = BookSource(
+            id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href",
+                "isVolume":"@attr(data-volume)",
+                "isVip":"@attr(data-vip)",
+                "isPay":"@attr(data-pay)",
+                "updateTime":"@attr(data-update)"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200, "https://reader.example/catalog",
+            body = """<ul class="chapters">
+                <li data-volume="1" data-update="卷一"><a>卷一</a></li>
+                <li data-vip="true" data-pay="1" data-update="昨日更新"><a href="/c1">第一章</a></li>
+            </ul>""",
+        )
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(source, response, "https://reader.example/book"),
+        ).value
+        assertEquals(true, page.chapters[0].isVolume)
+        assertEquals("卷一0", page.chapters[0].url)
+        assertEquals("卷一", page.chapters[0].tag)
+        assertEquals(true, page.chapters[1].isVip)
+        assertEquals(true, page.chapters[1].isPay)
+        assertEquals("昨日更新", page.chapters[1].tag)
+    }
+
+    @Test
+    fun honorsLegadoChapterListMinusPrefixForSourceOrder() {
+        val source = BookSource(
+            id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"-ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200, "https://reader.example/catalog",
+            body = """<ul class="chapters"><li><a href="/1">One</a></li><li><a href="/2">Two</a></li></ul>""",
+        )
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(source, response, "https://reader.example/book"),
+        ).value
+        assertEquals(true, page.reverseChapterOrder)
     }
 
     @Test

@@ -5,6 +5,8 @@ import org.jsoup.Jsoup
 data class ParsedTocPage(
     val chapters: List<BookChapter>,
     val nextPageUrls: List<String>,
+    /** A leading '-' on chapterList requests reverse source order (Legado semantics). */
+    val reverseChapterOrder: Boolean = false,
 )
 
 /**
@@ -26,11 +28,12 @@ class CssTocParser {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value.fields
         }
-        val listRule = rules["chapterList"]?.takeIf(String::isNotBlank)
+        val rawListRule = rules["chapterList"]?.takeIf(String::isNotBlank)
             ?: return unsupported(source, "missing chapterList rule")
+        val reverseChapterOrder = rawListRule.trimStart().startsWith("-")
         var resolvedListRule = when (val put = LegadoPutRule.resolve(
             source,
-            listRule.trim(),
+            rawListRule.trimStart().removePrefix("-").removePrefix("+").trimStart(),
             SourceDocument(response.finalUrl, response.body, response.contentType, page = page),
             scriptRuntime,
         )) {
@@ -49,6 +52,7 @@ class CssTocParser {
                 is EngineResult.Failure -> return expanded
                 is EngineResult.Success -> expanded.value
             }
+        resolvedListRule = resolvedListRule.trimStart().removePrefix("-").removePrefix("+").trimStart()
         if (!resolvedListRule.startsWith("@js:", true) && !resolvedListRule.startsWith("javascript:", true)) {
             resolvedListRule = normalizeJsonRule(response.body, resolvedListRule)
         }
@@ -187,7 +191,7 @@ class CssTocParser {
         }
 
         val chapters = ArrayList<BookChapter>()
-        for (item in items) {
+        for ((itemIndex, item) in items.withIndex()) {
             val title = when (val result = extract(item, "chapterName")) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
@@ -198,11 +202,34 @@ class CssTocParser {
             }
             // Upstream Legado retains a titled chapter when chapterUrl is absent/empty,
             // using the requested TOC page URL as its fallback.
-            val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
-            val url = runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
-                return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
+            val isVolume = when (val result = extract(item, "isVolume")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.isTruthyTocFlag()
             }
-            chapters += BookChapter(chapters.size, title, url)
+            val isVip = when (val result = extract(item, "isVip")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.isTruthyTocFlag()
+            }
+            val isPay = when (val result = extract(item, "isPay")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.isTruthyTocFlag()
+            }
+            val tag = when (val result = extract(item, "updateTime")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value?.takeIf(String::isNotBlank)
+            }
+            val url = if (rawUrl.isNullOrBlank() && isVolume) {
+                "$title$itemIndex"
+            } else {
+                val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
+                runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
+                    return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
+                }
+            }
+            chapters += BookChapter(
+                index = chapters.size, title = title, url = url,
+                isVolume = isVolume, isVip = isVip, isPay = isPay, tag = tag,
+            )
         }
 
         if (chapters.isEmpty() && items.isNotEmpty()) {
@@ -285,7 +312,7 @@ class CssTocParser {
                 },
             ).filter { it != response.finalUrl }
         }
-        return EngineResult.Success(ParsedTocPage(chapters, nextUrls.distinct()))
+        return EngineResult.Success(ParsedTocPage(chapters, nextUrls.distinct(), reverseChapterOrder))
     }
 
     fun parse(
@@ -298,8 +325,10 @@ class CssTocParser {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value.fields
         }
-        val listRule = rules["chapterList"]?.takeIf(String::isNotBlank)
+        val rawListRule = rules["chapterList"]?.takeIf(String::isNotBlank)
             ?: return unsupported(source, "missing chapterList rule")
+        val reverseChapterOrder = rawListRule.trimStart().startsWith("-")
+        val listRule = rawListRule.trimStart().removePrefix("-").removePrefix("+").trimStart()
         if (rules["chapterName"].isNullOrBlank()) {
             return unsupported(source, "missing chapterName rule")
         }
@@ -355,7 +384,7 @@ class CssTocParser {
         }
 
         val chapters = ArrayList<BookChapter>()
-        for (item in items) {
+        for ((itemIndex, item) in items.withIndex()) {
             val title = when (val result = extract(item, rules["chapterName"])) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
@@ -371,11 +400,35 @@ class CssTocParser {
             }
             // Match the pinned Legado behavior: retain the title and use the
             // requested TOC page URL when chapterUrl is missing or empty.
-            val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
-            val url = runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
-                return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
+            fun field(key: String): EngineResult<String?> = extract(item, rules[key])
+            val isVolume = when (val result = field("isVolume")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.isTruthyTocFlag()
             }
-            chapters += BookChapter(index = chapters.size, title = title, url = url)
+            val isVip = when (val result = field("isVip")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.isTruthyTocFlag()
+            }
+            val isPay = when (val result = field("isPay")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.isTruthyTocFlag()
+            }
+            val tag = when (val result = field("updateTime")) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value?.takeIf(String::isNotBlank)
+            }
+            val url = if (rawUrl.isNullOrBlank() && isVolume) {
+                "$title$itemIndex"
+            } else {
+                val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
+                runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
+                    return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
+                }
+            }
+            chapters += BookChapter(
+                index = chapters.size, title = title, url = url,
+                isVolume = isVolume, isVip = isVip, isPay = isPay, tag = tag,
+            )
         }
 
         if (chapters.isEmpty() && items.isNotEmpty()) {
@@ -420,8 +473,11 @@ class CssTocParser {
                 if (url != response.finalUrl && url !in nextUrls) nextUrls += url
             }
         }
-        return EngineResult.Success(ParsedTocPage(chapters, nextUrls))
+        return EngineResult.Success(ParsedTocPage(chapters, nextUrls, reverseChapterOrder))
     }
+
+    private fun String?.isTruthyTocFlag(): Boolean =
+        this?.trim()?.lowercase() in setOf("1", "true", "yes", "是", "vip", "付费")
 
     private fun isLiteralUrlRule(value: String): Boolean =
         value.startsWith("http://", true) || value.startsWith("https://", true) ||

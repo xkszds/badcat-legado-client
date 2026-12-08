@@ -23,6 +23,7 @@ class SourceTocService(
         val visited = HashSet<String>()
         val chapters = ArrayList<BookChapter>()
         var pageCount = 0
+        var reverseChapterOrder = false
 
         while (pending.isNotEmpty() && pageCount < maxPages) {
             val url = pending.removeFirst()
@@ -59,10 +60,11 @@ class SourceTocService(
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
+            reverseChapterOrder = reverseChapterOrder || page.reverseChapterOrder
             chapters.addAll(page.chapters)
             val partial = chapters.distinctBy { it.url }
                 .mapIndexed { index, chapter -> chapter.copy(index = index) }
-            if (partial.isNotEmpty()) onChapters(partial)
+            if (partial.isNotEmpty() && !reverseChapterOrder) onChapters(partial)
             for (next in page.nextPageUrls) {
                 val nextIdentity = paginationUrlIdentity(next)
                 if (nextIdentity in visited) {
@@ -85,8 +87,10 @@ class SourceTocService(
         if (chapters.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.NOT_FOUND, "No chapters found for source '${source.id}'")
         }
-        return EngineResult.Success(
-            chapters.distinctBy { it.url }.mapIndexed { index, chapter -> chapter.copy(index = index) },
-        )
+        val ordered = if (reverseChapterOrder) chapters.asReversed() else chapters
+        val result = ordered.distinctBy { it.url }
+            .mapIndexed { index, chapter -> chapter.copy(index = index) }
+        if (reverseChapterOrder) onChapters(result)
+        return EngineResult.Success(result)
     }
 }
