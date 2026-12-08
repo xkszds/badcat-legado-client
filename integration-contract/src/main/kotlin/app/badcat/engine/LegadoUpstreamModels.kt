@@ -1,19 +1,18 @@
 package app.badcat.engine
 
 import com.google.gson.Gson
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
 /**
  * Typed projection of LegadoTeam/legado BookSource at
  * 330e606c4d57e08adc056ff8ab7a4132c784da9a.
  *
- * This is a data/serialization contract only. It deliberately does not claim
- * to implement BaseSource services, Room/Parcelable behavior, or rule execution.
+ * Data/serialization contract only: BaseSource services, Room/Parcelable
+ * behavior, initialization and rule execution are separate integration work.
  */
 data class LegadoUpstreamBookSource(
-    val bookSourceUrl: String,
-    val bookSourceName: String,
+    val bookSourceUrl: String = "",
+    val bookSourceName: String = "",
     val bookSourceGroup: String? = null,
     val bookSourceType: Int = 0,
     val bookUrlPattern: String? = null,
@@ -52,10 +51,7 @@ data class LegadoUpstreamBookSource(
             "ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview"
         )
 
-        /**
-         * Decode the exact upstream field names. Legacy exports may encode nested
-         * rule objects as JSON strings; normalize those before typed decoding.
-         */
+        /** Decode upstream field names and normalize legacy JSON-string rule objects. */
         fun decode(rawJson: String): LegadoUpstreamBookSource {
             val root = JsonParser.parseString(rawJson)
             require(root.isJsonObject) { "Legado BookSource must be a JSON object" }
