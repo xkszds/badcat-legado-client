@@ -171,6 +171,24 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun dispatchesLeadingAtAttributeSuffixAgainstTheCurrentRecordRoot() {
+        val record = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """<li data-volume="1" data-update="卷一"><a>卷一</a></li>""",
+        )
+        val direct = LegadoRuleExpressionDispatcher.evaluate(record, "@data-volume")
+        val explicit = LegadoRuleExpressionDispatcher.evaluate(record, "@attr(data-update)")
+        assertEquals(
+            listOf("1"),
+            assertIs<EngineResult.Success<List<String>>>(direct).value,
+        )
+        assertEquals(
+            listOf("卷一"),
+            assertIs<EngineResult.Success<List<String>>>(explicit).value,
+        )
+    }
+
+    @Test
     fun resolvesDoubleAtAsLegadoForcedCssMode() {
         val forcedCss = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
             LegadoRuleExpressionDispatcher.resolve("@@div.book > a.title"),
