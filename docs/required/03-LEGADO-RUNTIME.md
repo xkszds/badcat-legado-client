@@ -6147,3 +6147,14 @@ Each row binds one run to its own immutable commit SHA and its single `assemble-
 - The login bridge is a narrow class, not a BaseSource implementation; login UI, headers and source lifecycle are distributed across separate adapters. A name-level comparison is only a preliminary screen, not signature/overload parity.
 - Confirmed concrete gap: host getBatchContext() returns null and cacheContent() throws; the pinned extension calls a real BatchContentContext to save chapters with index/save-token and replacement semantics.
 - **Disposition:** preserve the sandbox boundary, but design typed HostPorts for the authentic source/rule receiver contracts and implement batch lifecycle only after owner/cache/save-token closure. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO. Static audit only; no source/test/build/CI changes or execution.
+
+
+## 2026-12-10 — Task 026 WebView HEAD response-shape differential result
+
+- Architecture evidence: `docs/audits/legado-runtime-3.0-stage0-architecture-audit.md` §24.426; fixed Legado pin `330e606c4d57e08adc056ff8ab7a4132c784da9a`; Badcat source snapshot `7a3190e94784fb2cc23e358cc32bca4d06ae877b` (subsequent branch commits in this evidence window were documentation-only).
+- **Confirmed reachable gap:** upstream `WebJsExtensions.head()` returns JSON serialized from `Response.headers()`; Badcat browser sync `java.head()` and async `headAwait` return a host-specific `namesAndValues` wrapper based on a flattened header-pair list. Exact duplicate-header normalization and JS consumer impact remain dynamically unverified.
+- Existing Rss/SourceLogin route and callback findings, and floating-video behavior, were cross-referenced rather than duplicated; see §24.12/§24.16/§24.425 and category §26.3.
+- **Change:** documentation/audit only; no production/test/Gradle/dependency/workflow/UI/database/schema changes.
+- **Validation:** no test, build, CI, APK, emulator/device or live-source execution. The registered Task 026 scope remains read-only; this user authorization did not silently expand it.
+- **Status:** Task 026 IN PROGRESS; Stage-0 IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** continue the remaining source-caller/returned-object and transitive dependency/reflection/resource/native/license closure, then reconcile typed Host Ports and data owners before Stage-0 GO/NO-GO.
