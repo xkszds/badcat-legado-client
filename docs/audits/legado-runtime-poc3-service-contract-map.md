@@ -627,3 +627,13 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Badcat `LegadoUrlResolver` parses both fields into `LegadoResolvedUrl`, but `SourceRequestFactory.create(source, resolved)` consumes only static request fields. The app-level `LegadoJavaAjaxRequestAdapter` previously ignored both script fields, silently issuing a request without the rule-specified transformation.
 - Third-category 0698 changes the adapter to fail closed with typed `UNSUPPORTED_RULE` for either script field until the nested evaluator is approved and wired; regression tests assert zero transport requests. This is an interim safety boundary, not gate #2 completion.
 - Remaining gate #1 gap: no app-level proof that nested evaluation uses the active source scope without reacquiring `sourceLocks[source.id]`. Remaining gate #2: no dedicated `LegadoNestedAjaxOptionParityTest` proving URL-js-before-request, bodyJs-after-response, same-source bindings, URL-js failure request count=0, bodyJs failure request count=1, and unsupported-option fail-closed behavior. No nested AJAX production wiring before all six §21.6 gates pass.
+
+
+### 24.6 Gate #1 应用层嵌套执行架构审查（2026-12-09；仅源码审查）
+
+- `RhinoSafeSourceJavaExtensions.ajaxRequest` 是由 Rhino 脚本同步调用的 JVM callback；当前 runtime lambda 先在该 callback 中调用 `httpBridge.execute { ... }`，后者才将 suspend transport 派发到 IO。因此嵌套脚本必须在 `httpBridge.execute` 之前、原 Rhino callback 内执行，不能放入 IO block。
+- `RhinoScriptEngine.evalNested(js, scope)` 要求当前线程存在活动 `RhinoContext` 且 `allowScriptRun=true`，使用调用方传入的 scope；不 enter/exit Context、不调用 `evalSuspend`、不获取 source Mutex。应用层应捕获当前 scope，仅在同步 host callback 中调用它。
+- 正确阶段顺序（待实现，不代表当前行为）：解析 URL/options → 原 Rhino 线程执行 URL `js` → 纯 HTTP request 交给 IO bridge → transport 返回原 Rhino 线程 → 原线程执行 `bodyJs` → 返回外层脚本。
+- Adapter 必须拆分同步准备阶段与 suspend transport 阶段；nested callback 禁止调用 `RhinoSourceScriptRuntime.evaluate()` 或任何会获取 `sourceLocks[source.id]` 的入口，因为外层 evaluate 已持有该锁。
+- Gate #1 测试必须构造真实 `RhinoSourceScriptRuntime` 并从 JS 调用 `java.ajax`，断言同线程/Context/scope、词法与 global 状态读写、外层继续执行、source lock 不会二次获取（有限超时防死锁）及 URL-js-before-transport。只测试 Rhino engine 不满足此 gate。
+- 本轮未拆分 adapter、未新增 runtime-level seam/test；0698 fail-closed 保持。仅完成调用链与架构边界审查。未运行 Gradle/单测、未启动 Actions、未使用服务器、未修改 workflow、未构建 APK。PoC-3 仍 NOT APPROVED。

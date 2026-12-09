@@ -232,3 +232,10 @@
 - `LegadoUrlResolver` 会解析两种脚本字段；`SourceRequestFactory` 仅构造静态 HTTP 请求；`LegadoJavaAjaxRequestAdapter` 原先未处理脚本字段。0698 现于 nested evaluator 未批准时返回 typed `UNSUPPORTED_RULE`，确保零请求；增加相应测试源码。
 - 普通 `SourceHttpGateway` 已有 URL js-before-request / bodyJs-after-response 实现，但 nested `java.ajax` 不可据此视为兼容。PoC-3 gate #1 app-level no-second-source-Mutex 证明和 gate #2 nested ajax 时序/请求次数测试仍未完成。
 - 0698 仅源码修改；Gradle/单测未执行，未启动 Actions、未使用服务器、未打 APK。PoC-3 NOT APPROVED。第三类最新纳入序号 0698；第四册范围 0601–0698，共 98 条，剩余 102 条。
+
+
+## 2026-12-09 Gate #1 应用层嵌套执行架构审查（第三类 0699）
+- `java.ajax` 同步 host callback 仍运行在 Rhino 线程；`RhinoSyncHttpBridge.execute` 才是切换到 IO transport 的边界。
+- nested evaluator 必须在同步 callback 中捕获并复用当前 scope，通过 `RhinoScriptEngine.evalNested` 执行；HTTP bridge 只处理纯 transport。URL-js 在 transport 前执行，bodyJs 在响应返回原 Rhino 线程后执行。
+- 需拆分 adapter 的同步准备阶段与 suspend transport 阶段；严禁 nested callback 调用 `runtime.evaluate()` 重新获取 `sourceLocks[source.id]`。
+- 第三类最新纳入序号：0699；第四册 0601–0699，共 99 条，剩余 101 条。Gate #1 未通过，PoC-3 NOT APPROVED。
