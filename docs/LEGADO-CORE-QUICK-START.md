@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；最近 ABI 清单/反射测试源代码基线：`b8a1437bdd32bb50977b7e3817d850112f168787`；本轮继续修正继承方法的清单覆盖，尚未运行。
+- 仓库：`xkszds/badcat-legado-client`；最近 ABI 清单/反射测试源代码检查基线：`a6dc923ddfd6af8855d3f382301722d7229222d7`；本轮校正继承方法清单的归属格式，尚未运行。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
 - 当前关键状态：Rhino `evalNested(js, scope)` 已有代码与基础测试源码；代码/测试尚未通过本轮 Gradle 执行验证。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
