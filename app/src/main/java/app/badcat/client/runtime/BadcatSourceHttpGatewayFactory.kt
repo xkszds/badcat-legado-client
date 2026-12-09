@@ -18,8 +18,9 @@ class BadcatSourceHttpGatewayFactory(
     private val client: SourceRequestClient = OkHttpSourceRequestClient(),
     scriptRuntime: SourceScriptRuntime? = null,
 ) {
+    private val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(client)
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
-        sourceAjax = LegadoJavaAjaxRequestAdapter(client)::execute
+        sourceAjax = javaAjaxAdapter::execute,
     )
 
     /** Use this gateway in shared Source*Service instances handling many sources. */
