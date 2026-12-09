@@ -620,3 +620,15 @@
 - 审计文档新增第 21 节和六个确定性 gate 测试。均为设计与静态发现，尚未新增/执行测试。
 - **PoC-3 仍 NOT APPROVED。** 下一个可执行门槛是先证明 nested eval API 的同线程上下文恢复契约，再实现上述六项第一层测试；未通过前不迁移生产调用方、不修改 schema、不启动 CI。
 - 本轮只修改审计文档与清单；未修改生产 Kotlin/Java、固定书源 JSON、原 APK/数据；未运行 Gradle/测试、未触发或取消 CI、未打包 APK、未真机验收。
+
+
+### 2026-12-09 Legado PoC-3 第八轮：Rhino 嵌套执行引擎契约核实（静态，未批准）
+
+- 开始前读取 main 最新必读清单、PoC-3 服务契约审计、兼容矩阵和上游移植图；本轮代码基线为 `3e3064551b8f4007a8e26017526b298c5b58d520`，固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 直接读取固定 Rhino 模块的 `RhinoScriptEngine.kt`、`RhinoContext.kt`、`RhinoContextElement.kt`，并复核 `RhinoSourceScriptRuntime`、`RhinoSyncHttpBridge` 与现有桥接测试。
+- 确认 `evalSuspend` 使用 `RhinoContextElement` 将同一 RhinoContext 绑定到执行线程；该元素允许当前线程已绑定的正是同一 context，并拒绝不同 context。RhinoContext 的 `ensureActive/checkRecursive` 分别承担协程取消检查与递归深度上限。
+- 确认普通同步 `eval()` 虽会恢复 coroutineContext、递增/递减 recursion count，但 finally 无条件把 `allowScriptRun` 设为 false；若从外层 `evalSuspend` 的同步 host 回调内递归调用，可能提前关闭外层脚本执行闸门。因此普通 `eval()` 不能直接用作嵌套执行 API。
+- 明确专用 nested eval 必须复用当前线程、当前 RhinoContext 和同一个 VarScope；保存/恢复原 allowScriptRun 与 coroutineContext；递归计数 finally 精确回退；沿用相同兼容编译器和 top-level-this；禁止 worker 访问 Rhino scope、禁止重新申请 source Mutex。
+- 本轮只完成静态契约核实与文档补充；没有新增 nested eval API、没有新增测试、没有修改生产 Kotlin/Java 或调用方。所有上述测试仍未执行。
+- **PoC-3 仍 NOT APPROVED。** 下一步先在 Rhino 模块实现专用 nested eval API 并建立引擎级上下文恢复测试；该测试通过后，再按第 21.6 节完成六项第一层 gate。未通过前不启用嵌套 ajax 的 js/bodyJs、不迁移生产调用方、不改 schema、不启动/取消 CI。
+- 固定 1,572 条书源 JSON、原版 APK/数据均保持只读；本轮未运行 Gradle、未启动 CI、未构建 APK、未进行真机验收。

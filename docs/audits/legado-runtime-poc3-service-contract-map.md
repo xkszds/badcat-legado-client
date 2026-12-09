@@ -534,3 +534,34 @@ Freeze the exposed Rhino surface as a deterministic manifest, not a hand-maintai
 | `RhinoCancellationCausePrecedenceTest` | nested timeout wrapper is recognized as RULE_TIMEOUT; parent cancellation is not misreported as timeout |
 
 **Gate decision:** architecture is now specified, but the synchronous nested Rhino API and same-thread context restoration are not yet proven. PoC-3 remains **NOT APPROVED**. No production change should begin until the nested-evaluation engine contract and all six deterministic tests are implemented and pass in the first validation layer.
+
+
+## 22. Nested Rhino evaluation engine contract: direct source confirmation
+
+Pinned host baseline: Badcat `main` at `3e3064551b8f4007a8e26017526b298c5b58d520`; Rhino engine files are the exact repository versions read from that ref. This section narrows the seventh-round design using the implementation, not just API names.
+
+### 22.1 Confirmed engine mechanics
+
+- `RhinoScriptEngine.evalSuspend(reader, scope)` enters one `RhinoContext`, exits the initial thread binding, then runs the script inside `withContext(RhinoContextElement(cx))`. The context element binds that same `cx` to the executing thread and only calls `Context.exit()` when it performed the bind.
+- `RhinoContextElement.updateThreadContext` explicitly accepts `Context.getCurrentContext() === cx` without replacing it; a different already-bound context is rejected. Therefore a synchronous host callback running on the active Rhino thread can, in principle, use the already-bound context and current scope without creating a worker-side Rhino evaluation.
+- `RhinoContext` carries mutable `coroutineContext`, `allowScriptRun`, and `recursiveCount`. `ensureActive()` checks the current coroutine Job; `checkRecursive()` rejects a depth at or above 10.
+- The current synchronous `RhinoScriptEngine.eval(reader, scope, coroutineContext)` does save/restore `coroutineContext` and increments/decrements `recursiveCount`, but its `finally` unconditionally assigns `cx.allowScriptRun = false`. If called synchronously from a host method while an outer `evalSuspend` is still executing, it can close the outer script gate before the outer script returns. This is a concrete reason not to reuse ordinary `eval()` as the nested API.
+- The supplied `VarScope` is used for compilation and execution, so a nested entry point can retain source globals and lexical scope only if it uses the exact active scope; constructing a fresh `ScriptBindings` would not satisfy the contract.
+
+### 22.2 Required nested entry-point contract
+
+Implement a separate synchronous nested entry point in the pinned Rhino module. It must:
+
+1. Require an already active `RhinoContext` on the current thread, require that script execution is currently authorized, and reject calls from a different thread or without the active context.
+2. Use the caller-supplied current `VarScope` and the already-bound `RhinoContext`; it must not enter a new coroutine, call `evalSuspend`, acquire a source Mutex, or move evaluation to the HTTP worker.
+3. Snapshot the previous `allowScriptRun` and `coroutineContext`; increment `recursiveCount`, enforce `checkRecursive()`, compile and execute with the same compatibility compiler and top-level-this behavior, then restore the exact previous values and decrement the recursion count in `finally`.
+4. Preserve the outer execution gate even on syntax/runtime exceptions and cancellation. It must not convert a parent cancellation into a parse error.
+5. Keep the existing public `eval()` behavior unchanged unless separately justified; the nested method must be a distinct, narrowly scoped API rather than silently changing every synchronous caller.
+
+### 22.3 Required deterministic engine tests
+
+Before using this entry point for nested ajax, add tests proving: (a) same-thread and same-`Context` identity; (b) outer `allowScriptRun` remains true after successful nested evaluation and after nested failure; (c) coroutine context identity is unchanged; (d) recursion count returns to its exact outer value and the depth limit still applies; (e) source globals and lexical bindings are visible and mutations persist in the same scope; (f) a call from a thread without the active context fails closed; and (g) the outer script can continue executing after the nested call.
+
+The application-level `RhinoNestedEvaluationContextTest` must additionally prove no second `sourceLocks[source.id]` acquisition. The six PoC-3 gate suites in §21.6 remain required; this engine contract test is the first prerequisite, not a replacement for them.
+
+**Current decision:** the source confirms a viable same-thread nested-context design, but no dedicated nested API or tests have been added. The engine contract is therefore **not yet proven**, PoC-3 remains **NOT APPROVED**, and no production nested ajax option should be enabled. No production code or source caller was changed in this audit.
