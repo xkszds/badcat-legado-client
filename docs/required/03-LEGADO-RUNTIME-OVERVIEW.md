@@ -2708,3 +2708,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Current Badcat production `RhinoSafeSourceJavaExtensions.getBatchContext()` returns null and `cacheContent()` throws; `SourceChapterContentService` only loads one chapter at a time using the host ChapterContentSaveToken/FileChapterContentCache. These are explicit unsupported batch semantics, not an upstream-equivalent implementation.
 - Host FileChapterContentCache is a useful storage primitive but has a different token and owner contract; do not connect a second BookHelp/Room writer before the Book/BookChapter single-owner and transaction boundary is decided.
 - **Disposition:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full Legado compatibility NOT ESTABLISHED. Static source audit only; no code/tests/build/CI/APK/live-source/device validation.
+
+
+### 2026-12-09 — Task 026 checkpoint: Book / BookChapter persistence and TOC caller closure
+
+- Added source-backed Stage-0 audit §24.423 in `docs/audits/legado-runtime-3.0-stage0-architecture-audit.md`.
+- Pinned Book uses Room `bookUrl` identity plus unique name/author conflict handling and stores Reader/product metadata; BookChapter uses `(url, bookUrl)` primary key, unique `(bookUrl,index)`, cascading Book FK, and a larger field set than the current host DTO. Upstream TOC parsing assigns ordered indices and updates Book summary/check metadata; caller ViewModels persist the chapter list separately.
+- Current Badcat production `ReadingEngine` exposes reduced Book/BookChapter DTOs; `SourceTocService` only parses/deduplicates/reindexes and emits transient partial lists. `SourceBookActivity` keeps chapter lists in Activity memory. `BadcatReadingStateRepository` stores progress/bookmarks/history, not canonical Book/BookChapter entities; `FileChapterContentCache` stores parsed content, not the upstream metadata/repository contract.
+- Identified blockers: no authoritative Book/BookChapter owner; missing entity fields and uniqueness/transaction behavior; TOC metadata and chapter persistence not connected; host progress identity differs from upstream Book/Chapter identity; parsed-text cache and BookHelp content-file/token lifecycle must not become competing writers.
+- No database choice, schema, Room DAO, migration, source/test/Gradle/workflow or UI changes were made. No build/test/CI/APK/live-source/device validation was run.
+- **Disposition:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. Next: close native/resource/manifest/reflection/R8/license closure and remaining reachable production callers/typed Host Ports, then produce evidence-backed Stage-0 GO/NO-GO.
