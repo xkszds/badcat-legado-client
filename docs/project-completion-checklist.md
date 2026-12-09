@@ -808,3 +808,6 @@
 - 新增 `nestedAjaxAdapterStagesReuseActiveRhinoScopeAndBridgeOnlyTransport`，静态源码断言覆盖 URL-js、单次内存 HTTP、bodyJs 顺序，URL 改写、response result、lexical 变量、外层 result 恢复、nested 两阶段同一 thread/Context、transport worker 无 Rhino Context、source Mutex 仅请求一次。0701 adapter tests 已覆盖 URL-js 失败零请求和 bodyJs 失败一次请求。
 - **验证：BLOCKED / NOT RUN。** 当前唯一 `.github/workflows/android-build.yml` 包含 APK assemble 与 best-effort live-source probes；没有独立 Layer-1-only workflow。为遵守第一层封闭范围，未触发该 workflow；本轮无本地 Gradle 工作区，未运行 Gradle/CI/APK/设备/真实书源。
 - production composition roots 未设置 `sourceAjaxHostCall`，生产 nested AJAX 仍未启用；PoC-3 NOT APPROVED，Gate #1/#2 尚未通过（需要实际执行），Gate #3–#6 也尚未执行。
+
+
+- **0702 回归补充：** success fixture 分离 URL-js/bodyJs evaluator，遵循上游 URL-js null 返回时保留原 URL、bodyJs nullable `toString()` 的区别；新增 bodyJs 抛错后只发送一次 HTTP，并在下一次同 source evaluate 中验证 outer `result` 与 lexical 状态恢复。测试仍未执行，不能记为通过。
