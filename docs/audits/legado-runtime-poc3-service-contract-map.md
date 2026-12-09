@@ -599,3 +599,11 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Exact-name repository searches did not locate independent implementations for `LegadoNestedAjaxOptionParityTest`, `LegadoRhinoHostTypedErrorTest`, or `SourceRequestPolicyParityTest`. Their contracts remain specifications, not passing tests.
 - §21.5 ABI work is not yet frozen. Runtime scope injects `java` (`RhinoSafeSourceJavaExtensions`), `cookie` (`RhinoSourceCookieExtensions`), `source` (`RhinoSourceLoginExtensions`), and `cache` (`RhinoSourceCacheExtensions`); exposed response/raw/URL/crypto wrappers and selector element wrappers also need inventory review.
 - Next implementation slice: finish the exact public JVM signature inventory (excluding synthetic/bridge/inherited `Object` methods), then add `LegadoJavaHelperAbiInventoryTest`. No code was changed and no tests/CI were run during this audit.
+
+
+### 24.3 Frozen helper ABI source inventory (2026-12-09; unexecuted)
+
+- Added `app/src/test/resources/legado-java-helper-abi.txt` covering the scope-injected `RhinoSafeSourceJavaExtensions`, `RhinoSourceLoginExtensions`, `RhinoSourceCacheExtensions`, `RhinoSourceCookieExtensions` plus their returned HTTP/raw/URL/crypto and selector element wrappers.
+- Added `LegadoJavaHelperAbiInventoryTest`: reflection over each declared public non-static instance method; filters synthetic and bridge methods; compares exact method name, ordered canonical JVM parameter types and return type against the sorted manifest.
+- The manifest and test are authored but not compiled or run. JVM/Kotlin signature correctness remains unverified until the test executes. This does not establish source-level upstream API parity; it only freezes the currently exposed Badcat ABI. Any compatibility additions/removals require an explicit manifest update and upstream rationale.
+- No production wiring or nested AJAX behavior changed. PoC-3 remains NOT APPROVED.

@@ -691,3 +691,12 @@
 - 按 §21.6 精确名称搜索，未找到 `LegadoNestedAjaxOptionParityTest`、`LegadoRhinoHostTypedErrorTest`、`SourceRequestPolicyParityTest` 的独立实现；§21.5 的 Java helper ABI 也尚无冻结 manifest/反射 gate。不能将审计表格当作测试已存在。
 - 本轮只做源码/文档审查，没有修改代码或生产行为；没有运行 Gradle、没有触发/取消 CI、没有改工作流、没有构建 APK、没有开始第二层验收。
 - 下一步：根据实际注入到 Rhino scope 的 `java/source/cache/cookie` 对象及 HTTP/URL wrapper，冻结 §21.5 public helper ABI manifest，并新增 `LegadoJavaHelperAbiInventoryTest`；在完成完整签名清单前，不提交不完整的半套 manifest。
+
+
+## 2026-12-09 Java helper ABI manifest/test source slice
+
+- Re-read mandatory project instructions and current main docs before work. Main base: `bf68718cf72fffccffdff89b6db146e34dca635d`.
+- Added `app/src/test/resources/legado-java-helper-abi.txt`, a frozen exact JVM-signature inventory for the four scope-injected helper classes (`java`, `source`, `cache`, `cookie`) and the HTTP/raw/URL/crypto/selector wrappers returned to scripts.
+- Added `LegadoJavaHelperAbiInventoryTest`, which reflects declared public non-static instance methods, filters synthetic/bridge methods, canonicalizes ordered JVM parameter and return types, and compares the sorted set with the resource manifest.
+- This is authored source only. No Gradle compile/test was run; no CI was triggered. The manifest may need correction if Kotlin/JVM emitted signatures differ from the source-level inventory; the test is specifically intended to detect that. Do not claim ABI gate passed.
+- No production helper, runtime wiring, workflow, source corpus, APK or original app data was changed. PoC-3 remains NOT APPROVED.
