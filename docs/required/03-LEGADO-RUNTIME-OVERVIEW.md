@@ -2682,3 +2682,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - **Disposition:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO.
 
 - The concrete browser host implements video-player and reader/theme configuration calls and the WebView bridge exposes them; however the Rhino source-script `java` facade still lacks the six corresponding pinned methods (including map variants), and floating video remains unsupported. See audit §24.418.
+
+### 2026-12-09 — Task 026 direct-import dependency closure checkpoint
+
+- Added Stage-0 audit §24.420 with exact pinned import/blob/line evidence for `AnalyzeRule`, `AnalyzeUrl`, `BaseSource`, `JsExtensions` and `BatchContentContext`, then reconciled it against the current `:legado-runtime`, `:integration-contract` and App Gradle source/dependency declarations.
+- Confirmed the production Runtime compile source set remains only seven upstream rule-model classes plus `GsonExtensions.kt`; integration-contract compiles four pinned parser classes and local parser bridges, not the authentic AnalyzeRule/AnalyzeUrl lifecycle.
+- Direct imports expose App-owned CacheManager/CookieStore/BackstageWebView/AppConfig, source/book/chapter entities, Rhino scope, BookHelp/save-token, media and UI callback dependencies. The App→Runtime dependency direction means Runtime cannot simply depend back on App; copying the upstream files or adding the App dependency list wholesale would not establish a valid core boundary.
+- This is an import-level dependency map, not a complete transitive graph or a behavior/ABI/build result. Product-specific imports (for example Media3/Glide) still require caller classification. Native/resource/manifest/reflection/license closure remains open.
+- **Disposition:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO. No production/test/Gradle/dependency/workflow/manifest/schema/UI changes; no build/test/CI/APK/live-source/device execution. The next audit is caller-specific transitive closure for the reachable source-runtime services and their typed Host Ports.
