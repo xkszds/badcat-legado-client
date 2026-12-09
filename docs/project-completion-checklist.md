@@ -581,3 +581,15 @@
 - 相关详细表格写入 `docs/audits/legado-runtime-poc3-service-contract-map.md` 第 18 节。该表是待执行验收契约，不代表测试已创建或通过。
 - **PoC-3 仍 NOT APPROVED。** 下一步先审查每项 service→implementation→lifecycle/state owner→error mapping→test 的闭环，并确认静默丢失在边界上被显式拒绝；之后才能提出有限架构切片评审。不得直接迁移生产代码或调用方。
 - 本轮只准备审计文档与清单记录；未修改生产 Kotlin/Java、数据库 schema、固定 1,572 书源 JSON、原版 APK/数据；未运行 Gradle/测试、未启动或取消 CI、未构建 APK、未真机验收。
+
+
+### 2026-12-09 Legado PoC-3 第五轮服务闭环审查（静态，未批准）
+
+- 本轮先重新读取 main 最新《必读清单》，并复核第四轮审计文档；main 基线为 `cff2f4ccfcd0b75ddea846950b857142c448cc95`。
+- 追踪 `SourceHttpGateway.execute()` 后纠正第四轮表述：普通书源规则路径已经在请求前执行 URL option `js`、请求后执行 `bodyJs`，且 `SourceHttpGatewayTest.executesUrlOptionJsBeforeRequestAndBodyJsAfterResponse` 覆盖成功顺序。因此不能再笼统声称所有 SourceRequestFactory 调用都丢失 js/bodyJs。
+- 真正未闭环的是嵌套 `java.ajax(urlAndOptions)`：`BadcatSourceHttpGatewayFactory` 和 `BadcatReadingEngineFactory` 的回调直接走 resolver→factory→client，绕过 SourceHttpGateway 的 js/bodyJs 阶段；`SourceHttpRequest` 不携带这两个字段，当前回调也未显式拒绝。已有测试覆盖普通嵌套 ajax 和取消，但没有覆盖嵌套 js/bodyJs，因此该路径仍存在静默忽略风险。
+- 完成主要服务闭环表：Source*Service/SourceHttpGateway、普通 URL JS/bodyJs、嵌套 java.ajax、Rhino runtime、SourceRequestFactory、持久 Cookie/Login/HTTP transport 与 UI caller，分别记录实现路径、状态/生命周期 owner、当前错误映射、已有测试及缺口。
+- 发现另一个错误语义缺口：两个 java.ajax 回调把 EngineResult.Failure 转成 IllegalArgumentException/IllegalStateException；Rhino runtime 随后将 IllegalArgumentException 映射 UNSUPPORTED_RULE、其他普通异常映射 PARSE。网络失败等原始 NETWORK 类型可能因此丢失。需要稳定的 typed host error envelope；取消仍必须作为 CancellationException 传播。
+- 审计详细内容写入 `docs/audits/legado-runtime-poc3-service-contract-map.md` 第 19 节。尚未改生产代码、尚未新增/执行测试；不把已存在测试误记为本轮通过。
+- **PoC-3 仍 NOT APPROVED。** 下一步先设计并补齐嵌套 java.ajax 的 js/bodyJs 顺序、失败前无网络、typed error preservation、来源隔离和取消测试；随后完成全部已暴露 Rhino Java helper 的 method inventory。未通过门槛前不迁移生产调用方、不改 schema、不启动 CI。
+- 本轮只修改审计文档与清单；固定 1,572 书源 JSON、原版 APK/数据、生产 Kotlin/Java 均未修改；未运行 Gradle/CI、未打包 APK、未真机验收。
