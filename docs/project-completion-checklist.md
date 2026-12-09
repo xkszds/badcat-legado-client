@@ -637,7 +637,7 @@
 ### 2026-12-09 Legado 核心补齐：Rhino nested eval 首个代码切片（待验证）
 
 - 本轮开始前先读取总必读清单、第三类 Legado Runtime 总索引、第四册分册、AGENTS.md、Legado 兼容矩阵、移植图及 PoC-3 服务契约审计；代码基线为 `7ea8aaa8913045fa3e282faa38c1f19ebea0c44d`。
-- 按第三类第 0648 项登记：在固定 Rhino 模块新增独立 `RhinoScriptEngine.evalNested(js, scope)`，只允许当前线程已有活动 RhinoContext 且外层脚本执行闸门开启时调用；不重新 enter/exit Context、不调用 evalSuspend、不获取 source Mutex。
+- 按第三类第 0690 项登记：在固定 Rhino 模块新增独立 `RhinoScriptEngine.evalNested(js, scope)`，只允许当前线程已有活动 RhinoContext 且外层脚本执行闸门开启时调用；不重新 enter/exit Context、不调用 evalSuspend、不获取 source Mutex。
 - nested eval 使用原兼容编译器、同一 VarScope、同一 RhinoContext；递归深度检查并在 finally 恢复原 coroutineContext、allowScriptRun 和递归计数。
 - 新增 `RhinoNestedEvaluationContextTest`，覆盖同 Context/同 scope、源变量可见及修改回写、外层脚本继续运行、嵌套异常后状态恢复、无活动 Context 时 fail-closed、递归上限及深度恢复。
 - **尚未运行测试或编译。** 没有启动 CI；本次提交使用 `[skip ci]`。因此该测试只是新增待执行测试，不代表引擎契约已通过。
