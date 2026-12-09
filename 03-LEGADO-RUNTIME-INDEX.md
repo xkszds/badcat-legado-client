@@ -252,3 +252,13 @@
 - `LegadoJavaAjaxRequestAdapter` 提供同步 `prepare`、suspend `executeTransport`、同步 `complete` 三阶段；URL-js 可在 transport 前执行，bodyJs 在 response 返回后执行。旧 `execute()` 无 evaluator，继续 fail-closed。
 - 新增 URL-js-before-transport、bodyJs-after-response、URL-js failure 0 request、bodyJs failure 1 request 测试源码。当前只证明 adapter 阶段契约，不证明 Rhino scope/Context/thread 集成，Gate #2 未通过。
 - 未执行 Gradle/CI；生产 composition roots 不变；PoC-3 NOT APPROVED；第三类最新序号 0701。
+
+
+## 2026-12-10 Gate #1/#2 应用层嵌套 AJAX 集成测试源码（第三类 0702）
+
+- 新增应用层测试路径：`RhinoSourceScriptRuntime` optional host seam 连接 0701 `LegadoJavaAjaxRequestAdapter.prepare → executeTransport → complete`，内存 `SourceRequestClient` 作为唯一网络 fixture。
+- 两个 nested script stage 通过 `evalNested(script,result)` 在同一 active `ScriptBindings`/Rhino thread/Context 执行；临时 `result` 属性在 finally 恢复。HTTP transport 通过 `RhinoSyncHttpBridge` 在 IO worker 执行。
+- 修正 bridge 创建边界：只传 evaluation Job，避免 `RhinoContextElement` 被传播到 IO worker；保留父 Job cancellation/timeout 链接。测试要求 transport worker 的 `Context.getCurrentContext()` 为 null。
+- 测试源码覆盖 URL-js → transport → bodyJs、URL 改写、响应 body 绑定、lexical state、外层 result 恢复、单 HTTP 请求、source Mutex 单次请求；0701 adapter tests 已包含 URL-js failure 0 request / bodyJs failure 1 request。
+- production composition roots 未接入该 seam，nested `java.ajax` 未启用。当前唯一 Android workflow 会继续组装 APK 并执行 live-source probes，不符合 Layer-1-only 范围；未触发 CI，未运行 Gradle。验证 BLOCKED / NOT RUN，Gate #1/#2 未通过，其他 gate 未执行，PoC-3 NOT APPROVED。
+- 第三类最新纳入序号：0702；第四册范围 0601–0702，共 102 条，剩余 98 条。
