@@ -5,6 +5,7 @@ import com.script.ScriptException
 import com.script.rhino.RhinoContext
 import com.script.rhino.RhinoRecursionError
 import com.script.rhino.RhinoScriptEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import org.htmlunit.corejs.javascript.BaseFunction
@@ -120,6 +121,100 @@ class RhinoNestedEvaluationContextTest {
         )
         assertEquals("caught:outer-continues", result)
         assertTrue(restoredAfterFailure)
+    }
+
+
+    @Test
+    fun nestedEvaluationCanReadAndUpdateOuterLexicalBinding() = runBlocking {
+        val scope = ScriptBindings()
+
+        ScriptableObject.putProperty(scope, "nestedLexical", object : BaseFunction() {
+            override fun call(
+                cx: Context,
+                callScope: Scriptable,
+                thisObj: Scriptable,
+                args: Array<Any>,
+            ): Any? = RhinoScriptEngine.evalNested(
+                "lexicalValue = lexicalValue + '-nested'; lexicalValue;",
+                scope,
+            )
+        })
+
+        val result = RhinoScriptEngine.evalSuspend(
+            "let lexicalValue = 'outer-lexical'; nestedLexical(); lexicalValue;",
+            scope,
+        )
+
+        assertEquals("outer-lexical-nested", result)
+    }
+
+    @Test
+    fun nestedEvaluationFailsClosedOnAnotherThread() = runBlocking {
+        val scope = ScriptBindings()
+        var crossThreadFailure: Throwable? = null
+        var workerFinished = false
+
+        ScriptableObject.putProperty(scope, "probeOtherThread", object : BaseFunction() {
+            override fun call(
+                cx: Context,
+                callScope: Scriptable,
+                thisObj: Scriptable,
+                args: Array<Any>,
+            ): Any? {
+                val worker = Thread {
+                    try {
+                        RhinoScriptEngine.evalNested("1 + 1", scope)
+                    } catch (failure: Throwable) {
+                        crossThreadFailure = failure
+                    } finally {
+                        workerFinished = true
+                    }
+                }
+                worker.start()
+                worker.join(5_000)
+                assertTrue(!worker.isAlive)
+                assertTrue(workerFinished)
+                return "checked"
+            }
+        })
+
+        val result = RhinoScriptEngine.evalSuspend(
+            "probeOtherThread() + ':outer-continues';",
+            scope,
+        )
+
+        assertEquals("checked:outer-continues", result)
+        assertTrue(crossThreadFailure is IllegalStateException)
+    }
+
+    @Test
+    fun nestedEvaluationPreservesParentCancellation() {
+        val scope = ScriptBindings()
+
+        ScriptableObject.putProperty(scope, "cancelNested", object : BaseFunction() {
+            override fun call(
+                cx: Context,
+                callScope: Scriptable,
+                thisObj: Scriptable,
+                args: Array<Any>,
+            ): Any? {
+                val active = cx as RhinoContext
+                val previousContext = active.coroutineContext
+                val cancelledJob = Job().apply { cancel() }
+                active.coroutineContext = cancelledJob
+                try {
+                    return RhinoScriptEngine.evalNested("1 + 1", scope)
+                } finally {
+                    active.coroutineContext = previousContext
+                }
+            }
+        })
+
+        assertThrows(CancellationException::class.java) {
+            runBlocking {
+                RhinoScriptEngine.evalSuspend("cancelNested();", scope)
+            }
+        }
     }
 
     @Test

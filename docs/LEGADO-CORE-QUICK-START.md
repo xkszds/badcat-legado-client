@@ -18,7 +18,7 @@
 - 当前关键状态：Rhino `evalNested(js, scope)` 已有代码与基础测试源码；代码/测试尚未通过本轮 Gradle 执行验证。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
 - 六项 deterministic gate：Rhino nested context；nested ajax URL-js/bodyJs 阶段与请求次数；Rhino typed host errors；SourceRequestPolicy parity；Java helper ABI inventory；cancellation cause precedence。逐项以 service-contract-map §21.6 为准。
-- Rhino engine 还需验证同线程/同 Context、外层 gate 恢复、coroutine context 身份、递归计数与上限、globals/lexical scope、跨线程 fail-closed、外层脚本继续执行；App 层另需证明 nested path 不会二次获取同一 source Mutex。
+- Rhino engine 已补充词法绑定读写、跨线程 fail-closed、父协程取消传播三项测试源码；原有同线程/同 Context、外层 gate 恢复、coroutine context 身份、递归计数与上限、globals、外层脚本继续执行测试仍在。所有测试尚未执行。App 层另需证明 nested path 不会二次获取同一 source Mutex。
 
 ## 不可越过的边界
 
@@ -31,7 +31,7 @@
 
 ## 当前下一步（唯一主线）
 
-先检查 `RhinoNestedEvaluationContextTest` 当前源码和对应 engine 实现，补足第一层 engine gate 的缺口；随后逐个完成 §21.6 六项 deterministic tests。先不改 nested ajax 生产 wiring。每完成一个可独立审查的测试切片，更新当前状态记录；只有所有前置测试真实通过后，才重新评审 PoC-3。
+已为 `RhinoNestedEvaluationContextTest` 增加词法绑定、跨线程和取消传播测试源码；下一步审查这些测试及 engine 实现，再逐个完成 §21.6 六项 deterministic tests。先不改 nested ajax 生产 wiring。每完成一个可独立审查的测试切片，更新当前状态记录；只有所有前置测试真实通过后，才重新评审 PoC-3。
 
 ## 历史记录如何读取
 

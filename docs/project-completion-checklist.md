@@ -673,3 +673,11 @@
 - 总清单保留全部历史内容，只增加快速状态摘要与导航；不删除、不重排历史 CI 证据，不改变原始序号。
 - 本次仅做文档整理；未改 Kotlin/Java、测试源码、工作流或依赖；未运行 Gradle/测试；未启动/取消 CI；未构建 APK；未开始第二层验收。
 - 下一任务仍是第一层 Rhino nested evaluation 测试缺口，不得因为清单整理而提前进行 nested AJAX 生产接线。
+
+
+## 2026-12-09 Rhino nested evaluation 第一层测试扩展
+
+- 按新快速入口读取总规则、当前状态、第三类索引和 0690 记录；当前代码基线为文档整理提交 `2a9fd13f492e8caaac84e5b0631946cf6d4b4d43`。
+- 在 `RhinoNestedEvaluationContextTest` 新增三项测试源码：同一活动 scope 中的顶层 `let` 词法绑定读写；其他线程调用 nested eval 时 fail-closed；外层 Rhino 执行期间父 Job 取消必须以 `CancellationException` 传播。
+- 这是测试源码扩展，不代表行为已通过。尚未执行 Gradle 编译/测试；未启动/取消 CI；未改工作流、生产 Rhino 代码、nested AJAX 接线、书源文件或 APK。
+- 尚未证明应用层不会二次获取 `sourceLocks[source.id]`；PoC-3 仍 NOT APPROVED。下一步先审查新测试与引擎语义，再补齐六项 §21.6 gate。

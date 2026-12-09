@@ -584,3 +584,10 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Important boundary: this test exercises the Rhino engine directly. It does **not** construct `RhinoSourceScriptRuntime` and therefore does not prove that nested ajax avoids reacquiring `sourceLocks[source.id]`. That remains a separate required application-level assertion in the §21.6 gate.
 - The test and production module have not been compiled or executed. No CI was triggered. Status remains **implemented, unverified**; PoC-3 remains **NOT APPROVED**.
 - Ledger correction: the fourth volume already contained 0601–0689. The newly appended nested-eval item is 0690, not 0648. The duplicate heading was corrected without renumbering historical items.
+
+
+### 24.1 Engine test source expansion (2026-12-09)
+
+- Extended `RhinoNestedEvaluationContextTest` with source cases for top-level lexical binding visibility/mutation, cross-thread fail-closed behavior, and parent-job cancellation propagation.
+- These are authored tests only. They have not been compiled or executed; they are not evidence that the engine contract passes.
+- The application-level no-second-`sourceLocks[source.id]` assertion remains absent. All six §21.6 deterministic gate suites remain mandatory. PoC-3 remains **NOT APPROVED**.
