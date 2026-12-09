@@ -10321,3 +10321,49 @@ The 026DV overview preregistration's phrase “existing pure-JVM runtime” was 
 5. Finish BatchContentContext object identity/save-token wiring only after Book/BookChapter repository ownership is decided.
 
 - **Disposition:** intermediate data-owner matrix; several host owners are concrete, but Book/BookChapter and complete BatchContentContext persistence remain blockers. Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. No source/test/fixture/Gradle/dependency/workflow/database/schema/UI change; no build/test/CI/APK/live-source/device/emulator execution.
+
+
+## 24.420 Runtime-3.0 Stage-0 — pinned analyzer/source runtime direct-import dependency closure (2026-12-09)
+
+### Exact source snapshot
+
+- Badcat branch: `integration/legado-upstream-runtime`; starting HEAD `c958983743e77a155ce5633e196117342b1f8830`; this checkpoint is documentation-only.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Pinned source blobs and direct import ranges:
+  - `app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeRule.kt` — `7591a026a072ac8a6fe4902add0795812fe0a0a6`, imports L3–56 (54 declarations).
+  - `app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt` — `d898c88dfd844d73f06d9396d0b46f39939f7e6c`, imports L3–73 (71 declarations).
+  - `app/src/main/java/io/legado/app/data/entities/BaseSource.kt` — `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa`, imports L3–33 (31 declarations).
+  - `app/src/main/java/io/legado/app/help/JsExtensions.kt` — `f6808edd2a0d312e8bd13649935dea444cb82581`, imports L3–96 (94 declarations).
+  - `app/src/main/java/io/legado/app/model/BatchContentContext.kt` — `68cad877f048b171e4f0f6cf22b1e0dd1e6481f9`, imports L1–17 (15 declarations).
+- Current host build blobs:
+  - `:legado-runtime` `legado-runtime/build.gradle.kts` — `1b69f4cb93a93caf913d13b53e7c6596bedde68b`.
+  - `:integration-contract` `integration-contract/build.gradle.kts` — `07ddcb75674723c31bbf43b44435670c44387e24`.
+  - App `app/build.gradle.kts` — `f1598efef9a373b8551a894dca5a482b02093489`.
+
+### Direct-import dependency classification
+
+| Pinned class | Direct import groups established by source | Runtime/architecture consequence |
+|---|---|---|
+| `AnalyzeRule` | Android `TextUtils`; AndroidX `Keep`; Gson internals; pinned Rhino `CompiledScript` / bindings / `RhinoScriptEngine` / JavaScript object types; `BaseBook`, `BaseSource`, `Book`, `BookChapter`, `BookSource`, `RssArticle`; `BatchContentContext`, `WebBook`, `SharedJsScope`; `CacheManager`, `JsExtensions`, `BackstageWebView`, `CookieStore`, `Debug`, `NetworkUtils`; Commons Text `StringEscapeUtils`; Jsoup `Node`; coroutines and JDK utilities. | Not a selector-only class. Its direct types and calls require the authentic Rhino scope, live source/book/chapter objects, cache/cookie/WebView services, batch lifecycle and additional library dependencies. |
+| `AnalyzeUrl` | Android Base64; AndroidX `Keep`; Media3 `MediaItem`; Hutool PercentCodec/RFC3986/Hex; Glide `GlideUrl`; Gson; Rhino; `BaseSource`, `Book`, `BookChapter`; `CacheManager`, rate limiter, `JsExtensions`, `AppConfig`, `ExoPlayerHelper`, `GlideHeaders`, `BackstageWebView`, `CookieManager`, `CookieStore`, `Cronet`, `RequestMethod`, `StrResponse`; OkHttp request/response/body APIs; shared JS scope, network/encoding utilities, coroutines and JDK I/O. | Its reachable contract spans URL-option parsing, HTTP transport/response, cookies, WebView fallback, rate limiting, app configuration and media/Glide helpers. These must be caller-classified and mapped; sharing OkHttp alone is not parity. |
+| `BaseSource` | Android `JavascriptInterface`; Hutool AES; Rhino `ScriptBindings` / engine; App constants/logging/patterns; `RowUi`, `NoStackTraceException`; `CacheManager`, concurrency limiter, `JsExtensions`, `AppConfig`, `SymmetricCryptoAndroid`, `CookieStore`, explore/shared-scope helpers, `JsSourceEngine`, `LoginUiV2`, Gson helpers and coroutines. | Confirms BaseSource is a live source/session/JS lifecycle owner, not a transport-neutral DTO. Login, headers, variables, jsLib, source identity and UI callbacks need explicit host ownership. |
+| `JsExtensions` | Android WebSettings/AppCompatActivity; Hutool Base64/Hex; Rhino Context/Scriptable; App constants/log/EventBus; BaseSource; AppConfig; BackstageWebView; CookieManager/CookieStore/SSLHelper/StrResponse; SourceHelp/SourceVerificationHelp; BookHelp/BatchContentContext/AnalyzeUrl; Activities/dialogs; archive/file/encoding/URL helpers; coroutines, Okio, Jsoup and application context/config. | The inherited source-facing API is coupled to App services and UI callbacks. It cannot be made a standalone runtime interface by copying the file without replacing those concrete dependencies with reviewed Host Ports. |
+| `BatchContentContext` | `Book`, `BookChapter`, `BookSource`; `BookHelp` and `ContentSaveToken`; `AnalyzeRule`; network utilities; coroutine context/cancellation. | Batch context depends on live chapter identity, upstream save-token and durable BookHelp ownership. A null context or unrelated host cache token cannot satisfy this contract. |
+
+The inventory above counts direct import declarations, not a complete transitive dependency closure. Imports such as `MediaItem` and `GlideUrl` may have product-specific callers; they must not be included or excluded from the book-source core until their exact callsites are classified. The previously completed WebView async-dispatch and StrResponse returned-object audits remain in §§24.15 and 24.38 and are not repeated here.
+
+### Current module ownership cross-check
+
+- `:legado-runtime` directly declares coroutines-core, Gson and AndroidX annotation at `legado-runtime/build.gradle.kts:33–38`. Its compile source filter at L41–57 includes only seven upstream rule-model classes plus `GsonExtensions.kt`; it does not compile any of the five classes inventoried above.
+- `:integration-contract` pins only `AnalyzeByJSoup`, `AnalyzeByRegex`, `RuleAnalyzer` and `SourceHtmlParser` from the upstream app tree at `integration-contract/build.gradle.kts:11–19`, plus local platform-adapted JSONPath/XPath/Jsoup bridge files at L20–36. The build file explicitly says at L35 that AnalyzeRule's app-coupled lifecycle remains a separate integration task.
+- The App depends on `:integration-contract`, `:legado-runtime` and `:legado-rhino` at `app/build.gradle.kts:134–138`; App-level dependencies (including OkHttp, WebKit, Hutool Crypto, parser libraries, Brotli and libarchive) are declared in the App module at L139–175. They are not automatically dependencies of the sibling `:legado-runtime` compilation.
+- Because App depends on Runtime, adding a Runtime→App dependency to satisfy `AnalyzeRule` / `AnalyzeUrl` / `BaseSource` / `JsExtensions` would create a module cycle. Conversely, moving those files into Runtime without first replacing their App-owned services, entities and UI references would either fail compilation or pull an unreviewed product/database dependency graph into the core.
+
+### Stage-0 disposition
+
+1. The source import graph independently confirms that the current production Runtime source set is only a rule-model/parser slice; it is not the authentic AnalyzeRule/AnalyzeUrl/BaseSource/JsExtensions/BatchContentContext runtime.
+2. Do not solve this by adding the App's entire dependency list to `:legado-runtime` or by copying the five upstream files in isolation. First classify each imported symbol by reachable book-source caller, runtime ownership, product-only exclusion, persistence owner and typed Host Port.
+3. The next dependency-ordered audit must close the transitive imports behind the reachable source-runtime methods, especially `CacheManager`, `CookieStore`, `BackstageWebView`, `SharedJsScope`, `BookHelp/ContentSaveToken`, source/session services and App-only callbacks; then reconcile native/resource/manifest/reflection/license edges against that caller graph.
+4. This direct-import pass does not prove compilation, runtime behavior, JVM/Rhino ABI, or a complete dependency closure. No Gradle resolution, compile, tests, CI, APK, live-source or device work was performed.
+
+- **Disposition:** Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. Documentation/static source inspection only; no production/test/fixture/Gradle/dependency/workflow/manifest/license/notice/packaging/database/schema/UI changes or validation execution.
