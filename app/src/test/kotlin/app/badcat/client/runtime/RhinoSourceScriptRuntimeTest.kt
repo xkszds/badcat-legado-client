@@ -339,6 +339,27 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun preservesTypedHostFailureThrownByJavaAjaxThroughRhinoWrapper() = runBlocking {
+        val source = BookSource(
+            id = "https://typed-ajax.example/",
+            name = "Typed ajax",
+            baseUrl = "https://typed-ajax.example/",
+        )
+        val networkCause = java.io.IOException("socket closed")
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjax = { _, _, _ ->
+                throw RhinoHostFailure(EngineErrorCode.NETWORK, "java.ajax transport failed", networkCause)
+            },
+        )
+        val result = runtime.evaluate(source, "java.ajax('/chapter')")
+        assertTrue(result is EngineResult.Failure)
+        result as EngineResult.Failure
+        assertEquals(EngineErrorCode.NETWORK, result.code)
+        assertEquals(networkCause, result.cause)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun javaGetWithOneRelativeUrlArgumentStillPerformsHttpGet() = runBlocking {
         val source = BookSource(
             id = "https://java-get-overload.example/",

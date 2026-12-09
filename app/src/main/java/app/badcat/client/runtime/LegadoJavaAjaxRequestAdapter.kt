@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUrlResolver
 import app.badcat.engine.SourceRequestClient
@@ -22,22 +23,22 @@ class LegadoJavaAjaxRequestAdapter(
         urlAndOptions: String,
     ): String {
         val resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
-            is EngineResult.Failure -> throw IllegalArgumentException(parsed.message, parsed.cause)
+            is EngineResult.Failure -> throw RhinoHostFailure(parsed.code, parsed.message, parsed.cause)
             is EngineResult.Success -> parsed.value
         }
         val request = when (val created = SourceRequestFactory.create(source, resolved)) {
-            is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+            is EngineResult.Failure -> throw RhinoHostFailure(created.code, created.message, created.cause)
             is EngineResult.Success -> created.value
         }
         val response = when (val result = client.execute(request)) {
-            is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
+            is EngineResult.Failure -> throw RhinoHostFailure(result.code, result.message, result.cause)
             is EngineResult.Success -> result.value
         }
-        require(response.statusCode in 200..299) {
-            "java.ajax returned HTTP ${response.statusCode}"
+        if (response.statusCode !in 200..299) {
+            throw RhinoHostFailure(EngineErrorCode.NETWORK, "java.ajax returned HTTP ${response.statusCode}")
         }
-        require(response.body.length <= MAX_RESPONSE_CHARS) {
-            "java.ajax response exceeds the size limit"
+        if (response.body.length > MAX_RESPONSE_CHARS) {
+            throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "java.ajax response exceeds the size limit")
         }
         return response.body
     }

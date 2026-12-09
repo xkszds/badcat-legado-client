@@ -204,3 +204,10 @@
 - 两根传入的 client 仍不同：reading root 使用 durable login-session wrapper，gateway root 使用注入 client；登录态/Cookie 装饰差异需独立覆盖。
 - 测试未运行；PoC-3 NOT APPROVED。未触发 CI、未构建 APK、未开始第二层验收。
 - 第三类最新纳入序号：0694。
+
+
+## 2026-12-09 当前状态补充（第三类纳入序号 0695）
+- 0695：新增 `RhinoHostFailure` typed envelope，修复 java.ajax adapter 丢失 EngineErrorCode/cause；Rhino runtime cause-chain 恢复 typed failure，并优先保留 CancellationException。
+- 新增 adapter/runtime 测试源码覆盖 transport code/cause、HTTP 503、响应超限和 Rhino 包装后的 NETWORK 恢复；尚未 Gradle 编译/执行。
+- PoC-3 NOT APPROVED；未触发 CI、未构建 APK、未进入第二层。
+- 第三类最新纳入序号：0695。

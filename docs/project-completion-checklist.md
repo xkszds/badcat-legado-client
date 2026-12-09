@@ -5,11 +5,11 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：本轮开始时 main HEAD 为 `7d1ba8c1cc55e5508dee08a13f9526801883d4ba`。本轮抽出共享 `LegadoJavaAjaxRequestAdapter`，两个 composition roots 共用请求/响应策略；新增四项 adapter 测试源码，Gradle/CI 未执行。
+- 当前代码/测试检查基线（2026-12-09）：本轮开始时 main HEAD 为 `0a94f121d6d77789f68214e42ea430fc9117d17c`。本轮新增 `RhinoHostFailure` typed envelope，修复共享 `java.ajax` adapter 丢失 EngineErrorCode/cause 的问题；新增 adapter/runtime 测试源码，Gradle/CI 未执行。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
-- 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。新增 adapter 测试源码尚未运行。
-- 下一步：对共享 adapter、request-policy、Rhino ABI 测试执行窄范围本地 Gradle 验证（不触发 GitHub Actions），修复编译/测试问题后继续剩余 deterministic gates。nested `java.ajax` 生产接线暂缓。
+- 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。0695 新增 `RhinoHostFailure`，使 resolver/request/transport/HTTP 状态/资源上限错误经 Rhino 包装后仍保留 EngineErrorCode/cause；测试源码未运行。
+- 下一步：对共享 adapter、typed host error、request-policy、Rhino ABI 测试执行窄范围本地 Gradle 验证（不触发 GitHub Actions）。当前会话没有仓库本地 Gradle 工作区，不能把未执行记为通过；nested `java.ajax` 生产接线暂缓。
 - 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
 - 用户授权边界：不擅自启动/取消 CI、不改工作流、不启动第二层八大类验收、不跑大规模真实书源、不打包 APK；优先 GitHub。原版 APK/数据只读。
 - 历史清单中的“源码存在”“CI job success”“APK assemble”“真机/真实书源 E2E”必须分别记录，不得互相替代。
@@ -736,3 +736,14 @@
 - **验证状态：** 尚未运行 Gradle 编译或测试；adapter 和测试均为源码级变更，不能标记 gate 通过。共享实现统一了请求/响应策略，但两个 client 的登录态/Cookie 包装不同，仍需单独验证其预期差异。
 - 未启动/取消 CI、未修改工作流、未构建 APK、未接入 nested ajax、未进行真实书源或真机验收。PoC-3 仍 NOT APPROVED。
 - 第三类纳入序号 0694。下一步仅做窄范围本地 Gradle 验证，不启动 GitHub Actions。
+
+
+## 2026-12-09 Rhino typed host error envelope（第三类 0695）
+
+- 起始 main HEAD：`0a94f121d6d77789f68214e42ea430fc9117d17c`；开始前读取必读清单与 PoC-3 §21.4–§24。
+- 修复 0694 adapter 的错误分类缺陷：resolver/request/transport 的 `EngineResult.Failure` 不再变成泛化 IllegalArgumentException/IllegalStateException，而包装为 `RhinoHostFailure` 并保留原 code/message/cause；HTTP 非 2xx 为 NETWORK，响应超过 8 MiB 字符上限为 UNSUPPORTED_RULE。
+- runtime 在 generic script error 分类前遍历 cause chain 恢复 Rhino 包装的 typed host failure；CancellationException 仍优先恢复并传播。
+- 测试源码覆盖 transport NETWORK 与原始 cause、HTTP 503 NETWORK、超限 UNSUPPORTED_RULE，以及通过 Rhino java.ajax 包装后恢复 NETWORK/cause。
+- **验证状态：** 未运行 Gradle 编译/测试；当前会话没有仓库本地构建工作区，未以 CI 代替；未触发/取消 Actions。代码和测试仍 unverified。
+- 未改工作流、未构建 APK、未接入 nested AJAX、未进行真机/真实书源验收。PoC-3 仍 NOT APPROVED。
+- 第三类纳入序号 0695；下一步在可用的本地仓库工作区运行窄范围测试。

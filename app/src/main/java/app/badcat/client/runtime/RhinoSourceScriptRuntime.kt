@@ -40,6 +40,18 @@ private fun findCancellationCause(error: Throwable): CancellationException? {
     return null
 }
 
+private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
+    val seen = java.util.Collections.newSetFromMap(
+        java.util.IdentityHashMap<Throwable, Boolean>(),
+    )
+    var current: Throwable? = error
+    while (current != null && seen.add(current)) {
+        if (current is RhinoHostFailure) return current
+        current = current.cause
+    }
+    return null
+}
+
 /**
  * Android host adapter for bounded source JavaScript.
  *
@@ -327,18 +339,26 @@ class RhinoSourceScriptRuntime(
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: IllegalArgumentException) {
-                EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    error.message ?: "Unsupported JavaScript input or result",
-                    error,
-                )
             } catch (error: Exception) {
-                EngineResult.Failure(
-                    EngineErrorCode.PARSE,
-                    error.message ?: "Source JavaScript evaluation failed",
-                    error,
-                )
+                findCancellationCause(error)?.let { throw it }
+                val hostFailure = findRhinoHostFailure(error)
+                when {
+                    hostFailure != null -> EngineResult.Failure(
+                        hostFailure.code,
+                        hostFailure.message ?: "Source host operation failed",
+                        hostFailure.cause ?: hostFailure,
+                    )
+                    error is IllegalArgumentException -> EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        error.message ?: "Unsupported JavaScript input or result",
+                        error,
+                    )
+                    else -> EngineResult.Failure(
+                        EngineErrorCode.PARSE,
+                        error.message ?: "Source JavaScript evaluation failed",
+                        error,
+                    )
+                }
             }
         }
     }

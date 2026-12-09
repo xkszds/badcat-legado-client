@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
@@ -76,8 +77,9 @@ class LegadoJavaAjaxRequestAdapterTest {
             adapter.execute(source(), source().baseUrl, "/search")
         }.exceptionOrNull()
 
-        assertTrue(error is IllegalArgumentException)
-        assertTrue(error?.message.orEmpty().contains("HTTP 503"))
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.NETWORK, (error as RhinoHostFailure).code)
+        assertTrue(error.message.orEmpty().contains("HTTP 503"))
     }
 
     @Test
@@ -94,7 +96,22 @@ class LegadoJavaAjaxRequestAdapterTest {
             adapter.execute(source(), source().baseUrl, "/search")
         }.exceptionOrNull()
 
-        assertTrue(error is IllegalArgumentException)
-        assertTrue(error?.message.orEmpty().contains("size limit"))
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertTrue(error.message.orEmpty().contains("size limit"))
+    }
+    @Test
+    fun transportFailureRetainsItsEngineCodeAndOriginalCause() = runBlocking {
+        val cause = java.io.IOException("socket closed")
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Failure(EngineErrorCode.NETWORK, "transport failed", cause)
+        }
+        val error = runCatching {
+            LegadoJavaAjaxRequestAdapter(client).execute(source(), source().baseUrl, "/search")
+        }.exceptionOrNull()
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.NETWORK, (error as RhinoHostFailure).code)
+        assertEquals(cause, error.cause)
     }
 }
