@@ -18,6 +18,7 @@ import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import org.htmlunit.corejs.javascript.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.TimeoutCancellationException
@@ -173,7 +174,10 @@ class RhinoSourceScriptRuntime(
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
                 val timedResult = try {
                     withTimeoutOrNull(timeoutMillis) {
-                        val httpBridge = RhinoSyncHttpBridge(currentCoroutineContext())
+                        val evaluationJob = currentCoroutineContext()[Job]
+                        val httpBridge = RhinoSyncHttpBridge(
+                            evaluationJob ?: error("Rhino source evaluation requires an owning Job"),
+                        )
                         try {
                     val javaBridge = RhinoSafeSourceJavaExtensions(
                         sourceId = source.id,
