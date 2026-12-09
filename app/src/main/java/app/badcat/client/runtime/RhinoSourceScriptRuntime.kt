@@ -16,6 +16,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
+import org.htmlunit.corejs.javascript.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -94,7 +95,7 @@ class RhinoSourceScriptRuntime(
         else throw UnsupportedOperationException("java.$method is not connected to the source HTTP transport")
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
-    private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (String) -> Any?) -> String)? = null,
+    private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
     private val onSourceEvaluationLockRequested: (String) -> Unit = {},
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
@@ -181,15 +182,35 @@ class RhinoSourceScriptRuntime(
                         ajaxRequest = { raw ->
                             val nestedHostCall = sourceAjaxHostCall
                             if (nestedHostCall != null) {
-                                nestedHostCall(source, currentRuleBaseUrl, raw) { nestedScript ->
-                                    require(nestedScript.length <= MAX_SCRIPT_CHARS) {
-                                        "Nested source JavaScript exceeds the size limit"
-                                    }
-                                    RhinoScriptEngine.evalNested(
-                                        RhinoRegexCompatibility.normalize(nestedScript),
-                                        scope,
-                                    )
-                                }
+                                nestedHostCall(
+                                    source,
+                                    currentRuleBaseUrl,
+                                    raw,
+                                    { nestedScript, nestedResult ->
+                                        require(nestedScript.length <= MAX_SCRIPT_CHARS) {
+                                            "Nested source JavaScript exceeds the size limit"
+                                        }
+                                        // AnalyzeUrl.evalJS(js, result) supplies a per-stage
+                                        // result binding. Reuse the active VarScope, but restore
+                                        // its previous own result property even when nested JS fails.
+                                        val hadOwnResult = scope.has("result", scope)
+                                        val previousResult = if (hadOwnResult) scope.get("result", scope) else null
+                                        scope.put("result", scope, Context.javaToJS(nestedResult, scope))
+                                        try {
+                                            RhinoScriptEngine.evalNested(
+                                                RhinoRegexCompatibility.normalize(nestedScript),
+                                                scope,
+                                            )
+                                        } finally {
+                                            if (hadOwnResult) {
+                                                scope.put("result", scope, previousResult)
+                                            } else {
+                                                scope.delete("result")
+                                            }
+                                        }
+                                    },
+                                    { request -> httpBridge.execute(request) },
+                                )
                             } else {
                                 httpBridge.execute { sourceAjax(source, currentRuleBaseUrl, raw) }
                             }
