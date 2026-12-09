@@ -5,7 +5,9 @@ import app.badcat.engine.BookChapter
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceRequestClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -24,6 +26,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -42,14 +45,15 @@ class RhinoSourceScriptRuntimeTest {
         var callbackContext: Context? = null
         val runtime = RhinoSourceScriptRuntime(
             timeoutMillis = 2_000L,
-            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested ->
+            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
                 assertEquals("/nested", raw)
                 callbackThreadId = Thread.currentThread().id
                 callbackContext = Context.getCurrentContext()
                 val nestedValue = evaluateNested(
-                    "lexicalAjaxValue = lexicalAjaxValue + '-nested'; lexicalAjaxValue",
+                    "lexicalAjaxValue = lexicalAjaxValue + '-nested'; result + ':' + lexicalAjaxValue",
+                    "nested-input",
                 )
                 assertSame(callbackContext, Context.getCurrentContext())
                 assertEquals(callbackThreadId, Thread.currentThread().id)
@@ -63,16 +67,105 @@ class RhinoSourceScriptRuntimeTest {
 
         val result = runtime.evaluate(
             source,
-            "let lexicalAjaxValue = 'outer'; " +
+            "let lexicalAjaxValue = 'outer'; var result = 'outer-result'; " +
                 "var ajaxResponse = java.ajax('/nested'); " +
-                "lexicalAjaxValue + '|' + ajaxResponse",
+                "lexicalAjaxValue + '|' + ajaxResponse + '|' + result",
         )
 
         assertTrue("Expected successful nested app-runtime evaluation, got $result", result is EngineResult.Success)
-        assertEquals("outer-nested|ajax:outer-nested", (result as EngineResult.Success).value)
+        assertEquals("outer-nested|ajax:nested-input:outer-nested|outer-result", (result as EngineResult.Success).value)
         assertTrue("The Rhino host callback must have run", callbackThreadId >= 0L)
         assertTrue("The nested evaluation must reuse an active Context", callbackContext != null)
         assertEquals("Nested evaluation must not request the source Mutex again", 1, lockRequests.get())
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun nestedAjaxAdapterStagesReuseActiveRhinoScopeAndBridgeOnlyTransport() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-ajax-stages.example/",
+            name = "Nested ajax stage fixture",
+            baseUrl = "https://nested-ajax-stages.example/",
+        )
+        val requests = CopyOnWriteArrayList<SourceHttpRequest>()
+        val events = CopyOnWriteArrayList<String>()
+        var transportThreadId = -1L
+        var transportContext: Context? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request
+                transportThreadId = Thread.currentThread().id
+                transportContext = Context.getCurrentContext()
+                events += "transport"
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = " response-body "),
+                )
+            }
+        }
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val lockRequests = AtomicInteger()
+        var callbackThreadId = -1L
+        var callbackContext: Context? = null
+        val nestedThreadIds = CopyOnWriteArrayList<Long>()
+        val nestedContexts = CopyOnWriteArrayList<Context?>()
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 4_000L,
+            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, executeTransport ->
+                assertEquals(source.id, requestedSource.id)
+                assertEquals(source.baseUrl, baseUrl)
+                assertTrue(raw.contains("\\"js\\""))
+                callbackThreadId = Thread.currentThread().id
+                callbackContext = Context.getCurrentContext()
+
+                val evaluateStage: (String, String) -> String = { nestedScript, nestedResult ->
+                    nestedThreadIds += Thread.currentThread().id
+                    nestedContexts += Context.getCurrentContext()
+                    events += if (nestedScript.contains("'-url'")) "url-js" else "body-js"
+                    evaluateNested(nestedScript, nestedResult)?.toString() ?: nestedResult
+                }
+                val prepared = adapter.prepare(
+                    requestedSource,
+                    baseUrl,
+                    raw,
+                    evaluateUrlJs = evaluateStage,
+                    evaluateBodyJs = evaluateStage,
+                )
+                val response = executeTransport { adapter.executeTransport(prepared) }
+                assertSame(callbackContext, Context.getCurrentContext())
+                adapter.complete(prepared, response, evaluateStage)
+            },
+            onSourceEvaluationLockRequested = { requestedId ->
+                assertEquals(source.id, requestedId)
+                lockRequests.incrementAndGet()
+            },
+        )
+
+        val result = runtime.evaluate(
+            source,
+            """
+                let lexicalAjaxValue = 'outer';
+                var result = 'original-result';
+                var ajaxResponse = java.ajax("/search,{\"js\":\"lexicalAjaxValue = lexicalAjaxValue + '-url'; result + '?v=' + lexicalAjaxValue\",\"bodyJs\":\"lexicalAjaxValue = lexicalAjaxValue + '-body'; result.trim() + '|' + lexicalAjaxValue\"}");
+                lexicalAjaxValue + '|' + ajaxResponse + '|' + result;
+            """.trimIndent(),
+        )
+
+        assertTrue("Expected successful staged nested AJAX, got $result", result is EngineResult.Success)
+        assertEquals(
+            "outer-url-body|response-body|outer-url-body|original-result",
+            (result as EngineResult.Success).value,
+        )
+        assertEquals(1, requests.size)
+        assertEquals("https://nested-ajax-stages.example/search?v=outer-url", requests.single().url)
+        assertTrue(callbackThreadId >= 0L)
+        assertTrue(transportThreadId >= 0L)
+        assertTrue("HTTP transport must not run on the Rhino caller thread", transportThreadId != callbackThreadId)
+        assertTrue("The IO transport worker must not own the active Rhino Context", transportContext !== callbackContext)
+        assertEquals(listOf("url-js", "transport", "body-js"), events.toList())
+        assertEquals(listOf(callbackThreadId, callbackThreadId), nestedThreadIds.toList())
+        assertEquals(2, nestedContexts.size)
+        nestedContexts.forEach { assertSame(callbackContext, it) }
+        assertEquals("The nested stages must request the source Mutex only once", 1, lockRequests.get())
         runtime.clearSourceState(source.id)
     }
 
