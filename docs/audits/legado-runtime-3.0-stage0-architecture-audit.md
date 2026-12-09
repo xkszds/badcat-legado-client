@@ -10611,3 +10611,35 @@ The inventory above counts direct import declarations, not a complete transitive
 - This closes one narrow current-branch Host Port declaration-to-composition comparison. It does not complete the entire reachable dependency/caller graph, the transitive Gradle/native/resource closure, or the Runtime-3.0 Stage-0 audit.
 - Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; full pinned Legado compatibility remains NOT ESTABLISHED.
 - Static GitHub inspection only. No production/test/Gradle/dependency/workflow/schema/UI changes; no build, tests, Layer-1 CI, Layer-2 acceptance, APK, live-source, emulator or device validation. Task 026's registered Stage-0 scope remains audit-only; validation jobs must not be added to this audit checkpoint.
+
+
+## 24.426 Runtime-3.0 Stage-0 — WebJsExtensions HEAD response-shape differential (2026-12-10)
+
+### Exact snapshots and overlap control
+
+- Badcat source snapshot: `7a3190e94784fb2cc23e358cc32bca4d06ae877b`; compare from that snapshot to the current `integration/legado-upstream-runtime` branch reports three later commits changing only the architecture audit and Runtime overview documents. The inspected production source blobs below therefore remain the current branch source baseline.
+- Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Pinned blobs: `WebJsExtensions.kt` `dd6532396b8f02e37376885aa2c6c1e430af1ad9`; `RssJsExtensions.kt` `8e01035e8d5802ed931ac46050cd45cfb0254701`; `JsExtensions.kt` `f6808edd2a0d312e8bd13649935dea444cb82581`; `SourceLoginJsExtensions.kt` `a14f01b3774998d09619a79ce977fc593b6a28f1`.
+- Badcat blobs: `SourceBrowserJavascriptBridge.kt` `7c51179bfe941ab8b8e0b7cbddc10b307937fbb3`; `SourceBrowserDialogHost.kt` `d0d1912e1752eac127fbd9deb23b859550d9e981`; `SourceWebViewHostPort.kt` `7494018cb9376c26d0d5e21705da5ff7d87d50e3`; `RhinoSafeSourceJavaExtensions.kt` `09e23b5ac3a7d4504886a0eef023970d669a322d`.
+
+### Confirmed method contract difference
+
+1. Pinned `WebJsExtensions.head(url, header, timeout)` parses the header JSON and returns `GSON.toJson(super.head(...).headers())` (lines 203–207). Its public JavaScript contract is a JSON serialization of the upstream response-header map.
+2. Badcat's browser bridge exposes `java.head(...)` through `SourceBrowserJavaJavascriptInterface`; `RhinoSourceBrowserDialogBridge.head` serializes `mapOf("namesAndValues" to java.head(...).headersNamesAndValues())` (bridge lines 212–215). The async `headAwait` dispatch uses the same wrapper shape (lines 160–168).
+3. Badcat `RhinoSourceHttpResponse.headers()` returns `Map<String, List<String>>`, and `headersNamesAndValues()` flattens entries into an alternating name/value list (RhinoSafeSourceJavaExtensions lines 2359 onward). This is not the same serialized object shape as the pinned `Response.headers()` map. Duplicate-header value behavior also requires a pinned Jsoup differential fixture; it is not inferred from the host list representation.
+4. Therefore both browser-facing sync `java.head` and async `headAwait` have a confirmed response JSON shape delta. This is a real reachable WebJsExtensions contract, not merely an internal helper difference.
+
+### Existing findings deliberately not duplicated
+
+- The BookSource/Rss route split for `RssJsExtensions.open(login/search/explore/sort/rss)`, and the BookSource-reachable `searchBook(key, BookSource)` overload, are already recorded in category-3 §26.3 and architecture audit §24.12/§24.16. Do not import unrelated RSS product UI.
+- `SourceLoginJsExtensions` callback/UI lifecycle and its distinction from persistent login/session state are already recorded in §24.12 and §26.3.
+- Floating video `isFloat=true` unsupported behavior and the source browser's separate WebView context are already recorded in §24.425.
+- Jsoup Response inherited-header/response ABI concerns remain cross-referenced to Task 006 and the broader 026FE/AnalyzeUrl response audit; this section adds only the browser-facing HEAD serialization discrepancy.
+
+### Disposition
+
+- **Confirmed:** WebView/browser HEAD output is not serialized with the pinned upstream response-header map contract. The current source has two output paths (sync and async) that share the same host-specific `namesAndValues` wrapper.
+- **Not established:** exact duplicate-header normalization, JS consumer behavior for this output, lifecycle cancellation/error parity, and compiled/R8 JavaScript bridge descriptors. These require separately registered differential/runtime evidence.
+- **Scope:** static source comparison only; no source/test/Gradle/dependency/manifest/workflow/database/schema/UI changes; no tests, Layer-1 CI, Layer-2 validation, APK, device, or live-source execution. User's validation authorization does not silently expand this audit-only task's registered execution scope.
+- **Gate:** Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** finish the remaining reachable caller/return-object and transitive dependency/reflection/resource/native/license classification, then reconcile the complete typed Host Port and data-owner matrix before a Stage-0 GO/NO-GO. No production patch is authorized by this audit finding alone.
