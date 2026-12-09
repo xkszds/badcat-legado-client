@@ -160,7 +160,7 @@ class RhinoSourceScriptRuntimeTest {
         assertTrue(callbackThreadId >= 0L)
         assertTrue(transportThreadId >= 0L)
         assertTrue("HTTP transport must not run on the Rhino caller thread", transportThreadId != callbackThreadId)
-        assertTrue("The IO transport worker must not own the active Rhino Context", transportContext !== callbackContext)
+        assertEquals("The IO transport worker must not have a bound Rhino Context", null, transportContext)
         assertEquals(listOf("url-js", "transport", "body-js"), events.toList())
         assertEquals(listOf(callbackThreadId, callbackThreadId), nestedThreadIds.toList())
         assertEquals(2, nestedContexts.size)
