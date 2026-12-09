@@ -412,3 +412,64 @@ This pass refines the fourth-pass finding after tracing the actual gateway calle
 Before any production edit, finish the missing nested-`java.ajax` tests and exact callback error mapping design; then produce a method inventory for every currently exposed Rhino Java helper with implementation, source/state owner, cancellation/cleanup, typed error mapping and tests. The ordinary gateway's `js/bodyJs` implementation is existing code, not proof that the nested ajax ABI is compatible.
 
 **Current decision remains PoC-3 NOT APPROVED.** This pass is static source review only; it does not claim that any tests were executed.
+
+
+## 20. Sixth pass: exposed Rhino helper ABI inventory (static)
+
+Inventory is based on the current Kotlin declarations, not an assertion of upstream ABI parity.
+
+### 20.1 `java` selector and content methods
+
+- `getString(rule)`, `getString(rule,content)`, `getString(rule,content,isUrl)`; `getStringList` has the same three overload shapes. They delegate to callbacks installed by `RhinoSourceScriptRuntime`; the URL form performs HTTP GET before selector evaluation.
+- `getElement(rule)`, `getElement(rule,content)`, `getElements(rule)`, `getElements(rule,content)` return bounded `LegadoSourceElement` / `LegadoSourceElementList` wrappers. Current callback code can turn parser failures into empty/null results, conflating failure with no match.
+- `setContent(content)` and `setContent(content,baseUrl)` mutate the current evaluation's content/base URL closure; per-call bindings are deleted and HTTP bridge closed in finally.
+- `getStoredString/getVariable/putString/put` use `SourceScriptKeyValueStore` partitioned by sourceId, with key/value quotas.
+
+**Gate:** test overload argument coercion, null/empty distinctions, URL fetch failure, selector error preservation, current-content mutation, relative URL base mutation and no cross-evaluation/source state leakage.
+
+### 20.2 `java` HTTP and response methods
+
+- `ajax(urlAndOptions)` and `ajax(url)` route through synchronous injected `sourceAjax`; list/array arguments to `ajax(url)` use the first element.
+- `ajaxAll(urls)` accepts Scriptable/Iterable/Array/JSON-array String, returns `Array<RhinoSourceHttpResponse>`, preserves input order, caps URL count/concurrency and shuts down its executor in finally. It has no upstream `skipRateLimit` overload.
+- `get(urlOrKey)` heuristically chooses HTTP for URL-like strings and stored variable otherwise; `get(url,headers)`, `head(url,headers)`, `post(url,body,headers)`, `connect(url)`, `connect(url,headers)` are exposed.
+- `RhinoSourceHttpResponse` exposes `body/code/statusCode/message/url/header/headers/charset/raw/parse/select/toString`. `RhinoSourceRawResponse` exposes request/code/message; `RhinoSourceRawRequest` exposes url. These are read-only decoded-text/metadata wrappers; no socket, stream or raw bytes are exposed.
+
+**Gate:** verify exact upstream overload and return contracts, method normalization, relative URL resolution, headers/body, response closure, charset/duplicate headers, status mapping, cancellation of all ajaxAll children and explicit rejection of unsupported stream/raw modes.
+
+### 20.3 File, cache, Cookie and login methods
+
+- File: `downloadFile/readTxtFile/deleteFile` only support source-owned opaque UUID text tokens, with an 8 MiB response cap. They do not expose arbitrary filesystem paths, binary files, ZIP/RAR/7z or folder APIs.
+- Cache: `RhinoSourceCacheExtensions` exposes `getFromMemory/putMemory/deleteMemory`, durable `get/put/delete`, `putFile/getFile`, `remove`, `clear`. It is source-scoped; memory map is instance-local; saveTime is seconds with a 365-day cap. Notable semantic trap: `remove(key)` aliases `deleteMemory(key)`, not durable `delete(key)`.
+- Cookie object: `getCookie(url)/getKey(url,key)/setCookie/replaceCookie/removeCookie` delegates to the source-isolated jar.
+- Java cookie helper: `getCookie(tag)` and `getCookie(tag,key?)` currently delegate to a source-scoped reader. Upstream tag/domain CookieStore namespace is not automatically equivalent to sourceId.
+- Login/source object: `getKey/getVariable/setVariable/getLoginHeader/getLoginHeaderMap/putLoginHeader/removeLoginHeader/getLoginInfo/getLoginInfoMap/putLoginInfo/removeLoginInfo`. State is source-scoped in app-private SharedPreferences/key-value storage; header and JSON sizes are bounded; request wrapper merges stored login headers.
+
+**Gate:** prove two-source isolation, same-source persistence across engine recreation, cookie expiry/session behavior, login header precedence/side effects, cache expiry/clear/remove semantics, opaque token cross-source denial and explicit failure for raw file/archive ABI.
+
+### 20.4 Utility and crypto methods
+
+Current `java` utility declarations include UUID/log/logType; timeFormat/timeFormatUTC; MD5/digest/HMAC; Base64; AES/DES CBC crypto wrapper; byte/hex conversion; UTF-8; URI encode/decode; URL metadata wrapper (`getHost/getPath/getProtocol/getQuery`); traditional/simplified Chinese conversion. Algorithms, key lengths and byte sizes are allow-listed/bounded; general Java reflection and provider access are not exposed.
+
+**Gate:** compare golden vectors with pinned upstream for algorithm names/casing, byte encoding, malformed input, timezone/offset, URI reserved characters, crypto transformations and Chinese conversion exclusions.
+
+### 20.5 Composition-root, ownership and error findings
+
+1. `BadcatSourceHttpGatewayFactory` creates a gateway and default Rhino runtime; its `sourceAjax` callback directly executes resolver → factory → client.
+2. `BadcatReadingEngineFactory` injects durable source/login/cookie stores and its own `sourceAjax/sourceGet/sourceHttpRequest` callbacks. It adds separate timeout/retry overrides. Both composition roots convert typed `EngineResult.Failure` into ordinary `IllegalArgumentException/IllegalStateException`; Rhino may then map NETWORK and other typed failures to PARSE.
+3. `RhinoSourceScriptRuntime` owns a per-source Mutex and persistent scope; per-call bindings are deleted in finally; sync HTTP bridge is closed in finally. This ownership/cancellation boundary must be preserved.
+4. Cookie/cache/login helper instances capture sourceId and app-private stores; they must never be shared across source identities.
+5. `BadcatSourceHttpGatewayFactory` class comment says full bodyJs is unsupported, but ordinary `SourceHttpGateway.execute()` does execute URL-option js/bodyJs. The remaining gap is nested `java.ajax` bypassing those stages; the comment is ambiguous/stale.
+
+### 20.6 Missing deterministic test suites
+
+| Suite | Required assertions | Status |
+|---|---|---|
+| `LegadoNestedAjaxOptionParityTest` | nested ajax js before request/bodyJs after response; failure/missing evaluator sends no request; bindings and cancellation | Not found |
+| `LegadoRhinoHostTypedErrorTest` | preserve NETWORK/INVALID_SOURCE/UNSUPPORTED_RULE/RULE_TIMEOUT/CANCELLED across sync bridge; all child calls cancel | Not found as dedicated suite |
+| `LegadoJavaHelperAbiInventoryTest` | explicit method/overload/arity/parameter/return manifest; no unreviewed public additions | Not found |
+| `LegadoSourceCookieCacheLoginIsolationTest` | two-source isolation; same-source persistence; expiry, merge and clear semantics | Partial tests only |
+| `LegadoJavaHttpResponseFacadeTest` | response metadata/body/header/charset/raw/parse and unsupported stream semantics | Not found as complete suite |
+| `LegadoUtilityCompatibilityVectorTest` | digest/HMAC/Base64/AES/DES/URI/time/Chinese golden vectors | Not found as complete suite |
+| `LegadoFileCapabilityBoundaryTest` | token scope, traversal/quota and explicit unsupported archive/file APIs | Partial file-cache tests only |
+
+**Current decision remains PoC-3 NOT APPROVED.** This pass is static declaration/call-graph review only; no tests were created or run. Next gate: unify duplicate composition-root request policy, nested ajax stages and typed errors, then freeze a public helper ABI manifest before any production edit.

@@ -593,3 +593,15 @@
 - 审计详细内容写入 `docs/audits/legado-runtime-poc3-service-contract-map.md` 第 19 节。尚未改生产代码、尚未新增/执行测试；不把已存在测试误记为本轮通过。
 - **PoC-3 仍 NOT APPROVED。** 下一步先设计并补齐嵌套 java.ajax 的 js/bodyJs 顺序、失败前无网络、typed error preservation、来源隔离和取消测试；随后完成全部已暴露 Rhino Java helper 的 method inventory。未通过门槛前不迁移生产调用方、不改 schema、不启动 CI。
 - 本轮只修改审计文档与清单；固定 1,572 书源 JSON、原版 APK/数据、生产 Kotlin/Java 均未修改；未运行 Gradle/CI、未打包 APK、未真机验收。
+
+
+### 2026-12-09 Legado PoC-3 第六轮 Rhino helper 方法盘点（静态审计，未批准）
+
+- 本轮先读取 main 最新《必读清单》（blob `9f8edab17be5266a62289413b4ebc948acd61d2b`），按第五轮要求盘点所有已暴露 Rhino Java helper。
+- 盘点 `RhinoSafeSourceJavaExtensions`：selector/content overload、setContent/baseUrl、ajax/ajaxAll、get/head/post/connect、HTTP response/raw/request wrappers、opaque text download token、变量/缓存、Cookie、UUID/log/time/digest/HMAC/Base64/AES/DES/byte/hex/URI/URL/中文转换。
+- 盘点 `RhinoSourceCookieExtensions`、`RhinoSourceCacheExtensions`、`SourceLoginSession.kt`：记录 source-scoped cookie/cache/login 状态 owner、公开方法、持久化/内存边界、配额和差异。特别记录 `cache.remove` 当前只删除内存项，不等同 durable `delete`；`getCookie(tag,key)` 当前 reader 按 sourceId 隔离，不等同上游 domain/tag CookieStore。
+- 复核两个组合根：`BadcatSourceHttpGatewayFactory` 与 `BadcatReadingEngineFactory` 各自实现 ajax/HTTP 回调并覆盖 timeout/retry；两处把 typed `EngineResult.Failure` 转成普通异常，可能导致 NETWORK 被 Rhino runtime 映射成 PARSE。需要统一 request policy/error adapter。
+- 普通 gateway 的 URL option js/bodyJs 已实现；嵌套 java.ajax 仍绕过这两个阶段。工厂注释关于 bodyJs 的描述也需在后续实现时纠正。
+- 新增第 20 节方法盘点、所有权/错误映射和待补测试清单。测试名称只是建议验收契约，尚未创建或执行。
+- **PoC-3 仍 NOT APPROVED。** 下一步先统一组合根请求策略、嵌套 ajax option/error 语义，并冻结公开 helper ABI manifest；未过门槛前不改生产代码/调用方/schema、不启动 CI。
+- 本轮仅准备审计文档与清单；未修改生产代码、固定书源 JSON、原 APK/数据；未运行 Gradle/测试、未触发或取消 CI、未构建 APK、未真机验收。
