@@ -107,6 +107,8 @@ object RhinoScriptEngine {
         if (!cx.allowScriptRun) {
             throw IllegalStateException("Nested Rhino evaluation is not allowed outside an active script")
         }
+        // Do not enter nested execution after the owning source coroutine has been cancelled.
+        cx.ensureActive()
 
         val previousAllowScriptRun = cx.allowScriptRun
         val previousCoroutineContext = cx.coroutineContext

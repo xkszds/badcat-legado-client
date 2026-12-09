@@ -533,7 +533,7 @@ Freeze the exposed Rhino surface as a deterministic manifest, not a hand-maintai
 | `LegadoJavaHelperAbiInventoryTest` | runtime-exposed helper signatures match the frozen manifest exactly |
 | `RhinoCancellationCausePrecedenceTest` | nested timeout wrapper is recognized as RULE_TIMEOUT; parent cancellation is not misreported as timeout |
 
-**Gate decision:** architecture is now specified, but the synchronous nested Rhino API and same-thread context restoration are not yet proven. PoC-3 remains **NOT APPROVED**. No production change should begin until the nested-evaluation engine contract and all six deterministic tests are implemented and pass in the first validation layer.
+**Gate decision (superseded by §23–24):** the dedicated nested Rhino API and initial engine test source now exist, but have not been compiled or executed. Same-thread/same-Context assertions are authored; source Mutex non-reentrancy is not covered by this engine-only test. PoC-3 remains **NOT APPROVED**. No nested ajax production wiring until engine tests and all six deterministic tests pass in the first validation layer.
 
 
 ## 22. Nested Rhino evaluation engine contract: direct source confirmation
@@ -564,7 +564,7 @@ Before using this entry point for nested ajax, add tests proving: (a) same-threa
 
 The application-level `RhinoNestedEvaluationContextTest` must additionally prove no second `sourceLocks[source.id]` acquisition. The six PoC-3 gate suites in §21.6 remain required; this engine contract test is the first prerequisite, not a replacement for them.
 
-**Current decision:** the source confirms a viable same-thread nested-context design, but no dedicated nested API or tests have been added. The engine contract is therefore **not yet proven**, PoC-3 remains **NOT APPROVED**, and no production nested ajax option should be enabled. No production code or source caller was changed in this audit.
+**Current decision (superseded by §23–24):** the dedicated API and an initial test suite have since been added, but remain unexecuted. The engine contract is **not yet proven**, PoC-3 remains **NOT APPROVED**, and no production nested ajax option should be enabled.
 
 
 ## 23. First implementation slice: guarded synchronous nested evaluation
@@ -575,3 +575,12 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - This is only the Rhino-engine prerequisite. It does not wire nested `java.ajax`, URL `js/bodyJs`, transport execution, typed host errors or the six §21.6 application gate suites. Those remain blocked until this engine contract is executed and reviewed.
 - **Execution status:** tests were authored but not run; no Gradle compile/test or CI was started. The commit uses `[skip ci]` to honor the no-unrequested-CI rule. This change must not be described as passing or production-ready until the GitHub-first validation is explicitly run and inspected.
 - No source caller, database schema, fixed source corpus, original APK or original app data was changed.
+
+
+## 24. Follow-up verification boundary and ledger correction
+
+- The first implementation slice is the code recorded in §23. Its current API now calls `cx.ensureActive()` before compilation/execution, so an already-cancelled owning coroutine cannot begin nested work.
+- `RhinoNestedEvaluationContextTest` additionally invokes a probe from inside nested JS to assert that the nested script is running on the exact outer thread and sees the exact active RhinoContext. The test source also covers scope mutation, outer gate restoration, nested script exception, no active context and recursion depth.
+- Important boundary: this test exercises the Rhino engine directly. It does **not** construct `RhinoSourceScriptRuntime` and therefore does not prove that nested ajax avoids reacquiring `sourceLocks[source.id]`. That remains a separate required application-level assertion in the §21.6 gate.
+- The test and production module have not been compiled or executed. No CI was triggered. Status remains **implemented, unverified**; PoC-3 remains **NOT APPROVED**.
+- Ledger correction: the fourth volume already contained 0601–0689. The newly appended nested-eval item is 0690, not 0648. The duplicate heading was corrected without renumbering historical items.

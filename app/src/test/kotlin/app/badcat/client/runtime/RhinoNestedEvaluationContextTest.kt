@@ -25,7 +25,23 @@ class RhinoNestedEvaluationContextTest {
         var originalCoroutineContext: kotlin.coroutines.CoroutineContext? = null
         var originalDepth = -1
         var stateRestored = false
+        var sameThreadInsideNestedEval = false
+        var sameContextInsideNestedEval = false
+        var outerThread: Thread? = null
         val markerJob = Job()
+
+        ScriptableObject.putProperty(scope, "nestedContextProbe", object : BaseFunction() {
+            override fun call(
+                cx: Context,
+                callScope: Scriptable,
+                thisObj: Scriptable,
+                args: Array<Any>,
+            ): Any? {
+                sameThreadInsideNestedEval = Thread.currentThread() === outerThread
+                sameContextInsideNestedEval = Context.getCurrentContext() === originalContext
+                return true
+            }
+        })
 
         ScriptableObject.putProperty(scope, "nested", object : BaseFunction() {
             override fun call(
@@ -35,13 +51,14 @@ class RhinoNestedEvaluationContextTest {
                 args: Array<Any>,
             ): Any? {
                 val active = cx as RhinoContext
+                outerThread = Thread.currentThread()
                 originalContext = active
                 active.coroutineContext = markerJob
                 originalCoroutineContext = active.coroutineContext
                 originalDepth = active.recursiveCount
 
                 val nestedResult = RhinoScriptEngine.evalNested(
-                    "var nestedValue = outerValue + '-nested'; nestedValue;",
+                    "nestedContextProbe(); var nestedValue = outerValue + '-nested'; nestedValue;",
                     scope,
                 )
 
@@ -62,6 +79,8 @@ class RhinoNestedEvaluationContextTest {
             )
             assertEquals("outer:outer-nested:outer-nested", result)
             assertTrue(stateRestored)
+            assertTrue(sameThreadInsideNestedEval)
+            assertTrue(sameContextInsideNestedEval)
             assertTrue(originalContext?.allowScriptRun == false)
             assertEquals(0, originalContext?.recursiveCount)
         } finally {

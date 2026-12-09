@@ -647,3 +647,10 @@
 
 
 - 代码复核修正：保留原 `evalSuspend(String, VarScope)` 的 `@Throws(ScriptException::class)` 注解归属，并将递归上限测试断言收紧为 `RhinoRecursionError`（该类型继承 `Error`，不是 `RuntimeException`）。仍未运行测试/编译。
+
+
+### 2026-12-09 必读清单复核与第三类序号校正
+- 本轮开始前重新读取总清单、第三类总索引、第四册 0601–0800 分册和 PoC-3 审计。核对第四册全部标题发现原有 0601–0689 已连续登记，本轮新增 nested eval 代码切片应为 0690，不是 0648；第四册和总索引已校正为 0601–0690，共 90 条。
+- 复核 nested eval 代码后增加 `cx.ensureActive()`，避免所属书源协程已取消时仍开始嵌套执行；测试增加 nested eval 内部的同线程、同 RhinoContext 断言。
+- 该测试仍是 Rhino 引擎级测试，不包含 `RhinoSourceScriptRuntime` 的 source Mutex，因此不能声称已验证“无第二次 source Mutex 获取”。该项仍需单独的应用 runtime 测试。
+- PoC-3 §21.6 六项 gate 仍未通过；本轮未运行 Gradle、未启动/取消 CI、未构建 APK、未进行真机测试。未改书源固定 JSON、原 APK/数据或数据库 schema。

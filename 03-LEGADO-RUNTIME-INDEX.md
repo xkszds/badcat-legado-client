@@ -171,3 +171,10 @@
 
 
 - 代码复核修正：保留原 `evalSuspend(String, VarScope)` 的 `@Throws(ScriptException::class)` 注解归属，并将递归上限测试断言收紧为 `RhinoRecursionError`（该类型继承 `Error`，不是 `RuntimeException`）。仍未运行测试/编译。
+
+
+## 2026-12-09 第四册序号校正与最新进度
+- 复核第四册全部条目标题：原有连续范围为 0601–0689（89 条）；本轮 Rhino nested eval 新增条目正确追加为 0690。
+- 当前第四册登记范围 0601–0690，共 90 条，剩余 110 条容量。此前误将新条目标记为 0648，已在第四册更正为 0690；原有 0648–0689 不变。
+- 0690 对应 Rhino nested eval 引擎前置实现与测试源码。新增主动协程取消检查和 nested eval 内部同线程/同 Context 断言；仍未运行 Gradle 或 CI，状态为待验证，不计为通过。
+- 第三类总登记条目数不等于通过数；历史记录仍按真实 Actions job/step 与测试证据分别标注。
