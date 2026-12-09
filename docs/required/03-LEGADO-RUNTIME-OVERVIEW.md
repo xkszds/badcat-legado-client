@@ -2735,3 +2735,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Compared pinned `WebJsExtensions` / inherited `RssJsExtensions` with the tokenized Badcat JavaScript Proxy bridge. The token wrapper is an intentional host boundary, but Promise/error/cancellation/receiver/return-object behavior still requires differential proof.
 - Confirmed remaining gap: floating video playback (`isFloat=true`) is explicitly unsupported in `SourceBrowserDialogHost`; RSS-only `open` route behavior still needs exact caller classification.
 - **Disposition:** static source audit only; no source/test/Gradle/workflow/CI/APK/live-source/device execution. Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. Detailed source/blob evidence is in architecture audit §24.425.
+
+
+
+### 2026-12-09 — Task 026 checkpoint: Runtime Host Port production wiring
+
+- Added Stage-0 audit §24.425 at exact branch HEAD 7a3190e94784fb2cc23e358cc32bca4d06ae877b, pinned Legado SHA unchanged.
+- Rechecked RuntimeHostPort.kt against the production factory and Rhino runtime. The five Runtime-owned ports are declarations only; production composition still injects App-owned SourceWebViewHostPort / SourceBrowserDialogHostPort and host callback lambdas. The two contract families are not wired as one Runtime boundary.
+- The current Host Port declaration also does not by itself establish live BaseSource/AnalyzeRule/AnalyzeUrl receiver identity, Book/BookChapter repositories, Cookie/session, generic cache, jsLib/shared scope, save-token or batch-context ownership. This reinforces the Stage-0 boundary gap; it does not authorize a one-class patch.
+- Next: finish the remaining reachable caller + transitive dependency/resource/reflection/native/license classification and reconcile the complete typed Host Port/data-owner matrix before issuing Stage-0 GO/NO-GO and preregistering Stage-1 implementation slices.
+- Disposition: Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. Static GitHub inspection only; no source/test/Gradle/workflow/CI/APK/live-source/device validation.
