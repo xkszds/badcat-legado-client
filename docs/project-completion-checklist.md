@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：`58132235794c76689157161367b6012f909ae791`。不要把其他分支或旧提交的 CI 结果套用到当前 HEAD。
+- 当前代码/测试检查基线（2026-12-09）：`5a6521adf783782bb54ed977b6b080a4026e66a2`。本 HEAD 包含 retry 默认值修正和 request-policy 测试源码；本轮 Gradle/CI 未执行，不得套用其他分支或旧提交的 CI 结果。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
 - 已发现并部分修正：Android reading composition root 曾对 Java helper 请求强制注入默认重试/截断显式 retry，现已改为保留 `SourceRequestFactory` 的 retry 值；两个 app composition roots 的 timeout/redirect 与 Java helper 可用性差异仍待完整集成测试。
