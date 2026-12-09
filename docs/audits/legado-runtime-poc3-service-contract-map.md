@@ -688,3 +688,11 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - **Production boundary unchanged:** both production composition roots still leave `sourceAjaxHostCall` unset; normal `java.ajax` remains on the existing path and URL-js/bodyJs remain fail-closed there. No nested AJAX production feature has been enabled.
 - **Validation blocked, not passed:** no local Gradle workspace is available. The only current `.github/workflows/android-build.yml` executes APK assembly and best-effort live-source probes after its test steps; the workflow directory has no dedicated Layer-1-only workflow. Triggering it would exceed the closed Layer-1 scope, so no Actions run was started. No Gradle test, CI, APK, device or live-source result is claimed.
 - **Gate status:** test source now covers the intended app-level Gate #1/#2 path, but neither gate is marked passed until execution evidence exists. The other four §21.6 gates also remain unexecuted; PoC-3 remains NOT APPROVED.
+
+
+#### 24.9 follow-up — nested bodyJs exception restoration regression (2026-12-10; unexecuted)
+
+- Extended `RhinoSourceScriptRuntimeTest` with `nestedAjaxRestoresOuterResultWhenBodyJsThrowsAfterOneRequest`.
+- The fixture performs one in-memory transport, throws from nested bodyJs, asserts exactly one request, then evaluates the same persistent source scope again and checks that the original outer `result` and lexical source variable remain intact.
+- Split the success fixture's URL and body evaluators to match pinned `AnalyzeUrl.evalJS` null handling: a null URL-js result retains the input URL; bodyJs uses nullable `toString()` semantics.
+- This is additional authored regression coverage only. No Gradle/test/CI execution; the validation block and PoC-3 NOT APPROVED status remain unchanged.
