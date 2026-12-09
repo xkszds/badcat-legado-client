@@ -75,10 +75,7 @@ class BadcatReadingEngineFactory(
                 }
                 val request = when (val created = SourceRequestFactory.create(source, resolved)) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value.copy(
-                        timeoutMillis = (created.value.timeoutMillis ?: 15_000L).coerceAtMost(30_000L),
-                        retryCount = created.value.retryCount,
-                    )
+                    is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)

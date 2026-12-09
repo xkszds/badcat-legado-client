@@ -13,9 +13,9 @@
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；最近代码/测试提交：`1a5407dedbd5d00b2404eb9bbb4baea13c4e4d6e`；其后的提交仅同步文档状态。ABI manifest/反射测试源码尚未执行。本轮修正 Legado retry 默认值并增加 request-policy 测试源码。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始时 main HEAD 为 `a142f3f6ba67f925434380e7016cd2bd1865d666`，最近代码/测试基线为 `1a5407dedbd5d00b2404eb9bbb4baea13c4e4d6e`。本轮移除 reading composition root 对 `java.ajax` 请求额外注入的 15s/30s timeout 覆盖，使其与 gateway composition root 一样直接使用 `LegadoUrlResolver + SourceRequestFactory`。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
-- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试和 request-policy 测试均只有源码，尚未通过本轮 Gradle 验证。
+- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试和 request-policy 测试均只有源码，尚未通过 Gradle 验证。本轮增加 gateway composition-root 的默认/显式选项回归用例源码，仍未执行。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
 - 六项 deterministic gate：Rhino nested context；nested ajax URL-js/bodyJs 阶段与请求次数；Rhino typed host errors；SourceRequestPolicy parity；Java helper ABI inventory（本轮新增清单与测试源码，未执行）；cancellation cause precedence。逐项以 service-contract-map §21.6 为准。
 - `RhinoNestedEvaluationContextTest`（位于 app test source set）已含词法绑定、跨线程 fail-closed、父协程取消传播测试源码；仍未执行。它直接调用 Rhino engine，不证明 `RhinoSourceScriptRuntime` 的 source Mutex 不会二次获取。
@@ -35,7 +35,17 @@
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0691；本轮 request-policy 修正已登记 0692。不得重复分配序号。
+- 第三类序号当前登记到 0693；本轮 request-policy 修正已登记 0692。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要为每次小任务扫描所有旧 CI；只有当当前失败/接口/测试明确关联某条历史记录时才打开那一条。
+
+
+### 2026-12-09 本轮请求策略 composition-root 对齐
+
+- main 起始 HEAD：`a142f3f6ba67f925434380e7016cd2bd1865d666`；本轮仅针对 `java.ajax` request policy。
+- `BadcatReadingEngineFactory` 不再覆盖 URL option 的 timeout（默认 15s、上限 30s），现在与 `BadcatSourceHttpGatewayFactory` 一样完整保留 `SourceRequestFactory` 的 timeout/followRedirects/retry 结果。
+- `BadcatSourceHttpGatewayFactoryTest` 增加默认 GET/retry=0/timeout=null/redirect=null 断言，以及显式 POST/body/header/timeout/followRedirects/retry 透传用例。
+- 这统一了两个根的生产 request construction，但 reading root 尚未具备独立 JVM 集成测试 seam；不能把当前测试称为两根完整端到端 parity 已通过。
+- 本轮未运行 Gradle、未触发/取消 CI、未改工作流、未构建 APK、未进行真机或真实书源验收。PoC-3 仍 NOT APPROVED。
+- 下一步：抽出可注入的 app-level request adapter，并为两个 composition roots 增加同输入同请求的实际集成测试。

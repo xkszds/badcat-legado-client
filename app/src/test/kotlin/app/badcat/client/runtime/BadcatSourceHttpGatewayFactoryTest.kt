@@ -53,6 +53,11 @@ class BadcatSourceHttpGatewayFactoryTest {
             ),
             client.requests.map { it.url },
         )
+        val ajaxRequest = client.requests.first()
+        assertEquals("GET", ajaxRequest.method)
+        assertEquals(null, ajaxRequest.timeoutMillis)
+        assertEquals(null, ajaxRequest.followRedirects)
+        assertEquals(0, ajaxRequest.retryCount)
     }
     @Test
     fun cancellingSearchOperationCancelsTheSuspendedAjaxTransport() = runBlocking {
@@ -87,6 +92,32 @@ class BadcatSourceHttpGatewayFactoryTest {
         withTimeout(2_000) { search.join() }
         assertTrue(search.isCancelled)
         withTimeout(2_000) { cancelled.await() }
+    }
+
+    @Test
+    fun javaAjaxPreservesExplicitLegadoRequestOptionsWithoutHostOverrides() = runBlocking {
+        val source = BookSource(
+            id = "https://policy-ajax.example/source.json",
+            name = "Policy fixture",
+            baseUrl = "https://policy-ajax.example/",
+        )
+        val client = RecordingClient()
+        val gateway = BadcatSourceHttpGatewayFactory(client = client).forSource(source)
+
+        val result = gateway.execute(
+            source = source,
+            ruleUrl = """https://policy-ajax.example/search?q=@js:java.ajax('/api,{"method":"POST","timeout":7200,"followRedirects":false,"retry":4,"body":"q=cat","headers":{"X-Request":"yes"}}').length""",
+            key = "cat",
+        )
+
+        assertTrue(result is EngineResult.Success)
+        val request = client.requests.first()
+        assertEquals("POST", request.method)
+        assertEquals("q=cat", request.body)
+        assertEquals("yes", request.headers["X-Request"])
+        assertEquals(7_200L, request.timeoutMillis)
+        assertEquals(false, request.followRedirects)
+        assertEquals(4, request.retryCount)
     }
 
 }

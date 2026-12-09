@@ -5,10 +5,10 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：`5a6521adf783782bb54ed977b6b080a4026e66a2`。本 HEAD 包含 retry 默认值修正和 request-policy 测试源码；本轮 Gradle/CI 未执行，不得套用其他分支或旧提交的 CI 结果。
+- 当前代码/测试检查基线（2026-12-09）：本轮开始时 main HEAD 为 `a142f3f6ba67f925434380e7016cd2bd1865d666`；最近代码基线为 `1a5407dedbd5d00b2404eb9bbb4baea13c4e4d6e`。本轮对齐 java.ajax request construction 并增加 gateway 集成测试源码；Gradle/CI 未执行。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
-- 已发现并部分修正：Android reading composition root 曾对 Java helper 请求强制注入默认重试/截断显式 retry，现已改为保留 `SourceRequestFactory` 的 retry 值；两个 app composition roots 的 timeout/redirect 与 Java helper 可用性差异仍待完整集成测试。
+- 已发现并部分修正：Android reading composition root 曾覆盖 java.ajax timeout，现已移除；两个 composition roots 对 java.ajax 均直接使用 `LegadoUrlResolver + SourceRequestFactory`。gateway root 新增默认与显式选项测试源码；reading root 尚无独立 JVM 集成 seam，完整 parity 仍待验证。
 - 下一步：完成 §21.6 SourceRequestPolicy 两个 composition roots 的完整 parity gate，再继续其他 deterministic tests。nested `java.ajax` 生产接线暂缓。
 - 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
 - 用户授权边界：不擅自启动/取消 CI、不改工作流、不启动第二层八大类验收、不跑大规模真实书源、不打包 APK；优先 GitHub。原版 APK/数据只读。
@@ -714,3 +714,14 @@
 - Changed resolver default to 0 and updated the regression test. Updated `BadcatReadingEngineFactory` Java helper request closures to preserve the retry count returned by `SourceRequestFactory`, rather than forcing one retry or capping explicit retry values.
 - Added `SourceRequestPolicyParityTest` for factory-level default GET/retry=0, explicit method/timeout/redirect/retry propagation, and transient response retry boundaries. It does not yet prove complete parity of both Android composition roots; that remains an open gate.
 - Source/test changes are authored only. No Gradle test or CI run. No workflow change, no APK build, no nested AJAX wiring. PoC-3 remains NOT APPROVED.
+
+
+### 2026-12-09 Legado java.ajax composition-root 请求策略对齐（源码修改，未执行）
+
+- 开始前读取 `AGENTS.md`、快速入口、总清单快速摘要、第三类索引、0691–0692 和 PoC-3 审计 §21.4–§24。main 起始 HEAD：`a142f3f6ba67f925434380e7016cd2bd1865d666`。
+- 发现 `BadcatReadingEngineFactory` 的 `sourceAjax` 在 `SourceRequestFactory.create(source, resolved)` 后，仍把 timeout 强制设为默认 15,000ms 并截断到 30,000ms；而 `BadcatSourceHttpGatewayFactory` 保留 resolver 的 timeout/followRedirects/retry 原值。两根对同一 URL option 输入的 request 不一致。
+- 移除 reading root 的 java.ajax timeout 覆盖；现在两个根对 java.ajax 都直接使用同一 `LegadoUrlResolver` 与 `SourceRequestFactory` 请求契约。显式 timeout 不再被 30 秒截断；缺省 timeout 保持 null，由 transport policy 决定。
+- 扩展 `BadcatSourceHttpGatewayFactoryTest`：默认请求断言 GET/retry=0/timeout=null/followRedirects=null；显式请求断言 POST、body、header、timeout=7200、followRedirects=false、retry=4 原样透传。
+- **验证边界：** 仅源码修改和测试源码；未运行 Gradle 编译/测试。新增测试覆盖 gateway root；reading root 尚无独立可注入的 JVM integration seam，因此两根完整 parity 仍待实际同输入测试，不标记 gate 通过。
+- 未触发/取消 CI、未改工作流、未构建 APK、未进行真机或真实书源验收；固定书源 JSON、原 APK/数据未改。PoC-3 仍 NOT APPROVED。
+- 第三类纳入序号登记为 0693；下一步抽出可注入的 app-level request adapter，再补齐两根同输入同请求的集成测试。

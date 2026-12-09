@@ -190,3 +190,10 @@
 ## 2026-12-09 第四册最新进度：第三类 0692
 - 0692：Legado URL `retry` 默认修正为 0；reading engine composition root 不再注入默认重试/截断显式 retry；新增 factory-level request-policy 测试源码。
 - 测试未运行。完整两个 Android composition roots parity 仍待补齐；第四册当前范围 0601–0692，共 92 条，剩余容量 108 条。
+
+
+## 2026-12-09 当前状态补充（纳入序号 0693）
+- 0693：修正 `BadcatReadingEngineFactory` 的 java.ajax timeout 覆盖，使两个 Android composition roots 直接使用相同 `LegadoUrlResolver + SourceRequestFactory` 请求构造；gateway app test 增加默认/显式选项测试源码。
+- 该改动尚未 Gradle 编译/测试；reading root 独立 JVM integration seam 尚缺，双根同输入实际请求 parity 未通过，不得将 gate 标为完成。
+- 第一层其余 gate 与 Rhino ABI manifest 均待执行；PoC-3 NOT APPROVED。未启动 CI、未构建 APK、未开始第二层验收。
+- 第三类最新纳入序号：0693（本序号与原始 CI 编号、Actions Run ID 分开管理）。
