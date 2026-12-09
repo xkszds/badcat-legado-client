@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮起始 main HEAD 为 `2737d527dcad2d2b5e75957f9c0de75cf26ebfd7`（第三类 0701 三阶段拆分）。此前已抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
+- 仓库：`xkszds/badcat-legado-client`；本轮起始 本轮代码起始 HEAD 为 `2737d527dcad2d2b5e75957f9c0de75cf26ebfd7`；0702 测试接线代码提交至 `d2771403e018e5b889c1d8bce306db69b768f698`。此前已抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
 - 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试、request-policy、typed host error 与 cancellation precedence 测试均只有源码，尚未通过 Gradle 验证。`java.ajax` 共享 adapter 已统一 request/response policy；0698 修复其对已解析 `js`/`bodyJs` 选项静默忽略的问题：在 nested evaluator 未获批准前返回 typed `UNSUPPORTED_RULE`，且不发请求。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
@@ -31,7 +31,7 @@
 
 ## 当前下一步（唯一主线）
 
-已新增 §21.5 helper JVM ABI manifest/反射测试源码（未执行）。0694 抽出两个 roots 共用的 `LegadoJavaAjaxRequestAdapter`；0695/0696 增加 typed host error 及其 wrapper 测试源码；0697 修正嵌套 timeout 与父取消优先级。0698 发现 `LegadoUrlResolver` 会解析 `java.ajax` 的 URL `js`/`bodyJs`，但 adapter 原先忽略它们，现已在未批准 nested evaluator 时 fail-closed 并补测试源码。0700 增加可选 `sourceAjaxHostCall` 同步 seam，将 `RhinoScriptEngine.evalNested` 绑定到当前 scope，并增加 source-evaluation-lock 请求计数探针；新增真实 runtime 调用 `java.ajax` 的应用层测试源码。该 seam 尚未接入两个生产 composition roots，0698 fail-closed 仍有效。0701 将 adapter 拆为同步 `prepare`、suspend `executeTransport`、同步 `complete` 三阶段，并增加 URL-js/bodyJs 顺序及请求次数测试源码；旧 `execute()` 仍无 evaluator、继续 fail-closed。当前任务已登记为 `R3-LEGADO-NESTED-AJAX-RUNTIME-INTEGRATION-20261210-0702`（审计 §24.9）：在 `RhinoSourceScriptRuntime` 测试 seam 中把 0701 adapter 三阶段与 `RhinoSyncHttpBridge` 接通，用内存 HTTP fixture 验证 URL-js/bodyJs 的 result 注入、同一 active Rhino scope/thread/Context、transport 单次执行和 source Mutex 单次请求。只允许改测试 seam 与对应测试，不接入 production composition roots；先确认可安全执行的四项 Layer-1 验证路径。所有六 gate 实际通过前不接生产 nested AJAX。
+已新增 §21.5 helper JVM ABI manifest/反射测试源码（未执行）。0694 抽出两个 roots 共用的 `LegadoJavaAjaxRequestAdapter`；0695/0696 增加 typed host error 及其 wrapper 测试源码；0697 修正嵌套 timeout 与父取消优先级。0698 发现 `LegadoUrlResolver` 会解析 `java.ajax` 的 URL `js`/`bodyJs`，但 adapter 原先忽略它们，现已在未批准 nested evaluator 时 fail-closed 并补测试源码。0700 增加可选 `sourceAjaxHostCall` 同步 seam，将 `RhinoScriptEngine.evalNested` 绑定到当前 scope，并增加 source-evaluation-lock 请求计数探针；新增真实 runtime 调用 `java.ajax` 的应用层测试源码。该 seam 尚未接入两个生产 composition roots，0698 fail-closed 仍有效。0701 将 adapter 拆为同步 `prepare`、suspend `executeTransport`、同步 `complete` 三阶段，并增加 URL-js/bodyJs 顺序及请求次数测试源码；旧 `execute()` 仍无 evaluator、继续 fail-closed。0702（`R3-LEGADO-NESTED-AJAX-RUNTIME-INTEGRATION-20261210-0702`，审计 §24.9）已加入应用层测试接线：`RhinoSourceScriptRuntime` 测试 seam 连接 0701 adapter 三阶段和 `RhinoSyncHttpBridge`；URL-js/bodyJs 在原 Rhino scope/thread/Context 执行，HTTP transport 只携带 evaluation Job 到 IO worker，避免传播 `RhinoContextElement`。新增内存 HTTP fixture 覆盖阶段顺序、URL 改写、result 临时注入/恢复、词法状态、单请求和 Mutex 单次请求。production composition roots 未接线，实际 nested `java.ajax` 仍 fail-closed。测试尚未执行：当前唯一 Android workflow 还会组装 APK 并进行 live-source probes，没有安全的 Layer-1-only workflow；不启动该 workflow，不把未运行写成通过。所有六 gate 实际通过前不接生产 nested AJAX。
 
 ## 历史记录如何读取
 
