@@ -7,6 +7,11 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.SourceHttpResponse
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withTimeout
@@ -384,6 +389,62 @@ text + re.test('aa}}')"""
             assertEquals(code, (result as EngineResult.Failure).code)
             runtime.clearSourceState(source.id)
         }
+    }
+
+    @Test
+    fun nestedHostTimeoutWrappedByRhinoBecomesRuleTimeout() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-timeout-ajax.example/",
+            name = "Nested timeout",
+            baseUrl = "https://nested-timeout-ajax.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 5_000,
+            sourceAjax = { _, _, _ ->
+                withTimeout(10) {
+                    delay(100)
+                    "unreachable"
+                }
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.ajax('/chapter')")
+
+        assertTrue("Expected RULE_TIMEOUT, got $result", result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun parentJobCancellationWinsOverNestedTimeoutInRhinoCauseChain() = runBlocking {
+        val source = BookSource(
+            id = "https://parent-timeout-precedence.example/",
+            name = "Parent timeout precedence",
+            baseUrl = "https://parent-timeout-precedence.example/",
+        )
+        val parentJob = Job()
+        val nestedTimeout = runCatching {
+            withTimeout(10) {
+                delay(100)
+                "unreachable"
+            }
+        }.exceptionOrNull() as TimeoutCancellationException
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjax = { _, _, _ ->
+                parentJob.cancel(kotlinx.coroutines.CancellationException("parent job cancelled"))
+                throw IllegalStateException("Rhino host wrapper", nestedTimeout)
+            },
+        )
+
+        val error = runCatching {
+            withContext(parentJob) {
+                runtime.evaluate(source, "java.ajax('/chapter')")
+            }
+        }.exceptionOrNull()
+
+        assertTrue("Expected parent cancellation, got $error", error is kotlinx.coroutines.CancellationException)
+        assertTrue("Parent cancellation must not be reported as nested timeout", error !is TimeoutCancellationException)
+        runtime.clearSourceState(source.id)
     }
 
     @Test

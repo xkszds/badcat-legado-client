@@ -217,3 +217,10 @@
 - 0696：扩展 Rhino java.ajax typed host error gate 测试源码，覆盖 INVALID_SOURCE、UNSUPPORTED_RULE、RULE_TIMEOUT 的错误码恢复，以及 parent cancellation 经 Rhino wrapper 后仍传播为 CancellationException。
 - 测试源码未执行；PoC-3 NOT APPROVED；未触发 CI、未接 nested AJAX、未进入第二层。
 - 第三类最新纳入序号：0696。
+
+
+## 2026-12-09 第四册最新进度：第三类 0697
+
+- 0697：修正 Rhino wrapper cause chain 中嵌套 host timeout 与父 Job cancellation 的优先级。先检查 evaluation Job；父 Job 已取消则保留父取消；父 Job 仍活动时，识别嵌套 TimeoutCancellationException 并返回 RULE_TIMEOUT。
+- 新增两项回归测试源码；未运行 Gradle/测试，不能记为 gate #6 通过。未启动 Actions、未使用服务器、未构建 APK、未进入第二层。
+- 第四册范围 0601–0697，共 97 条，容量剩余 103 条；第三类最新纳入序号 0697。

@@ -5,11 +5,11 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：本轮开始时 main HEAD 为 `0a94f121d6d77789f68214e42ea430fc9117d17c`。本轮新增 `RhinoHostFailure` typed envelope，修复共享 `java.ajax` adapter 丢失 EngineErrorCode/cause 的问题；新增 adapter/runtime 测试源码，Gradle/CI 未执行；0696 再扩展 typed host error code 与 parent cancellation 覆盖源码。
+- 当前代码/测试检查基线（2026-12-09）：main HEAD `02f98b0adff7a6ebab19904cefe5f1b3ebbc39cf` 包含 0695/0696 typed host error 修复与测试源码。0697 修正 Rhino cause chain 中嵌套 host timeout 与父 Job cancellation 的优先级，并增加两项测试源码；Gradle/CI 尚未执行。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
 - 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。0695 新增 `RhinoHostFailure`，使 resolver/request/transport/HTTP 状态/资源上限错误经 Rhino 包装后仍保留 EngineErrorCode/cause；测试源码未运行。
-- 下一步：对共享 adapter、typed host error、request-policy、Rhino ABI 测试执行窄范围本地 Gradle 验证（不触发 GitHub Actions）。当前会话没有仓库本地 Gradle 工作区，不能把未执行记为通过；nested `java.ajax` 生产接线暂缓。
+- 下一步：寻找不组装 APK、不跑在线探测的独立 Gradle 验证入口。用户本轮要求不使用服务器；现有 android-build.yml 在单元测试后仍会组装 APK 并运行在线探测，因此未派发。共享 adapter、typed host error、request-policy、Rhino ABI 与 cancellation precedence 测试均未实际执行；nested java.ajax 生产接线暂缓。
 - 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
 - 用户授权边界：不擅自启动/取消 CI、不改工作流、不启动第二层八大类验收、不跑大规模真实书源、不打包 APK；优先 GitHub。原版 APK/数据只读。
 - 历史清单中的“源码存在”“CI job success”“APK assemble”“真机/真实书源 E2E”必须分别记录，不得互相替代。
@@ -757,3 +757,10 @@
 - **验证状态：** 测试源码未编译/执行；无 Gradle、无 CI。当前会话无仓库本地 Gradle 工作区。
 - PoC-3 NOT APPROVED；不接 nested AJAX，不做第二层验收，不打 APK。
 - 第三类纳入序号 0696；下一步仅为本地窄范围 Gradle 验证。
+
+
+## 2026-12-09 第三类 0697 更新
+
+- 修正 RhinoSourceScriptRuntime 的 cancellation cause precedence：先检查当前 evaluation Job；父 Job 已取消时优先传播父取消；父 Job 仍活动时，cause chain 中的嵌套 TimeoutCancellationException 映射为 RULE_TIMEOUT。
+- 新增两项 Rhino host wrapper 回归测试源码，分别覆盖嵌套 host timeout 和 parent Job cancellation 优先级。
+- 静态检查代码与文档差异；未运行 Gradle/测试，未使用服务器，未启动/取消 Actions，未修改工作流，未构建 APK。PoC-3 仍 NOT APPROVED。

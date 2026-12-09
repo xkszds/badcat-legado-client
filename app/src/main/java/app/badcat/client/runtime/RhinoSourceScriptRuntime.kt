@@ -19,6 +19,8 @@ import com.script.rhino.RhinoScriptEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -35,6 +37,18 @@ private fun findCancellationCause(error: Throwable): CancellationException? {
     var current: Throwable? = error
     while (current != null && seen.add(current)) {
         if (current is CancellationException) return current
+        current = current.cause
+    }
+    return null
+}
+
+private fun findTimeoutCancellationCause(error: Throwable): TimeoutCancellationException? {
+    val seen = java.util.Collections.newSetFromMap(
+        java.util.IdentityHashMap<Throwable, Boolean>(),
+    )
+    var current: Throwable? = error
+    while (current != null && seen.add(current)) {
+        if (current is TimeoutCancellationException) return current
         current = current.cause
     }
     return null
@@ -306,9 +320,14 @@ class RhinoSourceScriptRuntime(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope),
                         )
                         } catch (error: Exception) {
-                            // Rhino wraps exceptions thrown by synchronous host methods.
-                            // Recover cancellation so withTimeoutOrNull can distinguish its
-                            // own timeout from a script parse/runtime failure.
+                            // A Rhino wrapper may hide a nested host timeout. First check the
+                            // evaluation Job: real parent cancellation must win over any nested
+                            // timeout in the wrapper chain. If the parent is still active, map a
+                            // nested host timeout to the same bounded RULE_TIMEOUT result.
+                            currentCoroutineContext().ensureActive()
+                            if (findTimeoutCancellationCause(error) != null) {
+                                return@withTimeoutOrNull RhinoEvaluationTimedOut
+                            }
                             findCancellationCause(error)?.let { throw it }
                             throw error
                         } finally {
