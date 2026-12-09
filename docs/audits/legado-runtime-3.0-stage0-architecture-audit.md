@@ -10415,3 +10415,56 @@ The inventory above counts direct import declarations, not a complete transitive
 - No CI was triggered or cancelled. No APK was assembled.
 - Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED.
 - Next dependency-ordered audit: finish the reachable caller/transitive closure for `CacheManager`, `CookieStore`, `SharedJsScope`, `BackstageWebView`, source login/session, request/response and `BookHelp/ContentSaveToken`; then reconcile native/resource/manifest/reflection/license edges and all production callers before issuing Stage-0 GO/NO-GO.
+
+
+## 24.422 Runtime-3.0 Stage-0 — BatchContentContext / ContentSaveToken / chapter persistence caller closure (2026-12-09)
+
+### Exact snapshots
+
+- Badcat branch: `integration/legado-upstream-runtime`; starting exact HEAD: `9cf4b4e7ba7742f4376ebc205679e15efafd65bc`.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Pinned source blobs:
+  - `app/src/main/java/io/legado/app/help/book/BookHelp.kt`: `78e9e82b67145b835678c7aa1111eaf1631b77d2`.
+  - `app/src/main/java/io/legado/app/model/BatchContentContext.kt`: `68cad877f048b171e4f0f6cf22b1e0dd1e6481f9`.
+  - `app/src/main/java/io/legado/app/model/webBook/BookContent.kt`: `cbc353920315db9810f57aec935faeaca5310a13`.
+  - `app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt`: `44452025f81d8751afee92d3ee1f2d52f9e55905`.
+  - `app/src/main/java/io/legado/app/help/JsExtensions.kt`: `f6808edd2a0d312e8bd13649935dea444cb82581`.
+- Current Badcat source blobs:
+  - `app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`: `09e23b5ac3a7d4504886a0eef023970d669a322d`.
+  - `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`: `bee968edaf6cb2659f405103da0a16d70a82941e`.
+  - `app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt`: `95111a13b6126af0cc19a78c1b5b04cfbc494e17`.
+  - `integration-contract/src/main/kotlin/app/badcat/engine/SourceChapterContentService.kt`: `e0b658c21480fcc4f687b1947c97c002037cb8ee`.
+  - `app/src/main/java/app/badcat/client/runtime/FileChapterContentCache.kt`: `af131b2a946354d3ee485b8f40fa1481da7ed454`.
+
+### Pinned upstream execution and persistence contract
+
+1. `BookHelp.kt` defines `ContentSaveKey(bookUrl, chapterIndex)`, `ContentSaveToken(key, folderName, version)` and a per-key `ContentSaveFence` (L59–77). `saveContent` validates book/chapter identity and folder ownership, publishes only when the token version is current, optionally updates chapter metadata, emits the save event, and returns whether the write was accepted (L238 onward). `contentSaveToken` snapshots the current version and `isContentSaveCurrent` checks it (L359–370). This is not interchangeable with a host cache token keyed by sourceId/bookUrl/chapterIndex/descriptorRevision.
+2. `BatchContentContext.kt` stores the live upstream `BookSource`, `Book`, chapter objects, coroutine context and per-chapter save tokens. It resolves object identifiers by chapter index; URL identifiers are accepted only when the URL/absolute/normalized aliases identify exactly one chapter. Duplicate chapter URLs are deliberately ambiguous and must be reported rather than silently writing to the wrong chapter (L79–152).
+3. `BatchContentContext.saveContent` checks coroutine cancellation and closed state, applies the official content replacement rule in the chapter context, requires the request-start save token, and persists through `BookHelp.saveContent`; successfully saved indexes are tracked and missing chapters are returned for ordinary single-chapter fallback (L106–152).
+4. Pinned `BookContent.analyzeContentBatch` builds the context with one `BookHelp.contentSaveToken(book, chapter)` per chapter, binds it into `AnalyzeRule.setBatchContext`, runs either the rule's contentBatch JS or the JS-source `getContentBatch` callback, closes the context in `finally`, and returns unsaved chapters for fallback (L283–329).
+5. Pinned `JsSourceEngine` installs its live BatchContentContext only for the duration of `getContentBatch`, then clears it in `finally` (L42–63). Pinned `JsExtensions.cacheContent` unwraps Rhino wrappers, checks the active Rhino context, requires a non-null batch context, and delegates to `BatchContentContext.saveContent` (L133–154).
+6. The upstream path therefore requires coordinated live model identity, per-chapter request-start save tokens, source/rule/coroutine context, cancellation, replacement semantics, durable BookHelp ownership, and a missing-chapter fallback. A string-only callback or generic cache write cannot reproduce it.
+
+### Current Badcat production path and exact gap
+
+- `RhinoSafeSourceJavaExtensions.kt` explicitly returns `null` from `getBatchContext()` (L249–250) and throws from `cacheContent(chapter, content)` (L252–259). The explicit failure avoids silent data loss but is a confirmed unsupported production capability.
+- The source-runtime Java facade is created with the host source/runtime callbacks; the inspected source binding has no live upstream `Book`, `BookChapter`, `BatchContentContext` or `ContentSaveToken` receiver path. The host Book/Chapter types remain projections rather than the pinned live entities.
+- `SourceChapterContentService.load` fetches and paginates one chapter at a time, captures the host `ChapterContentSaveToken`, and writes through `ChapterContentCache` (L18 onward). It does not orchestrate a batch rule, create per-chapter upstream tokens, bind batch context into AnalyzeRule/JsSourceEngine, or retry missing chapters from a batch result.
+- `FileChapterContentCache` is a useful host-owned cache with AtomicFile, bounded entries, source/book/index identity and host save fences. Its token type and persistence owner differ from upstream BookHelp's `ContentSaveToken` and BookChapter metadata DAO. Treat it as a candidate adapter/storage primitive, not proof of parity.
+- Current host service therefore supports a bounded single-chapter content path; complete upstream batch-content behavior is not wired. The fail-closed methods must remain explicit until a real context and durable save owner exist.
+
+### Architecture and data-ownership implications
+
+1. A Stage-1 implementation cannot simply change `getBatchContext() = null` or remove the `cacheContent` exception. It must introduce typed runtime-owned batch context and live chapter identity, or a rigorously lossless adapter to the authoritative chapter owner.
+2. Before wiring persistence, decide the single authoritative owner for Book and BookChapter metadata/content state. Do not write both the host AtomicFile cache and a new upstream BookHelp/Room path without an explicit single-writer and transaction design.
+3. Preserve upstream chapter identity by index within bookUrl; sourceId is an additional host isolation/ownership dimension, not a substitute for bookUrl/index. URL aliases are lookup aids only and must fail closed on ambiguity.
+4. Capture save tokens at batch request start for every chapter; invalidate/reject stale writes after replacement, TOC mutation, source invalidation or newer content requests. Preserve cancellation and context cleanup in `finally`.
+5. Verify replacement-rule context and missing-chapter fallback against pinned upstream; do not mark a batch successful merely because the JS rule returned normally.
+
+### Validation and disposition
+
+- Static GitHub source inspection only; no source/test/fixture/Gradle/dependency/workflow/database/schema/UI changes; no build, unit test, Layer-1 CI, Layer-2 validation, APK, live-source, emulator or device execution.
+- User authorized validation generally, but this registered Task 026 explicitly limits this Stage-0 slice to static architecture/source audit; no CI or runtime validation was started.
+- No CI was triggered or cancelled. No APK was assembled.
+- Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED.
+- Next dependency-ordered audit: close remaining reachable callers for the upstream Book/BookChapter repositories and metadata mutation, then complete native/resource/manifest/reflection/R8/license closure and reconcile all typed Host Ports before Stage-0 GO/NO-GO.
