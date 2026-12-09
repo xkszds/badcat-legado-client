@@ -702,3 +702,5 @@
 - No production helper, runtime wiring, workflow, source corpus, APK or original app data was changed. PoC-3 remains NOT APPROVED.
 
 - ABI manifest review correction: `LegadoSourceElementList` extends `java.util.AbstractList`; its inherited public Collection/List/Iterable methods are also reachable through the returned wrapper. The reflection test now uses `Class.methods`, excludes only `Object`-declared methods plus synthetic/bridge/static methods, and the manifest includes the inherited Java 21 List/Collection/Iterable surface. Still unexecuted.
+
+- ABI manifest final static review: normalized the inherited `Iterable.forEach` signature to the exposed `LegadoSourceElementList` owner used by the reflection test. Full exact manifest equality remains unverified until Gradle executes.

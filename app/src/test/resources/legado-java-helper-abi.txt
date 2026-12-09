@@ -192,4 +192,4 @@ app.badcat.engine.LegadoSourceElementList#toArray():java.lang.Object[]
 app.badcat.engine.LegadoSourceElementList#toArray(java.lang.Object[]):java.lang.Object[]
 app.badcat.engine.LegadoSourceElementList#toArray(java.util.function.IntFunction):java.lang.Object[]
 app.badcat.engine.LegadoSourceElementList#toString():java.lang.String
-java.lang.Iterable#forEach(java.util.function.Consumer):void
+app.badcat.engine.LegadoSourceElementList#forEach(java.util.function.Consumer):void
