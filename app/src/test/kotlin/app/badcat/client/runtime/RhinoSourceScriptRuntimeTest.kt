@@ -113,7 +113,7 @@ class RhinoSourceScriptRuntimeTest {
             sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, executeTransport ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
-                assertTrue(raw.contains("\\"js\\""))
+                assertTrue(raw.contains("\"js\""))
                 callbackThreadId = Thread.currentThread().id
                 callbackContext = Context.getCurrentContext()
 
