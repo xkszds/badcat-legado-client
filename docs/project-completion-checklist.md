@@ -5,11 +5,11 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：main HEAD `dd06c9d736e04faa251ebbceedf4b23f8ba73733` 包含 0695/0696 typed host error 修复、0697 cancellation precedence 修复及 0698 java.ajax script options fail-closed 修复；相关测试源码均未 Gradle 编译/执行。
+- 当前代码/测试检查基线（2026-12-09）：本轮起始 main HEAD `a9bd2cf46d6a00ca1e122bb953e6562086fab68a` 包含 0695/0696 typed host error 修复、0697 cancellation precedence 修复及 0698 java.ajax script options fail-closed 修复；相关测试源码均未 Gradle 编译/执行。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
 - 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。0695 新增 `RhinoHostFailure`，使 resolver/request/transport/HTTP 状态/资源上限错误经 Rhino 包装后仍保留 EngineErrorCode/cause；测试源码未运行。
-- 0699 已完成 Gate #1 架构审查：`ajaxRequest` 同步 callback 在 Rhino 线程，`RhinoSyncHttpBridge` 才切到 IO。下一步拆分 adapter 同步准备与 suspend transport：URL-js 在原线程/当前 scope 中执行，HTTP 在 IO 执行，bodyJs 在响应回到 Rhino 线程后执行；禁止二次调用 `runtime.evaluate()` 获取 source Mutex。随后新增真实 `RhinoSourceScriptRuntime` + `java.ajax` 应用层测试。0698 fail-closed 保持。未运行 Gradle/CI；不使用服务器、不启动 Actions。所有六 gate 通过前 nested java.ajax 生产接线暂缓。
+- 0700 新增 `sourceAjaxHostCall` 可选同步 host seam：在真实 `RhinoSourceScriptRuntime` 的 `java.ajax` callback 内调用 `RhinoScriptEngine.evalNested`，复用当前 scope；新增 source evaluation lock 请求计数探针和应用层测试源码，覆盖同线程/Context、词法变量读写及只请求一次 source Mutex。该 seam 未接入两个生产 composition roots，0698 fail-closed 保持。测试未编译/执行，Gate #1 仍未通过。下一步审查测试并寻找不触发 APK/在线探测/Actions 的窄验证方式，再继续拆分 adapter 的同步准备、HTTP transport 与响应后脚本阶段。
 - 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
 - 用户授权边界：不擅自启动/取消 CI、不改工作流、不启动第二层八大类验收、不跑大规模真实书源、不打包 APK；优先 GitHub。原版 APK/数据只读。
 - 历史清单中的“源码存在”“CI job success”“APK assemble”“真机/真实书源 E2E”必须分别记录，不得互相替代。
@@ -781,3 +781,11 @@
 - Gate #1 真实测试要求：构造 `RhinoSourceScriptRuntime` 并从 JS 调用 `java.ajax`，覆盖同线程/Context/scope、lexical/global state 读写、外层继续执行、source Mutex 不二次获取（带超时）及 URL-js-before-transport。
 - **本轮仅架构审查，没有修改生产代码或新增测试。** 未运行 Gradle/单测，未启动/取消 Actions，未改 workflow，未使用服务器，未构建 APK。0698 fail-closed 保持；PoC-3 NOT APPROVED。
 - 第三类纳入序号 0699；第四册 0601–0699，共 99 条，剩余 101 条。下一步唯一主线：实现上述可注入的分阶段 adapter seam，并补真实 runtime-level Gate #1 测试。
+
+
+## 2026-12-09 第三类 0700：应用层 Rhino nested-eval seam 与 Gate #1 测试源码
+
+- 起始 main HEAD：`a9bd2cf46d6a00ca1e122bb953e6562086fab68a`。
+- `RhinoSourceScriptRuntime` 增加可选 `sourceAjaxHostCall` 同步 seam，向 callback 提供绑定当前 `scope` 的 `RhinoScriptEngine.evalNested` evaluator；增加 `onSourceEvaluationLockRequested` 观测点。没有注入 seam 时，默认生产路径保持原样，仍经 `RhinoSyncHttpBridge` 执行原 `sourceAjax`。
+- 新增测试源码：通过真实 runtime 执行 `java.ajax('/nested')`，检查 callback 参数、active Rhino Context/线程保持、外层 lexical `let` 读写、source evaluation lock 请求次数为 1。
+- 该 seam 未接入两个 production composition roots，不实现 URL-js/bodyJs transport；0698 fail-closed 保持。未执行 Gradle/单测，Gate #1 仍未通过。未启动 Actions、未用服务器、未改 workflow、未构建 APK。PoC-3 NOT APPROVED。

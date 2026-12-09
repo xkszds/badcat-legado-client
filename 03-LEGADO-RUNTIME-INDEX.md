@@ -239,3 +239,10 @@
 - nested evaluator 必须在同步 callback 中捕获并复用当前 scope，通过 `RhinoScriptEngine.evalNested` 执行；HTTP bridge 只处理纯 transport。URL-js 在 transport 前执行，bodyJs 在响应返回原 Rhino 线程后执行。
 - 需拆分 adapter 的同步准备阶段与 suspend transport 阶段；严禁 nested callback 调用 `runtime.evaluate()` 重新获取 `sourceLocks[source.id]`。
 - 第三类最新纳入序号：0699；第四册 0601–0699，共 99 条，剩余 101 条。Gate #1 未通过，PoC-3 NOT APPROVED。
+
+
+## 2026-12-09 Gate #1 应用层同步嵌套执行测试源码（第三类 0700）
+- `RhinoSourceScriptRuntime` 新增可选 `sourceAjaxHostCall` 同步回调 seam；传入的 evaluator 直接调用 `RhinoScriptEngine.evalNested`，并复用当前 runtime scope。默认生产路径不变，仍走原 `sourceAjax` + `RhinoSyncHttpBridge`。
+- 新增 `onSourceEvaluationLockRequested` 观测点与真实 runtime → `java.ajax` 测试源码，覆盖 active Rhino Context/线程保持、外层 lexical `let` 变量读写、host callback 参数和 source Mutex 请求次数为 1。
+- 仅测试 seam，不接入 production composition roots，不实现 URL-js/bodyJs transport；0698 fail-closed 保持。未运行 Gradle/CI，Gate #1 尚未通过，PoC-3 NOT APPROVED。
+- 第三类最新序号 0700；第四册 0601–0700，共 100 条，剩余 100 条。

@@ -94,6 +94,8 @@ class RhinoSourceScriptRuntime(
         else throw UnsupportedOperationException("java.$method is not connected to the source HTTP transport")
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
+    private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (String) -> Any?) -> String)? = null,
+    private val onSourceEvaluationLockRequested: (String) -> Unit = {},
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
@@ -108,6 +110,7 @@ class RhinoSourceScriptRuntime(
         script: String,
         bindings: Map<String, String>,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
+        onSourceEvaluationLockRequested(source.id)
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             try {
                 require(script.isNotBlank()) { "Source JavaScript must not be blank" }
@@ -176,7 +179,20 @@ class RhinoSourceScriptRuntime(
                         store = sourceKeyValueStore,
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
                         ajaxRequest = { raw ->
-                            httpBridge.execute { sourceAjax(source, currentRuleBaseUrl, raw) }
+                            val nestedHostCall = sourceAjaxHostCall
+                            if (nestedHostCall != null) {
+                                nestedHostCall(source, currentRuleBaseUrl, raw) { nestedScript ->
+                                    require(nestedScript.length <= MAX_SCRIPT_CHARS) {
+                                        "Nested source JavaScript exceeds the size limit"
+                                    }
+                                    RhinoScriptEngine.evalNested(
+                                        RhinoRegexCompatibility.normalize(nestedScript),
+                                        scope,
+                                    )
+                                }
+                            } else {
+                                httpBridge.execute { sourceAjax(source, currentRuleBaseUrl, raw) }
+                            }
                         },
                         httpGet = { url, headers ->
                             httpBridge.execute { sourceGet(source, currentRuleBaseUrl, url, headers) }

@@ -637,3 +637,11 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Adapter 必须拆分同步准备阶段与 suspend transport 阶段；nested callback 禁止调用 `RhinoSourceScriptRuntime.evaluate()` 或任何会获取 `sourceLocks[source.id]` 的入口，因为外层 evaluate 已持有该锁。
 - Gate #1 测试必须构造真实 `RhinoSourceScriptRuntime` 并从 JS 调用 `java.ajax`，断言同线程/Context/scope、词法与 global 状态读写、外层继续执行、source lock 不会二次获取（有限超时防死锁）及 URL-js-before-transport。只测试 Rhino engine 不满足此 gate。
 - 本轮未拆分 adapter、未新增 runtime-level seam/test；0698 fail-closed 保持。仅完成调用链与架构边界审查。未运行 Gradle/单测、未启动 Actions、未使用服务器、未修改 workflow、未构建 APK。PoC-3 仍 NOT APPROVED。
+
+
+### 24.7 Gate #1 应用层同步 host seam 与测试源码（2026-12-09；未执行）
+
+- `RhinoSourceScriptRuntime` 新增可选 `sourceAjaxHostCall`，该同步回调在 Rhino `java.ajax` host method 内调用；runtime 向它提供闭包 `evaluateNested`，直接调用 `RhinoScriptEngine.evalNested(normalize(js), scope)`，绑定本次 evaluation 的实际 `scope`，不会调用 `evaluate()` 或 source Mutex。
+- 新增 `onSourceEvaluationLockRequested` 观测点；测试注入计数器，真实执行 `RhinoSourceScriptRuntime.evaluate(source, "...java.ajax('/nested')...")`，断言 source lock 请求一次、callback 保持同一线程/active Context、外层 lexical `let` 可读写并继续执行。
+- 此 seam 默认 null；未设置时 production roots 继续走旧 `sourceAjax` → `RhinoSyncHttpBridge` 路径。没有改变 production nested AJAX 行为，0698 对 URL-js/bodyJs 的 `UNSUPPORTED_RULE` fail-closed 仍有效。
+- 测试源码尚未 Gradle 编译/执行；仅静态审查。该测试覆盖 Gate #1 核心 app-runtime 上下文/锁契约，但在执行与结果审查前 Gate #1 不标记通过。Gate #2、其他 gate 未变化，PoC-3 仍 NOT APPROVED。

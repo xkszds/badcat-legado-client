@@ -17,8 +17,10 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
+import org.htmlunit.corejs.javascript.Context
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
 import org.junit.Test
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicInteger
@@ -27,6 +29,53 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class RhinoSourceScriptRuntimeTest {
+
+    @Test
+    fun javaAjaxHostCallbackCanEvaluateNestedScriptInTheActiveApplicationRhinoScope() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-ajax-context.example/",
+            name = "Nested ajax context fixture",
+            baseUrl = "https://nested-ajax-context.example/",
+        )
+        val lockRequests = AtomicInteger()
+        var callbackThreadId = -1L
+        var callbackContext: Context? = null
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 2_000L,
+            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested ->
+                assertEquals(source.id, requestedSource.id)
+                assertEquals(source.baseUrl, baseUrl)
+                assertEquals("/nested", raw)
+                callbackThreadId = Thread.currentThread().id
+                callbackContext = Context.getCurrentContext()
+                val nestedValue = evaluateNested(
+                    "lexicalAjaxValue = lexicalAjaxValue + '-nested'; lexicalAjaxValue",
+                )
+                assertSame(callbackContext, Context.getCurrentContext())
+                assertEquals(callbackThreadId, Thread.currentThread().id)
+                "ajax:$nestedValue"
+            },
+            onSourceEvaluationLockRequested = { requestedId ->
+                assertEquals(source.id, requestedId)
+                lockRequests.incrementAndGet()
+            },
+        )
+
+        val result = runtime.evaluate(
+            source,
+            "let lexicalAjaxValue = 'outer'; " +
+                "var ajaxResponse = java.ajax('/nested'); " +
+                "lexicalAjaxValue + '|' + ajaxResponse",
+        )
+
+        assertTrue("Expected successful nested app-runtime evaluation, got $result", result is EngineResult.Success)
+        assertEquals("outer-nested|ajax:outer-nested", (result as EngineResult.Success).value)
+        assertTrue("The Rhino host callback must have run", callbackThreadId >= 0L)
+        assertTrue("The nested evaluation must reuse an active Context", callbackContext != null)
+        assertEquals("Nested evaluation must not request the source Mutex again", 1, lockRequests.get())
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun evaluatesSourceJsLibBeforeRuleScript() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
