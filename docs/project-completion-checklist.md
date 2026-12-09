@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码检查基线（2026-12-09）：`47afb381346abb125c73ffadfb840a6e2cafa3ea`；随后仅有文档整理提交，当前 `main` HEAD 为 `4633f3c4235b05b253eb3fa55ba2afda072cb2d8`。不要把其他分支或旧提交的 CI 结果套用到当前 HEAD。
+- 当前代码/测试检查基线（2026-12-09）：`58132235794c76689157161367b6012f909ae791`。不要把其他分支或旧提交的 CI 结果套用到当前 HEAD。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 下一步：先补齐 Rhino nested evaluation engine gate，再完成审计映射 §21.6 的六项 deterministic tests。nested `java.ajax` 生产接线暂缓。
 - 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
@@ -681,3 +681,13 @@
 - 在 `RhinoNestedEvaluationContextTest` 新增三项测试源码：同一活动 scope 中的顶层 `let` 词法绑定读写；其他线程调用 nested eval 时 fail-closed；外层 Rhino 执行期间父 Job 取消必须以 `CancellationException` 传播。
 - 这是测试源码扩展，不代表行为已通过。尚未执行 Gradle 编译/测试；未启动/取消 CI；未改工作流、生产 Rhino 代码、nested AJAX 接线、书源文件或 APK。
 - 尚未证明应用层不会二次获取 `sourceLocks[source.id]`；PoC-3 仍 NOT APPROVED。下一步先审查新测试与引擎语义，再补齐六项 §21.6 gate。
+
+
+## 2026-12-09 Rhino nested gate 源码复核（未改代码）
+
+- 按快速入口重新读取 AGENTS、快速入口、总清单摘要、第三类索引与 0690 条目；当前检查基线 `58132235794c76689157161367b6012f909ae791`。
+- 复核 `RhinoNestedEvaluationContextTest` 与 `RhinoScriptEngine.evalNested`：测试源码包含词法绑定、跨线程拒绝、父协程取消传播；测试尚未编译/执行。
+- 明确应用层 Mutex 缺口：`RhinoSourceScriptRuntime.evaluate` 在外层持有 `sourceLocks[source.id]`；当前 nested test 没有构造 runtime，也没有证明不会二次获取同一 Mutex。
+- 按 §21.6 精确名称搜索，未找到 `LegadoNestedAjaxOptionParityTest`、`LegadoRhinoHostTypedErrorTest`、`SourceRequestPolicyParityTest` 的独立实现；§21.5 的 Java helper ABI 也尚无冻结 manifest/反射 gate。不能将审计表格当作测试已存在。
+- 本轮只做源码/文档审查，没有修改代码或生产行为；没有运行 Gradle、没有触发/取消 CI、没有改工作流、没有构建 APK、没有开始第二层验收。
+- 下一步：根据实际注入到 Rhino scope 的 `java/source/cache/cookie` 对象及 HTTP/URL wrapper，冻结 §21.5 public helper ABI manifest，并新增 `LegadoJavaHelperAbiInventoryTest`；在完成完整签名清单前，不提交不完整的半套 manifest。

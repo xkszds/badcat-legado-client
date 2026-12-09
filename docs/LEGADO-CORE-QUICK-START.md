@@ -13,12 +13,12 @@
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；文档整理后 `main` HEAD 为 `4633f3c4235b05b253eb3fa55ba2afda072cb2d8`；其父提交 `47afb381346abb125c73ffadfb840a6e2cafa3ea` 是本次代码检查基线（本次只改文档）。
+- 仓库：`xkszds/badcat-legado-client`；当前代码/测试检查基线：`58132235794c76689157161367b6012f909ae791`（本轮仅审查源码与测试；未改代码）。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
 - 当前关键状态：Rhino `evalNested(js, scope)` 已有代码与基础测试源码；代码/测试尚未通过本轮 Gradle 执行验证。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
 - 六项 deterministic gate：Rhino nested context；nested ajax URL-js/bodyJs 阶段与请求次数；Rhino typed host errors；SourceRequestPolicy parity；Java helper ABI inventory；cancellation cause precedence。逐项以 service-contract-map §21.6 为准。
-- Rhino engine 已补充词法绑定读写、跨线程 fail-closed、父协程取消传播三项测试源码；原有同线程/同 Context、外层 gate 恢复、coroutine context 身份、递归计数与上限、globals、外层脚本继续执行测试仍在。所有测试尚未执行。App 层另需证明 nested path 不会二次获取同一 source Mutex。
+- `RhinoNestedEvaluationContextTest`（位于 app test source set）已含词法绑定、跨线程 fail-closed、父协程取消传播测试源码；仍未执行。它直接调用 Rhino engine，不证明 `RhinoSourceScriptRuntime` 的 source Mutex 不会二次获取。
 
 ## 不可越过的边界
 
@@ -31,7 +31,7 @@
 
 ## 当前下一步（唯一主线）
 
-已为 `RhinoNestedEvaluationContextTest` 增加词法绑定、跨线程和取消传播测试源码；下一步审查这些测试及 engine 实现，再逐个完成 §21.6 六项 deterministic tests。先不改 nested ajax 生产 wiring。每完成一个可独立审查的测试切片，更新当前状态记录；只有所有前置测试真实通过后，才重新评审 PoC-3。
+已审查 `RhinoNestedEvaluationContextTest` 和 Rhino engine；下一步先冻结 §21.5 Java helper ABI manifest，并实现对应 §21.6 反射测试，再推进其余 gate。先不改 nested ajax 生产 wiring。每完成一个可独立审查的测试切片，更新当前状态记录；只有所有前置测试真实通过后，才重新评审 PoC-3。
 
 ## 历史记录如何读取
 

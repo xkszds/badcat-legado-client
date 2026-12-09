@@ -591,3 +591,11 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Extended `RhinoNestedEvaluationContextTest` with source cases for top-level lexical binding visibility/mutation, cross-thread fail-closed behavior, and parent-job cancellation propagation.
 - These are authored tests only. They have not been compiled or executed; they are not evidence that the engine contract passes.
 - The application-level no-second-`sourceLocks[source.id]` assertion remains absent. All six §21.6 deterministic gate suites remain mandatory. PoC-3 remains **NOT APPROVED**.
+
+
+### 24.2 Gate inventory audit (2026-12-09; source review only)
+
+- The current `RhinoNestedEvaluationContextTest` is under the app test source set and directly exercises `RhinoScriptEngine`; it does not instantiate `RhinoSourceScriptRuntime` or prove no second `sourceLocks[source.id]` acquisition.
+- Exact-name repository searches did not locate independent implementations for `LegadoNestedAjaxOptionParityTest`, `LegadoRhinoHostTypedErrorTest`, or `SourceRequestPolicyParityTest`. Their contracts remain specifications, not passing tests.
+- §21.5 ABI work is not yet frozen. Runtime scope injects `java` (`RhinoSafeSourceJavaExtensions`), `cookie` (`RhinoSourceCookieExtensions`), `source` (`RhinoSourceLoginExtensions`), and `cache` (`RhinoSourceCacheExtensions`); exposed response/raw/URL/crypto wrappers and selector element wrappers also need inventory review.
+- Next implementation slice: finish the exact public JVM signature inventory (excluding synthetic/bridge/inherited `Object` methods), then add `LegadoJavaHelperAbiInventoryTest`. No code was changed and no tests/CI were run during this audit.
