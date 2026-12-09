@@ -8,12 +8,12 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读 60KB 历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0690 及其后的相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0691–0692 及其后的相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 只有处理 PoC-3 / nested ajax 时，才读取 `docs/audits/legado-runtime-poc3-service-contract-map.md` 的 §21.4–§24 和本任务涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；当前检查基线：`84c83f9b78259034a17033dee8fd1f5ac3b355d8`；ABI manifest/反射测试源码尚未执行。本轮修正 Legado retry 默认值并增加 request-policy 测试源码。
+- 仓库：`xkszds/badcat-legado-client`；当前 `main` HEAD：`1a5407dedbd5d00b2404eb9bbb4baea13c4e4d6e`；ABI manifest/反射测试源码尚未执行。本轮修正 Legado retry 默认值并增加 request-policy 测试源码。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
 - 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试和 request-policy 测试均只有源码，尚未通过本轮 Gradle 验证。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
@@ -35,7 +35,7 @@
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0691；本轮 request-policy 修正拟登记 0692。不得重复分配序号。
+- 第三类序号当前登记到 0691；本轮 request-policy 修正已登记 0692。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要为每次小任务扫描所有旧 CI；只有当当前失败/接口/测试明确关联某条历史记录时才打开那一条。
