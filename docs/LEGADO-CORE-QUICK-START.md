@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD（本轮开始）为 `4f712490a3254e760a5681fc3ff8ab0bde381f43`。此前已抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD 为 `0250ff72ef296b79de9b9bc012b2793300829470`（0698 fail-closed 修复提交）。此前已抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
 - 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试、request-policy、typed host error 与 cancellation precedence 测试均只有源码，尚未通过 Gradle 验证。`java.ajax` 共享 adapter 已统一 request/response policy；0698 修复其对已解析 `js`/`bodyJs` 选项静默忽略的问题：在 nested evaluator 未获批准前返回 typed `UNSUPPORTED_RULE`，且不发请求。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。

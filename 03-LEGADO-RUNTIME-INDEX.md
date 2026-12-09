@@ -228,7 +228,7 @@
 
 ## 2026-12-09 当前 main 与第三类最新状态（0698）
 
-- 本轮开始 main HEAD：`4f712490a3254e760a5681fc3ff8ab0bde381f43`；第三类 0697 已提交后，当前新增 0698 修复 `java.ajax` URL option `js`/`bodyJs` 被静默忽略的问题。
+- 本轮开始 main HEAD：`4f712490a3254e760a5681fc3ff8ab0bde381f43`；本轮结束 main HEAD：`0250ff72ef296b79de9b9bc012b2793300829470`；第三类 0697 已提交后，当前新增 0698 修复 `java.ajax` URL option `js`/`bodyJs` 被静默忽略的问题。
 - `LegadoUrlResolver` 会解析两种脚本字段；`SourceRequestFactory` 仅构造静态 HTTP 请求；`LegadoJavaAjaxRequestAdapter` 原先未处理脚本字段。0698 现于 nested evaluator 未批准时返回 typed `UNSUPPORTED_RULE`，确保零请求；增加相应测试源码。
 - 普通 `SourceHttpGateway` 已有 URL js-before-request / bodyJs-after-response 实现，但 nested `java.ajax` 不可据此视为兼容。PoC-3 gate #1 app-level no-second-source-Mutex 证明和 gate #2 nested ajax 时序/请求次数测试仍未完成。
 - 0698 仅源码修改；Gradle/单测未执行，未启动 Actions、未使用服务器、未打 APK。PoC-3 NOT APPROVED。第三类最新纳入序号 0698；第四册范围 0601–0698，共 98 条，剩余 102 条。

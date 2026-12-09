@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：main HEAD `4f712490a3254e760a5681fc3ff8ab0bde381f43` 包含 0695/0696 typed host error 修复、0697 cancellation precedence 修复及 0698 java.ajax script options fail-closed 修复；相关测试源码均未 Gradle 编译/执行。
+- 当前代码/测试检查基线（2026-12-09）：main HEAD `0250ff72ef296b79de9b9bc012b2793300829470` 包含 0695/0696 typed host error 修复、0697 cancellation precedence 修复及 0698 java.ajax script options fail-closed 修复；相关测试源码均未 Gradle 编译/执行。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
 - 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。0695 新增 `RhinoHostFailure`，使 resolver/request/transport/HTTP 状态/资源上限错误经 Rhino 包装后仍保留 EngineErrorCode/cause；测试源码未运行。
