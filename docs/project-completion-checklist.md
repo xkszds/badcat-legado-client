@@ -7,7 +7,9 @@
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
 - 当前代码/测试检查基线（2026-12-09）：`58132235794c76689157161367b6012f909ae791`。不要把其他分支或旧提交的 CI 结果套用到当前 HEAD。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
-- 下一步：先补齐 Rhino nested evaluation engine gate，再完成审计映射 §21.6 的六项 deterministic tests。nested `java.ajax` 生产接线暂缓。
+- 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
+- 已发现并部分修正：Android reading composition root 曾对 Java helper 请求强制注入默认重试/截断显式 retry，现已改为保留 `SourceRequestFactory` 的 retry 值；两个 app composition roots 的 timeout/redirect 与 Java helper 可用性差异仍待完整集成测试。
+- 下一步：完成 §21.6 SourceRequestPolicy 两个 composition roots 的完整 parity gate，再继续其他 deterministic tests。nested `java.ajax` 生产接线暂缓。
 - 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
 - 用户授权边界：不擅自启动/取消 CI、不改工作流、不启动第二层八大类验收、不跑大规模真实书源、不打包 APK；优先 GitHub。原版 APK/数据只读。
 - 历史清单中的“源码存在”“CI job success”“APK assemble”“真机/真实书源 E2E”必须分别记录，不得互相替代。
@@ -704,3 +706,11 @@
 - ABI manifest review correction: `LegadoSourceElementList` extends `java.util.AbstractList`; its inherited public Collection/List/Iterable methods are also reachable through the returned wrapper. The reflection test now uses `Class.methods`, excludes only `Object`-declared methods plus synthetic/bridge/static methods, and the manifest includes the inherited Java 21 List/Collection/Iterable surface. Still unexecuted.
 
 - ABI manifest final static review: normalized the inherited `Iterable.forEach` signature to the exposed `LegadoSourceElementList` owner used by the reflection test. Full exact manifest equality remains unverified until Gradle executes.
+
+
+## 2026-12-09 Legado request retry policy correction
+
+- `LegadoUrlResolver` previously defaulted URL option `retry` to 1 and had a regression test asserting that behavior. The Legado `UrlOption.retry` contract defaults to 0; see the source-rule reference. (The reference is descriptive support, not a substitute for the pinned upstream source diff.)
+- Changed resolver default to 0 and updated the regression test. Updated `BadcatReadingEngineFactory` Java helper request closures to preserve the retry count returned by `SourceRequestFactory`, rather than forcing one retry or capping explicit retry values.
+- Added `SourceRequestPolicyParityTest` for factory-level default GET/retry=0, explicit method/timeout/redirect/retry propagation, and transient response retry boundaries. It does not yet prove complete parity of both Android composition roots; that remains an open gate.
+- Source/test changes are authored only. No Gradle test or CI run. No workflow change, no APK build, no nested AJAX wiring. PoC-3 remains NOT APPROVED.

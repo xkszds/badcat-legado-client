@@ -77,7 +77,7 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value.copy(
                         timeoutMillis = (created.value.timeoutMillis ?: 15_000L).coerceAtMost(30_000L),
-                        retryCount = created.value.retryCount.coerceAtMost(3),
+                        retryCount = created.value.retryCount,
                     )
                 }
                 when (val result = durableRequestClient.execute(request)) {
@@ -103,7 +103,7 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> created.value.copy(
                         timeoutMillis = 15_000L,
                         followRedirects = true,
-                        retryCount = maxOf(created.value.retryCount, 1),
+                        retryCount = created.value.retryCount,
                     )
                 }
                 when (val result = durableRequestClient.execute(request)) {
@@ -123,7 +123,7 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> created.value.copy(
                         timeoutMillis = 15_000L,
                         followRedirects = true,
-                        retryCount = maxOf(created.value.retryCount, if (method.equals("GET", true) || method.equals("HEAD", true)) 1 else 0),
+                        retryCount = created.value.retryCount,
                     )
                 }
                 when (val result = durableRequestClient.execute(request)) {

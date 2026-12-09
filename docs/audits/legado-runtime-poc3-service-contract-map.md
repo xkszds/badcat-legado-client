@@ -609,3 +609,12 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - No production wiring or nested AJAX behavior changed. PoC-3 remains NOT APPROVED.
 
 - Manifest review correction: `LegadoSourceElementList` inherits public methods from AbstractList/AbstractCollection/List/Collection/Iterable. The test therefore inventories inherited public methods too (excluding only methods declared by `Object`, synthetic/bridge and static methods); the resource includes the Java 21 collection/list defaults. This wider surface is part of the current exposed ABI and must be reviewed before release. Not executed.
+
+
+### 24.4 Request retry default correction and partial parity coverage (2026-12-09; unexecuted)
+
+- `LegadoUrlResolver` previously defaulted URL option `retry` to 1 and had a regression test asserting that behavior. This conflicts with the Legado `UrlOption.retry` default of 0 documented in the source-rule reference.
+- Changed the resolver default to 0; explicit retry values remain preserved and range-validated. Updated `BadcatReadingEngineFactory` Java helper closures to preserve the retry count returned by `SourceRequestFactory` rather than forcing one retry or capping explicit retry values.
+- Added `SourceRequestPolicyParityTest` for factory-level default GET/retry=0, explicit method/timeout/redirect/retry option propagation, and transient response retry boundaries.
+- **Incomplete gate:** the new test does not yet instantiate/compare both Android composition roots. Their timeout/redirect defaults and `BadcatSourceHttpGatewayFactory`'s default Java helper coverage still require a dedicated integration seam/test. No claim of full §21.6 parity.
+- Tests not compiled or run; no Gradle/CI execution. No nested AJAX production wiring. PoC-3 remains NOT APPROVED.

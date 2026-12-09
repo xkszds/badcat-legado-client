@@ -185,3 +185,8 @@
 - Manifest/测试尚未运行，不能记为 ABI gate 通过；未启动 CI。第四册范围更新为 0601–0691，共 91 条，容量剩余 109 条。
 
 - 0691 ABI inventory 复核补充：selector list wrapper 继承的 Java 21 AbstractList/Collection/List/Iterable 公共方法纳入 manifest；反射测试改为检查继承方法，排除 Object、synthetic/bridge/static。未执行，不能记为通过。
+
+
+## 2026-12-09 第四册最新进度：第三类 0692
+- 0692：Legado URL `retry` 默认修正为 0；reading engine composition root 不再注入默认重试/截断显式 retry；新增 factory-level request-policy 测试源码。
+- 测试未运行。完整两个 Android composition roots parity 仍待补齐；第四册当前范围 0601–0692，共 92 条，剩余容量 108 条。

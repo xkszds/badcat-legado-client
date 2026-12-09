@@ -13,9 +13,9 @@
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；最近 ABI 清单/反射测试源代码检查基线：`a6dc923ddfd6af8855d3f382301722d7229222d7`；本轮校正继承方法清单的归属格式，尚未运行。
+- 仓库：`xkszds/badcat-legado-client`；当前检查基线：`84c83f9b78259034a17033dee8fd1f5ac3b355d8`；ABI manifest/反射测试源码尚未执行。本轮修正 Legado retry 默认值并增加 request-policy 测试源码。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
-- 当前关键状态：Rhino `evalNested(js, scope)` 已有代码与基础测试源码；代码/测试尚未通过本轮 Gradle 执行验证。
+- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试和 request-policy 测试均只有源码，尚未通过本轮 Gradle 验证。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
 - 六项 deterministic gate：Rhino nested context；nested ajax URL-js/bodyJs 阶段与请求次数；Rhino typed host errors；SourceRequestPolicy parity；Java helper ABI inventory（本轮新增清单与测试源码，未执行）；cancellation cause precedence。逐项以 service-contract-map §21.6 为准。
 - `RhinoNestedEvaluationContextTest`（位于 app test source set）已含词法绑定、跨线程 fail-closed、父协程取消传播测试源码；仍未执行。它直接调用 Rhino engine，不证明 `RhinoSourceScriptRuntime` 的 source Mutex 不会二次获取。
@@ -31,11 +31,11 @@
 
 ## 当前下一步（唯一主线）
 
-已审查 `RhinoNestedEvaluationContextTest` 和 Rhino engine；已新增 §21.5 helper JVM ABI 冻结清单与 §21.6 反射测试源码；下一步审查 manifest 与运行时注入范围，待授权后验证，不接入 nested ajax。先不改 nested ajax 生产 wiring。每完成一个可独立审查的测试切片，更新当前状态记录；只有所有前置测试真实通过后，才重新评审 PoC-3。
+已新增 §21.5 helper JVM ABI manifest/反射测试源码（未执行）。本轮将 `LegadoUrlResolver` 的 retry 默认值修正为 0，并新增 factory-level `SourceRequestPolicyParityTest` 源码；两个 Android composition roots 的完整 parity 仍未证明。下一步补齐 composition-root 集成测试；不接入 nested ajax。所有 gate 真实通过后才重新评审 PoC-3。
 
 ## 历史记录如何读取
 
-- 第三类序号当前从 0601 连续登记到 0690；不要重复分配序号。下一序号只在确认新增内容确属第三类且确需登记时使用。
+- 第三类序号当前登记到 0691；本轮 request-policy 修正拟登记 0692。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要为每次小任务扫描所有旧 CI；只有当当前失败/接口/测试明确关联某条历史记录时才打开那一条。
