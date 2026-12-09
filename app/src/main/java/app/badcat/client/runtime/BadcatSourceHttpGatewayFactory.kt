@@ -1,12 +1,9 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
-import app.badcat.engine.EngineResult
-import app.badcat.engine.LegadoUrlResolver
 import app.badcat.engine.OkHttpSourceRequestClient
 import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestClient
-import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceScriptRuntime
 
 /**
@@ -22,20 +19,7 @@ class BadcatSourceHttpGatewayFactory(
     scriptRuntime: SourceScriptRuntime? = null,
 ) {
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
-        sourceAjax = { source, baseUrl, raw ->
-            val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, raw)) {
-                is EngineResult.Success -> result.value
-                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
-            }
-            val request = when (val result = SourceRequestFactory.create(source, resolved)) {
-                is EngineResult.Success -> result.value
-                is EngineResult.Failure -> throw IllegalArgumentException(result.message, result.cause)
-            }
-            when (val response = client.execute(request)) {
-                is EngineResult.Success -> response.value.body
-                is EngineResult.Failure -> throw IllegalStateException(response.message, response.cause)
-            }
-        },
+        sourceAjax = LegadoJavaAjaxRequestAdapter(client)::execute
     )
 
     /** Use this gateway in shared Source*Service instances handling many sources. */

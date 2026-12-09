@@ -13,9 +13,9 @@
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始时 main HEAD 为 `a142f3f6ba67f925434380e7016cd2bd1865d666`，最近代码/测试基线为 `1a5407dedbd5d00b2404eb9bbb4baea13c4e4d6e`。本轮移除 reading composition root 对 `java.ajax` 请求额外注入的 15s/30s timeout 覆盖，使其与 gateway composition root 一样直接使用 `LegadoUrlResolver + SourceRequestFactory`。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD（本轮开始）为 `7d1ba8c1cc55e5508dee08a13f9526801883d4ba`。本轮抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
-- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试和 request-policy 测试均只有源码，尚未通过 Gradle 验证。本轮增加 gateway composition-root 的默认/显式选项回归用例源码，仍未执行。
+- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试和 request-policy 测试均只有源码，尚未通过 Gradle 验证。本轮新增共享 `java.ajax` adapter 与四项单元测试源码，尚未编译/执行。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
 - 六项 deterministic gate：Rhino nested context；nested ajax URL-js/bodyJs 阶段与请求次数；Rhino typed host errors；SourceRequestPolicy parity；Java helper ABI inventory（本轮新增清单与测试源码，未执行）；cancellation cause precedence。逐项以 service-contract-map §21.6 为准。
 - `RhinoNestedEvaluationContextTest`（位于 app test source set）已含词法绑定、跨线程 fail-closed、父协程取消传播测试源码；仍未执行。它直接调用 Rhino engine，不证明 `RhinoSourceScriptRuntime` 的 source Mutex 不会二次获取。
@@ -31,11 +31,11 @@
 
 ## 当前下一步（唯一主线）
 
-已新增 §21.5 helper JVM ABI manifest/反射测试源码（未执行）。本轮将 `LegadoUrlResolver` 的 retry 默认值修正为 0，并新增 factory-level `SourceRequestPolicyParityTest` 源码；两个 Android composition roots 的完整 parity 仍未证明。下一步补齐 composition-root 集成测试；不接入 nested ajax。所有 gate 真实通过后才重新评审 PoC-3。
+已新增 §21.5 helper JVM ABI manifest/反射测试源码（未执行）。0693 已移除 reading root 的 java.ajax timeout 覆盖；本轮进一步抽出两个 roots 共用的 `LegadoJavaAjaxRequestAdapter`，统一请求选项、非 2xx 失败语义及 8 MiB 响应上限，并增加 adapter 单测源码。下一步是运行本地相关 Gradle 测试并补齐其余 gate；未经授权不触发 CI，不接入 nested ajax。所有 gate 真实通过后才重新评审 PoC-3。
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0693；本轮 request-policy 修正已登记 0692。不得重复分配序号。
+- 第三类序号当前登记到 0694；本轮 request-policy 修正已登记 0692。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要为每次小任务扫描所有旧 CI；只有当当前失败/接口/测试明确关联某条历史记录时才打开那一条。
@@ -49,3 +49,14 @@
 - 这统一了两个根的生产 request construction，但 reading root 尚未具备独立 JVM 集成测试 seam；不能把当前测试称为两根完整端到端 parity 已通过。
 - 本轮未运行 Gradle、未触发/取消 CI、未改工作流、未构建 APK、未进行真机或真实书源验收。PoC-3 仍 NOT APPROVED。
 - 下一步：抽出可注入的 app-level request adapter，并为两个 composition roots 增加同输入同请求的实际集成测试。
+
+
+### 2026-12-09 java.ajax 共享请求适配器（第三类 0694）
+
+- 本轮起始 main HEAD：`7d1ba8c1cc55e5508dee08a13f9526801883d4ba`。
+- 新增 `LegadoJavaAjaxRequestAdapter`，两个 Android composition roots 分别以其各自的 `SourceRequestClient`（reading root 使用带登录态包装的 durable client）调用同一请求实现。
+- 统一 URL option 解析、`SourceRequestFactory` 构造、HTTP 2xx 状态要求、8 MiB 响应字符上限。此前 gateway root 没有与 reading root 相同的 HTTP 状态和响应大小检查。
+- 新增 adapter 测试源码：默认 GET/retry=0/timeout=null/redirect=null；显式 POST/body/header/timeout/redirect/retry 透传；非 2xx 拒绝；超限响应拒绝。
+- 这些测试源码尚未编译/执行。共享 adapter 证明两根复用同一请求与响应策略实现，但 transport client 的登录态/Cookie 装饰仍由各根负责，后续测试必须覆盖此差异。
+- 未运行 Gradle、未触发/取消 CI、未修改工作流、未构建 APK、未接入 nested ajax。PoC-3 仍 NOT APPROVED。
+- 第三类最新序号：0694；唯一下一步为对本轮 adapter 及现有 request-policy/Rhino ABI 测试执行窄范围本地 Gradle 验证（不启动 GitHub Actions）。

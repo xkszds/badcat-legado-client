@@ -1,0 +1,101 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceRequestClient
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LegadoJavaAjaxRequestAdapterTest {
+    private class RecordingClient(
+        private val response: SourceHttpResponse = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://ajax.example/search",
+            body = "ok",
+        ),
+    ) : SourceRequestClient {
+        val requests = mutableListOf<SourceHttpRequest>()
+
+        override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+            requests += request
+            return EngineResult.Success(response.copy(finalUrl = request.url))
+        }
+    }
+
+    private fun source() = BookSource(
+        id = "https://ajax.example/source.json",
+        name = "Ajax fixture",
+        baseUrl = "https://ajax.example/",
+    )
+
+    @Test
+    fun defaultOptionsProduceTheSameLegadoGetPolicyForEveryHost() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+
+        assertEquals("ok", adapter.execute(source(), source().baseUrl, "/search?q=cat"))
+
+        val request = client.requests.single()
+        assertEquals("GET", request.method)
+        assertEquals(0, request.retryCount)
+        assertEquals(null, request.timeoutMillis)
+        assertEquals(null, request.followRedirects)
+    }
+
+    @Test
+    fun explicitOptionsArePassedThroughWithoutHostSpecificOverrides() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+
+        adapter.execute(
+            source(),
+            source().baseUrl,
+            """/api,{"method":"POST","timeout":7200,"followRedirects":false,"retry":4,"body":"q=cat","headers":{"X-Request":"yes"}}""",
+        )
+
+        val request = client.requests.single()
+        assertEquals("POST", request.method)
+        assertEquals("q=cat", request.body)
+        assertEquals("yes", request.headers["X-Request"])
+        assertEquals(7_200L, request.timeoutMillis)
+        assertEquals(false, request.followRedirects)
+        assertEquals(4, request.retryCount)
+    }
+
+    @Test
+    fun nonSuccessHttpStatusIsRejectedConsistently() = runBlocking {
+        val client = RecordingClient(
+            SourceHttpResponse(503, "https://ajax.example/search", body = "unavailable"),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            adapter.execute(source(), source().baseUrl, "/search")
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("HTTP 503"))
+    }
+
+    @Test
+    fun oversizedResponseIsRejectedBeforeReturningToRhino() = runBlocking {
+        val client = RecordingClient(
+            SourceHttpResponse(
+                200,
+                "https://ajax.example/search",
+                body = "x".repeat(LegadoJavaAjaxRequestAdapter.MAX_RESPONSE_CHARS + 1),
+            ),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            adapter.execute(source(), source().baseUrl, "/search")
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("size limit"))
+    }
+}

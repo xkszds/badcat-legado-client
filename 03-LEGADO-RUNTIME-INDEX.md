@@ -197,3 +197,10 @@
 - 该改动尚未 Gradle 编译/测试；reading root 独立 JVM integration seam 尚缺，双根同输入实际请求 parity 未通过，不得将 gate 标为完成。
 - 第一层其余 gate 与 Rhino ABI manifest 均待执行；PoC-3 NOT APPROVED。未启动 CI、未构建 APK、未开始第二层验收。
 - 第三类最新纳入序号：0693（本序号与原始 CI 编号、Actions Run ID 分开管理）。
+
+
+## 2026-12-09 当前状态补充（第三类纳入序号 0694）
+- 0694：新增共享 `LegadoJavaAjaxRequestAdapter`，reading/gateway composition roots 共用 URL option 解析、SourceRequestFactory 构造、HTTP 2xx 检查和 8 MiB body 上限；增加四项 adapter 测试源码。
+- 两根传入的 client 仍不同：reading root 使用 durable login-session wrapper，gateway root 使用注入 client；登录态/Cookie 装饰差异需独立覆盖。
+- 测试未运行；PoC-3 NOT APPROVED。未触发 CI、未构建 APK、未开始第二层验收。
+- 第三类最新纳入序号：0694。

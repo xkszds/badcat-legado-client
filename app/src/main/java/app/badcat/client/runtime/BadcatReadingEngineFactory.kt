@@ -19,9 +19,7 @@ import app.badcat.engine.SourceTocService
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRequestFactory
-import app.badcat.engine.LegadoUrlResolver
 import app.badcat.engine.WebUrlResolver
-import app.badcat.engine.EngineResult
 
 /**
  * Builds the Android host's shared, multi-source reading-engine graph.
@@ -51,6 +49,7 @@ class BadcatReadingEngineFactory(
             },
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
+        val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient)
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
@@ -68,28 +67,7 @@ class BadcatReadingEngineFactory(
             sourceCookieReplacer = { sourceId, url, cookie ->
                 SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).replaceCookie(url, cookie)
             },
-            sourceAjax = { source, baseUrl, urlAndOptions ->
-                val resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(parsed.message)
-                    is EngineResult.Success -> parsed.value
-                }
-                val request = when (val created = SourceRequestFactory.create(source, resolved)) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value
-                }
-                when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
-                    is EngineResult.Success -> {
-                        require(result.value.statusCode in 200..299) {
-                            "java.ajax returned HTTP ${result.value.statusCode}"
-                        }
-                        require(result.value.body.length <= 8 * 1024 * 1024) {
-                            "java.ajax response exceeds the size limit"
-                        }
-                        result.value.body
-                    }
-                }
-            },
+            sourceAjax = javaAjaxAdapter::execute,
             sourceGet = { source, baseUrl, url, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
