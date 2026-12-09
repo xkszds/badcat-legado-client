@@ -828,3 +828,48 @@ No other file is authorized by this amendment. The source campaign's 25 `UNSUPPO
 
 - This checkpoint closes a source-backed static comparison slice for AnalyzeUrl request options, HTTP retry/timeouts/rate limiting/cancellation, Cookie ownership and batch-content save lifecycle. It does not close all upstream API overloads, complete source models/serialization, JS receiver ABI, WebView/browser/verification Host Ports, dependency/resource/manifest/reflection/JNI/license closure, or every production caller.
 - **Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED.** No production source/test/fixture/Gradle/dependency/workflow/database/schema/UI changes were made. No Gradle build/test, CI, APK, live-source request, emulator or device validation was run.
+
+
+### 2026-12-09 — Deduplication and rate-limit correction for the Stage-0 HTTP checkpoint
+
+- **Deduplication:** the broad Cookie ownership, Book/BookChapter save-token and batch-context findings in the preceding HTTP checkpoint are already established in architecture audit §§24.414, 24.415, 24.419 and the older §24.52–§24.53 records. The 2026-12-09 pass is only a current-source-blob recheck and a direct nested-`java.ajax` call-path clarification; it does not create a second Cookie/batch gap item or replace those canonical records.
+- **Correction to the rate-limit conclusion:** the host does have a partial source-keyed limiter. `ReadingEngine.BookSource.concurrentRate` exists; `RhinoSourceScriptRuntime.kt:501,670` injects `LegadoConcurrentRateLimiter.acquire(source.id, source.concurrentRate, skip)` into `RhinoSafeSourceJavaExtensions`; the helper calls it for Rhino `ajax/ajaxAll/ajaxTestAll/get/head/post/connect` paths. The implementation is `app/src/main/java/app/badcat/client/runtime/LegadoConcurrentRateLimiter.kt`, blob `5b839d1b08f40879b913e39d9f1ecf4de2052fa7`.
+- **Actual remaining limiter gap:** ordinary production rule requests through `SourceHttpGateway.execute()` call `SourceRequestFactory.create()` and `SourceRequestClient.execute()` directly, with no limiter callback or source-rate admission in that path. The pinned `AnalyzeUrl.getStrResponseAwait/getResponseAwait` applies `ConcurrentRateLimiter(source)` to its requests, including ordinary search/detail/TOC/content URL execution. Thus host source limiting exists for selected Rhino Java helpers but is not integrated at the shared request/AnalyzeUrl boundary. In addition, host limiter waits with `Thread.sleep` and converts interruption to CancellationException; pinned coroutine callers wait with cancellable `delay`. Host initial parsing also falls back to `1/0` for malformed settings, while the pinned `updateConcurrentRate` and initial record construction have distinct parsing/update behavior. Do not describe the host limiter as wholly absent, nor as complete upstream parity.
+- **Revised disposition:** retain §24.420's finding that `SourceHttpRequest` itself has no source-rate policy field and that the normal gateway path lacks admission; amend its broad wording to the partial-integration conclusion above. No source/test changes or validation were performed.
+
+## 2026-12-09 — Runtime-3.0 Stage-0: exact source-level JS ABI spot map
+
+### Exact source snapshot
+
+- Pinned Legado SHA: `330e606c4d57e08adc056ff8ab7a4132c784da9a`; `JsExtensions.kt` blob `f6808edd2a0d312e8bd13649935dea444cb82581`; `BaseSource.kt` blob `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa`; `AnalyzeUrl.kt` blob `d898c88dfd844d73f06d9396d0b46f39939f7e6c`.
+- Badcat branch `integration/legado-upstream-runtime`; `RhinoSafeSourceJavaExtensions.kt` blob `09e23b5ac3a7d4504886a0eef023970d669a322d`; `SourceLoginSession.kt` blob `cdc909fb145c0081381176b43163ac69469e5cfe`; `RhinoSourceScriptRuntime.kt` blob `bee968edaf6cb2659f405103da0a16d70a82941e`; `LegadoConcurrentRateLimiter.kt` blob `5b839d1b08f40879b913e39d9f1ecf4de2052fa7`.
+- This is Kotlin source-signature and production-wiring evidence, not compiled JVM descriptor inspection or Rhino runtime overload-resolution evidence.
+
+### Targeted signature / return-object matrix
+
+| Surface | Pinned declaration | Current host JS facade | Confirmed delta |
+|---|---|---|---|
+| `getSource()` | `JsExtensions.kt:127`: `BaseSource?` | `RhinoSafeSourceJavaExtensions.kt:267`: `Map<String, Any?>` snapshot | Live source receiver replaced by a detached map; type, identity and methods differ. |
+| `getTag()` | `JsExtensions.kt:128`: `String?`; BaseSource overrides as non-null `String` | `RhinoSafeSourceJavaExtensions.kt:265`: `String` | The base nullable contract is not retained for receiver contexts without a source. |
+| `getBatchContext()` / `cacheContent()` | `JsExtensions.kt:135,149`: `BatchContentContext?`; `(Any?, String) -> Boolean` | Host lines 250,257: `Any? = null`; same apparent parameter/result shape but `cacheContent` always throws | Name/shape similarity does not provide batch identity or write semantics. |
+| `ajax()` | `JsExtensions.kt:176,180`: `(Any) -> String?`, `(Any, Long?) -> String?` | Host lines 1323–1329: `(String) -> String?`, `(Any?) -> String?`, `(Any?, Long?) -> String?` | Host adds a String overload and widens nullability; effective Rhino overload selection is unverified. |
+| `ajaxAll()` | `JsExtensions.kt:200,203`: `(Array<String>) -> Array<StrResponse>`, `(Array<String>, Boolean) -> Array<StrResponse>` | Host lines 1008–1009: `(Any?, Boolean = false) -> Array<RhinoSourceHttpResponse>` with `@JvmOverloads` | Input and result object types differ; host uses a bounded dynamic collection adapter rather than the pinned Array/StrResponse declaration. |
+| `ajaxTestAll()` | `JsExtensions.kt:219,222`: `(Array<String>, Int) -> Array<StrResponse>`, plus explicit Boolean overload | Host lines 1040–1041: `(Any?, Int, Boolean = false) -> Array<RhinoSourceHttpResponse>` with `@JvmOverloads` | Input/result types and overload/default surface differ. |
+| `get(url, headers, timeout)` | `JsExtensions.kt:575,579`: returns Jsoup `Connection.Response`; timeout is nullable `Int` | Host lines 949–956: returns `RhinoSourceHttpResponse` | Host response is a read-only shadow facade, not the native Jsoup Response type. It exposes selected body/code/header/parse methods but not the complete Jsoup response/request/cookie/connection object graph. |
+| `timeFormat()` | `JsExtensions.kt:747`: `(Long) -> String` | Host lines 1204–1207: `(Number) -> String` and `(String) -> String` | Host adds String and widens numeric input; coercion/overload behavior requires Rhino fixtures. |
+| `timeFormatUTC()` | `JsExtensions.kt:735`: `(Long, String, Int) -> String?` | Host lines 1211–1218: Number and String timestamp overloads | Source-level overload set differs; the millisecond offset comment is retained, but Rhino selection is not verified. |
+| `openVideoPlayer()` | `JsExtensions.kt:378,389`: two overloads, 2- and 3-argument | No corresponding method on `RhinoSafeSourceJavaExtensions` | A separate Android video host does not make this JS `java` method available; see the existing Host Port caller audit §24.418. |
+
+### BaseSource receiver methods: source bridge versus facade
+
+- Pinned `BaseSource.kt:112–197,228–259,331–434` provides Login UI v2 evaluation, login script/form checks, `login()`, dynamic `getHeaderMap()`, login header/info read/write/remove, source variable/KV, refreshExplore/refreshJSLib, putConcurrent and evalJS. The same live BaseSource object is the source receiver and inherits JsExtensions.
+- Host `RhinoSourceLoginExtensions` is a separate narrow class (`SourceLoginSession.kt:155–265`). It exposes selected login/header/info/key-value methods and a `login()` callback, but not the full BaseSource method/receiver contract. Header resolution, refresh events, source cache invalidation and JS execution are split into other runtime callbacks/services; those are adapters, not proof that `source` itself has the upstream methods.
+- Host `RhinoSourceHttpResponse` (`RhinoSafeSourceJavaExtensions.kt:2342–2365`) wraps `SourceHttpResponse` and offers a selected read-only surface. It is not pinned `StrResponse` or Jsoup `Connection.Response`; return-object method names alone do not establish native type identity, mutation, nested `raw()` behavior or reflection compatibility.
+
+### Classification and remaining exact-ABI work
+
+- **Confirmed source facts:** the listed Kotlin declarations and host facade signatures differ as recorded; production `scope.java` is the host facade and `scope.source` is the separate login facade.
+- **Static inference:** imported scripts that depend on BaseSource/AnalyzeRule/AnalyzeUrl receiver identity, Jsoup Response or StrResponse object methods, nullable source state, or the pinned overload set can observe these differences.
+- **Not established:** actual Rhino overload dispatch for JavaScript Number/String/Array/undefined/null values; generated JVM descriptors after compiler annotations/default bridges; reflection-visible inherited interface methods; exact StrResponse/Jsoup Response behavior under scripts.
+- This targeted map addresses the overload deltas explicitly left open by §24.415. It does not replace the complete 123-name inherited inventory, AnalyzeRule/AnalyzeUrl/NativeBaseSource own-method inventory, WebJsExtensions async ABI, full response/DOM object graph, or all public JsEncodeUtils overloads. Continue by deduplicating prior ABI inventories and filling only unclassified signatures/callers.
+- **Disposition:** static source audit only; Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. No source/test/fixture/Gradle/dependency/workflow/database/schema/UI edits or build/test/CI/APK/live-source/device execution.
