@@ -262,3 +262,5 @@
 - 测试源码覆盖 URL-js → transport → bodyJs、URL 改写、响应 body 绑定、lexical state、外层 result 恢复、单 HTTP 请求、source Mutex 单次请求；0701 adapter tests 已包含 URL-js failure 0 request / bodyJs failure 1 request。
 - production composition roots 未接入该 seam，nested `java.ajax` 未启用。当前唯一 Android workflow 会继续组装 APK 并执行 live-source probes，不符合 Layer-1-only 范围；未触发 CI，未运行 Gradle。验证 BLOCKED / NOT RUN，Gate #1/#2 未通过，其他 gate 未执行，PoC-3 NOT APPROVED。
 - 第三类最新纳入序号：0702；第四册范围 0601–0702，共 102 条，剩余 98 条。
+
+- 0702 补充应用层异常回归：bodyJs 在单次 transport 后抛错，确认 outer result 与 lexical source state 在 finally 后恢复并可由下一次 evaluate 读取。仅增加测试源码，未执行。
