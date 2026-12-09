@@ -168,3 +168,6 @@
 - 0648 对应 Rhino 专用 nested eval API 与引擎上下文恢复测试源码；该 API 是 nested java.ajax js/bodyJs 的前置能力，不代表后者已接入。
 - 本轮没有 Actions/CI 证据；测试和编译待执行。不得将源码存在误记为测试通过。
 - 第三类总登记线索由 647 条更新为 648 条；历史条目中仍有待核查/缺证据项，登记总数不等于通过数。
+
+
+- 代码复核修正：保留原 `evalSuspend(String, VarScope)` 的 `@Throws(ScriptException::class)` 注解归属，并将递归上限测试断言收紧为 `RhinoRecursionError`（该类型继承 `Error`，不是 `RuntimeException`）。仍未运行测试/编译。

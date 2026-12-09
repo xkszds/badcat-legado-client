@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import com.script.ScriptBindings
 import com.script.ScriptException
 import com.script.rhino.RhinoContext
+import com.script.rhino.RhinoRecursionError
 import com.script.rhino.RhinoScriptEngine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
@@ -125,7 +126,7 @@ class RhinoNestedEvaluationContextTest {
                 val active = cx as RhinoContext
                 active.recursiveCount = 9
                 try {
-                    assertThrows(RuntimeException::class.java) {
+                    assertThrows(RhinoRecursionError::class.java) {
                         RhinoScriptEngine.evalNested("1 + 1", scope)
                     }
                 } finally {

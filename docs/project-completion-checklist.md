@@ -644,3 +644,6 @@
 - 这只是 PoC-3 的 Rhino 引擎前置切片；尚未接入 nested java.ajax 的 URL js/bodyJs，也未完成 typed host error、统一 request policy 或六项 §21.6 gate。
 - 固定上游版本不变；固定 1,572 条书源 JSON、原版 APK/数据、数据库 schema、生产调用方均未修改。
 - 下一步：执行并修正该引擎级测试；通过后再完成六项第一层 gate，整个第一层全部通过前不进入第二层八大类完整验收。
+
+
+- 代码复核修正：保留原 `evalSuspend(String, VarScope)` 的 `@Throws(ScriptException::class)` 注解归属，并将递归上限测试断言收紧为 `RhinoRecursionError`（该类型继承 `Error`，不是 `RuntimeException`）。仍未运行测试/编译。

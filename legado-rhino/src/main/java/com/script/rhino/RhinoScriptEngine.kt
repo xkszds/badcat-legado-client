@@ -96,7 +96,6 @@ object RhinoScriptEngine {
         return unwrapReturnValue(ret)
     }
 
-    @Throws(ScriptException::class)
     /**
      * Synchronously evaluates a nested rule fragment on the already active Rhino thread.
      * This is only valid from a host callback while an outer script is running.
@@ -127,6 +126,7 @@ object RhinoScriptEngine {
         }
     }
 
+    @Throws(ScriptException::class)
     suspend fun evalSuspend(js: String, scope: VarScope): Any? {
         return evalSuspend(StringReader(js), scope)
     }
