@@ -2745,3 +2745,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - The current Host Port declaration also does not by itself establish live BaseSource/AnalyzeRule/AnalyzeUrl receiver identity, Book/BookChapter repositories, Cookie/session, generic cache, jsLib/shared scope, save-token or batch-context ownership. This reinforces the Stage-0 boundary gap; it does not authorize a one-class patch.
 - Next: finish the remaining reachable caller + transitive dependency/resource/reflection/native/license classification and reconcile the complete typed Host Port/data-owner matrix before issuing Stage-0 GO/NO-GO and preregistering Stage-1 implementation slices.
 - Disposition: Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. Static GitHub inspection only; no source/test/Gradle/workflow/CI/APK/live-source/device validation.
+
+
+### 2026-12-10 — Task 026 checkpoint: WebView HEAD response-shape differential
+
+- Added architecture audit §24.426 using fixed upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a` and current Badcat production source snapshot `7a3190e94784fb2cc23e358cc32bca4d06ae877b`. The branch comparison shows only documentation commits after that source snapshot.
+- Confirmed a reachable browser ABI mismatch: pinned `WebJsExtensions.head()` serializes the upstream response `headers()` map; Badcat sync `java.head()` and async `headAwait` serialize a host-specific `{"namesAndValues":[...]}` wrapper derived from a flattened alternating list. Duplicate-header behavior and actual JS consumer impact still need a separately registered differential/runtime test.
+- Reconciled overlap: BookSource/RSS `open` route classification, `searchBook(key, BookSource)`, SourceLogin callback lifecycle and floating-video behavior already exist in §24.12/§24.16/§24.425 and category-3 §26.3; they were not duplicated as new findings.
+- Documentation-only result. No production/test/Gradle/workflow/dependency/UI/schema changes and no tests/build/CI/APK/device/live-source validation. The current Stage-0 audit registration remains read-only; no Layer-1 or Layer-2 work was triggered.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** continue remaining reachable caller/return-object and transitive dependency/reflection/resource/native/license closure; reconcile typed Host Ports and data owners before Stage-0 GO/NO-GO.
