@@ -97,6 +97,36 @@ object RhinoScriptEngine {
     }
 
     @Throws(ScriptException::class)
+    /**
+     * Synchronously evaluates a nested rule fragment on the already active Rhino thread.
+     * This is only valid from a host callback while an outer script is running.
+     */
+    @Throws(ScriptException::class)
+    fun evalNested(js: String, scope: VarScope): Any? {
+        val cx = Context.getCurrentContext() as? RhinoContext
+            ?: throw IllegalStateException("Nested Rhino evaluation requires the active Rhino context")
+        if (!cx.allowScriptRun) {
+            throw IllegalStateException("Nested Rhino evaluation is not allowed outside an active script")
+        }
+
+        val previousAllowScriptRun = cx.allowScriptRun
+        val previousCoroutineContext = cx.coroutineContext
+        cx.recursiveCount++
+        var sourceName = UNKNOWN_SOURCE_NAME
+        try {
+            cx.checkRecursive()
+            sourceName = registerSource(js)
+            val script = cx.compileWithCompatibility(js, sourceName, 1, scope)
+            return unwrapReturnValue(script.exec(cx, scope, topLevelThis(scope)))
+        } catch (re: RhinoException) {
+            throw createScriptException(re, js, sourceName)
+        } finally {
+            cx.coroutineContext = previousCoroutineContext
+            cx.allowScriptRun = previousAllowScriptRun
+            cx.recursiveCount--
+        }
+    }
+
     suspend fun evalSuspend(js: String, scope: VarScope): Any? {
         return evalSuspend(StringReader(js), scope)
     }

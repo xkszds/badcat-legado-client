@@ -565,3 +565,13 @@ Before using this entry point for nested ajax, add tests proving: (a) same-threa
 The application-level `RhinoNestedEvaluationContextTest` must additionally prove no second `sourceLocks[source.id]` acquisition. The six PoC-3 gate suites in §21.6 remain required; this engine contract test is the first prerequisite, not a replacement for them.
 
 **Current decision:** the source confirms a viable same-thread nested-context design, but no dedicated nested API or tests have been added. The engine contract is therefore **not yet proven**, PoC-3 remains **NOT APPROVED**, and no production nested ajax option should be enabled. No production code or source caller was changed in this audit.
+
+
+## 23. First implementation slice: guarded synchronous nested evaluation
+
+- Added `RhinoScriptEngine.evalNested(js, scope)` as a distinct entry point. It requires an already active `RhinoContext` on the current thread and `allowScriptRun=true`; it does not call `Context.enter/exit`, `evalSuspend`, or any source lock.
+- The method compiles with the same compatibility compiler and executes against the exact caller-provided `VarScope` and existing `RhinoContext`. It snapshots/restores the previous coroutine context and execution gate, increments the recursion depth, enforces the existing recursion limit, and decrements the depth in `finally`.
+- Added `RhinoNestedEvaluationContextTest` with cases for same active context/scope, source-global visibility and mutation, outer execution continuing, restoration after nested script failure, fail-closed behavior without an active context, and recursion-limit restoration.
+- This is only the Rhino-engine prerequisite. It does not wire nested `java.ajax`, URL `js/bodyJs`, transport execution, typed host errors or the six §21.6 application gate suites. Those remain blocked until this engine contract is executed and reviewed.
+- **Execution status:** tests were authored but not run; no Gradle compile/test or CI was started. The commit uses `[skip ci]` to honor the no-unrequested-CI rule. This change must not be described as passing or production-ready until the GitHub-first validation is explicitly run and inspected.
+- No source caller, database schema, fixed source corpus, original APK or original app data was changed.

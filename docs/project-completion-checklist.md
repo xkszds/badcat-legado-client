@@ -632,3 +632,15 @@
 - 本轮只完成静态契约核实与文档补充；没有新增 nested eval API、没有新增测试、没有修改生产 Kotlin/Java 或调用方。所有上述测试仍未执行。
 - **PoC-3 仍 NOT APPROVED。** 下一步先在 Rhino 模块实现专用 nested eval API 并建立引擎级上下文恢复测试；该测试通过后，再按第 21.6 节完成六项第一层 gate。未通过前不启用嵌套 ajax 的 js/bodyJs、不迁移生产调用方、不改 schema、不启动/取消 CI。
 - 固定 1,572 条书源 JSON、原版 APK/数据均保持只读；本轮未运行 Gradle、未启动 CI、未构建 APK、未进行真机验收。
+
+
+### 2026-12-09 Legado 核心补齐：Rhino nested eval 首个代码切片（待验证）
+
+- 本轮开始前先读取总必读清单、第三类 Legado Runtime 总索引、第四册分册、AGENTS.md、Legado 兼容矩阵、移植图及 PoC-3 服务契约审计；代码基线为 `7ea8aaa8913045fa3e282faa38c1f19ebea0c44d`。
+- 按第三类第 0648 项登记：在固定 Rhino 模块新增独立 `RhinoScriptEngine.evalNested(js, scope)`，只允许当前线程已有活动 RhinoContext 且外层脚本执行闸门开启时调用；不重新 enter/exit Context、不调用 evalSuspend、不获取 source Mutex。
+- nested eval 使用原兼容编译器、同一 VarScope、同一 RhinoContext；递归深度检查并在 finally 恢复原 coroutineContext、allowScriptRun 和递归计数。
+- 新增 `RhinoNestedEvaluationContextTest`，覆盖同 Context/同 scope、源变量可见及修改回写、外层脚本继续运行、嵌套异常后状态恢复、无活动 Context 时 fail-closed、递归上限及深度恢复。
+- **尚未运行测试或编译。** 没有启动 CI；本次提交使用 `[skip ci]`。因此该测试只是新增待执行测试，不代表引擎契约已通过。
+- 这只是 PoC-3 的 Rhino 引擎前置切片；尚未接入 nested java.ajax 的 URL js/bodyJs，也未完成 typed host error、统一 request policy 或六项 §21.6 gate。
+- 固定上游版本不变；固定 1,572 条书源 JSON、原版 APK/数据、数据库 schema、生产调用方均未修改。
+- 下一步：执行并修正该引擎级测试；通过后再完成六项第一层 gate，整个第一层全部通过前不进入第二层八大类完整验收。

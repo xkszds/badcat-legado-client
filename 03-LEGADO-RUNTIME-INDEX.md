@@ -161,3 +161,10 @@
 - 最新 #3452 已完成，结论 cancelled：contract tests、Rhino host tests、APK build/upload 成功，但 Nyasama smoke 被取消，public probe 与后续 E2E skipped；故只能记部分通过。
 - #3453–#3457 新增 5 条 ledger-triggered CI：#3454 部分通过（Feisuzhong E2E PASS，Pinshuzhai E2E cancelled）；#3457 笔仙阁与品书斋 E2E PASS、tests/APK success，但 235-source corpus step cancelled，run conclusion cancelled。
 - 当前分册：0001–0200、0201–0400、0401–0600 已封册；第四册 0601–0647，剩余 153 条。
+
+
+## 2026-12-09 第四册继续：第三类纳入序号 0648
+- 第四册新增 0648；当前登记范围 0601–0648，共 48 条，容量剩余 152 条。
+- 0648 对应 Rhino 专用 nested eval API 与引擎上下文恢复测试源码；该 API 是 nested java.ajax js/bodyJs 的前置能力，不代表后者已接入。
+- 本轮没有 Actions/CI 证据；测试和编译待执行。不得将源码存在误记为测试通过。
+- 第三类总登记线索由 647 条更新为 648 条；历史条目中仍有待核查/缺证据项，登记总数不等于通过数。

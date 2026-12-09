@@ -1,0 +1,146 @@
+package app.badcat.client.runtime
+
+import com.script.ScriptBindings
+import com.script.ScriptException
+import com.script.rhino.RhinoContext
+import com.script.rhino.RhinoScriptEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
+import org.htmlunit.corejs.javascript.BaseFunction
+import org.htmlunit.corejs.javascript.Context
+import org.htmlunit.corejs.javascript.Scriptable
+import org.htmlunit.corejs.javascript.ScriptableObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RhinoNestedEvaluationContextTest {
+
+    @Test
+    fun nestedEvaluationKeepsOuterContextScopeAndExecutionGate() = runBlocking {
+        val scope = ScriptBindings()
+        var originalContext: RhinoContext? = null
+        var originalCoroutineContext: kotlin.coroutines.CoroutineContext? = null
+        var originalDepth = -1
+        var stateRestored = false
+        val markerJob = Job()
+
+        ScriptableObject.putProperty(scope, "nested", object : BaseFunction() {
+            override fun call(
+                cx: Context,
+                callScope: Scriptable,
+                thisObj: Scriptable,
+                args: Array<Any>,
+            ): Any? {
+                val active = cx as RhinoContext
+                originalContext = active
+                active.coroutineContext = markerJob
+                originalCoroutineContext = active.coroutineContext
+                originalDepth = active.recursiveCount
+
+                val nestedResult = RhinoScriptEngine.evalNested(
+                    "var nestedValue = outerValue + '-nested'; nestedValue;",
+                    scope,
+                )
+
+                stateRestored =
+                    Context.getCurrentContext() === active &&
+                    active.allowScriptRun &&
+                    active.coroutineContext === originalCoroutineContext &&
+                    active.recursiveCount == originalDepth
+                return nestedResult
+            }
+        })
+
+        try {
+            val result = RhinoScriptEngine.evalSuspend(
+                "var outerValue = 'outer'; var nestedResult = nested(); " +
+                    "outerValue + ':' + nestedResult + ':' + nestedValue;",
+                scope,
+            )
+            assertEquals("outer:outer-nested:outer-nested", result)
+            assertTrue(stateRestored)
+            assertTrue(originalContext?.allowScriptRun == false)
+            assertEquals(0, originalContext?.recursiveCount)
+        } finally {
+            markerJob.cancel()
+        }
+    }
+
+    @Test
+    fun nestedEvaluationFailureRestoresOuterGateAndAllowsOuterScriptToContinue() = runBlocking {
+        val scope = ScriptBindings()
+        var restoredAfterFailure = false
+
+        ScriptableObject.putProperty(scope, "nestedFailure", object : BaseFunction() {
+            override fun call(
+                cx: Context,
+                callScope: Scriptable,
+                thisObj: Scriptable,
+                args: Array<Any>,
+            ): Any? {
+                val active = cx as RhinoContext
+                val depth = active.recursiveCount
+                try {
+                    RhinoScriptEngine.evalNested("throw new Error('nested failure');", scope)
+                } catch (_: ScriptException) {
+                    restoredAfterFailure =
+                        Context.getCurrentContext() === active &&
+                        active.allowScriptRun &&
+                        active.recursiveCount == depth
+                }
+                return "caught"
+            }
+        })
+
+        val result = RhinoScriptEngine.evalSuspend(
+            "nestedFailure() + ':outer-continues';",
+            scope,
+        )
+        assertEquals("caught:outer-continues", result)
+        assertTrue(restoredAfterFailure)
+    }
+
+    @Test
+    fun nestedEvaluationFailsClosedWithoutAnActiveRhinoContext() {
+        val scope = ScriptBindings()
+        assertThrows(IllegalStateException::class.java) {
+            RhinoScriptEngine.evalNested("1 + 1", scope)
+        }
+    }
+
+    @Test
+    fun nestedEvaluationEnforcesRecursionLimitAndRestoresDepth() = runBlocking {
+        val scope = ScriptBindings()
+        var restoredDepth = -1
+
+        ScriptableObject.putProperty(scope, "atRecursionLimit", object : BaseFunction() {
+            override fun call(
+                cx: Context,
+                callScope: Scriptable,
+                thisObj: Scriptable,
+                args: Array<Any>,
+            ): Any? {
+                val active = cx as RhinoContext
+                active.recursiveCount = 9
+                try {
+                    assertThrows(RuntimeException::class.java) {
+                        RhinoScriptEngine.evalNested("1 + 1", scope)
+                    }
+                } finally {
+                    restoredDepth = active.recursiveCount
+                    active.recursiveCount = 1
+                }
+                return "limited"
+            }
+        })
+
+        val result = RhinoScriptEngine.evalSuspend(
+            "atRecursionLimit() + ':outer-continues';",
+            scope,
+        )
+        assertEquals("limited:outer-continues", result)
+        assertEquals(1, restoredDepth)
+    }
+}
