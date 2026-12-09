@@ -10367,3 +10367,51 @@ The inventory above counts direct import declarations, not a complete transitive
 4. This direct-import pass does not prove compilation, runtime behavior, JVM/Rhino ABI, or a complete dependency closure. No Gradle resolution, compile, tests, CI, APK, live-source or device work was performed.
 
 - **Disposition:** Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED. Documentation/static source inspection only; no production/test/fixture/Gradle/dependency/workflow/manifest/license/notice/packaging/database/schema/UI changes or validation execution.
+
+
+## 24.421 Runtime-3.0 Stage-0 — CacheManager / CookieStore / SharedJsScope transitive service boundary (2026-12-09)
+
+### Exact snapshots
+
+- Badcat branch: `integration/legado-upstream-runtime`; starting exact HEAD: `0108f5948334accadf239c1e07ea033fda81810e`.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Pinned source blobs:
+  - `app/src/main/java/io/legado/app/help/CacheManager.kt`: `9575697d8ed60c0864aa3fd52d548ba059054205`.
+  - `app/src/main/java/io/legado/app/help/http/CookieStore.kt`: `09720d79f7009db052c080b54fc5fa2805257b64`.
+  - `app/src/main/java/io/legado/app/model/SharedJsScope.kt`: `dab7770d746c851c06ad05c08a35a2866a6100b3`.
+  - `app/src/main/java/io/legado/app/help/http/BackstageWebView.kt`: `285f229ff2f9f00e7588b221a8543a2879bafe86`.
+- Current Badcat source blobs:
+  - `app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt`: `95111a13b6126af0cc19a78c1b5b04cfbc494e17`.
+  - `app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`: `2f389d365128529813020b2bd81e242298c298a5`.
+  - `app/src/main/java/app/badcat/client/runtime/SourceScriptFileCacheStore.kt`: `e2e6ca097ca837926851aae09b81291db28ac583`.
+  - `app/src/main/java/app/badcat/client/runtime/FileChapterContentCache.kt`: `af131b2a946354d3ee485b8f40fa1481da7ed454`.
+  - `app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`: `bee968edaf6cb2659f405103da0a16d70a82941e`.
+  - `app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`: `09e23b5ac3a7d4504886a0eef023970d669a322d`.
+  - `integration-contract/src/main/kotlin/app/badcat/engine/SourceRevisionRegistry.kt`: `64ce39c6deb17d40556c345e831f77775945048e`.
+  - `integration-contract/src/main/kotlin/app/badcat/engine/SelectorLegadoRuleRuntime.kt`: `829813b3f34233a6c973633b89047c6de0d6f7b5`.
+
+### Source-backed findings
+
+1. **CacheManager is a multi-tier service, not merely a string map.** Pinned `CacheManager.put` has a TTL in seconds, writes non-byte values to Room `CacheDao`, keeps non-expiring strings in an LRU memory cache, and routes byte arrays/file helpers through `ACache`; reads have memory/disk paths and typed numeric helpers; delete clears DB, memory and file cache. Pinned line anchors: CacheManager.kt L53–163; WebCacheManager JS bridge starts at L169.
+2. **Badcat currently has separate cache owners, not one equivalent CacheManager.** `SourceScriptFileCacheStore` is source-scoped, supports text and byte values, atomic app-cache files and per-source clearing (L10–17, L51 onward). `FileChapterContentCache` is a distinct durable parsed-chapter cache with source/book/chapter identity, save fences and AtomicFile (see its source blob above and prior §24.419). The factory injects `FileChapterContentCache` into `SourceChapterContentService` while building the host Search/Explore/Detail/TOC/Content services (`BadcatReadingEngineFactory.kt` L564–582). These facilities are useful host primitives but do not establish upstream CacheManager TTL, global key namespace, memory LRU, Room CacheDao, ACache path semantics, typed getters or WebCacheManager ABI parity.
+3. **CookieStore combines persistent domain cookies, memory cache and Android WebView session state.** Pinned `setCookie` persists by `NetworkUtils.getSubDomain(url)` and mirrors to CacheManager memory (CookieStore.kt L21–32); `replaceCookie` merges existing and new values (L55–60); `getCookie` merges persistent and session cookies and enforces a 4096-character bound (L85–101); `getKey` reads the merged cookie view (L103–108); removal clears DAO, memory and WebKit cookie state (L110–116).
+4. **Badcat CookieJar is a different host-owned persistence/session arrangement.** `SharedPreferencesSourceCookieJar` implements OkHttp `CookieJar`, maintains persistent domain values plus a process session store, and exposes explicit WebView-cookie import metadata/policy (source lines L84–124 and L164 onward). It shares the broad domain/session concern, but the inspected evidence does not prove exact CookieStore method, merge precedence, WebKit mutation, error swallowing, empty-value, max-length eviction, or JS-visible getCookie/getKey parity. Keep this as an adapter candidate, not a declaration of equivalence.
+5. **SharedJsScope is part of the execution lifecycle.** Pinned `SharedJsScope.getScope(jsLib, coroutineContext)` keys reusable bindings by MD5 of the jsLib, uses weak-reference LRU capacity 16, synchronized creation locks, CryptoJS installation and compiled-script/cache helpers (SharedJsScope.kt L30–37, L74–124). It also has explicit remove/cleanup behavior (L126 onward). It is not just a static JS library downloader.
+6. **Current host Rhino state is source-scoped and differently owned.** `RhinoSourceScriptRuntime` uses host BookSource projections, ScriptBindings/shared-global handles, source script hashes and host isolation/resource controls; `RhinoSafeSourceJavaExtensions` exposes an allow-listed host helper surface. These are not proof of pinned SharedJsScope cache keys, global scope reuse, CryptoJS bootstrap, weak-reference lifecycle, thread/coroutine identity, or remove/cleanup parity. The exact receiver/overload gap and live BaseSource object-identity mismatch remain as recorded in §24.415–§24.418.
+7. **BackstageWebView is a real asynchronous Android service boundary.** Pinned source directly owns WebView construction, UI-thread dispatch, cancellation-triggered destroy, timeout and response/error callbacks (BackstageWebView.kt L1 onward; `getStrResponse` begins near L62). It depends on Android WebView, CookieManager, WebView pool/request config, source navigation context, WebCacheManager and App configuration. It cannot be represented by a generic HTTP client or by a string-only Rhino callback; the Host Port must preserve navigation, cookies, cancellation, timeout, callback and resource-release semantics.
+
+### Architecture implications and unresolved blockers
+
+- Do not merge `SourceScriptFileCacheStore`, `FileChapterContentCache`, cookie persistence, login/KV storage and source revision state into a single vague “cache” abstraction. Their owners, key spaces, persistence guarantees and invalidation domains differ.
+- Do not copy pinned `CacheManager`, `CookieStore` or `SharedJsScope` in isolation: their dependencies include Room/DAO entities, Android WebKit, ACache, Rhino bindings, application assets/configuration and runtime callers. First finish reachable call-site and transitive dependency classification, then define typed Runtime-owned Host Ports and App adapters.
+- Source-scoped cache isolation is a host security property; upstream compatibility also requires the exact upstream namespace and lookup semantics. A source ID prefix cannot be assumed equivalent to the pinned global/domain key contract without caller evidence and differential tests.
+- Cookie domain sharing across sources is part of the pinned URL/domain contract; source isolation must not accidentally partition domain cookies where upstream shares them, while WebView import provenance and session-only policy must remain explicit.
+- SharedJsScope and BaseSource/AnalyzeRule/AnalyzeUrl must share the correct source/rule/request context and cancellation lifecycle. Independent host scopes or string callbacks are not enough to prove that identity.
+- No complete transitive closure is claimed: this pass classifies the named service boundary and its direct host equivalents only. Native/resource/manifest/reflection/license closure and all reachable callers remain open.
+
+### Validation and disposition
+
+- Static GitHub source inspection only; no source/test/fixture/Gradle/dependency/workflow/manifest/schema/UI changes; no build, unit test, Layer-1 CI, Layer-2 validation, APK, live-source, emulator or device execution.
+- No CI was triggered or cancelled. No APK was assembled.
+- Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED.
+- Next dependency-ordered audit: finish the reachable caller/transitive closure for `CacheManager`, `CookieStore`, `SharedJsScope`, `BackstageWebView`, source login/session, request/response and `BookHelp/ContentSaveToken`; then reconcile native/resource/manifest/reflection/license edges and all production callers before issuing Stage-0 GO/NO-GO.
