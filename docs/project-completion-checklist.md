@@ -2,6 +2,16 @@
 
 更新时间：2026-11-17（第一大类与第二大类并行推进，UTC+8）
 
+## 快速状态摘要（每次先读本节；历史记录按需打开）
+
+- 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
+- 当前代码基线（2026-12-09 检查）：`main` HEAD `47afb381346abb125c73ffadfb840a6e2cafa3ea`。不要把其他分支或旧提交的 CI 结果套用到当前 HEAD。
+- Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
+- 下一步：先补齐 Rhino nested evaluation engine gate，再完成审计映射 §21.6 的六项 deterministic tests。nested `java.ajax` 生产接线暂缓。
+- 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
+- 用户授权边界：不擅自启动/取消 CI、不改工作流、不启动第二层八大类验收、不跑大规模真实书源、不打包 APK；优先 GitHub。原版 APK/数据只读。
+- 历史清单中的“源码存在”“CI job success”“APK assemble”“真机/真实书源 E2E”必须分别记录，不得互相替代。
+
 ## 项目定位
 
 目标是制作独立安装的坏坏猫 1.5.0.5 增强客户端：尽量保留原版坏坏猫 UI 和操作流程，在独立客户端中接入 Legado 书源/阅读能力，并分别恢复经证据确认的原版净化功能。原 APK 仅作只读基线，不覆盖原应用，不绕过签名、完整性或访问控制。
@@ -654,3 +664,12 @@
 - 复核 nested eval 代码后增加 `cx.ensureActive()`，避免所属书源协程已取消时仍开始嵌套执行；测试增加 nested eval 内部的同线程、同 RhinoContext 断言。
 - 该测试仍是 Rhino 引擎级测试，不包含 `RhinoSourceScriptRuntime` 的 source Mutex，因此不能声称已验证“无第二次 source Mutex 获取”。该项仍需单独的应用 runtime 测试。
 - PoC-3 §21.6 六项 gate 仍未通过；本轮未运行 Gradle、未启动/取消 CI、未构建 APK、未进行真机测试。未改书源固定 JSON、原 APK/数据或数据库 schema。
+
+
+## 2026-12-09 必读清单瘦身与防卡顿规则
+
+- 新增唯一短入口 `docs/LEGADO-CORE-QUICK-START.md`，明确每次会话的最小读取顺序、当前主线、PoC-3 gate、禁止越权事项和唯一下一步。
+- `AGENTS.md` 增加强制按需读取规则：不再默认整份加载总清单、第三类 CI 分册或完整审计报告；先看索引，再按当前问题打开相关编号/章节。
+- 总清单保留全部历史内容，只增加快速状态摘要与导航；不删除、不重排历史 CI 证据，不改变原始序号。
+- 本次仅做文档整理；未改 Kotlin/Java、测试源码、工作流或依赖；未运行 Gradle/测试；未启动/取消 CI；未构建 APK；未开始第二层验收。
+- 下一任务仍是第一层 Rhino nested evaluation 测试缺口，不得因为清单整理而提前进行 nested AJAX 生产接线。
