@@ -10468,3 +10468,48 @@ The inventory above counts direct import declarations, not a complete transitive
 - No CI was triggered or cancelled. No APK was assembled.
 - Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED.
 - Next dependency-ordered audit: close remaining reachable callers for the upstream Book/BookChapter repositories and metadata mutation, then complete native/resource/manifest/reflection/R8/license closure and reconcile all typed Host Ports before Stage-0 GO/NO-GO.
+
+## 24.423 Runtime-3.0 Stage-0 — Book / BookChapter repository callers and TOC metadata persistence boundary (2026-12-09)
+
+### Exact snapshots
+
+- Badcat branch: integration/legado-upstream-runtime; inspected starting HEAD: 9ebdc27d7030d9498483aaa6f9a47cd0fc231a50.
+- Pinned upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Current Badcat blobs: ReadingEngine.kt 6aff1aa23573bc9e1c9fb4379c1a0f86777f05b8; SourceReadingEngine.kt 4481d817b0fdbc4c730626a5540ff60f9579f179; SourceTocService.kt 5ecdcab97c76858b00cd30ba489f854761aa7a56; SourceChapterContentService.kt e0b658c21480fcc4f687b1947c97c002037cb8ee; SourceBookActivity.kt fe18c3da4ba2a473ea5b908d653b8d2d6d4e7b89; BadcatReadingStateRepository.kt 916465a757f4430bd17975b4986c352c07d6d413; FileChapterContentCache.kt af131b2a946354d3ee485b8f40fa1481da7ed454.
+- Pinned upstream blobs: Book.kt 05024a6c71404eb49c23cd1df0482df365bc63fe; BookChapter.kt 9798267c77c9e14d0a673a822930491cd6e44cc1; BookDao.kt 1bbdd64cfe9ee60254837aef795a2063125cea82; BookChapterDao.kt 91c812847908e637343613d7ef43248611efd3e9; BookHelp.kt 78e9e82b67145b835678c7aa1111eaf1631b77d2; BookChapterList.kt dd2ae3950cee55a9c8e7880dc2c034d6f4c6f33d; BookInfoViewModel.kt eb0b5853a7e880eb62e33ea1cca4210262adbbb0; TocViewModel.kt e0e49ba80e0fc6d5489b686ddc1e88545541577b.
+
+### Pinned Book / BookChapter persistence contract
+
+1. Book is a Room books entity with bookUrl primary key and a unique name+author index (Book.kt L35-L43); equality/hash use bookUrl (L132-L137). Its stored fields include source/origin/type, metadata, user overrides, check/latest timestamps and counts, shelf/group/order state, current chapter/progress, variables, readConfig and persisted cover state. A reduced title/author/url projection is not a lossless Book.
+2. BookChapter is a Room chapters entity with composite primary key (url, bookUrl), index on bookUrl, unique (bookUrl,index) index and cascading foreign key to Book (BookChapter.kt L30-L49). It includes volume/base URL/index/VIP/pay/resource URL/tag/word count/start/end/fragment IDs/variables/image URL in addition to URL/title. Kotlin equality compares URL only (L118-L124), which is not the Room composite identity.
+3. BookDao.insert is transactional and handles name+author replacement and memo transfer; upsertPreservingVariable, read-config updates and several cover/order operations also have explicit transaction/preservation semantics (BookDao.kt L162 onward, L227-L288).
+4. BookChapterDao reads by bookUrl ordered by index, inserts with REPLACE, updates metadata by bookUrl+index, and deletes by bookUrl (BookChapterDao.kt L12-L56). Standalone insert/delete are not annotated Transaction; callers often sequence delete + insert + Book update, so atomicity must not be assumed.
+5. BookHelp.saveContent validates the request-start token against bookUrl, chapter index and folder identity, writes the content file under the upstream book folder, optionally updates chapter title/imgUrl, and emits SAVE_CONTENT only for an accepted version-fenced write (BookHelp.kt L238-L270). contentSaveToken snapshots a per-(bookUrl, chapterIndex) generation (L359-L370).
+6. BookChapterList.updateBookTocInfo updates Book current/latest chapter titles, total count and check timestamps, and carries forward wordCount/variable/imgUrl from the old TOC by matching index+title (BookChapterList.kt L158-L181, L309-L332). Parsing also deduplicates/reverses, assigns indices and applies formatJs before metadata update (L125-L157).
+7. Parsing and persistence are separate. BookInfoViewModel.saveChapterList persists the parsed list through BookChapterDao.insert (BookInfoViewModel.kt L527-L535); BookInfo/Toc/reader refresh callers also replace chapter rows and update Book metadata.
+
+### Current Badcat production caller and ownership comparison
+
+- ReadingEngine exposes a reduced BookChapter DTO with index/title/url/baseUrl/VIP/pay/tag and a reduced BookDetail; it has no live upstream Book or BookChapter entity contract (ReadingEngine.kt L170-L224).
+- SourceReadingEngine delegates chaptersFromDetail to SourceTocService. SourceTocService accumulates parsed DTOs, deduplicates by URL, reindexes and emits transient partial lists; it does not persist Book, chapter rows, TOC metadata or the full upstream chapter fields.
+- SourceBookActivity holds allChapters in Activity memory (L47) and renders incremental/final results; no authoritative Book/BookChapter repository is called. BadcatReadingStateRepository persists last chapter, scroll offsets, bookmarks and history in SharedPreferences (L44-L166), not Book/BookChapter metadata.
+- FileChapterContentCache persists parsed chapter text and a few content fields in AtomicFile with host source/book/index/revision fences. It does not persist complete BookChapter metadata, Book fields, TOC replacement, upstream content-file naming, or BookHelp save events.
+- Static repository-tree inspection found no production Badcat BookDao/BookChapterDao or authoritative Book/BookChapter repository in the current app source set.
+
+### Concrete gaps and risks
+
+1. No authoritative Book store or full Book field contract, including name+author conflict policy, readConfig/cover preservation, shelf/group/order and update metadata.
+2. No authoritative BookChapter store; reduced DTO omits upstream fields and identity constraints. URL-only deduplication is not equivalent to (url,bookUrl) row identity or unique (bookUrl,index) ordering.
+3. TOC update is parse-only: callbacks are transient UI updates; upstream Book metadata and retained chapter metadata are not durably updated.
+4. Host progress uses sourceId+bookUrl+chapterUrl, while upstream Book/Chapter state is principally bookUrl and chapter index with URL part of the chapter row identity. The adapter must preserve upstream identity while partitioning host records.
+5. Host AtomicFile parsed-text cache and upstream BookHelp content files/Room metadata have different keys, tokens, retention and events. Wiring both as writers risks duplicate truth and stale content.
+6. TOC replacement, Book metadata, reading progress, content saves, cache invalidation and source revision publication need an explicit transaction/commit protocol. The upstream caller sequence itself is not one universal Room transaction.
+7. Preserve stored product fields without importing Legado UI/Reader; do not discard fields simply because the runtime module does not render them.
+
+### Stage-0 disposition and next dependency closure
+
+- This closes the source-backed Book/BookChapter caller/data-owner pass; it does not choose a database or authorize schema changes.
+- Stage-0 remains IN PROGRESS / NOT ACCEPTED: native/resource/manifest/reflection/R8/license closure, remaining production callers, typed Host Port reconciliation and unified end-to-end runtime graph remain open.
+- Stage-1 remains NO-GO. Do not add Room, create parallel DAOs, migrate user data, change DTOs or wire BatchContentContext until Stage-0 is accepted and a separate implementation slice is registered.
+- Static GitHub inspection only. No source/test/fixture/Gradle/dependency/workflow/database/schema/UI changes; no build, tests, Layer-1 CI, Layer-2 acceptance, APK, live-source, emulator or device execution.
+- Task R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026 remains IN PROGRESS. Full pinned Legado compatibility remains NOT ESTABLISHED.
