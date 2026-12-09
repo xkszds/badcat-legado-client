@@ -570,3 +570,14 @@
 - 核对 JsExtensions.kt、ArchiveUtils.kt：上游文件路径根植于 external cache 并验证安全目录包含；readFile 缺失返回 null，readTxtFile 缺失返回空字符串，deleteFile 返回 Boolean；ZIP/RAR/7z 解压进入临时目录并返回相对目录；网络 URL 或 hex bytes 可读取压缩包内条目，缺条目 byte API 返回 null、string API 返回空字符串。Badcat 目前只有 source-owned opaque text download token，不能宣称文件/压缩包 ABI 兼容。
 - 更新第三轮依赖行为、限流/重试/超时、Cookie/WebView、文件归档差异与测试要求：docs/audits/legado-runtime-poc3-service-contract-map.md。
 - **PoC-3 仍未批准。** 下一步先把所有差异分成：必须上游一致、明确保留的安全限制（并记录兼容影响）、当前范围外且必须显式失败；再逐项映射服务与确定性测试，之后才能评审有限架构切片。当前未修改生产代码/调用方/schema，未运行 Gradle、未启动/取消 CI、未构建 APK、未真机验证；固定 1,572 书源 JSON 与原 APK/数据均未修改。
+
+
+### 2026-12-09 Legado PoC-3 第四轮差异分类与测试门槛（静态审计，未批准）
+
+- 本轮先读取 main 最新必读清单（blob SHA `10ab1a9969570344c8bf365a44dca8d1da827acf`），并复核固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的第三轮服务契约审计及移植图。
+- 对照当前 main 的 `LegadoUrlResolver`、`SourceRequestFactory`、`OkHttpSourceRequestClient` 与 `SharedPreferencesSourceCookieJar`。确认 resolver 当前保留 `js/bodyJs` 字段，但 factory 构造 `SourceHttpRequest` 时没有传递或执行这两个字段，构成明确的静默丢失风险；在修复前必须于网络请求前返回 `UNSUPPORTED_RULE`，不能声称已经支持。
+- 完成差异分类：A（必须上游一致）包括 source.concurrentRate 限流、retry 默认与响应重试边界、AnalyzeUrl timeout 维度、js/bodyJs 阶段、上游 method fallback；B（明确保留安全限制）包括 HTTPS 降级阻断、sourceId Cookie 隔离及未来 WebView 证书错误默认取消；C（当前 PoC-3 切片范围外、必须显式失败）包括 WebView/浏览器/验证码/交互登录/reader refresh、文件归档、proxy/DNS/Cronet、流/上传/特殊响应模式、媒体字体与完整 SharedJsScope/CacheManager/AnalyzeRule 未实现能力。
+- 新增逐服务确定性测试映射：限流、重试/超时、URL options、HTTP transport、Cookie、AnalyzeRule、SharedJsScope、WebView/login/verification、文件归档、batch content/reader callback；记录各自最低断言与 A/B/C gate。
+- 相关详细表格写入 `docs/audits/legado-runtime-poc3-service-contract-map.md` 第 18 节。该表是待执行验收契约，不代表测试已创建或通过。
+- **PoC-3 仍 NOT APPROVED。** 下一步先审查每项 service→implementation→lifecycle/state owner→error mapping→test 的闭环，并确认静默丢失在边界上被显式拒绝；之后才能提出有限架构切片评审。不得直接迁移生产代码或调用方。
+- 本轮只准备审计文档与清单记录；未修改生产 Kotlin/Java、数据库 schema、固定 1,572 书源 JSON、原版 APK/数据；未运行 Gradle/测试、未启动或取消 CI、未构建 APK、未真机验收。
