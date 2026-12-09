@@ -605,3 +605,18 @@
 - 新增第 20 节方法盘点、所有权/错误映射和待补测试清单。测试名称只是建议验收契约，尚未创建或执行。
 - **PoC-3 仍 NOT APPROVED。** 下一步先统一组合根请求策略、嵌套 ajax option/error 语义，并冻结公开 helper ABI manifest；未过门槛前不改生产代码/调用方/schema、不启动 CI。
 - 本轮仅准备审计文档与清单；未修改生产代码、固定书源 JSON、原 APK/数据；未运行 Gradle/测试、未触发或取消 CI、未构建 APK、未真机验收。
+
+
+### 2026-12-09 Legado PoC-3 第七轮嵌套 ajax 架构与错误边界设计（静态审查，未批准）
+
+- 本轮先读取 main 最新《必读清单》（blob `9bd9b2e0c0125ca905aeffa3af2b1fd502d3cf10`），依第六轮门槛继续统一组合根请求策略、嵌套 ajax 阶段与 typed error 设计。
+- 重新追踪 `RhinoSourceScriptRuntime.evaluate`：外层脚本持有 `sourceLocks[source.id]`；`java.ajax` 通过同步 `RhinoSyncHttpBridge` 阻塞 Rhino 调用线程、在子协程执行 HTTP。若 worker 再调用普通 `SourceHttpGateway.execute()` 的 evaluator，会再次调用 runtime.evaluate 并申请同一非重入 Mutex，构成死锁风险；worker 线程直接访问当前共享 Rhino scope 也未证明线程安全。
+- 检查 `RhinoScriptEngine.kt`：存在同步 `eval(js, scope, coroutineContext?)`，但当前 finally 无条件设置 `cx.allowScriptRun=false`。不能未经改造与测试就在 `evalSuspend` 外层执行期间递归调用；需要专用 nested eval API，保存/恢复原 coroutine context、allowScriptRun 和递归计数，并验证同线程/同 scope。
+- 形成可验证的三阶段设计：Rhino 当前线程预解析并执行 URL js → 同步 bridge 只执行不可变 HTTP request → Rhino 当前线程执行 bodyJs。不得从 bridge worker 递归调用 SourceHttpGateway 的 evaluator；在 nested evaluator 未验证前，含 js/bodyJs 的 nested ajax 必须显式 fail-closed，不得静默忽略。
+- 设计统一 request policy 边界，供两个组合根注入不同 client/store 但共享 URL 解析、method fallback、retry=0 默认、timeout 维度、source header/cookie、资源上限与错误规范化。宿主限制需作为显式 policy，不得伪装成上游默认值。
+- 设计同步 Rhino host typed exception envelope：保留 INVALID_SOURCE/UNSUPPORTED_RULE/NETWORK/PARSE/RULE_TIMEOUT；CancellationException 保持控制流并取消活动 OkHttp Call；Runtime 需先解包 Rhino 包装链中的 typed error，再走通用异常映射。
+- 发现 `findCancellationCause` 目前按 cause 链返回第一个 CancellationException；必须新增嵌套 TimeoutCancellationException 与父 JobCancellationException 优先级测试，防止超时被误分类或外部取消被误报超时。
+- 设计公开 ABI reflection manifest，覆盖 java/source/cache/cookie/URL/HTTP response/raw wrapper 的公开方法名、JVM 参数类型、返回类型、重载与 alias；新增/删除/改变签名必须显式审查。
+- 审计文档新增第 21 节和六个确定性 gate 测试。均为设计与静态发现，尚未新增/执行测试。
+- **PoC-3 仍 NOT APPROVED。** 下一个可执行门槛是先证明 nested eval API 的同线程上下文恢复契约，再实现上述六项第一层测试；未通过前不迁移生产调用方、不修改 schema、不启动 CI。
+- 本轮只修改审计文档与清单；未修改生产 Kotlin/Java、固定书源 JSON、原 APK/数据；未运行 Gradle/测试、未触发或取消 CI、未打包 APK、未真机验收。

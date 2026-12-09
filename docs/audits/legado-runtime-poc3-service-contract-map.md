@@ -473,3 +473,64 @@ Current `java` utility declarations include UUID/log/logType; timeFormat/timeFor
 | `LegadoFileCapabilityBoundaryTest` | token scope, traversal/quota and explicit unsupported archive/file APIs | Partial file-cache tests only |
 
 **Current decision remains PoC-3 NOT APPROVED.** This pass is static declaration/call-graph review only; no tests were created or run. Next gate: unify duplicate composition-root request policy, nested ajax stages and typed errors, then freeze a public helper ABI manifest before any production edit.
+
+
+## 21. Seventh pass: nested ajax execution design, re-entrancy and unified error boundary
+
+### 21.1 Why calling the ordinary gateway from nested java.ajax is unsafe
+
+- The outer URL script is evaluated by `RhinoSourceScriptRuntime.evaluate()` while holding `sourceLocks[source.id]`.
+- `java.ajax` is a synchronous Rhino host call. It enters `RhinoSyncHttpBridge.execute()`, which blocks the Rhino caller while a child coroutine performs suspend transport work.
+- Calling the ordinary `SourceHttpGateway.execute()` from that child coroutine for nested URL-option `js/bodyJs` would invoke the injected `LegadoEmbeddedScriptEvaluator`; the Android adapter would call `RhinoSourceScriptRuntime.evaluateWithResult/evaluate()` again and attempt to acquire the same non-reentrant per-source Mutex. That deadlocks.
+- Evaluating against the shared Rhino scope on the bridge worker thread is also not approved: the scope is currently executing on the Rhino caller thread, and the engine's scope/context ownership has not been proven thread-safe.
+- A synchronous `RhinoScriptEngine.eval(js, scope, coroutineContext?)` API exists, but its current `finally` unconditionally sets `cx.allowScriptRun = false`; nested use inside `evalSuspend` may alter the outer execution gate. Do not call it recursively until the engine has a dedicated nested-evaluation entry point that restores prior context flags and coroutine context and has re-entrancy tests.
+
+### 21.2 Safe staged design to validate before implementation
+
+1. **Prepare on the active Rhino caller thread:** parse nested ajax URL/options and resolve the base URL; evaluate URL-option `js` using a dedicated synchronous nested-evaluation API against the current source scope, without reacquiring the per-source Mutex. Validate the resulting URL and build an immutable `SourceHttpRequest` before any network call.
+2. **Transport only on the bridge coroutine:** pass the immutable request to the shared request executor via `RhinoSyncHttpBridge.execute { ... }`. No Rhino scope, evaluator or script callback may run on the worker thread.
+3. **Finish on the active Rhino caller thread:** after transport returns, evaluate `bodyJs` with the response body in the same nested-evaluation API, then return the final string to JavaScript. If URL js fails, do not issue a request. If bodyJs fails, report its typed script error after the one completed request; do not retry the HTTP call.
+4. **Fail closed until nested evaluation is safe:** if the nested evaluator is unavailable, or the engine cannot prove same-thread nested context restoration, any nested ajax containing `js/bodyJs` must return `UNSUPPORTED_RULE` before network for URL js and must not silently ignore either option. Ordinary gateway js/bodyJs remains a separate supported path.
+5. **Do not recurse through `SourceHttpGateway.execute()` from inside the bridge.** Extract shared pure request preparation and transport policy into a reusable executor; keep Rhino stage evaluation outside the worker coroutine.
+
+### 21.3 Single request-policy boundary for both composition roots
+
+Current duplicated code in `BadcatSourceHttpGatewayFactory` and `BadcatReadingEngineFactory` independently performs resolver → request factory → client and independently applies timeout/retry overrides. The proposed common boundary is:
+
+`source + baseUrl + raw options → resolved options → request policy → SourceHttpRequest → SourceRequestClient.execute → SourceHttpResponse`
+
+- One shared adapter owns URL parsing, upstream method fallback, retry default and response-retry boundary, timeout mapping, source header/cookie policy, host resource ceilings and error normalization.
+- Composition roots may inject different storage/client instances, but must not redefine request semantics. Any host ceiling must be explicit policy metadata, not an invisible rewrite of upstream timeout/retry values.
+- Preserve upstream default `retry=0` in the compatibility layer. Do not inherit the resolver's current implicit retry=1 or factory-specific minimum retry values as Legado semantics.
+- Apply upstream method mapping in the compatibility adapter: POST→POST, HEAD→HEAD, every other upstream method value→GET. Broader transport methods, if retained, must be a separate Badcat-specific API.
+- Keep HTTPS downgrade blocking and source-scoped cookies as documented security policy; return a stable typed error for blocked downgrade. Do not collapse it into generic parse/network failure.
+- Do not change transport retry-on-I/O to imitate upstream HTTP-response retry until the exact call boundary and discarded-response closure behavior are tested.
+
+### 21.4 Typed exception envelope across synchronous Rhino ABI
+
+A synchronous Java method cannot return `EngineResult` directly through the current source ABI. Use a dedicated host exception (for example, `RhinoHostFailure(code, message, cause)`) as the bridge envelope:
+
+- Resolver/request validation failures preserve `INVALID_SOURCE` or `UNSUPPORTED_RULE`.
+- Transport failures preserve `NETWORK` and the original cause.
+- Rhino stage failures preserve `PARSE` or `UNSUPPORTED_RULE` as appropriate.
+- Runtime timeout becomes `RULE_TIMEOUT`; parent-job cancellation remains `CancellationException` and is never translated to a source parse failure.
+- The runtime catch path must unwrap Rhino's nested wrapper causes and recover the typed host envelope before its generic `IllegalArgumentException → UNSUPPORTED_RULE` / `Exception → PARSE` mapping.
+- Preserve cancellation as control flow and cancel the active OkHttp Call; always close the per-evaluation bridge in finally.
+- Audit `findCancellationCause`: it returns the first cancellation exception in the cause chain. Add tests for wrapped `TimeoutCancellationException` versus parent `JobCancellationException` so a nested generic cancellation cannot mask the actual timeout, while external cancellation is never reported as RULE_TIMEOUT.
+
+### 21.5 Public helper ABI manifest
+
+Freeze the exposed Rhino surface as a deterministic manifest, not a hand-maintained prose list alone. The manifest must include each exposed object/class (`java`, `source`, `cache`, `cookie`, URL/HTTP response/raw wrappers), public method name, ordered JVM parameter types, return type, overload arity and whether it is an explicitly supported alias. Reflection test filters compiler-generated bridge/synthetic methods and inherited `Object` methods; every added/removed/changed signature requires an explicit manifest update and compatibility rationale. This prevents accidental Kotlin public-method additions from becoming callable Rhino ABI.
+
+### 21.6 Deterministic gate before production changes
+
+| Gate test | Exact proof required |
+|---|---|
+| `RhinoNestedEvaluationContextTest` | nested sync evaluation preserves outer `allowScriptRun`, coroutine context, recursion accounting, lexical/source globals and current thread; no second source Mutex acquisition |
+| `LegadoNestedAjaxOptionParityTest` | URL js runs before request; bodyJs runs after response; both use current source scope; URL js failure sends zero requests; bodyJs failure sends exactly one request; unsupported option fails closed |
+| `LegadoRhinoHostTypedErrorTest` | NETWORK/INVALID_SOURCE/UNSUPPORTED_RULE/RULE_TIMEOUT remain typed through Rhino wrappers; parent cancellation remains cancellation and cancels active transport |
+| `SourceRequestPolicyParityTest` | both composition roots yield identical requests for same source/options; retry default 0; method fallback; timeout semantics; response retry boundary |
+| `LegadoJavaHelperAbiInventoryTest` | runtime-exposed helper signatures match the frozen manifest exactly |
+| `RhinoCancellationCausePrecedenceTest` | nested timeout wrapper is recognized as RULE_TIMEOUT; parent cancellation is not misreported as timeout |
+
+**Gate decision:** architecture is now specified, but the synchronous nested Rhino API and same-thread context restoration are not yet proven. PoC-3 remains **NOT APPROVED**. No production change should begin until the nested-evaluation engine contract and all six deterministic tests are implemented and pass in the first validation layer.
