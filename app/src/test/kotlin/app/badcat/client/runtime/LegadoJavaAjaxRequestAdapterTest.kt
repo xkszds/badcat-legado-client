@@ -101,6 +101,25 @@ class LegadoJavaAjaxRequestAdapterTest {
         assertTrue(error.message.orEmpty().contains("size limit"))
     }
     @Test
+    fun javaAjaxFailsClosedForUnwiredUrlAndBodyScriptsBeforeTransport() = runBlocking {
+        val rules = listOf(
+            """/search,{"js":"return result + '/v2'"}""",
+            """/search,{"bodyJs":"return result.trim()"}""",
+        )
+
+        rules.forEach { rule ->
+            val client = RecordingClient()
+            val error = runCatching {
+                LegadoJavaAjaxRequestAdapter(client).execute(source(), source().baseUrl, rule)
+            }.exceptionOrNull()
+
+            assertTrue("Expected typed unsupported-rule failure for $rule, got $error", error is RhinoHostFailure)
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+            assertTrue("Unsupported script option must not issue a request: $rule", client.requests.isEmpty())
+        }
+    }
+
+    @Test
     fun transportFailureRetainsItsEngineCodeAndOriginalCause() = runBlocking {
         val cause = java.io.IOException("socket closed")
         val client = object : SourceRequestClient {

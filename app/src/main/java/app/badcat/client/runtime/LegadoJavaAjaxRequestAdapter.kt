@@ -26,6 +26,22 @@ class LegadoJavaAjaxRequestAdapter(
             is EngineResult.Failure -> throw RhinoHostFailure(parsed.code, parsed.message, parsed.cause)
             is EngineResult.Success -> parsed.value
         }
+        // The shared URI resolver can parse these fields, but this synchronous
+        // java.ajax adapter has no approved nested-Rhino evaluator yet. Never
+        // silently drop script options and send a different request than the rule
+        // author specified. Production support remains gated by PoC-3.
+        if (resolved.js != null) {
+            throw RhinoHostFailure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "java.ajax URL option js requires the approved nested Rhino evaluator",
+            )
+        }
+        if (resolved.bodyJs != null) {
+            throw RhinoHostFailure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "java.ajax URL option bodyJs requires the approved nested Rhino evaluator",
+            )
+        }
         val request = when (val created = SourceRequestFactory.create(source, resolved)) {
             is EngineResult.Failure -> throw RhinoHostFailure(created.code, created.message, created.cause)
             is EngineResult.Success -> created.value

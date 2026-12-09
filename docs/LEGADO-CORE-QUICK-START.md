@@ -8,16 +8,16 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读 60KB 历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0691–0694 及其后的相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0694–0698 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 只有处理 PoC-3 / nested ajax 时，才读取 `docs/audits/legado-runtime-poc3-service-contract-map.md` 的 §21.4–§24 和本任务涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-09）
 
-- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD（本轮开始）为 `02f98b0adff7a6ebab19904cefe5f1b3ebbc39cf`。此前已抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD（本轮开始）为 `4f712490a3254e760a5681fc3ff8ab0bde381f43`。此前已抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
 - 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
-- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试和 request-policy 测试均只有源码，尚未通过 Gradle 验证。本轮新增共享 `java.ajax` adapter 与四项单元测试源码，尚未编译/执行。
+- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试、request-policy、typed host error 与 cancellation precedence 测试均只有源码，尚未通过 Gradle 验证。`java.ajax` 共享 adapter 已统一 request/response policy；0698 修复其对已解析 `js`/`bodyJs` 选项静默忽略的问题：在 nested evaluator 未获批准前返回 typed `UNSUPPORTED_RULE`，且不发请求。
 - PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
-- 六项 deterministic gate：Rhino nested context；nested ajax URL-js/bodyJs 阶段与请求次数；Rhino typed host errors；SourceRequestPolicy parity；Java helper ABI inventory；cancellation cause precedence。0697 已修正嵌套 host timeout 与父 Job cancellation 的优先级，并增加两项回归测试源码；尚未编译/执行。逐项以 service-contract-map §21.6 为准。
+- 六项 deterministic gate：#1 engine tests 有源码，但 app-level 不二次获取 `sourceLocks[source.id]` 尚无证明；#2 nested `java.ajax` URL-js/bodyJs 时序/请求次数测试尚缺，0698 仅确保未接线选项 fail-closed；#3 typed host errors、#4 request-policy parity、#5 ABI inventory、#6 cancellation precedence 均有测试源码但未执行。0697 修正 timeout/parent cancellation 优先级。逐项以 service-contract-map §21.6 为准。
 - `RhinoNestedEvaluationContextTest`（位于 app test source set）已含词法绑定、跨线程 fail-closed、父协程取消传播测试源码；仍未执行。它直接调用 Rhino engine，不证明 `RhinoSourceScriptRuntime` 的 source Mutex 不会二次获取。
 
 ## 不可越过的边界
@@ -31,11 +31,11 @@
 
 ## 当前下一步（唯一主线）
 
-已新增 §21.5 helper JVM ABI manifest/反射测试源码（未执行）。0693 已移除 reading root 的 java.ajax timeout 覆盖；本轮进一步抽出两个 roots 共用的 `LegadoJavaAjaxRequestAdapter`，统一请求选项、非 2xx 失败语义及 8 MiB 响应上限，并增加 adapter 单测源码。本轮新增 `RhinoHostFailure` typed envelope，修复 java.ajax adapter 丢失 EngineErrorCode/cause 的问题；adapter/runtime 测试源码已补充但未执行。0696 扩展 Rhino wrapper 对 INVALID_SOURCE/UNSUPPORTED_RULE/RULE_TIMEOUT 的错误码恢复和父协程取消传播测试源码。下一步为窄范围 Gradle 验证；本轮明确不使用服务器。现有 android-build.yml 在单元测试后还会组装 APK 并运行在线探测，不能作为本次窄验证入口；不得用该宽流程代替或擅自启动。所有 gate 真实通过后才重新评审 PoC-3。
+已新增 §21.5 helper JVM ABI manifest/反射测试源码（未执行）。0694 抽出两个 roots 共用的 `LegadoJavaAjaxRequestAdapter`；0695/0696 增加 typed host error 及其 wrapper 测试源码；0697 修正嵌套 timeout 与父取消优先级。0698 发现 `LegadoUrlResolver` 会解析 `java.ajax` 的 URL `js`/`bodyJs`，但 adapter 原先忽略它们，现已在未批准 nested evaluator 时 fail-closed 并补测试源码。下一步先补 #1 app-level source Mutex 不二次获取证明，再补 #2 nested ajax 阶段/请求次数契约测试；所有 gate 实际通过前不接生产 nested AJAX。所有源码和测试仍未 Gradle 验证。
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0696；本轮 request-policy 修正已登记 0692。不得重复分配序号。
+- 第三类序号当前登记到 0698；本轮 request-policy 修正已登记 0692。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要为每次小任务扫描所有旧 CI；只有当当前失败/接口/测试明确关联某条历史记录时才打开那一条。
@@ -85,3 +85,11 @@
 - 修正 RhinoSourceScriptRuntime 对 Rhino 包装异常的处理：先检查当前 evaluation Job 是否已取消；若父 Job 已取消，保留父取消控制流；若父 Job 仍活动且 cause chain 中包含 TimeoutCancellationException，将嵌套 host timeout 映射为 RULE_TIMEOUT。
 - 新增两项回归测试源码：嵌套 host timeout 经 Rhino 包装后返回 RULE_TIMEOUT；父 Job cancellation 与嵌套 timeout 同时出现时，父取消优先。
 - 仅完成源码静态检查；未运行 Gradle/测试。未使用服务器、未启动/取消 Actions、未修改工作流、未构建 APK。PoC-3 仍 NOT APPROVED。
+
+
+### 2026-12-09 第三类 0698：java.ajax script options fail-closed
+
+- 当前 main 起始 HEAD：`4f712490a3254e760a5681fc3ff8ab0bde381f43`。
+- 源码审查发现 `LegadoUrlResolver` 已解析 URL option `js` 与 `bodyJs`，但 `LegadoJavaAjaxRequestAdapter` 直接交给 `SourceRequestFactory`，后者只消费静态请求字段，导致两个脚本选项被静默忽略。Legado `SourceHttpGateway` 的普通请求路径已有 URL js-before-request / bodyJs-after-response 处理，但这不代表 `java.ajax` 已实现 nested 语义。
+- 修复：`java.ajax` adapter 在 nested evaluator 尚未获批准时，对 `js`/`bodyJs` 返回 `RhinoHostFailure(UNSUPPORTED_RULE)`，不发起 HTTP 请求；新增 adapter regression test 断言两种选项均 fail-closed 且 request count 为 0。
+- 仅源码静态检查；未运行 Gradle/测试、未启动 Actions、未使用服务器、未修改工作流、未打 APK。PoC-3 仍 NOT APPROVED。

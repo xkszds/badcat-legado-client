@@ -618,3 +618,12 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Added `SourceRequestPolicyParityTest` for factory-level default GET/retry=0, explicit method/timeout/redirect/retry option propagation, and transient response retry boundaries.
 - **Incomplete gate:** the new test does not yet instantiate/compare both Android composition roots. Their timeout/redirect defaults and `BadcatSourceHttpGatewayFactory`'s default Java helper coverage still require a dedicated integration seam/test. No claim of full §21.6 parity.
 - Tests not compiled or run; no Gradle/CI execution. No nested AJAX production wiring. PoC-3 remains NOT APPROVED.
+
+
+### 24.5 java.ajax URL option script handling audit (2026-12-09)
+
+- Pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` `AnalyzeUrl.kt` confirms `UrlOption.js` is evaluated after static URL/options parsing and before request dispatch; `bodyJs` is evaluated after the HTTP response body is available. Both evaluations use AnalyzeUrl's source-scoped JS bindings.
+- Badcat's ordinary `SourceHttpGateway.execute` already evaluates URL option `js` before `SourceRequestFactory.create` and `bodyJs` after `client.execute`. This does not implement the synchronous nested `java.ajax` host-call semantics.
+- Badcat `LegadoUrlResolver` parses both fields into `LegadoResolvedUrl`, but `SourceRequestFactory.create(source, resolved)` consumes only static request fields. The app-level `LegadoJavaAjaxRequestAdapter` previously ignored both script fields, silently issuing a request without the rule-specified transformation.
+- Third-category 0698 changes the adapter to fail closed with typed `UNSUPPORTED_RULE` for either script field until the nested evaluator is approved and wired; regression tests assert zero transport requests. This is an interim safety boundary, not gate #2 completion.
+- Remaining gate #1 gap: no app-level proof that nested evaluation uses the active source scope without reacquiring `sourceLocks[source.id]`. Remaining gate #2: no dedicated `LegadoNestedAjaxOptionParityTest` proving URL-js-before-request, bodyJs-after-response, same-source bindings, URL-js failure request count=0, bodyJs failure request count=1, and unsupported-option fail-closed behavior. No nested AJAX production wiring before all six §21.6 gates pass.
