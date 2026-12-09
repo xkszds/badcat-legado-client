@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码基线（2026-12-09 检查）：`main` HEAD `47afb381346abb125c73ffadfb840a6e2cafa3ea`。不要把其他分支或旧提交的 CI 结果套用到当前 HEAD。
+- 当前代码检查基线（2026-12-09）：`47afb381346abb125c73ffadfb840a6e2cafa3ea`；随后仅有文档整理提交，当前 `main` HEAD 为 `4633f3c4235b05b253eb3fa55ba2afda072cb2d8`。不要把其他分支或旧提交的 CI 结果套用到当前 HEAD。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 下一步：先补齐 Rhino nested evaluation engine gate，再完成审计映射 §21.6 的六项 deterministic tests。nested `java.ajax` 生产接线暂缓。
 - 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
