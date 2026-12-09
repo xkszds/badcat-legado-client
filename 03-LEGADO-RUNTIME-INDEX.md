@@ -211,3 +211,9 @@
 - 新增 adapter/runtime 测试源码覆盖 transport code/cause、HTTP 503、响应超限和 Rhino 包装后的 NETWORK 恢复；尚未 Gradle 编译/执行。
 - PoC-3 NOT APPROVED；未触发 CI、未构建 APK、未进入第二层。
 - 第三类最新纳入序号：0695。
+
+
+## 2026-12-09 当前状态补充（第三类纳入序号 0696）
+- 0696：扩展 Rhino java.ajax typed host error gate 测试源码，覆盖 INVALID_SOURCE、UNSUPPORTED_RULE、RULE_TIMEOUT 的错误码恢复，以及 parent cancellation 经 Rhino wrapper 后仍传播为 CancellationException。
+- 测试源码未执行；PoC-3 NOT APPROVED；未触发 CI、未接 nested AJAX、未进入第二层。
+- 第三类最新纳入序号：0696。

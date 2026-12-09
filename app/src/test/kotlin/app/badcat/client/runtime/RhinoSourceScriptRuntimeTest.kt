@@ -360,6 +360,53 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun preservesAllTypedHostFailureCodesThroughRhinoAjaxWrapper() = runBlocking {
+        val codes = listOf(
+            EngineErrorCode.INVALID_SOURCE,
+            EngineErrorCode.UNSUPPORTED_RULE,
+            EngineErrorCode.RULE_TIMEOUT,
+        )
+        codes.forEachIndexed { index, code ->
+            val source = BookSource(
+                id = "https://typed-ajax-$index.example/",
+                name = "Typed ajax $code",
+                baseUrl = "https://typed-ajax-$index.example/",
+            )
+            val runtime = RhinoSourceScriptRuntime(
+                sourceAjax = { _, _, _ ->
+                    throw RhinoHostFailure(code, "host failure $code")
+                },
+            )
+
+            val result = runtime.evaluate(source, "java.ajax('/chapter')")
+
+            assertTrue("Expected typed failure for $code, got $result", result is EngineResult.Failure)
+            assertEquals(code, (result as EngineResult.Failure).code)
+            runtime.clearSourceState(source.id)
+        }
+    }
+
+    @Test
+    fun parentCancellationThrownByAjaxRemainsCancellationAfterRhinoWrapping() = runBlocking {
+        val source = BookSource(
+            id = "https://parent-cancel-ajax.example/",
+            name = "Parent cancellation",
+            baseUrl = "https://parent-cancel-ajax.example/",
+        )
+        val cancellation = kotlinx.coroutines.CancellationException("parent job cancelled")
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjax = { _, _, _ -> throw cancellation },
+        )
+
+        val error = runCatching {
+            runtime.evaluate(source, "java.ajax('/chapter')")
+        }.exceptionOrNull()
+
+        assertTrue(error is kotlinx.coroutines.CancellationException)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun javaGetWithOneRelativeUrlArgumentStillPerformsHttpGet() = runBlocking {
         val source = BookSource(
             id = "https://java-get-overload.example/",

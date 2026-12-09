@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：本轮开始时 main HEAD 为 `0a94f121d6d77789f68214e42ea430fc9117d17c`。本轮新增 `RhinoHostFailure` typed envelope，修复共享 `java.ajax` adapter 丢失 EngineErrorCode/cause 的问题；新增 adapter/runtime 测试源码，Gradle/CI 未执行。
+- 当前代码/测试检查基线（2026-12-09）：本轮开始时 main HEAD 为 `0a94f121d6d77789f68214e42ea430fc9117d17c`。本轮新增 `RhinoHostFailure` typed envelope，修复共享 `java.ajax` adapter 丢失 EngineErrorCode/cause 的问题；新增 adapter/runtime 测试源码，Gradle/CI 未执行；0696 再扩展 typed host error code 与 parent cancellation 覆盖源码。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
 - 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。0695 新增 `RhinoHostFailure`，使 resolver/request/transport/HTTP 状态/资源上限错误经 Rhino 包装后仍保留 EngineErrorCode/cause；测试源码未运行。
@@ -747,3 +747,13 @@
 - **验证状态：** 未运行 Gradle 编译/测试；当前会话没有仓库本地构建工作区，未以 CI 代替；未触发/取消 Actions。代码和测试仍 unverified。
 - 未改工作流、未构建 APK、未接入 nested AJAX、未进行真机/真实书源验收。PoC-3 仍 NOT APPROVED。
 - 第三类纳入序号 0695；下一步在可用的本地仓库工作区运行窄范围测试。
+
+
+## 2026-12-09 Rhino typed host error gate coverage（第三类 0696）
+
+- 起始 main HEAD：`1717259df3fcc9cd2fe2f3aa6432cbc32825deab`。
+- 扩展 Rhino runtime 测试源码：`java.ajax` 经 Rhino wrapper 后保留 INVALID_SOURCE、UNSUPPORTED_RULE、RULE_TIMEOUT；父取消异常经 Rhino wrapper 后仍作为 CancellationException 传播。
+- 0695 的 NETWORK + 原始 cause 测试继续保留。
+- **验证状态：** 测试源码未编译/执行；无 Gradle、无 CI。当前会话无仓库本地 Gradle 工作区。
+- PoC-3 NOT APPROVED；不接 nested AJAX，不做第二层验收，不打 APK。
+- 第三类纳入序号 0696；下一步仅为本地窄范围 Gradle 验证。
