@@ -117,22 +117,28 @@ class RhinoSourceScriptRuntimeTest {
                 callbackThreadId = Thread.currentThread().id
                 callbackContext = Context.getCurrentContext()
 
-                val evaluateStage: (String, String) -> String = { nestedScript, nestedResult ->
+                val evaluateUrlStage: (String, String) -> String = { nestedScript, nestedResult ->
                     nestedThreadIds += Thread.currentThread().id
                     nestedContexts += Context.getCurrentContext()
-                    events += if (nestedScript.contains("'-url'")) "url-js" else "body-js"
+                    events += "url-js"
                     evaluateNested(nestedScript, nestedResult)?.toString() ?: nestedResult
+                }
+                val evaluateBodyStage: (String, String) -> String = { nestedScript, nestedResult ->
+                    nestedThreadIds += Thread.currentThread().id
+                    nestedContexts += Context.getCurrentContext()
+                    events += "body-js"
+                    evaluateNested(nestedScript, nestedResult).toString()
                 }
                 val prepared = adapter.prepare(
                     requestedSource,
                     baseUrl,
                     raw,
-                    evaluateUrlJs = evaluateStage,
-                    evaluateBodyJs = evaluateStage,
+                    evaluateUrlJs = evaluateUrlStage,
+                    evaluateBodyJs = evaluateBodyStage,
                 )
                 val response = executeTransport { adapter.executeTransport(prepared) }
                 assertSame(callbackContext, Context.getCurrentContext())
-                adapter.complete(prepared, response, evaluateStage)
+                adapter.complete(prepared, response, evaluateBodyStage)
             },
             onSourceEvaluationLockRequested = { requestedId ->
                 assertEquals(source.id, requestedId)
@@ -166,6 +172,61 @@ class RhinoSourceScriptRuntimeTest {
         assertEquals(2, nestedContexts.size)
         nestedContexts.forEach { assertSame(callbackContext, it) }
         assertEquals("The nested stages must request the source Mutex only once", 1, lockRequests.get())
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun nestedAjaxRestoresOuterResultWhenBodyJsThrowsAfterOneRequest() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-ajax-body-failure.example/",
+            name = "Nested ajax body failure fixture",
+            baseUrl = "https://nested-ajax-body-failure.example/",
+        )
+        val requests = CopyOnWriteArrayList<SourceHttpRequest>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "response-body"),
+                )
+            }
+        }
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 4_000L,
+            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, executeTransport ->
+                val prepared = adapter.prepare(
+                    requestedSource,
+                    baseUrl,
+                    raw,
+                    evaluateUrlJs = { script, result ->
+                        evaluateNested(script, result)?.toString() ?: result
+                    },
+                    evaluateBodyJs = { script, result ->
+                        evaluateNested(script, result).toString()
+                    },
+                )
+                val response = executeTransport { adapter.executeTransport(prepared) }
+                adapter.complete(prepared, response) { script, result ->
+                    evaluateNested(script, result).toString()
+                }
+            },
+        )
+
+        val failed = runtime.evaluate(
+            source,
+            """
+                let lexicalAjaxValue = 'kept';
+                var result = 'outer-result';
+                java.ajax("/search,{\"bodyJs\":\"throw new Error('body-js-failed')\"}");
+            """.trimIndent(),
+        )
+        assertTrue("bodyJs should fail after transport: $failed", failed is EngineResult.Failure)
+        assertEquals("A failing bodyJs must not retry HTTP", 1, requests.size)
+
+        val restored = runtime.evaluate(source, "result + '|' + lexicalAjaxValue")
+        assertTrue("Outer source bindings should remain readable: $restored", restored is EngineResult.Success)
+        assertEquals("outer-result|kept", (restored as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
