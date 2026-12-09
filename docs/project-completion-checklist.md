@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码/测试检查基线（2026-12-09）：本轮起始 main HEAD `a9bd2cf46d6a00ca1e122bb953e6562086fab68a` 包含 0695/0696 typed host error 修复、0697 cancellation precedence 修复及 0698 java.ajax script options fail-closed 修复；相关测试源码均未 Gradle 编译/执行。
+- 当前代码/测试检查基线（2026-12-09）：本轮起始 main HEAD `13b64480136cb92f6d1f6d884302f05f857f4e2f` 包含 0695/0696 typed host error 修复、0697 cancellation precedence 修复及 0698 java.ajax script options fail-closed 修复；相关测试源码均未 Gradle 编译/执行。
 - Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
 - 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
 - 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。0695 新增 `RhinoHostFailure`，使 resolver/request/transport/HTTP 状态/资源上限错误经 Rhino 包装后仍保留 EngineErrorCode/cause；测试源码未运行。
@@ -789,3 +789,12 @@
 - `RhinoSourceScriptRuntime` 增加可选 `sourceAjaxHostCall` 同步 seam，向 callback 提供绑定当前 `scope` 的 `RhinoScriptEngine.evalNested` evaluator；增加 `onSourceEvaluationLockRequested` 观测点。没有注入 seam 时，默认生产路径保持原样，仍经 `RhinoSyncHttpBridge` 执行原 `sourceAjax`。
 - 新增测试源码：通过真实 runtime 执行 `java.ajax('/nested')`，检查 callback 参数、active Rhino Context/线程保持、外层 lexical `let` 读写、source evaluation lock 请求次数为 1。
 - 该 seam 未接入两个 production composition roots，不实现 URL-js/bodyJs transport；0698 fail-closed 保持。未执行 Gradle/单测，Gate #1 仍未通过。未启动 Actions、未用服务器、未改 workflow、未构建 APK。PoC-3 NOT APPROVED。
+
+
+## 2026-12-09 第三类 0701：java.ajax adapter 三阶段拆分与时序契约源码
+
+- 起始 main HEAD：`13b64480136cb92f6d1f6d884302f05f857f4e2f`。
+- `LegadoJavaAjaxRequestAdapter` 拆为同步 `prepare`、suspend `executeTransport`、同步 `complete`。URL-js 在 prepare 中执行并改写请求 URL；transport 阶段仅发请求、校验 HTTP 状态及响应上限；bodyJs 在 complete 阶段处理响应体。旧 `execute()` 不提供 evaluator，继续 fail-closed。
+- 新增契约测试源码：URL-js-before-transport；bodyJs-after-response；URL-js 异常时 0 请求；bodyJs 异常时恰好 1 请求；原有未支持脚本选项 0 请求测试保留。
+- 这些测试只覆盖 adapter 阶段和请求计数，不证明真实 Rhino scope/Context/thread 集成，不代表 §21.6 Gate #2 通过。生产 composition roots 未接入 evaluator。
+- 未运行 Gradle/单测、未启动 Actions、未使用服务器、未改 workflow、未构建 APK。PoC-3 NOT APPROVED。

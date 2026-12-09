@@ -119,6 +119,103 @@ class LegadoJavaAjaxRequestAdapterTest {
         }
     }
 
+
+    @Test
+    fun urlJsIsEvaluatedDuringPrepareBeforeTransportDispatch() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val events = mutableListOf<String>()
+
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"js":"return result + '&v=2'"}""",
+            evaluateUrlJs = { script, result ->
+                events += "url-js:$script:$result"
+                result + "&v=2"
+            },
+        )
+        events += "transport"
+        val response = adapter.executeTransport(prepared)
+        val body = adapter.complete(prepared, response)
+
+        assertEquals(listOf("url-js:return result + '&v=2':https://ajax.example/search", "transport"), events)
+        assertEquals("https://ajax.example/search&v=2", client.requests.single().url)
+        assertEquals("ok", body)
+    }
+
+    @Test
+    fun bodyJsIsEvaluatedOnlyAfterTransportResponse() = runBlocking {
+        val client = RecordingClient(response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://ajax.example/search",
+            body = " raw body ",
+        ))
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val events = mutableListOf<String>()
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"bodyJs":"return result.trim()"}""",
+            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+        )
+
+        assertTrue(client.requests.isEmpty())
+        val response = adapter.executeTransport(prepared)
+        assertEquals(1, client.requests.size)
+        val body = adapter.complete(prepared, response) { _, result ->
+            events += "body-js:$result"
+            result.trim()
+        }
+
+        assertEquals(listOf("body-js: raw body "), events)
+        assertEquals("raw body", body)
+        assertEquals(1, client.requests.size)
+    }
+
+    @Test
+    fun urlJsFailureStopsBeforeTransport() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            val prepared = adapter.prepare(
+                source(),
+                source().baseUrl,
+                """/search,{"js":"throw new Error('bad url')"}""",
+                evaluateUrlJs = { _, _ ->
+                    throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "url js failed")
+                },
+            )
+            adapter.executeTransport(prepared)
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertTrue(client.requests.isEmpty())
+    }
+
+    @Test
+    fun bodyJsFailureOccursAfterExactlyOneTransport() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"bodyJs":"throw new Error('bad body')"}""",
+            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+        )
+        val response = adapter.executeTransport(prepared)
+        val error = runCatching {
+            adapter.complete(prepared, response) { _, _ ->
+                throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "body js failed")
+            }
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertEquals(1, client.requests.size)
+    }
+
     @Test
     fun transportFailureRetainsItsEngineCodeAndOriginalCause() = runBlocking {
         val cause = java.io.IOException("socket closed")

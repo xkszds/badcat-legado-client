@@ -246,3 +246,9 @@
 - 新增 `onSourceEvaluationLockRequested` 观测点与真实 runtime → `java.ajax` 测试源码，覆盖 active Rhino Context/线程保持、外层 lexical `let` 变量读写、host callback 参数和 source Mutex 请求次数为 1。
 - 仅测试 seam，不接入 production composition roots，不实现 URL-js/bodyJs transport；0698 fail-closed 保持。未运行 Gradle/CI，Gate #1 尚未通过，PoC-3 NOT APPROVED。
 - 第三类最新序号 0700；第四册 0601–0700，共 100 条，剩余 100 条。
+
+
+## 2026-12-09 Gate #2 adapter 阶段拆分（第三类 0701）
+- `LegadoJavaAjaxRequestAdapter` 提供同步 `prepare`、suspend `executeTransport`、同步 `complete` 三阶段；URL-js 可在 transport 前执行，bodyJs 在 response 返回后执行。旧 `execute()` 无 evaluator，继续 fail-closed。
+- 新增 URL-js-before-transport、bodyJs-after-response、URL-js failure 0 request、bodyJs failure 1 request 测试源码。当前只证明 adapter 阶段契约，不证明 Rhino scope/Context/thread 集成，Gate #2 未通过。
+- 未执行 Gradle/CI；生产 composition roots 不变；PoC-3 NOT APPROVED；第三类最新序号 0701。

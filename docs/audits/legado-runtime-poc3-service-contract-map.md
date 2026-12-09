@@ -645,3 +645,13 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - 新增 `onSourceEvaluationLockRequested` 观测点；测试注入计数器，真实执行 `RhinoSourceScriptRuntime.evaluate(source, "...java.ajax('/nested')...")`，断言 source lock 请求一次、callback 保持同一线程/active Context、外层 lexical `let` 可读写并继续执行。
 - 此 seam 默认 null；未设置时 production roots 继续走旧 `sourceAjax` → `RhinoSyncHttpBridge` 路径。没有改变 production nested AJAX 行为，0698 对 URL-js/bodyJs 的 `UNSUPPORTED_RULE` fail-closed 仍有效。
 - 测试源码尚未 Gradle 编译/执行；仅静态审查。该测试覆盖 Gate #1 核心 app-runtime 上下文/锁契约，但在执行与结果审查前 Gate #1 不标记通过。Gate #2、其他 gate 未变化，PoC-3 仍 NOT APPROVED。
+
+
+### 24.8 java.ajax adapter 阶段边界（第三类 0701；源码未执行）
+
+- `LegadoJavaAjaxRequestAdapter.prepare` 是同步阶段：调用 `LegadoUrlResolver`，如有 URL-js 则调用传入 evaluator 并用结果覆盖 resolved URL；检查 bodyJs evaluator 是否可用，之后调用 `SourceRequestFactory` 生成 request。
+- `executeTransport` 是 suspend 阶段：仅调用 `SourceRequestClient.execute`，保留 typed error/cause，校验 2xx 与 8 MiB 响应上限，返回 `SourceHttpResponse`。
+- `complete` 是同步阶段：如有 bodyJs，使用传入 evaluator 和 response.body 计算最终字符串；否则返回原 body。
+- 旧 `execute()` 仍以无 evaluator 的方式组合上述方法，因此 production 现状对 js/bodyJs 继续在请求前 fail-closed；尚未启用 nested evaluator。
+- 测试源码覆盖 URL-js-before-transport、bodyJs-after-response、URL-js failure 0 request、bodyJs failure 1 request。仅 adapter-level contract；真实 Rhino scope/Context/thread 测试仍待添加。
+- 未运行 Gradle/单测/CI，未使用服务器，未改 workflow，未构建 APK。Gate #2 未通过，PoC-3 NOT APPROVED。
