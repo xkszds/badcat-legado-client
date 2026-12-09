@@ -700,3 +700,5 @@
 - Added `LegadoJavaHelperAbiInventoryTest`, which reflects declared public non-static instance methods, filters synthetic/bridge methods, canonicalizes ordered JVM parameter and return types, and compares the sorted set with the resource manifest.
 - This is authored source only. No Gradle compile/test was run; no CI was triggered. The manifest may need correction if Kotlin/JVM emitted signatures differ from the source-level inventory; the test is specifically intended to detect that. Do not claim ABI gate passed.
 - No production helper, runtime wiring, workflow, source corpus, APK or original app data was changed. PoC-3 remains NOT APPROVED.
+
+- ABI manifest review correction: `LegadoSourceElementList` extends `java.util.AbstractList`; its inherited public Collection/List/Iterable methods are also reachable through the returned wrapper. The reflection test now uses `Class.methods`, excludes only `Object`-declared methods plus synthetic/bridge/static methods, and the manifest includes the inherited Java 21 List/Collection/Iterable surface. Still unexecuted.

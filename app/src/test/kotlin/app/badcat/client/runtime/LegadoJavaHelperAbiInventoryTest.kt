@@ -27,7 +27,8 @@ class LegadoJavaHelperAbiInventoryTest {
             LegadoSourceElementList::class.java,
         )
         val actual = exposedTypes.flatMap { type ->
-            type.declaredMethods.asSequence()
+            type.methods.asSequence()
+                .filter { it.declaringClass != Any::class.java }
                 .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic && !it.isBridge && !Modifier.isStatic(it.modifiers) }
                 .map { method ->
                     val parameters = method.parameterTypes.joinToString(",") { it.canonicalName ?: it.name }

@@ -183,3 +183,5 @@
 ## 2026-12-09 第四册最新进度：第三类 0691
 - 新增 0691：冻结 Rhino Java helper JVM ABI 清单，并增加反射对照测试源码；覆盖运行时注入的 java/source/cache/cookie helper 与返回包装类。
 - Manifest/测试尚未运行，不能记为 ABI gate 通过；未启动 CI。第四册范围更新为 0601–0691，共 91 条，容量剩余 109 条。
+
+- 0691 ABI inventory 复核补充：selector list wrapper 继承的 Java 21 AbstractList/Collection/List/Iterable 公共方法纳入 manifest；反射测试改为检查继承方法，排除 Object、synthetic/bridge/static。未执行，不能记为通过。
