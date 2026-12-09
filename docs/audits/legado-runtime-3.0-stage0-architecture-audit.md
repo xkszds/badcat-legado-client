@@ -10579,3 +10579,35 @@ The inventory above counts direct import declarations, not a complete transitive
 - This closes one current-source caller/Host Port mapping slice only. It does not close the complete WebJsExtensions/RssJsExtensions/SourceLoginJsExtensions API inventory, reflective/JVM/R8 closure, BackstageWebView behavior, all browser callers, or the transitive native/resource/license graph.
 - Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; full pinned Legado compatibility NOT ESTABLISHED.
 - Next dependency-ordered audit: classify every remaining reachable Web/RSS/login JS operation and returned object against its pinned caller, then reconcile its coroutine/Activity/WebView/cookie/verification Host Port and reflective entry points with the complete production call graph. Do not begin Stage-1 implementation until the full Stage-0 GO/NO-GO and separate implementation registrations are recorded.
+
+
+
+## 24.425 Runtime-3.0 Stage-0 — current Host Port declarations versus production composition (2026-12-09)
+
+### Exact source snapshot
+
+- Badcat branch at review: integration/legado-upstream-runtime; exact HEAD: 7a3190e94784fb2cc23e358cc32bca4d06ae877b; pinned upstream remains LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Runtime Host Port declaration: legado-runtime/src/main/java/io/legado/runtime/port/RuntimeHostPort.kt, blob 3cd69efbe963eb4f4ca89e36a3a7796961238ef8.
+- Existing App WebView/browser contracts: app/src/main/java/app/badcat/client/runtime/SourceWebViewHostPort.kt, blob 7494018cb9376c26d0d5e21705da5ff7d87d50e3.
+- Production composition: app/src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt, blob 95111a13b6126af0cc19a78c1b5b04cfbc494e17; Rhino host RhinoSourceScriptRuntime.kt, blob bee968edaf6cb2659f405103da0a16d70a82941e; platform-neutral engine contracts SourceRuntime.kt, blob 49aa8ef230c44796466243877a8b0c5d74a4a847.
+
+### Declaration inventory and production wiring
+
+1. RuntimeHostPort.kt defines five interfaces: HiddenWebViewPort, VisibleBrowserPort, VerificationCodePort, HostUiPort, and ProductEventPort (lines 308–330). It also defines SourceExecutionContext, typed error/cancellation/result envelopes, hidden-WebView request/result models, browser-verification models and UI actions (lines 12–305). The file supplies declarations only; it contains no Android adapters.
+2. The Runtime contract currently declares no typed production ports for complete upstream BaseSource/AnalyzeRule/AnalyzeUrl receiver identity, live Book/BookChapter repositories, CookieStore/session ownership, generic CacheManager, source-variable/jsLib scope, ContentSaveToken, or BatchContentContext. Their absence from this one contract file is not proof no other local adapter exists; it means these contracts are not established by RuntimeHostPort itself.
+3. BadcatReadingEngineFactory.create() builds the App-owned RhinoSourceScriptRuntime, source HTTP gateway and SourceReadingEngine, then injects the host script runtime into Search/Explore/Detail/TOC/Content services (factory lines 198 onward and 564–579). Its WebView callback converts LegadoWebViewRequest into App SourceWebViewRequest and invokes SourceWebViewHostPort.execute; it does not construct or inject any of the five io.legado.runtime.port interfaces.
+4. RhinoSourceScriptRuntime consumes App-package SourceWebViewHostPort and SourceBrowserDialogHostPort (constructor wiring around line 496), while its source-script facade remains a bounded host Rhino surface. SourceWebViewHostPort.kt defines separate App request/response types and SourceBrowserDialogHostPort (lines 41–265, 313–318). These types are not aliases or implementations of the Runtime-owned ports.
+5. SourceRuntime.kt continues to expose host SourceRequestClient, LegadoRuleRuntime and SourceScriptRuntime; script evaluation receives Map<String,String> bindings and host BookSource projections. This is not the pinned live BaseSource/AnalyzeRule object graph. The production factory's CSS parser services remain the actual orchestration path, as already established in §24.418.
+
+### Compatibility consequences
+
+- The Runtime-owned UI/WebView port declarations and the App-owned production ports currently form parallel contract families. A future integration must map or consolidate them without introducing an App↔Runtime dependency cycle, changing callback ordering, losing nullable/empty distinctions, or weakening cancellation and UI-unavailable/error outcomes.
+- The five declared ports cover only a subset of the required platform boundary. The complete Host Port design must additionally account for live source/rule/model identity, HTTP request/response semantics, Cookie/WebKit synchronization, login and verification lifecycle, jsLib/shared scope, cache/TTL, content save tokens, batch context, persistence owner/transactions and deterministic cleanup.
+- Merely injecting HiddenWebViewPort or renaming SourceWebViewHostPort would not make the production path upstream-compatible. The source execution context must remain consistent across JS, HTTP, hidden WebView, visible browser, verification, login, cancellation and source invalidation.
+- Preserve the existing fail-closed unsupported batch behavior until live upstream chapter identity and one authoritative save owner are designed; do not replace it with a no-op or generic cache write.
+
+### Disposition and next closure
+
+- This closes one narrow current-branch Host Port declaration-to-composition comparison. It does not complete the entire reachable dependency/caller graph, the transitive Gradle/native/resource closure, or the Runtime-3.0 Stage-0 audit.
+- Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO; full pinned Legado compatibility remains NOT ESTABLISHED.
+- Static GitHub inspection only. No production/test/Gradle/dependency/workflow/schema/UI changes; no build, tests, Layer-1 CI, Layer-2 acceptance, APK, live-source, emulator or device validation. Task 026's registered Stage-0 scope remains audit-only; validation jobs must not be added to this audit checkpoint.
