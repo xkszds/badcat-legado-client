@@ -45,7 +45,7 @@
 - **0735：** 继续核对 schema 113，修正 Book.origin 的 SQL 默认值为 `'loc_book'`，此前 manifest 漏掉 SQL 字符串引号；未执行。
 - **0736：** 静态比较 pinned manifest 与固定上游 schema 113，四实体 schema 元数据六项全部一致；Room/KSP 真实导出仍未执行。
 - **0737：** 增加 app 层 Room 数据库九表注册与四类 raw JSON 扩展外键/CASCADE 契约测试；测试源码未执行。
-- **0738：** 增加四实体富字段 mapper 往返契约测试；测试源码未执行。
+- **0738：** 增加四实体富字段 mapper 往返契约测试；四份 JSON fixture 静态解析有效，Gradle 测试未执行。
 
 ## 重要 CI 证据
 
