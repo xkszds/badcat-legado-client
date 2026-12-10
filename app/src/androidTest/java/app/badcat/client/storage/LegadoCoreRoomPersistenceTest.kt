@@ -932,6 +932,59 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun expiredSearchCleanupValidatesEveryRawSnapshotBeforeCascade() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"expiry-guard-source","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            val first = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"expiry-guard-a","origin":"expiry-guard-source","originName":"Source","name":"A","author":"Author","tocUrl":"toc","time":1,"futureA":{"keep":true}}"""
+            )
+            val second = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"expiry-guard-b","origin":"expiry-guard-source","originName":"Source","name":"B","author":"Author","tocUrl":"toc","time":2,"futureB":{"keep":true}}"""
+            )
+            val store = LegadoCoreModelStore(db)
+            store.saveSearchBooks(listOf(first, second))
+
+            val firstRaw = db.searchBookRaw().get(first.bookUrl)!!.rawJson
+            val secondRaw = db.searchBookRaw().get(second.bookUrl)!!.rawJson
+            db.searchBookRaw().delete(first.bookUrl)
+            val missingFailure = runCatching { store.clearExpiredSearchBooks(10) }
+            assertTrue("Missing raw extension must block expiry cascade", missingFailure.isFailure)
+            assertNotNull(db.searchBooks().get(first.bookUrl))
+            assertNotNull(db.searchBooks().get(second.bookUrl))
+            assertNotNull(db.searchBookRaw().get(second.bookUrl))
+
+            db.searchBookRaw().insertAll(listOf(LegadoSearchBookRawEntity(first.bookUrl, firstRaw)))
+            val secondEntity = db.searchBooks().get(second.bookUrl)!!
+            db.searchBooks().insertAll(listOf(secondEntity.copy(name = "Typed-only divergence")))
+            val mismatchFailure = runCatching { store.clearExpiredSearchBooks(10) }
+            assertTrue("Typed/raw mismatch must block expiry cascade", mismatchFailure.isFailure)
+            assertNotNull(db.searchBooks().get(first.bookUrl))
+            assertNotNull(db.searchBooks().get(second.bookUrl))
+            assertNotNull(db.searchBookRaw().get(first.bookUrl))
+            assertNotNull(db.searchBookRaw().get(second.bookUrl))
+
+            db.searchBooks().insertAll(listOf(LegadoRoomEntityMapper.searchBook(second)))
+            assertEquals(2, store.clearExpiredSearchBooks(10))
+            assertEquals(null, db.searchBooks().get(first.bookUrl))
+            assertEquals(null, db.searchBooks().get(second.bookUrl))
+            assertEquals(null, db.searchBookRaw().get(first.bookUrl))
+            assertEquals(null, db.searchBookRaw().get(second.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun failedBookAndChapterReplacementRollsBackParentAndRawRows() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
