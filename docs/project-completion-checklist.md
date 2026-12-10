@@ -4,10 +4,10 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 0729 Room 持久化仍为 PARTIAL / NOT VERIFIED。Run #29 的唯一失败已由 `9458cb8` / `58ccd33` 修复；Run #30 已结束，65 项 Android Room Instrumentation 为 64 通过、1 失败，唯一失败是类型化 Book ReadConfig 编辑值未写回（`nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless`）。根因已定位并在 `8b4d32b` 修复：无父级 rawJson 时仅在类型化 ReadConfig 为 null 才保留 Room 旧值。Run #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功；后续专用 test-only 验证待检查。第一阶段未完成。
+- 0729 Room 持久化仍为 PARTIAL / NOT VERIFIED。Run #29 的唯一失败已由 `9458cb8` / `58ccd33` 修复；Run #30 已结束，65 项 Android Room Instrumentation 为 64 通过、1 失败，唯一失败是类型化 Book ReadConfig 编辑值未写回（`nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless`）。根因已定位并在 `8b4d32b` 修复：无父级 rawJson 时仅在类型化 ReadConfig 为 null 才保留 Room 旧值。Run #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功；专用 CI #31（ID `48661744450`）已自动启动，集成/JVM、Rhino 固定依赖、KSP/schema export、Room JVM 已成功，Android Instrumentation Kotlin 编译正在执行。第一阶段未完成。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0845，共 245 条；Run #30 的实际结果与当前唯一未解决项见本节和最新日期记录。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0846，共 246 条；Run #30 的实际结果与当前唯一未解决项见本节和最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1934,4 +1934,4 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **运行结果：** 专用 Stage 1 Run #30（Actions ID 48653001274）已完成。集成/JVM 测试、固定 Rhino artifact/extension 校验、KSP/Room schema export、Android Instrumentation Kotlin 编译均成功；Android Room Instrumentation 实际运行 65 项，64 通过、1 失败、0 跳过。失败测试为 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，失败断言位于 LegadoCoreRoomPersistenceTest.kt:2068。
 - **根因：** LegadoCoreRoomStore.saveBook 将 incomingWire == null 一概视为保留 Room 已存 ReadConfig，导致无父级 rawJson 的类型化编辑（ReadConfig 非 null、reverseToc=true）被旧值覆盖。该行为与本地 ReadConfig 的显式类型化编辑语义冲突。
 - **修复：** 提交 8b4d32b 将规则收紧为：incomingWire 存在时，仅 wire readConfig 缺省或显式 null 才保留旧值；incomingWire 不存在时，仅当 input.readConfig 为 null 才保留旧值。非 null 类型化 ReadConfig 现在作为明确编辑写入。
-- **证据与边界：** Run #30 artifact 已下载并检查，含 65 项 Instrumentation 结果、集成/JVM XML 报告和真实生成的 LegadoCoreDatabase/1.json schema。未构建可分发 APK、未使用服务器、未访问或修改原版 APK/数据。修复后的专用验证仍待检查；第一阶段继续 PARTIAL / NOT VERIFIED，不进入 AnalyzeRule。
+- **证据与边界：** Run #30 artifact 已下载并检查，含 65 项 Instrumentation 结果、集成/JVM XML 报告和真实生成的 LegadoCoreDatabase/1.json schema。未构建可分发 APK、未使用服务器、未访问或修改原版 APK/数据。修复后的专用 CI #31（ID 48661744450）已启动；前置集成/JVM、Rhino、KSP/schema export、Room JVM 均成功，Android Instrumentation Kotlin 编译正在执行。第一阶段继续 PARTIAL / NOT VERIFIED，不进入 AnalyzeRule。
