@@ -1428,4 +1428,28 @@ class LegadoUpstreamModelsTest {
         assertEquals(null, search.variable)
     }
 
+
+    @Test
+    fun allSixRuleModelsRetainPinnedEmptyObjectDefaults() {
+        val source = LegadoUpstreamBookSource.decode(
+            """{
+              "bookSourceUrl":"https://empty-rules.example",
+              "ruleExplore":{},
+              "ruleSearch":{},
+              "ruleBookInfo":{},
+              "ruleToc":{},
+              "ruleContent":{},
+              "ruleReview":{}
+            }"""
+        )
+        assertEquals(LegadoExploreRule().copy(rawJson = "{}"), source.ruleExplore)
+        assertEquals(LegadoSearchRule().copy(rawJson = "{}"), source.ruleSearch)
+        assertEquals(LegadoBookInfoRule().copy(rawJson = "{}"), source.ruleBookInfo)
+        assertEquals(LegadoTocRule().copy(rawJson = "{}"), source.ruleToc)
+        assertEquals(LegadoContentRule().copy(rawJson = "{}"), source.ruleContent)
+        assertEquals(LegadoReviewRule().copy(rawJson = "{}"), source.ruleReview)
+        assertEquals(false, source.ruleReview?.enabled)
+        assertEquals(null, source.ruleContent?.maxBatchSize)
+    }
+
 }
