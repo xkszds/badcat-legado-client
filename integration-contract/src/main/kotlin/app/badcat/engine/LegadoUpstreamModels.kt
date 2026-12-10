@@ -293,6 +293,9 @@ data class LegadoBook(
     val syncTime: Long = 0L,
     val persistedCoverUrl: String? = null,
     @Transient val rawJson: String = "",
+    // Captures the decoded projection so dynamic System.currentTimeMillis()
+    // constructor defaults do not appear as edits on later serialization.
+    @Transient val rawProjectionJson: String = "",
 ) {
     // Pinned upstream Book.equals/hashCode use bookUrl identity, not all fields.
     override fun equals(other: Any?): Boolean =
@@ -473,6 +476,14 @@ object LegadoUpstreamModelJson {
                 else null
             }
         )
+        // Kotlin nullable Int properties are boxed java.lang.Integer fields.
+        .registerTypeAdapter(
+            Int::class.javaObjectType,
+            JsonDeserializer<Int?> { json, _, _ ->
+                if (json.isJsonPrimitive && json.asJsonPrimitive.isNumber) json.asNumber.toInt()
+                else null
+            }
+        )
         .registerTypeAdapter(
             LocalDate::class.java,
             object : JsonDeserializer<LocalDate?>, JsonSerializer<LocalDate?> {
@@ -584,7 +595,11 @@ object LegadoUpstreamModelJson {
 
     fun decodeBook(rawJson: String): LegadoBook {
         val root = objectRoot(rawJson, "Book")
-        return gson.fromJson(root, LegadoBook::class.java).copy(rawJson = rawJson)
+        val decoded = gson.fromJson(root, LegadoBook::class.java)
+        return decoded.copy(
+            rawJson = rawJson,
+            rawProjectionJson = gson.toJsonTree(decoded).toString(),
+        )
     }
 
     fun decodeBookChapter(rawJson: String): LegadoBookChapter {
@@ -773,12 +788,16 @@ object LegadoUpstreamModelJson {
         if (rawJson.isEmpty()) return encodeFreshModel(projectedValue)
         val root = JsonParser.parseString(rawJson)
         require(root.isJsonObject) { "Lossless model source must be a JSON object" }
-        val baseline = gson.fromJson(root, projectedValue.javaClass)
+        val snapshot = rawProjectionSnapshotOf(projectedValue)
+            ?.let { runCatching { JsonParser.parseString(it) }.getOrNull() }
+        val baseline = snapshot?.let { gson.fromJson(it, projectedValue.javaClass) }
+            ?: gson.fromJson(root, projectedValue.javaClass)
             ?: return gson.toJson(projectedValue)
         // A no-op round-trip must preserve the caller's exact wire text, including
-        // whitespace, escaping and number spelling. Transient rawJson is excluded
-        // by Gson, so this comparison covers only modeled upstream properties.
-        if (gson.toJsonTree(baseline) == gson.toJsonTree(projectedValue)) return rawJson
+        // whitespace, escaping and number spelling. For Book, the decode-time
+        // projection prevents dynamic constructor defaults from looking like edits.
+        val baselineJson = snapshot ?: gson.toJsonTree(baseline)
+        if (baselineJson == gson.toJsonTree(projectedValue)) return rawJson
         return mergeKnownChanges(root.asJsonObject.deepCopy(), baseline, projectedValue).toString()
     }
 
@@ -816,6 +835,18 @@ object LegadoUpstreamModelJson {
         return runCatching {
             rawField.isAccessible = true
             rawField.get(value) as? String
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
+    private fun rawProjectionSnapshotOf(value: Any): String? {
+        val field = value.javaClass.declaredFields.firstOrNull {
+            it.name == "rawProjectionJson" && it.type == String::class.java &&
+                java.lang.reflect.Modifier.isTransient(it.modifiers) &&
+                !java.lang.reflect.Modifier.isStatic(it.modifiers)
+        } ?: return null
+        return runCatching {
+            field.isAccessible = true
+            field.get(value) as? String
         }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
