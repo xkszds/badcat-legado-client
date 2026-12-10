@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 本次核对时唯一开发分支为 `main`，GitHub HEAD：`1152cbe51d06146b3e8dca83b19979318ef5ce09`。
+- 唯一开发分支为 `main`；exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取，不在索引中固定 SHA。
 - 第三类第四册最新登记 0729（0601–0729，共 129 条，剩余 71 条）；0729 为 PARTIAL IMPLEMENTATION / NOT VERIFIED。
 - 当前核心主线处于六阶段开发顺序的第 1 阶段：官方模型与无损序列化。Room/KSP/DAO/迁移测试尚未执行，Book/BookChapter/SearchBook DAO 尚未接入生产 search/detail/TOC 路径。
 - 第三类范围已明确；历史全量回溯未完成。76 条历史登记线索仍须逐条按现行证据标准复核，不得直接视为已核实通过。
