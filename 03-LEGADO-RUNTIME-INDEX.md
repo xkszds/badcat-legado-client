@@ -150,4 +150,4 @@
 
 - **0826：** `replaceBookAndChapters(previousBookUrl)` 在旧父 Book 缺失时新增孤儿 Chapter typed/raw 阻断，防止换源接管损坏 TOC；复用既有 Instrumentation 方法扩展断言，未执行。
 
-- **0827：** 对照固定上游三个实体的 identity equality，修复 `LegadoBook` / `LegadoBookChapter` / `LegadoSearchBook` 的 equals/hashCode，分别按 `bookUrl` / `url` / `bookUrl`；新增契约测试源码，未执行。
+- **0827：** 对照固定上游实体行为，修复 Book/BookChapter/SearchBook 的 equals/hashCode 身份键（`bookUrl` / `url` / `bookUrl`），并补齐 SearchBook `Comparable` 的 `originOrder` 降序语义；新增契约测试源码，未执行。
