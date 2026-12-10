@@ -1039,6 +1039,34 @@ class LegadoRoomBookSourceCatalog(
     } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
    }
   }
+ private suspend fun rawSearchBooksForSource(sourceId:String):List<LegadoSearchBookRawEntity> =
+  db.searchBookRaw().all().filter { row ->
+   val wire=try {
+    JsonParser.parseString(row.rawJson).takeIf { it.isJsonObject }?.asJsonObject
+   } catch (e:Exception) {
+    null
+   }
+   check(wire != null && wire.has("origin") && wire.get("origin").isJsonPrimitive &&
+       wire.get("origin").asJsonPrimitive.isString) {
+    "SearchBook raw JSON ownership is unknown for ${row.bookUrl}; refusing source removal"
+   }
+   wire.get("origin").asString == sourceId
+  }
+
+ private suspend fun validateSearchBookChildrenForSource(sourceId:String) {
+  val typedRows=db.searchBooks().bySource(sourceId)
+  val rawRows=rawSearchBooksForSource(sourceId)
+  val typedById=typedRows.associateBy { it.bookUrl }
+  val rawById=rawRows.associateBy { it.bookUrl }
+  check(typedById.keys==rawById.keys) {
+   val missing=typedById.keys-rawById.keys
+   val orphaned=rawById.keys-typedById.keys
+   "SearchBook children for source $sourceId differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]; refusing source removal"
+  }
+  typedRows.forEach { row ->
+   checkedSearchBookEntity(row,rawById.getValue(row.bookUrl).rawJson)
+  }
+ }
  suspend fun remove(sourceId:String):EngineResult<Boolean> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
    try {
@@ -1050,39 +1078,17 @@ class LegadoRoomBookSourceCatalog(
       check(raw == null) {
        "BookSource $sourceId has a raw extension without a parent; refusing to treat removal as a no-op"
       }
+      val orphanTypedChildren=db.searchBooks().bySource(sourceId)
+      val orphanRawChildren=rawSearchBooksForSource(sourceId)
+      check(orphanTypedChildren.isEmpty() && orphanRawChildren.isEmpty()) {
+       "BookSource $sourceId has SearchBook children without a parent; refusing to treat removal as a no-op"
+      }
       return@withTransaction false
      }
      val checkedRaw=raw
       ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
      checkedBookSourceEntity(entity,checkedRaw.rawJson)
-     // Only this source's SearchBook children will be cascade-deleted.
-     // Validate that exact child set, while also discovering raw-only children
-     // (which have no typed row for bySource() to return). A valid raw snapshot
-     // identifies its owner through the upstream "origin" field. Malformed or
-     // ownerless raw rows fail closed because their cascade impact is unknown.
-     val typedSearchRows=db.searchBooks().bySource(sourceId)
-     val rawSearchRows=db.searchBookRaw().all()
-     val rawChildrenForSource=rawSearchRows.filter { row ->
-      val wire=try {
-       JsonParser.parseString(row.rawJson).takeIf { it.isJsonObject }?.asJsonObject
-      } catch (e:Exception) {
-       null
-      }
-      check(wire != null && wire.has("origin") && !wire.get("origin").isJsonNull) {
-       "SearchBook raw JSON ownership is unknown for ${row.bookUrl}; refusing source removal"
-      }
-      wire.get("origin").asString == sourceId
-     }
-     val typedSearchById=typedSearchRows.associateBy { it.bookUrl }
-     val rawSearchById=rawChildrenForSource.associateBy { it.bookUrl }
-     check(typedSearchById.keys == rawSearchById.keys) {
-      val missing=typedSearchById.keys-rawSearchById.keys
-      val orphaned=rawSearchById.keys-typedSearchById.keys
-      "SearchBook children for source $sourceId differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]; refusing source removal"
-     }
-     typedSearchRows.forEach { search ->
-      checkedSearchBookEntity(search,rawSearchById.getValue(search.bookUrl).rawJson)
-     }
+     validateSearchBookChildrenForSource(sourceId)
      db.bookSources().delete(sourceId)>0
     })
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
