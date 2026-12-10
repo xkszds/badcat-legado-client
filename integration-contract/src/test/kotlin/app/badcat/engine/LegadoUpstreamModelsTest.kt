@@ -923,7 +923,15 @@ class LegadoUpstreamModelsTest {
         fixtures.forEach { (kind, rule) ->
             val encoded = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(kind, rule)
             assertTrue(JsonParser.parseString(encoded).isJsonObject)
-            assertEquals(rule.copy(rawJson = encoded), LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, encoded))
+            val expected = when (kind) {
+                LegadoBookSourceRuleKind.EXPLORE -> (rule as LegadoExploreRule).copy(rawJson = encoded)
+                LegadoBookSourceRuleKind.SEARCH -> (rule as LegadoSearchRule).copy(rawJson = encoded)
+                LegadoBookSourceRuleKind.BOOK_INFO -> (rule as LegadoBookInfoRule).copy(rawJson = encoded)
+                LegadoBookSourceRuleKind.TOC -> (rule as LegadoTocRule).copy(rawJson = encoded)
+                LegadoBookSourceRuleKind.CONTENT -> (rule as LegadoContentRule).copy(rawJson = encoded)
+                LegadoBookSourceRuleKind.REVIEW -> (rule as LegadoReviewRule).copy(rawJson = encoded)
+            }
+            assertEquals(expected, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, encoded))
 
             // Room columns contain JSON text. Also exercise the legacy JSON-string
             // wire form accepted by the pinned rule deserializers.
@@ -998,16 +1006,19 @@ class LegadoUpstreamModelsTest {
             val changed = JsonParser.parseString(
                 LegadoUpstreamModelJson.encodeBookSourceRuleColumn(kind, edited)
             ).asJsonObject
-            assertTrue("Unknown fields were dropped for $kind", changed.has(
-                when (kind) {
-                    LegadoBookSourceRuleKind.EXPLORE -> "futureExplore"
-                    LegadoBookSourceRuleKind.SEARCH -> "futureSearch"
-                    LegadoBookSourceRuleKind.BOOK_INFO -> "futureInfo"
-                    LegadoBookSourceRuleKind.TOC -> "futureToc"
-                    LegadoBookSourceRuleKind.CONTENT -> "futureContent"
-                    LegadoBookSourceRuleKind.REVIEW -> "futureReview"
-                }
-            ))
+            assertTrue(
+                changed.has(
+                    when (kind) {
+                        LegadoBookSourceRuleKind.EXPLORE -> "futureExplore"
+                        LegadoBookSourceRuleKind.SEARCH -> "futureSearch"
+                        LegadoBookSourceRuleKind.BOOK_INFO -> "futureInfo"
+                        LegadoBookSourceRuleKind.TOC -> "futureToc"
+                        LegadoBookSourceRuleKind.CONTENT -> "futureContent"
+                        LegadoBookSourceRuleKind.REVIEW -> "futureReview"
+                    }
+                ),
+                "Unknown fields were dropped for $kind",
+            )
             if (kind == LegadoBookSourceRuleKind.SEARCH) {
                 assertTrue(changed.getAsJsonObject("rawJson").get("wireFuture").asBoolean)
             }
@@ -1847,8 +1858,8 @@ class LegadoUpstreamModelsTest {
             LegadoTocRule::class.java,
         ).forEach { type ->
             assertTrue(
-                "${type.simpleName} constructor fields must remain String-compatible",
                 fieldTypes(type).values.all { it == String::class.java },
+                "${type.simpleName} constructor fields must remain String-compatible",
             )
         }
 
