@@ -121,3 +121,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 
 - 0708 codec 接线细化：六类规则的运行时 JSON 从上游 typed rule projection 生成；已知字段按 Gson coercion 规范化，同时将未知嵌套字段合并保留。源文档 rawJson 仍保持输入结构。此处新增测试源码未执行。
+
+
+- 0708 codec null safety补充：模型层仍保留上游 raw JSON 中显式 null；导入投影遇到 Kotlin 非空属性被 Gson 反射赋 null 时，使用上游构造默认值作安全投影，书源 URL 仍必须非空。此行为尚未运行测试。

@@ -185,7 +185,8 @@ object LegadoBookSourceCodec {
             "Book source at index $index exceeds the $MAX_FIELDS_PER_SOURCE field limit"
         }
         val upstream = LegadoUpstreamBookSource.decode(source.toString())
-        val sourceId = upstream.bookSourceUrl.takeIf(String::isNotBlank)
+        val sourceId = runCatching { upstream.bookSourceUrl }.getOrNull()
+            ?.takeIf(String::isNotBlank)
             ?: throw IllegalArgumentException("Book source at index $index has no bookSourceUrl")
 
         fun ruleJson(key: String, projectedRule: Any?): String? {
@@ -211,22 +212,22 @@ object LegadoBookSourceCodec {
 
         return LegadoBookSource(
             sourceId = sourceId,
-            name = upstream.bookSourceName,
+            name = runCatching { upstream.bookSourceName }.getOrNull().orEmpty(),
             group = upstream.bookSourceGroup,
             sourceType = upstream.bookSourceType,
             bookUrlPattern = upstream.bookUrlPattern,
-            customOrder = upstream.customOrder,
-            enabled = upstream.enabled,
-            enabledExplore = upstream.enabledExplore,
+            customOrder = runCatching { upstream.customOrder }.getOrDefault(0),
+            enabled = runCatching { upstream.enabled }.getOrDefault(true),
+            enabledExplore = runCatching { upstream.enabledExplore }.getOrDefault(true),
             enabledCookieJar = upstream.enabledCookieJar,
             concurrentRate = upstream.concurrentRate,
             header = upstream.header,
             coverDecodeJs = upstream.coverDecodeJs,
             bookSourceComment = upstream.bookSourceComment,
             variableComment = upstream.variableComment,
-            lastUpdateTime = upstream.lastUpdateTime,
-            respondTime = upstream.respondTime,
-            weight = upstream.weight,
+            lastUpdateTime = runCatching { upstream.lastUpdateTime }.getOrDefault(0L),
+            respondTime = runCatching { upstream.respondTime }.getOrDefault(180000L),
+            weight = runCatching { upstream.weight }.getOrDefault(0),
             jsLib = upstream.jsLib,
             loginUrl = upstream.loginUrl,
             loginUi = upstream.loginUi,
@@ -241,8 +242,8 @@ object LegadoBookSourceCodec {
             ruleTocJson = ruleJson("ruleToc", upstream.ruleToc),
             ruleContentJson = ruleJson("ruleContent", upstream.ruleContent),
             ruleReviewJson = ruleJson("ruleReview", upstream.ruleReview),
-            eventListener = upstream.eventListener,
-            customButton = upstream.customButton,
+            eventListener = runCatching { upstream.eventListener }.getOrDefault(false),
+            customButton = runCatching { upstream.customButton }.getOrDefault(false),
             rawJson = source.toString(),
         )
     }

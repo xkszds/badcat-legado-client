@@ -955,3 +955,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 
 - 0708 codec 规则 JSON 进一步对齐：先按固定上游 Gson 解析规则对象，再把已知 typed 字段规范化回运行时 JSON，同时合并未知嵌套字段；source rawJson 仍保留原始规则 wire 结构。测试未执行。
+
+
+- 0708 codec null safety补充：原始 JSON 保留显式 null；本地非空投影字段在 Gson 反射产生 null 时安全回落到上游构造默认值，bookSourceUrl 仍是导入必需项。尚未运行测试。
