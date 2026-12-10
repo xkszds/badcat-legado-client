@@ -389,6 +389,18 @@ private fun checkedBookSourceRaw(sourceId: String, rawJson: String): String {
     return rawJson
 }
 
+private fun checkedBookSourceEntity(
+    entity: LegadoBookSourceEntity,
+    rawJson: String,
+): LegadoUpstreamBookSource {
+    val checkedJson = checkedBookSourceRaw(entity.bookSourceUrl, rawJson)
+    val decoded = LegadoUpstreamBookSource.decode(checkedJson)
+    check(LegadoRoomEntityMapper.bookSource(decoded) == entity) {
+        "BookSource typed columns differ from raw JSON for ${entity.bookSourceUrl}"
+    }
+    return decoded
+}
+
 /**
  * Lossless model persistence for the remaining three pinned entities. Each typed
  * Room row and its raw JSON extension are committed atomically; unknown fields
@@ -614,9 +626,8 @@ class LegadoRoomBookSourceCatalog(
      ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
     val row=db.bookSourceRaw().get(sourceId)
      ?: error("BookSource raw JSON extension is missing for $sourceId; refusing a lossy status update")
-    val source=LegadoBookSourceCodec.decode(checkedBookSourceRaw(sourceId,row.rawJson)).single()
-    check(source.enabled == entity.enabled) {
-     "BookSource enabled state differs between typed row and raw JSON for $sourceId"
+    val source=checkedBookSourceEntity(entity,row.rawJson).let {
+     LegadoBookSourceCodec.decode(row.rawJson).single()
     }
     persist(listOf(LegadoBookSourceCodec.withEnabled(source,enabled)),replaceExisting=false)
     EngineResult.Success(Unit)
@@ -631,8 +642,7 @@ class LegadoRoomBookSourceCatalog(
      val entity=db.bookSources().get(sourceId) ?: return@withTransaction false
      val raw=db.bookSourceRaw().get(sourceId)
       ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
-     checkedBookSourceRaw(sourceId,raw.rawJson)
-     check(entity.bookSourceUrl == sourceId) { "BookSource typed identity mismatch for $sourceId" }
+     checkedBookSourceEntity(entity,raw.rawJson)
      db.bookSources().delete(sourceId)>0
     })
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
@@ -652,7 +662,11 @@ class LegadoRoomBookSourceCatalog(
   check(missing.isEmpty()) {
    "BookSource raw JSON extensions are missing for: ${missing.joinToString()}"
   }
-  rawRows.forEach { row -> checkedBookSourceRaw(row.sourceId, row.rawJson) }
+  val typedById=db.bookSources().all().associateBy { it.bookSourceUrl }
+  rawRows.forEach { row ->
+   val entity=typedById[row.sourceId] ?: error("BookSource typed row is missing for ${row.sourceId}")
+   checkedBookSourceEntity(entity,row.rawJson)
+  }
   return rawRows
  }
  private suspend fun persist(items:List<LegadoBookSource>,replaceExisting:Boolean=true) {
