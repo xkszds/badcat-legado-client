@@ -366,7 +366,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
                 readConfig = old.readConfig,
-                rawJson = input.rawJson.ifBlank { oldRaw },
+                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, input),
             )
             val entity = LegadoRoomEntityMapper.book(merged)
             val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
@@ -399,7 +399,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
                 readConfig = old.readConfig,
-                rawJson = book.rawJson.ifBlank { oldRaw },
+                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, book.rawJson, book),
             )
             val bookJson = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
             db.books().insertAll(listOf(LegadoRoomEntityMapper.book(merged)))
