@@ -626,9 +626,8 @@ class LegadoRoomBookSourceCatalog(
      ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
     val row=db.bookSourceRaw().get(sourceId)
      ?: error("BookSource raw JSON extension is missing for $sourceId; refusing a lossy status update")
-    val source=checkedBookSourceEntity(entity,row.rawJson).let {
-     LegadoBookSourceCodec.decode(row.rawJson).single()
-    }
+    checkedBookSourceEntity(entity,row.rawJson)
+    val source=LegadoBookSourceCodec.decode(row.rawJson).single()
     persist(listOf(LegadoBookSourceCodec.withEnabled(source,enabled)),replaceExisting=false)
     EngineResult.Success(Unit)
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
