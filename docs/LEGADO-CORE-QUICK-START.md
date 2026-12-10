@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0745；分册范围 0601–0745，共 145 条，剩余 55 条。
+- 第三类最新登记：0746；分册范围 0601–0746，共 146 条，剩余 54 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -53,6 +53,7 @@
 - 0743：修复未传 previousBookUrl、但新 Book 因 (name, author) 唯一索引替换旧 Book 时章节未知字段丢失；将隐式被替换的旧 Book 纳入章节 raw 扩展候选，并按目标/显式旧身份/唯一索引冲突身份优先级回退；新增 Android Room 回归测试，未执行。
 - 0744：修复父 Book 快照将 `readConfig` 显式置 null、但存储层保留旧本地配置时嵌套 future 字段丢失；当父 JSON 无可用嵌套对象时，以保留的 ReadConfig 自身 raw JSON 为合并基线；新增模型层与 Android Room 回归测试，未执行。
 - 0745：补齐固定上游 `INITIAL_GSON` 的无类型 Map 转换：递归处理对象/数组/null/布尔/字符串，整数与整值小数统一转 Long，非整数转 Double，并设置 `LONG_OR_DOUBLE` 数字策略；新增嵌套 Map/数组数值语义测试源码，未执行。
+- 0746：修复无修改模型 round-trip 仍将原始 JSON 重新格式化的问题；当 Gson 序列化后的已知模型字段与解码基线相同时，直接返回原始 rawJson 文本，保留空白、转义和数字字面形式；新增 pretty JSON 精确往返测试，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -68,7 +69,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：当前远程 Ubuntu 有 Java 21/Android SDK，但 GitHub 出站连接超时，无法拉取仓库及 Gradle 依赖；不要把这次尝试记作测试执行。0739–0744 的未知字段快照合并已覆盖 Book、BookSource、BookChapter、SearchBook 四类模型，并覆盖显式/隐式章节身份变更及保留 ReadConfig 时父快照显式 null 的嵌套未知字段；新增测试源码尚未执行。0745 已补齐 INITIAL_GSON 的无类型 Map 数字转换语义，但新增测试尚未执行。下一步仍需在可访问仓库的验证环境中生成 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段快照合并、书源状态 UPDATE 不级联清理搜索结果、迁移幂等/故障回滚和 close/reopen 持久化测试。仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：当前远程 Ubuntu 有 Java 21/Android SDK，但 GitHub 出站连接超时，无法拉取仓库及 Gradle 依赖；不要把这次尝试记作测试执行。0739–0744 的未知字段快照合并已覆盖 Book、BookSource、BookChapter、SearchBook 四类模型，并覆盖显式/隐式章节身份变更及保留 ReadConfig 时父快照显式 null 的嵌套未知字段；新增测试源码尚未执行。0745 已补齐 INITIAL_GSON 的无类型 Map 数字转换语义；0746 已补齐无修改模型的原始 JSON 文本精确保留；新增测试均尚未执行。下一步仍需在可访问仓库的验证环境中生成 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段快照合并、书源状态 UPDATE 不级联清理搜索结果、迁移幂等/故障回滚和 close/reopen 持久化测试。仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
