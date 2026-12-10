@@ -131,7 +131,14 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          script: |
+            # Android 15 emulator package verification can stall adb test APK installation.
+            # Disable verification only on this disposable CI emulator before installing tests.
+            adb shell settings put global package_verifier_enable 0
+            adb shell settings put global verifier_verify_adb_installs 0
+            test "$(adb shell settings get global package_verifier_enable | tr -d '\r')" = "0"
+            test "$(adb shell settings get global verifier_verify_adb_installs | tr -d '\r')" = "0"
+            gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Upload Stage 1 test reports and Room schemas
         if: always()
