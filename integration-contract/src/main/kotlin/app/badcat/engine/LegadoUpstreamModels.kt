@@ -682,6 +682,9 @@ object LegadoUpstreamModelJson {
         val root = JsonParser.parseString(rawJson)
         return when {
             root.isJsonArray -> {
+                require(root.asJsonArray.all { it.isJsonObject }) {
+                    "Expected JSON object entries in array"
+                }
                 val rawItems = rawArrayItems(rawJson)
                 require(rawItems.size == root.asJsonArray.size()) {
                     "Unable to preserve original JSON array item boundaries"
