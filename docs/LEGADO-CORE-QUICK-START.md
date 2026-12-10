@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0808；分册范围 0601–0808，共 208 条，剩余 0 条。
+- 第三类最新登记：0809；分册范围 0601–0809，共 209 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -127,7 +127,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0798–0800 已对齐 pinned Gson Map 数字/Rule primitive 行为，并修复新父模型无 rawJson 时嵌套 future 字段丢失；0801–0802 修复当前 CI 编译阻塞并补充 HTTP 重试回归。当前第一阶段模型/序列化源码与回归已进一步补齐（0803 六类 Rule 字段集合守卫、0804 六类 Rule 字段类型守卫、0805 六类核心模型字段类型与 List<Long> 泛型守卫、0806 rawJson wire 隔离及 ParagraphAnchor 固定 wire shape），模型契约测试源码共 58 项，均未执行；0807 新增 3 个 Room 无损导出入口及 2 项 Instrumentation 测试源码；0808 新增 Book/Book+TOC/SearchBook JSON 导入入口和 2 项原子性/回滚 Instrumentation 测试源码，均尚未执行；但仍未完成验收：Run #5790（Actions ID `48499839177`）在 `:integration-contract:compileKotlin` 失败，错误位于 `OkHttpSourceRequestClient.kt:57`（期望 `EngineResult<SourceHttpResponse>`，推断 `Any`）；已在 0801 修复源码，但修复后尚未重新编译。该 workflow 后续模型测试、Rhino 测试、APK assemble 和 live probes 均跳过；未产出 APK。Room Instrumentation、KSP/Room schema export 仍未执行，`app/schemas` 不存在。后续必须先获得第一层专用测试执行授权/环境；当前唯一 workflow 是完整 Android build + live probes，未经明确授权不重跑。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0798–0800 已对齐 pinned Gson Map 数字/Rule primitive 行为，并修复新父模型无 rawJson 时嵌套 future 字段丢失；0801–0802 修复当前 CI 编译阻塞并补充 HTTP 重试回归。当前第一阶段模型/序列化源码与回归已进一步补齐（0803 六类 Rule 字段集合守卫、0804 六类 Rule 字段类型守卫、0805 六类核心模型字段类型与 List<Long> 泛型守卫、0806 rawJson wire 隔离及 ParagraphAnchor 固定 wire shape），模型契约测试源码共 58 项，均未执行；0807 新增 3 个 Room 无损导出入口及 2 项 Instrumentation 测试源码；0808 新增 Book/Book+TOC/SearchBook JSON 导入入口和 2 项原子性/回滚 Instrumentation 测试源码；0809 新增同一 Room 事务快照导出 Book+TOC 的配对接口及快照一致性回归源码，尚未执行；但仍未完成验收：Run #5790（Actions ID `48499839177`）在 `:integration-contract:compileKotlin` 失败，错误位于 `OkHttpSourceRequestClient.kt:57`（期望 `EngineResult<SourceHttpResponse>`，推断 `Any`）；已在 0801 修复源码，但修复后尚未重新编译。该 workflow 后续模型测试、Rhino 测试、APK assemble 和 live probes 均跳过；未产出 APK。Room Instrumentation、KSP/Room schema export 仍未执行，`app/schemas` 不存在。后续必须先获得第一层专用测试执行授权/环境；当前唯一 workflow 是完整 Android build + live probes，未经明确授权不重跑。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
@@ -141,3 +141,4 @@
 - 0806：新增新建模型序列化边界测试，确认 BookSource/Book/Rule/ReadConfig 的 transient rawJson 快照不会泄漏到上游 JSON 字段；ParagraphAnchor 只输出固定的 chapterUrl/itemId/chapterPosition 三个业务字段，同时已知业务字段正常输出、嵌套 future 字段继续保留；测试源码尚未执行。
 - 0807：为 Room 持久化 Book、BookChapter、SearchBook 增加同一事务快照下的无损 JSON 导出入口；每条记录导出前校验 typed row 与 raw JSON 扩展的身份及已知字段一致性，缺失/错配时 fail-closed。新增导出与 future 字段保留、缺失 raw 扩展拒绝导出的 Android Instrumentation 测试源码；尚未执行。
 - 0808：为 Book/BookChapter/SearchBook 补齐 JSON 导入入口：Book 对象/数组批量导入在单一 Room 事务内写入；Book+TOC JSON 快照复用原子替换路径；SearchBook JSON 导入复用批量未知字段合并路径。新增导入-导出 future 字段往返、TOC 所属书籍错配拒绝、Book 批量中途写入失败整体回滚的 Android Instrumentation 测试源码；尚未执行。
+- 0809：新增 `exportBookSnapshotJson(bookUrl)`，在同一个 Room transaction 中读取并校验 Book 与全部 Chapter typed/raw 对，再分别生成保持上游原生 wire shape 的 Book JSON 和 Chapter 数组 JSON，避免调用方先后调用两个独立导出方法时遇到并发目录刷新造成混合快照。补充 future 字段、父子导出和不存在 Book fail-closed 测试源码；尚未执行。
