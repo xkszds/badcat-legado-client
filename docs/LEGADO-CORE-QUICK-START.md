@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0748；分册范围 0601–0748，共 148 条，剩余 52 条。
+- 第三类最新登记：0749；分册范围 0601–0749，共 149 条，剩余 51 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -70,7 +70,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：当前远程 Ubuntu 有 Java 21/Android SDK，但 GitHub 出站连接超时，无法拉取仓库及 Gradle 依赖；不要把这次尝试记作测试执行。0739–0744 的未知字段快照合并已覆盖 Book、BookSource、BookChapter、SearchBook 四类模型，并覆盖显式/隐式章节身份变更及保留 ReadConfig 时父快照显式 null 的嵌套未知字段；新增测试源码尚未执行。0745 已补齐 INITIAL_GSON 的无类型 Map 数字转换语义；0746 已补齐无修改模型的原始 JSON 文本精确保留；0747 已补齐 ReadConfig Room 列的原始文本保留；0748 已补齐三类模型数组元素原始 JSON 切片保留；新增测试均尚未执行。下一步仍需在可访问仓库的验证环境中生成 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段快照合并、书源状态 UPDATE 不级联清理搜索结果、迁移幂等/故障回滚和 close/reopen 持久化测试。仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：当前远程 Ubuntu 有 Java 21/Android SDK，但 GitHub 出站连接超时，无法拉取仓库及 Gradle 依赖；不要把这次尝试记作测试执行。0739–0744 的未知字段快照合并已覆盖 Book、BookSource、BookChapter、SearchBook 四类模型，并覆盖显式/隐式章节身份变更及保留 ReadConfig 时父快照显式 null 的嵌套未知字段；新增测试源码尚未执行。0745 已补齐 INITIAL_GSON 的无类型 Map 数字转换语义；0746 已补齐无修改模型的原始 JSON 文本精确保留；0747 已补齐 ReadConfig Room 列的原始文本保留；0748 已补齐三类模型数组元素原始 JSON 切片保留；0749 已补齐 BookSource 数组导入的原始 JSON 切片保留，并补充转义字符串分隔符、空数组与非对象条目测试源码；新增测试均尚未执行。下一步继续审查模型导入入口是否还有 JsonElement.toString() 的提前规范化路径，并在可访问仓库的验证环境中生成 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段快照合并、书源状态 UPDATE 不级联清理搜索结果、迁移幂等/故障回滚和 close/reopen 持久化测试。仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
