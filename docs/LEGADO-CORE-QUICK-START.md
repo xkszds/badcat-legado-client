@@ -132,3 +132,5 @@
 - 已读取 Run 48439854707 的最终 job/step 与日志：contract tests、pinned Rhino artifact hash verify、extension source restore 均成功；app:compileDebugKotlin 失败，单测尚未执行，APK 与 live probes skipped。
 - 已定位并修复两类 Kotlin 编译错误：BadcatReadingEngineFactory 补齐 EngineResult import；LegadoJavaAjaxRequestAdapter 将跨模块 resolved.js 先缓存到局部 val，避免不允许的 smart cast。
 - 修复尚未运行 Gradle/CI；不重跑 broad workflow。PoC-3 NOT APPROVED。
+
+- 0704 timeout-boundary correction: nested shared scope allocation is non-executing; crypto/jsLib code now initializes inside the existing per-source timeout. Partial initialization failures invalidate the nested/rule scopes and shared-global handle. Still unverified.

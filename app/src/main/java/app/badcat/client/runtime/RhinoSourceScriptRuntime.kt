@@ -156,21 +156,13 @@ class RhinoSourceScriptRuntime(
                 // script and chains it to the source jsLib scope. Create that shared
                 // scope first so the source shared-global object inherits its library.
                 val nestedSharedHash = jsLibHash.orEmpty()
-                val nestedSharedScope = sourceNestedSharedScopes[source.id]
-                    .takeIf { sourceNestedJsLibHashes[source.id] == nestedSharedHash }
-                    ?: ScriptBindings().apply {
+                // Create the parent scope synchronously, but initialize crypto/jsLib
+                // inside the owning evaluation timeout below.
+                val nestedSharedScope = sourceNestedSharedScopes.computeIfAbsent(source.id) {
+                    ScriptBindings().apply {
                         chainTo(RhinoScriptEngine.newStandardTopLevel())
-                        RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, this)
-                        if (jsLibHash != null) {
-                            RhinoScriptEngine.evalSuspend(
-                                RhinoRegexCompatibility.normalize(jsLib),
-                                this,
-                            )
-                        }
-                    }.also {
-                        sourceNestedSharedScopes[source.id] = it
-                        sourceNestedJsLibHashes[source.id] = nestedSharedHash
                     }
+                }
                 val sourceSharedGlobal = sourceGlobals.computeIfAbsent(source.id) {
                     ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + it)
                 }
@@ -193,6 +185,28 @@ class RhinoSourceScriptRuntime(
                 var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
                 val timedResult = try {
                     withTimeoutOrNull(timeoutMillis) {
+                        if (sourceNestedJsLibHashes[source.id] != nestedSharedHash) {
+                            try {
+                                RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, nestedSharedScope)
+                                if (jsLibHash != null) {
+                                    RhinoScriptEngine.evalSuspend(
+                                        RhinoRegexCompatibility.normalize(jsLib),
+                                        nestedSharedScope,
+                                    )
+                                }
+                                sourceNestedJsLibHashes[source.id] = nestedSharedHash
+                            } catch (error: Exception) {
+                                // A partially initialized library scope must never be reused.
+                                sourceScopes.remove(source.id)
+                                sourceNestedSharedScopes.remove(source.id)
+                                sourceNestedJsLibHashes.remove(source.id)
+                                sourceGlobals.remove(source.id)
+                                ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + source.id)
+                                sourceJsLibHashes.remove(source.id)
+                                sourceMainJsHashes.remove(source.id)
+                                throw error
+                            }
+                        }
                         val evaluationJob = currentCoroutineContext()[Job]
                         val httpBridge = RhinoSyncHttpBridge(
                             evaluationJob ?: error("Rhino source evaluation requires an owning Job"),
@@ -365,9 +379,6 @@ class RhinoSourceScriptRuntime(
                     }
                     scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
     
-                        // A tightly scoped compatibility shim exposes only the crypto classes
-                        // required by legacy source rules; it does not restore general Packages access.
-                        RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
                         // jsLib is installed in the separate shared scope used by
                         // AnalyzeUrl-style child bindings; record the version here so
                         // source edits continue to invalidate the persistent rule scope.

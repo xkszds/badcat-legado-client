@@ -735,3 +735,10 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - The source reset predicate now also compares the recorded nested jsLib hash against jsLibHash.orEmpty(); empty-to-present and present-to-empty transitions therefore clear source rule scope, nested shared scope, shared-global handle, and both script hashes before recreation.
 - Added an application runtime regression source: evaluate once without jsLib, then evaluate the same source ID with a jsLib helper and assert the helper is visible from the rebuilt rule scope.
 - Source/test only; no Gradle compile/test or Actions. This closes a static invalidation gap but remains unverified. PoC-3 NOT APPROVED.
+
+
+#### 24.11 amendment — keep nested jsLib initialization inside the source timeout
+
+- A follow-up safety review found the initial 0704 implementation evaluated the nested crypto shim/jsLib while constructing the shared scope, before entering the runtime's existing timeout. That would let a hanging jsLib initializer bypass the configured source-script execution limit.
+- The shared scope is now allocated without running source code; crypto shim and jsLib initialization happen at the start of the existing withTimeoutOrNull evaluation block. If initialization throws or times out, the partial nested scope, persistent source scope, shared-global handle, and associated hashes are invalidated before propagating the failure.
+- The persistent rule scope and per-stage child bindings still chain to that same shared parent, preserving the intended jsLib/shared-global topology. This is source-level hardening only; not compiled or executed.

@@ -843,3 +843,6 @@
 - 复核 Actions Run #5362（ID 48439854707）：contract unit tests、pinned Rhino artifact restore/hash verify、extension source restore 成功；app:compileDebugKotlin 失败，bounded Rhino host tests 尚未真正执行。APK assemble 与所有 live-source probes 均 skipped。
 - 修复 BadcatReadingEngineFactory 缺失的 EngineResult import；修复 LegadoJavaAjaxRequestAdapter 对跨模块 resolved.js 属性的非法 smart cast，改用局部 val。
 - 本次修复未运行 Gradle/CI；未启动或取消任何 workflow。PoC-3 仍 NOT APPROVED。
+
+
+- 0704 timeout safety correction: moved nested crypto/jsLib execution into the existing bounded source-evaluation timeout. A partial initializer failure clears source rule/nested scopes, shared-global state and hashes before propagating. Static review only; no Gradle execution.
