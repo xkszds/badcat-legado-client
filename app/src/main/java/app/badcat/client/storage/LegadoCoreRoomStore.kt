@@ -733,8 +733,20 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
      * snapshot must fail closed rather than silently erase future wire fields.
      */
     suspend fun deleteBook(bookUrl: String): Boolean = db.withTransaction {
-        val entity = db.books().get(bookUrl) ?: return@withTransaction false
-        val rawJson = db.bookRaw().get(bookUrl)?.rawJson
+        val entity = db.books().get(bookUrl)
+        val rawBook = db.bookRaw().get(bookUrl)
+        if (entity == null) {
+            // A missing parent is a no-op only when every dependent snapshot is
+            // absent too. FK checks can be disabled by external SQLite access,
+            // so an early return would otherwise conceal raw-only Book/TOC data.
+            val orphanChapters = db.chapters().byBook(bookUrl)
+            val orphanChapterRaw = db.chapterRaw().byBook(bookUrl)
+            check(rawBook == null && orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
+                "Book $bookUrl has extension or chapter rows without a parent; refusing to treat deletion as a no-op"
+            }
+            return@withTransaction false
+        }
+        val rawJson = rawBook?.rawJson
             ?: error("Book raw JSON extension is missing for $bookUrl; refusing destructive deletion")
         checkedBookEntity(entity, rawJson)
 
