@@ -77,6 +77,52 @@ class LegadoPinnedRoomSchemaTest {
     }
 
     @Test
+    fun mirrorsPinnedRoomSqlColumnDefaultsSeparatelyFromKotlinDefaults() {
+        assertEquals(
+            mapOf(
+                "customOrder" to "0",
+                "enabled" to "1",
+                "enabledExplore" to "1",
+                "enabledCookieJar" to "0",
+                "eventListener" to "0",
+                "customButton" to "0",
+            ),
+            LegadoPinnedRoomSchema.bookSource.columnDefaults,
+        )
+        assertEquals(
+            mapOf(
+                "bookUrl" to "",
+                "tocUrl" to "",
+                "origin" to "loc_book",
+                "originName" to "",
+                "name" to "",
+                "author" to "",
+                "type" to "0",
+                "group" to "0",
+                "latestChapterTime" to "0",
+                "lastCheckTime" to "0",
+                "lastCheckCount" to "0",
+                "totalChapterNum" to "0",
+                "durChapterIndex" to "0",
+                "durVolumeIndex" to "0",
+                "chapterInVolumeIndex" to "0",
+                "durChapterPos" to "0",
+                "durChapterTime" to "0",
+                "canUpdate" to "1",
+                "order" to "0",
+                "originOrder" to "0",
+                "syncTime" to "0",
+            ),
+            LegadoPinnedRoomSchema.book.columnDefaults,
+        )
+        assertTrue(LegadoPinnedRoomSchema.bookChapter.columnDefaults.isEmpty())
+        assertEquals(
+            mapOf("chapterWordCount" to "-1", "respondTime" to "-1"),
+            LegadoPinnedRoomSchema.searchBook.columnDefaults,
+        )
+    }
+
+    @Test
     fun exposesExactlyTheFourPinnedReadingEntities() {
         assertEquals(
             listOf("book_sources", "books", "chapters", "searchBooks"),

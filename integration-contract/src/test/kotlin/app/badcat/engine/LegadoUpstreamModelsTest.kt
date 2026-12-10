@@ -10,6 +10,50 @@ import kotlin.test.assertTrue
 class LegadoUpstreamModelsTest {
 
     @Test
+    fun mirrorsPinnedConstructorDefaultsAndSeparatesRoomSqlDefaults() {
+        val source = LegadoUpstreamBookSource()
+        assertEquals("", source.bookSourceUrl)
+        assertEquals("", source.bookSourceName)
+        assertEquals(0, source.bookSourceType)
+        assertTrue(source.enabled)
+        assertTrue(source.enabledExplore)
+        // Kotlin constructor default is true; Room SQL default is "0".
+        assertEquals(true, source.enabledCookieJar)
+        assertEquals(180000L, source.respondTime)
+        assertFalse(source.eventListener)
+        assertFalse(source.customButton)
+
+        val book = LegadoUpstreamModelJson.decodeBook("{}")
+        assertEquals("", book.bookUrl)
+        assertEquals("loc_book", book.origin)
+        assertEquals(8, book.type)
+        assertEquals(true, book.canUpdate)
+        assertEquals(0, book.durChapterIndex)
+        assertEquals(null, book.readConfig)
+        assertEquals(true, book.effectiveReadConfig().useGlobalAudioSkip)
+
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter("{}")
+        assertEquals("", chapter.url)
+        assertEquals("", chapter.bookUrl)
+        assertEquals(0, chapter.index)
+        assertEquals(false, chapter.isVip)
+        assertEquals(null, chapter.start)
+        assertEquals(null, chapter.end)
+
+        val search = LegadoUpstreamModelJson.decodeSearchBook("{}")
+        assertEquals(8, search.type)
+        assertEquals(-1, search.chapterWordCount)
+        assertEquals(-1, search.respondTime)
+        assertTrue(search.time > 0L)
+
+        val config = LegadoUpstreamModelJson.decodeReadConfig("{}")
+        assertEquals(false, config.useGlobalAudioSkip)
+        assertEquals(3, config.dailyChapters)
+        assertEquals(1.0f, config.playSpeed)
+        assertEquals(emptyList<Long>(), config.manualReplaceRuleIds)
+    }
+
+    @Test
     fun decodesPinnedBookSourceAndAllRuleStages() {
         val source = LegadoUpstreamBookSource.decode(
             """

@@ -5,8 +5,8 @@ package app.badcat.engine
  * LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
  *
  * This is metadata for compatibility checks, not a Room database implementation.
- * Book and BookChapter are stored as direct entity columns; only the explicitly
- * listed nested properties use Room TypeConverters.
+ * Book, BookChapter and SearchBook are stored as direct entity columns; only the
+ * explicitly listed nested properties use Room TypeConverters.
  */
 data class LegadoRoomIndexContract(
     val columns: List<String>,
@@ -26,6 +26,8 @@ data class LegadoRoomEntityContract(
     val indices: List<LegadoRoomIndexContract>,
     val foreignKeys: List<LegadoRoomForeignKeyContract> = emptyList(),
     val convertedProperties: List<String> = emptyList(),
+    /** SQL defaults declared by @ColumnInfo, distinct from Kotlin constructor defaults. */
+    val columnDefaults: Map<String, String> = emptyMap(),
 )
 
 object LegadoPinnedRoomSchema {
@@ -45,6 +47,14 @@ object LegadoPinnedRoomSchema {
             "ruleContent",
             "ruleReview",
         ),
+        columnDefaults = mapOf(
+            "customOrder" to "0",
+            "enabled" to "1",
+            "enabledExplore" to "1",
+            "enabledCookieJar" to "0",
+            "eventListener" to "0",
+            "customButton" to "0",
+        ),
     )
 
     val book = LegadoRoomEntityContract(
@@ -54,6 +64,29 @@ object LegadoPinnedRoomSchema {
             LegadoRoomIndexContract(listOf("name", "author"), unique = true),
         ),
         convertedProperties = listOf("readConfig"),
+        columnDefaults = mapOf(
+            "bookUrl" to "",
+            "tocUrl" to "",
+            "origin" to "loc_book",
+            "originName" to "",
+            "name" to "",
+            "author" to "",
+            "type" to "0",
+            "group" to "0",
+            "latestChapterTime" to "0",
+            "lastCheckTime" to "0",
+            "lastCheckCount" to "0",
+            "totalChapterNum" to "0",
+            "durChapterIndex" to "0",
+            "durVolumeIndex" to "0",
+            "chapterInVolumeIndex" to "0",
+            "durChapterPos" to "0",
+            "durChapterTime" to "0",
+            "canUpdate" to "1",
+            "order" to "0",
+            "originOrder" to "0",
+            "syncTime" to "0",
+        ),
     )
 
     val bookChapter = LegadoRoomEntityContract(
@@ -87,6 +120,10 @@ object LegadoPinnedRoomSchema {
                 childColumns = listOf("origin"),
                 onDelete = "CASCADE",
             ),
+        ),
+        columnDefaults = mapOf(
+            "chapterWordCount" to "-1",
+            "respondTime" to "-1",
         ),
     )
 

@@ -352,7 +352,7 @@
 
 - 0714：区分 Book.config getter 的 legacy null-column 默认（useGlobalAudioSkip=true）与 ReadConfig 构造默认 false，新增 effectiveReadConfig projection 和测试源码，未执行。
 
-- 0715：新增六个核心模型投影的字段名集合契约测试；Room 持久化边界已确认仅 Book.ReadConfig 使用 TypeConverter，Book/BookChapter/SearchBook 是直接 Room 实体列。未执行。
+- 0715：新增六个核心模型投影的字段名集合契约测试；Room 持久化边界已确认 BookSource 与 Book 分别声明 TypeConverters；BookChapter/SearchBook 是直接 Room 实体列。未执行。
 
 - 代码复核修正：ReadConfig nullable Int 测试按固定上游 Gson 对 `Int?` 的实际 wrapper adapter 调整为数值输入；`encodeReadConfigColumn(null)` 固定输出 JSON `null`，避免 Kotlin/Java Gson 多重重载对 null 的编译歧义；修正 BookSource 重复 ID 错误消息中的字符串插值转义。以上仅源码静态修正，未运行。
 
@@ -362,3 +362,10 @@
 - 修正 0715 的 Room converter 记录：BookSource 与 Book 都声明 TypeConverters；BookSource 转换六类规则对象，Book 转换 ReadConfig；BookChapter/SearchBook 直接映射实体列。
 - 新增测试源码覆盖 schema/primary keys/indexes/foreign keys/converter properties；未执行测试或编译。当前 app 无真实 Book/BookChapter/SearchBook Room store，schema contract 不代表 DB 接线完成。
 - 未启动/取消 CI、未改 workflow、未构建 APK。第四册当前范围 0601–0716，共 116 条，剩余 84 条。
+
+
+## 2026-12-10 第三类 0717：pinned Room SQL defaults 与模型构造默认值分离（源码未验证）
+- 固定上游 revision 330e606c4d57e08adc056ff8ab7a4132c784da9a，从 BookSource/Book/BookChapter/SearchBook 实体注解提取全部 @ColumnInfo(defaultValue=...)，新增 LegadoRoomEntityContract.columnDefaults。
+- 明确 SQL schema 默认值不等于 Kotlin/Gson 新对象默认值：BookSource.enabledCookieJar Kotlin default=true、Room SQL default="0"；Book.type Kotlin default=BookType.text(8)、Room SQL default="0"。分别以 schema contract 与 model fixture 锁定。
+- 新增默认值测试源码覆盖四个实体及 ReadConfig；未执行 Gradle/测试，不能标记通过。
+- 未接 Room runtime、未改 workflow、未启动/取消 CI、未构建 APK。当前第一阶段继续进行中。第四册 0601–0717，共 117 条，剩余 83 条。

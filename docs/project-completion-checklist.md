@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main 基线：`186744784cf7deab5325f947ca607559c843baf9`；本轮核心源码提交 HEAD：`32f095e33f76aea8015a544c8d5ea616037ddb0d`；第三类第四册最新登记 0715（0601–0715，共 115 条）。0705–0715 新增测试源码均未执行验证。
+- 当前 main HEAD：`63fd2c6078ce079d49408888554dd9e2612ee40c`；第三类第四册最新登记 0716（0601–0716，共 116 条）。0716 Room schema 测试源码未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -990,7 +990,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0714 对照 Book.config getter 补充运行时默认：Book.readConfig 为 null 时 effective config 的 useGlobalAudioSkip=true；独立 ReadConfig 默认仍为 false。新增区分两种默认的 fixture，未执行。
 
 - 0715 新增实体字段清单契约，逐项固定 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 的 pinned upstream 属性名；尚未执行。
-- 持久化边界复核：固定上游仅 `Book.ReadConfig` 有 Room TypeConverter；Book/BookChapter/SearchBook 使用 Room 实体列。当前 Badcat app 仅有文件型 BookSourceCatalog，未建立这三类阅读实体的 Legado DB store；不得把 model codec fixtures 描述为真实数据库接线完成。
+- 持久化边界复核：固定上游 `BookSource` 与 `Book` 均声明 Room TypeConverters：前者转换六类规则对象，后者转换 `readConfig`；BookChapter/SearchBook 使用 Room 实体列。当前 Badcat app 仅有文件型 BookSourceCatalog，未建立这三类阅读实体的 Legado DB store；不得把 model codec fixtures 描述为真实数据库接线完成。
 
 - 代码复核修正：ReadConfig nullable Int 测试按固定上游 Gson 对 `Int?` 的实际 wrapper adapter 调整为数值输入；`encodeReadConfigColumn(null)` 固定输出 JSON `null`，避免 Kotlin/Java Gson 多重重载对 null 的编译歧义；修正 BookSource 重复 ID 错误消息中的字符串插值转义。以上仅源码静态修正，未运行。
 
@@ -1003,3 +1003,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **修正前序文档边界错误：** 上游并非只有 Book.ReadConfig 声明 TypeConverter。BookSource 同样声明 BookSource.Converters，覆盖 ruleExplore/ruleSearch/ruleBookInfo/ruleToc/ruleContent/ruleReview；Book 声明 Book.Converters，覆盖 readConfig。BookChapter/SearchBook 无独立 converter。
 - 新增 4 个 schema contract 测试源码。未运行 Gradle/单测；不代表真实 Room 数据库已接线。当前 app 仍无 Book/BookChapter/SearchBook 的 Room store；不新增伪造的 JSON converter 代替实体列。
 - 未启动/取消 CI，未修改 workflow，未构建 APK，未进入第二层八大类验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段追加：Room SQL 默认值与模型构造默认值差异契约（源码未验证）
+
+- 固定上游 330e606c4d57e08adc056ff8ab7a4132c784da9a，逐项提取 BookSource/Book/BookChapter/SearchBook 的 @ColumnInfo(defaultValue=...)。新增 schema contract 的 columnDefaults，区分数据库迁移/SQL 默认值与 Kotlin/Gson 模型构造默认值。
+- 特别锁定两个容易混淆的差异：BookSource.enabledCookieJar 的 Kotlin 默认值为 true，但 Room SQL default 为 "0"；Book.type 的 Kotlin 默认值为 BookType.text（8），但 Room SQL default 为 "0"。不把 SQL 默认值误用为新对象构造默认值。
+- 新增 pinned 默认值测试源码，覆盖 BookSource、Book、BookChapter、SearchBook、ReadConfig 默认值及 Book.config legacy null 配置行为；未运行测试或编译。
+- 未新增 Room runtime 依赖或伪造数据库接线；当前 app 仍无阅读实体 Room store。未启动/取消 CI，未修改 workflow，未构建 APK，未进入第二层验收。
