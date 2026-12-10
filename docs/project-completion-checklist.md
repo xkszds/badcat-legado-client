@@ -1180,3 +1180,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - Task 0733：新增文件型 Room 数据库 close/reopen 回归测试，写入 Book、BookChapter、SearchBook、BookSource 及其各自未知 future JSON 字段，关闭数据库后重新打开，再读取并验证四类未知字段仍完整存在。
 - 该测试补足此前仅使用 `Room.inMemoryDatabaseBuilder` 的局限，开始覆盖真实 SQLite 文件持久化边界；仍未覆盖旧 AtomicFile 数据迁移的真实设备故障注入。
 - 本轮未执行 Gradle/KSP、JVM/Android 测试或 Room schema export；未启动 CI、未构建 APK、未进行真机验证。测试源码不等于通过，第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：对齐固定上游 Room schema 113 默认值（0734）
+
+- Task 0734：直接读取固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `app/schemas/io.legado.app.data.AppDatabase/113.json`，核对 Book 表 SQL。`bookUrl`、`tocUrl`、`originName`、`name`、`author` 五列的导出 `defaultValue` 均为 `''`；本地生产实体的 `@ColumnInfo(defaultValue = "''")` 已正确，错误在 `LegadoPinnedRoomSchema` manifest 和其测试原先登记为空文本 `""`。
+- 已将 pinned manifest 与 `LegadoPinnedRoomSchemaTest` 的五项期望修正为 SQL 字符串字面量 `''`，并由 app 层 Room 注解契约测试直接对照 manifest，防止再次漂移。
+- 证据来源：固定上游 `app/schemas/io.legado.app.data.AppDatabase/113.json`，不是根据 Kotlin 注解猜测 SQL 默认值。
+- 未运行 Gradle/KSP 或测试；未执行本地 Room schema export、CI、APK 或真机验证。第一阶段仍未完成。
