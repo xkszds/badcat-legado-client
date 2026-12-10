@@ -440,9 +440,11 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
 }
 
 private val legadoRoomCatalogMutex=Mutex()
-class LegadoRoomBookSourceCatalog(context:Context):BookSourceCatalog {
+class LegadoRoomBookSourceCatalog(
+ context:Context,
+ private val db:LegadoCoreDatabase = LegadoCoreDatabase.get(context.applicationContext),
+):BookSourceCatalog {
  private val app=context.applicationContext
- private val db=LegadoCoreDatabase.get(app)
  private val legacy=AtomicFile(File(app.filesDir,"legado-book-sources.json"))
  private val backup=AtomicFile(File(app.filesDir,"legado-book-sources.json.pre-room.bak"))
 
