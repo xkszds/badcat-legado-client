@@ -11198,3 +11198,48 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS. Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - This section is a documentation-only continuation inside the existing Task 026 allowlist; it does not authorize isolated production patches for Commons Text, Room, ProGuard, file/archive or Cronet.
 
+
+
+## 24.438 — Runtime-3.0 Stage-0 file/archive helper and host-adapter closure (2026-12-10)
+
+### Registration and evidence baseline
+
+- Subtask: `R3-S0-FILE-ARCHIVE-HOSTPORT-CLOSURE-20261210`, nested under the existing read-only Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026`.
+- Badcat branch and exact starting HEAD: `integration/legado-upstream-runtime` / `11063b32f7c70678084b7a6ce429012ff5c851cf`.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: static source, caller, host wiring and existing-test inventory for the source-facing file/archive helper family only. Allowed write paths remain this architecture audit and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md`. No production/test/Gradle/Manifest/resource/workflow/schema/UI edits, dependency resolution, test execution, CI, build, APK or device validation.
+- Current branch reconciliation: comparing source baseline `7a3190e94784fb2cc23e358cc32bca4d06ae877b` to starting HEAD `11063b32f7c70678084b7a6ce429012ff5c851cf` shows only the architecture audit, category overview and historical category ledger changed; the inspected runtime source/test blobs are unchanged. A globally recent commit `928c4d2...` is on a diverged history and is not part of this branch; its model-test change is not counted here.
+
+### Pinned upstream contract
+
+- `JsExtensions.kt` blob `f6808edd2a0d312e8bd13649935dea444cb82581`; `ArchiveUtils.kt` blob `51672517425ae5606ec84b739aee7e2847553290`; `LibArchiveUtils.kt` blob `03c38c3e3886ed2be6bcde90c2221f86c10f4c40`; JS helper documentation blob `17f51c144ccfeb33bb228df29f0e5600206a1a98`.
+- `getFile(path)` concatenates relative paths under `appCtx.externalCache`, then checks that the result is same-or-descendant of `externalCache.parentFile`. It returns a real `java.io.File`, not a purpose-built wrapper. `readFile` returns nullable bytes; missing `readTxtFile` returns an empty string; the charset overload uses the supplied charset; `deleteFile` delegates recursive deletion and returns Boolean.
+- `unzipFile`, `unrarFile`, `un7zFile` all delegate to `unArchiveFile`. Empty input returns an empty path. Non-empty input is resolved through `getFile`, then `ArchiveUtils.deCompress`; the returned relative folder is `ArchiveTemp/<md5-16 of archive filename>`.
+- `ArchiveUtils` accepts only the pinned archive suffix set (7z/RAR/ZIP), creates its default work directory below shared external cache `ArchiveTemp`, derives a per-archive folder, opens a `FileDoc`/ParcelFileDescriptor and delegates extraction to `LibArchiveUtils`. `LibArchiveUtils` streams regular-file entries to disk and frees the native archive handle in `finally`.
+- ZIP entry reads use `ZipInputStream`; RAR/7z entry reads use `LibArchiveUtils.getByteArrayContent`. URL inputs use pinned `AnalyzeUrl.getByteArray()`; non-URL inputs use Hutool hex decoding. Missing byte entries return null and the string helpers map missing entries to empty strings. Filename fallback in pinned libarchive uses ICU `CharsetDetector`, not unconditional UTF-8.
+
+### Current Badcat implementation and caller wiring
+
+- Host source blobs: `RhinoSafeSourceJavaExtensions.kt` `09e23b5ac3a7d4504886a0eef023970d669a322d`; `RhinoSourceFileHandle.kt` `de9b29c1170eda6453ee6527d68f166f91f1015d`; `SourceLibArchiveReader.kt` `5fd007b2c1d9a353839dedda864f3671b6c0aaf1`; `RhinoSourceScriptRuntime.kt` `bee968edaf6cb2659f405103da0a16d70a82941e`; `BadcatReadingEngineFactory.kt` `95111a13b6126af0cc19a78c1b5b04cfbc494e17`; app Gradle blob `f1598efef9a373b8551a894dca5a482b02093489`.
+- Production composition injects `context.externalCacheDir ?: context.cacheDir` as `sourceFileRoot`; the runtime derives a SHA-256 source-specific directory and passes it to the Java helper. Source cleanup removes that source's physical directory and file-store entries. This is a stronger per-source isolation boundary than the pinned shared external-cache root, not literal path-owner parity.
+- The host `getFile` returns `RhinoSourceFileHandle`, which exposes a deliberately bounded set of path/read/write/list/delete methods and re-checks canonical paths on every operation. It does not expose `java.io.File` or its full public method surface. This is a real JS-visible ABI narrowing; current tests prove selected methods and traversal/symlink confinement, not full File compatibility.
+- Host download/read/delete retains raw response bytes in a source-scoped file store and optionally mirrors them to the physical source root. Existing behavior aligns on the broad return shapes (relative path, nullable bytes, empty missing text, Boolean delete), but request semantics still flow through the already-audited host HTTP gateway rather than pinned `AnalyzeUrl`.
+- Host archive helpers implement ZIP-first extraction with libarchive fallback, and ZIP/RAR/7z entry readers. Extraction is intentionally bounded (8 MiB compressed input, 16 MiB per entry, 64 MiB total, 1,000 files and bounded path length), rejects traversal/absolute paths, skips non-regular native archive entries, and stores results in a source-private `ArchiveTemp/<md5-16>` subtree. This differs from pinned suffix validation and its shared external-cache temp owner/stream-to-disk extraction.
+- A concrete filename-decoding delta exists: `SourceLibArchiveReader` falls back from `pathnameUtf8` to decoding `pathname` bytes as UTF-8, while pinned `LibArchiveUtils.getEntryString` uses ICU charset detection for the fallback. Non-UTF-8 RAR/7z entry names therefore remain a compatibility risk.
+- `RhinoSourceScriptRuntimeTest.kt` blob `0627c21dd02ca299629a156113c7fc7c510b1ba4` contains source isolation, confined file-handle, traversal/symlink, raw-byte download, charset and delete coverage. No archive-specific fixture or extraction/entry-reader assertion was found in this inspected test file; this is not a claim that no other test file exists. A guessed standalone `SourceLibArchiveReaderTest.kt` path is absent on this branch.
+
+### Compatibility and security decisions still open
+
+1. Keep the current per-source root and canonical/symlink confinement as the security boundary unless a future approved design proves an equally safe alternative. Do not restore unrestricted `java.io.File` access merely to match the upstream return class.
+2. Before Stage-1 implementation, inventory the exact `java.io.File` methods reachable from imported sources and choose a typed safe facade contract; explicitly classify each unsupported method rather than assuming a small wrapper is the complete upstream File API.
+3. Preserve source-visible archive path shape where safe, but decide and test the intentional source-private temp ownership and cleanup lifecycle against the pinned shared `ArchiveTemp` behavior.
+4. Treat the ZIP-first/libarchive-fallback dispatch, suffix validation, native filename charset fallback and resource/size limits as separate differential items. Security limits may remain stricter only when their compatibility impact is explicit and tests prove safe deterministic failure.
+5. Add pinned fixtures for ZIP/RAR/7z extraction, missing entry, malformed and unsupported suffix, duplicate names, directory/symlink/hardlink entries, traversal names, non-UTF-8 entry names, explicit text charset, output folder naming, source isolation, cleanup and all configured byte/count limits. Exercise both URL and hex input through the same request semantics as the pinned helper.
+6. Map libarchive native ABI and R8/consumer-rule retention for the helper and Rhino-visible facade to the existing dependency/reflection closure; the declared `me.zhanghai.android.libarchive:library:1.1.6` alone is not proof of packaged ABI or runtime behavior.
+
+### Disposition
+
+- This closes the static source/owner map for the file/archive helper family and identifies a concrete non-UTF-8 archive filename decoding delta plus the bounded File-handle ABI narrowing. It does not implement or validate those behaviors.
+- No production or test source, Gradle, Manifest, resource, workflow, database/schema or UI file changed. No tests, dependency resolution, Layer-1 validation, Layer-2 acceptance, build, APK, live-source, emulator or device run occurred.
+- Parent Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+- Next Stage-0 closure work: reconcile the exact File/Archive helper API inventory and native/reflection ownership with the complete upstream dependency and single-owner matrix, then record a GO/NO-GO. No Stage-1 production patch is authorized by this checkpoint.
