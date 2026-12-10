@@ -168,3 +168,5 @@
 - **0827（源码登记，不是 CI 运行）：** 固定上游 Book/BookChapter/SearchBook 的 equals/hashCode 身份分别为 `bookUrl` / `url` / `bookUrl`；SearchBook 同时按 `originOrder` 降序实现 Comparable。本地模型投影已补齐这些行为并新增契约测试。模型契约源码共 59 项；本轮未执行 Gradle 测试，无新增 CI 通过证据。
 
 - **0833（源码审计，不是 CI 运行）：** 固定上游四实体持久字段名集合与本地投影静态匹配（33/34/17/18）；KSP schemaLocation 与 Room exportSchema 已配置，但尚无 `app/schemas` 实际生成产物。未运行测试，无 CI 通过证据。
+
+- **0834（源码/文档审计，不是 CI 运行）：** 复核第一阶段模型/Room 测试源码和 KSP 配置，确认模型契约 59 项、Room JVM 15 项、Android Room Instrumentation 58 项仍未执行，且尚无 app/schemas 实际生成产物；Quick Start 的唯一下一步已校正为取得合规 Layer-1-only 验证路径并完成真实 schema export。未启动 Actions、未构建 APK，无新增通过证据。
