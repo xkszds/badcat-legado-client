@@ -1102,6 +1102,20 @@ class LegadoRoomBookSourceCatalog(
  private suspend fun persist(items:List<LegadoBookSource>,replaceExisting:Boolean=true) {
    db.withTransaction { persistInTransaction(items,replaceExisting) }
   }
+ private suspend fun validateSearchBookSnapshotsBeforeSourceCascade() {
+  val typedRows=db.searchBooks().all()
+  val rawRows=db.searchBookRaw().all()
+  val typedIds=typedRows.map { it.bookUrl }.toSet()
+  val rawById=rawRows.associateBy { it.bookUrl }
+  check(typedIds==rawById.keys) {
+   val missing=typedIds-rawById.keys
+   val orphaned=rawById.keys-typedIds
+   "SearchBook typed/raw identity sets differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]; refusing source replacement"
+  }
+  typedRows.forEach { search ->
+   checkedSearchBookEntity(search,rawById.getValue(search.bookUrl).rawJson)
+  }
+ }
  private suspend fun persistInTransaction(items:List<LegadoBookSource>,replaceExisting:Boolean) {
     val pairs=items.map { source ->
      val incomingJson=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
@@ -1124,6 +1138,13 @@ class LegadoRoomBookSourceCatalog(
     }
     pairs.forEach { (entity,raw) ->
      val existing=db.bookSources().get(entity.bookSourceUrl)
+     if(replaceExisting && existing!=null) {
+      // REPLACE deletes the existing parent before inserting the new row;
+      // SQLite then cascades through SearchBook and its raw extension table.
+      // Validate the complete typed/raw snapshot first so an orphaned or
+      // mismatched extension cannot be stranded by an import overwrite.
+      validateSearchBookSnapshotsBeforeSourceCascade()
+     }
      if(!replaceExisting && existing!=null) db.bookSources().update(entity)
      else db.bookSources().insertAll(listOf(entity))
      db.bookSourceRaw().insertAll(listOf(raw))
