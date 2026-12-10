@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0808。
+- 第三类登记范围：0001–0809。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0808（0601–0808 共 208 条）。
+- 最新第三类登记：0809（0601–0809 共 209 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -117,3 +117,5 @@
 - **0807：** Room 持久化 Book、BookChapter、SearchBook 新增事务快照无损 JSON 导出入口；导出前校验 typed/raw 身份和已知字段投影一致性，异常时 fail-closed。新增 future 字段保留与 raw 扩展缺失拒绝导出的 Android Instrumentation 测试源码，尚未执行。
 
 - **0808：** Book/BookChapter/SearchBook JSON 导入入口补齐；Book 数组批量导入使用单一 Room 事务，Book+TOC 快照沿用原子替换，SearchBook 导入复用批量未知字段合并；新增 future 字段往返、TOC 归属校验和批量失败回滚测试源码，未执行。
+
+- **0809：** 新增 Book+TOC 同事务快照 JSON 导出接口；同一 Room transaction 内校验 Book 与所有 Chapter typed/raw，再输出原生 Book 对象和 Chapter 数组 wire JSON，防止分开导出时跨事务混合快照；补充 future 字段/缺失 Book 回归源码，未执行。
