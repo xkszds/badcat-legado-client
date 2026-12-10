@@ -774,6 +774,64 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun sourceRemovalValidatesAllSearchBookRawRowsBeforeCascade() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"source-cascade-guard","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
+            val first = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"source-cascade-a","origin":"source-cascade-guard","originName":"Source","name":"A","author":"Author","tocUrl":"toc","futureA":{"keep":true}}"""
+            )
+            val second = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"source-cascade-b","origin":"source-cascade-guard","originName":"Source","name":"B","author":"Author","tocUrl":"toc","futureB":{"keep":true}}"""
+            )
+            val store = LegadoCoreModelStore(db)
+            store.saveSearchBooks(listOf(first, second))
+            val firstRaw = db.searchBookRaw().get(first.bookUrl)!!.rawJson
+
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            db.searchBookRaw().delete(first.bookUrl)
+            val missingFailure = catalog.remove(source.bookSourceUrl)
+            assertTrue("Missing dependent raw must block source removal", missingFailure is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get(source.bookSourceUrl))
+            assertNotNull(db.searchBooks().get(first.bookUrl))
+            assertNotNull(db.searchBooks().get(second.bookUrl))
+
+            db.searchBookRaw().insertAll(listOf(LegadoSearchBookRawEntity(first.bookUrl, firstRaw)))
+            val secondEntity = db.searchBooks().get(second.bookUrl)!!
+            db.searchBooks().insertAll(listOf(secondEntity.copy(name = "Typed-only divergence")))
+            val mismatchFailure = catalog.remove(source.bookSourceUrl)
+            assertTrue("Dependent typed/raw mismatch must block source removal", mismatchFailure is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get(source.bookSourceUrl))
+            assertNotNull(db.searchBookRaw().get(first.bookUrl))
+            assertNotNull(db.searchBookRaw().get(second.bookUrl))
+
+            db.searchBooks().insertAll(listOf(LegadoRoomEntityMapper.searchBook(second)))
+            val removed = catalog.remove(source.bookSourceUrl)
+            assertTrue(removed is app.badcat.engine.EngineResult.Success)
+            assertEquals(false, (removed as app.badcat.engine.EngineResult.Success).value)
+            assertEquals(null, db.bookSources().get(source.bookSourceUrl))
+            assertEquals(null, db.searchBooks().get(first.bookUrl))
+            assertEquals(null, db.searchBooks().get(second.bookUrl))
+            assertEquals(null, db.searchBookRaw().get(first.bookUrl))
+            assertEquals(null, db.searchBookRaw().get(second.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun modelStoresRejectTypedAndRawKnownFieldDivergence() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
