@@ -32,7 +32,7 @@
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #30（ID `48653001274`）实际运行 65 项 Android Instrumentation，64 通过、1 失败，唯一失败为类型化 Book ReadConfig 编辑值未写回。已定位并在 `8b4d32b` 修复；Run #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功。修复后的专用验证待检查，第一阶段未完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
 - 第一阶段未完成；不得提前进入第二阶段或第二层八大类验收。
-- **0846（验证与修复）：** Run #30 的 Android Instrumentation 65 项为 64 通过、1 失败；唯一失败定位为无父级 rawJson 的类型化 ReadConfig 编辑被旧值覆盖。`8b4d32b` 已修正保留条件；后续专用测试结果待检查。
+- **0846（验证与修复）：** Run #30 的 Android Instrumentation 65 项为 64 通过、1 失败；唯一失败定位为无父级 rawJson 的类型化 ReadConfig 编辑被旧值覆盖。`8b4d32b` 已修正保留条件；修复后的专用 CI #31（ID `48661744450`）已启动，前置步骤成功，Android Instrumentation Kotlin 编译正在执行。
 
 ## 最新任务简记
 
