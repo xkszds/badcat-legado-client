@@ -708,3 +708,11 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - **Scope boundary:** this is a first-layer compatibility correction only. No production composition-root wiring, no nested AJAX enablement, no workflow/Gradle/dependency/UI/DB/schema changes, no APK/device/live-source probes, and no Layer-2 eight-category acceptance.
 - **Validation:** static source comparison only. No test or build executed. 0702's existing integration fixture remains authored but unexecuted and must not be treated as upstream-parity proof. PoC-3 remains **NOT APPROVED**.
 - **Status:** REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED.
+
+
+### 2026-12-10 validation-trigger incident note
+
+- The documentation-only commits registering 0703 unexpectedly matched the repository's existing `.github/workflows/android-build.yml` push trigger and started Actions run **#5362** (run ID `48439854707`) on main HEAD `7ef0b883d350d122a0183d8c64d4a0fc597a702f`.
+- Inspected job `assemble-debug`: setup steps were in progress; later pending steps include contract tests, pinned Rhino verification, bounded Rhino host tests, **Assemble debug APK**, and multiple live-source probes. This run is broader than the intended closed Layer-1 scope and is not counted as authorized Layer-1-only validation. No test result is claimed.
+- The available GitHub connection exposes no workflow-run cancellation action, so cancellation could not be performed from this session. User-facing run URL: `https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707`.
+- All subsequent documentation commits use `[skip ci]` to prevent another accidental push-triggered run. Do not rerun or treat #5362 as a clean Layer-1 gate.
