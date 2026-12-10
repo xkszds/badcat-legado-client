@@ -92,7 +92,7 @@ class LegadoCoreRoomPersistenceTest {
             )
             store.replaceBookAndChapters(book, listOf(chapter))
 
-            db.chapterRaw().delete(chapter.url, chapter.bookUrl)
+            db.chapterRaw().delete(chapter.bookUrl, chapter.url)
             val missingRawFailure = runCatching { store.deleteBook(book.bookUrl) }
             assertTrue("Missing chapter raw must block destructive cascade", missingRawFailure.isFailure)
             assertNotNull(db.books().get(book.bookUrl))
