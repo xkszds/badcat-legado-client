@@ -623,7 +623,14 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             check((targetEntity == null) == (targetRaw == null)) {
                 "Book typed/raw identity differs for ${book.bookUrl}; refusing a lossy replacement"
             }
-            val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { db.books().get(it) }
+            val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { previousUrl ->
+                val previousEntity = db.books().get(previousUrl)
+                val previousRaw = db.bookRaw().get(previousUrl)
+                check((previousEntity == null) == (previousRaw == null)) {
+                    "Previous Book typed/raw identity differs for $previousUrl; refusing a lossy replacement"
+                }
+                previousEntity
+            }
             val old = targetEntity ?: previous ?: db.books().getByNameAuthor(book.name, book.author)
             val oldRaw = old?.let { existing ->
                 db.bookRaw().get(existing.bookUrl)?.rawJson?.let { checkedBookEntity(existing, it) }
