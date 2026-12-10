@@ -1588,7 +1588,10 @@ class LegadoCoreRoomPersistenceTest {
             val loaded = store.book(originalBook.bookUrl)!!
             val changed = loaded.copy(
                 name = "Edited nested novel",
-                readConfig = loaded.readConfig!!.copy(reverseToc = true),
+                readConfig = loaded.readConfig!!.copy(
+                    reverseToc = true,
+                    paragraphAnchor = loaded.readConfig!!.paragraphAnchor!!.copy(chapterPosition = 18),
+                ),
                 rawJson = "",
             )
             store.saveBook(changed)
@@ -1596,6 +1599,7 @@ class LegadoCoreRoomPersistenceTest {
             val reloaded = store.book(originalBook.bookUrl)!!
             assertEquals("Edited nested novel", reloaded.name)
             assertEquals(true, reloaded.readConfig!!.reverseToc)
+            assertEquals(18, reloaded.readConfig!!.paragraphAnchor!!.chapterPosition)
             val exportedBook = JsonParser.parseString(
                 LegadoUpstreamModelJson.encodeLossless(reloaded.rawJson, reloaded)
             ).asJsonObject
@@ -1612,6 +1616,92 @@ class LegadoCoreRoomPersistenceTest {
             assertEquals("book-value", exportedBook.getAsJsonObject("futureBook").get("keep").asString)
         } finally {
             db.close()
+        }
+    }
+
+
+    @Test
+    fun nestedReadConfigAndRuleFutureFieldsSurviveFileDatabaseReopen() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "legado-core-nested-reopen-test.db"
+        context.deleteDatabase(databaseName)
+        try {
+            val first = Room.databaseBuilder(context, LegadoCoreDatabase::class.java, databaseName)
+                .allowMainThreadQueries()
+                .build()
+            val sourceJson = """{
+                "bookSourceUrl":"nested-reopen-source",
+                "bookSourceName":"Nested source",
+                "ruleSearch":{"bookList":"li.book","futureRule":{"version":4}},
+                "futureSource":{"version":5}
+            }"""
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(sourceJson)
+            first.withTransaction {
+                first.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+                first.bookSourceRaw().insertAll(
+                    listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+                )
+                first.migrationMarkers().insert(
+                    LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 1, 0L)
+                )
+            }
+            val store = LegadoCoreModelStore(first)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{
+                    "bookUrl":"nested-reopen-book",
+                    "name":"Nested novel",
+                    "author":"Author",
+                    "readConfig":{
+                        "reverseToc":false,
+                        "paragraphAnchor":{
+                            "chapterUrl":"chapter-1",
+                            "itemId":"paragraph-1",
+                            "chapterPosition":6,
+                            "futureAnchor":{"version":7}
+                        },
+                        "futureConfig":{"version":8}
+                    }
+                }"""
+            )
+            store.saveBook(book)
+            first.close()
+
+            val reopened = Room.databaseBuilder(context, LegadoCoreDatabase::class.java, databaseName)
+                .allowMainThreadQueries()
+                .build()
+            try {
+                val reopenedStore = LegadoCoreModelStore(reopened)
+                val loaded = reopenedStore.book(book.bookUrl)!!
+                val wire = JsonParser.parseString(
+                    LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
+                ).asJsonObject
+                val config = wire.getAsJsonObject("readConfig")
+                assertEquals(6, config.getAsJsonObject("paragraphAnchor").get("chapterPosition").asInt)
+                assertEquals(
+                    7,
+                    config.getAsJsonObject("paragraphAnchor")
+                        .getAsJsonObject("futureAnchor").get("version").asInt,
+                )
+                assertEquals(8, config.getAsJsonObject("futureConfig").get("version").asInt)
+
+                val catalog = LegadoRoomBookSourceCatalog(context, reopened)
+                assertTrue(catalog.all() is app.badcat.engine.EngineResult.Success)
+                val sourceExport = catalog.exportJson()
+                assertTrue(sourceExport is app.badcat.engine.EngineResult.Success)
+                val sourceWire = JsonParser.parseString(
+                    (sourceExport as app.badcat.engine.EngineResult.Success).value
+                ).asJsonArray.single().asJsonObject
+                assertEquals(
+                    4,
+                    sourceWire.getAsJsonObject("ruleSearch")
+                        .getAsJsonObject("futureRule").get("version").asInt,
+                )
+                assertEquals(5, sourceWire.getAsJsonObject("futureSource").get("version").asInt)
+            } finally {
+                reopened.close()
+            }
+        } finally {
+            context.deleteDatabase(databaseName)
         }
     }
 
