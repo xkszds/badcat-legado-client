@@ -2681,6 +2681,14 @@ class LegadoCoreRoomPersistenceTest {
                 "Complete export must reject a typed/raw Chapter whose Book parent is absent",
                 runCatching { store.exportCompleteSnapshotJson() }.isFailure,
             )
+            assertTrue(
+                "Chapter reads must reject a missing Book parent",
+                runCatching { store.chapters(orphanChapter.bookUrl) }.isFailure,
+            )
+            assertTrue(
+                "Chapter exports must reject a missing Book parent",
+                runCatching { store.exportChaptersJson(orphanChapter.bookUrl) }.isFailure,
+            )
 
             sqlite.execSQL("PRAGMA foreign_keys = OFF")
             db.chapters().deleteForBook(orphanChapter.bookUrl)
@@ -2704,6 +2712,14 @@ class LegadoCoreRoomPersistenceTest {
             assertTrue(
                 "Complete export must reject a typed/raw SearchBook whose BookSource parent is absent",
                 runCatching { store.exportCompleteSnapshotJson() }.isFailure,
+            )
+            assertTrue(
+                "SearchBook reads must reject a missing BookSource parent",
+                runCatching { store.searchBooks(orphanSearchBook.origin) }.isFailure,
+            )
+            assertTrue(
+                "SearchBook exports must reject a missing BookSource parent",
+                runCatching { store.exportSearchBooksJson(orphanSearchBook.origin) }.isFailure,
             )
         } finally {
             sqlite.execSQL("PRAGMA foreign_keys = OFF")
