@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import com.google.gson.JsonParser
+import com.google.gson.reflect.TypeToken
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -193,6 +194,22 @@ class LegadoUpstreamModelsTest {
         assertEquals(null, config.pageAnim)
         assertEquals(2, config.startChapter)
         assertEquals(null, config.startDate)
+    }
+
+    @Test
+    fun matchesPinnedGsonUntypedMapIntegerAndNestedValueSemantics() {
+        val type = object : TypeToken<Map<String, Any?>>() {}.type
+        val decoded = LegadoUpstreamModelJson.gson.fromJson<Map<String, Any?>>(
+            """{"whole":3,"wholeDecimal":3.0,"fraction":3.25,"nested":{"large":2147483648,"values":[2,2.5,true,"text",null]}}""",
+            type,
+        )
+
+        assertEquals(3L, decoded["whole"])
+        assertEquals(3L, decoded["wholeDecimal"])
+        assertEquals(3.25, decoded["fraction"])
+        val nested = decoded["nested"] as Map<*, *>
+        assertEquals(2147483648L, nested["large"])
+        assertEquals(listOf(2L, 2.5, true, "text", null), nested["values"])
     }
 
     @Test
