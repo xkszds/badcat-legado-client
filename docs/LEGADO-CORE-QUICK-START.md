@@ -15,7 +15,7 @@
 
 - 仓库：`xkszds/badcat-legado-client`。
 - 唯一开发分支：`main`。
-- 本次核对时 GitHub main HEAD：`1152cbe51d06146b3e8dca83b19979318ef5ce09`。此前文档中的 `8cb1861f169c245a99def04627f1c83335dd52ed` 是本轮早期基线，不是当前 HEAD；两者之间有 51 个提交。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：0729；分册范围 0601–0729，共 129 条，剩余 71 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
