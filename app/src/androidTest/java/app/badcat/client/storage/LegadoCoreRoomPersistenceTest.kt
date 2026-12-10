@@ -2245,6 +2245,39 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun roomBookJsonBatchImportRollsBackEveryRowWhenOneRawWriteFails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            db.openHelper.writableDatabase.execSQL(
+                """
+                CREATE TRIGGER reject_second_book_raw_import
+                BEFORE INSERT ON legado_book_raw
+                WHEN NEW.bookUrl = 'json-import-rollback-second'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced JSON import failure');
+                END
+                """.trimIndent()
+            )
+            val batch = """[
+                {"bookUrl":"json-import-rollback-first","name":"First","author":"Author","future":{"v":1}},
+                {"bookUrl":"json-import-rollback-second","name":"Second","author":"Author","future":{"v":2}}
+            ]"""
+            val failure = runCatching { store.importBooksJson(batch) }
+            assertTrue("A failed raw extension write must abort the whole import", failure.isFailure)
+            assertEquals(null, db.books().get("json-import-rollback-first"))
+            assertEquals(null, db.bookRaw().get("json-import-rollback-first"))
+            assertEquals(null, db.books().get("json-import-rollback-second"))
+            assertEquals(null, db.bookRaw().get("json-import-rollback-second"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun roomExportFailsClosedWhenBookRawExtensionIsMissing() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
