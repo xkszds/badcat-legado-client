@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0742（0601–0742，共 142 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题，并新增回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0743（0601–0743，共 143 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题，并新增回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1250,3 +1250,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 现于父 Book 写入和旧书删除之前，同时读取新 bookUrl 与 previousBookUrl 的章节 raw 扩展。章节合并先按 (url, bookUrl) 精确匹配；目标身份没有旧行时，再按章节 URL 回退匹配旧身份章节。新快照已提供的已知值仍优先，旧未知字段由 mergeUnknownFields 补回。
 - 新增 Android Room 回归测试 changingBookSourceIdentityCarriesForwardMatchingChapterUnknownFields：先保存旧来源书籍及含 futureChapter 的章节，再切换到新 bookUrl 并保存同 URL 新章节，断言章节标题更新、futureChapter 字段保留且旧书记录删除。
 - 已提交生产源码与测试源码。未运行 Gradle/KSP/JVM/Android 测试或 Room schema export；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。0742 测试源码不代表通过。
+
+
+## 2026-12-10 第一阶段补齐：唯一索引隐式替换时迁移章节未知字段（0743）
+
+- Task 0743：继续审查 `replaceBookAndChapters` 的所有父 Book 删除路径。发现除显式 `previousBookUrl` 外，插入新 `bookUrl` 时还可能因 pinned 上游 `(name, author)` 唯一索引触发 REPLACE，级联删除旧书及其章节/raw 扩展；原逻辑未把该隐式冲突 Book 纳入章节 raw 候选。
+- 修复：在父 Book REPLACE 前，按目标 Book URL、显式 previousBookUrl、实际选中的旧 Book URL 顺序读取章节 raw 扩展；精确身份仍按 `(url, bookUrl)` 匹配，URL 回退按上述候选优先级稳定选择。候选章节扩展只查询一次，避免重复 DAO 读取。
+- 新增 Android Room 回归测试 `nameAuthorIdentityReplacementCarriesForwardChapterUnknownFieldsWithoutPreviousUrl`：创建旧书/章节 future 字段，再不传 previousBookUrl、以相同 name/author 写入新 bookUrl，断言旧书被替换、新章节标题更新且 future 字段保留。
+- 已提交生产源码、Android 回归测试和清单。仅完成静态源码检查；未运行 Gradle/KSP、Room schema export、JVM/Android 测试或真机验证。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
