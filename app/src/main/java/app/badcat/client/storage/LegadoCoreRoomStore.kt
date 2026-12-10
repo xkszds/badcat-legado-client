@@ -499,8 +499,9 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 .flatMap { db.chapters().byBook(it) }
             val previousChapterRawRows = chapterIdentityCandidates
                 .flatMap { db.chapterRaw().byBook(it) }
+            val previousChapterByKey = previousChapterRows.associateBy { it.url to it.bookUrl }
             previousChapterRawRows.forEach { row ->
-                val typed = previousChapterRows.singleOrNull { it.bookUrl == row.bookUrl && it.url == row.url }
+                val typed = previousChapterByKey[row.url to row.bookUrl]
                     ?: error("Chapter typed row is missing for ${row.bookUrl} / ${row.url}")
                 checkedChapterEntity(typed, row.rawJson)
             }
