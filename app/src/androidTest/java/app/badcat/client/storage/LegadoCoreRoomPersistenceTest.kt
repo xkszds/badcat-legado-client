@@ -2193,6 +2193,13 @@ class LegadoCoreRoomPersistenceTest {
                 }
             ]"""
             assertEquals(1, store.importBooksJson(booksJson))
+            assertEquals(
+                1,
+                store.importBooksJson(
+                    """{"bookUrl":"json-import-single-book","name":"Single object import","author":"Author","futureBook":{"revision":24}}"""
+                ),
+            )
+            assertEquals("Single object import", store.book("json-import-single-book")!!.name)
 
             val chaptersJson = """[
                 {
