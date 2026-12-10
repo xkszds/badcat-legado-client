@@ -479,15 +479,21 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         db.withTransaction {
             // Search results are refreshed frequently. Merge each incoming snapshot
             // with its previous wire document before REPLACE updates the typed row.
-            val mergedItems = items.map { item ->
-                val previousRaw = db.searchBookRaw().get(item.bookUrl)?.rawJson.orEmpty()
+            // Resolve duplicate identities in input order. A later snapshot for the
+            // same bookUrl wins for known fields, but must also see unknown fields
+            // introduced by an earlier item in this very batch (not only the DB row).
+            val mergedByBookUrl = LinkedHashMap<String, LegadoSearchBook>()
+            items.forEach { item ->
+                val previousRaw = mergedByBookUrl[item.bookUrl]?.rawJson
+                    ?: db.searchBookRaw().get(item.bookUrl)?.rawJson.orEmpty()
                 val mergedRaw = LegadoUpstreamModelJson.mergeUnknownFields(
                     previousRaw,
                     item.rawJson,
                     item,
                 )
-                item.copy(rawJson = mergedRaw)
+                mergedByBookUrl[item.bookUrl] = item.copy(rawJson = mergedRaw)
             }
+            val mergedItems = mergedByBookUrl.values.toList()
             db.searchBooks().insertAll(mergedItems.map(LegadoRoomEntityMapper::searchBook))
             db.searchBookRaw().insertAll(mergedItems.map { item ->
                 LegadoSearchBookRawEntity(
