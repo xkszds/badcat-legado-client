@@ -1805,6 +1805,42 @@ class LegadoCoreRoomPersistenceTest {
 
 
     @Test
+    fun singleSearchBookReadReturnsLosslessModelAndNullWhenAbsent() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"single-search-source","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            store.saveSearchBooks(
+                listOf(
+                    LegadoUpstreamModelJson.decodeSearchBook(
+                        """{"bookUrl":"single-search-result","origin":"single-search-source","originName":"Source","name":"Novel","author":"Author","tocUrl":"toc","futureSearch":{"revision":31}}"""
+                    )
+                )
+            )
+
+            val loaded = store.searchBook("single-search-result")
+            assertNotNull(loaded)
+            assertEquals("Novel", loaded!!.name)
+            val wire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
+            ).asJsonObject
+            assertEquals(31, wire.getAsJsonObject("futureSearch").get("revision").asInt)
+            assertNull(store.searchBook("missing-search-result"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun refreshingChapterAndSearchSnapshotsPreservesPreviouslyUnknownFields() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
