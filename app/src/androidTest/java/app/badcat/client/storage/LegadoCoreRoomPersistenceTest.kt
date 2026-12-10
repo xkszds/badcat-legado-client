@@ -411,6 +411,56 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun bookReplacementRejectsDivergentPreviousBookRawWhenTargetAlreadyExists() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val previous = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"previous-book-with-drift","name":"Previous","author":"Author","futureBook":{"keep":true}}"""
+            )
+            val previousChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"previous-book-chapter","bookUrl":"previous-book-with-drift","title":"Previous chapter","index":0,"futureChapter":{"keep":true}}"""
+            )
+            val target = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"already-existing-target","name":"Target","author":"Other"}"""
+            )
+            store.replaceBookAndChapters(previous, listOf(previousChapter))
+            store.saveBook(target)
+
+            val divergentRaw = LegadoBookRawEntity(
+                previous.bookUrl,
+                """{"bookUrl":"previous-book-with-drift","name":"Raw-only changed name","author":"Author","futureBook":{"keep":true}}""",
+            )
+            db.bookRaw().insert(divergentRaw)
+
+            val replacement = target.copy(name = "Target refreshed", rawJson = "")
+            val failure = runCatching {
+                store.replaceBookAndChapters(
+                    replacement,
+                    emptyList(),
+                    previousBookUrl = previous.bookUrl,
+                )
+            }
+
+            assertTrue(
+                "A divergent previous Book snapshot must block deletion even when the target already exists",
+                failure.isFailure,
+            )
+            assertEquals("Target", db.books().get(target.bookUrl)?.name)
+            assertNotNull(db.bookRaw().get(target.bookUrl))
+            assertEquals("Previous", db.books().get(previous.bookUrl)?.name)
+            assertEquals(divergentRaw, db.bookRaw().get(previous.bookUrl))
+            assertEquals(1, db.chapters().byBook(previous.bookUrl).size)
+            assertEquals(1, db.chapterRaw().byBook(previous.bookUrl).size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun newBookCreationRejectsOrphanedChapterRows() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
