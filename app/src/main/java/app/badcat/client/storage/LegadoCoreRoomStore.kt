@@ -741,6 +741,20 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
+    /**
+     * Read the complete persisted Book collection from one Room snapshot.
+     * Validate the full typed/raw identity set first so raw-only or missing
+     * extensions cannot be hidden by a per-row lookup.
+     */
+    suspend fun books(): List<LegadoBook> = db.withTransaction {
+        val rawByUrl = validatedBookRawByUrl()
+        db.books().all().map { entity ->
+            val raw = rawByUrl[entity.bookUrl]
+                ?: error("Book raw JSON extension is missing for ${entity.bookUrl}")
+            LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, raw))
+        }
+    }
+
     suspend fun book(bookUrl: String): LegadoBook? = db.withTransaction {
         val rawByUrl = validatedBookRawByUrl()
         val entity = db.books().get(bookUrl) ?: return@withTransaction null
