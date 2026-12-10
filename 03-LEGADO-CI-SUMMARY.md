@@ -17,8 +17,8 @@
 ## 历史登记范围
 
 - 第三类登记序号：0001–0810。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0809（当前实际登记至 0809）。
-- 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 808 次 CI，也不等于已通过验证的项目数**。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0810（当前实际登记至 0810）。
+- 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于登记序号数量次 CI，也不等于已通过验证的项目数**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
 
@@ -128,7 +128,7 @@
 - **0808：** Book/BookChapter/SearchBook JSON 导入入口补齐；Book 数组导入在单一 Room 事务内执行，Book+TOC 导入保持父子快照原子性，SearchBook 导入复用批量合并逻辑。新增 future 字段导入/导出往返、TOC 错误归属拒绝及 Book 批量写入失败回滚 Android Instrumentation 测试源码，未执行。
 
 - **0809：** 新增 Book+TOC 一致快照导出：一个 Room transaction 读取并校验父 Book 和所有 Chapter typed/raw，再分别输出原生 wire JSON；避免分开导出跨事务混合。增加 future 字段和缺失 Book fail-closed 回归源码，未执行。
-- **0810：** 新增四类模型完整快照导出：单一 Room transaction 校验 BookSource、Book、BookChapter、SearchBook 的 typed/raw 身份集合及已知字段投影，输出四种原生 JSON 数组并保留 future 字段；新增 Instrumentation 回归源码，尚未执行。
+- **0810：** 新增四类模型完整快照导出：单一 Room transaction 校验 BookSource、Book、BookChapter、SearchBook 的 typed/raw 身份集合及已知字段投影，输出四种原生 JSON 数组并保留 future 字段；新增 Instrumentation 回归源码，覆盖四类 future 字段与每类 raw extension 缺失拒绝，尚未执行。
 
 
 - **0810：** 新增 `exportCompleteSnapshotJson()`，统一导出 BookSource/Book/BookChapter/SearchBook 四类模型；全量 typed/raw 行集合逐表对齐、已知字段投影校验及 future 字段保留均在同一 Room 事务快照内完成。新增 Instrumentation 测试源码，未执行；未启动 Actions、未修改 workflow、未构建 APK。
