@@ -238,7 +238,6 @@
 - 新增 `ActivityDiagnosticLog`（暂放在 `SourceBookActivity.kt` 文件末尾）：使用应用私有 SharedPreferences 保存最近 120 条事件，并同步写入 Logcat；搜索页返回按钮长按可通过 Android 分享面板导出记录。日志不记录搜索关键词、书名、书源 ID、书籍 URL 或正文。
 - 搜索状态恢复改动：搜索开始时即标记存在可恢复状态；保存时额外记录是否仍在搜索；若保存时搜索尚未完成，恢复后先显示已保存的结果，再在书源加载后重新执行该次搜索，避免因旧 `hasSearchSnapshot` 仅在完整结束时置 true 而跳过结果恢复。
 - 代码提交：`7cd087d4bc47815a2688b92ccd764e65af110d23`、`a73df0c08dcdbc4a81332de11b2e9111c6fd2be7`、`4d5060fe3eb8a0dcff428fa9f7d91ed8df663e49`。第三个提交修正了详情生命周期记录的作用域，确保详情 onPause 记录位于 `SourceBookActivity` 而非阅读页。
-- 自动 Actions：前两个提交对应的 Debug build run #5341/#5342 被后续 push 自动取消（不是手动取消）；当前最终代码提交 `4d5060f` 对应 run #5343 正在执行。未手动触发或取消任何 workflow。
 - **验证状态：尚未有 CI 通过结论；未安装真机验证；故障根因尚未确认。** 等待 run #5343 对当前代码编译/测试；通过后再用手机复现一次并长按搜索页返回按钮导出诊断记录。
 
 
