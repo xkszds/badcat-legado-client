@@ -11090,3 +11090,38 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - No production/test/Gradle/dependency/workflow/manifest/schema/UI files were modified. No tests, build, Layer-1 CI, Layer-2 acceptance, APK, live-source, emulator or device execution occurred.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: continue the remaining caller-qualified Web/RSS/login API and reflection/consumer-rule closure, then reconcile this login callback surface with the unified typed Host Port matrix before Stage-0 GO/NO-GO.
+
+
+## 24.436 — Legacy RowUi schema is not the Login UI v2 contract (2026-12-10)
+
+### Exact model snapshots
+
+- Pinned `RowUi.kt`: blob `d62c08d4928df39d8c035f22067fd58339baf368`, Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Pinned `FlexChildStyle.kt`: blob `0416e148f52930acf5f37f724fee56105aeb0344`, same upstream pin.
+- Host `LegadoLoginUiV2.kt`: blob `e492a90edcdcc1a03efcd1059aab912b3836c3dc`, current integration branch.
+
+### Pinned legacy RowUi data contract
+
+- Legacy `loginUi` declarative form is a JSON array of `RowUi` records, not the v2 object with a `version` and `rows` member.
+- Pinned RowUi fields/defaults are: `name: String = ""`, `type: String = "text"`, nullable `action`, nullable `chars: Array<String?>`, nullable `default`, mutable nullable `viewName`, nullable `style: FlexChildStyle`, nullable `key`, `hint`, `value`, nullable `options: List<String>`, and nullable `countdown: Int`.
+- Its six type strings are `text`, `password`, `button`, `label`, `toggle`, and `select`. `RowUi.style()` supplies `FlexChildStyle.defaultStyle` when absent.
+- FlexChildStyle preserves six layout values: flexGrow, flexShrink, alignSelf, flexBasisPercent, wrapBefore and the custom justifySelf alignment. The legacy login dialog applies these values to the actual row views; it also uses chars/default/viewName/options/action when rendering and updating controls.
+
+### Host v2 schema is intentionally different
+
+- Host `LegadoLoginUiV2` accepts a JSON object whose version is 2 and whose `rows` property is an array. It uses a typed RowType enum and a bounded schema (64 rows, 128 options, 2,048-character values, bounded countdown, unique field/action keys).
+- Its Row model has name/type/key/action/hint/value/options/countdown. It does not model legacy `chars`, `default`, mutable `viewName` or `FlexChildStyle`; it also makes options a non-null list and validates v2 key/action constraints.
+- This is appropriate for the explicit Login UI v2 contract and its safety bounds. It is not a lossless adapter for the upstream legacy RowUi array. Feeding a legacy array to the v2 object parser fails at the root-object/version boundary; coercing it to v2 would lose legacy defaults, character constraints, view-name behavior and layout styling.
+
+### Implementation consequence and required tests
+
+1. Keep separate parsers and execution paths for legacy RowUi JSON, legacy inline `loginUi` JavaScript and Login UI v2.
+2. A legacy adapter must preserve every RowUi field, null/default distinction, all six type strings, FlexChildStyle defaults and values, dynamic row identity/update semantics, and callback/action context. Do not silently map a legacy form into the v2 Row model.
+3. Add fixed upstream fixtures for each legacy row type, omitted/null/default fields, chars, style values, dynamic row replacement/reordering, invalid JSON and inline-JS render callbacks. Verify serialized values and visible field defaults against the pinned model before implementing the Android UI renderer.
+4. Keep the v2 parser's size/shape constraints and behavior unchanged; compatibility work must not weaken its security validation to accept legacy payloads.
+
+### Disposition
+
+- This refines the legacy login gap in §24.435: the missing feature is not just a UI screen; it requires a distinct data contract and script-driven rendering lifecycle.
+- No product/test/Gradle/dependency/workflow/schema/UI changes or validation execution. Task 026 remains a static Stage-0 audit.
+- Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.

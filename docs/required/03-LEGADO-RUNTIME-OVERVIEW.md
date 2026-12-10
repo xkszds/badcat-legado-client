@@ -2862,3 +2862,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Exact upstream/host blob identities, route conditions, caller paths, required differential fixtures and exclusions are recorded in architecture audit §24.435.
 - Documentation-only Stage-0 audit. No product/test/Gradle/dependency/manifest/workflow/UI changes and no tests, Layer-1 CI, Layer-2, build, APK, live-source or device execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 2026-12-10 — Task 026 schema correction: legacy RowUi is distinct from Login UI v2
+
+- Compared pinned `RowUi` and `FlexChildStyle` with the host `LegadoLoginUiV2.Row` contract. Legacy forms are JSON arrays with nullable chars/default/viewName/style/options and six string row types; v2 is a versioned object with bounded rows/options and a different Row model.
+- Reusing the v2 parser for legacy forms would reject the legacy root shape or lose legacy-only fields and dynamic UI styling. The implementation must keep three paths distinct: legacy RowUi JSON, legacy inline loginUi JS, and Login UI v2.
+- Exact field/default matrix and differential fixture requirements are in architecture audit §24.436. Documentation-only; no source/test/CI/build/APK/device changes.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
