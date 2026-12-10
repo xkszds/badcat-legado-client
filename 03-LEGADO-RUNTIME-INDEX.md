@@ -452,3 +452,11 @@
 
 - 只读审计 pinned Room core entity owner 与 Badcat 现有文件/SharedPreferences owners、身份键、事务和迁移源。
 - 起始 main HEAD \`fe44aa4329f949615da005e58e0fdceceaa2a749\`；不改生产代码/测试/Gradle，不触发 CI。
+
+
+## 2026-12-10 — Task 0728 audit closeout
+
+- 完成四类 pinned Room core entity 与 Badcat 当前文件/SharedPreferences/cache owner inventory。
+- 发现当前 app 没有 Room runtime/database；Book/BookChapter/SearchBook 没有 durable store，BookSource 仍由 AtomicFile 写入。
+- 记录 source/book/chapter identity 差异、Badcat favorites/folders/bookmarks/history 与上游实体语义差异，以及单一 writer + idempotent migration plan。
+- 详细报告：\`docs/audits/legado-model-storage-owner-migration-audit.md\`。只做静态审计，未执行测试/CI/构建。

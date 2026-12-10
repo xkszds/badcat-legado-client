@@ -1120,3 +1120,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 目标是明确单一数据 owner、身份键差异、旧数据迁移源/格式/幂等标记、原子提交边界和不可丢数据清单；不在本任务中直接接入 Room 或改变现有写入路径。
 - 仅允许更新新审计文档、快速入口、总进度、第三类索引与本任务登记。禁止生产/测试/Gradle/依赖/数据库/Manifest/workflow/UI 修改；不触发 CI、不构建 APK。
 - 状态：REGISTERED；源码盘点未完成。
+
+
+## 2026-12-10 第一阶段数据持久化边界审计完成（0728）
+
+- 新增 \`docs/audits/legado-model-storage-owner-migration-audit.md\`，完成 pinned Room 四实体 schema/DAO/事务与 Badcat 当前 AtomicFile、SharedPreferences、内存态、章节缓存的 owner matrix。
+- 确认 Badcat 当前没有 Room runtime/database；\`LegadoPinnedRoomSchema\` 仅为契约元数据。
+- 明确 Book/Chapter/SearchBook 的身份约束、Book+Chapter 原子事务、source cascade，以及 Badcat FavoriteBook、文件夹、像素书签、阅读历史与上游 BookGroup/Bookmark/ReadRecord 的语义差异。
+- 给出唯一 owner + 幂等迁移方案；没有新增第二 writer，没有改动用户数据或生产代码。
+- 仅文档审计；未运行测试/Gradle、未触发 CI、未构建 APK。真实 Room DB、DAO 和迁移实现仍未开始。
