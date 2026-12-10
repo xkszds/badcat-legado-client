@@ -67,12 +67,18 @@ class LegadoCoreRoomContractTest {
         val content = LegadoContentRule(content = "#content", maxBatchSize = 12)
         val review = LegadoReviewRule(enabled = true, contentRule = ".review")
 
-        assertEquals(explore, c.exploreFrom(c.exploreTo(explore)))
-        assertEquals(search, c.searchFrom(c.searchTo(search)))
-        assertEquals(info, c.infoFrom(c.infoTo(info)))
-        assertEquals(toc, c.tocFrom(c.tocTo(toc)))
-        assertEquals(content, c.contentFrom(c.contentTo(content)))
-        assertEquals(review, c.reviewFrom(c.reviewTo(review)))
+        val exploreJson = c.exploreTo(explore)
+        val searchJson = c.searchTo(search)
+        val infoJson = c.infoTo(info)
+        val tocJson = c.tocTo(toc)
+        val contentJson = c.contentTo(content)
+        val reviewJson = c.reviewTo(review)
+        assertEquals(explore.copy(rawJson = exploreJson), c.exploreFrom(exploreJson))
+        assertEquals(search.copy(rawJson = searchJson), c.searchFrom(searchJson))
+        assertEquals(info.copy(rawJson = infoJson), c.infoFrom(infoJson))
+        assertEquals(toc.copy(rawJson = tocJson), c.tocFrom(tocJson))
+        assertEquals(content.copy(rawJson = contentJson), c.contentFrom(contentJson))
+        assertEquals(review.copy(rawJson = reviewJson), c.reviewFrom(reviewJson))
     }
 
     @Test
