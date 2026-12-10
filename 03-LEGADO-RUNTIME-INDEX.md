@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0804。
+- 第三类登记范围：0001–0805。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0804（0601–0804 共 204 条）。
+- 最新第三类登记：0805（0601–0805 共 205 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -108,3 +108,5 @@
 - **0801–0802：** 修复 OkHttp 重试循环的 Kotlin 返回类型编译错误；新增 503→200 的真实本地 HTTP 重试回归，未执行。Run #5790 已证实旧代码编译失败，修复后尚未重编译。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
+
+- **0805：** 新增固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 核心投影的 Java 持久字段类型守卫，并核对 ReadConfig.manualReplaceRuleIds 的 List<Long> 泛型元素类型；固定上游源码静态对照完成，测试尚未执行。
