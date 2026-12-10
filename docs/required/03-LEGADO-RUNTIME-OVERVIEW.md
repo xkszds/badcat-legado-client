@@ -2843,3 +2843,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Refresh actions are package-scoped broadcasts; the production receiver-to-UI consumer path is not verified. The exact owner table and six remaining design decisions are in architecture audit §24.433.
 - Documentation-only static audit. No source/test/Gradle/database/schema/workflow/UI changes; no tests/build/CI/APK/live-source/device execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED. Next: settle one Book/Chapter persistence owner and BatchContentContext save-token owner before Stage-0 GO/NO-GO or Stage-1 implementation.
+
+
+### 2026-12-10 — Task 026 correction: existing shelf and reading-state persistence
+
+- Verified the current Badcat app does have SharedPreferences-backed FavoriteBooks, BadcatReadingStateRepository, bookmarks and reading history. These persist partial shelf metadata and URL-based progress/bookmarks/history; they are not full upstream Book/BookChapter entities or a durable TOC repository.
+- ReadingProgressStore explicitly documents URL-keyed chapter restore and the need to resolve to the pinned Legado chapter index. SourceBookActivity holds TOC DTOs in Activity memory; SourceChapterActivity reloads TOC and passes both index and URL to content loading.
+- Corrected the owner matrix: the unresolved gap is not "no reading state"; it is the absence of one canonical engine Book/BookChapter identity and the adapter preserving index/URL/reorder/duplicate semantics while keeping the existing shelf/progress stores as the single UI owners.
+- Exact owners and five design decisions are recorded in architecture audit §24.434. No source/test/schema/DB changes or tests/build/CI/APK/device execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.

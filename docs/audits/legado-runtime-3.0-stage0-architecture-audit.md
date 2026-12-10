@@ -11000,3 +11000,52 @@ At this pinned SHA, AnalyzeUrl stores serverID but the inspected getClient path 
 - No product/test source was modified. No tests, Gradle, CI, APK, live-source, emulator or device execution occurred.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: make the Stage-0 architecture decision only after the Book/Chapter persistence owner and BatchContentContext save-token owner are explicit; then register the smallest coherent Stage-1 implementation slice, not isolated cache/bridge patches.
+
+
+## 24.434 — Existing shelf/progress/bookmark owners and chapter-identity bridge (2026-12-10)
+
+### Why this addendum is necessary
+
+The §24.433 statement that no canonical engine Book/BookChapter repository is exposed remains correct, but it must not be read as "Badcat has no persisted book or reading state." The current UI has separate SharedPreferences-backed shelf, progress, bookmark and history stores. They are real owners for the Badcat reader UI, but they store partial records and URL-based reading state rather than the upstream Legado Book/BookChapter model and DAO graph.
+
+### Exact source evidence
+
+- BadcatReadingStateRepository.kt blob 916465a757f4430bd17975b4986c352c07d6d413.
+- ReadingProgressStore.kt blob 89284930516eb4e48730d7befb552255eed798bf.
+- FavoritesActivity.kt blob f541e0338f74605e2e86cddaf7b6411b03433ee1.
+- SourceBookActivity.kt blob fe18c3da4ba2a473ea5b908d653b8d2d6d4e7b89.
+- BookmarkActivity.kt blob ad301ad390e89e300d0fe4523b0abd1c230ce8bc.
+- ReadingHistoryActivity.kt blob afdb5dbf6d04a11f8005610ee14375fbe0c0c9bb.
+
+### Existing UI persistence owners
+
+| UI data | Current owner/storage | Persisted identity and fields | Not equivalent to |
+|---|---|---|---|
+| Favorite shelf and folders | FavoriteBooks in FavoritesActivity.kt; SharedPreferences badcat_favorites | sourceId + bookUrl; name, folderId, coverUrl, addedAt, status; folder id/name | Full Book entity, BookSource relation, TOC/chapter list or Room DAO. |
+| Last chapter and scroll position | BadcatReadingStateRepository; SharedPreferences badcat_reading_progress | sourceId + bookUrl -> lastChapterUrl; sourceId + bookUrl + chapterUrl -> scrollY | Upstream Book/BookChapter identity or chapter-index save protocol. |
+| Chapter bookmarks | BadcatReadingStateRepository; same progress preferences | sourceId + bookUrl + chapterUrl; bookName, chapterTitle, savedAt and scrollY | Upstream chapter entity/DAO or contentBatch token. |
+| Reading history | BadcatReadingStateRepository plus ReadingHistoryActivity.PREFS | sourceId + bookUrl; chapterUrl/title and bookName | Full book metadata, chapter object, catalog snapshot or chapter index. |
+| Current TOC/reader list | SourceBookActivity / SourceChapterActivity in Activity memory | List<BookChapter> loaded from SourceReadingEngine; Activity passes sourceId/bookUrl/chapterUrl/index through Intent extras | Durable canonical chapter repository. |
+
+### Identity consequence
+
+- ReadingProgressStore.kt explicitly states that chapter URLs remain source-scoped because the current Badcat reader restores by URL, and a compatibility adapter must resolve the URL to the pinned Legado chapter index when needed.
+- SourceBookActivity loads BookDetail and TOC from the engine and holds the returned List<BookChapter> in Activity memory. SourceChapterActivity reloads the TOC when navigating/restoring and resolves a legacy URL against that list. It passes both index and URL to chapterContent, but persistent progress/bookmarks remain URL-keyed.
+- FavoriteBooks is a partial shelf card store, not the canonical engine Book object. Its metadata can be stale relative to a refreshed BookDetail/TOC. No persisted author/intro/full rule result/BookSource snapshot/BookChapter list is owned by this store.
+- The shelf, progress, bookmarks and history are separate from FileBookSourceCatalog, FileChapterContentCache, SourceScriptCache and login/cookie stores. They must not be merged into the chapter text cache or treated as one Room replacement.
+- This distinction is especially important for source changes that reorder chapters or reuse chapter URLs: the current reader has URL-based persisted state and index-based in-memory TOC navigation. The required deterministic URL-to-index resolution and ambiguity behavior must be specified before claiming upstream chapter identity parity.
+
+### Updated Stage-0 owner decision
+
+The architecture does have a Badcat shelf/progress/bookmark/history persistence layer. The unresolved decision is narrower and more precise:
+1. Keep these current UI stores as the owner of Badcat shelf/folder/progress/bookmark/history, or migrate through a one-way compatibility adapter; do not create a second competing favorite/history store.
+2. Define one canonical engine Book/BookChapter representation and the mapping between sourceId/bookUrl/chapterUrl and pinned Book/BookChapter identity/index.
+3. Define how BookDetail/TOC refresh updates shelf metadata without losing folder, bookmark, history or scroll state.
+4. Define URL-to-index resolution for duplicate URLs, reordered TOCs, removed chapters and same-index chapter replacement.
+5. Only then decide whether Room is required or whether a host persistence adapter can preserve the pinned DAO/transaction/save-token contract. The presence of SharedPreferences does not satisfy BatchContentContext/ContentSaveToken.
+
+### Disposition
+
+- This addendum corrects the owner matrix with the actual existing Badcat UI persistence stores; it does not change the conclusion that a live upstream Book/BookChapter repository and batch-save owner are absent from the engine graph.
+- No product/test source was modified. No tests, Gradle, CI, APK, live-source, emulator or device execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
