@@ -629,7 +629,8 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         // explicitly sends null must retain the stored value. A supplied object,
         // or a typed edit with no parent wire snapshot, is an intentional update.
         val retainStoredReadConfig = old != null && (
-            incomingWire == null || !incomingWire.has("readConfig") || incomingWire.get("readConfig").isJsonNull
+            incomingWire?.let { !it.has("readConfig") || it.get("readConfig").isJsonNull }
+                ?: (input.readConfig == null)
         )
         val mergedBase = if (old == null) input else input.copy(
             customCoverUrl = old.customCoverUrl,
