@@ -707,7 +707,21 @@ class LegadoRoomBookSourceCatalog(
     val incoming=LegadoBookSourceCodec.decode(json)
     val all=LinkedHashMap<String,LegadoBookSource>()
     validatedRawSources().forEach { row -> LegadoBookSourceCodec.decode(row.rawJson).single().let { all[it.sourceId]=it } }
-    incoming.forEach { all[it.sourceId]=it }
+    // The pinned importer accepts duplicate source URLs and the last snapshot
+    // wins for known fields. Merge each duplicate in input order first, so
+    // unknown fields introduced by an earlier item are not discarded before
+    // the final deduplicated batch reaches Room.
+    incoming.forEach { source ->
+     val previous=all[source.sourceId]
+     if(previous==null) {
+      all[source.sourceId]=source
+     } else {
+      val incomingJson=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
+      val incomingProjection=LegadoUpstreamBookSource.decode(incomingJson)
+      val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(previous.rawJson,incomingJson,incomingProjection)
+      all[source.sourceId]=LegadoBookSourceCodec.decode(mergedJson).single()
+     }
+    }
     val changed=incoming.map { it.sourceId }.distinct().map { all.getValue(it) }
     persist(changed)
     EngineResult.Success(incoming.size)
