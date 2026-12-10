@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0811；登记范围 0601–0811，共 211 条，剩余 0 条。
+- 第三类最新登记：0812；登记范围 0601–0812，共 212 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -144,3 +144,6 @@
 - 0809：新增 `exportBookSnapshotJson(bookUrl)`，在同一个 Room transaction 中读取并校验 Book 与全部 Chapter typed/raw 对，再分别生成保持上游原生 wire shape 的 Book JSON 和 Chapter 数组 JSON，避免调用方先后调用两个独立导出方法时遇到并发目录刷新造成混合快照。补充 future 字段、父子导出和不存在 Book fail-closed 测试源码；尚未执行。
 - 0810：新增 `exportCompleteSnapshotJson()`，在一个 Room transaction 内导出 BookSource、Book、BookChapter、SearchBook 四类完整模型快照；逐表校验 typed/raw 身份集合和已知字段投影，保留 future 字段，四类 raw extension 任一缺失都会拒绝导出。新增四类 future 字段与缺失扩展回归源码，尚未执行。
 - 0811：修复 BookSource raw DAO 全量查询使用 INNER JOIN 导致孤立 raw 行被隐藏的问题；改为独立全表扫描，并按 typed 书源排序恢复目录顺序。新增 Book/Chapter/SearchBook 全量 typed/raw 身份集校验，覆盖读取、导出和目标身份写入，raw-only 孤立记录不再被静默忽略或覆盖。新增 JVM DAO 查询契约和 Android SQLite 外键关闭后的孤立 raw 行故障注入测试源码；未执行。
+
+
+- 0812：书源删除前改为全量核对 SearchBook typed/raw 身份集合及已知字段投影，避免 `bySource()` 漏掉 raw-only orphan；扩展 Android Room 故障注入回归，确认删除失败且书源/搜索记录保留。测试源码尚未执行。
