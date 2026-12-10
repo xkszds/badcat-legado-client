@@ -159,4 +159,4 @@
 - **0826（源码登记，不是 CI 运行）：** 换源替换的 previousBookUrl 父项缺失时，孤儿 Chapter typed/raw 行现阻断替换；已有 Android Instrumentation 方法扩展了故障注入断言，未执行。无新增 CI 通过证据。
 
 
-- **0827（源码登记，不是 CI 运行）：** 固定上游 Book/BookChapter/SearchBook 的 equals/hashCode 身份分别为 `bookUrl` / `url` / `bookUrl`；本地模型投影已修复全字段相等偏差并新增契约测试。模型契约源码共 59 项；本轮未执行 Gradle 测试，无新增 CI 通过证据。
+- **0827（源码登记，不是 CI 运行）：** 固定上游 Book/BookChapter/SearchBook 的 equals/hashCode 身份分别为 `bookUrl` / `url` / `bookUrl`；SearchBook 同时按 `originOrder` 降序实现 Comparable。本地模型投影已补齐这些行为并新增契约测试。模型契约源码共 59 项；本轮未执行 Gradle 测试，无新增 CI 通过证据。
