@@ -11,6 +11,44 @@ import kotlin.test.assertTrue
 class LegadoUpstreamModelsTest {
 
     @Test
+    fun matchesPinnedUpstreamBookChapterAndSearchBookIdentityEquality() {
+        val bookBefore = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"same-book","name":"Before","author":"A"}"""
+        )
+        val bookAfter = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"same-book","name":"After","author":"B"}"""
+        )
+        assertEquals(bookBefore, bookAfter)
+        assertEquals(bookBefore.hashCode(), bookAfter.hashCode())
+        assertEquals(1, setOf(bookBefore, bookAfter).size)
+        assertFalse(
+            bookBefore == LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"different-book","name":"Before","author":"A"}"""
+            )
+        )
+
+        val chapterBefore = LegadoUpstreamModelJson.decodeBookChapter(
+            """{"url":"same-chapter","bookUrl":"book-a","title":"Before","index":1}"""
+        )
+        val chapterAfter = LegadoUpstreamModelJson.decodeBookChapter(
+            """{"url":"same-chapter","bookUrl":"book-b","title":"After","index":9}"""
+        )
+        assertEquals(chapterBefore, chapterAfter)
+        assertEquals(chapterBefore.hashCode(), chapterAfter.hashCode())
+        assertEquals(1, setOf(chapterBefore, chapterAfter).size)
+
+        val searchBefore = LegadoUpstreamModelJson.decodeSearchBook(
+            """{"bookUrl":"same-result","origin":"source-a","name":"Before"}"""
+        )
+        val searchAfter = LegadoUpstreamModelJson.decodeSearchBook(
+            """{"bookUrl":"same-result","origin":"source-b","name":"After"}"""
+        )
+        assertEquals(searchBefore, searchAfter)
+        assertEquals(searchBefore.hashCode(), searchAfter.hashCode())
+        assertEquals(1, setOf(searchBefore, searchAfter).size)
+    }
+
+    @Test
     fun decodesPinnedBookSourceAndAllRuleStages() {
         val source = LegadoUpstreamBookSource.decode(
             """
