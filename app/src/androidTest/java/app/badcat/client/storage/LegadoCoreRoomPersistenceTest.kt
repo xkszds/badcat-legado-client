@@ -346,8 +346,70 @@ class LegadoCoreRoomPersistenceTest {
             }
 
             assertTrue("A missing raw extension must reject a lossy overwrite", rejected)
+            val readFailure = runCatching { store.searchBooks("source-missing-raw") }
+            assertTrue("Search results with missing raw extensions must fail closed", readFailure.isFailure)
             assertEquals("Original", db.searchBooks().get(original.bookUrl)?.name)
             assertEquals(null, db.searchBookRaw().get(original.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun missingBookRawExtensionRejectsReadsAndSnapshotOverwrite() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"missing-book-raw","name":"Original","author":"A","future":"keep"}"""
+            )
+            store.saveBook(original)
+            db.bookRaw().delete(original.bookUrl)
+
+            val readFailure = runCatching { store.book(original.bookUrl) }
+            val writeFailure = runCatching {
+                store.saveBook(original.copy(name = "Replacement", rawJson = ""))
+            }
+
+            assertTrue("A book with a missing raw extension must not be projected as complete", readFailure.isFailure)
+            assertTrue("A book with a missing raw extension must reject lossy updates", writeFailure.isFailure)
+            assertEquals("Original", db.books().get(original.bookUrl)?.name)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun missingChapterRawExtensionRejectsReadsAndTocReplacement() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"missing-chapter-raw-book","name":"Novel","author":"A"}"""
+            )
+            val original = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"missing-chapter-raw","bookUrl":"missing-chapter-raw-book","title":"Original","index":0,"future":"keep"}"""
+            )
+            store.replaceBookAndChapters(book, listOf(original))
+            db.chapterRaw().delete(original.bookUrl, original.url)
+
+            val readFailure = runCatching { store.chapters(book.bookUrl) }
+            val writeFailure = runCatching {
+                store.replaceBookAndChapters(
+                    book.copy(name = "Replacement"),
+                    listOf(original.copy(title = "Refreshed", rawJson = "")),
+                )
+            }
+
+            assertTrue("A chapter with a missing raw extension must not be projected as complete", readFailure.isFailure)
+            assertTrue("TOC replacement must reject missing chapter raw data", writeFailure.isFailure)
+            assertEquals("Original", db.chapters().byBook(book.bookUrl).single().title)
         } finally {
             db.close()
         }
