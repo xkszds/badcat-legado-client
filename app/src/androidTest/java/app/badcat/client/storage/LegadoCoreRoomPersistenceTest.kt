@@ -2141,9 +2141,20 @@ class LegadoCoreRoomPersistenceTest {
             }"""
             store.saveSearchBooks(listOf(LegadoUpstreamModelJson.decodeSearchBook(searchJson)))
 
+            val snapshot = store.exportBookSnapshotJson("export-book")
             val exportedBooks = store.exportBooksJson()
-            val exportedChapters = store.exportChaptersJson("export-book")
+            val exportedChapters = snapshot.chaptersJson
             val exportedSearchBooks = store.exportSearchBooksJson("export-source")
+            assertEquals(
+                "Export title",
+                JsonParser.parseString(snapshot.bookJson).asJsonObject.get("name").asString,
+            )
+            assertEquals(
+                "Export chapter",
+                JsonParser.parseString(snapshot.chaptersJson).asJsonArray.single()
+                    .asJsonObject.get("title").asString,
+            )
+            assertTrue(runCatching { store.exportBookSnapshotJson("missing-book") }.isFailure)
 
             assertTrue(exportedBooks.contains("\n"))
             assertTrue(exportedBooks.contains("\"futureBook\""))
