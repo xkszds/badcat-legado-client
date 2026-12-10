@@ -16,8 +16,8 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0745。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0745）。
+- 第三类登记序号：0001–0746。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0746）。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -29,7 +29,7 @@
 | 0001–0200 | 最早的模型、书源导入、规则基础、搜索/目录/正文链路与早期 Actions 线索 |
 | 0201–0400 | 引擎接口与 Android 接入、选择器/变量、Cookie/HTTP、目录/正文、PPRule，以及部分真实书源和 Actions 证据 |
 | 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule 与公共源 smoke |
-| 0601–0745 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
+| 0601–0746 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
 
 ## 当前最新任务（简记）
 
@@ -53,13 +53,14 @@
 - **0743：** 修复新 bookUrl 因 `(name, author)` 唯一索引隐式替换旧 Book 时章节未知字段未迁移；纳入隐式旧身份并按候选优先级匹配；新增 Android Room 回归测试，未执行。
 - **0744：** 修复保留旧 ReadConfig 时父 Book 新快照显式 null 导致嵌套 future 字段可能丢失；嵌套投影以自身 raw JSON 为回退基线；新增模型层和 Android Room 回归测试，未执行。
 - **0745：** 对齐固定上游 INITIAL_GSON 的递归无类型 Map 转换与 Long/Double 数值策略；新增嵌套 Map 数值语义测试源码，未执行。
+- **0746：** 修复无修改模型往返仍重写 JSON 空白/转义/数值字面形式的问题；已知字段无变化时原样返回 rawJson，并新增精确文本往返测试，未执行。
 
 ## 重要 CI 证据
 
 - [Run #5362](https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707)：`app:compileDebugKotlin` 失败；该运行还包含 APK assemble/live-source probes，不作为第一层专用验证。后续代码修正尚未重跑，因此当前没有新的 CI 通过证据。
 - 已取消的历史 Actions 运行不保留在必读简表；需要追查时再按具体提交查询原始记录。
 
-0726–0745 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，0745 已完成 INITIAL_GSON Map 数值策略源码对照，但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
+0726–0746 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，0745 已完成 INITIAL_GSON Map 数值策略源码对照，0746 已增加无修改模型原始 JSON 精确保留路径，但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
 
 ## 记录规则（今后）
 
