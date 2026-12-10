@@ -480,5 +480,5 @@
 - 0729 已从 REGISTERED 推进到 PARTIAL IMPLEMENTATION / NOT VERIFIED。新增独立 `LegadoCoreDatabase`（`legado-core-v1.db`，schema v1），按固定上游 revision `330e606c4d57e08adc056ff8ab7a4132c784da9a` 建立 BookSource/Book/BookChapter/SearchBook 四实体 102 列映射、主键/索引/外键级联、六类 BookSource rule 与 ReadConfig converters、四类 DAO。
 - 为未知字段保留新增 raw JSON extension table；为旧 AtomicFile 导入新增 SHA-256 migration marker；旧 catalog 先写 `.pre-room.bak` 快照，再在同一数据库事务写入 entity/raw JSON/marker。原文件保留不删除。
 - `FileBookSourceCatalog` 改为 Room repository facade，旧 AtomicFile 不再作为 live writer。Book/BookChapter/SearchBook DAO 尚未接入生产读取/写入路径。
-- Room/KSP 依赖版本对齐 pinned upstream：Room 2.8.4、KSP 2.3.12。未运行 Gradle/KSP/schema export/测试/CI/APK；不标记通过。当前唯一下一步为 schema/DAO/migration test matrix 与 Book/Chapter/SearchBook caller 接线。
+- Room/KSP 依赖版本对齐 pinned upstream：Room 2.8.4、KSP 2.3.12。新增 app JVM 测试源码覆盖 102 列字段集合、六类规则 converter、ReadConfig converter 与四实体 mapper；未运行 Gradle/KSP/schema export/测试/CI/APK，不标记通过。当前唯一下一步为 schema/DAO/migration test matrix 与 Book/Chapter/SearchBook caller 接线。
 - 当前第三类登记至 0729（0601–0729，共 129 条；剩余 71 条）。
