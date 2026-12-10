@@ -306,6 +306,66 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun newBookCreationRejectsOrphanedChapterRows() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        try {
+            val store = LegadoCoreModelStore(db)
+            val typedOrphan = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"typed-orphan-chapter","bookUrl":"missing-save-parent","title":"Orphan","index":0,"futureChapter":{"keep":"typed"}}"""
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.chapters().insertAll(listOf(LegadoRoomEntityMapper.chapter(typedOrphan)))
+            db.chapterRaw().insertAll(
+                listOf(
+                    LegadoBookChapterRawEntity(
+                        typedOrphan.url,
+                        typedOrphan.bookUrl,
+                        LegadoUpstreamModelJson.encodeLossless(typedOrphan.rawJson, typedOrphan),
+                    )
+                )
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+
+            val metadataOnly = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"missing-save-parent","name":"New metadata-only book","author":"Author"}"""
+            )
+            val saveFailure = runCatching { store.saveBook(metadataOnly) }
+            assertTrue("Metadata-only save must not adopt orphan TOC rows", saveFailure.isFailure)
+            assertNull(db.books().get(metadataOnly.bookUrl))
+            assertEquals(1, db.chapters().byBook(metadataOnly.bookUrl).size)
+            assertEquals(1, db.chapterRaw().byBook(metadataOnly.bookUrl).size)
+
+            val rawOnlyOrphan = LegadoBookChapterRawEntity(
+                "raw-only-orphan-chapter",
+                "missing-snapshot-parent",
+                """{"url":"raw-only-orphan-chapter","bookUrl":"missing-snapshot-parent","title":"Orphan","index":0,"futureChapter":{"keep":"raw"}}""",
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.chapterRaw().insertAll(listOf(rawOnlyOrphan))
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+
+            val completeSnapshot = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"missing-snapshot-parent","name":"New snapshot book","author":"Author"}"""
+            )
+            val replacementChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"replacement-chapter","bookUrl":"missing-snapshot-parent","title":"Replacement","index":0}"""
+            )
+            val replaceFailure = runCatching {
+                store.replaceBookAndChapters(completeSnapshot, listOf(replacementChapter))
+            }
+            assertTrue("Complete snapshot replacement must not adopt raw-only orphan TOC", replaceFailure.isFailure)
+            assertNull(db.books().get(completeSnapshot.bookUrl))
+            assertEquals(rawOnlyOrphan, db.chapterRaw().byBook(completeSnapshot.bookUrl).single())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun nameAuthorIdentityReplacementCarriesForwardChapterUnknownFieldsWithoutPreviousUrl() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
