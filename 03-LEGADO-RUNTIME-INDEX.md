@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0813（0601–0813 共 213 条）。
+- 最新第三类登记：0814（0601–0814 共 214 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -125,3 +125,5 @@
 - **0812：** 修复 BookSource 删除仅遍历 `SearchBook.bySource()` typed 子行、可能漏掉 raw-only orphan 的缺口；删除前全量检查 SearchBook typed/raw 身份集合及已知字段投影，并扩展 Android SQLite 故障注入回归验证拒删与原数据保留；测试尚未执行。
 
 - **0813：** Book `deleteBook` 与 BookSource `remove` 在 typed 父行缺失时不再无条件返回 false；检查 raw-only 扩展/关联章节，损坏记录触发 fail-closed。扩展 Android 故障注入测试源码，未执行。
+
+- **0814：** 书源覆盖导入执行 Room REPLACE 前，增加 SearchBook typed/raw 全量身份集合与已知字段投影校验，阻止损坏快照在父行级联时被静默丢弃；扩展 Android Instrumentation 回归源码，未执行。
