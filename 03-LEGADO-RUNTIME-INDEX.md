@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0821（0601–0821 共 221 条）。
+- 最新第三类登记：0822（0601–0822 共 222 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -140,3 +140,4 @@
 
 - **0820：** 换源替换前核对显式 previousBookUrl 的 Book typed/raw identity 双向一致；raw-only/typed-only 旧身份 fail-closed，新增 FK bypass 测试源码，未执行。
 - **0821：** 新建 Book 父行前拒绝隐式接管 orphan Chapter typed/raw rows，覆盖 metadata-only save 和完整快照替换；新增 Android 故障注入源码，未执行。
+- **0822：** SearchBook 过期清理前改为校验全量 typed/raw 身份集合与已知字段投影，避免 raw-only orphan 因缺少 typed `time` 字段而逃过 `olderThan()` 筛选；新增 FK bypass Android Instrumentation 回归源码，未执行。
