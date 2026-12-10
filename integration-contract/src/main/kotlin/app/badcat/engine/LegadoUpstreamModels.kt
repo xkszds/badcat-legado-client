@@ -472,7 +472,7 @@ object LegadoUpstreamModelJson {
         if (json == null) return null
         return runCatching {
             val root = JsonParser.parseString(json)
-            if (root.isJsonNull) null else decodeReadConfig(root.toString())
+            if (root.isJsonNull) null else decodeReadConfig(json)
         }.getOrNull()
     }
 
