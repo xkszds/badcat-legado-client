@@ -943,33 +943,59 @@ object LegadoUpstreamModelJson {
             while (index < rawJson.length && rawJson[index].isWhitespace()) index++
             if (index >= rawJson.length || rawJson[index] == ']') break
             val start = index
-            var depth = 0
-            var inString = false
-            var escaped = false
-            var sawContainer = false
-            while (index < rawJson.length) {
-                val ch = rawJson[index]
-                if (inString) {
-                    when {
-                        escaped -> escaped = false
-                        ch == '\\' -> escaped = true
-                        ch == '"' -> inString = false
-                    }
-                } else {
-                    when (ch) {
-                        '"' -> inString = true
-                        '{', '[' -> { depth++; sawContainer = true }
-                        '}', ']' -> {
-                            depth--
-                            if (sawContainer && depth == 0) {
-                                index++
-                                break
+            when (rawJson[index]) {
+                '{', '[' -> {
+                    var depth = 0
+                    var inString = false
+                    var escaped = false
+                    while (index < rawJson.length) {
+                        val ch = rawJson[index]
+                        if (inString) {
+                            when {
+                                escaped -> escaped = false
+                                ch == '\\' -> escaped = true
+                                ch == '"' -> inString = false
+                            }
+                        } else {
+                            when (ch) {
+                                '"' -> inString = true
+                                '{', '[' -> depth++
+                                '}', ']' -> {
+                                    depth--
+                                    if (depth == 0) {
+                                        index++
+                                        break
+                                    }
+                                }
                             }
                         }
-                        ',' -> if (depth == 0) break
+                        index++
                     }
                 }
-                index++
+                '"' -> {
+                    index++
+                    var escaped = false
+                    while (index < rawJson.length) {
+                        val ch = rawJson[index]
+                        if (escaped) escaped = false
+                        else if (ch == '\\') escaped = true
+                        else if (ch == '"') {
+                            index++
+                            break
+                        }
+                        index++
+                    }
+                }
+                else -> {
+                    while (
+                        index < rawJson.length &&
+                        rawJson[index] != ',' &&
+                        rawJson[index] != ']' &&
+                        !rawJson[index].isWhitespace()
+                    ) {
+                        index++
+                    }
+                }
             }
             val end = index
             if (end > start) items += rawJson.substring(start, end)
