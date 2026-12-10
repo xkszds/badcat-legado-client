@@ -1676,6 +1676,7 @@ class LegadoUpstreamModelsTest {
             longs: String = "",
             booleans: String = "",
             floats: String = "",
+            boxedInts: String = "",
             boxedBooleans: String = "",
             boxedLongs: String = "",
             special: Map<String, Class<*>> = emptyMap(),
@@ -1685,6 +1686,7 @@ class LegadoUpstreamModelsTest {
             longs.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Long.TYPE) }
             booleans.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Boolean.TYPE) }
             floats.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Float.TYPE) }
+            boxedInts.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Integer::class.java) }
             boxedBooleans.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Boolean::class.java) }
             boxedLongs.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Long::class.java) }
             putAll(special)
@@ -1738,7 +1740,8 @@ class LegadoUpstreamModelsTest {
         assertEquals(
             expected(
                 strings = "imageStyle ttsEngine",
-                ints = "pageAnim startChapter dailyChapters openCredits closeCredits playMode",
+                ints = "dailyChapters openCredits closeCredits playMode",
+                boxedInts = "pageAnim startChapter",
                 longs = "delTag",
                 booleans = "reverseToc reverseTocDisplay tocExpanded reSegment splitLongChapter readSimulating useGlobalAudioSkip",
                 floats = "playSpeed",
