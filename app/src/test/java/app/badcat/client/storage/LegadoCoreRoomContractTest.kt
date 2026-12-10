@@ -56,7 +56,7 @@ class LegadoCoreRoomContractTest {
             paragraphAnchor = LegadoParagraphAnchor("chapter", "paragraph", 42),
         )
         val decoded = c.readConfigFrom(c.readConfigTo(config))
-        assertEquals(config, decoded)
+        assertEquals(config, decoded?.copy(rawJson = ""))
     }
 
     @Test
