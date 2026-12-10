@@ -10742,3 +10742,79 @@ The inventory above counts direct import declarations, not a complete transitive
 - Static source comparison only. No production/test/fixture/Gradle/dependency/workflow/manifest/database/schema/UI changes; no tests, build, Layer-1 CI, Layer-2 acceptance, APK, live-source, emulator or device execution.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: complete the remaining exact AnalyzeUrl caller/extension mappings and reconcile response/body resource ownership, then finish the transitive dependency and data-owner matrices before a Stage-0 GO/NO-GO.
+
+
+## 24.430 — AnalyzeUrl caller graph, JS dispatch, and raw-resource lifecycle (2026-12-10)
+
+### Exact source snapshots
+
+- Branch HEAD before this checkpoint: fa7072f3ed7ba1cbf3d1e0bf845cdeca7a7681b3; source baseline: 7a3190e94784fb2cc23e358cc32bca4d06ae877b. GitHub compare confirms the 14 commits between those points change only the architecture audit, Runtime overview, and category-3 documentation; no product/test source blob changed.
+- Pinned upstream remains LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Upstream evidence blobs: AnalyzeUrl.kt d898c88dfd844d73f06d9396d0b46f39939f7e6c; HttpHelper.kt 2b69aae0123972a5b62e89e6d0b5ea99313d67b4; WebBook.kt d7a924c2d687bc99d6e25099cefacc9d920e1386; BookContent.kt cbc353920315db9810f57aec935faeaca5310a13; BookChapterList.kt dd2ae3950cee55a9c8e7880dc2c034d6f4c6f33d; JsExtensions.kt f6808edd2a0d312e8bd13649935dea444cb82581; AnalyzeRule.kt 7591a026a072ac8a6fe4902add0795812fe0a0a6; BookHelp.kt 78e9e82b67145b835678c7aa1111eaf1631b77d2; BookCover.kt cda1c7ba87aa350a2742502abfdd5b93c3ef5434.
+- Badcat evidence blobs: SourceRuntime.kt 49aa8ef230c44796466243877a8b0c5d74a4a847; SourceHttpGateway.kt 688658236969810861f09ffdb67159d5fd61b66f; LegadoUrlResolver.kt a2106c2647bf92f0cb80f37acf1ed958f77c34e9; SourceRequestFactory.kt 9e49630b7a008a749f0336eee8bcc9d7c904e7b7; OkHttpSourceRequestClient.kt ef61720315f15e1a18ecca9eb4d1c81349f73f97; SourceReadingEngine.kt 4481d817b0fdbc4c730626a5540ff60f9579f179; BadcatReadingEngineFactory.kt 95111a13b6126af0cc19a78c1b5b04cfbc494e17; BadcatSourceHttpGatewayFactory.kt 82dfc5fb781b6f4ebb3d7a43222ecec705004e04; RhinoSafeSourceJavaExtensions.kt 09e23b5ac3a7d4504886a0eef023970d669a322d.
+
+### Pinned AnalyzeUrl caller graph
+
+| Upstream caller / path | Exact call path | Runtime responsibility |
+|---|---|---|
+| WebBook.searchBookAwait / exploreBookAwait / getBookInfoAwait (WebBook.kt:68-103, 142-177, 222-255) | Constructs AnalyzeUrl with source, key/page, RuleData and current coroutine context; calls getStrResponseAwait; continues into BookList.analyzeBookList or BookInfo.analyzeBookInfo. | Search, explore and detail are one upstream execution chain with live AnalyzeUrl/RuleData context, not independent CSS-only fetches. |
+| WebBook.getChapterList and BookChapterList.analyzeChapterList (WebBook.kt:313-355; BookChapterList.kt:36-111) | Initial TOC analysis is followed by AnalyzeUrl requests for sequential or concurrent next-page URLs; each result is fed back into the same TOC rule parser and chapter context. | TOC pagination, request concurrency, redirect URL, chapter object identity and cancellation all belong to the upstream call graph. |
+| BookContent (BookContent.kt:80-150) | Uses AnalyzeUrl for sequential and concurrent next-content pages; sequential calls pass contentRule.webJs; sub-content URL rules can make another AnalyzeUrl request. | Main chapter content, same-chapter pagination, WebView fallback and auxiliary content are distinct paths. |
+| BookContent.analyzeContentBatch (BookContent.kt:277-329) | Creates a live BatchContentContext, captures per-chapter ContentSaveToken values, binds it to AnalyzeRule, runs contentBatch, and closes the context in finally; chapters not saved by the rule fall back to single-chapter loading. | Batch content is a first-class owner/token/persistence protocol, not just concurrent calls to the ordinary content service. See §24.422; not duplicated here. |
+| AnalyzeRule (AnalyzeRule.kt:965-972) | Its URL helper creates AnalyzeUrl and calls synchronous getStrResponse(). | Rule evaluation can re-enter the HTTP execution engine from inside an active AnalyzeRule. |
+| JsExtensions (JsExtensions.kt:176-280, 518-556) | ajax, ajaxAll, ajaxTestAll, connect, downloadFile and legacy download overloads construct AnalyzeUrl. | Imported source scripts reach HTTP, batch requests, test-mode error mapping and binary download through the Java helper receiver. |
+| BookHelp.fetchImage (BookHelp.kt:553-555) and BookCover (BookCover.kt:249-256) | Source-backed image fetch uses getByteArrayAwait; cover search uses AnalyzeUrl string response. | Image/cover resources are reachable from book-source features and must not be reduced to the text-only chapter parser. |
+
+Separate product callers found by the pinned call-site search include RSS, dictionary, browser UI, reviews, audio/TTS, direct-link upload, local-book import and video/media paths. They are not silently folded into the novel-source service graph; each exposed Java helper/API still needs explicit owner classification if it is reachable from an imported book-source rule.
+
+### Result and resource contract
+
+Pinned AnalyzeUrl.kt exposes materially different result/lifetime APIs: getStrResponseAwait (454+) returns StrResponse; getResponseAwait (594+) returns an OkHttp Response; getByteArrayAwait (699+) returns response octets; getInputStreamAwait (715+) returns a live stream; upload (731+) builds multipart form data; getGlideUrl (795+) supplies URL plus source headers; and the class also exposes media-item, user-agent, POST-state and live source/tag accessors. The type URL option selects the byte-fetch/hex-string branch in getStrResponseAwait; it is not merely a file suffix.
+
+The caller ownership is concrete: BookHelp.fetchImage obtains bytes and then invokes the source/book-aware image decoder; JsExtensions.downloadFile obtains an InputStream, consumes it under use, writes the file, and deletes a partial file on failure. Raw Response callers also exist in audio/TTS paths, which remain separately classified product capabilities rather than novel-only requirements.
+
+Badcat's current transport contract is narrower and eager:
+- SourceRequestClient.execute returns SourceHttpResponse, not an OkHttp Response or stream. SourceHttpResponse contains a decoded String plus optional bodyBytes (SourceRuntime.kt:12-74).
+- OkHttpSourceRequestClient.readResponse drains the response stream into a bounded byte array, decodes a String, and returns after the OkHttp response has been closed (OkHttpSourceRequestClient.kt:260-320). The byte array preserves original octets, but there is no response/stream ownership transfer to a caller.
+- SourceRequestFactory accepts a String body; there is no typed multipart/file upload body or upload lifecycle in SourceHttpRequest (SourceRequestFactory.kt:15-164; SourceRuntime.kt:16-34).
+- LegadoUrlResolver rejects nonblank URL-option type and non-null serverID (LegadoUrlResolver.kt:79-85). The host resolved URL also omits origin; the pinned option exposes an origin getter/setter, but no runtime effect was established in the inspected AnalyzeUrl implementation.
+- SourceHttpGateway does implement bounded URL js, bodyJs and typed WebView delegation (SourceHttpGateway.kt:19-175). Its bodyJs branch replaces SourceHttpResponse.body while retaining the prior bodyBytes field through data-class copy. Current Search/Explore/Detail/TOC/Content parsers consume the String body; any future byte-oriented consumer must not assume those two representations are synchronized.
+- The current host novel content service returns parsed chapter text; no source-backed image-byte decode path equivalent to BookHelp.fetchImage is wired into that service graph. This is consistent with the already recorded imageDecode/content-feature gap in §24.413, not a second independent finding.
+
+### Host composition and Java-helper dispatch
+
+SourceReadingEngine orchestrates SourceSearchService, SourceExploreService, SourceBookDetailService, SourceTocService and SourceChapterContentService (SourceReadingEngine.kt:14-180). BadcatReadingEngineFactory composes those services over one shared gateway and the Android WebView host (BadcatReadingEngineFactory.kt:546-590). This is a host-owned bounded service pipeline; the pinned upstream WebBook/BookContent/BookChapterList objects are not called by this production graph.
+
+The separate Rhino Java-helper bridge is also important:
+- RhinoSafeSourceJavaExtensions.ajax exposes string/option and timeout overloads (RhinoSafeSourceJavaExtensions.kt:1323-1350); ajaxAll and ajaxTestAll use a bounded executor and return arrays of RhinoSourceHttpResponse (1008-1088); get/head/post/connect return the host response facade (941-1005).
+- Upstream JsExtensions.ajax builds AnalyzeUrl with the current Rhino/navigation coroutine context and, after a failure, calls ensureActive before returning an error string (JsExtensions.kt:176-198). The host ajax wrapper currently catches via runCatching and converts the exception to a stack-trace String without the corresponding explicit active-job recheck (RhinoSafeSourceJavaExtensions.kt:1329-1349).
+- The production factory's synchronous Java callbacks execute the suspend transport via runBlocking(Dispatchers.IO) (BadcatReadingEngineFactory.kt:266-521); the standalone BadcatSourceHttpGatewayFactory uses the same pattern (BadcatSourceHttpGatewayFactory.kt:25-223). This does not carry the active Rhino/navigation Job into the nested blocking scope. The OkHttp transport itself is cancellable when its own coroutine is cancelled (OkHttpSourceRequestClient.kt:260-275), but that lower-level property does not prove cancellation reaches it through the synchronous callback. Treat cancellation parity, including ajaxAll executor shutdown, as NOT ESTABLISHED pending differential tests.
+- The host ajaxAll uses a fixed maximum executor concurrency and input-order invokeAll; upstream uses AppConfig.threadCount with coroutine mapAsync. Exact configured concurrency, cancellation and per-item failure behavior require parity tests; do not infer equivalence from both being concurrent.
+
+### Additional concrete transport configuration delta
+
+Pinned HttpHelper.kt:58-65 configures connect/read/write/call timeouts as 15s / 60s / 15s / 60s. The current host OkHttpSourceRequestClient.kt:42-45, 217-222 defaults are 20s / 60s / 30s / 60s. Read/call defaults match; connect and write defaults do not.
+
+There is also a contract-shape difference: pinned AnalyzeUrl has separate constructor readTimeout and callTimeout fields, while a URL-option timeout updates readTimeoutMs only (AnalyzeUrl.kt:250-295, 638-665). Host SourceHttpRequest has one timeoutMillis; the transport applies it to read timeout and derives a whole-call timeout (SourceRuntime.kt:16-34, OkHttpSourceRequestClient.kt:236-248). This may be a deliberate bounded policy, but it is not the same typed timeout contract and needs a separate differential test before compatibility is claimed.
+
+### Stage-0 Host Port matrix additions
+
+| Upstream capability | Current host owner/port | Stage-0 disposition |
+|---|---|---|
+| Search/explore/detail/TOC/content orchestration | Host SourceReadingEngine + five Source*Service classes | Bounded replacement pipeline; not upstream object/caller parity. |
+| String response + status/final URL | SourceHttpResponse DTO | Partial shape; StrResponse behavior, nullable body/error/test-mode/call-time parity needs tests. |
+| Raw OkHttp Response and caller-managed close | No typed port | Missing; raw Response ownership must be decided or explicitly unsupported for each caller. |
+| Byte-array image/resource fetch | bodyBytes field exists, but no source/book-aware BookHelp image decode path | Partial transport bytes; image decoding/cache/replacement semantics remain open. |
+| InputStream resource/download | Eager byte drain only | No streaming port or caller-owned stream lifetime. |
+| Multipart upload | String request body only | No typed upload/file body or progress/cancellation lifecycle. |
+| URL option type/serverID/origin | type/serverID fail closed; origin not carried | Explicit gaps; type excludes pinned byte/hex response branch. |
+| Java helper HTTP batch | Host bounded executor | Similar intent, not proven same concurrency/cancellation/result ABI. |
+| HTTP timeout dimensions | One request timeout plus derived call timeout | Does not preserve separate upstream read/call fields; base connect/write defaults also differ. |
+| Source execution cancellation | Synchronous callbacks with runBlocking(IO) | Lower transport cancellation exists; propagation from active source evaluation is not established. |
+
+### Disposition
+
+- This closes a source-backed caller and resource inventory slice, not the entire transitive closure. It adds concrete Stage-0 evidence for source image bytes, download streams, batch JS helper dispatch, timeout dimensions and the active-job bridge.
+- No product or test source was modified. No Gradle, unit test, build, CI, APK, live-source, emulator, device, Layer-1 or Layer-2 execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: reconcile the full returned-object/JVM overload matrix for all reachable JsExtensions/AnalyzeRule receivers and finish dependency/resource/reflection/native/license plus single-owner data matrices. Only after all reachable callers and dependencies are classified can Stage-0 issue GO/NO-GO and Stage-1 implementation slices be registered.
