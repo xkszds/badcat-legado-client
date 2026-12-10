@@ -735,6 +735,58 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun legacyMigrationValidatesTypedRawPairsBeforeCommittingMarker() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val interrupted = java.io.File(legacy.path + ".bak")
+        val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        val sourceId = "typed-raw-migration-guard"
+        try {
+            legacy.delete()
+            interrupted.delete()
+            preserved.delete()
+            legacy.writeText(
+                """[{"bookSourceUrl":"typed-raw-migration-guard","bookSourceName":"Validated"}]"""
+            )
+            db.openHelper.writableDatabase.execSQL(
+                """CREATE TRIGGER corrupt_legacy_raw_after_insert
+                    AFTER INSERT ON legado_book_source_raw
+                    WHEN NEW.sourceId = 'typed-raw-migration-guard'
+                    BEGIN
+                        UPDATE legado_book_source_raw
+                        SET rawJson = '{"bookSourceUrl":"wrong-migration-id","bookSourceName":"Tampered"}'
+                        WHERE sourceId = NEW.sourceId;
+                    END"""
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val failed = catalog.all()
+
+            assertTrue("Typed/raw mismatch after migration write must fail the migration", failed is app.badcat.engine.EngineResult.Failure)
+            assertEquals(0, db.bookSources().all().size)
+            assertEquals(null, db.bookSourceRaw().get(sourceId))
+            assertEquals(null, db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+
+            db.openHelper.writableDatabase.execSQL("DROP TRIGGER corrupt_legacy_raw_after_insert")
+            val retried = catalog.all()
+
+            assertTrue("A repaired migration must retry after typed/raw validation failure", retried is app.badcat.engine.EngineResult.Success)
+            assertEquals("Validated", db.bookSources().get(sourceId)?.bookSourceName)
+            assertNotNull(db.bookSourceRaw().get(sourceId))
+            assertNotNull(db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+        } finally {
+            runCatching { db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS corrupt_legacy_raw_after_insert") }
+            legacy.delete()
+            interrupted.delete()
+            preserved.delete()
+            db.close()
+        }
+    }
+
+    @Test
     fun legacyMigrationRecoversAtomicFileBackupWhenBaseFileIsMissing() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
