@@ -171,4 +171,4 @@
 
 - 0826：换源替换指定的 previousBookUrl 时，若旧 Book 父项缺失但仍残留 Chapter typed/raw 行，现拒绝把孤儿 TOC 当作迁移来源；扩展已有 Android Instrumentation 回归方法，测试未执行。
 
-- 0827：对照固定上游 `Book.equals/hashCode`、`BookChapter.equals/hashCode`、`SearchBook.equals/hashCode`，修复本地三个模型投影误用 data class 全字段相等的问题，分别改为按 `bookUrl`、`url`、`bookUrl` 身份比较；新增模型契约回归测试。模型契约测试源码 59 项；本轮未执行 Gradle 测试。
+- 0827：对照固定上游实体行为，修复 `Book` / `BookChapter` / `SearchBook` 的 `equals/hashCode` 身份语义（分别按 `bookUrl` / `url` / `bookUrl`），并补齐 `SearchBook` 的 `Comparable` 降序 `originOrder` 排序；新增同一模型契约测试覆盖身份相等、hash/Set 去重和排序。模型契约测试源码 59 项；本轮未执行 Gradle 测试。
