@@ -18,7 +18,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：0845；登记范围 0601–0845，共 245 条，剩余 0 条。
-- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。Run #29 实际运行 65 项 Android Room Instrumentation，64 项通过、1 项失败：类型化 Book 刷新时本地 ReadConfig 未保留。已提交修复（`9458cb8`）和中间状态回归断言（`58ccd33`）。CI #30（ID `48653001274`）仍在执行 Android Room Instrumentation；截至本次刷新，前置步骤全部成功，模拟器测试尚无最终结果。第一阶段未完成，不进入 AnalyzeRule。
+- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。Run #29 的唯一失败已修复；CI #30（ID `48653001274`）已完成，Android Room Instrumentation 65 项中 64 项通过、1 项失败，失败测试为 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言 Book 的 typed ReadConfig 编辑值未写回。根因是无父级 rawJson 的类型化更新被错误当作保留旧 ReadConfig；修复已提交 8b4d32b，待专用测试 workflow 复验。CI #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功。第一阶段未完成，不进入 AnalyzeRule。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -129,26 +129,22 @@
 - 0804：增加六类 Rule 字段 Java 类型守卫：四类规则全部 String，Content.maxBatchSize 为 nullable Integer，Review.enabled 为 primitive boolean；防止字段名相同但类型偏差破坏 Gson/Room 契约；测试源码尚未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
-- Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
+- Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；后续已有专用 Layer-1 测试运行，不能用该旧失败替代当前验证证据。
 - Rhino nested AJAX 的 Gate #1–#6 均未完成验证；Gate #4 request-policy roots parity 仍有差距；PoC-3 为 NOT APPROVED；生产 nested `java.ajax` 保持 fail-closed。
 
 ## 不可越过的边界
 
 - 原版 APK、原版应用数据只读；新客户端独立包名、签名和数据目录，不覆盖原应用。
-- 优先 GitHub；不把低内存服务器作为主构建环境。
-- 未经用户明确授权：不启动/重跑/取消 CI，不修改 workflow，不构建或交付 APK，不做大规模真实书源验收，不进入第二层八大类验收。
-- 先规划再成组修改；提交前核对 diff、文件路径、序号和引用。源码/测试存在不等于验证通过。
-- 每次任务结束记录：修改内容、文件、实际验证证据、CI 状态、未解决问题和唯一下一步。
+- 优先 GitHub；不使用低内存服务器作为主构建环境。
+- 用户已授权专用 Stage 1 test-only workflow 的验证；此授权不包含 APK 构建 workflow、分发 APK、取消其他运行或第二层八大类验收。
+- 不擅自修改 workflow；除已授权的专用 Stage 1 验证外，不启动/重跑/取消 CI。
+- 先规划再成组修改；每次 update_file 前刷新目标 SHA；普通文档提交使用 [skip ci]。源码/测试存在不等于验证通过。
+- 每次任务结束记录修改、实际验证证据、CI 状态、未解决问题和唯一下一步。
 
 ## 唯一下一步
 
-第一阶段集中静态兼容盘点已完成：四个核心实体与六类 Rule 构造字段名匹配 pinned upstream；Rule 缺省/空对象/null/legacy string、无损 JSON 合并、BookSource 单对象/数组导入、Room typed/raw 完整性及 ReplaceRule codec 已复核。0842 修复 ReplaceRule 缺省 order 为 Int.MIN_VALUE。当前测试源码：模型 63、ReplaceRule codec 9、Room JVM 15、Android Instrumentation 64，全部未执行；`app/schemas` 仍无实际导出文件。唯一阻塞是合规的 Layer-1-only Gradle/KSP/schema export 与测试执行证据；不启动包含 APK/live probes 的 workflow。
+Run #30 已实际运行 Android Room Instrumentation 65 项，64 通过、1 失败。失败在 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless：Book 的类型化 ReadConfig 编辑值 reverseToc=true 被旧值覆盖。根因是 incomingWire == null 时无条件保留 Room 旧值，忽略了非 null 的类型化 ReadConfig。已在 LegadoCoreRoomStore.saveBook 修正为：有 wire JSON 时按 readConfig 字段缺省/null 决定保留；无 wire JSON 时仅当类型化 ReadConfig 本身为 null 才保留。修复提交 8b4d32b，下一步检查自动启动的专用 Stage 1 test-only CI 并读取完整报告。
 
-**当前第一阶段的硬阻塞是实际验证证据：**
-1. \`app/build.gradle.kts\` 已配置 KSP \`room.schemaLocation\`，Room 数据库已配置 \`exportSchema=true\`，但仓库没有 \`app/schemas\` 生成产物；必须通过真实 KSP/Room 生成取得 schema，禁止手工伪造 schema 文件。
-2. 必须执行模型契约、Room JVM、Android Room Instrumentation 与必要的 Gradle 编译，确认现有测试源码真实通过；源码存在和静态比对不能代替执行结果。
-3. 当前 Android workflow 在测试后还会继续 APK assemble 与 live-source probes，没有专用的 Layer-1-only 验证入口。按 \`AGENTS.md\`，未经明确授权不得启动/取消该 workflow、修改 workflow 或构建 APK；不得把“允许验证”扩大解释为这些操作授权。
+CI #30 的集成/JVM 测试、Rhino 固定依赖与扩展源码校验、KSP/schema export、Android Instrumentation Kotlin 编译均成功；Room schema 已在 artifact 中真实生成。第一阶段仍 PARTIAL / NOT VERIFIED，直到后续运行全部必需测试通过并完成报告审查，不进入 AnalyzeRule。
 
-在上述验证路径获授权且可用之前，只继续做能由仓库源码和固定上游直接证明、且不重复已有覆盖的第一阶段审计/修正；每次改动前刷新目标文件 SHA，普通提交使用 \`[skip ci]\`。第一阶段仍未完成，不进入 AnalyzeRule。
-
-迁移边界保持不变：当前实际 Room 迁移仅覆盖旧 \`legado-book-sources.json\`；Badcat 收藏/文件夹/进度/书签/历史等仍由各自旧 owner 管理，尚未迁移到 Room 扩展表。它们的身份/单位与上游 Book/BookGroup/Bookmark/ReadRecord 不等价；原版 \`/data/data/com.hhm.verticalsearch/\` 与 \`hhmss.db\` 继续只读保护，不猜测其 schema 或把它作为迁移输入。
+迁移边界保持不变：当前实际 Room 迁移仅覆盖旧 legado-book-sources.json；Badcat 收藏/文件夹/进度/书签/历史等仍由各自旧 owner 管理，尚未迁移到 Room 扩展表。它们的身份/单位与上游 Book/BookGroup/Bookmark/ReadRecord 不等价；原版 /data/data/com.hhm.verticalsearch/ 与 hhmss.db 继续只读保护，不猜测其 schema 或把它作为迁移输入。
