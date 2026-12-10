@@ -1328,4 +1328,104 @@ class LegadoUpstreamModelsTest {
         assertEquals(4, LegadoBookType.VIDEO)
     }
 
+
+    @Test
+    fun pinnedBookAndReadConfigConstructorDefaultsMatchUpstream() {
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"defaults-book"}"""
+        )
+        assertEquals(LegadoBookType.LOCAL_TAG, book.origin)
+        assertEquals(LegadoBookType.TEXT, book.type)
+        assertEquals(0L, book.group)
+        assertEquals(true, book.canUpdate)
+        assertEquals(0, book.lastCheckCount)
+        assertEquals(0, book.totalChapterNum)
+        assertEquals(0, book.durChapterIndex)
+        assertEquals(0, book.durVolumeIndex)
+        assertEquals(0, book.chapterInVolumeIndex)
+        assertEquals(0, book.durChapterPos)
+        assertEquals(0L, book.syncTime)
+        assertEquals(null, book.readConfig)
+
+        val config = LegadoUpstreamModelJson.decodeReadConfig("{}")
+        assertEquals(false, config.reverseToc)
+        assertEquals(false, config.reverseTocDisplay)
+        assertEquals(true, config.tocExpanded)
+        assertEquals(null, config.pageAnim)
+        assertEquals(false, config.reSegment)
+        assertEquals(null, config.useReplaceRule)
+        assertEquals(0L, config.delTag)
+        assertEquals(true, config.splitLongChapter)
+        assertEquals(false, config.readSimulating)
+        assertEquals(null, config.startDate)
+        assertEquals(null, config.startChapter)
+        assertEquals(3, config.dailyChapters)
+        assertEquals(0, config.openCredits)
+        assertEquals(0, config.closeCredits)
+        assertEquals(0, config.playMode)
+        assertEquals(1.0f, config.playSpeed)
+        assertEquals(false, config.useGlobalAudioSkip)
+        assertEquals(emptyList<Long>(), config.manualReplaceRuleIds)
+        assertEquals(null, config.paragraphAnchor)
+    }
+
+    @Test
+    fun effectiveBookReadConfigAppliesOnlyBookRuntimeFallback() {
+        val noOverride = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"effective-config"}"""
+        )
+        assertEquals(false, noOverride.readConfig?.useGlobalAudioSkip)
+        assertEquals(true, noOverride.effectiveReadConfig().useGlobalAudioSkip)
+
+        val explicitOverride = noOverride.copy(
+            readConfig = LegadoReadConfig(useGlobalAudioSkip = false)
+        )
+        assertEquals(false, explicitOverride.effectiveReadConfig().useGlobalAudioSkip)
+        assertEquals(true, explicitOverride.copy(
+            readConfig = LegadoReadConfig(useGlobalAudioSkip = true)
+        ).effectiveReadConfig().useGlobalAudioSkip)
+    }
+
+    @Test
+    fun pinnedBookTypeIncludesOriginIdentityTags() {
+        assertEquals("loc_book", LegadoBookType.LOCAL_TAG)
+        assertEquals("webDav::", LegadoBookType.WEBDAV_TAG_PREFIX)
+        assertEquals(LegadoBookType.LOCAL_TAG, LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"local-tag-default"}"""
+        ).origin)
+    }
+
+    @Test
+    fun chapterAndSearchBookConstructorDefaultsMatchPinnedModels() {
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+            """{"url":"default-chapter","bookUrl":"default-book"}"""
+        )
+        assertEquals("", chapter.title)
+        assertEquals(false, chapter.isVolume)
+        assertEquals("", chapter.baseUrl)
+        assertEquals(0, chapter.index)
+        assertEquals(false, chapter.isVip)
+        assertEquals(false, chapter.isPay)
+        assertEquals(null, chapter.resourceUrl)
+        assertEquals(null, chapter.tag)
+        assertEquals(null, chapter.start)
+        assertEquals(null, chapter.end)
+        assertEquals(null, chapter.variable)
+        assertEquals(null, chapter.imgUrl)
+
+        val search = LegadoUpstreamModelJson.decodeSearchBook(
+            """{"bookUrl":"default-search"}"""
+        )
+        assertEquals("", search.origin)
+        assertEquals("", search.originName)
+        assertEquals(LegadoBookType.TEXT, search.type)
+        assertEquals("", search.name)
+        assertEquals("", search.author)
+        assertEquals("", search.tocUrl)
+        assertEquals(0, search.originOrder)
+        assertEquals(-1, search.chapterWordCount)
+        assertEquals(-1, search.respondTime)
+        assertEquals(null, search.variable)
+    }
+
 }
