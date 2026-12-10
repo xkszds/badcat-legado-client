@@ -3,12 +3,14 @@ package app.badcat.client.storage
 import androidx.room.ColumnInfo
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Query
 import androidx.room.ForeignKey
 import com.google.gson.JsonParser
 
 import app.badcat.engine.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LegadoCoreRoomContractTest {
@@ -56,6 +58,19 @@ class LegadoCoreRoomContractTest {
             else (column.name.takeUnless { it == "[field-name]" } ?: field.name) to column.defaultValue
         }.toMap()
         assertEquals(contract.columnDefaults, actualDefaults)
+    }
+
+    @Test
+    fun bookSourceRawFullScanMustNotHideOrphanRowsBehindAnInnerJoin() {
+        val query = LegadoBookSourceRawDao::class.java.declaredMethods
+            .single { it.name == "all" }
+            .getAnnotation(Query::class.java)
+            .value
+        assertTrue(query.contains("FROM legado_book_source_raw", ignoreCase = true))
+        assertTrue(
+            "Raw extension full scans must include orphan rows so integrity checks can reject them",
+            !query.contains("JOIN", ignoreCase = true),
+        )
     }
 
     @Test
