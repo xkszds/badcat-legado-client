@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0766；分册范围 0601–0766，共 166 条，剩余 34 条。
+- 第三类最新登记：0769；分册范围 0601–0769，共 169 条，剩余 31 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -74,6 +74,9 @@
 - 0764：新增 `LegadoCoreModelStore.deleteBook` 安全删除入口：同一 Room transaction 内先校验 Book typed/raw 完整性，再核对全部 Chapter typed/raw 身份集合及已知字段投影，只有完整一致才执行 FK cascade；缺失或错配时拒绝删除。新增 Android Room 测试覆盖缺 raw、字段分歧、正常级联清理，未执行。
 - 0765：修复过期 SearchBook 清理直接按时间删除 typed 行、未校验 raw 扩展的问题；新增 `olderThan` 预查询，在同一 Room transaction 内先逐条校验待清理 SearchBook 的 raw 身份和全部已知字段，再执行级联删除。新增多条记录测试覆盖缺失 raw、typed/raw 分歧时整批不删除，以及修复后 typed/raw 同步清理，未执行。
 - 0766：修复 BookSource 删除只校验书源本身、未校验其外键级联的 SearchBook 子记录的问题；删除前在同一事务内遍历该来源全部 SearchBook，校验 raw 存在、身份及已知字段投影一致后才允许来源级联删除。新增 Android Room 测试覆盖依赖 raw 缺失/错配时拒删，以及完整数据时正常级联清理，未执行。
+- 0767：修复旧书源迁移在 JSON 解码/模型校验之前就写入一次性 pre-Room 备份的问题。现在先完成完整解码、重复 sourceId 收敛和 Room entity 投影构造，再创建备份；损坏输入不会占用唯一备份槽，修复后的有效源文件可以被完整保留。新增损坏输入修复重试测试，未执行。
+- 0768：补齐迁移在 Room 写事务失败时的崩溃窗口测试：用 SQLite 触发器注入父表插入失败，验证有效原文件备份已持久化、BookSource typed/raw 行和 migration marker 全部回滚；移除故障后重试成功，并核对 marker SHA-256 与原始字节及去重计数。测试未执行。
+- 0769：修复旧书源迁移对已存在 Room 书源使用 REPLACE 的潜在外键级联风险；迁移现在复用事务内 `persistInTransaction(replaceExisting=false)`，已有来源使用 UPDATE，并合并已有/旧文件 future 字段，避免级联删除关联 SearchBook。新增已有书源带 SearchBook 子记录的迁移回归测试，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -89,7 +92,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0765 已为 SearchBook 过期清理增加同一事务内的全量 raw 预校验；0766 已为 BookSource 删除增加全部依赖 SearchBook 的 typed/raw 预校验，避免不完整子记录随外键级联静默丢失。Book 删除、TOC 替换、SearchBook 过期清理和 BookSource 删除的已知破坏性路径现在均有 fail-closed 源码保护及对应 Android Room 回归测试源码，但尚未运行。下一步转向旧 AtomicFile 迁移崩溃窗口：逐项核对备份文件写入、Room 导入事务、migration marker 提交、重试与恢复之间的状态组合，补充失败注入测试；随后在可访问环境生成 Room schema export，并与固定上游 schema 113 机器比对。远程 Ubuntu 的 GitHub 出站连接仍超时，不将环境探测计作测试。未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0767 将旧书源 pre-Room 备份延后到完整解码和模型投影验证之后，避免损坏输入占用唯一备份槽；0768 新增 Room 插入失败注入测试源码，覆盖备份先持久化、Room typed/raw 与 marker 整体回滚、修复后按原始字节摘要重试；0769 将旧文件迁移的已有书源写入从 REPLACE 改为事务内 UPDATE，避免外键级联删除关联 SearchBook，并合并 Room/旧文件两侧未知字段。相关 Android Room 测试源码尚未执行。下一步继续审计 Room 写事务与外键策略，随后在可访问环境生成 Room schema export，并与固定上游 schema 113 机器比对。远程 Ubuntu 的 GitHub 出站连接仍超时，不将环境探测计作测试。未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
