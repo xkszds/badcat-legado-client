@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0749（0601–0749，共 149 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失，并新增原始切片回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0750（0601–0750，共 150 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失；0749 修复 BookSource 数组导入的原始 JSON 文本丢失；0750 修复快照合并 no-op 仍格式化 incoming JSON 的问题并新增精确文本回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1306,3 +1306,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 生产修复：BookSource 数组导入复用已由 Gson `JsonParser` 完整校验的 `rawArrayItems` 边界扫描，逐项传递原始 JSON 子串；单对象导入也直接传递原始输入文本。保留原有源数量、字段数量、对象根和必填 URL 校验。
 - 新增测试源码：覆盖两个 BookSource 数组元素的原始文本精确保留；测试字符串包含逗号、花括号、方括号、转义引号、嵌套对象/数组和反斜杠；另覆盖空数组及数组中出现 null/非对象时拒绝。尚未运行 Gradle/JVM 测试。
 - 本轮仅完成 GitHub main 源码/测试提交和静态代码审查；未执行 Gradle/KSP/Room schema export/Android 测试，未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：快照合并 no-op 保留 incoming JSON 原文（0750）
+
+- Task 0750：沿 0746–0749 的原始文本保留路径继续检查 Room 快照更新，发现 `mergeUnknownFields` 即使没有任何旧未知字段需要补入，也无条件返回 `incoming.asJsonObject.toString()`；嵌套模型分支同样无条件重写嵌套 JSON。这样即使 incoming 本身包含完整字段且不需要合并，格式化/转义/数字字面形式仍会被改写。
+- 生产修复：递归 `mergeUnknownObjectFields` 现在返回是否实际新增了缺失字段；仅在顶层或嵌套对象确实补入旧字段时才序列化合并结果。完全 no-op 时直接返回原始 `incomingRawJson`，并且嵌套无变化时不再重写嵌套对象。
+- 新增模型层测试 `mergeUnknownFieldsPreservesIncomingRawTextWhenNoFieldsNeedCarryingForward`，分别覆盖 Book 的顶层/ReadConfig 嵌套 future 字段已存在，以及 BookSource 顶层 future 字段已存在的情况，断言 incoming 多行缩进、空格和原始文本逐字不变。原有真正需要补入未知字段的合并测试继续覆盖实际 merge 行为。
+- 本轮完成生产源码、回归测试源码和必读记录提交；只完成静态代码/文本审查，未运行 Gradle/JVM/KSP/Android 测试或 Room schema export。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
