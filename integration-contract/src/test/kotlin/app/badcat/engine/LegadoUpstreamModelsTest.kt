@@ -1803,8 +1803,10 @@ class LegadoUpstreamModelsTest {
         ).asJsonObject
         assertFalse(bookJson.has("rawJson"))
         assertFalse(bookJson.getAsJsonObject("readConfig").has("rawJson"))
-        assertFalse(bookJson.getAsJsonObject("readConfig")
-            .getAsJsonObject("paragraphAnchor").has("rawJson"))
+        val anchorJson = bookJson.getAsJsonObject("readConfig")
+            .getAsJsonObject("paragraphAnchor")
+        assertFalse(anchorJson.has("rawJson"))
+        assertEquals(setOf("chapterUrl", "itemId", "chapterPosition"), anchorJson.keySet())
         assertEquals(true, bookJson.getAsJsonObject("readConfig").get("reverseToc").asBoolean)
     }
 
