@@ -2412,6 +2412,22 @@ class LegadoCoreRoomPersistenceTest {
             val removeMissingParent = catalog.remove("orphan-source-row")
             assertTrue(removeMissingParent is app.badcat.engine.EngineResult.Failure)
             assertNotNull(db.bookSourceRaw().get("orphan-source-row"))
+
+            // A damaged raw-only SearchBook belonging to another source must
+            // not block removal of this source: only its own cascade children
+            // are relevant to the destructive operation.
+            val targetSearch = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"target-search-row","origin":"orphan-guard-source","name":"Target"}"""
+            )
+            store.saveSearchBooks(listOf(targetSearch))
+            sqlite.execSQL(
+                """INSERT INTO legado_search_book_raw (bookUrl, rawJson) VALUES ('unrelated-orphan-search', '{"bookUrl":"unrelated-orphan-search","origin":"different-source","name":"Orphan"}')"""
+            )
+            val removeTarget = catalog.remove("orphan-guard-source")
+            assertTrue(removeTarget is app.badcat.engine.EngineResult.Success)
+            assertNull(db.searchBooks().get("target-search-row"))
+            assertNull(db.searchBookRaw().get("target-search-row"))
+            assertNotNull(db.searchBookRaw().get("unrelated-orphan-search"))
         } finally {
             sqlite.execSQL("DELETE FROM legado_book_source_raw WHERE sourceId = 'orphan-source-row'")
             sqlite.execSQL("PRAGMA foreign_keys = ON")
