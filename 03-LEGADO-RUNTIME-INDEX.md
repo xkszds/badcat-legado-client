@@ -57,6 +57,9 @@
 - **0745：** 对齐固定上游 `INITIAL_GSON` 的无类型 Map 转换，补充递归对象/数组适配及 Long/Double 数值策略；新增嵌套 Map 数值语义测试源码，未执行。
 - **0746：** 修复无修改模型往返仍重新格式化 JSON 的问题；当 typed baseline 与当前已知字段一致时直接返回原始 rawJson 文本，并新增精确文本往返测试，未执行。
 - **0747：** 修复 ReadConfig Room 列 converter 在校验后重新序列化 JSON、提前丢失原始文本格式的问题；改为直接从原始列文本解码并新增精确往返测试，未执行。
-- **0748：** 修复 Book/BookChapter/SearchBook 数组元素经 JsonElement.toString() 规范化的问题，新增原始对象切片扫描与测试，未执行。\n- **0749：** 修复 BookSource 数组导入丢失元素原始 JSON 文本的问题，新增原始对象切片与边界测试，未执行。\n- **0750：** 修复快照合并无字段补入时仍重写 incoming JSON；递归合并返回变更标记，no-op 保留原文，新增顶层/嵌套精确文本测试，未执行。\n- **0751：** 主 BookSource codec 复用共享受限导入器，保留单对象/数组元素原始文本；修复 withEnabled no-op 与 engine projection 的二次规范化，新增 codec 回归测试，未执行。
+- **0748：** 修复 Book/BookChapter/SearchBook 数组元素经 JsonElement.toString() 规范化的问题，新增原始对象切片扫描与测试，未执行。
+- **0749：** 修复 BookSource 数组导入丢失元素原始 JSON 文本的问题，新增原始对象切片与边界测试，未执行。
+- **0750：** 修复快照合并无字段补入时仍重写 incoming JSON；递归合并返回变更标记，no-op 保留原文，新增顶层/嵌套精确文本测试，未执行。
+- **0751：** 主 BookSource codec 复用共享受限导入器，保留单对象/数组元素原始文本；导出只重建外层数组分隔符，withEnabled no-op 与 engine projection 保留原文，新增 codec 回归测试，未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
