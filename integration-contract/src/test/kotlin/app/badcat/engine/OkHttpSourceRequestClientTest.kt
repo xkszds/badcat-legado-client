@@ -120,14 +120,14 @@ class OkHttpSourceRequestClientTest {
         val client = OkHttpSourceRequestClient().clientFor(
             SourceHttpRequest(sourceId = "default-timeout-fixture", url = "https://reader.example/"),
         )
-        assertEquals(20_000, client.connectTimeoutMillis)
-        assertEquals(45_000, client.readTimeoutMillis)
-        assertEquals(30_000, client.writeTimeoutMillis)
+        assertEquals(15_000, client.connectTimeoutMillis)
+        assertEquals(60_000, client.readTimeoutMillis)
+        assertEquals(15_000, client.writeTimeoutMillis)
         assertEquals(60_000, client.callTimeoutMillis)
     }
 
     @Test
-    fun perRequestTimeoutAppliesToConnectReadWriteAndWholeCall() {
+    fun perRequestTimeoutChangesReadAndDerivedCallTimeoutOnly() {
         val timeoutMillis = 4_000L
         val client = OkHttpSourceRequestClient().clientFor(
             SourceHttpRequest(
@@ -137,23 +137,35 @@ class OkHttpSourceRequestClientTest {
             ),
         )
 
-        assertEquals(timeoutMillis.toInt(), client.connectTimeoutMillis)
+        assertEquals(15_000, client.connectTimeoutMillis)
         assertEquals(timeoutMillis.toInt(), client.readTimeoutMillis)
-        assertEquals(timeoutMillis.toInt(), client.writeTimeoutMillis)
-        assertEquals(timeoutMillis.toInt(), client.callTimeoutMillis)
+        assertEquals(15_000, client.writeTimeoutMillis)
+        assertEquals(60_000, client.callTimeoutMillis)
     }
 
     @Test
-    fun retriesOnlyTransientResponsesForIdempotentReadMethods() {
-        listOf(408, 425, 429, 500, 502, 503, 504).forEach { status ->
-            assertTrue(shouldRetryHttpResponse("GET", status), "GET $status should be retryable")
-            assertTrue(shouldRetryHttpResponse("HEAD", status), "HEAD $status should be retryable")
+    fun longReadTimeoutDerivesTwiceReadCallTimeout() {
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "long-timeout-fixture",
+                url = "https://reader.example/",
+                timeoutMillis = 90_000L,
+            ),
+        )
+        assertEquals(15_000, client.connectTimeoutMillis)
+        assertEquals(90_000, client.readTimeoutMillis)
+        assertEquals(15_000, client.writeTimeoutMillis)
+        assertEquals(180_000, client.callTimeoutMillis)
+    }
+
+    @Test
+    fun retriesEveryNonSuccessNonRedirectResponseRegardlessOfMethod() {
+        listOf(400, 401, 403, 404, 408, 425, 429, 500, 501, 502, 503, 504).forEach { status ->
+            assertTrue("HTTP $status should be retryable", shouldRetryHttpResponse(status))
         }
-        listOf(400, 401, 403, 404, 501).forEach { status ->
-            assertTrue(!shouldRetryHttpResponse("GET", status), "GET $status must not be retried")
+        listOf(200, 204, 301, 302, 304, 307, 308).forEach { status ->
+            assertTrue("HTTP $status must not be retried", !shouldRetryHttpResponse(status))
         }
-        assertTrue(!shouldRetryHttpResponse("POST", 503))
-        assertTrue(!shouldRetryHttpResponse("PUT", 502))
     }
 
     @Test
@@ -176,15 +188,6 @@ class OkHttpSourceRequestClientTest {
     fun redirectValidatorAllowsHttpToHttpsUpgrade() {
         val from = "http://reader.example/book/1".toHttpUrl()
         assertTrue(isSafeRedirectTarget(from, "https://reader.example/book/1"))
-    }
-    @Test
-    fun retriesTransientReadAndDnsFailuresButNeverTlsOrWrites() {
-        assertTrue(shouldRetryIOException("GET", java.net.SocketTimeoutException("read timed out")))
-        assertTrue(shouldRetryIOException("HEAD", java.io.EOFException("unexpected end of stream")))
-        assertTrue(shouldRetryIOException("GET", java.net.ProtocolException("unexpected end of stream")))
-        assertTrue(shouldRetryIOException("GET", java.net.UnknownHostException("temporary DNS failure")))
-        assertTrue(!shouldRetryIOException("GET", javax.net.ssl.SSLHandshakeException("certificate verify failed")))
-        assertTrue(!shouldRetryIOException("POST", java.net.SocketTimeoutException("write timed out")))
     }
     @Test
     fun cancellationDuringResponseBodyReadCancelsUnderlyingCall() = runBlocking {

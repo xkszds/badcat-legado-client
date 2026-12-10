@@ -76,11 +76,7 @@ class BadcatReadingEngineFactory(
                     headers = headers,
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value.copy(
-                        timeoutMillis = 15_000L,
-                        followRedirects = true,
-                        retryCount = created.value.retryCount,
-                    )
+                    is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)
@@ -96,11 +92,7 @@ class BadcatReadingEngineFactory(
                     body = body,
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value.copy(
-                        timeoutMillis = 15_000L,
-                        followRedirects = true,
-                        retryCount = created.value.retryCount,
-                    )
+                    is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)

@@ -1,7 +1,6 @@
 package app.badcat.engine
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Cookie
 import okhttp3.CookieJar
@@ -15,12 +14,6 @@ import okhttp3.Response
 import okhttp3.Interceptor
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.EOFException
-import java.net.ProtocolException
-import java.net.SocketException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
-import javax.net.ssl.SSLException
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
@@ -36,9 +29,9 @@ import kotlin.coroutines.resumeWithException
  * does not evaluate JavaScript URL expressions or implement WebView/DNS overrides.
  */
 class OkHttpSourceRequestClient(
-    private val connectTimeoutSeconds: Long = 20,
-    private val readTimeoutSeconds: Long = 45,
-    private val writeTimeoutSeconds: Long = 30,
+    private val connectTimeoutSeconds: Long = 15,
+    private val readTimeoutSeconds: Long = 60,
+    private val writeTimeoutSeconds: Long = 15,
     private val maxResponseBytes: Long = 8L * 1024 * 1024,
     /** Optional host-owned cookie persistence; jars remain isolated by source ID. */
     private val cookieJarProvider: ((String) -> CookieJar)? = null,
@@ -91,31 +84,15 @@ class OkHttpSourceRequestClient(
 
             var attempt = 0
             while (true) {
-                try {
-                    val parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset)
-                    if (attempt < request.retryCount &&
-                        shouldRetryHttpResponse(method, parsed.statusCode)
-                    ) {
-                        attempt++
-                        // Retry only idempotent reads on transient server/rate-limit
-                        // responses. Never replay arbitrary POST/PUT source actions.
-                        delay((250L shl (attempt - 1).coerceAtMost(3)).coerceAtMost(2_000L))
-                        continue
-                    }
-                    return EngineResult.Success(parsed)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (io: IOException) {
-                    if (attempt >= request.retryCount || !shouldRetryIOException(method, io)) throw io
+                val parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset)
+                if (attempt < request.retryCount && shouldRetryHttpResponse(parsed.statusCode)) {
+                    // Legado retries completed non-success, non-redirect responses only.
+                    // awaitResponse consumes and closes each response before this loop retries.
                     attempt++
-                    delay((250L shl (attempt - 1).coerceAtMost(3)).coerceAtMost(2_000L))
+                    continue
                 }
+                return EngineResult.Success(parsed)
             }
-            @Suppress("UNREACHABLE_CODE")
-            EngineResult.Failure(
-                EngineErrorCode.NETWORK,
-                "HTTP retry loop ended unexpectedly",
-            )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (invalid: IllegalArgumentException) {
@@ -159,14 +136,12 @@ class OkHttpSourceRequestClient(
         if (request.timeoutMillis == null && request.followRedirects == null) return baseClient
         return baseClient.newBuilder().apply {
             request.timeoutMillis?.let { timeout ->
-                // Legado's per-request timeout must cover connection setup,
-                // request writes, response reads and the complete redirected
-                // call. Applying it only to reads allowed slow connects and
-                // redirect chains to exceed the source's configured limit.
-                connectTimeout(timeout, TimeUnit.MILLISECONDS)
+                // AnalyzeUrl's timeout is a read timeout. The complete call gets
+                // at least 60s or twice the read timeout, capped to OkHttp's max.
                 readTimeout(timeout, TimeUnit.MILLISECONDS)
-                writeTimeout(timeout, TimeUnit.MILLISECONDS)
-                callTimeout(timeout, TimeUnit.MILLISECONDS)
+                val derivedCallTimeout = maxOf(60_000L, timeout * 2L)
+                    .coerceAtMost(Int.MAX_VALUE.toLong())
+                callTimeout(derivedCallTimeout, TimeUnit.MILLISECONDS)
             }
             request.followRedirects?.let {
                 followRedirects(it)
@@ -247,21 +222,9 @@ class OkHttpSourceRequestClient(
     }
 }
 
-/** Retry transient connection, read and DNS failures for idempotent reads, but never TLS validation failures. */
-internal fun shouldRetryIOException(method: String, error: IOException): Boolean {
-    if (!method.equals("GET", ignoreCase = true) && !method.equals("HEAD", ignoreCase = true)) return false
-    if (error is SSLException) return false
-    return generateSequence(error as Throwable?) { it.cause }.any {
-        it is UnknownHostException || it is SocketTimeoutException || it is SocketException || it is EOFException || it is ProtocolException
-    }
-}
-
-/** Retry only transient HTTP failures for idempotent source reads. */
-internal fun shouldRetryHttpResponse(method: String, statusCode: Int): Boolean {
-    val idempotentRead = method.equals("GET", ignoreCase = true) ||
-        method.equals("HEAD", ignoreCase = true)
-    return idempotentRead && statusCode in setOf(408, 425, 429, 500, 502, 503, 504)
-}
+/** Legado newCallResponse retries completed failures, but never successful or redirect responses. */
+internal fun shouldRetryHttpResponse(statusCode: Int): Boolean =
+    statusCode !in 200..299 && statusCode !in 300..399
 
 /** In-memory cookie storage, scoped to one source by the owning client. */
 internal class MemorySourceCookieJar : CookieJar {

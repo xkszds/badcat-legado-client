@@ -76,14 +76,11 @@ class SourceRequestPolicyParityTest {
 
     @Test
     fun transportRetryBoundaryOnlyAllowsTransientReadResponses() {
-        listOf(408, 425, 429, 500, 502, 503, 504).forEach { status ->
-            assertTrue(shouldRetryHttpResponse("GET", status))
-            assertTrue(shouldRetryHttpResponse("HEAD", status))
+        listOf(400, 401, 403, 404, 408, 425, 429, 500, 501, 502, 503, 504).forEach { status ->
+            assertTrue(shouldRetryHttpResponse(status))
         }
-        listOf(400, 401, 403, 404, 501).forEach { status ->
-            assertTrue(!shouldRetryHttpResponse("GET", status))
+        listOf(200, 204, 301, 302, 304, 307, 308).forEach { status ->
+            assertTrue(!shouldRetryHttpResponse(status))
         }
-        assertTrue(!shouldRetryHttpResponse("POST", 503))
-        assertTrue(!shouldRetryHttpResponse("PUT", 502))
     }
 }
