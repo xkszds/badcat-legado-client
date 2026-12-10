@@ -426,6 +426,9 @@ class LegadoCoreRoomPersistenceTest {
                 """{"bookSourceUrl":"missing-source-raw","bookSourceName":"Original"}"""
             )
             db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
             val catalog = LegadoRoomBookSourceCatalog(context, db)
 
             val read = catalog.all()
