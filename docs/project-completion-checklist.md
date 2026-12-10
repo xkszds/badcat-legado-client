@@ -920,3 +920,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 Book、BookChapter、SearchBook 单对象/数组解码与数组导出函数；每个实体的原始 JSON 继续作为无损载体，集合导出保留每条记录的未知字段。
 - 新增畸形字段类型拒绝、数组/单对象导入和未知嵌套字段回导 fixtures。
 - 状态仍为源码待验证：未执行 Gradle 编译/单测；未主动启动/取消 CI，未修改 workflow，未构建 APK。第一阶段仍未完成，后续需核对真实上游 converter/import/export 细节和默认值边界。
+
+
+## 2026-12-10 第一阶段追加：六类规则对象字段类型约束（源码未验证）
+
+- 对固定上游 ExploreRule、SearchRule、BookInfoRule、TocRule、ContentRule、ReviewRule 的全部已知字符串字段增加类型校验；ContentRule.maxBatchSize 增加整数校验，ReviewRule.enabled 增加布尔校验。object 和 legacy JSON-string 两种规则格式均在解析后走同一校验。
+- 新增六类规则实体各自错误类型的拒绝测试源码；未知字段不参与 typed 校验，仍由 BookSource rawJson 保留。
+- 未运行 Gradle/测试/CI；第一阶段继续进行中。

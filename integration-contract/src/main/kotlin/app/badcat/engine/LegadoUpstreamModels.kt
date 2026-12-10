@@ -428,12 +428,27 @@ object LegadoUpstreamModelJson {
             longs = setOf("lastUpdateTime", "respondTime"),
             booleans = setOf("enabled", "enabledExplore", "enabledCookieJar", "eventListener", "customButton")
         )
-        listOf("ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview").forEach { key ->
+        val ruleStringFields = mapOf(
+            "ruleExplore" to setOf("bookList", "name", "author", "intro", "kind", "lastChapter", "updateTime", "bookUrl", "coverUrl", "wordCount"),
+            "ruleSearch" to setOf("checkKeyWord", "bookList", "name", "author", "intro", "kind", "lastChapter", "updateTime", "bookUrl", "coverUrl", "wordCount"),
+            "ruleBookInfo" to setOf("init", "name", "author", "intro", "kind", "lastChapter", "updateTime", "coverUrl", "tocUrl", "wordCount", "canReName", "downloadUrls"),
+            "ruleToc" to setOf("preUpdateJs", "chapterList", "chapterName", "chapterUrl", "formatJs", "isVolume", "isVip", "isPay", "updateTime", "nextTocUrl"),
+            "ruleContent" to setOf("content", "subContent", "title", "nextContentUrl", "webJs", "sourceRegex", "replaceRegex", "imageStyle", "imageDecode", "payAction", "callBackJs", "contentBatch"),
+            "ruleReview" to setOf("reviewUrl", "avatarRule", "contentRule", "postTimeRule", "reviewQuoteUrl", "voteUpUrl", "voteDownUrl", "postReviewUrl", "postQuoteUrl", "deleteUrl", "reviewSummaryUrl", "summaryListRule", "summaryParagraphIndexRule", "summaryParagraphDataRule", "summaryCountRule", "reviewDetailUrl", "reviewDetailNextPageUrl", "detailListRule", "detailIdRule", "detailAvatarRule", "detailNameRule", "detailBadgeRule", "detailContentRule", "replyListRule", "replyIdRule", "replyAvatarRule", "replyNameRule", "replyBadgeRule", "replyContentRule")
+        )
+        ruleStringFields.forEach { (key, fields) ->
             root.get(key)?.takeUnless { it.isJsonNull }?.let { value ->
                 val parsed = if (value.isJsonObject) value else if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
                     runCatching { JsonParser.parseString(value.asString) }.getOrNull()
                 } else null
                 require(parsed?.isJsonObject == true) { "BookSource.$key must be an object or legacy JSON object string" }
+                validate(parsed.asJsonObject, strings = fields)
+                if (key == "ruleContent") {
+                    validate(parsed.asJsonObject, integers = setOf("maxBatchSize"))
+                }
+                if (key == "ruleReview") {
+                    validate(parsed.asJsonObject, booleans = setOf("enabled"))
+                }
             }
         }
     }

@@ -205,4 +205,23 @@ class LegadoUpstreamModelsTest {
         assertEquals(1, chapters.size)
         assertTrue(LegadoUpstreamModelJson.encodeBookChaptersLossless(chapters).contains("\"future\":true"))
     }
+
+    @Test
+    fun rejectsWrongTypedKnownFieldsInsideRuleEntities() {
+        val invalidRules = listOf(
+            """{"ruleExplore":{"bookList":42}}""",
+            """{"ruleSearch":{"checkKeyWord":true}}""",
+            """{"ruleBookInfo":{"canReName":false}}""",
+            """{"ruleToc":{"chapterList":[]}}""",
+            """{"ruleContent":{"maxBatchSize":1.5}}""",
+            """{"ruleReview":{"enabled":"yes"}}"""
+        )
+        invalidRules.forEachIndexed { index, ruleFields ->
+            val json = """{"bookSourceUrl":"https://rule-$index.example","bookSourceName":"Rule"}"""
+                .dropLast(1) + "," + ruleFields.removePrefix("{").removeSuffix("}")
+            kotlin.test.assertFailsWith<IllegalArgumentException> {
+                LegadoUpstreamBookSource.decode(json)
+            }
+        }
+    }
 }

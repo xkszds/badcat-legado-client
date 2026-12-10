@@ -100,3 +100,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对 BookSource、Book、BookChapter、SearchBook、ReadConfig 的已知字段加入 JSON 类型严格校验，避免 Gson 将错误类型静默转换为默认值；嵌套 ReadConfig/ParagraphAnchor 和六类规则对象也做结构检查。
 - 新增 Book/BookChapter/SearchBook 单对象与数组导入入口，以及逐实体保留 rawJson 的数组导出入口；未知嵌套属性仍由原始 JSON 保存。
 - 新增错误类型拒绝、单对象/数组导入、未知字段导出 fixtures。尚未运行测试或编译。
+
+
+- 进一步补齐六类规则实体的已知字段类型矩阵：规则字符串字段必须为 string/null，ContentRule.maxBatchSize 必须为整数/null，ReviewRule.enabled 必须为 boolean/null；未知规则字段仍保留在 rawJson。新增各规则实体错误类型拒绝 fixture，未执行。
