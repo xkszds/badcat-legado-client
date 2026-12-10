@@ -1854,3 +1854,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - `integration-contract` 模型契约测试仍为 59 项；`app/src/test` Room JVM 契约测试仍为 15 项。
 - 本轮只检查 GitHub 源码并计数 `@Test` 注解/方法；没有运行 Gradle、KSP、Room schema export、Instrumentation、Actions 或 APK 构建。不能据此宣称测试通过；第一阶段仍被真实执行验证和 `app/schemas` 产物阻塞。
 
+
+
+## 2026-12-10 第一阶段补齐：换源替换前校验旧 Book 完整快照（0836）
+
+- **缺口：** `replaceBookAndChapters(previousBookUrl)` 在目标 Book 已存在时，使用目标 Book 作为合并基线；显式 previous Book 虽检查 typed/raw 是否同时存在，却未验证其 raw JSON 的身份及全部已知字段投影，就可能在删除旧父行时触发级联清除损坏快照。
+- **生产修复：** 在同一 Room transaction 内，若显式 previous Book 存在，先调用 `checkedBookEntity` 校验 raw JSON 身份与完整已知字段投影；校验失败即中止，目标和旧 Book 均不发生写入/级联删除。
+- **回归源码：** 新增 `bookReplacementRejectsDivergentPreviousBookRawWhenTargetAlreadyExists`，覆盖目标 Book 已存在、旧 Book raw 字段与 typed 行分歧时拒绝替换，并断言目标、旧 Book、旧目录及 raw 扩展均保留。Android Room Instrumentation 源码计数更新为 64 项（核心持久化 59 + 书源迁移 5）。
+- **验证边界：** 仅提交生产代码与测试源码并静态复核；未执行 Gradle/KSP/Room schema export/Instrumentation，未启动 Actions，未构建 APK，未使用服务器。第一阶段仍为 PARTIAL / NOT VERIFIED。
