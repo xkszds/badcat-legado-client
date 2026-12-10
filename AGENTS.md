@@ -20,6 +20,7 @@ These instructions are persistent requirements for all future work on this repos
 - Keep source compatibility broad: implement Legado-compatible JavaScript bridge APIs and rule semantics with regression tests; do not patch one source with brittle special cases when a shared compatibility fix is appropriate.
 - Treat search, book detail, TOC extraction, chapter opening, and chapter content as one end-to-end reading flow. Verify each stage independently.
 - Keep this file updated when the user gives new durable project requirements.
+- Do not retain cancelled historical CI runs in any required-reading checklist or concise CI summary. Keep only important CI evidence that affects current decisions (meaningful pass/fail results, unresolved failures, or an active run); consult raw Actions history only when a specific cancelled run must be investigated.
 
 ## User-defined large-scale Legado completion order (authoritative)
 
