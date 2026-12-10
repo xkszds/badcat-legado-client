@@ -338,4 +338,4 @@
 - 新增 BookSource 修改字段导出、legacy rule string unknown field、LocalDate serialization fixtures；未执行 Gradle/测试/CI。
 - 第四册当前范围 0601–0710，共 110 条，剩余 90 条。
 
-- 0710 补充：回写 merge 以 codec 初始 typed projection 识别真实修改；未修改的显式 null、缺失属性和非对象 rule wire shape 不被默认值规范化覆盖。新增 fixture，未执行。
+- 0710 补充：按固定上游 `BookSourceImport.kt` 修正导入边界，`bookSourceUrl` 必填、`bookSourceName` 可缺省为空字符串；新增 codec fixture，未执行。

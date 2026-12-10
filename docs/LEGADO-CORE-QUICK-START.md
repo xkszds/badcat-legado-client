@@ -140,4 +140,4 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - LocalDate adapter 增加序列化端，ISO 字符串与旧 `{year,month,day}` 对象均可读，修改/新建 ReadConfig 可按上游格式写成 ISO 字符串。
 - 新增 BookSource typed 字段/规则编辑导出、engine projection rawJson、nullable 字段清除、legacy rule string 递归合并和 LocalDate 写出 fixtures。均未执行。
 
-- 无损回写再加一层“原始 typed 投影”比较：未编辑字段保留原始 wire value（包括 Kotlin 非空属性由 Gson 映射时出现的显式 null、缺失字段、数组规则 null fallback），仅实际变化的字段才覆盖原文。新增未修改 null/missing/rule-array fixture，未执行。
+- Pinned `BookSourceImport.kt` 对照确认：导入只强制要求 `bookSourceUrl`，`bookSourceName` 缺失时模型默认空字符串；已修正旧 codec 测试对“缺少名称”的错误拒绝预期，新增可导入/无损导出的 fixture。测试未执行。

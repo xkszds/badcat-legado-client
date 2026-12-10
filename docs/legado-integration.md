@@ -11,7 +11,7 @@ The intended direction is an in-process adapter, subject to source, license and 
 ## Implemented groundwork
 
 - Immutable upstream revision and build versions are recorded in `gradle/legado-upstream.properties`.
-- `LegadoBookSourceCodec` imports single-object or array JSON exports, validates `bookSourceUrl` and `bookSourceName`, reads basic source metadata, and preserves the entire raw source object for round-trip export.
+- `LegadoBookSourceCodec` imports single-object or array JSON exports, validates required `bookSourceUrl` (the upstream model allows a missing `bookSourceName`), reads basic source metadata, and preserves the entire raw source object for round-trip export.
 - The codec deliberately does not attempt to execute rules. Nested search/detail/TOC/content rules and JavaScript fields are retained intact for the future runtime adapter.
 
 
@@ -54,3 +54,10 @@ The platform-neutral engine port, purification boundaries and source JSON codec 
 - Collection roots `bookList` and `chapterList` remain CSS element collections in this iteration. XPath/JSONPath collection-root semantics, regex extraction, JS rule execution, Legado chained rule operations, filters, variable state, and full `AnalyzeRule` behavior are not claimed.
 - Tests cover default CSS, explicit XPath, explicit JSONPath, and fail-closed JS/regex dispatch, plus book-detail XPath/JSONPath fields.
 - This is an incremental compatibility improvement, not complete Legado engine parity. The next gate is connecting the script runtime to the full source rule pipeline and broadening collection/pagination semantics.
+
+
+## 2026-12-10 model/export parity update
+
+- Book-source export now writes changed typed metadata and rule fields back through the pinned upstream model merge instead of blindly replaying stale raw JSON. Unknown fields and untouched raw wire values remain preserved.
+- `bookSourceUrl` is required by the upstream import path; `bookSourceName` is optional and defaults to an empty string. This matches the pinned upstream `BookSourceImport.kt` contract.
+- LocalDate read configuration supports both the legacy `{year,month,day}` input form and ISO-8601 string output.

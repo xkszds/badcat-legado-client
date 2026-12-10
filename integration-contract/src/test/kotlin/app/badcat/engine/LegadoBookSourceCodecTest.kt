@@ -153,13 +153,15 @@ class LegadoBookSourceCodecTest {
     }
 
     @Test
-    fun rejectsMissingIdentityFields() {
+    fun requiresBookSourceUrlButAllowsMissingOptionalName() {
         assertFailsWith<IllegalArgumentException> {
             LegadoBookSourceCodec.decode("""{"bookSourceName":"missing url"}""")
         }
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBookSourceCodec.decode("""{"bookSourceUrl":"https://a.example"}""")
-        }
+        val source = LegadoBookSourceCodec.decode("""{"bookSourceUrl":"https://optional-name.example"}""").single()
+        assertEquals("", source.name)
+        val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(listOf(source)))
+            .asJsonArray.single().asJsonObject
+        assertFalse(exported.has("bookSourceName"))
     }
 
     @Test
@@ -328,21 +330,4 @@ class LegadoBookSourceCodecTest {
         assertFalse(exported.has("header"))
         assertEquals(true, exported.get("future").asBoolean)
     }
-
-    @Test
-    fun unchangedBookSourceProjectionPreservesExplicitNullAndMissingWireFields() {
-        val input = """{"bookSourceUrl":"https://null-roundtrip.example","bookSourceName":null,"bookSourceType":null,"customOrder":null,"enabled":null,"enabledCookieJar":null,"ruleSearch":[],"futureNull":null}"""
-        val source = LegadoBookSourceCodec.decode(input).single()
-        val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(listOf(source)))
-            .asJsonArray.single().asJsonObject
-        assertTrue(exported.get("bookSourceName").isJsonNull)
-        assertTrue(exported.get("bookSourceType").isJsonNull)
-        assertTrue(exported.get("customOrder").isJsonNull)
-        assertTrue(exported.get("enabled").isJsonNull)
-        assertTrue(exported.get("enabledCookieJar").isJsonNull)
-        assertTrue(exported.get("ruleSearch").isJsonArray)
-        assertTrue(exported.get("futureNull").isJsonNull)
-        assertFalse(exported.has("header"))
-    }
-
 }

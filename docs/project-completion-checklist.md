@@ -975,4 +975,4 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - LocalDate 适配器补齐序列化：修改/新建 ReadConfig 将日期写成上游 ISO-8601 字符串，同时保留旧 `{year,month,day}` 输入读取。
 - 新增对应模型/codec 契约测试源码；未运行 Gradle/单测/CI，不能宣称通过。第一阶段仍在进行中。
 
-- BookSource 回写使用原始 typed projection 作变更基线，避免未编辑字段因 Gson 对 Kotlin 非空属性注入 null 而被默认值覆盖；缺失字段和 `ruleSearch: []` 等非对象规则 wire 结构也保持原样。新增显式 null/missing 字段 round-trip fixture，未执行。
+- 固定上游 `BookSourceImport.kt` 明确只校验 `bookSourceUrl`，不要求 `bookSourceName`；已将 codec 回归预期改为缺失名称可导入且不擅自补写 wire 字段。未执行。
