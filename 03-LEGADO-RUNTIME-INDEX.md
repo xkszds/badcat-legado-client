@@ -160,3 +160,5 @@
 
 
 - **0833：** 对照 pinned 上游四个实体构造器与本地投影，BookSource/Book/BookChapter/SearchBook 的 33/34/17/18 个持久字段名集合一致；KSP schemaLocation 与 Room exportSchema 已配置，但没有 `app/schemas` 实际生成文件。仅静态核对，未运行测试/CI。
+
+- **0834：** 重新审查第一阶段模型/Room 源码与现有测试覆盖，确认当前主要阻塞是尚未执行的模型/Room 测试和缺失的实际 KSP schema export 产物；校正 Quick Start 中过时的下一步。Badcat 旧 preferences owner 仍未迁移，原版 hhmss.db 继续只读。仅静态审查/文档修正，未执行测试或 CI。
