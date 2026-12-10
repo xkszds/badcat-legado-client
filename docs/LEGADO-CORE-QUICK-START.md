@@ -142,3 +142,4 @@
 - 0807：为 Room 持久化 Book、BookChapter、SearchBook 增加同一事务快照下的无损 JSON 导出入口；每条记录导出前校验 typed row 与 raw JSON 扩展的身份及已知字段一致性，缺失/错配时 fail-closed。新增导出与 future 字段保留、缺失 raw 扩展拒绝导出的 Android Instrumentation 测试源码；尚未执行。
 - 0808：为 Book/BookChapter/SearchBook 补齐 JSON 导入入口：Book 对象/数组批量导入在单一 Room 事务内写入；Book+TOC JSON 快照复用原子替换路径；SearchBook JSON 导入复用批量未知字段合并路径。新增导入-导出 future 字段往返、TOC 所属书籍错配拒绝、Book 批量中途写入失败整体回滚的 Android Instrumentation 测试源码；尚未执行。
 - 0809：新增 `exportBookSnapshotJson(bookUrl)`，在同一个 Room transaction 中读取并校验 Book 与全部 Chapter typed/raw 对，再分别生成保持上游原生 wire shape 的 Book JSON 和 Chapter 数组 JSON，避免调用方先后调用两个独立导出方法时遇到并发目录刷新造成混合快照。补充 future 字段、父子导出和不存在 Book fail-closed 测试源码；尚未执行。
+- 0810：新增 `exportCompleteSnapshotJson()`，在一个 Room transaction 内导出 BookSource、Book、BookChapter、SearchBook 四类完整模型快照；逐表校验 typed/raw 身份集合和已知字段投影，保留 future 字段，四类 raw extension 任一缺失都会拒绝导出。新增四类 future 字段与缺失扩展回归源码，尚未执行。
