@@ -135,9 +135,15 @@ object LegadoBookSourceCodec {
     }
 
     internal fun encodeSingle(source: LegadoBookSource): String =
-        encodeSourceObject(source).toString()
+        encodeSourceJson(source)
 
     private fun encodeSourceObject(source: LegadoBookSource): JsonObject {
+        val encoded = JsonParser.parseString(encodeSourceJson(source))
+        require(encoded.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
+        return encoded.asJsonObject
+    }
+
+    private fun encodeSourceJson(source: LegadoBookSource): String {
         val originalProjection = source.rawJson.takeIf { it.isNotBlank() }?.let { raw ->
             val root = JsonParser.parseString(raw)
             require(root.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
@@ -193,7 +199,7 @@ object LegadoBookSourceCodec {
         val encoded = LegadoUpstreamModelJson.encodeLossless(source.rawJson, projection)
         val parsed = JsonParser.parseString(encoded)
         require(parsed.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
-        return parsed.asJsonObject
+        return encoded
     }
 
     internal fun validateImportDocumentBounds(json: String) {
@@ -241,7 +247,7 @@ object LegadoBookSourceCodec {
     private fun decodeObject(
         source: JsonObject,
         index: Int,
-        rawJson: String = source.toString(),
+        rawJson: String,
     ): LegadoBookSource {
         require(source.entrySet().size <= MAX_FIELDS_PER_SOURCE) {
             "Book source at index $index exceeds the $MAX_FIELDS_PER_SOURCE field limit"
