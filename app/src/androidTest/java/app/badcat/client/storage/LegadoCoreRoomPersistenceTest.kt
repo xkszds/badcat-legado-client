@@ -2653,6 +2653,70 @@ class LegadoCoreRoomPersistenceTest {
 
 
     @Test
+    fun completeSnapshotExportRejectsChapterAndSearchBookRowsWithMissingParents() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        try {
+            val store = LegadoCoreModelStore(db)
+
+            val orphanChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"orphan-parent-chapter","bookUrl":"missing-book-parent","title":"Orphan chapter","index":0,"futureChapter":{"keep":1}}"""
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.chapters().insertAll(listOf(LegadoRoomEntityMapper.chapter(orphanChapter)))
+            db.chapterRaw().insertAll(
+                listOf(
+                    LegadoBookChapterRawEntity(
+                        orphanChapter.url,
+                        orphanChapter.bookUrl,
+                        LegadoUpstreamModelJson.encodeLossless(orphanChapter.rawJson, orphanChapter),
+                    )
+                )
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+            assertTrue(
+                "Complete export must reject a typed/raw Chapter whose Book parent is absent",
+                runCatching { store.exportCompleteSnapshotJson() }.isFailure,
+            )
+
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.chapters().deleteForBook(orphanChapter.bookUrl)
+            db.chapterRaw().delete(orphanChapter.bookUrl, orphanChapter.url)
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+
+            val orphanSearchBook = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"orphan-parent-search","origin":"missing-source-parent","originName":"Missing","name":"Orphan result","author":"Author","tocUrl":"toc","futureSearch":{"keep":2}}"""
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.searchBooks().insertAll(listOf(LegadoRoomEntityMapper.searchBook(orphanSearchBook)))
+            db.searchBookRaw().insertAll(
+                listOf(
+                    LegadoSearchBookRawEntity(
+                        orphanSearchBook.bookUrl,
+                        LegadoUpstreamModelJson.encodeLossless(orphanSearchBook.rawJson, orphanSearchBook),
+                    )
+                )
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+            assertTrue(
+                "Complete export must reject a typed/raw SearchBook whose BookSource parent is absent",
+                runCatching { store.exportCompleteSnapshotJson() }.isFailure,
+            )
+        } finally {
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            sqlite.execSQL("DELETE FROM chapters WHERE bookUrl = 'missing-book-parent'")
+            sqlite.execSQL("DELETE FROM legado_chapter_raw WHERE bookUrl = 'missing-book-parent'")
+            sqlite.execSQL("DELETE FROM searchBooks WHERE bookUrl = 'orphan-parent-search'")
+            sqlite.execSQL("DELETE FROM legado_search_book_raw WHERE bookUrl = 'orphan-parent-search'")
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+            db.close()
+        }
+    }
+
+    @Test
     fun completeSnapshotAndCatalogRejectOrphanedBookSourceRawRows() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
