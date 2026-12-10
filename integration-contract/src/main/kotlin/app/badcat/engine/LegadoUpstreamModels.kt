@@ -403,6 +403,27 @@ object LegadoUpstreamModelJson {
         return gson.fromJson(root, LegadoReadConfig::class.java).copy(rawJson = rawJson)
     }
 
+    /**
+     * Mirrors Book.Converters.stringToReadConfig at the pinned upstream revision.
+     * Room treats null, JSON null, malformed JSON, and incompatible payloads as no
+     * per-book override; the caller then applies Book.config's runtime defaults.
+     */
+    fun decodeReadConfigColumn(json: String?): LegadoReadConfig? {
+        if (json == null) return null
+        return runCatching {
+            val root = JsonParser.parseString(json)
+            if (root.isJsonNull) null else decodeReadConfig(root.toString())
+        }.getOrNull()
+    }
+
+    /**
+     * Mirrors Book.Converters.readConfigToString. A null config is stored as the
+     * JSON string "null"; existing configs use lossless merge so future fields survive.
+     */
+    fun encodeReadConfigColumn(config: LegadoReadConfig?): String =
+        if (config == null) gson.toJson(null)
+        else encodeReadConfigLossless(config)
+
     fun encodeReadConfigLossless(config: LegadoReadConfig): String =
         encodeLossless(config.rawJson, config)
 

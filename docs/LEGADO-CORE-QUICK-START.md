@@ -143,3 +143,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - Pinned `BookSourceImport.kt` 对照确认：导入只强制要求 `bookSourceUrl`，`bookSourceName` 缺失时模型默认空字符串；已修正旧 codec 测试对“缺少名称”的错误拒绝预期，新增可导入/无损导出的 fixture。测试未执行。
 
 - 0711 扩展集合导出 fixtures：BookChapter/SearchBook 数组中编辑单项、清空 nullable 字段、保留每项未知字段；Book 数组同时修改 ReadConfig 手动替换规则 ID 列表并保留未知嵌套属性。另覆盖 sourceUrls 对数字/对象条目的上游 String coercion，以及未知 source/book type 数值的原样保留。未执行。
+
+- 0712 核对固定上游 `Book.Converters` 后，新增 ReadConfig Room 字符串列转换契约：null/JSON null/畸形输入返回 null，null 配置写出 JSON `null`；有效配置按 pinned Gson 的 Int/LocalDate 适配解码，并在修改时保留未知嵌套字段。新增 converter fixtures，未执行。

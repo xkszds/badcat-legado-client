@@ -461,4 +461,40 @@ class LegadoUpstreamModelsTest {
         assertEquals("123", imported.items[0])
         assertEquals("""{"endpoint":"https://source.example"}""", imported.items[1])
     }
+
+    @Test
+    fun readConfigRoomColumnConverterMatchesPinnedNullAndMalformedBehavior() {
+        assertEquals(null, LegadoUpstreamModelJson.decodeReadConfigColumn(null))
+        assertEquals(null, LegadoUpstreamModelJson.decodeReadConfigColumn("null"))
+        assertEquals(null, LegadoUpstreamModelJson.decodeReadConfigColumn("{broken"))
+        assertEquals("null", LegadoUpstreamModelJson.encodeReadConfigColumn(null))
+
+        val config = LegadoUpstreamModelJson.decodeReadConfigColumn(
+            """{"reverseToc":true,"pageAnim":3,"manualReplaceRuleIds":[7,9],"futureRoomField":{"keep":true}}"""
+        )
+        assertTrue(config!!.reverseToc)
+        assertEquals(3, config.pageAnim)
+        assertEquals(listOf(7L, 9L), config.manualReplaceRuleIds)
+        val changed = config.copy(reverseToc = false, dailyChapters = 5)
+        val encoded = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeReadConfigColumn(changed)
+        ).asJsonObject
+        assertFalse(encoded.get("reverseToc").asBoolean)
+        assertEquals(5, encoded.get("dailyChapters").asInt)
+        assertEquals(true, encoded.getAsJsonObject("futureRoomField").get("keep").asBoolean)
+    }
+
+    @Test
+    fun readConfigColumnConverterUsesPinnedIntAndLocalDateAdapters() {
+        val config = LegadoUpstreamModelJson.decodeReadConfigColumn(
+            """{"pageAnim":"3","dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
+        )
+        assertEquals(null, config!!.pageAnim)
+        assertEquals(4, config.dailyChapters)
+        assertEquals(LocalDate.of(2026, 12, 10), config.startDate)
+        val encoded = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeReadConfigColumn(config)
+        ).asJsonObject
+        assertEquals("2026-12-10", encoded.get("startDate").asString)
+    }
 }

@@ -982,3 +982,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0711 新增 Book/BookChapter/SearchBook 数组级变更导出、ReadConfig 列表字段、sourceUrls String coercion 与未知类型位掩码 fixtures；全部未运行，第一阶段仍待验证。
 
 - 本轮补充 0711：增加 Book/BookChapter/SearchBook 集合变更导出、ReadConfig 列表字段、sourceUrls coercion、未知类型/位掩码 round-trip fixtures；仍未运行测试。
+
+- 0712 对照固定上游 `Book.Converters.readConfigToString/stringToReadConfig`，补 ReadConfig 列转换器兼容入口及 null、JSON null、畸形 JSON、Int coercion、LocalDate、未知字段修改回写测试源码；未运行。

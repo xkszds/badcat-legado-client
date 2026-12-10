@@ -345,3 +345,5 @@
 - 新增 Book、BookChapter、SearchBook 数组级 typed 修改回写测试；覆盖单条记录更新、nullable 清除、ReadConfig 手动替换 ID 列表变更与每条记录未知字段保留。
 - 对照固定 Gson 字符串适配器，补 sourceUrls 中数字与对象条目 coercion fixture；补 BookSourceType / BookType 未知数值与位掩码保留 fixture。
 - 未执行 Gradle/测试/CI；不表示集合导出已运行通过。第四册当前范围 0601–0711，共 111 条，剩余 89 条。
+
+- 0712：ReadConfig Room converter parity 源码新增，涵盖 null/malformed、Int/LocalDate adapters 和未知字段变更保留；测试未执行。第一阶段仍进行中。
