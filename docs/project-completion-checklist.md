@@ -1165,5 +1165,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - Task 0730：复核固定上游 `BookDao` 的普通更新与替换边界，发现本地 `LegadoCoreModelStore.saveBook` 对已存在同 `bookUrl` 的实体调用 `@Insert(REPLACE)`，SQLite 会先删除父行并触发 `chapters` 的 `ON DELETE CASCADE`，导致只更新书名/简介等元数据也可能清空 TOC。
 - 为 `LegadoBookDao` 增加 `@Update`；`saveBook` 对同 URL 既有书籍走 UPDATE，保留章节关系；只有新 URL 或 `(name, author)` 唯一键冲突时才走 REPLACE，与 pinned 上游插入/更新语义区分。
-- 新增 Android Room 回归测试：先保存书籍与目录，再更新同 URL 书名，断言书籍字段更新且原章节仍可读取。
+- 新增 Android Room 回归测试：先保存书籍与目录，再更新同 URL 书名，断言书籍字段更新、原章节仍可读取、Book future field 仍保留；同时增加 Book/Chapter/SearchBook raw 扩展父行级联清理断言，以及 SearchBook 过期删除时 raw 扩展同步清理测试。
 - 已提交源码与测试；未运行 Gradle/KSP、JVM/Android 测试、schema export、CI、APK 或真机验证。该回归测试当前为源码级待验证，第一阶段仍未完成。
