@@ -8,12 +8,12 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0708–0710 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0711–0714 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 处理 PoC-3 / nested ajax 时，读取审计 §21.4–§21.6、§24.8–§24.12 和涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`3d22b1330dba3ca93590ab3f1a391985f0d254de`；本轮完成后 main HEAD：`9a58dd01413e0e3671c222cc09d1e3e7c9f3d739`；第三类最新登记 0711（0601–0711，共 111 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`186744784cf7deab5325f947ca607559c843baf9`；本轮完成后 main HEAD：待本轮最终提交；第三类最新登记 0714（0601–0714，共 114 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -50,7 +50,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0711；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
+- 第三类序号当前登记到 0713；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要扫描全部旧 CI；仅当当前失败/接口/测试明确关联某条历史记录时才打开对应条目。
@@ -147,3 +147,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0712 核对固定上游 `Book.Converters` 后，新增 ReadConfig Room 字符串列转换契约：null/JSON null/畸形输入返回 null，null 配置写出 JSON `null`；有效配置按 pinned Gson 的 Int/LocalDate 适配解码，并在修改时保留未知嵌套字段。新增 converter fixtures，未执行。
 
 - 0713 对照固定上游 `Book.ParagraphAnchor` 构造器后，移除投影中不属于上游的三个默认值；缺失 chapterUrl/itemId 不再被客户端伪造为空字符串，新增 Gson unsafe-allocation / raw wire 保留 fixture。未执行。
+
+- 0714 对照上游 `Book.config` getter：当 Room `readConfig` 列为 null 时，Book 运行时配置默认 `useGlobalAudioSkip=true`；这与独立持久化 `ReadConfig()` 默认 false 不同。模型新增 `effectiveReadConfig()` 表达该差异，新增 legacy-book/default-config fixtures，未执行。

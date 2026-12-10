@@ -512,4 +512,17 @@ class LegadoUpstreamModelsTest {
             LegadoUpstreamModelJson.encodeReadConfigLossless(config)
         )
     }
+
+    @Test
+    fun bookRuntimeConfigDefaultIsDistinctFromPersistedReadConfigDefault() {
+        val book = LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"legacy-book"}""")
+        assertEquals(null, book.readConfig)
+        assertTrue(book.effectiveReadConfig().useGlobalAudioSkip)
+        assertFalse(LegadoUpstreamModelJson.decodeReadConfig("{}").useGlobalAudioSkip)
+
+        val explicit = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"useGlobalAudioSkip":false,"dailyChapters":6}"""
+        )
+        assertEquals(explicit, book.copy(readConfig = explicit).effectiveReadConfig())
+    }
 }

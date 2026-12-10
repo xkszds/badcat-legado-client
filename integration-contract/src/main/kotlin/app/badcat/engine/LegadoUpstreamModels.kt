@@ -223,7 +223,14 @@ data class LegadoBook(
     val syncTime: Long = 0L,
     val persistedCoverUrl: String? = null,
     @Transient val rawJson: String = "",
-)
+) {
+    /**
+     * Mirrors Book.config's value when a legacy book row has no readConfig column.
+     * The persisted ReadConfig model itself still defaults useGlobalAudioSkip=false.
+     */
+    fun effectiveReadConfig(): LegadoReadConfig =
+        readConfig ?: LegadoReadConfig(useGlobalAudioSkip = true)
+}
 
 data class LegadoBookChapter(
     val url: String = "",

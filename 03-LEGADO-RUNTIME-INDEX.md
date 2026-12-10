@@ -349,3 +349,5 @@
 - 0712：ReadConfig Room converter parity 源码新增，涵盖 null/malformed、Int/LocalDate adapters 和未知字段变更保留；测试未执行。第一阶段仍进行中。
 
 - 0713：ParagraphAnchor 三个 required constructor 参数已按 pinned upstream 修正；缺失字段测试源码新增，未执行。
+
+- 0714：区分 Book.config getter 的 legacy null-column 默认（useGlobalAudioSkip=true）与 ReadConfig 构造默认 false，新增 effectiveReadConfig projection 和测试源码，未执行。
