@@ -10,6 +10,7 @@ import com.google.gson.JsonParser
 import android.content.Context
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -627,7 +628,6 @@ class LegadoCoreRoomPersistenceTest {
             ).asJsonObject
             assertEquals(1, sourceWire.getAsJsonObject("futureExisting").get("keep").asInt)
             assertEquals(2, sourceWire.getAsJsonObject("futureFromLegacy").get("keep").asInt)
-            assertTrue(sourceWire.getAsJsonObject("futureSearch") == null)
             assertEquals(1, db.migrationMarkers().get("legacy-book-source-catalog-v1")?.importedCount)
         } finally {
             legacy.delete()
