@@ -100,3 +100,8 @@
 - 固定上游 `AnalyzeUrl.evalJS(jsStr, result)` 每次创建新 `ScriptBindings`，注入本阶段 result，再 chain 到书源 jsLib shared scope（或 crypto fallback）及 source shared-global key；不是在外层持久 lexical VarScope 上临时覆盖属性。
 - 因此 0702 的同 scope 注入仅覆盖当前 `var result` fixture，不能证明 outer `let/const result` 正确；0702 期待 nested URL/body JS 访问并修改外层 lexical `let` 的测试也不等同于上游 AnalyzeUrl 的 scope 语义。
 - 已登记任务 `R3-LEGADO-NESTED-AJAX-BINDING-PARITY-20261210-0703`（审计 §24.10）：实现 per-stage child bindings、正确连接 source/jsLib shared state、补齐 var/let/const 与作用域隔离回归。未开始实现，未运行测试；PoC-3 仍 NOT APPROVED。当前只做第一层，不启动包含 APK/live-source probes 的 broad workflow。
+
+
+### 2026-12-10 Actions 触发异常记录
+
+登记 0703 的文档提交意外触发现有 `android-build.yml`，Actions Run #5362（ID `48439854707`）运行中。已检查 job：后续包含合同测试、固定 Rhino 校验、受限 Rhino host tests、APK assemble 和多个真实书源探测；它不是 Layer-1-only 验证，不计作 gate 通过。当前 GitHub 连接没有取消 Run 的操作入口，无法在本会话取消。后续文档提交均使用 `[skip ci]` 避免再次触发。Run 地址：`https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707`。
