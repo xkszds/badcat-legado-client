@@ -1129,8 +1129,8 @@ class LegadoRoomBookSourceCatalog(
      val incomingProjection=LegadoUpstreamBookSource.decode(incomingJson)
      val existingEntity=db.bookSources().get(source.sourceId)
      val existingRawRow=db.bookSourceRaw().get(source.sourceId)
-     check(existingEntity == null || existingRawRow != null) {
-      "BookSource raw JSON extension is missing for ${source.sourceId}; refusing a lossy overwrite"
+     check((existingEntity == null) == (existingRawRow == null)) {
+      "BookSource typed/raw identity differs for ${source.sourceId}; refusing to resurrect or overwrite an orphan snapshot"
      }
      val previousRaw = if (existingEntity == null) {
       existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId, it) }.orEmpty()
