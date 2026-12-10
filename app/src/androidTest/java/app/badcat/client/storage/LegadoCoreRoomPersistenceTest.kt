@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.LegadoBook
 import app.badcat.engine.LegadoUpstreamModelJson
+import app.badcat.engine.LegadoUpstreamBookSource
 import com.google.gson.JsonParser
 import android.content.Context
 import kotlinx.coroutines.runBlocking
