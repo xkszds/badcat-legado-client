@@ -544,7 +544,8 @@ object LegadoUpstreamModelJson {
         require(rule == null || kind.projectionType.isInstance(rule)) {
             "Rule value does not match ${kind.name} column type"
         }
-        return encodeLossless(rawJsonOfNestedProjection(rule ?: return "null").orEmpty(), rule)
+        val value = rule ?: return "null"
+        return encodeLossless(rawJsonOfNestedProjection(value).orEmpty(), value)
     }
 
 
