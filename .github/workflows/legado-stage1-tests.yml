@@ -14,6 +14,7 @@ on:
       - 'app/build.gradle.kts'
       - 'integration-contract/build.gradle.kts'
       - 'app/src/androidTest/**'
+      - 'integration-contract/src/main/kotlin/app/badcat/engine/LegadoUpstreamModels.kt'
   workflow_dispatch:
 
 permissions:
