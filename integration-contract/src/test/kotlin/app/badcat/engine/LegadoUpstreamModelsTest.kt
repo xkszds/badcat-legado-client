@@ -1754,6 +1754,13 @@ class LegadoUpstreamModelsTest {
             ),
             actual(LegadoReadConfig::class.java),
         )
+        val idsField = LegadoReadConfig::class.java.getDeclaredField("manualReplaceRuleIds")
+        val idsGeneric = idsField.genericType as java.lang.reflect.ParameterizedType
+        assertEquals(
+            listOf(java.lang.Long::class.java),
+            idsGeneric.actualTypeArguments.toList(),
+        )
+
         assertEquals(
             expected(
                 strings = "chapterUrl itemId",
