@@ -196,6 +196,31 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun retainedNestedReadConfigKeepsItsUnknownFieldsWhenParentSnapshotSetsNull() {
+        val incomingBook = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"book-with-local-config","readConfig":null,"futureBookField":{"keep":true}}"""
+        )
+        val retainedConfig = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"reverseToc":true,"futureConfig":{"nested":{"keep":"yes"}}}"""
+        )
+        val retainedBook = incomingBook.copy(readConfig = retainedConfig)
+
+        val exported = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(incomingBook.rawJson, retainedBook)
+        ).asJsonObject
+        val config = exported.getAsJsonObject("readConfig")
+
+        assertTrue(config.get("reverseToc").asBoolean)
+        assertEquals(
+            "yes",
+            config.getAsJsonObject("futureConfig")
+                .getAsJsonObject("nested")
+                .get("keep").asString,
+        )
+        assertTrue(exported.getAsJsonObject("futureBookField").get("keep").asBoolean)
+    }
+
+    @Test
     fun decodesSingleAndArrayDocumentsAndReexportsUnknownFields() {
         val books = LegadoUpstreamModelJson.decodeBooks(
             """[{"bookUrl":"a","name":"A","future":{"x":1}},{"bookUrl":"b","name":"B","future":{"x":2}}]"""
