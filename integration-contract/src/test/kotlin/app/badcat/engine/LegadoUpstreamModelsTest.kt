@@ -298,6 +298,13 @@ class LegadoUpstreamModelsTest {
         assertTrue(boundaries["belowMin"] is Double)
         assertEquals(1000L, boundaries["exponentInteger"])
         assertEquals(0.001, boundaries["exponentFraction"])
+
+        val beyondDoubleIntegerPrecision = LegadoUpstreamModelJson.gson.fromJson<Map<String, Any?>>(
+            """{"integer":9007199254740993,"wholeDecimal":9007199254740993.0}""",
+            type,
+        )
+        assertEquals(9007199254740993L, beyondDoubleIntegerPrecision["integer"])
+        assertEquals(9007199254740993L, beyondDoubleIntegerPrecision["wholeDecimal"])
     }
 
     @Test
