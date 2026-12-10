@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0831（0601–0831 共 231 条）。
+- 最新第三类登记：0832（0601–0832 共 232 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -39,6 +39,7 @@
 - **0829：** 新增 `LegadoCoreModelStore.books()` 完整集合读取入口，单一事务验证全量 Book typed/raw 身份及字段投影后按 DAO 顺序返回；新增 future 字段与缺失 raw 拒绝测试源码，未执行。
 - **0830：** 新增 `LegadoCoreModelStore.bookSnapshot(bookUrl)`，同一事务读取 Book 与有序 TOC，校验全量 Book 与目标章节 typed/raw 完整性，避免分开读取造成跨刷新快照混合；新增无损/顺序/null 回归源码，未执行。
 - **0831：** 新增 `LegadoCoreModelStore.searchBook(bookUrl)` 单条 SearchBook 原子读取，校验全量 typed/raw 身份、来源父项及已知字段投影；新增 future 字段保留与 null 边界测试源码，未执行。
+- **0832：** 复核当前 Room 与迁移 owner：书源 facade 已委托 Room；Book/Chapter/SearchBook 仓储读取 API 已存在但尚未接入统一生产链；Badcat 收藏/文件夹/进度/书签/历史仍未迁移。`hhmss.db` 无仓库 schema 证据，原版数据只读。仅静态审计，无测试/CI 结果。
 
 - **0726：** 六类 BookSource Room rule converter typed round-trip、legacy JSON-string 和跨列错配测试。
 - **0727：** 六类规则编辑后无损导出与未知字段保留测试。
