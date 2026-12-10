@@ -46,7 +46,7 @@
 - 0736：静态脚本将 pinned manifest 与固定上游 `AppDatabase/113.json` 的四张表逐项比对，列名、affinity/nullable、主键、索引、SQL 默认值、外键六项全部匹配；这是 manifest 对照结果，不代表 Room 注解测试或 Gradle 已运行。
 - 0737：扩展 app 层 Room 契约测试，检查 `LegadoCoreDatabase` 的版本、schema 导出标志及九张核心/原始 JSON/迁移表注册；并逐一检查四张 raw JSON 扩展表到其精确父实体主键的 CASCADE 外键关系。测试源码已提交，尚未执行。
 - 0738：新增四实体富字段 Room mapper 往返测试，以非默认值覆盖 BookSource 六类规则、Book/ReadConfig、BookChapter、SearchBook 的字段映射和嵌套值；四份 JSON fixture 静态 JSON.parse 全部有效，Gradle 测试尚未执行。
-- 0739：修复 Book/BookSource 新快照替换旧快照时丢失旧未知字段的问题：新增递归 `mergeUnknownFields`，新快照提供的已知值（含显式 null）优先，旧快照中缺失的未知顶层/嵌套字段补回；Room `saveBook` 与 `replaceBookAndChapters` 接入合并。新增模型层规则字符串/对象形态与 Book/ReadConfig/ParagraphAnchor 未知字段测试，以及 Room 保存替换回归测试；测试源码未执行。
+- 0739：修复 Book/BookSource 新快照替换旧快照时丢失旧未知字段的问题：新增递归 `mergeUnknownFields`，新快照提供的已知值（含显式 null）优先，旧快照中缺失的未知顶层/嵌套字段补回；Room `saveBook`、`replaceBookAndChapters` 与书源目录 `persist`（导入/启用状态更新）均接入合并；新增 Room 书源重复导入更新回归测试。新增模型层规则字符串/对象形态与 Book/ReadConfig/ParagraphAnchor 未知字段测试，以及 Room 保存替换回归测试；测试源码未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
