@@ -52,7 +52,7 @@ data class LegadoUpstreamBookSource(
     companion object {
         private val gson = LegadoUpstreamModelJson.gson
 
-        /** Decode upstream field names and normalize legacy JSON-string rule objects. */
+        /** Decode upstream BookSource fields through the pinned Gson and rule adapters. */
         fun decode(rawJson: String): LegadoUpstreamBookSource {
             val root = JsonParser.parseString(rawJson)
             require(root.isJsonObject) { "Legado BookSource must be a JSON object" }
@@ -450,7 +450,7 @@ object LegadoUpstreamModelJson {
     private fun decodeBookSourceObject(value: com.google.gson.JsonElement): LegadoUpstreamBookSource {
         require(value.isJsonObject) { "BookSource entries must be JSON objects" }
         val source = LegadoUpstreamBookSource.decode(value.toString())
-        require(source.bookSourceUrl.isNotBlank()) { "BookSource URL is required" }
+        require(runCatching { source.bookSourceUrl }.getOrNull()?.isNotBlank() == true) { "BookSource URL is required" }
         return source
     }
 

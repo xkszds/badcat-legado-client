@@ -104,6 +104,10 @@ class LegadoUpstreamModelsTest {
         kotlin.test.assertFailsWith<IllegalArgumentException> {
             LegadoUpstreamModelJson.decodeBookSourceImport("{}")
         }
+        val importedWithoutOptionalName = LegadoUpstreamModelJson.decodeBookSourceImport(
+            """{"bookSourceUrl":"https://unnamed.example"}"""
+        ) as LegadoBookSourceImportDocument.Sources
+        assertEquals("", importedWithoutOptionalName.items.single().bookSourceName)
     }
 
     @Test
