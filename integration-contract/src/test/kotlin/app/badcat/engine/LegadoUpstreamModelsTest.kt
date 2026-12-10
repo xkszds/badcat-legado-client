@@ -222,8 +222,8 @@ class LegadoUpstreamModelsTest {
     @Test
     fun bookSourceImportArrayPreservesExactRawJsonForEachEntry() {
         val first = """{ "bookSourceUrl" : "https://source-a.example", "bookSourceName" : "A", "future" : { "text" : "comma, brace }, bracket ] and escaped quote: \"ok\"", "values" : [ 1, { "x" : 2 } ] } }"""
-        val second = "\t" + """{ "bookSourceUrl":"https://source-b.example", "bookSourceName":"B", "future":[ "}", "]", ",", "\\\\" ] }"""
-        val raw = "[\n  $first,\n$second\n]"
+        val second = """{ "bookSourceUrl":"https://source-b.example", "bookSourceName":"B", "future":[ "}", "]", ",", "\\\\" ] }"""
+        val raw = "[\n  $first,\n\t$second\n]"
         val decoded = LegadoUpstreamModelJson.decodeBookSourceImport(raw)
             as LegadoBookSourceImportDocument.Sources
 
