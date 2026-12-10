@@ -1,7 +1,10 @@
 package app.badcat.engine
 
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializer
 import com.google.gson.JsonParser
+import java.time.LocalDate
 
 /**
  * Typed projection of LegadoTeam/legado BookSource at
@@ -47,28 +50,13 @@ data class LegadoUpstreamBookSource(
     @Transient val rawJson: String = "",
 ) {
     companion object {
-        private val gson = Gson()
-        private val ruleFields = listOf(
-            "ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview"
-        )
+        private val gson = LegadoUpstreamModelJson.gson
 
         /** Decode upstream field names and normalize legacy JSON-string rule objects. */
         fun decode(rawJson: String): LegadoUpstreamBookSource {
             val root = JsonParser.parseString(rawJson)
             require(root.isJsonObject) { "Legado BookSource must be a JSON object" }
-            LegadoUpstreamModelJson.validateBookSource(root.asJsonObject)
-            val normalized = root.asJsonObject.deepCopy()
-            ruleFields.forEach { key ->
-                val value = normalized.get(key) ?: return@forEach
-                if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
-                    val parsed = runCatching { JsonParser.parseString(value.asString) }.getOrNull()
-                    if (parsed != null && parsed.isJsonObject) normalized.add(key, parsed)
-                }
-            }
-            val decoded = gson.fromJson(normalized, LegadoUpstreamBookSource::class.java).copy(rawJson = rawJson)
-            require(decoded.bookSourceUrl.isNotBlank()) { "bookSourceUrl is required" }
-            require(decoded.bookSourceName.isNotBlank()) { "bookSourceName is required" }
-            return decoded
+            return gson.fromJson(root, LegadoUpstreamBookSource::class.java).copy(rawJson = rawJson)
         }
     }
 }
@@ -314,94 +302,87 @@ data class LegadoParagraphAnchor(
  * survive import/export. This does not claim Room/Parcelable parity.
  */
 object LegadoUpstreamModelJson {
-    private val gson = com.google.gson.GsonBuilder()
+    // Pinned INITIAL_GSON/GSON conversion semantics from GsonExtensions.kt.
+    private val initialGson = GsonBuilder()
         .registerTypeAdapter(
-            java.time.LocalDate::class.java,
-            object : com.google.gson.JsonDeserializer<java.time.LocalDate>,
-                com.google.gson.JsonSerializer<java.time.LocalDate> {
-                override fun deserialize(
-                    json: com.google.gson.JsonElement,
-                    typeOfT: java.lang.reflect.Type,
-                    context: com.google.gson.JsonDeserializationContext,
-                ): java.time.LocalDate? =
-                    if (json.isJsonNull) null else java.time.LocalDate.parse(json.asString)
-
-                override fun serialize(
-                    src: java.time.LocalDate,
-                    typeOfSrc: java.lang.reflect.Type,
-                    context: com.google.gson.JsonSerializationContext,
-                ): com.google.gson.JsonElement = com.google.gson.JsonPrimitive(src.toString())
+            String::class.java,
+            JsonDeserializer<String?> { json, _, _ ->
+                when {
+                    json.isJsonNull -> null
+                    json.isJsonPrimitive -> json.asString
+                    else -> json.toString()
+                }
             }
         )
+        .registerTypeAdapter(
+            Int::class.java,
+            JsonDeserializer<Int?> { json, _, _ ->
+                if (json.isJsonPrimitive && json.asJsonPrimitive.isNumber) json.asNumber.toInt()
+                else null
+            }
+        )
+        .registerTypeAdapter(
+            LocalDate::class.java,
+            JsonDeserializer<LocalDate?> { json, _, _ ->
+                when {
+                    json.isJsonNull -> null
+                    json.isJsonPrimitive && json.asJsonPrimitive.isString ->
+                        runCatching { LocalDate.parse(json.asString) }.getOrNull()
+                    json.isJsonObject -> {
+                        val fields = json.asJsonObject
+                        fun part(key: String): Int? = fields.get(key)?.let { field ->
+                            if (field.isJsonNull || !field.isJsonPrimitive) null
+                            else runCatching { field.asString.toInt() }.getOrNull()
+                        }
+                        val year = part("year")
+                        val month = part("month")
+                        val day = part("day")
+                        if (year == null || month == null || day == null) null
+                        else runCatching { LocalDate.of(year, month, day) }.getOrNull()
+                    }
+                    else -> null
+                }
+            }
+        )
+        .disableHtmlEscaping()
+        .setPrettyPrinting()
+        .create()
+
+    private fun <T : Any> ruleAdapter(type: Class<T>) =
+        JsonDeserializer<T?> { json, _, _ ->
+            when {
+                json.isJsonObject -> initialGson.fromJson(json, type)
+                json.isJsonPrimitive -> initialGson.fromJson(json.asString, type)
+                else -> null
+            }
+        }
+
+    internal val gson = initialGson.newBuilder()
+        .registerTypeAdapter(LegadoExploreRule::class.java, ruleAdapter(LegadoExploreRule::class.java))
+        .registerTypeAdapter(LegadoSearchRule::class.java, ruleAdapter(LegadoSearchRule::class.java))
+        .registerTypeAdapter(LegadoBookInfoRule::class.java, ruleAdapter(LegadoBookInfoRule::class.java))
+        .registerTypeAdapter(LegadoTocRule::class.java, ruleAdapter(LegadoTocRule::class.java))
+        .registerTypeAdapter(LegadoContentRule::class.java, ruleAdapter(LegadoContentRule::class.java))
+        .registerTypeAdapter(LegadoReviewRule::class.java, ruleAdapter(LegadoReviewRule::class.java))
         .create()
 
     fun decodeBook(rawJson: String): LegadoBook {
         val root = objectRoot(rawJson, "Book")
-        validate(root,
-            strings = setOf("bookUrl", "tocUrl", "origin", "originName", "name", "author", "kind", "customTag", "coverUrl", "customCoverUrl", "intro", "customIntro", "charset", "latestChapterTitle", "durChapterTitle", "wordCount", "variable", "persistedCoverUrl"),
-            integers = setOf("type", "lastCheckCount", "totalChapterNum", "durChapterIndex", "durVolumeIndex", "chapterInVolumeIndex", "durChapterPos", "order", "originOrder"),
-            longs = setOf("group", "latestChapterTime", "lastCheckTime", "durChapterTime", "syncTime"),
-            booleans = setOf("canUpdate"),
-            objects = setOf("readConfig"),
-            nonNull = setOf("bookUrl", "tocUrl", "origin", "originName", "name", "author", "type", "group", "latestChapterTime", "lastCheckTime", "lastCheckCount", "totalChapterNum", "durChapterIndex", "durVolumeIndex", "chapterInVolumeIndex", "durChapterPos", "durChapterTime", "canUpdate", "order", "originOrder", "syncTime")
-        )
-        root.get("readConfig")?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonObject) { "Book.readConfig must be an object or null" }
-            decodeReadConfig(it.toString())
-        }
         return gson.fromJson(root, LegadoBook::class.java).copy(rawJson = rawJson)
     }
 
     fun decodeBookChapter(rawJson: String): LegadoBookChapter {
         val root = objectRoot(rawJson, "BookChapter")
-        validate(root,
-            strings = setOf("url", "title", "baseUrl", "bookUrl", "resourceUrl", "tag", "wordCount", "startFragmentId", "endFragmentId", "variable", "imgUrl"),
-            integers = setOf("index"),
-            longs = setOf("start", "end"),
-            booleans = setOf("isVolume", "isVip", "isPay"),
-            nonNull = setOf("url", "title", "isVolume", "baseUrl", "bookUrl", "index", "isVip", "isPay")
-        )
         return gson.fromJson(root, LegadoBookChapter::class.java).copy(rawJson = rawJson)
     }
 
     fun decodeSearchBook(rawJson: String): LegadoSearchBook {
         val root = objectRoot(rawJson, "SearchBook")
-        validate(root,
-            strings = setOf("bookUrl", "origin", "originName", "name", "author", "kind", "coverUrl", "intro", "wordCount", "latestChapterTitle", "tocUrl", "variable", "chapterWordCountText"),
-            integers = setOf("type", "originOrder", "chapterWordCount", "respondTime"),
-            longs = setOf("time"),
-            nonNull = setOf("bookUrl", "origin", "originName", "type", "name", "author", "tocUrl", "time", "originOrder", "chapterWordCount", "respondTime")
-        )
         return gson.fromJson(root, LegadoSearchBook::class.java).copy(rawJson = rawJson)
     }
 
     fun decodeReadConfig(rawJson: String): LegadoReadConfig {
         val root = objectRoot(rawJson, "ReadConfig")
-        validate(root,
-            strings = setOf("imageStyle", "ttsEngine", "startDate"),
-            integers = setOf("pageAnim", "startChapter", "dailyChapters", "openCredits", "closeCredits", "playMode"),
-            longs = setOf("delTag"),
-            decimals = setOf("playSpeed"),
-            booleans = setOf("reverseToc", "reverseTocDisplay", "tocExpanded", "reSegment", "useReplaceRule", "splitLongChapter", "readSimulating", "useGlobalAudioSkip"),
-            arrays = setOf("manualReplaceRuleIds"),
-            objects = setOf("paragraphAnchor"),
-            nonNull = setOf("reverseToc", "reverseTocDisplay", "tocExpanded", "reSegment", "delTag", "splitLongChapter", "readSimulating", "dailyChapters", "openCredits", "closeCredits", "playMode", "playSpeed", "useGlobalAudioSkip", "manualReplaceRuleIds")
-        )
-        root.get("manualReplaceRuleIds")?.takeUnless { it.isJsonNull }?.asJsonArray?.forEach {
-            require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber &&
-                runCatching { it.asBigDecimal.longValueExact() }.isSuccess) {
-                "ReadConfig.manualReplaceRuleIds must contain integers"
-            }
-        }
-        root.get("paragraphAnchor")?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonObject) { "ReadConfig.paragraphAnchor must be an object or null" }
-            val anchor = it.asJsonObject
-            validate(anchor,
-                strings = setOf("chapterUrl", "itemId"),
-                integers = setOf("chapterPosition"),
-                nonNull = setOf("chapterUrl", "itemId", "chapterPosition")
-            )
-        }
         return gson.fromJson(root, LegadoReadConfig::class.java)
     }
 
@@ -426,39 +407,6 @@ object LegadoUpstreamModelJson {
     fun encodeLossless(rawJson: String, projectedValue: Any): String =
         rawJson.takeIf { it.isNotEmpty() } ?: gson.toJson(projectedValue)
 
-    internal fun validateBookSource(root: com.google.gson.JsonObject) {
-        validate(root,
-            strings = setOf("bookSourceUrl", "bookSourceName", "bookSourceGroup", "bookUrlPattern", "jsLib", "concurrentRate", "header", "loginUrl", "loginUi", "loginCheckJs", "coverDecodeJs", "bookSourceComment", "variableComment", "exploreUrl", "exploreScreen", "searchUrl", "mainJs"),
-            integers = setOf("bookSourceType", "customOrder", "weight"),
-            longs = setOf("lastUpdateTime", "respondTime"),
-            booleans = setOf("enabled", "enabledExplore", "enabledCookieJar", "eventListener", "customButton"),
-            nonNull = setOf("bookSourceUrl", "bookSourceName", "bookSourceType", "customOrder", "enabled", "enabledExplore", "lastUpdateTime", "respondTime", "weight", "eventListener", "customButton")
-        )
-        val ruleStringFields = mapOf(
-            "ruleExplore" to setOf("bookList", "name", "author", "intro", "kind", "lastChapter", "updateTime", "bookUrl", "coverUrl", "wordCount"),
-            "ruleSearch" to setOf("checkKeyWord", "bookList", "name", "author", "intro", "kind", "lastChapter", "updateTime", "bookUrl", "coverUrl", "wordCount"),
-            "ruleBookInfo" to setOf("init", "name", "author", "intro", "kind", "lastChapter", "updateTime", "coverUrl", "tocUrl", "wordCount", "canReName", "downloadUrls"),
-            "ruleToc" to setOf("preUpdateJs", "chapterList", "chapterName", "chapterUrl", "formatJs", "isVolume", "isVip", "isPay", "updateTime", "nextTocUrl"),
-            "ruleContent" to setOf("content", "subContent", "title", "nextContentUrl", "webJs", "sourceRegex", "replaceRegex", "imageStyle", "imageDecode", "payAction", "callBackJs", "contentBatch"),
-            "ruleReview" to setOf("reviewUrl", "avatarRule", "contentRule", "postTimeRule", "reviewQuoteUrl", "voteUpUrl", "voteDownUrl", "postReviewUrl", "postQuoteUrl", "deleteUrl", "reviewSummaryUrl", "summaryListRule", "summaryParagraphIndexRule", "summaryParagraphDataRule", "summaryCountRule", "reviewDetailUrl", "reviewDetailNextPageUrl", "detailListRule", "detailIdRule", "detailAvatarRule", "detailNameRule", "detailBadgeRule", "detailContentRule", "replyListRule", "replyIdRule", "replyAvatarRule", "replyNameRule", "replyBadgeRule", "replyContentRule")
-        )
-        ruleStringFields.forEach { (key, fields) ->
-            root.get(key)?.takeUnless { it.isJsonNull }?.let { value ->
-                val parsed = if (value.isJsonObject) value else if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
-                    runCatching { JsonParser.parseString(value.asString) }.getOrNull()
-                } else null
-                require(parsed?.isJsonObject == true) { "BookSource.$key must be an object or legacy JSON object string" }
-                validate(parsed.asJsonObject, strings = fields)
-                if (key == "ruleContent") {
-                    validate(parsed.asJsonObject, integers = setOf("maxBatchSize"))
-                }
-                if (key == "ruleReview") {
-                    validate(parsed.asJsonObject, booleans = setOf("enabled"), nonNull = setOf("enabled"))
-                }
-            }
-        }
-    }
-
     private fun objectRoot(rawJson: String, label: String): com.google.gson.JsonObject {
         val root = JsonParser.parseString(rawJson)
         require(root.isJsonObject) { "Legado $label must be a JSON object" }
@@ -474,42 +422,43 @@ object LegadoUpstreamModelJson {
         }
     }
 
-    private fun validate(
-        root: com.google.gson.JsonObject,
-        strings: Set<String> = emptySet(),
-        integers: Set<String> = emptySet(),
-        longs: Set<String> = emptySet(),
-        decimals: Set<String> = emptySet(),
-        booleans: Set<String> = emptySet(),
-        objects: Set<String> = emptySet(),
-        arrays: Set<String> = emptySet(),
-        nonNull: Set<String> = emptySet(),
-    ) {
-        nonNull.forEach { key ->
-            if (root.has(key)) require(!root.get(key).isJsonNull) { "Field '$key' cannot be null" }
+    fun decodeBookSourceImport(
+        rawJson: String,
+        allowSourceUrls: Boolean = true,
+    ): LegadoBookSourceImportDocument {
+        val root = JsonParser.parseString(rawJson)
+        if (root.isJsonArray) {
+            return LegadoBookSourceImportDocument.Sources(root.asJsonArray.map(::decodeBookSourceObject))
         }
-        strings.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonPrimitive && it.asJsonPrimitive.isString) { "Field '$key' must be a string or null" }
-        } }
-        booleans.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean) { "Field '$key' must be a boolean or null" }
-        } }
-        integers.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber &&
-                runCatching { it.asBigDecimal.intValueExact() }.isSuccess) { "Field '$key' must be an integer or null" }
-        } }
-        longs.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber &&
-                runCatching { it.asBigDecimal.longValueExact() }.isSuccess) { "Field '$key' must be a long integer or null" }
-        } }
-        decimals.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber) { "Field '$key' must be numeric or null" }
-        } }
-        objects.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonObject) { "Field '$key' must be an object or null" }
-        } }
-        arrays.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
-            require(it.isJsonArray) { "Field '$key' must be an array or null" }
-        } }
+        require(root.isJsonObject) { "Expected a BookSource object, array, or sourceUrls wrapper" }
+        val value = root.asJsonObject
+        if (value.has("sourceUrls")) {
+            require(allowSourceUrls) { "Source URL wrappers are not allowed in this import context" }
+            val urls = value.get("sourceUrls")
+            require(urls != null && urls.isJsonArray) { "sourceUrls must be an array" }
+            val items = urls.asJsonArray.map { item ->
+                require(!item.isJsonNull) { "sourceUrls cannot contain null" }
+                val url = gson.fromJson(item, String::class.java)
+                require(!url.isNullOrBlank()) { "sourceUrls cannot contain blank entries" }
+                url
+            }
+            return LegadoBookSourceImportDocument.SourceUrls(items)
+        }
+        return LegadoBookSourceImportDocument.Sources(listOf(decodeBookSourceObject(value)))
     }
+
+    private fun decodeBookSourceObject(value: com.google.gson.JsonElement): LegadoUpstreamBookSource {
+        require(value.isJsonObject) { "BookSource entries must be JSON objects" }
+        val source = LegadoUpstreamBookSource.decode(value.toString())
+        require(source.bookSourceUrl.isNotBlank()) { "BookSource URL is required" }
+        return source
+    }
+
+    fun encodeBookSourcesLossless(sources: List<LegadoUpstreamBookSource>): String =
+        sources.joinToString(prefix = "[", postfix = "]") { encodeLossless(it.rawJson, it) }
+}
+
+sealed interface LegadoBookSourceImportDocument {
+    data class Sources(val items: List<LegadoUpstreamBookSource>) : LegadoBookSourceImportDocument
+    data class SourceUrls(val items: List<String>) : LegadoBookSourceImportDocument
 }

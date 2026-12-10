@@ -934,3 +934,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 已按固定上游 Kotlin 构造签名补充显式 null 边界：非空属性显式 null 拒绝，字段缺失仍应用上游构造默认值；可空属性允许显式 null。覆盖 Book、BookChapter、SearchBook、ReadConfig、BookSource 与 ReviewRule.enabled。
 - 新增默认值测试源码：Book origin/type/canUpdate/group/时间、BookChapter 标志/index、SearchBook type/chapterWordCount/respondTime、ReadConfig 默认设置；另测非空与可空字段对照。
 - 所有新增测试均未运行。第一阶段仍不能标记完成，仍需实测上游 Gson/Room converter 及真实导入导出行为。
+
+
+## 2026-12-10 第一阶段追加：固定上游 Gson 转换器与书源导入包装（源码未验证）
+
+- 固定版本 GsonExtensions.kt 核对确认：上游 INITIAL_GSON 的 StringJsonDeserializer 接受 primitive、把 object/array 保存为 JSON 字符串；IntJsonDeserializer 对数值执行 Number.toInt()，其他值返回 null；LocalDateTypeAdapter 同时接受 ISO 日期字符串与旧 {year,month,day} 对象，非法日期回退 null。六类规则各自接受 JSON object 或 JSON-string，并对其他 JSON 形态返回 null。
+- 将模型层解码器改为上述 pinned Gson 语义；保留 rawJson 以便未知字段/null/原始 wire 数据导出。移除先前过度严格、与上游 Gson 不一致的类型/非空拒绝逻辑。应用导入安全 codec 的输入大小/深度/重复 URL 限制仍独立保留。
+- 新增 sourceUrls 包装导入模型与 allowSourceUrls 控制，按上游导入逻辑拒绝 null/空 URL；增加 BookSource 数组无损导出和 LocalDate 旧对象/Gson coercion 测试源码。
+- 发现并修复此前模型测试源码缺少 JsonParser import 的编译问题（仅静态修正，未实际编译）。
+- 当前仍未运行 Gradle/单测/CI；未修改 workflow，未主动启动/取消 CI，未构建 APK。第一阶段继续进行中。

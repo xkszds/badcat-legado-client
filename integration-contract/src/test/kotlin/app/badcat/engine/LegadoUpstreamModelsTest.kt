@@ -1,5 +1,7 @@
 package app.badcat.engine
 
+import com.google.gson.JsonParser
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -174,21 +176,19 @@ class LegadoUpstreamModelsTest {
 
 
     @Test
-    fun rejectsInvalidPinnedEntityFieldTypesBeforeGsonCoercion() {
-        val invalid = listOf(
-            { LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"x","type":"text"}""") },
-            { LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"x","canUpdate":"yes"}""") },
-            { LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","index":1.5}""") },
-            { LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","start":"10"}""") },
-            { LegadoUpstreamModelJson.decodeSearchBook("""{"bookUrl":"x","respondTime":1.2}""") },
-            { LegadoUpstreamModelJson.decodeReadConfig("""{"readSimulating":1}""") },
-            { LegadoUpstreamModelJson.decodeReadConfig("""{"manualReplaceRuleIds":["1"]}""") },
-            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","enabled":"true"}""") },
-            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","ruleSearch":[]}""") }
+    fun matchesPinnedGsonStringAndIntegerCoercion() {
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":123,"name":{"title":"coerced"},"type":8}"""
         )
-        invalid.forEach { decode ->
-            kotlin.test.assertFailsWith<IllegalArgumentException> { decode() }
-        }
+        assertEquals("123", book.bookUrl)
+        assertEquals("""{"title":"coerced"}""", book.name)
+
+        val config = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"pageAnim":"invalid","startChapter":2.9,"startDate":"not-a-date"}"""
+        )
+        assertEquals(null, config.pageAnim)
+        assertEquals(2, config.startChapter)
+        assertEquals(null, config.startDate)
     }
 
     @Test
@@ -207,44 +207,45 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
-    fun rejectsWrongTypedKnownFieldsInsideRuleEntities() {
-        val invalidRules = listOf(
-            """{"ruleExplore":{"bookList":42}}""",
-            """{"ruleSearch":{"checkKeyWord":true}}""",
-            """{"ruleBookInfo":{"canReName":false}}""",
-            """{"ruleToc":{"chapterList":[]}}""",
-            """{"ruleContent":{"maxBatchSize":1.5}}""",
-            """{"ruleReview":{"enabled":"yes"}}"""
+    fun matchesPinnedRuleAdapterObjectStringAndPrimitiveSemantics() {
+        val objectRule = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://rule.example","ruleSearch":{"bookList":42},"ruleContent":{"maxBatchSize":1.8}}"""
         )
-        invalidRules.forEachIndexed { index, ruleFields ->
-            val json = """{"bookSourceUrl":"https://rule-$index.example","bookSourceName":"Rule"}"""
-                .dropLast(1) + "," + ruleFields.removePrefix("{").removeSuffix("}")
-            kotlin.test.assertFailsWith<IllegalArgumentException> {
-                LegadoUpstreamBookSource.decode(json)
-            }
-        }
+        assertEquals("42", objectRule.ruleSearch?.bookList)
+        assertEquals(1, objectRule.ruleContent?.maxBatchSize)
+
+        val legacyRule = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://legacy-rule.example","ruleSearch":"{\"bookList\":\"div.book\"}"}"""
+        )
+        assertEquals("div.book", legacyRule.ruleSearch?.bookList)
+
+        val arrayRule = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://array-rule.example","ruleSearch":[]}"""
+        )
+        assertEquals(null, arrayRule.ruleSearch)
     }
 
     @Test
-    fun enforcesNonNullableUpstreamPropertiesWhileRetainingNullableOnes() {
-        val invalid = listOf(
-            { LegadoUpstreamModelJson.decodeBook("""{"bookUrl":null}""") },
-            { LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","title":null}""") },
-            { LegadoUpstreamModelJson.decodeSearchBook("""{"bookUrl":"b","respondTime":null}""") },
-            { LegadoUpstreamModelJson.decodeReadConfig("""{"reverseToc":null}""") },
-            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","eventListener":null}""") },
-            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","ruleReview":{"enabled":null}}""") }
+    fun preservesExplicitNullAndUpstreamBookSourceDefaults() {
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"b","kind":null}"""
         )
-        invalid.forEach { decode ->
-            kotlin.test.assertFailsWith<IllegalArgumentException> { decode() }
-        }
+        assertEquals(null, book.kind)
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+            """{"url":"c","start":null,"end":null}"""
+        )
+        assertEquals(null, chapter.start)
+        assertEquals(null, chapter.end)
+        val config = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"useReplaceRule":null}"""
+        )
+        assertEquals(null, config.useReplaceRule)
 
-        assertEquals(null, LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"b","kind":null}""").kind)
-        assertEquals(null, LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","start":null}""").start)
-        assertEquals(null, LegadoUpstreamModelJson.decodeReadConfig("""{"useReplaceRule":null}""").useReplaceRule)
-        assertEquals(null, LegadoUpstreamBookSource.decode(
-            """{"bookSourceUrl":"s","bookSourceName":"s","enabledCookieJar":null}"""
-        ).enabledCookieJar)
+        val source = LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"s","enabledCookieJar":null}""")
+        assertEquals("", source.bookSourceName)
+        assertEquals(0, source.bookSourceType)
+        assertEquals(180000L, source.respondTime)
+        assertEquals(null, source.enabledCookieJar)
     }
 
     @Test
@@ -275,4 +276,49 @@ class LegadoUpstreamModelsTest {
         assertEquals(1.0f, config.playSpeed)
         assertTrue(config.manualReplaceRuleIds.isEmpty())
     }
+    @Test
+    fun decodesLegacyLocalDateObjectAndSourceUrlsImportWrapper() {
+        val config = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"startDate":{"year":2026,"month":"12","day":10,"legacyExtra":"ignored"}}"""
+        )
+        assertEquals(LocalDate.of(2026, 12, 10), config.startDate)
+
+        val wrapper = LegadoUpstreamModelJson.decodeBookSourceImport(
+            """{"sourceUrls":["https://one.example","https://two.example"]}"""
+        )
+        assertEquals(
+            listOf("https://one.example", "https://two.example"),
+            (wrapper as LegadoBookSourceImportDocument.SourceUrls).items
+        )
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            LegadoUpstreamModelJson.decodeBookSourceImport(
+                """{"sourceUrls":["https://one.example"]}""",
+                allowSourceUrls = false
+            )
+        }
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            LegadoUpstreamModelJson.decodeBookSourceImport(
+                """{"sourceUrls":["https://one.example",null]}"""
+            )
+        }
+    }
+
+    @Test
+    fun exportsBookSourcesAsLosslessArrayAndUsesPinnedGsonFallbackForNewModels() {
+        val source = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://export.example","future":{"x":1}}"""
+        )
+        val exported = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeBookSourcesLossless(listOf(source))
+        ).asJsonArray.single().asJsonObject
+        assertEquals(1, exported.getAsJsonObject("future").get("x").asInt)
+
+        val generated = LegadoUpstreamModelJson.encodeLossless(
+            "",
+            LegadoBook(name = "<Book>", type = 8)
+        )
+        assertTrue(generated.contains("<Book>"))
+        assertTrue(generated.contains("\n"))
+    }
+
 }

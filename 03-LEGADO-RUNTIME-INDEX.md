@@ -313,3 +313,9 @@
 - 显式 retry 改为仅重试非 2xx、非 3xx 的完成响应；去掉额外 IOException 重试；response 在 retry 前已由 awaitResponse 消费并关闭。OkHttp 内建连接恢复仍保留。
 - 移除 reading root java.get/java.request 隐藏 15s timeout 和强制 redirect override。HTTPS downgrade 安全阻断保留。
 - 未运行 Gradle/CI；PoC-3 NOT APPROVED。第四册 0601–0707，共 107 条，剩余 93 条。
+
+
+## 2026-12-10 第三类 0708：固定 Gson 与 BookSource 导入包装语义（源码未验证）
+- 新增固定上游 INITIAL_GSON/GSON 转换器语义适配：String/Int/LocalDate coercion、六类规则对象/legacy JSON-string dispatch；保留 rawJson 无损载体。
+- 新增 sourceUrls 导入包装、URL 条目校验和 BookSource list export fixture。
+- 测试源码未运行，未启动 CI；第四册 0601–0708，共 108 条。

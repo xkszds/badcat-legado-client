@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本次文档同步前 main HEAD：`a7e1aca61b97728b0980ea912c23166c4b1e26ca`；第三类第四册最新登记 0707（0601–0707，共 107 条）。
+- 仓库：`xkszds/badcat-legado-client`；本次开始 main HEAD：`42965471f2900d7b7f462a78df0147feb0f3fb5a`；第三类第四册最新登记 0707（0601–0707，共 107 条）。
 - 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -106,3 +106,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 
 - 明确区分 Kotlin 上游非空属性与可空属性：显式 null 对非空字段拒绝，缺失字段仍按构造默认值处理；BookSource.enabledCookieJar、ReadConfig.useReplaceRule、BookChapter.start/end 等可空字段保留显式 null。新增默认值与 nullable/non-null 对照 fixture，未执行。
+
+
+### 第一阶段追加：固定上游 Gson / 导入包装格式对齐（源码未验证）
+
+- 重新对照 pinned GsonExtensions.kt：模型解码器现按 INITIAL_GSON/GSON 的 StringJsonDeserializer、IntJsonDeserializer、LocalDateTypeAdapter 行为处理 primitive/object、数字截断与旧 {year,month,day} 日期格式；六类规则恢复 object / legacy JSON-string / 非对象返回 null 的上游分派。
+- 删除先前错误地把上游 Gson 可接受/转换的字段一律拒绝的模型层严格校验；原始 rawJson 仍保留输入中的显式 null、未知字段和原始值。独立应用导入安全 codec 的大小/深度/重复 ID 限制不变。
+- 新增 sourceUrls 导入包装解析（含 allowSourceUrls 开关、null/空 URL 拒绝）、BookSource 列表无损导出、LocalDate 旧对象、Gson coercion fixtures。
+- 追加修正测试文件的 JsonParser import 缺失。以上仅源码核对与编辑，未运行 Gradle/测试。
