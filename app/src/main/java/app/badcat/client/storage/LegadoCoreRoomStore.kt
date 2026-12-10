@@ -615,8 +615,8 @@ class LegadoRoomBookSourceCatalog(
     val row=db.bookSourceRaw().get(sourceId)
      ?: error("BookSource raw JSON extension is missing for $sourceId; refusing a lossy status update")
     val source=LegadoBookSourceCodec.decode(checkedBookSourceRaw(sourceId,row.rawJson)).single()
-    check(source.enabled == entity.enabled || source.sourceId == entity.bookSourceUrl) {
-     "BookSource typed/raw identity mismatch for $sourceId"
+    check(source.enabled == entity.enabled) {
+     "BookSource enabled state differs between typed row and raw JSON for $sourceId"
     }
     persist(listOf(LegadoBookSourceCodec.withEnabled(source,enabled)),replaceExisting=false)
     EngineResult.Success(Unit)
