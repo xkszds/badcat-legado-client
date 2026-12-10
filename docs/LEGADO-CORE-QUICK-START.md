@@ -127,7 +127,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0798–0800 已对齐 pinned Gson Map 数字/Rule primitive 行为，并修复新父模型无 rawJson 时嵌套 future 字段丢失；0801–0802 修复当前 CI 编译阻塞并补充 HTTP 重试回归。当前第一阶段模型/序列化源码与回归已进一步补齐（0803 字段集合守卫、0804 字段类型守卫），但仍未完成验收：Run #5790（Actions ID `48499839177`）在 `:integration-contract:compileKotlin` 失败，错误位于 `OkHttpSourceRequestClient.kt:57`（期望 `EngineResult<SourceHttpResponse>`，推断 `Any`）；已在 0801 修复源码，但修复后尚未重新编译。该 workflow 后续模型测试、Rhino 测试、APK assemble 和 live probes 均跳过；未产出 APK。Room Instrumentation、KSP/Room schema export 仍未执行，`app/schemas` 不存在。后续必须先获得第一层专用测试执行授权/环境；当前唯一 workflow 是完整 Android build + live probes，未经明确授权不重跑。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0798–0800 已对齐 pinned Gson Map 数字/Rule primitive 行为，并修复新父模型无 rawJson 时嵌套 future 字段丢失；0801–0802 修复当前 CI 编译阻塞并补充 HTTP 重试回归。当前第一阶段模型/序列化源码与回归已进一步补齐（0803 六类 Rule 字段集合守卫、0804 六类 Rule 字段类型守卫、0805 六类核心模型字段类型与 List<Long> 泛型守卫、0806 rawJson wire 隔离及 ParagraphAnchor 固定 wire shape），模型契约测试源码共 58 项，均未执行；但仍未完成验收：Run #5790（Actions ID `48499839177`）在 `:integration-contract:compileKotlin` 失败，错误位于 `OkHttpSourceRequestClient.kt:57`（期望 `EngineResult<SourceHttpResponse>`，推断 `Any`）；已在 0801 修复源码，但修复后尚未重新编译。该 workflow 后续模型测试、Rhino 测试、APK assemble 和 live probes 均跳过；未产出 APK。Room Instrumentation、KSP/Room schema export 仍未执行，`app/schemas` 不存在。后续必须先获得第一层专用测试执行授权/环境；当前唯一 workflow 是完整 Android build + live probes，未经明确授权不重跑。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
