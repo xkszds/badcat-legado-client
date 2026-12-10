@@ -55,6 +55,12 @@ data class LegadoUpstreamBookSource(
     val customButton: Boolean = false,
     @Transient val rawJson: String = "",
 ) {
+    // Pinned upstream BookSource.equals/hashCode use bookSourceUrl identity.
+    override fun equals(other: Any?): Boolean =
+        other is LegadoUpstreamBookSource && other.bookSourceUrl == bookSourceUrl
+
+    override fun hashCode(): Int = bookSourceUrl.hashCode()
+
     companion object {
         private val gson = LegadoUpstreamModelJson.gson
 
