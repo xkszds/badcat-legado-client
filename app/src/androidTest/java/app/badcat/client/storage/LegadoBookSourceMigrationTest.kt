@@ -94,6 +94,45 @@ class LegadoBookSourceMigrationTest {
         }
     }
 
+
+    @Test
+    fun databaseInsertFailureRollsBackRowsAndMarkerThenRetriesFromOriginalFile() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val legacy = File(context.filesDir, "legado-book-sources.json")
+        val backup = File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        legacy.delete()
+        backup.delete()
+        val valid = """{"bookSourceUrl":"https://atomic.example/","bookSourceName":"Atomic"}"""
+            .toByteArray(Charsets.UTF_8)
+        writeAtomic(legacy, valid)
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            db.openHelper.writableDatabase.execSQL(
+                "CREATE TRIGGER fail_book_source_insert BEFORE INSERT ON book_sources BEGIN SELECT RAISE(ABORT, 'injected failure'); END"
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            assertTrue(catalog.all() is EngineResult.Failure)
+            assertTrue(db.bookSources().all().isEmpty())
+            assertTrue(db.bookSourceRaw().all().isEmpty())
+            assertEquals(null, db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+            assertTrue(legacy.exists())
+            assertTrue(backup.exists())
+            assertTrue(valid.contentEquals(legacy.readBytes()))
+
+            db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_book_source_insert")
+            assertTrue(catalog.all() is EngineResult.Success)
+            assertEquals(1, db.bookSources().all().size)
+            assertEquals(1, db.bookSourceRaw().all().size)
+            assertNotNull(db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+        } finally {
+            db.close()
+            legacy.delete()
+            backup.delete()
+        }
+    }
+
     private fun writeAtomic(file: File, bytes: ByteArray) {
         val atomic = AtomicFile(file)
         val output = atomic.startWrite()
