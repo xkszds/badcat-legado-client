@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0784。
+- 第三类登记范围：0001–0789。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0784（0601–0784 共 184 条）。
+- 最新第三类登记：0789（0601–0789 共 189 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -94,5 +94,8 @@
 - **0782：** 修复 Room typed/raw 比较误把 BookSource 规则/Book ReadConfig 的 transient rawJson 当成业务字段；新增 Android 回归，未执行。
 - **0783：** mapper 字段守卫升级为四类模型/Room Entity 双向逐字段值映射断言，未执行。
 - **0784：** 新增文件数据库重开后嵌套 ReadConfig/ParagraphAnchor/BookSource rule future 字段持久化测试，未执行。
+- **0785–0786：** 六类 Room rule converter legacy JSON-string 原文/编辑保留矩阵与 malformed/wrong-root fail-closed 矩阵；未执行。
+- **0787–0788：** ReadConfig Room converter 原始 JSON/嵌套 future 字段编辑保留与 null/wrong-root 输入矩阵；未执行。
+- **0789：** Android Room 书源 legacy JSON-string 读取、覆盖更新和导出闭环回归；未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
