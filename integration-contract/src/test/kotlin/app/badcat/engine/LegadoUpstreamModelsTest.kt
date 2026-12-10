@@ -1453,4 +1453,51 @@ class LegadoUpstreamModelsTest {
     }
 
 
+    @Test
+    fun allSixRuleColumnAdaptersUnwrapLegacyJsonStringsBeforeGsonDecoding() {
+        val gson = com.google.gson.Gson()
+        val fixtures = listOf(
+            LegadoBookSourceRuleKind.EXPLORE to
+                """ { "bookList" : "div.item", "future" : {"v":1} } """,
+            LegadoBookSourceRuleKind.SEARCH to
+                """ { "bookList" : "li.item", "future" : {"v":2} } """,
+            LegadoBookSourceRuleKind.BOOK_INFO to
+                """ { "name" : "h1", "future" : {"v":3} } """,
+            LegadoBookSourceRuleKind.TOC to
+                """ { "chapterList" : "a.chapter", "future" : {"v":4} } """,
+            LegadoBookSourceRuleKind.CONTENT to
+                """ { "content" : "#content", "future" : {"v":5} } """,
+            LegadoBookSourceRuleKind.REVIEW to
+                """ { "enabled" : true, "future" : {"v":6} } """,
+        )
+
+        fixtures.forEach { (kind, raw) ->
+            val decoded = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+                kind,
+                gson.toJson(raw),
+            )
+            assertTrue(decoded != null, "Legacy JSON-string payload must decode for $kind")
+            val rawJson = when (decoded) {
+                is LegadoExploreRule -> decoded.rawJson
+                is LegadoSearchRule -> decoded.rawJson
+                is LegadoBookInfoRule -> decoded.rawJson
+                is LegadoTocRule -> decoded.rawJson
+                is LegadoContentRule -> decoded.rawJson
+                is LegadoReviewRule -> decoded.rawJson
+                else -> error("Unexpected projection for $kind: $decoded")
+            }
+            assertEquals(raw, rawJson, "Inner wire text must remain exact for $kind")
+        }
+
+        val malformedLegacy = gson.toJson("{")
+        fixtures.forEach { (kind, _) ->
+            assertEquals(
+                null,
+                LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, malformedLegacy),
+                "Malformed inner JSON must fail closed for $kind",
+            )
+        }
+    }
+
+
 }
