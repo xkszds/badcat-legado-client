@@ -137,6 +137,10 @@ class LegadoBookSourceCodecTest {
         assertEquals(second, decoded[1].rawJson)
         assertEquals(first, decoded[0].toEngineSource().rawJson)
         assertEquals(second, decoded[1].toEngineSource().rawJson)
+
+        val reimported = LegadoBookSourceCodec.decode(LegadoBookSourceCodec.encode(decoded))
+        assertEquals(first, reimported[0].rawJson)
+        assertEquals(second, reimported[1].rawJson)
     }
 
     @Test
