@@ -145,8 +145,10 @@
 
 ## 唯一下一步
 
-Run #30 已实际运行 Android Room Instrumentation 65 项，64 通过、1 失败。失败在 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless：Book 的类型化 ReadConfig 编辑值 reverseToc=true 被旧值覆盖。根因是 incomingWire == null 时无条件保留 Room 旧值，忽略了非 null 的类型化 ReadConfig。已在 LegadoCoreRoomStore.saveBook 修正为：有 wire JSON 时按 readConfig 字段缺省/null 决定保留；无 wire JSON 时仅当类型化 ReadConfig 本身为 null 才保留。修复提交 8b4d32b；专用 CI #31（ID 48661744450）已启动，前置步骤成功，Android Instrumentation Kotlin 编译仍在执行。下一步跟踪该运行并在结束后读取完整报告。
+Run #31（ID 48661744450，SHA 8b4d32b）已完整通过：集成契约 524 项、Room JVM 15 项、Android Room Instrumentation 65 项全部通过，均无失败/错误/跳过；KSP/Room schema export 和 Android Instrumentation 编译成功。artifact 已逐项检查，生成的 Room schema 文件存在。
 
-CI #30 的集成/JVM 测试、Rhino 固定依赖与扩展源码校验、KSP/schema export、Android Instrumentation Kotlin 编译均成功；Room schema 已在 artifact 中真实生成。第一阶段仍 PARTIAL / NOT VERIFIED，直到后续运行全部必需测试通过并完成报告审查，不进入 AnalyzeRule。
+当前唯一验证阻塞是后续提交 20d20e2：它在保存前将类型化 ReadConfig 编辑合并进嵌套 rawJson，以同时更新 Room 列与父 Book 快照并保留 future 字段。Run #32（ID 48662230003，SHA 20d20e2）attempt 2 正在执行；最新检查时集成契约 524 项已成功，固定 Rhino 校验、KSP/schema export 成功，Room JVM 契约测试正在执行。下一步持续跟踪 attempt 2，完成后下载 artifact，检查 Instrumentation 的全部 65 项报告及失败日志。
+
+第一阶段仍 PARTIAL / NOT VERIFIED：Run #31 的成功只证明 SHA 8b4d32b，不能替代对 20d20e2 的验证。Run #32 最终报告通过并完成 Stage 1 证据审查前，不进入 AnalyzeRule。
 
 迁移边界保持不变：当前实际 Room 迁移仅覆盖旧 legado-book-sources.json；Badcat 收藏/文件夹/进度/书签/历史等仍由各自旧 owner 管理，尚未迁移到 Room 扩展表。它们的身份/单位与上游 Book/BookGroup/Bookmark/ReadRecord 不等价；原版 /data/data/com.hhm.verticalsearch/ 与 hhmss.db 继续只读保护，不猜测其 schema 或把它作为迁移输入。
