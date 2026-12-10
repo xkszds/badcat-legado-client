@@ -90,4 +90,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对照固定上游 BookSource.kt（revision 330e606c4d57e08adc056ff8ab7a4132c784da9a），扩展 LegadoBookSource typed projection，补入 bookUrlPattern/customOrder/concurrentRate/coverDecodeJs/bookSourceComment/variableComment/lastUpdateTime/respondTime/weight/exploreScreen/ruleReview/eventListener/customButton。
 - enabledCookieJar 显式保留 nullable 语义；ruleReview 纳入 typed projection 与规则对象校验；rawJson 继续作为完整文档保真载体，导出/启停修改保留未知顶层字段与未知嵌套规则字段。
 - 新增覆盖完整字段投影、null、ruleReview、未知字段及 JSON 结构 round-trip 的契约测试源码。尚未运行测试/编译，不能标记通过。
-- 尚缺：官方 Book/BookChapter/ReadConfig/SearchBook 与六类 rule model 的逐字段矩阵；导入/导出格式差异和字段类型/default/null 的完整 fixtures。
+- 本轮新增固定版本 Book/BookChapter/SearchBook/ReadConfig/ParagraphAnchor typed projection，覆盖数据库实体持久化字段（不含运行时缓存/Room/Parcelable行为）；LocalDate 使用 ISO-8601 适配；每个实体保留 rawJson 作为未知字段/null 的无损导出载体。
+- 新增覆盖 Book/ReadConfig 嵌套配置、段落锚点、章节 nullable 位置/fragment、SearchBook 默认字段、六类规则实体字段及未知嵌套属性的 fixtures/契约测试源码。仍未运行 Gradle/测试，不能标记通过。
+- 仍需完成：将 BookSource typed projection 与统一 rawJson 导入/导出入口贯通；逐项核对 BookSource/Book/BookChapter/SearchBook/ReadConfig 字段类型和上游 Gson/Room converter 的差异；补充畸形类型/旧格式/空对象/显式 null/时间默认策略测试。

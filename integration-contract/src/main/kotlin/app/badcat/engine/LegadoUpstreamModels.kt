@@ -187,3 +187,158 @@ data class LegadoReviewRule(
     val replyBadgeRule: String? = null,
     val replyContentRule: String? = null,
 )
+
+
+// The following projections mirror the pinned upstream Book.kt, BookChapter.kt and
+// SearchBook.kt constructor properties. rawJson is intentionally transient: it is
+// the authoritative lossless wire representation, including fields unknown to this
+// client version. Runtime-only properties (HTML caches, lazy maps, folder names,
+// database helpers and Parcelable behavior) are deliberately not serialized here.
+data class LegadoBook(
+    val bookUrl: String = "",
+    val tocUrl: String = "",
+    val origin: String = "loc_book",
+    val originName: String = "",
+    val name: String = "",
+    val author: String = "",
+    val kind: String? = null,
+    val customTag: String? = null,
+    val coverUrl: String? = null,
+    val customCoverUrl: String? = null,
+    val intro: String? = null,
+    val customIntro: String? = null,
+    val charset: String? = null,
+    val type: Int = 0,
+    val group: Long = 0L,
+    val latestChapterTitle: String? = null,
+    val latestChapterTime: Long = 0L,
+    val lastCheckTime: Long = 0L,
+    val lastCheckCount: Int = 0,
+    val totalChapterNum: Int = 0,
+    val durChapterTitle: String? = null,
+    val durChapterIndex: Int = 0,
+    val durVolumeIndex: Int = 0,
+    val chapterInVolumeIndex: Int = 0,
+    val durChapterPos: Int = 0,
+    val durChapterTime: Long = 0L,
+    val wordCount: String? = null,
+    val canUpdate: Boolean = true,
+    val order: Int = 0,
+    val originOrder: Int = 0,
+    val variable: String? = null,
+    val readConfig: LegadoReadConfig? = null,
+    val syncTime: Long = 0L,
+    val persistedCoverUrl: String? = null,
+    @Transient val rawJson: String = "",
+)
+
+data class LegadoBookChapter(
+    val url: String = "",
+    val title: String = "",
+    val isVolume: Boolean = false,
+    val baseUrl: String = "",
+    val bookUrl: String = "",
+    val index: Int = 0,
+    val isVip: Boolean = false,
+    val isPay: Boolean = false,
+    val resourceUrl: String? = null,
+    val tag: String? = null,
+    val wordCount: String? = null,
+    val start: Long? = null,
+    val end: Long? = null,
+    val startFragmentId: String? = null,
+    val endFragmentId: String? = null,
+    val variable: String? = null,
+    val imgUrl: String? = null,
+    @Transient val rawJson: String = "",
+)
+
+data class LegadoSearchBook(
+    val bookUrl: String = "",
+    val origin: String = "",
+    val originName: String = "",
+    val type: Int = 0,
+    val name: String = "",
+    val author: String = "",
+    val kind: String? = null,
+    val coverUrl: String? = null,
+    val intro: String? = null,
+    val wordCount: String? = null,
+    val latestChapterTitle: String? = null,
+    val tocUrl: String = "",
+    val time: Long = 0L,
+    val variable: String? = null,
+    val originOrder: Int = 0,
+    val chapterWordCountText: String? = null,
+    val chapterWordCount: Int = -1,
+    val respondTime: Int = -1,
+    @Transient val rawJson: String = "",
+)
+
+data class LegadoReadConfig(
+    val reverseToc: Boolean = false,
+    val reverseTocDisplay: Boolean = false,
+    val tocExpanded: Boolean = true,
+    val pageAnim: Int? = null,
+    val reSegment: Boolean = false,
+    val imageStyle: String? = null,
+    val useReplaceRule: Boolean? = null,
+    val delTag: Long = 0L,
+    val ttsEngine: String? = null,
+    val splitLongChapter: Boolean = true,
+    val readSimulating: Boolean = false,
+    val startDate: java.time.LocalDate? = null,
+    val startChapter: Int? = null,
+    val dailyChapters: Int = 3,
+    val openCredits: Int = 0,
+    val closeCredits: Int = 0,
+    val playMode: Int = 0,
+    val playSpeed: Float = 1.0f,
+    val useGlobalAudioSkip: Boolean = false,
+    val manualReplaceRuleIds: List<Long> = emptyList(),
+    val paragraphAnchor: LegadoParagraphAnchor? = null,
+)
+
+data class LegadoParagraphAnchor(
+    val chapterUrl: String = "",
+    val itemId: String = "",
+    val chapterPosition: Int = 0,
+)
+
+/**
+ * JSON boundary for pinned upstream model fixtures. Decoders retain the exact input
+ * bytes-as-text; encodeLossless returns that original document instead of rebuilding
+ * it from a projection, so unknown top-level/nested properties and explicit nulls
+ * survive import/export. This does not claim Room/Parcelable parity.
+ */
+object LegadoUpstreamModelJson {
+    private val gson = com.google.gson.GsonBuilder()
+        .registerTypeAdapter(
+            java.time.LocalDate::class.java,
+            com.google.gson.JsonDeserializer<java.time.LocalDate> { json, _, _ ->
+                if (json == null || json.isJsonNull) null else java.time.LocalDate.parse(json.asString)
+            }
+        )
+        .registerTypeAdapter(
+            java.time.LocalDate::class.java,
+            com.google.gson.JsonSerializer<java.time.LocalDate> { value, _, _ ->
+                com.google.gson.JsonPrimitive(value.toString())
+            }
+        )
+        .create()
+
+    fun decodeBook(rawJson: String): LegadoBook =
+        gson.fromJson(rawJson, LegadoBook::class.java).copy(rawJson = rawJson)
+
+    fun decodeBookChapter(rawJson: String): LegadoBookChapter =
+        gson.fromJson(rawJson, LegadoBookChapter::class.java).copy(rawJson = rawJson)
+
+    fun decodeSearchBook(rawJson: String): LegadoSearchBook =
+        gson.fromJson(rawJson, LegadoSearchBook::class.java).copy(rawJson = rawJson)
+
+    fun decodeReadConfig(rawJson: String): LegadoReadConfig =
+        gson.fromJson(rawJson, LegadoReadConfig::class.java)
+
+    fun encodeLossless(rawJson: String, projectedValue: Any): String =
+        rawJson.takeIf { it.isNotEmpty() } ?: gson.toJson(projectedValue)
+}

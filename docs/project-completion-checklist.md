@@ -901,3 +901,14 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - ruleReview 加入 JSON object / legacy JSON-string rule object 验证及 typed JSON 映射；原始 rawJson 继续承担未知字段无损往返，测试断言导出 JSON 结构与输入一致，并检查 engine projection 保留原始文档。
 - 新增测试源码：projectsAllPinnedBookSourceMetadataAndReviewRuleWithoutDroppingRawFields。未运行 Gradle/测试/CI；未改 workflow、未构建 APK、未进行 UI 或第二层验收。
 - 当前阶段仍未完成：Book、BookChapter、SearchBook、ReadConfig 和全部 rule entity 的字段/默认值/nullable/序列化差异矩阵待建立。下一步继续第一阶段，不进入第二阶段。
+
+
+## 2026-12-10 第一阶段扩展：Book / BookChapter / SearchBook / ReadConfig 模型投影（源码未验证）
+
+- 固定上游版本：LegadoTeam/legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 已直接读取该 revision 的 `BookSource.kt`、`Book.kt`、`BookChapter.kt`、`SearchBook.kt` 及六个 rule entity 文件（ExploreRule/SearchRule/BookInfoRule/TocRule/ContentRule/ReviewRule），并逐字段对照本地投影。
+- 新增 `LegadoBook`、`LegadoBookChapter`、`LegadoSearchBook`、`LegadoReadConfig`、`LegadoParagraphAnchor` typed projection；覆盖上游实体构造属性、默认值、nullable 字段及嵌套 ReadConfig/ParagraphAnchor。Book/Chapter/SearchBook 的 runtime-only HTML、lazy map、folder/cache/Room/Parcelable 行为不纳入 JSON model。
+- 新增 `LegadoUpstreamModelJson` 解码入口，LocalDate 采用 ISO-8601 字符串适配；原始 JSON 通过 transient rawJson 保留，`encodeLossless` 在原始文档存在时直接返回原文，避免未知顶层/嵌套字段和显式 null 因 typed projection 被丢弃。
+- 新增契约 fixture 源码覆盖 Book + ReadConfig + ParagraphAnchor、BookChapter nullable start/end/fragment、SearchBook 默认 chapterWordCount、六类规则字段及未知嵌套属性。
+- 当前状态：仅源码变更，尚未运行 Gradle 编译或测试；不代表 Gson/Room/Parcelable 全部语义等价，也不代表第一阶段完成。未启动/取消 CI，未修改 workflow，未构建 APK，未进入第二层验收。
+- 下一步仍在第一阶段：统一各实体的导入/导出入口，逐项校验 Gson converter 的旧格式兼容、默认值/null/畸形字段行为和序列化往返，再补齐对应测试证据。
