@@ -160,7 +160,20 @@ data class LegadoContentRule(
     val contentBatch: String? = null,
     val maxBatchSize: Int? = null,
     @Transient val rawJson: String = ""
-)
+) {
+    // Match pinned upstream ContentRule.toString(): the transient lossless wire
+    // snapshot is not part of the Java/Rhino-facing rule representation.
+    override fun toString(): String = buildString {
+        append("ContentRule(content=$content, subContent=$subContent, title=$title, ")
+        append("nextContentUrl=$nextContentUrl, webJs=$webJs, sourceRegex=$sourceRegex, ")
+        append("replaceRegex=$replaceRegex, imageStyle=$imageStyle, imageDecode=$imageDecode, ")
+        append("payAction=$payAction, callBackJs=$callBackJs")
+        if (contentBatch != null || maxBatchSize != null) {
+            append(", contentBatch=$contentBatch, maxBatchSize=$maxBatchSize")
+        }
+        append(')')
+    }
+}
 
 data class LegadoReviewRule(
     val reviewUrl: String? = null,
