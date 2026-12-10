@@ -1532,4 +1532,46 @@ class LegadoUpstreamModelsTest {
     }
 
 
+    @Test
+    fun freshParentSerializationPreservesNestedRuleAndReadConfigWireSnapshots() {
+        val ruleRaw = """ { "bookList" : "div.old", "futureRule" : {"revision":1} } """
+        val rule = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.EXPLORE,
+            ruleRaw,
+        ) as LegadoExploreRule
+        val freshSource = LegadoUpstreamBookSource(
+            bookSourceUrl = "https://fresh-parent.example",
+            ruleExplore = rule.copy(bookList = "div.new"),
+        )
+        val sourceJson = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless("", freshSource)
+        ).asJsonObject
+        assertEquals(
+            "div.new",
+            sourceJson.getAsJsonObject("ruleExplore").get("bookList").asString,
+        )
+        assertEquals(
+            1,
+            sourceJson.getAsJsonObject("ruleExplore")
+                .getAsJsonObject("futureRule").get("revision").asInt,
+        )
+
+        val configRaw = """ { "reverseToc" : false, "futureConfig" : {"revision":2} } """
+        val config = LegadoUpstreamModelJson.decodeReadConfig(configRaw)
+        val freshBook = LegadoBook(
+            bookUrl = "fresh-book",
+            readConfig = config.copy(reverseToc = true),
+        )
+        val bookJson = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless("", freshBook)
+        ).asJsonObject
+        assertEquals(true, bookJson.getAsJsonObject("readConfig").get("reverseToc").asBoolean)
+        assertEquals(
+            2,
+            bookJson.getAsJsonObject("readConfig")
+                .getAsJsonObject("futureConfig").get("revision").asInt,
+        )
+    }
+
+
 }
