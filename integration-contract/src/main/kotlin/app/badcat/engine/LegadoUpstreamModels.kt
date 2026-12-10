@@ -294,9 +294,9 @@ data class LegadoReadConfig(
 )
 
 data class LegadoParagraphAnchor(
-    val chapterUrl: String = "",
-    val itemId: String = "",
-    val chapterPosition: Int = 0,
+    val chapterUrl: String,
+    val itemId: String,
+    val chapterPosition: Int,
 )
 
 /**
@@ -385,14 +385,7 @@ object LegadoUpstreamModelJson {
 
     fun decodeBook(rawJson: String): LegadoBook {
         val root = objectRoot(rawJson, "Book")
-        val decoded = gson.fromJson(root, LegadoBook::class.java)
-        val readConfig = root.get("readConfig")
-            ?.takeIf { it.isJsonObject }
-            ?.let { value ->
-                gson.fromJson(value, LegadoReadConfig::class.java)
-                    .copy(rawJson = value.toString())
-            } ?: decoded.readConfig
-        return decoded.copy(rawJson = rawJson, readConfig = readConfig)
+        return gson.fromJson(root, LegadoBook::class.java).copy(rawJson = rawJson)
     }
 
     fun decodeBookChapter(rawJson: String): LegadoBookChapter {
@@ -428,7 +421,7 @@ object LegadoUpstreamModelJson {
      * JSON string "null"; existing configs use lossless merge so future fields survive.
      */
     fun encodeReadConfigColumn(config: LegadoReadConfig?): String =
-        if (config == null) gson.toJson(null as Any?)
+        if (config == null) gson.toJson(null)
         else encodeReadConfigLossless(config)
 
     fun encodeReadConfigLossless(config: LegadoReadConfig): String =

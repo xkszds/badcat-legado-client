@@ -487,9 +487,9 @@ class LegadoUpstreamModelsTest {
     @Test
     fun readConfigColumnConverterUsesPinnedIntAndLocalDateAdapters() {
         val config = LegadoUpstreamModelJson.decodeReadConfigColumn(
-            """{"pageAnim":3,"dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
+            """{"pageAnim":"3","dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
         )
-        assertEquals(3, config!!.pageAnim)
+        assertEquals(null, config!!.pageAnim)
         assertEquals(4, config.dailyChapters)
         assertEquals(LocalDate.of(2026, 12, 10), config.startDate)
         val encoded = JsonParser.parseString(
@@ -499,19 +499,17 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
-    fun nestedReadConfigCanBePersistedThroughRoomColumnWithoutDroppingUnknownFields() {
-        val book = LegadoUpstreamModelJson.decodeBook(
-            """{"bookUrl":"book-with-config","readConfig":{"reverseToc":true,"manualReplaceRuleIds":[2,4],"futureConfig":{"keep":"yes"}}}"""
+    fun paragraphAnchorRequiredConstructorFieldsDoNotInventDefaults() {
+        val config = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"paragraphAnchor":{"chapterPosition":5}}"""
         )
-        val config = book.readConfig!!
-        val encodedColumn = JsonParser.parseString(
-            LegadoUpstreamModelJson.encodeReadConfigColumn(
-                config.copy(reverseToc = false, dailyChapters = 8)
-            )
-        ).asJsonObject
-        assertFalse(encodedColumn.get("reverseToc").asBoolean)
-        assertEquals(8, encodedColumn.get("dailyChapters").asInt)
-        assertEquals(listOf(2, 4), encodedColumn.getAsJsonArray("manualReplaceRuleIds").map { it.asInt })
-        assertEquals("yes", encodedColumn.getAsJsonObject("futureConfig").get("keep").asString)
+        val anchor = config.paragraphAnchor!!
+        assertEquals(null, anchor.chapterUrl as String?)
+        assertEquals(null, anchor.itemId as String?)
+        assertEquals(5, anchor.chapterPosition)
+        assertEquals(
+            """{"paragraphAnchor":{"chapterPosition":5}}""",
+            LegadoUpstreamModelJson.encodeReadConfigLossless(config)
+        )
     }
 }

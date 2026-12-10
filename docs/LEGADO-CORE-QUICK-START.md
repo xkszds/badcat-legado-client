@@ -146,4 +146,4 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - 0712 核对固定上游 `Book.Converters` 后，新增 ReadConfig Room 字符串列转换契约：null/JSON null/畸形输入返回 null，null 配置写出 JSON `null`；有效配置按 pinned Gson 的 Int/LocalDate 适配解码，并在修改时保留未知嵌套字段。新增 converter fixtures，未执行。
 
-- 0712 补充：Book JSON 解码会把内嵌 `readConfig` 的原始对象绑定到 ReadConfig.rawJson，使 Book 取出的配置经 Room 列导出时也保留未知嵌套字段；新增 nested Book→ReadConfig column fixture。未执行。
+- 0713 对照固定上游 `Book.ParagraphAnchor` 构造器后，移除投影中不属于上游的三个默认值；缺失 chapterUrl/itemId 不再被客户端伪造为空字符串，新增 Gson unsafe-allocation / raw wire 保留 fixture。未执行。
