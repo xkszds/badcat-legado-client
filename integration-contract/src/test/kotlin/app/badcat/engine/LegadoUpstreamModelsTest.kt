@@ -29,6 +29,35 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun contentRuleToStringMatchesPinnedUpstreamAndExcludesLosslessRawJson() {
+        val basic = LegadoContentRule(
+            content = "#content",
+            rawJson = """{"futureRuleField":{"keep":true}}""",
+        )
+        assertEquals(
+            "ContentRule(content=#content, subContent=null, title=null, " +
+                "nextContentUrl=null, webJs=null, sourceRegex=null, " +
+                "replaceRegex=null, imageStyle=null, imageDecode=null, " +
+                "payAction=null, callBackJs=null)",
+            basic.toString(),
+        )
+
+        val batched = LegadoContentRule(
+            content = "#content",
+            contentBatch = "batch-rule",
+            maxBatchSize = 12,
+            rawJson = """{"futureRuleField":{"keep":true}}""",
+        )
+        assertEquals(
+            "ContentRule(content=#content, subContent=null, title=null, " +
+                "nextContentUrl=null, webJs=null, sourceRegex=null, " +
+                "replaceRegex=null, imageStyle=null, imageDecode=null, " +
+                "payAction=null, callBackJs=null, contentBatch=batch-rule, maxBatchSize=12)",
+            batched.toString(),
+        )
+    }
+
+    @Test
     fun matchesPinnedUpstreamBookChapterAndSearchBookIdentityEquality() {
         val bookBefore = LegadoUpstreamModelJson.decodeBook(
             """{"bookUrl":"same-book","name":"Before","author":"A"}"""
