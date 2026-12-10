@@ -17,8 +17,8 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0844；登记范围 0601–0844，共 244 条，剩余 0 条。
-- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。Run #29 实际运行 65 项 Android Room Instrumentation，64 项通过、1 项失败：类型化 Book 刷新时本地 ReadConfig 未保留。已在 main 提交修复（`9458cb8`），并增加中间状态回归断言（`58ccd33`）；专用 CI #30 正在验证，Android Instrumentation 正在运行，尚无最终结果。第一阶段未完成，不进入 AnalyzeRule。
+- 第三类最新登记：0845；登记范围 0601–0845，共 245 条，剩余 0 条。
+- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。Run #29 实际运行 65 项 Android Room Instrumentation，64 项通过、1 项失败：类型化 Book 刷新时本地 ReadConfig 未保留。已提交修复（`9458cb8`）和中间状态回归断言（`58ccd33`）。CI #30（ID `48653001274`）仍在执行 Android Room Instrumentation；截至本次刷新，前置步骤全部成功，模拟器测试尚无最终结果。第一阶段未完成，不进入 AnalyzeRule。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
