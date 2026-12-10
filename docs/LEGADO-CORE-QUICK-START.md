@@ -93,3 +93,10 @@
 - 源码审查发现 `LegadoUrlResolver` 已解析 URL option `js` 与 `bodyJs`，但 `LegadoJavaAjaxRequestAdapter` 直接交给 `SourceRequestFactory`，后者只消费静态请求字段，导致两个脚本选项被静默忽略。Legado `SourceHttpGateway` 的普通请求路径已有 URL js-before-request / bodyJs-after-response 处理，但这不代表 `java.ajax` 已实现 nested 语义。
 - 修复：`java.ajax` adapter 在 nested evaluator 尚未获批准时，对 `js`/`bodyJs` 返回 `RhinoHostFailure(UNSUPPORTED_RULE)`，不发起 HTTP 请求；新增 adapter regression test 断言两种选项均 fail-closed 且 request count 为 0。
 - 仅源码静态检查；未运行 Gradle/测试、未启动 Actions、未使用服务器、未修改工作流、未打 APK。PoC-3 仍 NOT APPROVED。
+
+
+### 2026-12-10 第三类 0703：nested AJAX result binding parity 审计
+
+- 固定上游 `AnalyzeUrl.evalJS(jsStr, result)` 每次创建新 `ScriptBindings`，注入本阶段 result，再 chain 到书源 jsLib shared scope（或 crypto fallback）及 source shared-global key；不是在外层持久 lexical VarScope 上临时覆盖属性。
+- 因此 0702 的同 scope 注入仅覆盖当前 `var result` fixture，不能证明 outer `let/const result` 正确；0702 期待 nested URL/body JS 访问并修改外层 lexical `let` 的测试也不等同于上游 AnalyzeUrl 的 scope 语义。
+- 已登记任务 `R3-LEGADO-NESTED-AJAX-BINDING-PARITY-20261210-0703`（审计 §24.10）：实现 per-stage child bindings、正确连接 source/jsLib shared state、补齐 var/let/const 与作用域隔离回归。未开始实现，未运行测试；PoC-3 仍 NOT APPROVED。当前只做第一层，不启动包含 APK/live-source probes 的 broad workflow。
