@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0744。
+- 第三类登记范围：0001–0745。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0744（0601–0744 共 144 条）。
+- 最新第三类登记：0745（0601–0745 共 145 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -54,5 +54,6 @@
 - **0742：** 修复 previousBookUrl 换源/身份变更时旧章节 raw 扩展未迁移；替换前捕获目标与旧身份的章节扩展，按 URL+bookUrl 精确匹配、按 URL 回退；新增 Android Room 回归测试，未执行。
 - **0743：** 修复新 bookUrl 因 `(name, author)` 唯一索引隐式替换旧 Book 时，旧章节未知字段未被捕获的问题；将实际旧 Book URL 加入 raw 扩展候选并定义稳定回退优先级；新增 Android Room 回归测试，未执行。
 - **0744：** 修复父 Book 快照把 `readConfig` 显式置 null、但存储层保留旧本地 ReadConfig 时，嵌套 future 字段可能丢失的问题；在父对象替换嵌套模型时回退使用嵌套模型自己的 raw JSON，并新增模型层及 Room 回归测试，未执行。
+- **0745：** 对齐固定上游 `INITIAL_GSON` 的无类型 Map 转换，补充递归对象/数组适配及 Long/Double 数值策略；新增嵌套 Map 数值语义测试源码，未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
