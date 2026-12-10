@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`186744784cf7deab5325f947ca607559c843baf9`；本轮核心源码提交 HEAD：`32f095e33f76aea8015a544c8d5ea616037ddb0d`；第三类最新登记 0715（0601–0715，共 115 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`c60b994e10f47d6cf6d3136c2c75c1641ff5dfe8`；本轮新增模型/Room schema 契约提交待记录；第三类最新登记 0715（0601–0715，共 115 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -46,7 +46,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 当前下一步（唯一主线）
 
-继续严格推进第一阶段：官方上游模型与无损序列化。已完成固定版本 BookSource/Book/BookChapter/SearchBook/ReadConfig 与六类规则的主要 typed projection、Gson coercion、BookSource codec 修改回写、legacy rule string 递归合并、LocalDate 双向适配、ReadConfig Room converter contract、Book.config legacy null-column 默认语义及实体字段清单契约源码。固定上游仅 Book.ReadConfig 有 Room TypeConverter；Book/BookChapter/SearchBook 是直接实体列。当前 app 尚无这些实体的统一 Legado 持久化 store，模型 codec 仍未接入书籍/章节真实存储。下一步补齐模型 codec 与可用存储接口之间的契约边界及剩余 nullable/异常/集合语义，并准备安全可执行的第一层测试路径；未有验证证据前不进入 AnalyzeRule/AnalyzeUrl。既有 Gate #3–#6 / PoC-3 仍保持独立阻塞记录，不得宣称通过。Gate #4 目前仅有 resolver/factory-level 请求默认值和选项透传测试，尚未证明两个 Android roots 在相同输入下实际生成完全相同的 SourceHttpRequest；reading root 的 durable login-session client 与 gateway root 注入 client 的差异也需要明确隔离测试。Gate #1/#2 的应用层 nested AJAX fixture 和 0704 child-scope parity 均未执行；Gate #3 的 0705 parent-cancel-active-transport 也未执行；Gate #5 ABI manifest 未执行；Gate #6 timeout/parent-cancellation precedence 未执行。所有 gate 通过前生产 nested AJAX 保持 fail-closed。
+继续严格推进第一阶段：官方上游模型与无损序列化。已完成固定版本 BookSource/Book/BookChapter/SearchBook/ReadConfig 与六类规则的主要 typed projection、Gson coercion、BookSource codec 修改回写、legacy rule string 递归合并、LocalDate 双向适配、ReadConfig Room converter contract、Book.config legacy null-column 默认语义及实体字段清单契约源码。固定上游 BookSource 与 Book 均声明 Room TypeConverters：BookSource 转换六类规则对象，Book 转换 readConfig；BookChapter 与 SearchBook 是直接实体列。当前 app 尚无这些实体的统一 Legado 持久化 store，模型 codec 仍未接入书籍/章节真实存储。已新增固定上游 Room 表结构契约，明确 BookSource/Book 的 converter 字段以及 BookChapter/SearchBook 的直接实体列、主键、索引和级联外键；下一步继续核对其余模型字段/默认值/异常/集合语义，并准备安全可执行的第一层测试路径；未有验证证据前不进入 AnalyzeRule/AnalyzeUrl。既有 Gate #3–#6 / PoC-3 仍保持独立阻塞记录，不得宣称通过。Gate #4 目前仅有 resolver/factory-level 请求默认值和选项透传测试，尚未证明两个 Android roots 在相同输入下实际生成完全相同的 SourceHttpRequest；reading root 的 durable login-session client 与 gateway root 注入 client 的差异也需要明确隔离测试。Gate #1/#2 的应用层 nested AJAX fixture 和 0704 child-scope parity 均未执行；Gate #3 的 0705 parent-cancel-active-transport 也未执行；Gate #5 ABI manifest 未执行；Gate #6 timeout/parent-cancellation precedence 未执行。所有 gate 通过前生产 nested AJAX 保持 fail-closed。
 
 ## 历史记录如何读取
 
@@ -153,3 +153,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0715 新增 pinned entity projection field-name contract：对 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 的实例字段集合逐项锁定上游构造器字段，防止后续遗漏或引入自创字段；测试源码未运行。
 
 - 代码复核修正：ReadConfig nullable Int 测试按固定上游 Gson 对 `Int?` 的实际 wrapper adapter 调整为数值输入；`encodeReadConfigColumn(null)` 固定输出 JSON `null`，避免 Kotlin/Java Gson 多重重载对 null 的编译歧义；修正 BookSource 重复 ID 错误消息中的字符串插值转义。以上仅源码静态修正，未运行。
+
+
+### 2026-12-10 0716：pinned Room schema contract（源码未验证）
+
+- 新增 `LegadoPinnedRoomSchema`，按固定上游实体注解记录 `book_sources`、`books`、`chapters`、`searchBooks` 的主键、索引、外键与 CASCADE 关系；这是 platform-neutral schema contract，不是 Room 数据库实现。
+- 纠正 0715 记录的 converter 范围表述：固定上游 `BookSource` 与 `Book` 均声明 `@TypeConverters`；前者转换六类 rule 对象，后者转换 `readConfig`。BookChapter/SearchBook 没有独立字段 converter，按 Room 实体列映射。
+- 新增四个 schema contract 测试源码；未运行 Gradle/测试，未启动 CI、未修改 workflow、未构建 APK。当前 app 仍没有 Book/BookChapter/SearchBook 的实际 Room store。

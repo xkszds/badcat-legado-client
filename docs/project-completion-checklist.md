@@ -993,3 +993,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 持久化边界复核：固定上游仅 `Book.ReadConfig` 有 Room TypeConverter；Book/BookChapter/SearchBook 使用 Room 实体列。当前 Badcat app 仅有文件型 BookSourceCatalog，未建立这三类阅读实体的 Legado DB store；不得把 model codec fixtures 描述为真实数据库接线完成。
 
 - 代码复核修正：ReadConfig nullable Int 测试按固定上游 Gson 对 `Int?` 的实际 wrapper adapter 调整为数值输入；`encodeReadConfigColumn(null)` 固定输出 JSON `null`，避免 Kotlin/Java Gson 多重重载对 null 的编译歧义；修正 BookSource 重复 ID 错误消息中的字符串插值转义。以上仅源码静态修正，未运行。
+
+
+## 2026-12-10 第一阶段追加：pinned Room schema 与实体关系契约（源码未验证）
+
+- 固定上游 revision：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。新增 `LegadoPinnedRoomSchema`，记录四个 Room entity：`book_sources`、`books`、`chapters`、`searchBooks`。
+- 锁定主键：BookSource.bookSourceUrl；Book.bookUrl；BookChapter(url, bookUrl)；SearchBook.bookUrl。锁定 Book(name, author) 唯一索引、BookChapter(bookUrl) 与 (bookUrl,index) 索引、SearchBook(bookUrl) 唯一索引与 origin 索引。
+- 锁定外键级联：BookChapter.bookUrl → books.bookUrl ON DELETE CASCADE；SearchBook.origin → book_sources.bookSourceUrl ON DELETE CASCADE。
+- **修正前序文档边界错误：** 上游并非只有 Book.ReadConfig 声明 TypeConverter。BookSource 同样声明 BookSource.Converters，覆盖 ruleExplore/ruleSearch/ruleBookInfo/ruleToc/ruleContent/ruleReview；Book 声明 Book.Converters，覆盖 readConfig。BookChapter/SearchBook 无独立 converter。
+- 新增 4 个 schema contract 测试源码。未运行 Gradle/单测；不代表真实 Room 数据库已接线。当前 app 仍无 Book/BookChapter/SearchBook 的 Room store；不新增伪造的 JSON converter 代替实体列。
+- 未启动/取消 CI，未修改 workflow，未构建 APK，未进入第二层八大类验收。第一阶段仍未完成。

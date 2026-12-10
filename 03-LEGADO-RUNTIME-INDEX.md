@@ -355,3 +355,10 @@
 - 0715：新增六个核心模型投影的字段名集合契约测试；Room 持久化边界已确认仅 Book.ReadConfig 使用 TypeConverter，Book/BookChapter/SearchBook 是直接 Room 实体列。未执行。
 
 - 代码复核修正：ReadConfig nullable Int 测试按固定上游 Gson 对 `Int?` 的实际 wrapper adapter 调整为数值输入；`encodeReadConfigColumn(null)` 固定输出 JSON `null`，避免 Kotlin/Java Gson 多重重载对 null 的编译歧义；修正 BookSource 重复 ID 错误消息中的字符串插值转义。以上仅源码静态修正，未运行。
+
+
+## 2026-12-10 第三类 0716：固定 Room schema / 外键 / converter 边界契约（源码未验证）
+- 对照 pinned Legado revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`，新增 `LegadoPinnedRoomSchema`，固定四个实体表名、主键、索引、外键和删除级联语义。
+- 修正 0715 的 Room converter 记录：BookSource 与 Book 都声明 TypeConverters；BookSource 转换六类规则对象，Book 转换 ReadConfig；BookChapter/SearchBook 直接映射实体列。
+- 新增测试源码覆盖 schema/primary keys/indexes/foreign keys/converter properties；未执行测试或编译。当前 app 无真实 Book/BookChapter/SearchBook Room store，schema contract 不代表 DB 接线完成。
+- 未启动/取消 CI、未改 workflow、未构建 APK。第四册当前范围 0601–0716，共 116 条，剩余 84 条。
