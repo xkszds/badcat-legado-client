@@ -445,6 +445,59 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun legacyMigrationIsIdempotentAndUsesLastDuplicateSourceSnapshot() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val backup = java.io.File(legacy.path + ".bak")
+        val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        try {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
+            legacy.writeText(
+                """[{"bookSourceUrl":"duplicate-migration","bookSourceName":"First","futureFirst":{"keep":1}},{"bookSourceUrl":"duplicate-migration","bookSourceName":"Last","futureLast":{"keep":2}}]"""
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val firstRead = catalog.all()
+
+            assertTrue(firstRead is app.badcat.engine.EngineResult.Success)
+            assertEquals("Last", db.bookSources().get("duplicate-migration")?.bookSourceName)
+            assertEquals(1, db.migrationMarkers().get("legacy-book-source-catalog-v1")?.importedCount)
+            val importedRaw = JsonParser.parseString(
+                db.bookSourceRaw().get("duplicate-migration")!!.rawJson
+            ).asJsonObject
+            assertTrue(importedRaw.getAsJsonObject("futureLast").get("keep").asInt == 2)
+
+            val changed = catalog.importJson(
+                """[{"bookSourceUrl":"duplicate-migration","bookSourceName":"Room edit"}]"""
+            )
+            assertTrue(changed is app.badcat.engine.EngineResult.Success)
+            legacy.writeText(
+                """[{"bookSourceUrl":"duplicate-migration","bookSourceName":"Stale legacy snapshot"}]"""
+            )
+
+            val secondRead = catalog.all()
+
+            assertTrue(secondRead is app.badcat.engine.EngineResult.Success)
+            assertEquals(
+                "Room edit",
+                db.bookSources().get("duplicate-migration")?.bookSourceName,
+                "A committed migration marker must prevent stale legacy data from being re-imported",
+            )
+            assertEquals(1, db.migrationMarkers().get("legacy-book-source-catalog-v1")?.importedCount)
+        } finally {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
+            db.close()
+        }
+    }
+
+    @Test
     fun legacyMigrationCanRetryAfterCorruptInputWithoutWritingMarker() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
