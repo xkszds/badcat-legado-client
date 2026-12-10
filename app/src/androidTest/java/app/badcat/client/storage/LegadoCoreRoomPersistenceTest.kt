@@ -97,6 +97,26 @@ class LegadoCoreRoomPersistenceTest {
             assertEquals("persisted-cover", loaded.persistedCoverUrl)
             assertEquals(true, loaded.readConfig?.reverseToc)
             assertEquals(null, store.book("book-2"))
+
+            val changedSourceBook = LegadoBook(
+                bookUrl = "book-after-source-change",
+                name = "Novel from new source",
+                author = "Author",
+            )
+            val changedSourceChapter = app.badcat.engine.LegadoBookChapter(
+                url = "chapter-after-source-change",
+                bookUrl = "book-after-source-change",
+                title = "New chapter",
+                index = 0,
+            )
+            store.replaceBookAndChapters(
+                changedSourceBook,
+                listOf(changedSourceChapter),
+                previousBookUrl = "book-2-replaced",
+            )
+            assertEquals(null, store.book("book-2-replaced"))
+            assertEquals("Novel from new source", store.book("book-after-source-change")?.name)
+            assertEquals(1, store.chapters("book-after-source-change").size)
         } finally {
             db.close()
         }
