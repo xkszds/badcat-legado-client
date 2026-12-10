@@ -525,4 +525,72 @@ class LegadoUpstreamModelsTest {
         )
         assertEquals(explicit, book.copy(readConfig = explicit).effectiveReadConfig())
     }
+
+    @Test
+    fun pinnedEntityProjectionFieldNamesMatchUpstreamConstructors() {
+        fun fields(type: Class<*>): Set<String> = type.declaredFields
+            .filterNot {
+                java.lang.reflect.Modifier.isStatic(it.modifiers) ||
+                    java.lang.reflect.Modifier.isTransient(it.modifiers) ||
+                    it.isSynthetic
+            }
+            .map { it.name }
+            .toSet()
+
+        assertEquals(
+            setOf(
+                "bookSourceUrl", "bookSourceName", "bookSourceGroup", "bookSourceType",
+                "bookUrlPattern", "customOrder", "enabled", "enabledExplore", "jsLib",
+                "enabledCookieJar", "concurrentRate", "header", "loginUrl", "loginUi",
+                "loginCheckJs", "coverDecodeJs", "bookSourceComment", "variableComment",
+                "lastUpdateTime", "respondTime", "weight", "exploreUrl", "exploreScreen",
+                "ruleExplore", "searchUrl", "ruleSearch", "ruleBookInfo", "ruleToc",
+                "ruleContent", "ruleReview", "mainJs", "eventListener", "customButton"
+            ),
+            fields(LegadoUpstreamBookSource::class.java)
+        )
+        assertEquals(
+            setOf(
+                "bookUrl", "tocUrl", "origin", "originName", "name", "author", "kind",
+                "customTag", "coverUrl", "customCoverUrl", "intro", "customIntro", "charset",
+                "type", "group", "latestChapterTitle", "latestChapterTime", "lastCheckTime",
+                "lastCheckCount", "totalChapterNum", "durChapterTitle", "durChapterIndex",
+                "durVolumeIndex", "chapterInVolumeIndex", "durChapterPos", "durChapterTime",
+                "wordCount", "canUpdate", "order", "originOrder", "variable", "readConfig",
+                "syncTime", "persistedCoverUrl"
+            ),
+            fields(LegadoBook::class.java)
+        )
+        assertEquals(
+            setOf(
+                "url", "title", "isVolume", "baseUrl", "bookUrl", "index", "isVip", "isPay",
+                "resourceUrl", "tag", "wordCount", "start", "end", "startFragmentId",
+                "endFragmentId", "variable", "imgUrl"
+            ),
+            fields(LegadoBookChapter::class.java)
+        )
+        assertEquals(
+            setOf(
+                "bookUrl", "origin", "originName", "type", "name", "author", "kind",
+                "coverUrl", "intro", "wordCount", "latestChapterTitle", "tocUrl", "time",
+                "variable", "originOrder", "chapterWordCountText", "chapterWordCount",
+                "respondTime"
+            ),
+            fields(LegadoSearchBook::class.java)
+        )
+        assertEquals(
+            setOf(
+                "reverseToc", "reverseTocDisplay", "tocExpanded", "pageAnim", "reSegment",
+                "imageStyle", "useReplaceRule", "delTag", "ttsEngine", "splitLongChapter",
+                "readSimulating", "startDate", "startChapter", "dailyChapters", "openCredits",
+                "closeCredits", "playMode", "playSpeed", "useGlobalAudioSkip",
+                "manualReplaceRuleIds", "paragraphAnchor"
+            ),
+            fields(LegadoReadConfig::class.java)
+        )
+        assertEquals(
+            setOf("chapterUrl", "itemId", "chapterPosition"),
+            fields(LegadoParagraphAnchor::class.java)
+        )
+    }
 }

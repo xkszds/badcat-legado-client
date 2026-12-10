@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main 基线：`186744784cf7deab5325f947ca607559c843baf9`；本轮提交后 main：待本轮最终提交；第三类第四册最新登记 0714（0601–0714，共 114 条）。0705–0714 新增测试源码均未执行验证。
+- 本轮开始 main 基线：`186744784cf7deab5325f947ca607559c843baf9`；本轮提交后 main：待本轮最终提交；第三类第四册最新登记 0715（0601–0715，共 115 条）。0705–0715 新增测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -988,3 +988,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0713 修正 ParagraphAnchor 投影构造签名：上游 chapterUrl、itemId、chapterPosition 均为无默认值参数；不再人为注入空字符串/0 默认值。新增缺字段 Gson 兼容 fixture，未执行。
 
 - 0714 对照 Book.config getter 补充运行时默认：Book.readConfig 为 null 时 effective config 的 useGlobalAudioSkip=true；独立 ReadConfig 默认仍为 false。新增区分两种默认的 fixture，未执行。
+
+- 0715 新增实体字段清单契约，逐项固定 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 的 pinned upstream 属性名；尚未执行。
+- 持久化边界复核：固定上游仅 `Book.ReadConfig` 有 Room TypeConverter；Book/BookChapter/SearchBook 使用 Room 实体列。当前 Badcat app 仅有文件型 BookSourceCatalog，未建立这三类阅读实体的 Legado DB store；不得把 model codec fixtures 描述为真实数据库接线完成。

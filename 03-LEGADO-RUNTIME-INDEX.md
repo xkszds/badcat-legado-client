@@ -351,3 +351,5 @@
 - 0713：ParagraphAnchor 三个 required constructor 参数已按 pinned upstream 修正；缺失字段测试源码新增，未执行。
 
 - 0714：区分 Book.config getter 的 legacy null-column 默认（useGlobalAudioSkip=true）与 ReadConfig 构造默认 false，新增 effectiveReadConfig projection 和测试源码，未执行。
+
+- 0715：新增六个核心模型投影的字段名集合契约测试；Room 持久化边界已确认仅 Book.ReadConfig 使用 TypeConverter，Book/BookChapter/SearchBook 是直接 Room 实体列。未执行。

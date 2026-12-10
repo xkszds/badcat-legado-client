@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`186744784cf7deab5325f947ca607559c843baf9`；本轮完成后 main HEAD：待本轮最终提交；第三类最新登记 0714（0601–0714，共 114 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`186744784cf7deab5325f947ca607559c843baf9`；本轮完成后 main HEAD：待本轮最终提交；第三类最新登记 0715（0601–0715，共 115 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -46,11 +46,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 当前下一步（唯一主线）
 
-继续严格推进第一阶段：官方上游模型与无损序列化。已完成固定版本 BookSource/Book/BookChapter/SearchBook/ReadConfig 与六类规则的主要 typed projection、Gson coercion、BookSource 实际 codec 修改回写、legacy rule string 递归合并、LocalDate 双向适配及集合导出 fixtures 源码。下一步核对 Book/BookChapter/SearchBook/ReadConfig 的上游持久化转换器和实际 app 存储接线，补齐剩余默认值/null/集合边界及端到端存取契约；在有执行证据前不进入 AnalyzeRule/AnalyzeUrl。既有 Gate #3–#6 / PoC-3 仍保持独立阻塞记录，不得宣称通过。Gate #4 目前仅有 resolver/factory-level 请求默认值和选项透传测试，尚未证明两个 Android roots 在相同输入下实际生成完全相同的 SourceHttpRequest；reading root 的 durable login-session client 与 gateway root 注入 client 的差异也需要明确隔离测试。Gate #1/#2 的应用层 nested AJAX fixture 和 0704 child-scope parity 均未执行；Gate #3 的 0705 parent-cancel-active-transport 也未执行；Gate #5 ABI manifest 未执行；Gate #6 timeout/parent-cancellation precedence 未执行。所有 gate 通过前生产 nested AJAX 保持 fail-closed。
+继续严格推进第一阶段：官方上游模型与无损序列化。已完成固定版本 BookSource/Book/BookChapter/SearchBook/ReadConfig 与六类规则的主要 typed projection、Gson coercion、BookSource codec 修改回写、legacy rule string 递归合并、LocalDate 双向适配、ReadConfig Room converter contract、Book.config legacy null-column 默认语义及实体字段清单契约源码。固定上游仅 Book.ReadConfig 有 Room TypeConverter；Book/BookChapter/SearchBook 是直接实体列。当前 app 尚无这些实体的统一 Legado 持久化 store，模型 codec 仍未接入书籍/章节真实存储。下一步补齐模型 codec 与可用存储接口之间的契约边界及剩余 nullable/异常/集合语义，并准备安全可执行的第一层测试路径；未有验证证据前不进入 AnalyzeRule/AnalyzeUrl。既有 Gate #3–#6 / PoC-3 仍保持独立阻塞记录，不得宣称通过。Gate #4 目前仅有 resolver/factory-level 请求默认值和选项透传测试，尚未证明两个 Android roots 在相同输入下实际生成完全相同的 SourceHttpRequest；reading root 的 durable login-session client 与 gateway root 注入 client 的差异也需要明确隔离测试。Gate #1/#2 的应用层 nested AJAX fixture 和 0704 child-scope parity 均未执行；Gate #3 的 0705 parent-cancel-active-transport 也未执行；Gate #5 ABI manifest 未执行；Gate #6 timeout/parent-cancellation precedence 未执行。所有 gate 通过前生产 nested AJAX 保持 fail-closed。
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0713；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
+- 第三类序号当前登记到 0714；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要扫描全部旧 CI；仅当当前失败/接口/测试明确关联某条历史记录时才打开对应条目。
@@ -149,3 +149,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0713 对照固定上游 `Book.ParagraphAnchor` 构造器后，移除投影中不属于上游的三个默认值；缺失 chapterUrl/itemId 不再被客户端伪造为空字符串，新增 Gson unsafe-allocation / raw wire 保留 fixture。未执行。
 
 - 0714 对照上游 `Book.config` getter：当 Room `readConfig` 列为 null 时，Book 运行时配置默认 `useGlobalAudioSkip=true`；这与独立持久化 `ReadConfig()` 默认 false 不同。模型新增 `effectiveReadConfig()` 表达该差异，新增 legacy-book/default-config fixtures，未执行。
+
+- 0715 新增 pinned entity projection field-name contract：对 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 的实例字段集合逐项锁定上游构造器字段，防止后续遗漏或引入自创字段；测试源码未运行。
