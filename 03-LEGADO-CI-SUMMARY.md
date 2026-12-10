@@ -16,7 +16,7 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0836。
+- 第三类登记序号：0001–0837。
 - 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0836。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于登记序号数量次 CI，也不等于已通过验证的项目数**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
@@ -40,6 +40,7 @@
 - **0832（源码审计登记，不是 CI 运行）：** 校正 Room/迁移 owner 现状：`FileBookSourceCatalog` 已委托 Room；Book/Chapter/SearchBook 仓储 API 已存在但尚未接入统一生产链；Badcat 收藏/文件夹/进度/书签/历史仍未迁移；`hhmss.db` 无仓库 schema 证据，原版数据继续只读。未运行测试，无 CI 通过证据。
 - **0835（源码计数审计，不是 CI 运行）：** Android Room Instrumentation 测试类重新核数为 63 项（核心持久化 58 + 书源迁移 5）；模型契约 59 项、Room JVM 契约 15 项不变。全部测试仍未执行；无 Gradle/KSP/schema export 或 CI 通过证据。
 - **0836（源码修复登记，不是 CI 运行）：** 显式 previousBookUrl 换源替换现先校验旧 Book raw JSON 与 typed 投影一致，再允许父行级联删除；新增损坏旧快照拒绝及数据保留 Instrumentation 测试源码。Room Instrumentation 源码 64 项，仍未执行；无新增 CI 通过证据。
+- **0837（源码修复登记，不是 CI 运行）：** 对齐固定上游 `BookSource.equals/hashCode` 的 `bookSourceUrl` 身份语义，新增身份相等/Set 去重契约测试源码；模型契约测试源码 60 项，未执行，无新增 CI 通过证据。
 
 - **0726：** 六类 BookSource Room rule converter 的 typed round-trip、legacy JSON-string 和跨列错配测试。
 - **0727：** 六类规则编辑后无损导出、未知字段保留和 wire shape 测试。
