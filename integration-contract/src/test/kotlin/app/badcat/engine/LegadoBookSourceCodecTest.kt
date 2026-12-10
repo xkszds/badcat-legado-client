@@ -226,7 +226,11 @@ class LegadoBookSourceCodecTest {
             JsonParser.parseString(source.ruleSearchJson!!).asJsonObject.get("bookList").asInt,
         )
         assertEquals("42", LegadoUpstreamBookSource.decode(source.rawJson).ruleSearch?.bookList)
-        assertTrue(source.ruleContentJson!!.contains("\"maxBatchSize\": 1"))
+        assertEquals(
+            1,
+            JsonParser.parseString(source.ruleContentJson!!).asJsonObject
+                .get("maxBatchSize").asInt,
+        )
     }
 
     @Test
@@ -266,7 +270,15 @@ class LegadoBookSourceCodecTest {
         val fractional = LegadoBookSourceCodec.decode(
             """{"bookSourceUrl":"https://fractional.example","ruleContent":{"maxBatchSize":1.8}}"""
         ).single()
-        assertTrue(fractional.ruleContentJson!!.contains("\"maxBatchSize\": 1"))
+        assertEquals(
+            1,
+            JsonParser.parseString(fractional.ruleContentJson!!).asJsonObject
+                .get("maxBatchSize").asInt,
+        )
+        assertEquals(
+            1,
+            LegadoUpstreamBookSource.decode(fractional.rawJson).ruleContent?.maxBatchSize,
+        )
 
         val stringValue = LegadoBookSourceCodec.decode(
             """{"bookSourceUrl":"https://string.example","ruleContent":{"maxBatchSize":"10"}}"""
