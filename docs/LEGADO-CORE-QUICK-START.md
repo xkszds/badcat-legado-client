@@ -60,12 +60,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 根 Gradle 增加与 pinned 上游一致的 KSP `2.3.12`；app 增加 Room `2.8.4` runtime/ktx/compiler 与 schema export 配置（版本来自固定上游 revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`）。
 - 新增 `LegadoCoreDatabase`，独立数据库名 `legado-core-v1.db`、schema version 1；实现 BookSource/Book/BookChapter/SearchBook 四实体共 102 个 pinned 列、主键、索引、外键/级联和 Kotlin 默认值/SQL 默认值分离。
 - 新增四类 DAO；六类 BookSource rule 与 `ReadConfig` Room converters；BookSource/Book/BookChapter/SearchBook 各自的 raw JSON extension 表保留未知字段/显式 null，`legado_migration_markers` 记录旧 catalog 迁移摘要。
-- 新增 `LegadoCoreModelStore`：Book/BookChapter/SearchBook 的 typed row 与 raw JSON extension 同事务写入/读取，目录替换具备事务边界，书籍更新保留本地封面与 ReadConfig。
+- 新增 `LegadoCoreModelStore`：Book/BookChapter/SearchBook 的 typed row 与 raw JSON extension 同事务写入/读取，目录替换具备事务边界，书籍更新按 pinned `(name, author)` 唯一索引处理冲突，并支持 `previousBookUrl` 书源切换时迁移本地封面与 ReadConfig；Book/raw、Chapter/raw、SearchBook/raw 读取也在同一事务内配对。
 - 新增 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt` 与 `app/src/androidTest/java/app/badcat/client/storage/LegadoCoreRoomPersistenceTest.kt`、`app/src/androidTest/java/app/badcat/client/storage/LegadoBookSourceMigrationTest.kt`：四实体 102 列字段/JVM 类型、六类规则 converter、ReadConfig converter、四实体 mapper、raw JSON 保真与 FK cascade、Book 本地配置保留、旧 AtomicFile 迁移重复执行/损坏恢复/备份保留测试源码（未运行）。
 - `FileBookSourceCatalog` 已改为兼容门面，调用 Room 仓储；旧 `legado-book-sources.json` 只读导入，先保留 `.pre-room.bak` 快照，再在同一 DB transaction 写入四实体源数据、raw JSON 与完成 marker。重复 source URL 采用最后一条覆盖；原文件不删除。
 - BookSource 的 import/setEnabled/remove/export/all 已由 Room 仓储承接；entity 与 raw JSON 在同一事务写入，删除通过外键级联清理 raw row/SearchBook。
 
-**尚未完成/未验证：** KSP/Gradle 编译、Room 生成 schema 与 pinned 102 列逐项比对、Room DAO 测试、迁移 DB 事务失败注入/重复启动/备份摘要回归；Book/BookChapter/SearchBook 尚未接入 search/detail/TOC 的生产读写链。0729 是 PARTIAL IMPLEMENTATION，不代表第一阶段完成。旧文件和备份均保留；Badcat 收藏/文件夹/像素进度/书签/历史、Cookie/session/script KV、章节正文 cache 均未迁移。
+**尚未完成/未验证：** KSP/Gradle 编译、Room 生成 schema 与 pinned 102 列逐项比对、Room DAO 测试、迁移 DB 事务失败注入/重复启动/备份摘要回归；Book/BookChapter/SearchBook store 尚未接入 search/detail/TOC 的生产读写链。0729 是 PARTIAL IMPLEMENTATION，不代表第一阶段完成。旧文件和备份均保留；Badcat 收藏/文件夹/像素进度/书签/历史、Cookie/session/script KV、章节正文 cache 均未迁移。
 
 **唯一下一步：** 补齐并验证 Room schema/DAO/迁移测试矩阵，修正静态复核发现的问题；然后将 Book/BookChapter/SearchBook DAO 接到对应模型存取路径。第一阶段完成前不进入 AnalyzeRule/AnalyzeUrl。Gate #1–#6 与 PoC-3 继续独立阻塞，production nested java.ajax 保持 fail-closed。CI/APK/第二层验收继续遵守授权门禁。
 
