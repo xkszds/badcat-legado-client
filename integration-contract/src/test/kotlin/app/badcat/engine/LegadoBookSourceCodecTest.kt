@@ -218,8 +218,7 @@ class LegadoBookSourceCodecTest {
         val stringValue = LegadoBookSourceCodec.decode(
             """{"bookSourceUrl":"https://string.example","ruleContent":{"maxBatchSize":"10"}}"""
         ).single()
-        assertTrue(stringValue.ruleContentJson!!.contains("\"maxBatchSize\""))
-        assertTrue(stringValue.ruleContentJson!!.contains("null"))
+        assertFalse(stringValue.ruleContentJson!!.contains("maxBatchSize"))
     }
 
     @Test

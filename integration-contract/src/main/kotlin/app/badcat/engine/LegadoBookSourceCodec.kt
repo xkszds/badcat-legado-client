@@ -188,17 +188,25 @@ object LegadoBookSourceCodec {
         val sourceId = upstream.bookSourceUrl.takeIf(String::isNotBlank)
             ?: throw IllegalArgumentException("Book source at index $index has no bookSourceUrl")
 
-        fun ruleJson(key: String): String? {
+        fun ruleJson(key: String, projectedRule: Any?): String? {
+            if (projectedRule == null) return null
             val value = source.get(key) ?: return null
-            if (value.isJsonNull) return null
-            return when {
-                value.isJsonObject -> value.asJsonObject.toString()
+            val original = when {
+                value.isJsonObject -> value.asJsonObject.deepCopy()
                 value.isJsonPrimitive && value.asJsonPrimitive.isString -> {
                     val parsed = JsonParser.parseString(value.asString)
-                    parsed.takeIf { it.isJsonObject }?.asJsonObject?.toString()
+                    parsed.takeIf { it.isJsonObject }?.asJsonObject?.deepCopy()
                 }
                 else -> null
-            }
+            } ?: return null
+            // Reproduce upstream Gson's typed-field conversion while retaining
+            // unknown nested rule keys for forward-compatible export/debugging.
+            val projected = LegadoUpstreamModelJson.gson.toJsonTree(projectedRule).asJsonObject
+            projectedRule.javaClass.declaredFields
+                .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) || it.isSynthetic }
+                .forEach { original.remove(it.name) }
+            projected.entrySet().forEach { (field, fieldValue) -> original.add(field, fieldValue) }
+            return original.toString()
         }
 
         return LegadoBookSource(
@@ -227,12 +235,12 @@ object LegadoBookSourceCodec {
             exploreScreen = upstream.exploreScreen,
             searchUrl = upstream.searchUrl,
             mainJs = upstream.mainJs,
-            ruleExploreJson = ruleJson("ruleExplore"),
-            ruleSearchJson = ruleJson("ruleSearch"),
-            ruleBookInfoJson = ruleJson("ruleBookInfo"),
-            ruleTocJson = ruleJson("ruleToc"),
-            ruleContentJson = ruleJson("ruleContent"),
-            ruleReviewJson = ruleJson("ruleReview"),
+            ruleExploreJson = ruleJson("ruleExplore", upstream.ruleExplore),
+            ruleSearchJson = ruleJson("ruleSearch", upstream.ruleSearch),
+            ruleBookInfoJson = ruleJson("ruleBookInfo", upstream.ruleBookInfo),
+            ruleTocJson = ruleJson("ruleToc", upstream.ruleToc),
+            ruleContentJson = ruleJson("ruleContent", upstream.ruleContent),
+            ruleReviewJson = ruleJson("ruleReview", upstream.ruleReview),
             eventListener = upstream.eventListener,
             customButton = upstream.customButton,
             rawJson = source.toString(),

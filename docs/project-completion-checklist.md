@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 当前 main 检查基线（本次文档同步前）：`a7e1aca61b97728b0980ea912c23166c4b1e26ca`；第三类第四册最新登记 0707（0601–0707，共 107 条）。0705–0706 为测试/兼容性源码增量，均未执行验证。
+- 本轮开始 main 基线：`42965471f2900d7b7f462a78df0147feb0f3fb5a`；第三类第四册最新登记 0708（0601–0708，共 108 条）。0705–0708 的新增测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -952,3 +952,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 codec 层数值/对象转字符串、整数 Number.toInt、ContentRule.maxBatchSize、规则数组回退 null、非法 legacy JSON-string 抛错 fixtures；修正模型层测试为“模型默认值可解码、实际导入边界要求 bookSourceUrl”。
 - 之前追加的“模型层严格拒绝错误类型/非空 null”策略已由 pinned Gson parity 取代，不再作为当前模型契约；历史记录保留。应用安全输入边界与上游转换行为分离。
 - 未运行 Gradle/单测/CI；未启动/取消 workflow、未改 workflow、未构建 APK。第一阶段仍未完成。
+
+
+- 0708 codec 规则 JSON 进一步对齐：先按固定上游 Gson 解析规则对象，再把已知 typed 字段规范化回运行时 JSON，同时合并未知嵌套字段；source rawJson 仍保留原始规则 wire 结构。测试未执行。

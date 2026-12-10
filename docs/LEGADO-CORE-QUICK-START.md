@@ -13,8 +13,8 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本次开始 main HEAD：`42965471f2900d7b7f462a78df0147feb0f3fb5a`；第三类第四册最新登记 0707（0601–0707，共 107 条）。
-- 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
+- 仓库：`xkszds/badcat-legado-client`；本次开始 main HEAD：`42965471f2900d7b7f462a78df0147feb0f3fb5a`；本轮第三类最新登记 0708（0601–0708，共 108 条）。
+- 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
 - Run #5362（ID `48439854707`）失败在 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复缺失 EngineResult import 和 resolved.js smart cast。APK 与 live-source probes 均 skipped；修复后未重跑。
@@ -118,3 +118,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - 0708 后续复核：发现模型层过度严格校验与固定上游 Gson coercion 不一致；已将实际 BookSource codec 接到 pinned upstream typed model + Gson adapter，并保持文件大小/JSON 深度/数量/重复 URL 安全限制。规则字段 numeric/object coercion、ContentRule.maxBatchSize Int 转换及 array rule -> null 均有新测试源码，尚未执行。
 - 旧“拒绝所有错误类型/显式 null”模型层测试策略已被 0708 的上游 Gson parity 修正取代；当前以 pinned Gson 行为为准，rawJson 保留原始值。独立安全边界仍保留。
+
+
+- 0708 codec 接线细化：六类规则的运行时 JSON 从上游 typed rule projection 生成；已知字段按 Gson coercion 规范化，同时将未知嵌套字段合并保留。源文档 rawJson 仍保持输入结构。此处新增测试源码未执行。
