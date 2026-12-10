@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0740（0601–0740，共 140 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题，并新增回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0741（0601–0741，共 141 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题，并新增回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1234,3 +1234,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 为 `LegadoBookSourceDao` 增加按 URL 查询和 `@Update`；`persist` 增加更新/替换模式，`setEnabled` 对已存在书源走 UPDATE，导入新增/覆盖仍保留 pinned 上游 REPLACE 行为。typed 书源与 raw JSON 仍在同一 Room 事务内更新，未知字段合并逻辑继续生效。
 - 新增 Android Room 回归测试：导入书源并保存 SearchBook 后切换 enabled，断言搜索结果、SearchBook raw 扩展和书源未知字段均保留，且 enabled 值更新。
 - 本轮只完成源码与测试提交；未运行 Gradle/KSP/JVM/Android 测试或 Room schema export。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：BookChapter 与 SearchBook 快照刷新保留未知字段（0741）
+
+- Task 0741：继续沿 Room 写入链审查快照更新，发现 replaceBookAndChapters 会先对父 Book 执行 INSERT OR REPLACE，SQLite 级联删除旧 chapters/raw rows；原先在删除后才读取旧章节 raw 扩展，无法保留旧章节未知字段。现将旧章节 raw rows 提前到父 Book 写入前读取，再按 (url, bookUrl) 与 incoming 章节匹配，使用 mergeUnknownFields 合并后写入 typed/raw 行。
+- 同时发现 saveSearchBooks 对同 bookUrl 的搜索结果刷新直接覆盖 raw JSON。现按 bookUrl 先读取旧 raw 文档，再合并未知字段；incoming 已知字段（含显式 null）仍优先，typed 行与 raw 行在同一 Room 事务内写入。
+- 新增 Android Room 回归测试 refreshingChapterAndSearchSnapshotsPreservesPreviouslyUnknownFields：同一章节更新标题、同一搜索结果更新名称与 TOC URL，同时验证旧版未知嵌套字段仍保留。
+- 已提交生产源码与测试源码。未运行 Gradle/KSP/JVM/Android 测试或 Room schema export；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。当前仍是第一阶段，0741 测试源码不代表通过。
