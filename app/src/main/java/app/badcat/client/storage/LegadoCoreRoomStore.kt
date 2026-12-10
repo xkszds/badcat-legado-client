@@ -265,6 +265,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 @Dao interface LegadoBookSourceRawDao {
  @Query("SELECT legado_book_source_raw.* FROM legado_book_source_raw INNER JOIN book_sources ON book_sources.bookSourceUrl = legado_book_source_raw.sourceId ORDER BY book_sources.customOrder ASC, book_sources.bookSourceName COLLATE NOCASE ASC") suspend fun all(): List<LegadoBookSourceRawEntity>
  @Query("SELECT * FROM legado_book_source_raw WHERE sourceId = :sourceId LIMIT 1") suspend fun get(sourceId: String): LegadoBookSourceRawEntity?
+ @Query("DELETE FROM legado_book_source_raw WHERE sourceId = :sourceId") suspend fun delete(sourceId: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookSourceRawEntity>)
 }
 @Dao interface LegadoBookDao {
@@ -609,16 +610,32 @@ class LegadoRoomBookSourceCatalog(
   legadoRoomCatalogMutex.withLock {
    try {
     migrateLegacyOnce()
-    val row=db.bookSourceRaw().get(sourceId) ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
-    persist(listOf(LegadoBookSourceCodec.withEnabled(LegadoBookSourceCodec.decode(row.rawJson).single(),enabled)),replaceExisting=false)
+    val entity=db.bookSources().get(sourceId)
+     ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
+    val row=db.bookSourceRaw().get(sourceId)
+     ?: error("BookSource raw JSON extension is missing for $sourceId; refusing a lossy status update")
+    val source=LegadoBookSourceCodec.decode(checkedBookSourceRaw(sourceId,row.rawJson)).single()
+    check(source.enabled == entity.enabled || source.sourceId == entity.bookSourceUrl) {
+     "BookSource typed/raw identity mismatch for $sourceId"
+    }
+    persist(listOf(LegadoBookSourceCodec.withEnabled(source,enabled)),replaceExisting=false)
     EngineResult.Success(Unit)
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
   }
  }
  suspend fun remove(sourceId:String):EngineResult<Boolean> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
-   try { migrateLegacyOnce(); EngineResult.Success(db.withTransaction { db.bookSources().delete(sourceId)>0 }) }
-   catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
+   try {
+    migrateLegacyOnce()
+    EngineResult.Success(db.withTransaction {
+     val entity=db.bookSources().get(sourceId) ?: return@withTransaction false
+     val raw=db.bookSourceRaw().get(sourceId)
+      ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
+     checkedBookSourceRaw(sourceId,raw.rawJson)
+     check(entity.bookSourceUrl == sourceId) { "BookSource typed identity mismatch for $sourceId" }
+     db.bookSources().delete(sourceId)>0
+    })
+   } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
   }
  }
  suspend fun exportJson():EngineResult<String> = withContext(Dispatchers.IO) {
