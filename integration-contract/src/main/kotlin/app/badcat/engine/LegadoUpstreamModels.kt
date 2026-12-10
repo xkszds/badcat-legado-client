@@ -90,7 +90,8 @@ data class LegadoExploreRule(
     val updateTime: String? = null,
     val bookUrl: String? = null,
     val coverUrl: String? = null,
-    val wordCount: String? = null,
+    val wordCount: String? = null,,
+    @Transient val rawJson: String = ""
 )
 
 data class LegadoSearchRule(
@@ -104,7 +105,8 @@ data class LegadoSearchRule(
     val updateTime: String? = null,
     val bookUrl: String? = null,
     val coverUrl: String? = null,
-    val wordCount: String? = null,
+    val wordCount: String? = null,,
+    @Transient val rawJson: String = ""
 )
 
 data class LegadoBookInfoRule(
@@ -119,7 +121,8 @@ data class LegadoBookInfoRule(
     val tocUrl: String? = null,
     val wordCount: String? = null,
     val canReName: String? = null,
-    val downloadUrls: String? = null,
+    val downloadUrls: String? = null,,
+    @Transient val rawJson: String = ""
 )
 
 data class LegadoTocRule(
@@ -132,7 +135,8 @@ data class LegadoTocRule(
     val isVip: String? = null,
     val isPay: String? = null,
     val updateTime: String? = null,
-    val nextTocUrl: String? = null,
+    val nextTocUrl: String? = null,,
+    @Transient val rawJson: String = ""
 )
 
 data class LegadoContentRule(
@@ -148,7 +152,8 @@ data class LegadoContentRule(
     val payAction: String? = null,
     val callBackJs: String? = null,
     val contentBatch: String? = null,
-    val maxBatchSize: Int? = null,
+    val maxBatchSize: Int? = null,,
+    @Transient val rawJson: String = ""
 )
 
 data class LegadoReviewRule(
@@ -181,7 +186,8 @@ data class LegadoReviewRule(
     val replyAvatarRule: String? = null,
     val replyNameRule: String? = null,
     val replyBadgeRule: String? = null,
-    val replyContentRule: String? = null,
+    val replyContentRule: String? = null,,
+    @Transient val rawJson: String = ""
 )
 
 
@@ -433,22 +439,31 @@ object LegadoUpstreamModelJson {
         else -> null
     }
 
-    private fun <T : Any> ruleAdapter(type: Class<T>) =
-        JsonDeserializer<T?> { json, _, _ ->
-            when {
-                json.isJsonObject -> initialGson.fromJson(json, type)
-                json.isJsonPrimitive -> initialGson.fromJson(json.asString, type)
-                else -> null
-            }
+    private fun <T : Any> ruleAdapter(
+        type: Class<T>,
+        retainRawJson: (T, String) -> T,
+    ) = JsonDeserializer<T?> { json, _, _ ->
+        val raw = when {
+            json.isJsonObject -> json.toString()
+            json.isJsonPrimitive && json.asJsonPrimitive.isString -> json.asString
+            else -> null
         }
+        val decoded = when {
+            json.isJsonObject -> initialGson.fromJson(json, type)
+            json.isJsonPrimitive && json.asJsonPrimitive.isString ->
+                initialGson.fromJson(json.asString, type)
+            else -> null
+        }
+        if (decoded == null || raw == null) null else retainRawJson(decoded, raw)
+    }
 
     internal val gson = initialGson.newBuilder()
-        .registerTypeAdapter(LegadoExploreRule::class.java, ruleAdapter(LegadoExploreRule::class.java))
-        .registerTypeAdapter(LegadoSearchRule::class.java, ruleAdapter(LegadoSearchRule::class.java))
-        .registerTypeAdapter(LegadoBookInfoRule::class.java, ruleAdapter(LegadoBookInfoRule::class.java))
-        .registerTypeAdapter(LegadoTocRule::class.java, ruleAdapter(LegadoTocRule::class.java))
-        .registerTypeAdapter(LegadoContentRule::class.java, ruleAdapter(LegadoContentRule::class.java))
-        .registerTypeAdapter(LegadoReviewRule::class.java, ruleAdapter(LegadoReviewRule::class.java))
+        .registerTypeAdapter(LegadoExploreRule::class.java, ruleAdapter(LegadoExploreRule::class.java) { v, raw -> v.copy(rawJson = raw) })
+        .registerTypeAdapter(LegadoSearchRule::class.java, ruleAdapter(LegadoSearchRule::class.java) { v, raw -> v.copy(rawJson = raw) })
+        .registerTypeAdapter(LegadoBookInfoRule::class.java, ruleAdapter(LegadoBookInfoRule::class.java) { v, raw -> v.copy(rawJson = raw) })
+        .registerTypeAdapter(LegadoTocRule::class.java, ruleAdapter(LegadoTocRule::class.java) { v, raw -> v.copy(rawJson = raw) })
+        .registerTypeAdapter(LegadoContentRule::class.java, ruleAdapter(LegadoContentRule::class.java) { v, raw -> v.copy(rawJson = raw) })
+        .registerTypeAdapter(LegadoReviewRule::class.java, ruleAdapter(LegadoReviewRule::class.java) { v, raw -> v.copy(rawJson = raw) })
         .create()
 
     fun decodeBook(rawJson: String): LegadoBook {
@@ -510,7 +525,7 @@ object LegadoUpstreamModelJson {
         require(rule == null || kind.projectionType.isInstance(rule)) {
             "Rule value does not match ${kind.name} column type"
         }
-        return gson.toJson(rule, kind.projectionType)
+        return encodeLossless(rawJsonOfNestedProjection(rule ?: return "null").orEmpty(), rule)
     }
 
 
