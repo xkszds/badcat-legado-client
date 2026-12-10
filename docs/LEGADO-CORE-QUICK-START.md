@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0836；登记范围 0601–0836，共 236 条，剩余 0 条。
+- 第三类最新登记：0837；登记范围 0601–0837，共 237 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -45,6 +45,7 @@
 - 0834：复核第一阶段模型/Room 源码和现有测试覆盖，确认主要阻塞仍是模型契约 59 项、Room JVM 15 项、Android Room Instrumentation 58 项未执行，以及没有 `app/schemas` 实际生成产物；修正唯一下一步入口。仅静态审查/文档校正，不代表测试或 CI 通过。
 - 0835：重新统计 Android Instrumentation 测试源文件：`LegadoCoreRoomPersistenceTest` 58 项，独立的 `LegadoBookSourceMigrationTest` 5 项，合计 63 项；此前“58 项”仅指核心 Room 持久化类，遗漏迁移类。模型契约 59 项、Room JVM 契约 15 项保持不变。仅静态计数，不代表任何测试已执行。
 - 0836：修复 `replaceBookAndChapters(previousBookUrl)` 在目标 Book 已存在时未校验待删除旧 Book 的 raw JSON 已知字段投影的问题；新增损坏旧快照拒绝删除及数据保留 Instrumentation 回归测试。Android Room Instrumentation 源码现为 64 项（核心持久化 59 + 书源迁移 5）；仅源码修改/静态核对，未执行测试。
+- 0837：对照固定上游 `BookSource.kt`，发现本地 `LegadoUpstreamBookSource` 遗漏按 `bookSourceUrl` 的身份相等/hashCode，修复为与上游一致，并新增相同 URL 不同元数据仍相等、不同 URL 不相等及 Set 去重契约测试源码。模型契约测试源码由 59 项增至 60 项；未执行测试/Gradle/CI。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
 - 0733：新增真实文件数据库 close/reopen 测试，覆盖 Book、BookChapter、SearchBook、BookSource 四类记录及各自 future JSON 字段跨数据库重开持久化；未执行。
