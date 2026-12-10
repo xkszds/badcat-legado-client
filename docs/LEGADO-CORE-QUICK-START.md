@@ -44,6 +44,7 @@
 - 0833：重新对照固定上游四个实体构造器与本地投影：BookSource 33、Book 34、BookChapter 17、SearchBook 18 个持久字段均逐项匹配；现有契约测试已覆盖字段名/类型。Room `exportSchema=true` 与 KSP `room.schemaLocation=$projectDir/schemas` 已配置，但 `app/schemas` 尚无生成文件，KSP/Room schema export 和测试仍未执行。此项为上游源码静态核对，不代表构建或测试通过。
 - 0834：复核第一阶段模型/Room 源码和现有测试覆盖，确认主要阻塞仍是模型契约 59 项、Room JVM 15 项、Android Room Instrumentation 58 项未执行，以及没有 `app/schemas` 实际生成产物；修正唯一下一步入口。仅静态审查/文档校正，不代表测试或 CI 通过。
 - 0835：重新统计 Android Instrumentation 测试源文件：`LegadoCoreRoomPersistenceTest` 58 项，独立的 `LegadoBookSourceMigrationTest` 5 项，合计 63 项；此前“58 项”仅指核心 Room 持久化类，遗漏迁移类。模型契约 59 项、Room JVM 契约 15 项保持不变。仅静态计数，不代表任何测试已执行。
+- 0836：修复 `replaceBookAndChapters(previousBookUrl)` 在目标 Book 已存在时未校验待删除旧 Book 的 raw JSON 已知字段投影的问题；新增损坏旧快照拒绝删除及数据保留 Instrumentation 回归测试。Android Room Instrumentation 源码现为 64 项（核心持久化 59 + 书源迁移 5）；仅源码修改/静态核对，未执行测试。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
 - 0733：新增真实文件数据库 close/reopen 测试，覆盖 Book、BookChapter、SearchBook、BookSource 四类记录及各自 future JSON 字段跨数据库重开持久化；未执行。
