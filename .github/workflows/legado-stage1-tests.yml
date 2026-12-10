@@ -1,0 +1,124 @@
+name: Legado Stage 1 tests (no distributable APK)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/legado-stage1-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: badcat-legado-stage1-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stage1-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK
+        run: |
+          : "${ANDROID_HOME:?GitHub runner Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          if [ -z "$sdkmanager_path" ]; then
+            echo "::error::Android SDK command-line tools were not found"
+            exit 1
+          fi
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Run integration contract tests
+        run: gradle --no-daemon :integration-contract:test
+
+      - name: Restore pinned Legado Rhino artifact
+        run: |
+          upstream_commit="330e606c4d57e08adc056ff8ab7a4132c784da9"
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
+          mkdir -p "$(dirname "$artifact")"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://raw.githubusercontent.com/LegadoTeam/legado/$upstream_commit/$artifact" \
+            --output "$artifact"
+
+      - name: Verify pinned Legado Rhino artifact
+        run: |
+          artifact="third_party/maven/org/htmlunit/htmlunit-core-js/5.3.0-legado.4/htmlunit-core-js-5.3.0-legado.4.jar"
+          actual_size="$(wc -c < "$artifact" | tr -d " ")"
+          actual_blob="$(git hash-object "$artifact")"
+          test "$actual_size" = "1900654"
+          test "$actual_blob" = "d240cdd66f5269ed33da53cde7e4e690cee6e162"
+
+      - name: Restore pinned Legado Rhino extension sources
+        run: |
+          upstream_commit="330e606c4d57e08adc056ff8ab7a4132c784da9"
+          upstream_root="modules/rhino/src/main/java/org/htmlunit/corejs/javascript"
+          local_root="legado-rhino/src/main/java/org/htmlunit/corejs/javascript"
+          files=(
+            "ConcurrentNativeObject.java"
+            "xmlimpl/Namespace.java"
+            "xmlimpl/QName.java"
+            "xmlimpl/XML.java"
+            "xmlimpl/XMLLibImpl.java"
+            "xmlimpl/XMLList.java"
+            "xmlimpl/XMLLoaderImpl.java"
+            "xmlimpl/XMLName.java"
+            "xmlimpl/XMLObjectImpl.java"
+            "xmlimpl/XMLWithScope.java"
+            "xmlimpl/XmlNode.java"
+            "xmlimpl/XmlProcessor.java"
+          )
+          for file in "${files[@]}"; do
+            mkdir -p "$local_root/$(dirname "$file")"
+            curl --fail --location --retry 3 --retry-delay 2 \
+              "https://raw.githubusercontent.com/LegadoTeam/legado/$upstream_commit/$upstream_root/$file" \
+              --output "$local_root/$file"
+          done
+
+      - name: Run model, Room JVM, and bounded Rhino unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Run Room KSP and schema export
+        run: gradle --no-daemon :app:kspDebugKotlin
+
+      - name: Run Android Room instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
+
+      - name: Upload Stage 1 test reports and Room schemas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcat-legado-stage1-test-evidence
+          path: |
+            integration-contract/build/reports/tests/test/**
+            integration-contract/build/test-results/test/**
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+            app/schemas/**
+          if-no-files-found: warn
+          retention-days: 14
