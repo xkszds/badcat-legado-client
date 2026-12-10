@@ -117,6 +117,9 @@ jobs:
       - name: Run Stage 1 Room JVM contract tests
         run: gradle --no-daemon :app:testDebugUnitTest --tests app.badcat.client.storage.LegadoCoreRoomContractTest
 
+      - name: Compile Android Room instrumentation tests
+        run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
+
       - name: Run Android Room instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
