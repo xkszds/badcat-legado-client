@@ -466,3 +466,10 @@
 
 - Room owner/migration audit completed at \`18b6fb1c6bfe5d153775d74eda191e94558724fd\`.
 - Next implementation: one \`LegadoCoreDatabase\` with pinned four core entities and DAOs, then route all BookSource callers through one Room-backed repository and add an idempotent legacy import. Do not add a second writer or copy the full 27-entity upstream AppDatabase.
+
+
+## 2026-12-10 第三类 0729：LegadoCoreDatabase 实际持久化实施任务（REGISTERED）
+- 从 0728 owner/migration audit 转入实施登记：独立 Room DB + pinned 四实体 + DAO + 单一 BookSource repository + 旧 AtomicFile 幂等迁移。
+- 不冒用上游 AppDatabase v113；不复制完整 27 实体；Badcat 专有收藏/像素进度/书签/历史保持语义隔离。
+- 起始 main HEAD：`94de16c4c074882d4d5c0bcd797a7aa4cfe9982a`；实施与验证尚未开始。CI/APK/第二层验收不启动。
+- 第四册 0601–0729，共 129 条，剩余 71 条。
