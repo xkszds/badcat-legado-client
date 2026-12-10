@@ -55,6 +55,15 @@
 - 0745：补齐固定上游 `INITIAL_GSON` 的无类型 Map 转换：递归处理对象/数组/null/布尔/字符串，整数与整值小数统一转 Long，非整数转 Double，并设置 `LONG_OR_DOUBLE` 数字策略；新增嵌套 Map/数组数值语义测试源码，未执行。
 - 0746：修复无修改模型 round-trip 仍将原始 JSON 重新格式化的问题；当 Gson 序列化后的已知模型字段与解码基线相同时，直接返回原始 rawJson 文本，保留空白、转义和数字字面形式；新增 pretty JSON 精确往返测试，未执行。
 - 0747：修复 ReadConfig Room 列解码先 JsonElement.toString() 导致原始空白/数字字面形式提前丢失的问题；校验 JSON 后直接用原始列文本解码，新增 ReadConfig 列不修改时精确往返测试，未执行。
+- 0748：修复 Book/BookChapter/SearchBook 数组元素经 JsonElement.toString() 规范化的问题，新增原始对象切片扫描与边界测试，未执行。
+- 0749：修复 BookSource 数组导入丢失元素原始 JSON 文本的问题，新增原始对象切片与边界测试，未执行。
+- 0750：修复快照合并 no-op 重写 incoming 原文的问题，递归合并无字段变化时保留原始文本，新增顶层/嵌套精确文本测试，未执行。
+- 0751：主 BookSource codec 复用共享受限导入器并保留单对象/数组元素原始文本；新增 codec 回归测试，未执行。
+- 0752：修复无类型 Map 数字转换的 Long 边界精度误判，改用 BigDecimal 精确判断，新增上下界/指数测试，未执行。
+- 0753：六类 BookSource Room 规则列 converter 增加 transient rawJson 与 lossless 编码，保留未知字段和原始文本；新增规则回归测试，未执行。
+- 0754：修复同批次重复 bookUrl 的 SearchBook 快照未继承批次前项未知字段的问题；新增 Android Room 回归测试，未执行。
+- 0755：SearchBook typed row 存在但 raw extension 缺失时拒绝有损覆盖，新增 Android Room 回归测试，未执行。
+- 0756：Book/Chapter/SearchBook 读取、Book/TOC 更新和 BookSource catalog 读写均检查 raw extension 完整性；缺失时 fail-closed，新增四组 Android Room 回归测试，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
