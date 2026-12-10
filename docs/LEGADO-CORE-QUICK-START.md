@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0735；分册范围 0601–0735，共 135 条，剩余 65 条。
+- 第三类最新登记：0736；分册范围 0601–0736，共 136 条，剩余 64 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -43,7 +43,8 @@
 - 0733：新增真实文件数据库 close/reopen 测试，覆盖 Book、BookChapter、SearchBook、BookSource 四类记录及各自 future JSON 字段跨数据库重开持久化；未执行。
 - 0734：依据固定上游实际导出的 `AppDatabase/113.json`，修正 pinned Room manifest 与其单元测试中 Book 五个字符串列的 SQL 默认值为 `''`（此前误登记为空文本）；生产实体定义本身已匹配上游；未执行测试。
 - 0735：继续逐项比对 schema 113，修正 pinned manifest 与测试中 `Book.origin` SQL 默认值为 `'loc_book'`（此前遗漏 SQL 字符串引号）；生产实体定义本身已匹配上游；未执行测试。
-- 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出与上游逐列核对、DAO/迁移测试也均未执行。
+- 0736：静态脚本将 pinned manifest 与固定上游 `AppDatabase/113.json` 的四张表逐项比对，列名、affinity/nullable、主键、索引、SQL 默认值、外键六项全部匹配；这是 manifest 对照结果，不代表 Room 注解测试或 Gradle 已运行。
+- 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
 - Rhino nested AJAX 的 Gate #1–#6 均未完成验证；Gate #4 request-policy roots parity 仍有差距；PoC-3 为 NOT APPROVED；生产 nested `java.ajax` 保持 fail-closed。
@@ -58,7 +59,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：核对 Room 实际 schema export 与 pinned 上游逐列/默认值/索引/外键差异，完成四实体 Room 注解/SQL 默认值与 pinned schema 的逐项对照；继续补齐迁移幂等、事务回滚和 close/reopen 持久化测试，再评估生产读写接线边界。按授权边界，不擅自触发 CI、构建 APK 或进入第二层验收。
+继续第一阶段：完成本地 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体 Room 注解契约测试；继续补齐迁移幂等、事务回滚和 close/reopen 持久化测试，再评估生产读写接线边界。按授权边界，不擅自触发 CI、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
