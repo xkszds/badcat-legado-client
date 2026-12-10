@@ -63,6 +63,19 @@ class LegadoReplaceRuleCodecTest {
     }
 
     @Test
+    fun defaultsMissingOrderToPinnedReplaceRuleConstructorValue() {
+        val omitted = LegadoReplaceRuleCodec.decode(
+            """{"id":41,"pattern":"x","replacement":"y"}"""
+        ).single()
+        assertEquals(Int.MIN_VALUE, omitted.scopeRule.order)
+
+        val explicitZero = LegadoReplaceRuleCodec.decode(
+            """{"id":42,"pattern":"x","replacement":"y","order":0}"""
+        ).single()
+        assertEquals(0, explicitZero.scopeRule.order)
+    }
+
+    @Test
     fun updatesEnabledFlagWithoutDroppingUnknownFields() {
         val decoded = LegadoReplaceRuleCodec.decode(
             """{"id":2,"pattern":"x","replacement":"y","extension":"retained"}"""
