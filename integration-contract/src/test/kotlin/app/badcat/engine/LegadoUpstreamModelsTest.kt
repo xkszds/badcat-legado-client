@@ -729,7 +729,7 @@ class LegadoUpstreamModelsTest {
         fixtures.forEach { (kind, rule) ->
             val encoded = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(kind, rule)
             assertTrue(JsonParser.parseString(encoded).isJsonObject)
-            assertEquals(rule, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, encoded))
+            assertEquals(rule.copy(rawJson = encoded), LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, encoded))
 
             // Room columns contain JSON text. Also exercise the legacy JSON-string
             // wire form accepted by the pinned rule deserializers.
@@ -748,6 +748,84 @@ class LegadoUpstreamModelsTest {
                     }
                 }
         }
+    }
+
+    @Test
+    fun roomRuleColumnsRetainRawTextAndUnknownFieldsWhenKnownRulesChange() {
+        val fixtures = listOf(
+            LegadoBookSourceRuleKind.EXPLORE to """{
+  "bookList" : "old-explore",
+  "futureExplore" : { "enabled" : true, "ratio" : 3.00 }
+}""",
+            LegadoBookSourceRuleKind.SEARCH to """{
+  "checkKeyWord" : "old-search",
+  "futureSearch" : [ 1, 2, 3.00 ]
+}""",
+            LegadoBookSourceRuleKind.BOOK_INFO to """{
+  "name" : "old-info",
+  "futureInfo" : { "keep" : "yes" }
+}""",
+            LegadoBookSourceRuleKind.TOC to """{
+  "chapterList" : "old-toc",
+  "futureToc" : { "keep" : 7 }
+}""",
+            LegadoBookSourceRuleKind.CONTENT to """{
+  "content" : "old-content",
+  "futureContent" : { "keep" : false }
+}""",
+            LegadoBookSourceRuleKind.REVIEW to """{
+  "enabled" : true,
+  "futureReview" : { "keep" : [ "a", "b" ] }
+}""",
+        )
+
+        fixtures.forEach { (kind, raw) ->
+            val decoded = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, raw)
+                ?: error("Rule column did not decode: $kind")
+            assertEquals(raw, when (kind) {
+                LegadoBookSourceRuleKind.EXPLORE -> (decoded as LegadoExploreRule).rawJson
+                LegadoBookSourceRuleKind.SEARCH -> (decoded as LegadoSearchRule).rawJson
+                LegadoBookSourceRuleKind.BOOK_INFO -> (decoded as LegadoBookInfoRule).rawJson
+                LegadoBookSourceRuleKind.TOC -> (decoded as LegadoTocRule).rawJson
+                LegadoBookSourceRuleKind.CONTENT -> (decoded as LegadoContentRule).rawJson
+                LegadoBookSourceRuleKind.REVIEW -> (decoded as LegadoReviewRule).rawJson
+            })
+            assertEquals(raw, LegadoUpstreamModelJson.encodeBookSourceRuleColumn(kind, decoded))
+
+            val edited: Any = when (kind) {
+                LegadoBookSourceRuleKind.EXPLORE -> (decoded as LegadoExploreRule).copy(bookList = "new-explore")
+                LegadoBookSourceRuleKind.SEARCH -> (decoded as LegadoSearchRule).copy(checkKeyWord = "new-search")
+                LegadoBookSourceRuleKind.BOOK_INFO -> (decoded as LegadoBookInfoRule).copy(name = "new-info")
+                LegadoBookSourceRuleKind.TOC -> (decoded as LegadoTocRule).copy(chapterList = "new-toc")
+                LegadoBookSourceRuleKind.CONTENT -> (decoded as LegadoContentRule).copy(content = "new-content")
+                LegadoBookSourceRuleKind.REVIEW -> (decoded as LegadoReviewRule).copy(enabled = false)
+            }
+            val changed = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeBookSourceRuleColumn(kind, edited)
+            ).asJsonObject
+            assertTrue("Unknown fields were dropped for $kind", changed.has(
+                when (kind) {
+                    LegadoBookSourceRuleKind.EXPLORE -> "futureExplore"
+                    LegadoBookSourceRuleKind.SEARCH -> "futureSearch"
+                    LegadoBookSourceRuleKind.BOOK_INFO -> "futureInfo"
+                    LegadoBookSourceRuleKind.TOC -> "futureToc"
+                    LegadoBookSourceRuleKind.CONTENT -> "futureContent"
+                    LegadoBookSourceRuleKind.REVIEW -> "futureReview"
+                }
+            ))
+        }
+
+        val legacyRaw = """{ "bookList" : "legacy", "futureLegacy" : 3.00 }"""
+        val legacyWrapped = com.google.gson.JsonPrimitive(legacyRaw).toString()
+        val legacy = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.EXPLORE,
+            legacyWrapped,
+        ) as LegadoExploreRule
+        assertEquals(legacyRaw, legacy.rawJson)
+        assertEquals(legacyRaw, LegadoUpstreamModelJson.encodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.EXPLORE,
+            legacy,
+        ))
     }
 
     @Test
