@@ -10701,3 +10701,44 @@ The inventory above counts direct import declarations, not a complete transitive
 - This is static declaration/implementation comparison only. No production/test/fixture/Gradle/dependency/workflow/schema/UI changes; no tests, build, CI, APK, live-source, emulator or device execution.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: finish remaining source-runtime returned-object and production-caller closure, then reconcile typed Host Ports and single-owner data matrix before Stage-0 GO/NO-GO. No production patch is authorized by this finding.
+
+
+## 24.429 Runtime-3.0 Stage-0 — AnalyzeUrl execution/result surface versus the production gateway (2026-12-10)
+
+### Exact source snapshots
+
+- Badcat branch: `integration/legado-upstream-runtime`; source tree HEAD reviewed: `46b686ce02060e289e02713fc9cfc59f8329dfaa`. The latest commits since the prior production-source snapshot are documentation-only; the production blobs below are the current source evidence.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`; `AnalyzeUrl.kt` blob `d898c88dfd844d73f06d9396d0b46f39939f7e6c` (1,053 lines).
+- Host: `LegadoUrlResolver.kt` blob `a2106c2647bf92f0cb80f37acf1ed958f77c34e9`; `SourceHttpGateway.kt` blob `688658236969810861f09ffdb67159d5fd61b66f`; `SourceRequestFactory.kt` blob `9e49630b7a008a749f0336eee8bcc9d7c904e7b7`; `SourceRuntime.kt` blob `49aa8ef230c44796466243877a8b0c5d74a4a847`.
+
+### Pinned AnalyzeUrl behavior surface
+
+1. URL initialization is stateful: `initUrl()` performs chained `@js/<js>` transforms, embedded `{{js}}`, page token replacement, base-relative URL resolution, option parsing and query/form encoding (upstream lines 175–183, 188–243, 248–310 and 334–389). URL options are parsed strict-first then legacy Gson; if both fail, the option block is ignored (259–265).
+2. The option contract includes method, charset, headers, body, origin, retry, type, webView, webJs, timeout, followRedirects, dnsIp/resolveIp, js, bodyJs, serverID and webViewDelayTime (upstream lines 886–1030). Method mapping is POST/HEAD/otherwise GET; POST form-vs-JSON and GET query encoding are stateful parts of initialization.
+3. `evalJS` binds `java`, `baseUrl`, CookieStore, CacheManager, page, key, speakText/speakSpeed, Book, live source, result, extra parameters and infoMap, and chains the source shared JS scope/coroutine context (395–424). Source/chapter variables are read and written through the active chapter or ruleData (426–449).
+4. String response and raw response are separate contracts. `getStrResponseAwait` handles type-mode byte retrieval/hex output, rate limiting, cookies, optional WebView, POST form/JSON, HEAD, response charset/XML prefix, bodyJs and call-time/error-test mapping (454–578). `getResponseAwait` returns an OkHttp Response with its own method/body handling (594–619). Additional public helpers include error Response construction, byte-array and InputStream retrieval, data URI decoding and multipart upload (624–724, 731–749), plus Glide URL/user-agent helpers (795–800).
+5. AnalyzeUrl owns per-source concurrent rate limiting and cookie setup on both string/raw request paths (129, 454–470, 478, 594–597, 752 onward). This must be reconciled with the host's source-scoped transport/session/limiter owners, not duplicated in an adapter.
+
+### Current host gateway boundary and confirmed deltas
+
+1. `LegadoUrlResolver` explicitly documents itself as the deterministic non-script subset; unresolved script/template markers are rejected for the gateway's bounded script evaluator (lines 16–43). It parses options into a local `PinnedUrlOption` and maps method, headers, body, timeout, redirects, retry, charset, DNS, webView/webJs, bodyJs and delay into `LegadoResolvedUrl` (68–118, 274–292). The resolved host type has no `type`, `serverID` or `origin` field (367–382).
+2. The host resolver explicitly returns UNSUPPORTED_RULE for nonblank `type` or `serverID` (83–87). This is a confirmed missing behavior branch: pinned `getStrResponseAwait` uses `type != null` to return a hex-encoded byte response via `getByteArrayAwait()` (454–463); the host rejects before reaching transport. Do not mark this as supported merely because `SourceHttpResponse` optionally stores raw body bytes.
+3. Host `SourceHttpGateway.execute()` returns one `SourceHttpResponse` path. It dispatches the bounded WebView request or `SourceRequestClient.execute()`, then optionally transforms the text body with bodyJs (lines 109–172). The host contract does not expose the pinned separate OkHttp `Response` return object, nor pinned `getInputStream()` or multipart `upload(fileName,file,contentType)` methods. Whether all such helpers are reachable from the exact Badcat production source callers remains a caller-closure item, but their upstream declarations/behavior exist and must be classified, not silently omitted.
+4. Host request/response DTOs preserve useful pieces (status, final URL, headers, body, body bytes, body-presence, call time), but are not proof of full `Response`/body/stream identity or close/consumption semantics. The upstream API exposes a live Response and streams; a DTO snapshot changes resource ownership and lifetime unless every caller is mapped.
+5. The host resolver parses an `origin` option in its private option model but does not carry it into `LegadoResolvedUrl`; pinned UrlOption exposes `getOrigin()` (902–907). No request-side use of this field was found in the inspected AnalyzeUrl body, so classify this as an API/state-propagation question pending full caller scan, not a claimed network defect.
+6. Pinned AnalyzeUrl's full JS binding set, source/chapter variable owner, shared scope and rate-limit/cookie lifecycle are not represented by the resolver DTO itself. Existing host JS/HTTP facilities may cover individual pieces, but their exact common execution-context and single-owner integration is not established by this gateway path.
+
+### Implementation boundary / risk
+
+- Do not patch `type` by simply allowing it through the current string request path: the pinned behavior switches to bytes and hex output and has separate byte-array/InputStream paths.
+- Do not emulate `getResponseAwait` by inventing a partial DTO if a caller depends on OkHttp Response/body streaming/close semantics. First map all pinned callers and decide a typed response/stream Host Port with one resource owner.
+- Do not add a second cookie jar, rate limiter, upload transport, or variable/cache store while connecting AnalyzeUrl. One source execution context must own source identity, JS shared state, request/cookie/rate-limit state, cancellation and cleanup.
+- Regression surface includes option parsing (strict/legacy/failure), page/embedded JS, GET query and POST form-vs-JSON encoding, HEAD, webView redirect handling, bodyJs, byte/type, raw Response, stream close, upload, timeout/retry, cookie, rate limiting, source isolation and error-test mapping.
+
+### Disposition
+
+- **Confirmed static gaps:** URL `type` and `serverID` are rejected; the host resolved-url contract omits `origin`; current gateway exposes a single DTO response path rather than the upstream string/raw/byte/stream/upload surface. The `type` rejection directly excludes the pinned byte/hex branch.
+- **Not established:** whether each missing helper has a reachable imported-source caller, exact raw Response/stream close ownership, host coverage for every upstream JS binding, and cookie/rate-limit equivalence. These remain part of Stage-0 caller and Host Port closure.
+- Static source comparison only. No production/test/fixture/Gradle/dependency/workflow/manifest/database/schema/UI changes; no tests, build, Layer-1 CI, Layer-2 acceptance, APK, live-source, emulator or device execution.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: complete the remaining exact AnalyzeUrl caller/extension mappings and reconcile response/body resource ownership, then finish the transitive dependency and data-owner matrices before a Stage-0 GO/NO-GO.
