@@ -162,10 +162,10 @@ class OkHttpSourceRequestClientTest {
     @Test
     fun retriesEveryNonSuccessNonRedirectResponseRegardlessOfMethod() {
         listOf(400, 401, 403, 404, 408, 425, 429, 500, 501, 502, 503, 504).forEach { status ->
-            assertTrue("HTTP $status should be retryable", shouldRetryHttpResponse(status))
+            assertTrue(shouldRetryHttpResponse(status), "HTTP $status should be retryable")
         }
         listOf(200, 204, 301, 302, 304, 307, 308).forEach { status ->
-            assertTrue("HTTP $status must not be retried", !shouldRetryHttpResponse(status))
+            assertTrue(!shouldRetryHttpResponse(status), "HTTP $status must not be retried")
         }
     }
 
