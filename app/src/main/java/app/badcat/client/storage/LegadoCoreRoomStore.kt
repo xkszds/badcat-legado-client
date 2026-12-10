@@ -650,7 +650,16 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val nested = runCatching {
                 JsonParser.parseString(mergedRawJson).asJsonObject.get("readConfig")
             }.getOrNull()
-            if (nested?.isJsonObject == true) config.copy(rawJson = nested.toString()) else config
+            if (nested?.isJsonObject == true) {
+                // The parent may be refreshed through a typed-only edit while the
+                // nested ReadConfig still carries its previous raw snapshot. Merge
+                // the edited typed values into that nested wire baseline now, so
+                // the Room column and the parent snapshot cannot persist stale
+                // known values alongside the preserved future fields.
+                config.copy(
+                    rawJson = LegadoUpstreamModelJson.encodeLossless(nested.toString(), config)
+                )
+            } else config
         }
         val merged = mergedBase.copy(
             readConfig = mergedReadConfig,
