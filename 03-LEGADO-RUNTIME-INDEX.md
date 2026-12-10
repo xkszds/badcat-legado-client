@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0764。
+- 第三类登记范围：0001–0766。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0764（0601–0764 共 164 条）。
+- 最新第三类登记：0766（0601–0766 共 166 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -74,5 +74,7 @@
 - **0762：** 修复 SearchBook 同批重复快照前项 rawJson 为空时跳过 Room 旧 raw extension 读取/完整性校验的问题；增加 future 字段保留与重复批次 fail-closed Android Room 测试，未执行。
 - **0763：** 对照固定上游 BookType.text=8，补齐 Book、BookChapter、SearchBook、ReadConfig 省略字段默认值契约测试；明确 Kotlin 模型默认值与 SQL 列 default 的区别，未执行。
 - **0764：** 新增 Book 安全删除入口；单一 Room transaction 内校验 Book 与全部 Chapter typed/raw 完整性后才允许 FK cascade，新增缺失/错配拒删及正常级联测试源码，未执行。
+- **0765：** SearchBook 过期清理前在单一事务内预校验所有待删 typed/raw 快照，缺失/错配时整批 fail-closed；新增 Android Room 测试源码，未执行。
+- **0766：** BookSource 删除前校验该来源全部 SearchBook typed/raw 完整性，避免不完整子记录随 FK cascade 静默丢失；新增 Android Room 测试源码，未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
