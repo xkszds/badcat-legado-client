@@ -67,7 +67,7 @@
 - **0757：** 四类 raw JSON 解码后核对身份字段与 Room 行主键；空/非法内容及身份错配均 fail-closed，新增 Android Room 回归测试源码，未执行。
 - **0758：** BookSource 启用/删除/catalog 读写校验 typed/raw 已知列一致性；缺失/错配时拒绝操作，并恢复仅剩 AtomicFile .bak 的旧迁移数据；新增 Android Room 回归测试源码，未执行。
 - **0759：** Book、BookChapter、SearchBook 读写扩展 typed/raw 全部已知列投影一致性校验；BookSource 写入事务内二次校验；新增三类模型已知字段错配及 AtomicFile 损坏输入重试 Android Room 测试源码，未执行。
-- **0760：** BookSource setEnabled 的 typed/raw 读取、校验、状态变更和保存并入同一 Room transaction；catalog 双表集合/投影校验读取固定在同一只读事务快照；新增状态切换保留元数据/future 字段 Android Room 测试源码，未执行。
+- **0760：** BookSource setEnabled 的 typed/raw 读取、校验、状态变更和保存并入同一 Room transaction；catalog 双表集合/投影校验读取固定在同一只读事务快照；新增状态切换保留元数据/future 字段、AtomicFile 迁移幂等/重复 sourceId 处理 Android Room 测试源码，未执行。
 
 ## 重要 CI 证据
 
