@@ -1172,4 +1172,119 @@ class LegadoUpstreamModelsTest {
         )
     }
 
+
+    @Test
+    fun allSixRuleAdaptersUsePinnedStringAndIntegerCoercion() {
+        val source = LegadoUpstreamBookSource.decode(
+            """{
+              "bookSourceUrl":"https://rule-coercion.example",
+              "ruleExplore":{"bookList":123,"name":false},
+              "ruleSearch":{"checkKeyWord":true,"bookList":456},
+              "ruleBookInfo":{"name":789,"author":false},
+              "ruleToc":{"chapterList":true,"chapterName":321},
+              "ruleContent":{"content":654,"maxBatchSize":5.8},
+              "ruleReview":{"reviewUrl":987,"enabled":true}
+            }"""
+        )
+        assertEquals("123", source.ruleExplore?.bookList)
+        assertEquals("false", source.ruleExplore?.name)
+        assertEquals("true", source.ruleSearch?.checkKeyWord)
+        assertEquals("456", source.ruleSearch?.bookList)
+        assertEquals("789", source.ruleBookInfo?.name)
+        assertEquals("false", source.ruleBookInfo?.author)
+        assertEquals("true", source.ruleToc?.chapterList)
+        assertEquals("321", source.ruleToc?.chapterName)
+        assertEquals("654", source.ruleContent?.content)
+        assertEquals(5, source.ruleContent?.maxBatchSize)
+        assertEquals("987", source.ruleReview?.reviewUrl)
+        assertTrue(source.ruleReview?.enabled == true)
+
+        val explicitNulls = LegadoUpstreamBookSource.decode(
+            """{
+              "bookSourceUrl":"https://rule-null.example",
+              "ruleExplore":{"bookList":null},
+              "ruleSearch":{"checkKeyWord":null},
+              "ruleBookInfo":{"name":null},
+              "ruleToc":{"chapterList":null},
+              "ruleContent":{"content":null,"maxBatchSize":null},
+              "ruleReview":{"reviewUrl":null}
+            }"""
+        )
+        assertEquals(null, explicitNulls.ruleExplore?.bookList)
+        assertEquals(null, explicitNulls.ruleSearch?.checkKeyWord)
+        assertEquals(null, explicitNulls.ruleBookInfo?.name)
+        assertEquals(null, explicitNulls.ruleToc?.chapterList)
+        assertEquals(null, explicitNulls.ruleContent?.content)
+        assertEquals(null, explicitNulls.ruleContent?.maxBatchSize)
+        assertEquals(null, explicitNulls.ruleReview?.reviewUrl)
+    }
+
+    @Test
+    fun localDateAdapterMatchesPinnedIsoObjectAndInvalidValueSemantics() {
+        val iso = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"startDate":"2026-12-10"}"""
+        )
+        assertEquals(LocalDate.of(2026, 12, 10), iso.startDate)
+
+        val objectForm = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"startDate":{"year":2026,"month":"12","day":10}}"""
+        )
+        assertEquals(LocalDate.of(2026, 12, 10), objectForm.startDate)
+
+        listOf(
+            """{"startDate":"2026-02-30"}""",
+            """{"startDate":{"year":2026,"month":13,"day":1}}""",
+            """{"startDate":true}""",
+            """{"startDate":[]}"""
+        ).forEach { raw ->
+            assertEquals(null, LegadoUpstreamModelJson.decodeReadConfig(raw).startDate)
+        }
+
+        val encoded = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeReadConfigLossless(
+                iso.copy(startDate = LocalDate.of(2027, 1, 2), rawJson = "")
+            )
+        ).asJsonObject
+        assertEquals("2027-01-02", encoded.get("startDate").asString)
+    }
+
+    @Test
+    fun omittedBookSourceFieldsMatchPinnedConstructorDefaultsAsACompleteMatrix() {
+        val source = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://defaults-matrix.example"}"""
+        )
+        assertEquals("", source.bookSourceName)
+        assertEquals(null, source.bookSourceGroup)
+        assertEquals(0, source.bookSourceType)
+        assertEquals(null, source.bookUrlPattern)
+        assertEquals(0, source.customOrder)
+        assertTrue(source.enabled)
+        assertTrue(source.enabledExplore)
+        assertEquals(null, source.jsLib)
+        assertEquals(true, source.enabledCookieJar)
+        assertEquals(null, source.concurrentRate)
+        assertEquals(null, source.header)
+        assertEquals(null, source.loginUrl)
+        assertEquals(null, source.loginUi)
+        assertEquals(null, source.loginCheckJs)
+        assertEquals(null, source.coverDecodeJs)
+        assertEquals(null, source.bookSourceComment)
+        assertEquals(null, source.variableComment)
+        assertEquals(0L, source.lastUpdateTime)
+        assertEquals(180000L, source.respondTime)
+        assertEquals(0, source.weight)
+        assertEquals(null, source.exploreUrl)
+        assertEquals(null, source.exploreScreen)
+        assertEquals(null, source.ruleExplore)
+        assertEquals(null, source.searchUrl)
+        assertEquals(null, source.ruleSearch)
+        assertEquals(null, source.ruleBookInfo)
+        assertEquals(null, source.ruleToc)
+        assertEquals(null, source.ruleContent)
+        assertEquals(null, source.ruleReview)
+        assertEquals(null, source.mainJs)
+        assertFalse(source.eventListener)
+        assertFalse(source.customButton)
+    }
+
 }
