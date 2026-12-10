@@ -2170,6 +2170,81 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun roomJsonImportsRoundTripBookTocAndSearchBookSnapshotsAtomically() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"json-import-source","bookSourceName":"JSON import source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            val store = LegadoCoreModelStore(db)
+            val booksJson = """[
+                {
+                    "bookUrl":"json-import-book",
+                    "name":"Imported novel",
+                    "author":"Author",
+                    "futureBook":{"revision":21}
+                }
+            ]"""
+            assertEquals(1, store.importBooksJson(booksJson))
+
+            val chaptersJson = """[
+                {
+                    "url":"json-import-chapter",
+                    "bookUrl":"json-import-book",
+                    "title":"Imported chapter",
+                    "index":0,
+                    "futureChapter":{"revision":22}
+                }
+            ]"""
+            store.importBookSnapshotJson(
+                """{"bookUrl":"json-import-book","name":"Imported novel","author":"Author","futureBook":{"revision":21}}""",
+                chaptersJson,
+            )
+            val searchJson = """[
+                {
+                    "bookUrl":"https://example.test/json-import-book",
+                    "origin":"json-import-source",
+                    "originName":"JSON import source",
+                    "name":"Search result",
+                    "author":"Author",
+                    "futureSearch":{"revision":23}
+                }
+            ]"""
+            assertEquals(1, store.importSearchBooksJson(searchJson))
+
+            val exportedBook = JsonParser.parseString(store.exportBooksJson())
+                .asJsonArray.single().asJsonObject
+            val exportedChapter = JsonParser.parseString(store.exportChaptersJson("json-import-book"))
+                .asJsonArray.single().asJsonObject
+            val exportedSearch = JsonParser.parseString(store.exportSearchBooksJson("json-import-source"))
+                .asJsonArray.single().asJsonObject
+            assertEquals(21, exportedBook.getAsJsonObject("futureBook").get("revision").asInt)
+            assertEquals(22, exportedChapter.getAsJsonObject("futureChapter").get("revision").asInt)
+            assertEquals(23, exportedSearch.getAsJsonObject("futureSearch").get("revision").asInt)
+
+            val invalidChapter = """[{"url":"wrong-owner","bookUrl":"another-book","title":"Wrong owner","index":0}]"""
+            val failure = runCatching {
+                store.importBookSnapshotJson(
+                    """{"bookUrl":"json-import-book","name":"Changed","author":"Author"}""",
+                    invalidChapter,
+                )
+            }
+            assertTrue("Mismatched chapter owner must reject the snapshot", failure.isFailure)
+            assertEquals("Imported novel", store.book("json-import-book")!!.name)
+            assertEquals("Imported chapter", store.chapters("json-import-book").single().title)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun roomExportFailsClosedWhenBookRawExtensionIsMissing() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
