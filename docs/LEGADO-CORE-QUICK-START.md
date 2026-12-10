@@ -65,7 +65,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - `FileBookSourceCatalog` 已改为兼容门面，调用 Room 仓储；旧 `legado-book-sources.json` 只读导入，先保留 `.pre-room.bak` 快照，再在同一 DB transaction 写入四实体源数据、raw JSON 与完成 marker。重复 source URL 采用最后一条覆盖；原文件不删除。
 - BookSource 的 import/setEnabled/remove/export/all 已由 Room 仓储承接；entity 与 raw JSON 在同一事务写入，删除通过外键级联清理 raw row/SearchBook。
 
-**尚未完成/未验证：** KSP/Gradle 编译、Room 生成 schema 与 pinned 102 列逐项比对、Room DAO 测试、迁移 DB 事务失败注入/重复启动/备份摘要回归；Book/BookChapter/SearchBook store 尚未接入 search/detail/TOC 的生产读写链。0729 是 PARTIAL IMPLEMENTATION，不代表第一阶段完成。旧文件和备份均保留；Badcat 收藏/文件夹/像素进度/书签/历史、Cookie/session/script KV、章节正文 cache 均未迁移。
+**尚未完成/未验证：** KSP/Gradle 编译、Room 生成 schema 与 pinned 102 列逐项比对、Room DAO 测试、迁移 DB 事务失败注入/重复启动/备份摘要回归（相关 instrumentation 源码已添加，尚未执行）；Book/BookChapter/SearchBook store 尚未接入 search/detail/TOC 的生产读写链。0729 是 PARTIAL IMPLEMENTATION，不代表第一阶段完成。旧文件和备份均保留；Badcat 收藏/文件夹/像素进度/书签/历史、Cookie/session/script KV、章节正文 cache 均未迁移。
 
 **唯一下一步：** 补齐并验证 Room schema/DAO/迁移测试矩阵，修正静态复核发现的问题；然后将 Book/BookChapter/SearchBook DAO 接到对应模型存取路径。第一阶段完成前不进入 AnalyzeRule/AnalyzeUrl。Gate #1–#6 与 PoC-3 继续独立阻塞，production nested java.ajax 保持 fail-closed。CI/APK/第二层验收继续遵守授权门禁。
 
