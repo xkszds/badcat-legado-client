@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0751；分册范围 0601–0751，共 151 条，剩余 49 条。
+- 第三类最新登记：0752；分册范围 0601–0752，共 152 条，剩余 48 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -70,7 +70,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换的未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0749 分别补齐无修改模型、ReadConfig Room 列、三类模型数组和 BookSource 数组导入的原始 JSON 文本保留。0750 修复快照合并 no-op 仍格式化 incoming JSON；0751 修复主 BookSource codec 单对象/数组入口，复用受限导入器并保留每个来源对象原文，导出只重建外层数组分隔符，withEnabled no-op 和 engine projection 也保留原文。新增测试源码均尚未执行。下一步继续审查 Room mapper/converter 的原始文本边界，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段合并、状态 UPDATE、迁移幂等/故障回滚及 close/reopen 测试；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换的未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0751 补齐模型/ReadConfig/BookSource 单对象和数组导入导出原始文本保留及 Room 快照合并 no-op 路径。0752 修复无类型 Map 数字转换在 Long 边界使用 Double 比较造成的越界误判：改用 BigDecimal 精确判断整数性与 Long 范围，超范围/非整数回退 Double，并覆盖 Long.MIN/MAX、越界值和指数数值的测试源码。另已静态对照固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig 和六类规则模型构造字段；该对照不代表运行时/Room 测试。新增测试源码均尚未执行。下一步继续 Room mapper/converter 原始文本及类型边界审计，在可访问环境生成 Room schema export 与上游 schema 113 机器比对，并执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段合并、状态 UPDATE、迁移幂等/故障回滚及 close/reopen 测试；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
