@@ -1864,7 +1864,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **验证边界：** 仅提交生产代码与测试源码并静态复核；未执行 Gradle/KSP/Room schema export/Instrumentation，未启动 Actions，未构建 APK，未使用服务器。第一阶段仍为 PARTIAL / NOT VERIFIED。
 
 
-## 2026-12-11 第一阶段追加：六类规则默认值与 null 兼容矩阵（0840）\n\n- **上游依据：** 固定上游六类规则 `ExploreRule`、`SearchRule`、`BookInfoRule`、`TocRule`、`ContentRule`、`ReviewRule` 的构造器字段均为 nullable 且默认 null；`ReviewRule.enabled` 单独默认为 false。六类自定义 deserializer 对 JSON object 直接解析、对 primitive 按 `asString` 再解析，其他形态返回 null。\n- **补齐内容：** 新增单一契约矩阵，覆盖 BookSource 中六类规则属性缺省、六个空对象、六个显式 null、六个 legacy JSON-string `{}`；断言规则整体 null 与空规则对象的差异、各模型默认值、ReviewRule.enabled=false，并验证空对象/显式 null 的原始 BookSource JSON 无修改 round-trip。\n- **源码统计：** 模型契约测试源码由 62 项增至 63 项；未执行测试。未启动 Actions、未改 workflow、未构建 APK。第一阶段仍未完成。\n## 2026-12-11 第一阶段追加：六类规则模型身份语义（0839）
+## 2026-12-11 第一阶段追加：六类规则默认值与 null 兼容矩阵（0840）
+
+- **上游依据：** 固定上游六类规则 `ExploreRule`、`SearchRule`、`BookInfoRule`、`TocRule`、`ContentRule`、`ReviewRule` 的构造器字段均为 nullable 且默认 null；`ReviewRule.enabled` 单独默认为 false。六类自定义 deserializer 对 JSON object 直接解析、对 primitive 按 `asString` 再解析，其他形态返回 null。
+- **补齐内容：** 新增单一契约矩阵，覆盖 BookSource 中六类规则属性缺省、六个空对象、六个显式 null、六个 legacy JSON-string `{}`；断言规则整体 null 与空规则对象的差异、各模型默认值、ReviewRule.enabled=false，并验证空对象/显式 null 的原始 BookSource JSON 无修改 round-trip。
+- **源码统计：** 模型契约测试源码由 62 项增至 63 项；未执行测试。未启动 Actions、未改 workflow、未构建 APK。第一阶段仍未完成。
+## 2026-12-11 第一阶段追加：六类规则模型身份语义（0839）
 
 - **上游依据：** 固定上游 ExploreRule、SearchRule、BookInfoRule、TocRule、ContentRule、ReviewRule 均为普通 Kotlin data class，`equals/hashCode` 只基于其持久构造字段；上游模型不存在本地新增的 `rawJson` 字段。
 - **问题：** 本地六类规则投影把 `rawJson` 放在 data class 主构造器中，自动生成的 `equals/hashCode` 会把内部原始 JSON 文本纳入对象身份。规则值完全相同、但原始 JSON 空白/格式不同的对象因此不相等，偏离上游。
