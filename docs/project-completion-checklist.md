@@ -1188,3 +1188,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 已将 pinned manifest 与 `LegadoPinnedRoomSchemaTest` 的五项期望修正为 SQL 字符串字面量 `''`，并由 app 层 Room 注解契约测试直接对照 manifest，防止再次漂移。
 - 证据来源：固定上游 `app/schemas/io.legado.app.data.AppDatabase/113.json`，不是根据 Kotlin 注解猜测 SQL 默认值。
 - 未运行 Gradle/KSP 或测试；未执行本地 Room schema export、CI、APK 或真机验证。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：修正 Book.origin SQL 默认值契约（0735）
+
+- Task 0735：继续将本地 pinned manifest 与上游 `AppDatabase/113.json` 逐项对照，发现 `books.origin` 的上游 `defaultValue` 是 `\'loc_book\'`（SQL 字符串字面量，包含单引号），manifest 原值漏了单引号。生产实体 `@ColumnInfo(defaultValue = "'loc_book'")` 本身正确。
+- 已修正 `LegadoPinnedRoomSchema` 与 `LegadoPinnedRoomSchemaTest` 对 `origin` 的期望值；后续 app 层注解测试会将实际生产实体默认值与修正后的 pinned manifest 比较。
+- 未运行 Gradle/KSP/测试或 schema export；未触发 CI、未构建 APK。第一阶段仍未完成。
