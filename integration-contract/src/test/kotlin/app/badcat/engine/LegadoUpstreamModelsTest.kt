@@ -759,7 +759,8 @@ class LegadoUpstreamModelsTest {
 }""",
             LegadoBookSourceRuleKind.SEARCH to """{
   "checkKeyWord" : "old-search",
-  "futureSearch" : [ 1, 2, 3.00 ]
+  "futureSearch" : [ 1, 2, 3.00 ],
+  "rawJson" : { "wireFuture" : true }
 }""",
             LegadoBookSourceRuleKind.BOOK_INFO to """{
   "name" : "old-info",
@@ -813,6 +814,9 @@ class LegadoUpstreamModelsTest {
                     LegadoBookSourceRuleKind.REVIEW -> "futureReview"
                 }
             ))
+            if (kind == LegadoBookSourceRuleKind.SEARCH) {
+                assertTrue(changed.getAsJsonObject("rawJson").get("wireFuture").asBoolean)
+            }
             when (kind) {
                 LegadoBookSourceRuleKind.EXPLORE -> assertEquals("new-explore", changed.get("bookList").asString)
                 LegadoBookSourceRuleKind.SEARCH -> assertEquals("new-search", changed.get("checkKeyWord").asString)
