@@ -695,6 +695,39 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
+    /**
+     * Export persisted Book projections without normalizing their original wire
+     * documents. Every typed row must have a matching, field-consistent raw
+     * extension before it can leave the store.
+     */
+    suspend fun exportBooksJson(): String = db.withTransaction {
+        val books = db.books().all().map { entity ->
+            val rawJson = db.bookRaw().get(entity.bookUrl)?.rawJson
+                ?: error("Book raw JSON extension is missing for ${entity.bookUrl}; refusing lossy export")
+            LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, rawJson))
+        }
+        LegadoUpstreamModelJson.encodeBooksLossless(books)
+    }
+
+    suspend fun exportChaptersJson(bookUrl: String): String = db.withTransaction {
+        val rawByKey = db.chapterRaw().byBook(bookUrl).associateBy { it.url to it.bookUrl }
+        val chapters = db.chapters().byBook(bookUrl).map { entity ->
+            val rawJson = rawByKey[entity.url to entity.bookUrl]?.rawJson
+                ?: error("Chapter raw JSON extension is missing for ${entity.bookUrl} / ${entity.url}; refusing lossy export")
+            LegadoRoomEntityMapper.chapterProjection(entity, checkedChapterEntity(entity, rawJson))
+        }
+        LegadoUpstreamModelJson.encodeBookChaptersLossless(chapters)
+    }
+
+    suspend fun exportSearchBooksJson(sourceId: String): String = db.withTransaction {
+        val searchBooks = db.searchBooks().bySource(sourceId).map { entity ->
+            val rawJson = db.searchBookRaw().get(entity.bookUrl)?.rawJson
+                ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}; refusing lossy export")
+            LegadoRoomEntityMapper.searchBookProjection(entity, checkedSearchBookEntity(entity, rawJson))
+        }
+        LegadoUpstreamModelJson.encodeSearchBooksLossless(searchBooks)
+    }
+
     suspend fun clearExpiredSearchBooks(before: Long): Int = db.withTransaction {
         // Expiry cleanup is a destructive FK cascade: validate every row that
         // will be removed before deleting any of them, so a missing/corrupt raw
