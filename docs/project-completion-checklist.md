@@ -1607,6 +1607,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - 新增 `transientRawSnapshotsNeverLeakIntoFreshUpstreamWireJson`。
 - 覆盖新建 BookSource、Book、SearchRule、ReadConfig、ParagraphAnchor 对象的序列化边界：BookSource/Book/Rule/ReadConfig 内部用于保留未知字段和原始文本的 `rawJson` 快照不得作为上游业务 JSON 字段输出；ParagraphAnchor 没有 rawJson 快照，必须只输出固定的 `chapterUrl`、`itemId`、`chapterPosition` 三个字段。
-- 同时断言已知规则字段、ReadConfig 属性仍被序列化，避免通过整体忽略嵌套对象而产生假阳性。
+- 同时断言已知规则字段、ReadConfig 属性仍被序列化，嵌套 future 字段继续保留，避免通过整体忽略嵌套对象而产生假阳性。
 - 依据固定上游 Gson/模型 transient 语义进行源码静态对照；测试源码尚未执行。当前模型契约测试源码共 58 项，不代表通过数。
 - 未改生产代码；未启动/取消 Actions、未修改 workflow、未构建 APK。第一阶段仍未完成，Gradle/KSP/Room schema export 和 Android Instrumentation 仍阻塞。
