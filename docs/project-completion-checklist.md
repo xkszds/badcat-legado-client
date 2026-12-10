@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main HEAD：`7b0997f3d843f7eed55d35aecb0acd9a45e68f39`；第三类第四册最新登记 0719（0601–0719，共 119 条）。0716–0719 测试源码均未执行验证。
+- 本轮开始 main HEAD：`5fc6e106f66215037e9bad743ca0d013a4ff6497`；第三类第四册最新登记 0720（0601–0720，共 120 条）。0716–0720 测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1027,3 +1027,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 修正 LegadoBookSourceCodec：允许重复 source URL 条目并保持导入/导出顺序和每条 rawJson；现有 FileBookSourceCatalog 的 LinkedHashMap 合并在同 ID 时由后项替换前项，与上游 REPLACE 的最后写入效果一致。
 - 新增重复 URL 数组双记录 round-trip fixture，覆盖各自不同的未知字段不会混合或丢失；测试未运行。
 - 未启动/取消 CI、未修改 workflow、未构建 APK；第一阶段继续进行中。
+
+
+## 2026-12-10 第一阶段追加：BookSource import helper 与实际 codec 的安全边界一致性（源码未验证）
+
+- 发现 LegadoUpstreamModelJson.decodeBookSourceImport 是独立公开导入入口，之前没有复用实际 LegadoBookSourceCodec 的 5 MiB 与 64 层 JSON 边界，sourceUrls/数组也未限制 2000 条，单来源对象未限制 512 个字段。
+- 新增共享 validateImportDocumentBounds，并在 decodeBookSourceImport 入口复用；为数组来源、sourceUrls 列表和单来源对象字段数补齐同一限制。保留上游空 sourceUrls 数组合法、JSON primitive/object 到 String 的 pinned Gson coercion。
+- 新增 oversized document、超量 sourceUrls 和超量字段 fixtures；测试未运行。未改 workflow/未启动 CI/未构建 APK。

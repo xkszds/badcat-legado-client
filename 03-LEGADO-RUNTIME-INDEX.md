@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 第三类第四册最新登记 0719（0601–0719，共 119 条）；当前核心主线仍处于第一阶段。
+- 第三类第四册最新登记 0720（0601–0720，共 120 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -382,3 +382,9 @@
 - 对照 pinned BookSourceImport.kt 与 SourceHelp/BookSourceDao：数组导入不拒绝重复 bookSourceUrl，DAO 使用 OnConflictStrategy.REPLACE。
 - 移除 codec decode/encode 的重复 source URL 拒绝；重复记录按原始顺序保留，rawJson 独立保留各自未知字段。FileBookSourceCatalog 既有 LinkedHashMap 合并行为对同 ID 后项覆盖，和 DAO REPLACE 的最终值一致。
 - 新增重复 URL 两条记录的 decode→encode round-trip fixture；未运行测试/编译。未启动/取消 CI、未修改 workflow、未构建 APK。第四册 0601–0719，共 119 条，剩余 81 条。
+
+
+## 2026-12-10 第三类 0720：BookSource import helper 安全边界一致性（源码未验证）
+- LegadoUpstreamModelJson.decodeBookSourceImport 现在复用 LegadoBookSourceCodec.validateImportDocumentBounds，统一 5 MiB UTF-8、64 层 JSON 限制。
+- 数组来源、sourceUrls URL 列表限制 2000 条；单来源对象限制 512 字段，避免模型辅助入口绕过实际 codec 的本地安全边界。保留上游 sourceUrls 空数组和 Gson String coercion 语义。
+- 新增超大文档、超量 URL 与超量字段 fixtures；未运行 Gradle/测试。未启动/取消 CI、未修改 workflow、未构建 APK。第四册 0601–0720，共 120 条，剩余 80 条。

@@ -526,8 +526,12 @@ object LegadoUpstreamModelJson {
         rawJson: String,
         allowSourceUrls: Boolean = true,
     ): LegadoBookSourceImportDocument {
+        LegadoBookSourceCodec.validateImportDocumentBounds(rawJson)
         val root = JsonParser.parseString(rawJson)
         if (root.isJsonArray) {
+            require(root.asJsonArray.size() <= LegadoBookSourceCodec.MAX_SOURCES) {
+                "Book-source document exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
+            }
             return LegadoBookSourceImportDocument.Sources(root.asJsonArray.map(::decodeBookSourceObject))
         }
         require(root.isJsonObject) { "Expected a BookSource object, array, or sourceUrls wrapper" }
@@ -536,6 +540,9 @@ object LegadoUpstreamModelJson {
             require(allowSourceUrls) { "Source URL wrappers are not allowed in this import context" }
             val urls = value.get("sourceUrls")
             require(urls != null && urls.isJsonArray) { "sourceUrls must be an array" }
+            require(urls.asJsonArray.size() <= LegadoBookSourceCodec.MAX_SOURCES) {
+                "Source URL wrapper exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} entry limit"
+            }
             val items = urls.asJsonArray.map { item ->
                 require(!item.isJsonNull) { "sourceUrls cannot contain null" }
                 val url = gson.fromJson(item, String::class.java)
@@ -549,6 +556,9 @@ object LegadoUpstreamModelJson {
 
     private fun decodeBookSourceObject(value: com.google.gson.JsonElement): LegadoUpstreamBookSource {
         require(value.isJsonObject) { "BookSource entries must be JSON objects" }
+        require(value.asJsonObject.entrySet().size <= LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE) {
+            "BookSource entry exceeds the ${LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE} field limit"
+        }
         val source = LegadoUpstreamBookSource.decode(value.toString())
         require(runCatching { source.bookSourceUrl }.getOrNull()?.isNotBlank() == true) { "BookSource URL is required" }
         return source

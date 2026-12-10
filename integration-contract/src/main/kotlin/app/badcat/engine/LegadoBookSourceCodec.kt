@@ -93,10 +93,7 @@ object LegadoBookSourceCodec {
     }
 
     fun decode(json: String): List<LegadoBookSource> {
-        require(json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
-            "Book-source JSON exceeds the 5 MiB import limit"
-        }
-        validateJsonNesting(json)
+        validateImportDocumentBounds(json)
         val root = JsonParser.parseString(json)
         val entries = when {
             root.isJsonArray -> root.asJsonArray.toList()
@@ -197,6 +194,13 @@ object LegadoBookSourceCodec {
         val parsed = JsonParser.parseString(encoded)
         require(parsed.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
         return parsed.asJsonObject
+    }
+
+    internal fun validateImportDocumentBounds(json: String) {
+        require(json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
+            "Book-source JSON exceeds the 5 MiB import limit"
+        }
+        validateJsonNesting(json)
     }
 
     private fun validateJsonNesting(json: String) {
