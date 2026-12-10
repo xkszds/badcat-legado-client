@@ -649,6 +649,16 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 check((previousEntity == null) == (previousRaw == null)) {
                     "Previous Book typed/raw identity differs for $previousUrl; refusing a lossy replacement"
                 }
+                if (previousEntity == null) {
+                    // A missing previous parent does not make its dependent TOC
+                    // rows a valid migration source. Never adopt FK-orphaned
+                    // chapters just because the caller supplied previousBookUrl.
+                    val orphanChapters = db.chapters().byBook(previousUrl)
+                    val orphanChapterRaw = db.chapterRaw().byBook(previousUrl)
+                    check(orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
+                        "Previous Book $previousUrl has orphaned Chapter rows; refusing to adopt them during replacement"
+                    }
+                }
                 previousEntity
             }
             val old = targetEntity ?: previous ?: db.books().getByNameAuthor(book.name, book.author)
