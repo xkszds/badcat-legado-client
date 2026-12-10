@@ -663,6 +663,14 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                     check(orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
                         "Previous Book $previousUrl has orphaned Chapter rows; refusing to adopt them during replacement"
                     }
+                } else {
+                    // The target Book may already exist, in which case it is the
+                    // merge base below and the previous Book is not otherwise
+                    // projected. Still validate the previous typed/raw pair before
+                    // deleting it: its parent cascade is destructive too.
+                    val previousJson = previousRaw?.rawJson
+                        ?: error("Previous Book raw JSON extension is missing for $previousUrl; refusing destructive replacement")
+                    checkedBookEntity(previousEntity, previousJson)
                 }
                 previousEntity
             }
