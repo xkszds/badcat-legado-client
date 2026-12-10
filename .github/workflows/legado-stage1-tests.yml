@@ -1,5 +1,7 @@
 name: Legado Stage 1 tests (no distributable APK)
 
+# Re-run after fixing the first-run Android SDK PATH bootstrap.
+
 on:
   push:
     branches: [ main ]
