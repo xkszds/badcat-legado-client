@@ -83,16 +83,14 @@ class OkHttpSourceRequestClient(
             builder.method(method, bodyForMethod)
 
             var attempt = 0
-            while (true) {
-                val parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset)
-                if (attempt < request.retryCount && shouldRetryHttpResponse(parsed.statusCode)) {
-                    // Legado retries completed non-success, non-redirect responses only.
-                    // awaitResponse consumes and closes each response before this loop retries.
-                    attempt++
-                    continue
-                }
-                return EngineResult.Success(parsed)
+            var parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset)
+            while (attempt < request.retryCount && shouldRetryHttpResponse(parsed.statusCode)) {
+                // Legado retries completed non-success, non-redirect responses only.
+                // awaitResponse consumes and closes each response before this loop retries.
+                attempt++
+                parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset)
             }
+            EngineResult.Success(parsed)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (invalid: IllegalArgumentException) {
