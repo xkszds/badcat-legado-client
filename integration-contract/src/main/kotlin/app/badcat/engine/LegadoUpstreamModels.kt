@@ -542,8 +542,13 @@ object LegadoUpstreamModelJson {
         if (existing?.isJsonObject != true || incoming?.isJsonObject != true) {
             return incomingRawJson
         }
-        mergeUnknownObjectFields(existing.asJsonObject, incoming.asJsonObject, projectedValue.javaClass, projectedValue)
-        return incoming.asJsonObject.toString()
+        val changed = mergeUnknownObjectFields(
+            existing.asJsonObject, incoming.asJsonObject, projectedValue.javaClass, projectedValue
+        )
+        // A merge that adds no missing fields must not normalize the incoming wire
+        // document. This keeps the exact whitespace, escaping and numeric spelling
+        // intact through Room snapshot refreshes as well as direct model round-trips.
+        return if (changed) incoming.asJsonObject.toString() else incomingRawJson
     }
 
     private fun mergeUnknownObjectFields(
@@ -551,7 +556,8 @@ object LegadoUpstreamModelJson {
         incoming: com.google.gson.JsonObject,
         modelType: Class<*>,
         projectedValueForMerge: Any,
-    ) {
+    ): Boolean {
+        var changed = false
         val knownFields = modelType.declaredFields.filterNot {
             java.lang.reflect.Modifier.isStatic(it.modifiers) ||
                 java.lang.reflect.Modifier.isTransient(it.modifiers) ||
@@ -561,7 +567,10 @@ object LegadoUpstreamModelJson {
         existing.entrySet().forEach { (name, oldValue) ->
             val field = knownFields[name]
             if (field == null) {
-                if (!incoming.has(name)) incoming.add(name, oldValue.deepCopy())
+                if (!incoming.has(name)) {
+                    incoming.add(name, oldValue.deepCopy())
+                    changed = true
+                }
             } else if (field.type.name.startsWith("app.badcat.engine.")) {
                 val oldNested = nestedObject(oldValue) ?: return@forEach
                 field.isAccessible = true
@@ -571,17 +580,24 @@ object LegadoUpstreamModelJson {
                     // example Book.readConfig) even when the incoming wire snapshot
                     // omits that field. Keep its original nested wire data intact.
                     incoming.add(name, oldValue.deepCopy())
+                    changed = true
                 } else {
                     val newNested = nestedObject(incoming.get(name)) ?: return@forEach
-                    mergeUnknownObjectFields(oldNested.first, newNested.first, field.type, nestedProjection)
-                    incoming.add(
-                        name,
-                        if (newNested.second) JsonPrimitive(newNested.first.toString())
-                        else newNested.first,
+                    val nestedChanged = mergeUnknownObjectFields(
+                        oldNested.first, newNested.first, field.type, nestedProjection
                     )
+                    if (nestedChanged) {
+                        incoming.add(
+                            name,
+                            if (newNested.second) JsonPrimitive(newNested.first.toString())
+                            else newNested.first,
+                        )
+                        changed = true
+                    }
                 }
             }
         }
+        return changed
     }
 
     private fun nestedObject(value: com.google.gson.JsonElement): Pair<com.google.gson.JsonObject, Boolean>? {
