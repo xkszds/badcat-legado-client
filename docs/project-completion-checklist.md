@@ -1159,3 +1159,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 `03-LEGADO-CI-SUMMARY.md`，只保留第三类覆盖范围、用途、历史登记范围、0726–0729 最新任务简记和当前验证边界。
 - 更新 `AGENTS.md`、快速入口和第三类总索引：后续只读简表，不再新增逐 CI 长篇分册。需要追溯具体 Run 时查 GitHub Actions 原始运行记录；需要追溯代码时查 Git 历史。
 - 此次仅整理文档；未改生产代码、未启动 CI、未构建 APK。当前核心阶段与 0729 未验证状态不变。
+
+
+## 2026-12-10 第一阶段补齐：Book 普通更新不得级联删除目录（0730）
+
+- Task 0730：复核固定上游 `BookDao` 的普通更新与替换边界，发现本地 `LegadoCoreModelStore.saveBook` 对已存在同 `bookUrl` 的实体调用 `@Insert(REPLACE)`，SQLite 会先删除父行并触发 `chapters` 的 `ON DELETE CASCADE`，导致只更新书名/简介等元数据也可能清空 TOC。
+- 为 `LegadoBookDao` 增加 `@Update`；`saveBook` 对同 URL 既有书籍走 UPDATE，保留章节关系；只有新 URL 或 `(name, author)` 唯一键冲突时才走 REPLACE，与 pinned 上游插入/更新语义区分。
+- 新增 Android Room 回归测试：先保存书籍与目录，再更新同 URL 书名，断言书籍字段更新且原章节仍可读取。
+- 已提交源码与测试；未运行 Gradle/KSP、JVM/Android 测试、schema export、CI、APK 或真机验证。该回归测试当前为源码级待验证，第一阶段仍未完成。
