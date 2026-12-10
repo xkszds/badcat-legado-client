@@ -113,6 +113,42 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun bookSnapshotReadsBookAndOrderedTocAsOneLosslessSnapshot() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"atomic-snapshot-book","name":"Snapshot Novel","author":"A","futureBook":{"keep":11}}"""
+            )
+            val first = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"snapshot-chapter-1","bookUrl":"atomic-snapshot-book","title":"First","index":1,"futureChapter":{"keep":"one"}}"""
+            )
+            val second = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"snapshot-chapter-0","bookUrl":"atomic-snapshot-book","title":"Opening","index":0,"futureChapter":{"keep":"zero"}}"""
+            )
+            store.replaceBookAndChapters(book, listOf(first, second))
+
+            val snapshot = store.bookSnapshot(book.bookUrl)!!
+            assertEquals(book.bookUrl, snapshot.book.bookUrl)
+            assertEquals(listOf("snapshot-chapter-0", "snapshot-chapter-1"), snapshot.chapters.map { it.url })
+            val bookWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(snapshot.book.rawJson, snapshot.book)
+            ).asJsonObject
+            assertEquals(11, bookWire.getAsJsonObject("futureBook").get("keep").asInt)
+            val chapterWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(snapshot.chapters.first().rawJson, snapshot.chapters.first())
+            ).asJsonObject
+            assertEquals("zero", chapterWire.getAsJsonObject("futureChapter").get("keep").asString)
+            assertNull(store.bookSnapshot("snapshot-book-does-not-exist"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun bookDeletionRejectsMissingOrDivergentChapterRawBeforeCascade() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
