@@ -70,7 +70,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换的未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0749 分别补齐无修改模型、ReadConfig Room 列、三类模型数组和 BookSource 数组导入的原始 JSON 文本保留。0750 修复快照合并在没有新增未知字段时仍重写 incoming JSON 的问题：递归合并函数返回是否实际改变，纯 no-op 时直接返回 incoming 原文；新增顶层与嵌套 future 字段均已存在时的精确文本回归测试。以上新增测试源码均尚未执行。下一步继续审查 Room mapper/converter 的原始文本边界，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段合并、状态 UPDATE、迁移幂等/故障回滚及 close/reopen 测试；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换的未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0749 分别补齐无修改模型、ReadConfig Room 列、三类模型数组和 BookSource 数组导入的原始 JSON 文本保留。0750 修复快照合并 no-op 仍格式化 incoming JSON；0751 修复主 BookSource codec 单对象/数组入口，复用受限导入器并保留每个来源对象原文，导出只重建外层数组分隔符，withEnabled no-op 和 engine projection 也保留原文。新增测试源码均尚未执行。下一步继续审查 Room mapper/converter 的原始文本边界，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段合并、状态 UPDATE、迁移幂等/故障回滚及 close/reopen 测试；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
