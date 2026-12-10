@@ -461,4 +461,44 @@ class LegadoCoreRoomContractTest {
         assertNull(converters.reviewFrom("null"))
     }
 
+    @Test
+    fun readConfigConverterPreservesExactNestedWireTextAndFutureFieldsAfterEdits() {
+        val converters = LegadoRoomConverters()
+        val raw = """ {
+          "reverseToc" : false,
+          "dailyChapters" : 3,
+          "paragraphAnchor" : {
+            "chapterUrl" : "chapter-1",
+            "itemId" : "paragraph-1",
+            "chapterPosition" : 12,
+            "futureAnchor" : { "revision" : 7 }
+          },
+          "futureReadConfig" : { "revision" : 8 }
+        } """
+        val decoded = converters.readConfigFrom(raw)!!
+        assertEquals(raw, converters.readConfigTo(decoded))
+
+        val edited = decoded.copy(
+            dailyChapters = 5,
+            paragraphAnchor = decoded.paragraphAnchor!!.copy(chapterPosition = 13),
+        )
+        val encoded = com.google.gson.JsonParser.parseString(
+            converters.readConfigTo(edited)
+        ).asJsonObject
+        assertEquals(5, encoded.get("dailyChapters").asInt)
+        val anchor = encoded.getAsJsonObject("paragraphAnchor")
+        assertEquals(13, anchor.get("chapterPosition").asInt)
+        assertEquals(7, anchor.getAsJsonObject("futureAnchor").get("revision").asInt)
+        assertEquals(8, encoded.getAsJsonObject("futureReadConfig").get("revision").asInt)
+    }
+
+    @Test
+    fun readConfigConverterMapsAllInvalidAndNonObjectColumnsToPinnedNull() {
+        val converters = LegadoRoomConverters()
+        listOf(null, "null", "{broken", "[]", "42", "true", "\"text\"").forEach { value ->
+            assertNull(converters.readConfigFrom(value))
+        }
+        assertEquals("null", converters.readConfigTo(null))
+    }
+
 }
