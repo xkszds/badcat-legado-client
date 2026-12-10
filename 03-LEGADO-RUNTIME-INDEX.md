@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0814（0601–0816 共 214 条）。
+- 最新第三类登记：0814（0601–0817 共 214 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -131,3 +131,5 @@
 - **0815：** BookSource 删除改为按当前来源精确校验 SearchBook typed/raw cascade 子集，同时识别当前来源 raw-only orphan；新增跨来源隔离与删除保留回归源码，未执行。
 
 - **0816：** BookSource 缺失 typed/raw 父记录时，额外检查仍指向该来源的 SearchBook typed/raw 子记录；存在孤儿子记录时拒绝把删除视为幂等 no-op。新增回归源码，未执行。
+
+- **0817：** BookSource 覆盖导入/REPLACE 的 SearchBook 完整性门禁按实际覆盖 sourceId 范围执行，避免无关来源 orphan 阻断；新增回归源码，未执行。
