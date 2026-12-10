@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0838。
+- 第三类登记范围：0001–0839。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0838（0601–0838 共 238 条）。
+- 最新第三类登记：0839（0601–0839 共 239 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -44,6 +44,7 @@
 - **0836：** 修复显式 previousBookUrl 换源替换在目标 Book 已存在时漏校验旧 Book raw JSON 已知字段投影的问题；新增拒绝损坏旧快照并保留两侧 Book/TOC 的 Android Instrumentation 测试源码。核心 Room 测试源码 59 项、迁移 5 项，合计 64 项；未执行，无 CI 通过证据。
 - **0837：** 对照固定上游 `BookSource.kt` 修复本地 `LegadoUpstreamBookSource` 的身份相等/hashCode，改为仅按 `bookSourceUrl` 判断；新增相同 URL 元数据变化、hashCode、Set 去重及不同 URL 边界契约测试源码。模型契约测试源码 60 项，未执行，无 CI 通过证据。
 - **0838：** 对照固定上游 `ContentRule.toString()`，修复本地 `LegadoContentRule` 自动字符串表示泄漏 `rawJson` 且无条件输出批量字段的问题；按上游格式实现，并新增普通/批量规则回归契约测试源码。模型契约测试源码 61 项，未执行，无 CI 通过证据。
+- **0839：** 修复六类规则模型的 `equals/hashCode` 将内部 `rawJson` 纳入身份的问题；按 pinned upstream 持久字段计算相等和 hashCode，并新增六类规则回归契约测试源码。模型契约测试源码 62 项，未执行，无 CI 通过证据。
 
 - **0726：** 六类 BookSource Room rule converter typed round-trip、legacy JSON-string 和跨列错配测试。
 - **0727：** 六类规则编辑后无损导出与未知字段保留测试。
