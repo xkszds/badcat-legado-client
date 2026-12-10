@@ -1077,7 +1077,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-10 分支收敛与第一阶段任务登记
 
-- 已核对 \`main\` 与 \`integration/legado-upstream-runtime\` 的共同祖先及双向差异：共同祖先 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\`；integration 独有 3,605 commits，main 独有 265 commits，无法安全快进合并。
+- 已核对 \`main\` 与 \`integration/legado-upstream-runtime\` 的共同祖先及双向差异：共同祖先 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\`；integration 独有 3,605 commits，main 独有 267 commits，无法安全快进合并。
 - 按当前 \`AGENTS.md\`、快速入口和最新 0725 模型任务记录，正式选择 \`main\` 为唯一后续 Legado 核心开发基线；integration 保留为旧 Runtime-3.0 架构审计快照，不合并、不改写、不删除。
 - 当前 main HEAD：\`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`。固定 Legado 上游仍为 \`330e606c4d57e08adc056ff8ab7a4132c784da9a\`。
 - 第三类任务 0726 已登记：补齐六类 BookSource Room rule converter 的 typed encode/decode round-trip 和跨列类型拒绝矩阵；仅限契约测试文件及本任务记录。未运行 Gradle/测试、未触发 CI、未改 workflow、未构建 APK。
@@ -1108,3 +1108,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 重新 decode 导出结果核对六类规则的更新值，并核对 \`toEngineSource().rawJson\` 与同一 source 导出一致。
 - ContentRule.maxBatchSize 和 ReviewRule.enabled 增加显式数字/布尔修改断言。
 - 仅修改测试源码；未运行 Gradle/单测，未触发 CI、未改 workflow、未构建 APK。真实 Room 存储接线仍未完成。
+
+
+- Task 0727 source/test commit：\`90f2c30cee4ac5c4e1d19a12dfecc7e3d6efaab1\`；六类规则编辑后无损导出回归源码已提交，尚未运行测试。

@@ -423,7 +423,7 @@
 ## 2026-12-10 分支收敛决策
 
 - 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`。
-- \`integration/legado-upstream-runtime\` 与 main 从 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；integration 独有 3,605 commits、main 独有 265 commits。禁止整支 merge/rebase/force-push/删除；integration 保留为旧架构审计快照。历史审计不自动成为 main 的当前验证证据。
+- \`integration/legado-upstream-runtime\` 与 main 从 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；integration 独有 3,605 commits、main 独有 267 commits。禁止整支 merge/rebase/force-push/删除；integration 保留为旧架构审计快照。历史审计不自动成为 main 的当前验证证据。
 - 后续只在 main 登记和提交第一阶段模型/序列化任务；按需逐项迁移经核实的审计结论。CI、APK、第二层验收继续遵守单独授权门禁。
 
 
@@ -443,3 +443,6 @@
 
 - 六类 BookSource 规则的编辑后无损导出测试源码已补齐：known field update、future nested field、top-level future field、object/string wire shape、re-decode 与 engine source export。
 - 当前任务源码提交基线：\`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`；测试未运行，CI 未启动。
+
+
+- 0727 exact source/test snapshot：\`90f2c30cee4ac5c4e1d19a12dfecc7e3d6efaab1\`；测试未运行。

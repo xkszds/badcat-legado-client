@@ -8,7 +8,7 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0723–0725 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0725–0727 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 处理 PoC-3 / nested ajax 时，读取审计 §21.4–§21.6、§24.8–§24.12 和涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-10）
@@ -26,7 +26,7 @@
 ## 分支基线与收敛决策（2026-12-10）
 
 - **唯一后续工作基线：\`main\`。** 当前仓库的 \`AGENTS.md\` 与本快速入口均以 \`main\` 上的模型/序列化第一阶段为当前主线；本轮确认 main exact HEAD 为 \`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`。
-- \`integration/legado-upstream-runtime\` 与 \`main\` 从共同祖先 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；GitHub compare 显示 integration 独有 3,605 commits，main 独有 265 commits。两边不属于可安全快进的同一条提交线，差异包含大量运行时源码、测试、工作流和历史 CI/审计文件。
+- \`integration/legado-upstream-runtime\` 与 \`main\` 从共同祖先 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；GitHub compare 显示 integration 独有 3,605 commits，main 独有 267 commits。两边不属于可安全快进的同一条提交线，差异包含大量运行时源码、测试、工作流和历史 CI/审计文件。
 - **不做整支合并、rebase、force-push 或删除分支。** 这会把不同阶段的代码/验证记录混杂，且违反保留 exact-SHA 历史的要求。保留 integration 分支作为旧 Runtime-3.0 架构审计快照；其 §24.438/§24.439 等审计仅作参考，不自动视为 main 的当前状态或验收证据。
 - 以后所有模型/序列化补齐、任务登记和提交统一写入 \`main\`；只有逐项核对后确实需要的独立审计结论才迁移为新的 main 记录。CI 仍按授权门禁执行，不因分支收敛自动触发或取消。
 
@@ -190,3 +190,9 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - Covers known-field mutation, per-rule unknown nested field retention, top-level future field retention, object vs legacy JSON-string wire-shape preservation, re-decode of all six edited rules, and the \`toEngineSource().rawJson\` export path.
 - ContentRule.maxBatchSize and ReviewRule.enabled are explicitly checked after mutation.
 - Test source only; no Gradle/unit test or CI was run.
+
+
+### Task 0727 exact source/test snapshot
+
+- Test-source commit: \`90f2c30cee4ac5c4e1d19a12dfecc7e3d6efaab1\`.
+- Added the six-rule import/edit/export lossless regression matrix. Tests have not been executed; no CI was started.
