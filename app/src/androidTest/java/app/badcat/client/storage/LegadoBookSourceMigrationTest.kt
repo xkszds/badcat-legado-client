@@ -41,6 +41,9 @@ class LegadoBookSourceMigrationTest {
             assertEquals(1, db.bookSources().all().size)
             assertEquals("Second", db.bookSources().all().single().bookSourceName)
             assertEquals(1, db.bookSourceRaw().all().size)
+            val importedRaw = db.bookSourceRaw().all().single().rawJson
+            assertTrue(importedRaw.contains("futureSecond"))
+            assertFalse(importedRaw.contains("futureFirst"))
             val marker = db.migrationMarkers().get("legacy-book-source-catalog-v1")
             assertNotNull(marker)
             assertEquals(1, marker!!.importedCount)
