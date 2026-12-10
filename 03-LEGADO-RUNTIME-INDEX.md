@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0842。
+- 第三类登记范围：0001–0843。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,15 +27,16 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0842（0601–0842 共 242 条）。
+- 最新第三类登记：0843（0601–0843 共 243 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
-- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
+- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #24 已验证 KSP/schema export、539 项集成/JVM 测试与 Android Instrumentation 编译，但 Android Instrumentation 仍因模拟器安装完整性验证超时而 0 项运行；Run #25 正在验证修复。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
 - 第一阶段未完成；不得提前进入第二阶段或第二层八大类验收。
 
 ## 最新任务简记
 
 - **0842：** 修复 ReplaceRule codec 缺省 `order` 错用 0 的问题，改为固定上游模型默认 `Int.MIN_VALUE`；新增缺省/显式 0 回归测试。ReplaceRule codec 测试源码 9 项，未执行，无 CI 通过证据。
+- **0843（验证证据）：** 专用 Stage 1 Run #24 的 539 项集成/JVM 测试全部通过，KSP/schema export 与 Android Instrumentation Kotlin 编译成功；Android Instrumentation 因模拟器安装完整性验证超时而 0 项运行。专用测试 workflow 已加入临时模拟器关闭包验证设置，Run #25 进行中；不能据此宣布第一阶段完成。
 
 - **0840：** 对照固定上游六类 Rule 默认值/deserializer 语义，新增缺省属性、空对象、显式 null、legacy JSON-string 的完整契约矩阵；覆盖 ReviewRule.enabled=false 与 BookSource 规则属性整体 null。模型契约测试源码 63 项，未执行，无 CI 通过证据。
 - **0841（整轮静态审查，不是 CI 运行）：** 复核模型/规则/无损序列化/Room mapper 与 DAO/导入导出/迁移边界；未发现可由 pinned upstream 与当前源码直接证实的新缺陷。模型契约 63 项、Room JVM 15 项、Android Instrumentation 64 项均未执行；KSP/schema export 无产物；第一阶段仍 PARTIAL / NOT VERIFIED。
