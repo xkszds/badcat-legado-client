@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`f86aba6f29e3fe4a6c468ef677a803b173ca70c1`（本轮起始）；第三类第四册最新登记 0704（0601–0704，共 104 条）。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`42dcd53adae598652e085c7603379e67d7a3a98e`（本轮起始）；第三类第四册最新登记 0704（0601–0704，共 104 条）。
 - 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -41,3 +41,9 @@
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要扫描全部旧 CI；仅当当前失败/接口/测试明确关联某条历史记录时才打开对应条目。
+
+
+### 0706 method fallback correction
+
+- 按固定上游 AnalyzeUrl method mapping，URL option 仅 POST/HEAD 保留专用方法，其他方法值回退 GET。resolver 与 SourceRequestPolicyParityTest 已增加回归源码；app adapter 两个独立 client wrapper 的请求相等性测试已加入。
+- 该 app 测试验证共享 adapter 的 request construction，不直接实例化两个 Android factory；Gate #4 仍未完成。未运行 Gradle/CI。

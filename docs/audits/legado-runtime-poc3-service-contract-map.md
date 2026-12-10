@@ -753,3 +753,12 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - This connects the typed-host/cancellation gate to the actual runtime → bridge → transport path without wiring either production composition root.
 - Scope: test source + audit/ledger/status docs only. No production behavior, workflow, branch, source corpus, APK or original app data changed.
 - Validation: not compiled or executed. No Actions started or cancelled; no server, APK, device or live-source probes. Gate #3 remains NOT VERIFIED; all six §21.6 gates remain unpassed; PoC-3 NOT APPROVED.
+
+
+## 24.13 Pinned Legado HTTP method fallback parity (第三类 0706；源码未验证)
+
+- Task ID: ${id}.
+- Pinned upstream AnalyzeUrl method mapping uses POST and HEAD as explicit special cases; all other values, including unknown methods, fall back to GET. The current resolver instead accepted PUT/PATCH/PROPPATCH/REPORT and rejected DELETE/OPTIONS, diverging from upstream behavior.
+- Changed URL option method resolution to POST/HEAD/otherwise GET. Added resolver/request-policy tests for POST, HEAD, GET and fallback from PUT/PATCH/PROPPATCH/REPORT/DELETE/OPTIONS. Added an app adapter-instance comparison proving two independent adapters (the same adapter class instantiated by reading and gateway roots with different client wrappers) produce identical SourceHttpRequest values for the same source/options.
+- Limitation: this does not yet instantiate the Android factories themselves; durable login-session client behavior remains a separate transport/session concern. Gate #4 remains partial and NOT VERIFIED until actual composition-root integration and execution evidence exist.
+- Source/test/docs only. No Gradle compile/test or CI; no workflow edits, APK, device or live-source probes. PoC-3 remains NOT APPROVED.

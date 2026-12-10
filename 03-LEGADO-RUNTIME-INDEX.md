@@ -300,3 +300,9 @@
 - 新增运行时集成测试源码：从 RhinoSourceScriptRuntime 的 java.ajax host seam 进入 RhinoSyncHttpBridge，等待 transport 开始后取消 owning parent Job；断言 transport finally 被执行，异常保持 CancellationException 而非 RULE_TIMEOUT。
 - 该测试补齐 Gate #3 对“父取消会取消 active transport”的组合路径覆盖；既有 typed host error code 测试继续覆盖 NETWORK/INVALID_SOURCE/UNSUPPORTED_RULE/RULE_TIMEOUT。
 - 测试未编译/执行；不接生产 roots、不启动 CI、不构建 APK。Gate #3 未验证，PoC-3 NOT APPROVED。第四册范围 0601–0705，共 105 条，剩余 95 条。
+
+
+## 2026-12-10 第三类 0706：Legado method fallback parity
+- URL method 选项按固定上游改为 POST/HEAD 特殊处理，其余（包括 PUT/PATCH/PROPPATCH/REPORT/DELETE/OPTIONS/未知值）回退 GET；新增 resolver/request-policy 回归测试。
+- 新增两个独立 adapter client wrapper 的 request equality 测试，验证共享 adapter 构造结果一致；不是 Android factories 直接集成测试，Gate #4 仍未完整。
+- 未执行 Gradle/CI；PoC-3 NOT APPROVED。第四册 0601–0706，共 106 条，剩余 94 条。

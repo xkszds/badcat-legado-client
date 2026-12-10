@@ -852,3 +852,13 @@
 - 该用例把 Gate #3 的 typed host errors / parent cancellation 要求与 Gate #1/#2 的真实 runtime bridge path 连接起来；不接 production roots，不改变 nested java.ajax fail-closed。
 - 仅新增测试源码与同步快速入口、总清单、第三类索引/分册、PoC-3 审计。未运行 Gradle/测试/CI；未启动/取消 workflow；未使用服务器、未构建 APK、未进行真机/真实书源验收。Gate #3 未验证，六 gate 均未通过，PoC-3 NOT APPROVED。
 - 第三类纳入序号 0705；第四册范围 0601–0705，共 105 条，剩余 95 条。
+
+- 0706 对齐固定上游 HTTP method fallback：仅 POST/HEAD 特殊处理，其余值回退 GET；新增 resolver/request-policy 和 adapter-instance request equality 测试源码。Gate #4 仍未直接实例化 Android factories，且所有测试未执行。
+
+## 2026-12-10 第三类 0706：Legado HTTP method fallback parity（源码未验证）
+
+- 开始前回读 AGENTS、快速入口、总清单摘要/最新记录、第三类索引、第四册 0702–0705 与 PoC-3 §21.5–§21.6、§24.12；起始 main HEAD：cbe1f48ff7a1bec6336bb23032a4bc46d3f7ac3d。
+- 对照固定上游 AnalyzeUrl 的 method 分派，修正 resolver：仅 POST/HEAD 特殊映射，其余值（含 PUT/PATCH/PROPPATCH/REPORT/DELETE/OPTIONS/未知值）回退 GET；更新 resolver 与 SourceRequestPolicyParityTest 覆盖。
+- 新增 app adapter-instance parity 测试：模拟 reading root durable-session client wrapper 与 gateway root 注入 client，两套独立 adapter 在同一 source/options 下必须产出完全相同 SourceHttpRequest。该测试验证共享 adapter 的请求构造，不冒充直接实例化 Android factories；Gate #4 仍部分缺口。
+- 未运行 Gradle/单测/CI；未启动/取消 workflow、未改 workflow、未使用服务器、未打 APK、未做设备/真实书源验证。PoC-3 NOT APPROVED。
+- 第三类纳入序号 0706；第四册 0601–0706，共 106 条，剩余 94 条。
