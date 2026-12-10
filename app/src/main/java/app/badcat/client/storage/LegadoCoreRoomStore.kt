@@ -278,11 +278,13 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 }
 @Dao interface LegadoBookChapterDao {
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl ORDER BY `index` ASC") suspend fun byBook(bookUrl: String): List<LegadoBookChapterEntity>
+ @Query("SELECT * FROM chapters ORDER BY bookUrl ASC, `index` ASC") suspend fun all(): List<LegadoBookChapterEntity>
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterEntity>)
  @Query("DELETE FROM chapters WHERE bookUrl = :bookUrl") suspend fun deleteForBook(bookUrl: String): Int
 }
 @Dao interface LegadoSearchBookDao {
  @Query("SELECT * FROM searchBooks WHERE origin = :sourceId ORDER BY time DESC") suspend fun bySource(sourceId: String): List<LegadoSearchBookEntity>
+ @Query("SELECT * FROM searchBooks ORDER BY origin ASC, time DESC, bookUrl ASC") suspend fun all(): List<LegadoSearchBookEntity>
  @Query("SELECT * FROM searchBooks WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoSearchBookEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookEntity>)
  @Query("SELECT * FROM searchBooks WHERE time < :before ORDER BY time ASC, bookUrl ASC") suspend fun olderThan(before: Long): List<LegadoSearchBookEntity>
@@ -291,16 +293,19 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 
 @Dao interface LegadoBookRawDao {
  @Query("SELECT * FROM legado_book_raw WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoBookRawEntity?
+ @Query("SELECT * FROM legado_book_raw ORDER BY bookUrl ASC") suspend fun all(): List<LegadoBookRawEntity>
  @Query("DELETE FROM legado_book_raw WHERE bookUrl = :bookUrl") suspend fun delete(bookUrl: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(item: LegadoBookRawEntity)
 }
 @Dao interface LegadoBookChapterRawDao {
  @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl") suspend fun byBook(bookUrl: String): List<LegadoBookChapterRawEntity>
+ @Query("SELECT * FROM legado_chapter_raw ORDER BY bookUrl ASC, url ASC") suspend fun all(): List<LegadoBookChapterRawEntity>
  @Query("DELETE FROM legado_chapter_raw WHERE bookUrl = :bookUrl AND url = :url") suspend fun delete(bookUrl: String, url: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterRawEntity>)
 }
 @Dao interface LegadoSearchBookRawDao {
  @Query("SELECT * FROM legado_search_book_raw WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoSearchBookRawEntity?
+ @Query("SELECT * FROM legado_search_book_raw ORDER BY bookUrl ASC") suspend fun all(): List<LegadoSearchBookRawEntity>
  @Query("DELETE FROM legado_search_book_raw WHERE bookUrl = :bookUrl") suspend fun delete(bookUrl: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookRawEntity>)
 }
@@ -463,6 +468,13 @@ private fun checkedBookSourceEntity(
 data class LegadoBookSnapshotJson(
     val bookJson: String,
     val chaptersJson: String,
+)
+
+data class LegadoCoreSnapshotJson(
+    val bookSourcesJson: String,
+    val booksJson: String,
+    val chaptersJson: String,
+    val searchBooksJson: String,
 )
 
 class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
@@ -734,6 +746,74 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}")
             LegadoRoomEntityMapper.searchBookProjection(entity, checkedSearchBookEntity(entity, rawJson))
         }
+    }
+
+    /**
+     * Export every first-phase model family from one Room transaction snapshot.
+     * Each typed table must have an exact raw-extension identity set, and every
+     * pair is checked against all known upstream fields before any JSON is returned.
+     * The four payloads keep their native upstream array shapes.
+     */
+    suspend fun exportCompleteSnapshotJson(): LegadoCoreSnapshotJson = db.withTransaction {
+        val sourceEntities = db.bookSources().all()
+        val sourceRawRows = db.bookSourceRaw().all()
+        val sourceById = sourceEntities.associateBy { it.bookSourceUrl }
+        val rawSourceById = sourceRawRows.associateBy { it.sourceId }
+        check(sourceById.keys == rawSourceById.keys) {
+            "BookSource typed/raw extension identities differ; refusing complete snapshot export"
+        }
+        val sources = sourceRawRows.map { row ->
+            val entity = sourceById[row.sourceId]
+                ?: error("BookSource typed row is missing for ${row.sourceId}")
+            checkedBookSourceEntity(entity, row.rawJson)
+            LegadoBookSourceCodec.decode(row.rawJson).single()
+        }
+
+        val bookEntities = db.books().all()
+        val bookRawRows = db.bookRaw().all()
+        val booksByUrl = bookEntities.associateBy { it.bookUrl }
+        val rawBooksByUrl = bookRawRows.associateBy { it.bookUrl }
+        check(booksByUrl.keys == rawBooksByUrl.keys) {
+            "Book typed/raw extension identities differ; refusing complete snapshot export"
+        }
+        val books = bookEntities.map { entity ->
+            val raw = rawBooksByUrl[entity.bookUrl]?.rawJson
+                ?: error("Book raw JSON extension is missing for ${entity.bookUrl}")
+            LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, raw))
+        }
+
+        val chapterEntities = db.chapters().all()
+        val chapterRawRows = db.chapterRaw().all()
+        val chaptersByKey = chapterEntities.associateBy { it.url to it.bookUrl }
+        val rawChaptersByKey = chapterRawRows.associateBy { it.url to it.bookUrl }
+        check(chaptersByKey.keys == rawChaptersByKey.keys) {
+            "Chapter typed/raw extension identities differ; refusing complete snapshot export"
+        }
+        val chapters = chapterEntities.map { entity ->
+            val raw = rawChaptersByKey[entity.url to entity.bookUrl]?.rawJson
+                ?: error("Chapter raw JSON extension is missing for ${entity.bookUrl} / ${entity.url}")
+            LegadoRoomEntityMapper.chapterProjection(entity, checkedChapterEntity(entity, raw))
+        }
+
+        val searchEntities = db.searchBooks().all()
+        val searchRawRows = db.searchBookRaw().all()
+        val searchByUrl = searchEntities.associateBy { it.bookUrl }
+        val rawSearchByUrl = searchRawRows.associateBy { it.bookUrl }
+        check(searchByUrl.keys == rawSearchByUrl.keys) {
+            "SearchBook typed/raw extension identities differ; refusing complete snapshot export"
+        }
+        val searchBooks = searchEntities.map { entity ->
+            val raw = rawSearchByUrl[entity.bookUrl]?.rawJson
+                ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}")
+            LegadoRoomEntityMapper.searchBookProjection(entity, checkedSearchBookEntity(entity, raw))
+        }
+
+        LegadoCoreSnapshotJson(
+            bookSourcesJson = LegadoBookSourceCodec.encode(sources),
+            booksJson = LegadoUpstreamModelJson.encodeBooksLossless(books),
+            chaptersJson = LegadoUpstreamModelJson.encodeBookChaptersLossless(chapters),
+            searchBooksJson = LegadoUpstreamModelJson.encodeSearchBooksLossless(searchBooks),
+        )
     }
 
     /**
