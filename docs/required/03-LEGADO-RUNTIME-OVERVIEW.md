@@ -2784,3 +2784,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Confirmed exact receiver deltas: pinned `getSource(): BaseSource?` vs host detached `Map<String, Any?>`; nullable `getTag()` vs non-null host String; pinned typed `BatchContentContext?` vs host `Any? = null`; upstream batch cache saves through Wrapper-unwrapped chapter identity while host cache write always throws; pinned `getStringList` returns nullable `List<String>?` while host overloads return `Array<String>`.
 - These are not repaired by method-name coverage. Source object identity, JS collection ABI, batch save-token/replacement/persistence and the production Search/Explore/Detail/TOC/Content caller graph remain blockers. No method-only patch is authorized by the current Stage-0 registration.
 - Documentation-only static audit; no tests/build/CI/APK/device/live-source execution. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 2026-12-10 — Task 026 checkpoint: AnalyzeRule continuation and selector-list return parity
+
+- Compared pinned `AnalyzeRule.kt` (blob `7591a026a072ac8a6fe4902add0795812fe0a0a6`) with Badcat `RhinoSafeSourceJavaExtensions.kt` (blob `09e23b5ac3a7d4504886a0eef023970d669a322d`).
+- Confirmed pinned `AnalyzeRule` itself implements `JsExtensions`; `setContent` / `setBaseUrl` return the same live AnalyzeRule object, and `getStringList` returns nullable `List<String>?`. Host `java.setContent/setBaseUrl` return a narrow `RhinoSourceAnalyzeRuleFacade`; the base host Java helper returns non-null `Array<String>`, while the WebView-facing facade returns Gson JSON as a String and literal `"null"` for an empty rule.
+- This adds a concrete continuation/returned-object mismatch beyond the receiver-level differences in §24.427. No explicit JSON-to-JavaScript-array decoder was found in the inspected facade. Five checked-in Android source fixtures were searched; none contained literal `setContent`/`getStringList` calls, which is not a complete external-source caller scan.
+- Evidence and boundaries are in architecture audit §24.428. Static comparison only; no source/test/Gradle/workflow/schema/UI changes and no tests/build/CI/APK/live-source/device execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Next: continue remaining source-runtime returned-object/caller and transitive dependency closure before the Stage-0 architecture decision.
