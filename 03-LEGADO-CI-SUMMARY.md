@@ -16,7 +16,7 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0742。
+- 第三类登记序号：0001–0743。
 - 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0740）。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
@@ -29,7 +29,7 @@
 | 0001–0200 | 最早的模型、书源导入、规则基础、搜索/目录/正文链路与早期 Actions 线索 |
 | 0201–0400 | 引擎接口与 Android 接入、选择器/变量、Cookie/HTTP、目录/正文、PPRule，以及部分真实书源和 Actions 证据 |
 | 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule 与公共源 smoke |
-| 0601–0740 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
+| 0601–0743 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
 
 ## 当前最新任务（简记）
 
@@ -50,6 +50,7 @@
 - **0740：** 修复书源启用状态更新误用 REPLACE 导致 SearchBook 外键级联删除；已有书源改用 UPDATE，新增回归测试；未执行。
 - **0741：** 修复 BookChapter/SearchBook 快照刷新时旧未知字段丢失；捕获章节旧 raw 扩展并按 SearchBook.bookUrl 合并；新增 Android 回归测试，未执行。
 - **0742：** 修复书籍换源身份变更时章节未知字段丢失；在删除旧 Book 前捕获旧章节 raw 扩展并按章节 URL 回退匹配；新增 Android 回归测试，未执行。
+- **0743：** 修复新 bookUrl 因 `(name, author)` 唯一索引隐式替换旧 Book 时章节未知字段未迁移；纳入隐式旧身份并按候选优先级匹配；新增 Android Room 回归测试，未执行。
 
 ## 重要 CI 证据
 
