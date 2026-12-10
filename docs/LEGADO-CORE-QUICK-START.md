@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0805；分册范围 0601–0805，共 205 条，剩余 0 条。
+- 第三类最新登记：0806；分册范围 0601–0806，共 206 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -138,3 +138,4 @@
 - 已取消的历史 CI 不再保留在必读清单；只保留对当前决策重要的 CI 通过/失败证据和仍未解决的结果。
 
 - 0805：新增固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 六类核心投影的 Java 持久字段类型守卫；同时校验 ReadConfig.manualReplaceRuleIds 的 List<Long> 泛型元素类型，防止 nullable 装箱类型、数值宽度、嵌套模型类型或集合元素类型漂移。对照固定上游构造属性静态核验完成；测试源码尚未执行，Gradle/KSP/Room schema export 仍未验证。
+- 0806：新增新建模型序列化边界测试，确认 BookSource/Book/Rule/ReadConfig/ParagraphAnchor 的 transient rawJson 快照不会泄漏到上游 JSON 字段，同时已知业务字段仍正常输出；测试源码尚未执行。
