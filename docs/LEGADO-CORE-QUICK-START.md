@@ -74,7 +74,7 @@
 - 0764：新增 `LegadoCoreModelStore.deleteBook` 安全删除入口：同一 Room transaction 内先校验 Book typed/raw 完整性，再核对全部 Chapter typed/raw 身份集合及已知字段投影，只有完整一致才执行 FK cascade；缺失或错配时拒绝删除。新增 Android Room 测试覆盖缺 raw、字段分歧、正常级联清理，未执行。
 - 0765：修复过期 SearchBook 清理直接按时间删除 typed 行、未校验 raw 扩展的问题；新增 `olderThan` 预查询，在同一 Room transaction 内先逐条校验待清理 SearchBook 的 raw 身份和全部已知字段，再执行级联删除。新增多条记录测试覆盖缺失 raw、typed/raw 分歧时整批不删除，以及修复后 typed/raw 同步清理，未执行。
 - 0766：修复 BookSource 删除只校验书源本身、未校验其外键级联的 SearchBook 子记录的问题；删除前在同一事务内遍历该来源全部 SearchBook，校验 raw 存在、身份及已知字段投影一致后才允许来源级联删除。新增 Android Room 测试覆盖依赖 raw 缺失/错配时拒删，以及完整数据时正常级联清理，未执行。
-- 0767：修复旧书源迁移在 JSON 解码/模型校验之前就写入一次性 pre-Room 备份的问题。现在先完成完整解码、重复 sourceId 收敛和 Room entity 投影构造，再创建备份；损坏输入不会占用唯一备份槽，修复后的有效源文件可以被完整保留。新增损坏输入修复重试测试，未执行。
+- 0767：修复旧书源迁移在 JSON 解码/模型校验之前就写入一次性 pre-Room 备份的问题。现在先完成完整解码、重复 sourceId 收敛和 BookSource codec/model 解码验证，再创建备份；损坏输入不会占用唯一备份槽，修复后的有效源文件可以被完整保留。新增损坏输入修复重试测试，未执行。
 - 0768：补齐迁移在 Room 写事务失败时的崩溃窗口测试：用 SQLite 触发器注入父表插入失败，验证有效原文件备份已持久化、BookSource typed/raw 行和 migration marker 全部回滚；移除故障后重试成功，并核对 marker SHA-256 与原始字节及去重计数。测试未执行。
 - 0769：修复旧书源迁移对已存在 Room 书源使用 REPLACE 的潜在外键级联风险；迁移现在复用事务内 `persistInTransaction(replaceExisting=false)`，已有来源使用 UPDATE，并合并已有/旧文件 future 字段，避免级联删除关联 SearchBook。新增已有书源带 SearchBook 子记录的迁移回归测试，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
