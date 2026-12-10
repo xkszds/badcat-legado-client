@@ -1706,4 +1706,65 @@ class LegadoCoreRoomPersistenceTest {
     }
 
 
+    @Test
+    fun legacyStringEncodedRuleSurvivesRoomReadEditAndBookSourceExport() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val legacyRule = """ { "bookList" : "li.old", "futureRule" : {"revision":9} } """
+            val sourceJson = com.google.gson.Gson().toJsonTree(
+                mapOf(
+                    "bookSourceUrl" to "legacy-rule-room-source",
+                    "bookSourceName" to "Legacy rule source",
+                    "ruleSearch" to legacyRule,
+                    "futureSource" to mapOf("revision" to 10),
+                )
+            ).toString()
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(sourceJson)
+            assertEquals(legacyRule, source.ruleSearch?.rawJson)
+
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val loaded = catalog.all()
+            assertTrue(loaded is app.badcat.engine.EngineResult.Success)
+            val before = catalog.exportJson()
+            assertTrue(before is app.badcat.engine.EngineResult.Success)
+
+            val replacement = """{
+                "bookSourceUrl":"legacy-rule-room-source",
+                "bookSourceName":"Legacy rule source",
+                "ruleSearch":{"bookList":"li.updated"}
+            }"""
+            val imported = catalog.importJson(replacement)
+            assertTrue(imported is app.badcat.engine.EngineResult.Success)
+            val after = catalog.exportJson()
+            assertTrue(after is app.badcat.engine.EngineResult.Success)
+            val exported = JsonParser.parseString(
+                (after as app.badcat.engine.EngineResult.Success).value
+            ).asJsonArray.single().asJsonObject
+            assertEquals(
+                "li.updated",
+                exported.getAsJsonObject("ruleSearch").get("bookList").asString,
+            )
+            assertEquals(
+                9,
+                exported.getAsJsonObject("ruleSearch")
+                    .getAsJsonObject("futureRule").get("revision").asInt,
+            )
+            assertEquals(
+                10,
+                exported.getAsJsonObject("futureSource")
+                    .getAsJsonObject("revision").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
