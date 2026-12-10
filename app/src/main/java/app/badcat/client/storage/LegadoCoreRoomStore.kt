@@ -400,6 +400,10 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { db.books().get(it) }
             val old = db.books().get(book.bookUrl) ?: previous ?: db.books().getByNameAuthor(book.name, book.author)
             val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
+            // Read chapter extensions before any REPLACE of the parent book, because
+            // SQLite may cascade-delete the old chapter rows and their raw extensions.
+            val previousChapterRaw = db.chapterRaw().byBook(book.bookUrl)
+                .associateBy { it.url to it.bookUrl }
             val mergedBase = if (old == null) book else book.copy(
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
@@ -415,8 +419,6 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             if (previous != null) db.books().delete(previous.bookUrl)
             // Capture existing raw rows before replacing the TOC. A refreshed chapter
             // snapshot may come from an older client and omit fields unknown to this build.
-            val previousChapterRaw = db.chapterRaw().byBook(book.bookUrl)
-                .associateBy { it.url to it.bookUrl }
             val mergedChapters = chapters.map { chapter ->
                 val previousRaw = previousChapterRaw[chapter.url to chapter.bookUrl]?.rawJson.orEmpty()
                 val mergedRaw = LegadoUpstreamModelJson.mergeUnknownFields(
