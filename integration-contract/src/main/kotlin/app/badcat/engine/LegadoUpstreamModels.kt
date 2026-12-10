@@ -233,6 +233,12 @@ data class LegadoBook(
     val persistedCoverUrl: String? = null,
     @Transient val rawJson: String = "",
 ) {
+    // Pinned upstream Book.equals/hashCode use bookUrl identity, not all fields.
+    override fun equals(other: Any?): Boolean =
+        other is LegadoBook && other.bookUrl == bookUrl
+
+    override fun hashCode(): Int = bookUrl.hashCode()
+
     /**
      * Mirrors Book.config's value when a legacy book row has no readConfig column.
      * The persisted ReadConfig model itself still defaults useGlobalAudioSkip=false.
@@ -260,7 +266,13 @@ data class LegadoBookChapter(
     val variable: String? = null,
     val imgUrl: String? = null,
     @Transient val rawJson: String = "",
-)
+) {
+    // Pinned upstream BookChapter.equals/hashCode use url identity only.
+    override fun equals(other: Any?): Boolean =
+        other is LegadoBookChapter && other.url == url
+
+    override fun hashCode(): Int = url.hashCode()
+}
 
 data class LegadoSearchBook(
     val bookUrl: String = "",
@@ -282,7 +294,13 @@ data class LegadoSearchBook(
     val chapterWordCount: Int = -1,
     val respondTime: Int = -1,
     @Transient val rawJson: String = "",
-)
+) {
+    // Pinned upstream SearchBook.equals/hashCode use bookUrl identity.
+    override fun equals(other: Any?): Boolean =
+        other is LegadoSearchBook && other.bookUrl == bookUrl
+
+    override fun hashCode(): Int = bookUrl.hashCode()
+}
 
 data class LegadoReadConfig(
     val reverseToc: Boolean = false,
