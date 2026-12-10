@@ -233,6 +233,19 @@ class LegadoUpstreamModelsTest {
         val exported = LegadoUpstreamModelJson.encodeBookSourcesLossless(decoded.items)
         assertTrue(exported.contains(first))
         assertTrue(exported.contains(second))
+
+        val singleRaw = """{
+  "bookSourceUrl" : "https://single-source.example",
+  "bookSourceName" : "Single",
+  "future" : { "decimal" : 4.00 }
+}"""
+        val single = LegadoUpstreamModelJson.decodeBookSourceImport(singleRaw)
+            as LegadoBookSourceImportDocument.Sources
+        assertEquals(singleRaw, single.items.single().rawJson)
+
+        val emptySources = LegadoUpstreamModelJson.decodeBookSourceImport("[]")
+            as LegadoBookSourceImportDocument.Sources
+        assertTrue(emptySources.items.isEmpty())
     }
 
     @Test
