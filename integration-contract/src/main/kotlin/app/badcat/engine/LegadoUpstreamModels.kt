@@ -10,6 +10,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonParser
 import java.time.LocalDate
+import java.math.BigDecimal
 
 /**
  * Typed projection of LegadoTeam/legado BookSource at
@@ -412,11 +413,16 @@ object LegadoUpstreamModelJson {
                 primitive.isBoolean -> primitive.asBoolean
                 primitive.isString -> primitive.asString
                 primitive.isNumber -> {
-                    val number = primitive.asNumber
-                    if (kotlin.math.ceil(number.toDouble()) == number.toLong().toDouble()) {
-                        number.toLong()
+                    // Avoid Double/Long boundary rounding: converting through Double
+                    // can mistake 2^63 for Long.MAX_VALUE (and similar at Long.MIN).
+                    // BigDecimal keeps the JSON token exact until range/integrality
+                    // have both been checked.
+                    val decimal = BigDecimal(primitive.asString)
+                    if (decimal.stripTrailingZeros().scale() <= 0) {
+                        runCatching { decimal.longValueExact() }
+                            .getOrElse { decimal.toDouble() }
                     } else {
-                        number.toDouble()
+                        decimal.toDouble()
                     }
                 }
                 else -> null
