@@ -416,6 +416,32 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun bookSourceCatalogRejectsTypedRowsWithoutRawExtensions() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"missing-source-raw","bookSourceName":"Original"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val read = catalog.all()
+            val overwrite = catalog.importJson(
+                """[{"bookSourceUrl":"missing-source-raw","bookSourceName":"Replacement"}]"""
+            )
+
+            assertTrue("Catalog reads must report typed/raw divergence", read is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Catalog imports must reject a lossy overwrite", overwrite is app.badcat.engine.EngineResult.Failure)
+            assertEquals("Original", db.bookSources().get(source.bookSourceUrl)?.bookSourceName)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun expiringSearchBooksAlsoRemovesTheirRawJsonExtensions() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
