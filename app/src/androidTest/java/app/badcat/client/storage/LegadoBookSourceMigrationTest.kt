@@ -183,4 +183,41 @@ class LegadoBookSourceMigrationTest {
     }
 
 
+
+    @Test
+    fun togglingSourceEnabledUsesUpdateAndPreservesSearchResults() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val legacy = File(context.filesDir, "legado-book-sources.json")
+        val backup = File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        legacy.delete()
+        backup.delete()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            assertTrue(catalog.importJson(
+                """{"bookSourceUrl":"https://toggle-source.example","bookSourceName":"Toggle","futureSource":{"keep":true}}"""
+            ) is EngineResult.Success)
+            val search = app.badcat.engine.LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"toggle-search","origin":"https://toggle-source.example","originName":"Toggle","name":"Result","author":"Author","tocUrl":"toc","futureSearch":{"keep":true}}"""
+            )
+            LegadoCoreModelStore(db).saveSearchBooks(listOf(search))
+
+            assertTrue(catalog.setEnabled("https://toggle-source.example",false) is EngineResult.Success)
+            assertEquals(1, db.searchBooks().bySource("https://toggle-source.example").size)
+            val rawSource = com.google.gson.JsonParser.parseString(
+                db.bookSourceRaw().get("https://toggle-source.example")!!.rawJson
+            ).asJsonObject
+            assertEquals(false, rawSource.get("enabled").asBoolean)
+            assertTrue(rawSource.getAsJsonObject("futureSource").get("keep").asBoolean)
+            assertNotNull(db.searchBookRaw().get("toggle-search"))
+        } finally {
+            db.close()
+            legacy.delete()
+            backup.delete()
+        }
+    }
+
+
 }
