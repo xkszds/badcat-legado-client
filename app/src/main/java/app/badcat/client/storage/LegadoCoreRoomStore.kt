@@ -281,6 +281,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl ORDER BY `index` ASC") suspend fun byBook(bookUrl: String): List<LegadoBookChapterEntity>
  @Query("SELECT * FROM chapters ORDER BY bookUrl ASC, `index` ASC") suspend fun all(): List<LegadoBookChapterEntity>
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterEntity>)
+ @Update suspend fun update(item: LegadoBookChapterEntity)
  @Query("DELETE FROM chapters WHERE bookUrl = :bookUrl") suspend fun deleteForBook(bookUrl: String): Int
 }
 @Dao interface LegadoSearchBookDao {
@@ -288,6 +289,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Query("SELECT * FROM searchBooks ORDER BY origin ASC, time DESC, bookUrl ASC") suspend fun all(): List<LegadoSearchBookEntity>
  @Query("SELECT * FROM searchBooks WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoSearchBookEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookEntity>)
+ @Update suspend fun update(item: LegadoSearchBookEntity)
  @Query("SELECT * FROM searchBooks WHERE time < :before ORDER BY time ASC, bookUrl ASC") suspend fun olderThan(before: Long): List<LegadoSearchBookEntity>
  @Query("DELETE FROM searchBooks WHERE time < :before") suspend fun deleteOlderThan(before: Long): Int
 }
@@ -413,8 +415,20 @@ private fun LegadoBook.withoutNestedRawJson(): LegadoBook =
     copy(readConfig = readConfig?.copy(rawJson = ""))
 
 private fun checkedBookEntity(entity: LegadoBookEntity, rawJson: String): String {
-    val decoded = LegadoUpstreamModelJson.decodeBook(checkedBookRaw(entity.bookUrl, rawJson))
-    check(LegadoRoomEntityMapper.book(decoded).withoutNestedRawJson() == entity.withoutNestedRawJson()) {
+    val checkedJson = checkedBookRaw(entity.bookUrl, rawJson)
+    val wire = JsonParser.parseString(checkedJson).asJsonObject
+    val decoded = LegadoUpstreamModelJson.decodeBook(checkedJson)
+    // These pinned upstream Book constructor defaults are time-dependent. If a
+    // field was absent from the original wire document, decoding it again later
+    // necessarily produces a different timestamp. Keep the persisted typed
+    // value for only those omitted fields while still validating every field
+    // that the source document actually supplied.
+    val comparable = decoded.copy(
+        latestChapterTime = if (wire.has("latestChapterTime")) decoded.latestChapterTime else entity.latestChapterTime,
+        lastCheckTime = if (wire.has("lastCheckTime")) decoded.lastCheckTime else entity.lastCheckTime,
+        durChapterTime = if (wire.has("durChapterTime")) decoded.durChapterTime else entity.durChapterTime,
+    )
+    check(LegadoRoomEntityMapper.book(comparable).withoutNestedRawJson() == entity.withoutNestedRawJson()) {
         "Book typed columns differ from raw JSON for ${entity.bookUrl}"
     }
     return rawJson
@@ -431,10 +445,14 @@ private fun checkedChapterEntity(entity: LegadoBookChapterEntity, rawJson: Strin
 }
 
 private fun checkedSearchBookEntity(entity: LegadoSearchBookEntity, rawJson: String): String {
-    val decoded = LegadoUpstreamModelJson.decodeSearchBook(
-        checkedSearchBookRaw(entity.bookUrl, rawJson)
-    )
-    check(LegadoRoomEntityMapper.searchBook(decoded) == entity) {
+    val checkedJson = checkedSearchBookRaw(entity.bookUrl, rawJson)
+    val wire = JsonParser.parseString(checkedJson).asJsonObject
+    val decoded = LegadoUpstreamModelJson.decodeSearchBook(checkedJson)
+    // SearchBook.time also defaults to System.currentTimeMillis() upstream.
+    // When the wire document omitted it, a later decode cannot reproduce the
+    // timestamp originally stored in the typed Room row.
+    val comparable = if (wire.has("time")) decoded else decoded.copy(time = entity.time)
+    check(LegadoRoomEntityMapper.searchBook(comparable) == entity) {
         "SearchBook typed columns differ from raw JSON for ${entity.bookUrl}"
     }
     return rawJson
