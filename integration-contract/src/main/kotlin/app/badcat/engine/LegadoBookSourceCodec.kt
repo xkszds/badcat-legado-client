@@ -1,6 +1,5 @@
 package app.badcat.engine
 
-import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -124,10 +123,11 @@ object LegadoBookSourceCodec {
         require(sources.size <= MAX_SOURCES) {
             "Book-source export exceeds the $MAX_SOURCES source limit"
         }
-        // Keep duplicate entries in the wire document; upstream DAO applies REPLACE on insert.
-        val array = JsonArray()
-        sources.forEach { source -> array.add(encodeSourceObject(source)) }
-        return array.toString().also { encoded ->
+        // Keep each source object's original text when unchanged; only the outer
+        // array delimiters/separators are reconstructed.
+        return sources.joinToString(prefix = "[", postfix = "]", separator = ",") {
+            encodeSourceJson(it)
+        }.also { encoded ->
             require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
                 "Book-source export exceeds the 5 MiB size limit"
             }
@@ -136,12 +136,6 @@ object LegadoBookSourceCodec {
 
     internal fun encodeSingle(source: LegadoBookSource): String =
         encodeSourceJson(source)
-
-    private fun encodeSourceObject(source: LegadoBookSource): JsonObject {
-        val encoded = JsonParser.parseString(encodeSourceJson(source))
-        require(encoded.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
-        return encoded.asJsonObject
-    }
 
     private fun encodeSourceJson(source: LegadoBookSource): String {
         val originalProjection = source.rawJson.takeIf { it.isNotBlank() }?.let { raw ->
