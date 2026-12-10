@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 第三类第四册最新登记 0726（0601–0726，共 126 条）；当前核心主线仍处于第一阶段。
+- 第三类第四册最新登记 0727（0601–0727，共 127 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -422,12 +422,18 @@
 
 ## 2026-12-10 分支收敛决策
 
-- 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`25286b1309a7a207cf99123b51ad30c76f0fe494\`。
-- \`integration/legado-upstream-runtime\` 与 main 从 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；integration 独有 3,605 commits、main 独有 263 commits。禁止整支 merge/rebase/force-push/删除；integration 保留为旧架构审计快照。历史审计不自动成为 main 的当前验证证据。
+- 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`4a02140b0798bef37d4ca22aaf491a16ff375e27\`。
+- \`integration/legado-upstream-runtime\` 与 main 从 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；integration 独有 3,605 commits、main 独有 265 commits。禁止整支 merge/rebase/force-push/删除；integration 保留为旧架构审计快照。历史审计不自动成为 main 的当前验证证据。
 - 后续只在 main 登记和提交第一阶段模型/序列化任务；按需逐项迁移经核实的审计结论。CI、APK、第二层验收继续遵守单独授权门禁。
 
 
 ## 2026-12-10 — Task 0726 source closeout
 
 - 六类 BookSource Room rule converter 的 typed encode/decode round-trip、legacy JSON-string round-trip 和 30 个跨列类型拒绝组合已补入测试源码。
-- 当前 main exact HEAD：\`25286b1309a7a207cf99123b51ad30c76f0fe494\`；测试未运行，CI 未触发；第一阶段仍未验收通过。
+- 当前 main exact HEAD：\`4a02140b0798bef37d4ca22aaf491a16ff375e27\`；测试未运行，CI 未触发；第一阶段仍未验收通过。
+
+
+## 2026-12-10 — Task 0727 registration
+
+- 注册六类 BookSource 规则导入/编辑/导出无损回归矩阵，覆盖 known field mutation、unknown nested field retention 与原始 object/string wire shape。
+- 起始 main HEAD \`4a02140b0798bef37d4ca22aaf491a16ff375e27\`；仅允许修改 \`LegadoBookSourceCodecTest.kt\` 与任务文档；CI/APK 不启动。
