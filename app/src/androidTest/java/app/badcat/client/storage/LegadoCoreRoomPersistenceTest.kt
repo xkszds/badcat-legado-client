@@ -537,6 +537,21 @@ class LegadoCoreRoomPersistenceTest {
             assertTrue("Typed/raw enabled mismatch must reject status changes", catalog.setEnabled(source.bookSourceUrl, false) is app.badcat.engine.EngineResult.Failure)
             assertTrue("Typed/raw enabled mismatch must reject removal", catalog.remove(source.bookSourceUrl) is app.badcat.engine.EngineResult.Failure)
             assertNotNull(db.bookSources().get(source.bookSourceUrl))
+
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(
+                    source.bookSourceUrl,
+                    """{"bookSourceUrl":"lifecycle-identity","bookSourceName":"Different","enabled":true}"""
+                ))
+            )
+            assertTrue("Catalog reads must reject known-column divergence", catalog.all() is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Catalog imports must reject known-column divergence", catalog.importJson(
+                """[{"bookSourceUrl":"lifecycle-identity","bookSourceName":"Replacement"}]"""
+            ) is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Catalog exports must reject known-column divergence", catalog.exportJson() is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Status changes must reject known-column divergence", catalog.setEnabled(source.bookSourceUrl, false) is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Removal must reject known-column divergence", catalog.remove(source.bookSourceUrl) is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get(source.bookSourceUrl))
         } finally {
             db.close()
         }
