@@ -178,3 +178,4 @@
 - 0829：为 `LegadoCoreModelStore` 增加 `books()` 完整集合读取 API；在单一 Room transaction 内先验证全量 Book typed/raw 身份集合与字段投影，再按上游 DAO order 排序返回并保留 future 字段。新增缺失 raw 扩展 fail-closed 回归测试源码，未执行。
 
 - 0830：新增 `LegadoCoreModelStore.bookSnapshot(bookUrl)`，在单一 Room transaction 内读取并校验 Book 与完整 TOC，避免调用方分开调用 `book()` / `chapters()` 时混合两个并发刷新时点；新增排序、future 字段保留和不存在书籍返回 null 的 Android 回归测试源码，未执行。
+- 0831：新增 `LegadoCoreModelStore.searchBook(bookUrl)`，在单一 Room transaction 内校验全量 SearchBook typed/raw 集合、来源父项和已知字段投影，再返回单条无损模型；新增 future 字段保留与不存在结果返回 null 的 Android Instrumentation 测试源码，未执行。
