@@ -58,6 +58,33 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun sixRuleModelsExcludeLosslessRawJsonFromUpstreamDataClassIdentity() {
+        val sameRules = listOf(
+            LegadoExploreRule(bookList = "list", rawJson = """{"wire":1}""") to
+                LegadoExploreRule(bookList = "list", rawJson = """{ "wire" : 1 }"""),
+            LegadoSearchRule(checkKeyWord = "check", rawJson = """{"wire":1}""") to
+                LegadoSearchRule(checkKeyWord = "check", rawJson = """{ "wire" : 1 }"""),
+            LegadoBookInfoRule(name = "name", rawJson = """{"wire":1}""") to
+                LegadoBookInfoRule(name = "name", rawJson = """{ "wire" : 1 }"""),
+            LegadoTocRule(chapterList = "list", rawJson = """{"wire":1}""") to
+                LegadoTocRule(chapterList = "list", rawJson = """{ "wire" : 1 }"""),
+            LegadoContentRule(content = "body", rawJson = """{"wire":1}""") to
+                LegadoContentRule(content = "body", rawJson = """{ "wire" : 1 }"""),
+            LegadoReviewRule(reviewUrl = "review", rawJson = """{"wire":1}""") to
+                LegadoReviewRule(reviewUrl = "review", rawJson = """{ "wire" : 1 }"""),
+        )
+
+        sameRules.forEach { (first, second) ->
+            assertEquals(first, second)
+            assertEquals(first.hashCode(), second.hashCode())
+        }
+        assertFalse(
+            LegadoExploreRule(bookList = "first", rawJson = """{"wire":1}""") ==
+                LegadoExploreRule(bookList = "second", rawJson = """{"wire":1}""")
+        )
+    }
+
+    @Test
     fun matchesPinnedUpstreamBookChapterAndSearchBookIdentityEquality() {
         val bookBefore = LegadoUpstreamModelJson.decodeBook(
             """{"bookUrl":"same-book","name":"Before","author":"A"}"""
