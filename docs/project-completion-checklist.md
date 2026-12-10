@@ -1149,5 +1149,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0729 已从任务登记推进到部分生产源码实施：独立 Room DB、四实体映射、DAO/converters、raw JSON extension、BookSource repository 与旧 AtomicFile 幂等迁移已提交。
 - Book/BookChapter/SearchBook 的 Room API 尚未接入 search/detail/TOC 生产读写链；Badcat 专有收藏、文件夹、进度、书签、历史及 Cookie/session/script KV、正文缓存不在本次迁移范围。
 - 测试源码已补充，但 Gradle/KSP、schema export、JVM/Android 测试、迁移故障注入、CI、真机均未执行；不得标记通过。
-- 原始实现提交、测试范围、迁移约束和逐项未完成项统一以第三类分册 0729 为详细证据：`03-LEGADO-CI-0601-0800.md`。本总清单不重复复制提交列表和测试细节。
+- 0729 的当前实施状态与作用见 `03-LEGADO-CI-SUMMARY.md`；不再保留逐条历史 CI 分册。
 - 当前结论：0729 为 PARTIAL IMPLEMENTATION / NOT VERIFIED；第一阶段仍未完成。唯一下一步是静态复核 Room schema/DAO/迁移并补齐生产读写接线；不擅自启动 CI、构建 APK 或进入第二层验收。
+
+
+## 2026-12-10 第三类历史 CI 文档精简
+
+- 按用户要求，删除第三类四份逐条历史 CI 分册（0001–0200、0201–0400、0401–0600、0601–0800）。仓库 Git 历史仍保留删除前版本；日常必读不再加载这些流水账。
+- 新增 `03-LEGADO-CI-SUMMARY.md`，只保留第三类覆盖范围、用途、历史登记范围、0726–0729 最新任务简记和当前验证边界。
+- 更新 `AGENTS.md`、快速入口和第三类总索引：后续只读简表，不再新增逐 CI 长篇分册。需要追溯具体 Run 时查 GitHub Actions 原始运行记录；需要追溯代码时查 Git 历史。
+- 此次仅整理文档；未改生产代码、未启动 CI、未构建 APK。当前核心阶段与 0729 未验证状态不变。
