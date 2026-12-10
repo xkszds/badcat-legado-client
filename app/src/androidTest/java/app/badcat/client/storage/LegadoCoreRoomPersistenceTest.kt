@@ -281,6 +281,42 @@ class LegadoCoreRoomPersistenceTest {
 
     
     @Test
+    fun duplicateSearchSnapshotsInOneBatchMergeUnknownFieldsInInputOrder() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"source-duplicate-batch","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+
+            val first = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"duplicate-search","origin":"source-duplicate-batch","originName":"Source","name":"First","author":"A","tocUrl":"toc","futureFromFirst":{"keep":1}}"""
+            )
+            val last = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"duplicate-search","origin":"source-duplicate-batch","originName":"Source","name":"Last","author":"A","tocUrl":"toc","futureFromLast":true}"""
+            )
+            val store = LegadoCoreModelStore(db)
+            store.saveSearchBooks(listOf(first, last))
+
+            val loaded = store.searchBooks("source-duplicate-batch").single()
+            assertEquals("Last", loaded.name)
+            val wire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
+            ).asJsonObject
+            assertEquals(1, wire.getAsJsonObject("futureFromFirst").get("keep").asInt)
+            assertTrue(wire.get("futureFromLast").asBoolean)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun expiringSearchBooksAlsoRemovesTheirRawJsonExtensions() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
