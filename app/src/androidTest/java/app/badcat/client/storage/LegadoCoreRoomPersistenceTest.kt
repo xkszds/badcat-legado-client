@@ -341,11 +341,16 @@ class LegadoCoreRoomPersistenceTest {
             )
             store.saveBook(replacement)
 
+            val omittedConfigReplacement = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"snapshot-book","name":"Final snapshot","author":"Author"}"""
+            )
+            store.saveBook(omittedConfigReplacement)
+
             val loaded = store.book("snapshot-book")!!
             val wire = JsonParser.parseString(
                 LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
             ).asJsonObject
-            assertEquals("Replacement", wire.get("name").asString)
+            assertEquals("Final snapshot", wire.get("name").asString)
             assertTrue(wire.getAsJsonObject("futureBook").get("keep").asBoolean)
             assertEquals("yes", wire.getAsJsonObject("readConfig")
                 .getAsJsonObject("futureConfig").get("keep").asString)
