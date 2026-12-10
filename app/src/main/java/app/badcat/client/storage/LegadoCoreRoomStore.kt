@@ -477,38 +477,74 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     }
 
     suspend fun saveBook(input: LegadoBook) {
+        db.withTransaction { saveBookInTransaction(input) }
+    }
+
+    /**
+     * Import one Book object or an array of Books as one atomic Room operation.
+     * Raw source documents are decoded before the transaction and retained by
+     * each projection; a failure while writing any row rolls the whole batch back.
+     */
+    suspend fun importBooksJson(json: String): Int {
+        val books = LegadoUpstreamModelJson.decodeBooks(json)
         db.withTransaction {
-            val existingByUrl = db.books().get(input.bookUrl)
-            val old = existingByUrl ?: db.books().getByNameAuthor(input.name, input.author)
-            val oldRaw = old?.let { existing ->
-                db.bookRaw().get(existing.bookUrl)?.rawJson?.let { checkedBookEntity(existing, it) }
-                    ?: error("Book raw JSON extension is missing for ${existing.bookUrl}; refusing a lossy overwrite")
-            }.orEmpty()
-            val mergedBase = if (old == null) input else input.copy(
-                customCoverUrl = old.customCoverUrl,
-                persistedCoverUrl = old.persistedCoverUrl,
-                readConfig = old.readConfig,
-                rawJson = "",
-            )
-            val merged = mergedBase.copy(
-                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, mergedBase),
-            )
-            val entity = LegadoRoomEntityMapper.book(merged)
-            val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
-            // Updating the same book URL must not REPLACE the parent row: SQLite
-            // REPLACE deletes it first and would cascade-delete its TOC chapters.
-            if (existingByUrl != null) {
-                db.books().update(entity)
-            } else {
-                // A different book URL with the same (name, author) follows the
-                // pinned upstream unique-index REPLACE behavior. That REPLACE can
-                // cascade-delete the old TOC, so validate every child snapshot
-                // before allowing SQLite to perform the destructive operation.
-                if (old != null) validateChapterSnapshotBeforeCascade(old.bookUrl)
-                db.books().insertAll(listOf(entity))
-            }
-            db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, json))
+            books.forEach { saveBookInTransaction(it) }
         }
+        return books.size
+    }
+
+    /**
+     * Import a Book and its complete TOC from their upstream JSON wire shapes.
+     * Parent and chapter rows/extensions are replaced in the same transaction.
+     */
+    suspend fun importBookSnapshotJson(bookJson: String, chaptersJson: String) {
+        val book = LegadoUpstreamModelJson.decodeBook(bookJson)
+        val chapters = LegadoUpstreamModelJson.decodeBookChapters(chaptersJson)
+        replaceBookAndChapters(book, chapters)
+    }
+
+    /**
+     * Import SearchBook object/array wire JSON through the batch merger, so
+     * duplicate identities and previously persisted future fields use the same
+     * atomic path as typed callers.
+     */
+    suspend fun importSearchBooksJson(json: String): Int {
+        val books = LegadoUpstreamModelJson.decodeSearchBooks(json)
+        saveSearchBooks(books)
+        return books.size
+    }
+
+    private suspend fun saveBookInTransaction(input: LegadoBook) {
+        val existingByUrl = db.books().get(input.bookUrl)
+        val old = existingByUrl ?: db.books().getByNameAuthor(input.name, input.author)
+        val oldRaw = old?.let { existing ->
+            db.bookRaw().get(existing.bookUrl)?.rawJson?.let { checkedBookEntity(existing, it) }
+                ?: error("Book raw JSON extension is missing for ${existing.bookUrl}; refusing a lossy overwrite")
+        }.orEmpty()
+        val mergedBase = if (old == null) input else input.copy(
+            customCoverUrl = old.customCoverUrl,
+            persistedCoverUrl = old.persistedCoverUrl,
+            readConfig = old.readConfig,
+            rawJson = "",
+        )
+        val merged = mergedBase.copy(
+            rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, mergedBase),
+        )
+        val entity = LegadoRoomEntityMapper.book(merged)
+        val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
+        // Updating the same book URL must not REPLACE the parent row: SQLite
+        // REPLACE deletes it first and would cascade-delete its TOC chapters.
+        if (existingByUrl != null) {
+            db.books().update(entity)
+        } else {
+            // A different book URL with the same (name, author) follows the
+            // pinned upstream unique-index REPLACE behavior. That REPLACE can
+            // cascade-delete the old TOC, so validate every child snapshot
+            // before allowing SQLite to perform the destructive operation.
+            if (old != null) validateChapterSnapshotBeforeCascade(old.bookUrl)
+            db.books().insertAll(listOf(entity))
+        }
+        db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, json))
     }
 
     suspend fun replaceBookAndChapters(
