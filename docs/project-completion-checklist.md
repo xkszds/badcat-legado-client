@@ -978,3 +978,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 固定上游 `BookSourceImport.kt` 明确只校验 `bookSourceUrl`，不要求 `bookSourceName`；已将 codec 回归预期改为缺失名称可导入且不擅自补写 wire 字段。未执行。
 
 - 本轮（0710）补齐 BookSource typed projection 回写、legacy rule JSON-string 递归合并、LocalDate 双向序列化，并按上游修正 bookSourceName 可选导入；仍是源码待验证。CI 查询无运行记录，未触发/取消工作流。
+
+- 0711 新增 Book/BookChapter/SearchBook 数组级变更导出、ReadConfig 列表字段、sourceUrls String coercion 与未知类型位掩码 fixtures；全部未运行，第一阶段仍待验证。

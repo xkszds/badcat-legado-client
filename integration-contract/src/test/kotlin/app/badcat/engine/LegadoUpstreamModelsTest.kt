@@ -396,4 +396,69 @@ class LegadoUpstreamModelsTest {
         assertEquals(true, rule.getAsJsonObject("futureRule").get("keep").asBoolean)
         assertEquals(7, exported.getAsJsonObject("futureSource").get("keep").asInt)
     }
+
+    @Test
+    fun updatesBookChapterAndSearchBookCollectionsWithoutDroppingUnknownFields() {
+        val chapters = LegadoUpstreamModelJson.decodeBookChapters(
+            """[{"url":"c1","title":"old title","index":0,"start":10,"futureChapter":{"v":1}},{"url":"c2","title":"second","index":1,"start":20,"futureChapter":{"v":2}}]"""
+        )
+        val changedChapters = chapters.mapIndexed { index, chapter ->
+            if (index == 0) chapter.copy(title = "new title")
+            else chapter.copy(start = null)
+        }
+        val chapterJson = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeBookChaptersLossless(changedChapters)
+        ).asJsonArray
+        assertEquals("new title", chapterJson[0].asJsonObject.get("title").asString)
+        assertEquals(1, chapterJson[0].asJsonObject.getAsJsonObject("futureChapter").get("v").asInt)
+        assertFalse(chapterJson[1].asJsonObject.has("start"))
+        assertEquals(2, chapterJson[1].asJsonObject.getAsJsonObject("futureChapter").get("v").asInt)
+
+        val searchBooks = LegadoUpstreamModelJson.decodeSearchBooks(
+            """[{"bookUrl":"s1","name":"one","respondTime":12,"futureSearch":{"v":3}},{"bookUrl":"s2","name":"two","respondTime":24,"futureSearch":{"v":4}}]"""
+        )
+        val changedSearchBooks = searchBooks.mapIndexed { index, book ->
+            book.copy(respondTime = if (index == 0) 99 else book.respondTime)
+        }
+        val searchJson = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeSearchBooksLossless(changedSearchBooks)
+        ).asJsonArray
+        assertEquals(99, searchJson[0].asJsonObject.get("respondTime").asInt)
+        assertEquals(3, searchJson[0].asJsonObject.getAsJsonObject("futureSearch").get("v").asInt)
+        assertEquals(24, searchJson[1].asJsonObject.get("respondTime").asInt)
+        assertEquals(4, searchJson[1].asJsonObject.getAsJsonObject("futureSearch").get("v").asInt)
+    }
+
+    @Test
+    fun updatesBookReadConfigListsAndUnknownFieldsAcrossArrayExport() {
+        val books = LegadoUpstreamModelJson.decodeBooks(
+            """[{"bookUrl":"b1","name":"one","readConfig":{"manualReplaceRuleIds":[1,2],"futureConfig":{"keep":true}},"futureBook":{"v":1}},{"bookUrl":"b2","name":"two","futureBook":{"v":2}}]"""
+        )
+        val changed = books.mapIndexed { index, book ->
+            if (index == 0) book.copy(
+                name = "edited",
+                readConfig = book.readConfig!!.copy(manualReplaceRuleIds = listOf(4L, 5L))
+            ) else book.copy(name = "second edited")
+        }
+        val exported = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeBooksLossless(changed)
+        ).asJsonArray
+        assertEquals("edited", exported[0].asJsonObject.get("name").asString)
+        assertEquals(listOf(4, 5), exported[0].asJsonObject
+            .getAsJsonObject("readConfig").getAsJsonArray("manualReplaceRuleIds").map { it.asInt })
+        assertEquals(true, exported[0].asJsonObject
+            .getAsJsonObject("readConfig").getAsJsonObject("futureConfig").get("keep").asBoolean)
+        assertEquals(1, exported[0].asJsonObject.getAsJsonObject("futureBook").get("v").asInt)
+        assertEquals("second edited", exported[1].asJsonObject.get("name").asString)
+        assertEquals(2, exported[1].asJsonObject.getAsJsonObject("futureBook").get("v").asInt)
+    }
+
+    @Test
+    fun sourceUrlsWrapperUsesPinnedStringCoercionForPrimitiveAndObjectEntries() {
+        val imported = LegadoUpstreamModelJson.decodeBookSourceImport(
+            """{"sourceUrls":[123,{"endpoint":"https://source.example"}]}"""
+        ) as LegadoBookSourceImportDocument.SourceUrls
+        assertEquals("123", imported.items[0])
+        assertEquals("""{"endpoint":"https://source.example"}""", imported.items[1])
+    }
 }

@@ -330,4 +330,25 @@ class LegadoBookSourceCodecTest {
         assertFalse(exported.has("header"))
         assertEquals(true, exported.get("future").asBoolean)
     }
+
+    @Test
+    fun preservesUnknownNumericBookSourceTypeAndBitmaskBookTypeValues() {
+        val source = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://future-type.example","bookSourceType":77}"""
+        ).single()
+        assertEquals(77, source.sourceType)
+        val exportedSource = JsonParser.parseString(
+            LegadoBookSourceCodec.encode(listOf(source))
+        ).asJsonArray.single().asJsonObject
+        assertEquals(77, exportedSource.get("bookSourceType").asInt)
+
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"future-book","type":1032}"""
+        )
+        assertEquals(1032, book.type)
+        val exportedBook = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(book.rawJson, book)
+        ).asJsonObject
+        assertEquals(1032, exportedBook.get("type").asInt)
+    }
 }
