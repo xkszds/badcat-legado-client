@@ -4,11 +4,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.LegadoBook
-import app.badcat.engine.LegadoBookChapter
-import app.badcat.engine.LegadoBookSourceCodec
-import app.badcat.engine.LegadoBookSourceRawEntity
-import app.badcat.engine.LegadoBookSourceEntity
-import app.badcat.engine.LegadoSearchBook
 import app.badcat.engine.LegadoUpstreamModelJson
 import com.google.gson.JsonParser
 import android.content.Context
