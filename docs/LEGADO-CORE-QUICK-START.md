@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0827；登记范围 0601–0827，共 227 条，剩余 0 条。
+- 第三类最新登记：0828；登记范围 0601–0828，共 228 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -172,3 +172,5 @@
 - 0826：换源替换指定的 previousBookUrl 时，若旧 Book 父项缺失但仍残留 Chapter typed/raw 行，现拒绝把孤儿 TOC 当作迁移来源；扩展已有 Android Instrumentation 回归方法，测试未执行。
 
 - 0827：对照固定上游实体行为，修复 `Book` / `BookChapter` / `SearchBook` 的 `equals/hashCode` 身份语义（分别按 `bookUrl` / `url` / `bookUrl`），并补齐 `SearchBook` 的 `Comparable` 降序 `originOrder` 排序；新增同一模型契约测试覆盖身份相等、hash/Set 去重和排序。模型契约测试源码 59 项；本轮未执行 Gradle 测试。
+
+- 0828：扩展固定上游 BookChapter/SearchBook 身份相等测试，补充不同 url / bookUrl 必须不相等的边界断言；与 0827 的相同身份异元数据、hashCode、Set 去重和 SearchBook 排序测试合并在同一契约方法内。测试源码仍未执行。
