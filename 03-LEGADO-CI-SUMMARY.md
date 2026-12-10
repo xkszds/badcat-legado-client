@@ -16,7 +16,7 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0741。
+- 第三类登记序号：0001–0742。
 - 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0740）。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
@@ -49,13 +49,14 @@
 - **0739：** 修复 Book/BookSource 新快照替换旧快照时丢失未知字段；增加递归嵌套合并及模型/Room 回归测试；未执行。
 - **0740：** 修复书源启用状态更新误用 REPLACE 导致 SearchBook 外键级联删除；已有书源改用 UPDATE，新增回归测试；未执行。
 - **0741：** 修复 BookChapter/SearchBook 快照刷新时旧未知字段丢失；捕获章节旧 raw 扩展并按 SearchBook.bookUrl 合并；新增 Android 回归测试，未执行。
+- **0742：** 修复书籍换源身份变更时章节未知字段丢失；在删除旧 Book 前捕获旧章节 raw 扩展并按章节 URL 回退匹配；新增 Android 回归测试，未执行。
 
 ## 重要 CI 证据
 
 - [Run #5362](https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707)：`app:compileDebugKotlin` 失败；该运行还包含 APK assemble/live-source probes，不作为第一层专用验证。后续代码修正尚未重跑，因此当前没有新的 CI 通过证据。
 - 已取消的历史 Actions 运行不保留在必读简表；需要追查时再按具体提交查询原始记录。
 
-0726–0741 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
+0726–0742 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
 
 ## 记录规则（今后）
 
