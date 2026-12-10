@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0838；登记范围 0601–0838，共 238 条，剩余 0 条。
+- 第三类最新登记：0839；登记范围 0601–0839，共 239 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -47,6 +47,7 @@
 - 0836：修复 `replaceBookAndChapters(previousBookUrl)` 在目标 Book 已存在时未校验待删除旧 Book 的 raw JSON 已知字段投影的问题；新增损坏旧快照拒绝删除及数据保留 Instrumentation 回归测试。Android Room Instrumentation 源码现为 64 项（核心持久化 59 + 书源迁移 5）；仅源码修改/静态核对，未执行测试。
 - 0837：对照固定上游 `BookSource.kt`，发现本地 `LegadoUpstreamBookSource` 遗漏按 `bookSourceUrl` 的身份相等/hashCode，修复为与上游一致，并新增相同 URL 不同元数据仍相等、不同 URL 不相等及 Set 去重契约测试源码。模型契约测试源码由 59 项增至 60 项；未执行测试/Gradle/CI。
 - 0838：对照固定上游 `ContentRule.toString()`，修复本地 `LegadoContentRule` 数据类默认字符串包含 `rawJson` 且无条件输出批量字段的问题；恢复上游字段顺序，并仅在批量字段至少一项非 null 时追加批量字段。新增普通/批量两种字符串契约测试源码；模型契约测试源码由 60 项增至 61 项，未执行测试/Gradle/CI。
+- 0839：对照固定上游六类规则均为普通 data class 的字段相等语义，修复本地 Explore/Search/BookInfo/TOC/Content/Review 六类投影将内部 `rawJson` 纳入 `equals/hashCode` 的问题；仅比较上游持久字段，并新增六类规则 rawJson 格式差异相等及 hashCode 一致契约测试源码。模型契约测试源码由 61 项增至 62 项，未执行测试/Gradle/CI。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
 - 0733：新增真实文件数据库 close/reopen 测试，覆盖 Book、BookChapter、SearchBook、BookSource 四类记录及各自 future JSON 字段跨数据库重开持久化；未执行。
@@ -136,7 +137,7 @@
 
 ## 唯一下一步
 
-继续第一阶段，但当前不应重复增加已经存在的模型字段清单或 Book/Chapter/SearchBook 读取 API。0838 已对照固定上游 `ContentRule.toString()` 修复 `LegadoContentRule` 字符串表示，并新增回归契约测试；模型契约测试源码现为 61 项、Room JVM 契约测试源码 15 项、Android Room Instrumentation 测试源码共 64 项（核心持久化 59 项 + 独立书源迁移 5 项），均尚未执行。
+继续第一阶段，但当前不应重复增加已经存在的模型字段清单或 Book/Chapter/SearchBook 读取 API。0839 已修复六类规则模型的 equals/hashCode 将内部 rawJson 纳入身份的问题，并新增六类规则契约测试；模型契约测试源码现为 62 项、Room JVM 契约测试源码 15 项、Android Room Instrumentation 测试源码共 64 项（核心持久化 59 项 + 独立书源迁移 5 项），均尚未执行。
 
 **当前第一阶段的硬阻塞是实际验证证据：**
 1. \`app/build.gradle.kts\` 已配置 KSP \`room.schemaLocation\`，Room 数据库已配置 \`exportSchema=true\`，但仓库没有 \`app/schemas\` 生成产物；必须通过真实 KSP/Room 生成取得 schema，禁止手工伪造 schema 文件。
