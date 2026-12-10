@@ -2317,4 +2317,46 @@ class LegadoCoreRoomPersistenceTest {
         }
     }
 
+
+    @Test
+    fun completeSnapshotExportKeepsAllFourModelFamiliesFromOneValidatedStore() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val importedSource = catalog.importJson(
+                """{"bookSourceUrl":"complete-snapshot-source","bookSourceName":"Snapshot Source","futureSource":{"revision":11}}"""
+            )
+            assertTrue(importedSource is app.badcat.engine.EngineResult.Success)
+
+            val store = LegadoCoreModelStore(db)
+            store.importBookSnapshotJson(
+                """{"bookUrl":"complete-snapshot-book","name":"Snapshot Book","author":"Author","futureBook":{"revision":12}}""",
+                """[{"url":"complete-snapshot-chapter","bookUrl":"complete-snapshot-book","title":"Chapter","index":0,"futureChapter":{"revision":13}}]"""
+            )
+            store.importSearchBooksJson(
+                """{"bookUrl":"complete-snapshot-search","origin":"complete-snapshot-source","originName":"Snapshot Source","name":"Search Result","author":"Author","tocUrl":"toc","futureSearch":{"revision":14}}"""
+            )
+
+            val snapshot = store.exportCompleteSnapshotJson()
+            val sources = JsonParser.parseString(snapshot.bookSourcesJson).asJsonArray
+            val books = JsonParser.parseString(snapshot.booksJson).asJsonArray
+            val chapters = JsonParser.parseString(snapshot.chaptersJson).asJsonArray
+            val searchBooks = JsonParser.parseString(snapshot.searchBooksJson).asJsonArray
+
+            assertEquals(1, sources.size())
+            assertEquals(11, sources[0].asJsonObject.getAsJsonObject("futureSource").get("revision").asInt)
+            assertEquals(1, books.size())
+            assertEquals(12, books[0].asJsonObject.getAsJsonObject("futureBook").get("revision").asInt)
+            assertEquals(1, chapters.size())
+            assertEquals(13, chapters[0].asJsonObject.getAsJsonObject("futureChapter").get("revision").asInt)
+            assertEquals(1, searchBooks.size())
+            assertEquals(14, searchBooks[0].asJsonObject.getAsJsonObject("futureSearch").get("revision").asInt)
+        } finally {
+            db.close()
+        }
+    }
+
 }
