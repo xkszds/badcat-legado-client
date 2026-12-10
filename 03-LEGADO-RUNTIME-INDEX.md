@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0805（0601–0806 共 205 条）。
+- 最新第三类登记：0807（0601–0807 共 207 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -112,3 +112,6 @@
 - **0805：** 新增固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 核心投影的 Java 持久字段类型守卫，并核对 ReadConfig.manualReplaceRuleIds 的 List<Long> 泛型元素类型；固定上游源码静态对照完成，测试尚未执行。
 
 - **0806：** 新增新建模型 wire JSON 边界测试：BookSource/Book/Rule/ReadConfig 的 transient rawJson 不得泄漏；ParagraphAnchor 仅输出固定三字段；已知业务字段仍需正常输出。测试源码未执行。
+
+
+- **0807：** Room 持久化 Book、BookChapter、SearchBook 新增事务快照无损 JSON 导出入口；导出前校验 typed/raw 身份和已知字段投影一致性，异常时 fail-closed。新增 future 字段保留与 raw 扩展缺失拒绝导出的 Android Instrumentation 测试源码，尚未执行。
