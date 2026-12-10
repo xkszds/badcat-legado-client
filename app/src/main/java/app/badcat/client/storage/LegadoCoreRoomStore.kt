@@ -1232,7 +1232,19 @@ class LegadoRoomBookSourceCatalog(
   val digest=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
   val sources=if(bytes.isEmpty()) emptyList() else LegadoBookSourceCodec.decode(LegadoBookSourceCodec.decodeUtf8ToString(bytes))
   val lastWriteWins=LinkedHashMap<String,LegadoBookSource>()
-  sources.forEach { lastWriteWins[it.sourceId]=it }
+  sources.forEach { source ->
+   val previous=lastWriteWins[source.sourceId]
+   if(previous==null) {
+    lastWriteWins[source.sourceId]=source
+   } else {
+    // Keep the pinned importer semantics for known fields (last snapshot wins),
+    // while carrying unknown fields forward across duplicate legacy entries.
+    val incomingJson=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
+    val incomingProjection=LegadoUpstreamBookSource.decode(incomingJson)
+    val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(previous.rawJson,incomingJson,incomingProjection)
+    lastWriteWins[source.sourceId]=LegadoBookSourceCodec.decode(mergedJson).single()
+   }
+  }
   val importedCount=lastWriteWins.size
   // Preserve only a fully decoded/validated generation. A malformed first
   // attempt must not occupy the one-time pre-Room backup slot and prevent a
