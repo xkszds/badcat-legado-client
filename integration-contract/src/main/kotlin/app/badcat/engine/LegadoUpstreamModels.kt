@@ -341,7 +341,7 @@ object LegadoBookType {
     const val ALL_BOOK_TYPE_LOCAL = ALL_BOOK_TYPE or LOCAL
 
     fun sameBookTypeLocal(actual: Int, requested: Int): Boolean =
-        actual and ALL_BOOK_TYPE_LOCAL == requested and ALL_BOOK_TYPE_LOCAL
+        (actual and ALL_BOOK_TYPE_LOCAL) == (requested and ALL_BOOK_TYPE_LOCAL)
 }
 
 /** Pinned source-category values from upstream constant/BookSourceType.kt. */
