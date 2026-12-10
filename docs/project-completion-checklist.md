@@ -5,12 +5,13 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 当前 main 检查基线：最新 HEAD `f3ab55eb1a109947e214bb5d227372e6700ad168`；第三类第四册最新登记 0707（0601–0707，共 107 条）。0705–0706 为测试/兼容性源码增量，均未执行验证。
+- 当前 main 检查基线（本次文档同步前）：`a7e1aca61b97728b0980ea912c23166c4b1e26ca`；第三类第四册最新登记 0707（0601–0707，共 107 条）。0705–0706 为测试/兼容性源码增量，均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
 - production composition roots 未接 nested evaluator；nested java.ajax 继续 fail-closed。PoC-3 NOT APPROVED。
 - 当前唯一 Android workflow 会在测试后继续 APK assemble/live-source probes；没有安全的 Layer-1-only workflow。未经明确授权不启动该 workflow，不改 workflow、不构建 APK、不进入第二层八大类验收。
+- 用户已明确规定大规模补齐顺序：①官方模型与无损序列化；②完整 AnalyzeRule/AnalyzeUrl；③Rhino 扩展 API、BaseSource 与 JS 生命周期；④统一搜索/详情/目录/正文链；⑤批量正文、缓存令牌与持久化；⑥最后才做坏坏猫 UI 集成与完整验收。此顺序覆盖旧建议中的 UI 优先方案。
 - 原版 APK/数据只读；固定书源 JSON 不变；优先 GitHub；不擅自启动/取消 CI。
 
 ## 项目定位
@@ -872,3 +873,23 @@
 - retry 只对完成的非 2xx、非 3xx 响应执行；response body 已消费并关闭后再重试；移除额外的 application-level IOException retry。OkHttp 自身 retryOnConnectionFailure 仍启用。HTTPS downgrade 阻断继续作为显式安全差异。
 - 更新 OkHttp 与 SourceRequestPolicyParity 测试源码。未运行 Gradle/测试/CI；未改 workflow、未构建 APK、未做设备/真实书源验收。Gate #4 未验证，PoC-3 NOT APPROVED。
 - 第三类纳入序号 0707；第四册 0601–0707，共 107 条，剩余 93 条。
+
+
+## 2026-12-10 用户确认的大规模 Legado 核心补齐顺序
+
+## User-defined large-scale Legado completion order (authoritative)
+
+The user explicitly set this sequence; it overrides any older suggested ordering that puts UI reconstruction or vertical-slice integration first. Complete each phase with upstream-version-pinned contracts, fixtures, regression tests and evidence before advancing; do not claim completion from source presence or compilation alone.
+
+1. Official upstream models and lossless serialization: reproduce pinned upstream data models, defaults, nullable/unknown fields, enum/union behavior, nested objects, and import/export round-trip without dropping or rewriting source data.
+2. Full AnalyzeRule / AnalyzeUrl execution: implement upstream rule dispatch and semantics, selector engines, collection/scalar behavior, variables, URL construction/options, scripts and rule replacement.
+3. Rhino extension APIs, BaseSource and JS lifecycle: complete Java helper ABI and extension APIs, BaseSource-compatible source context, jsLib/mainJs, nested scopes, source isolation, lifecycle, cancellation and bounded execution.
+4. Unified search, detail, TOC and chapter-content execution chain: connect the same source/runtime/request context through search -> detail -> TOC -> content, including pagination and stage-specific errors.
+5. Batch chapter content, cache tokens and persistence: implement batch loading, cache identity/token semantics, invalidation, durable state, recovery and bounded storage.
+6. Only after the core phases: Badcat UI integration and complete acceptance. Preserve the existing UI; UI integration must not be used to mask incomplete engine semantics.
+
+Do not reorder these phases for convenience. The first five are engine/core completion; the sixth is the final integration and acceptance phase. Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
+
+
+- 本次仅同步持久要求和任务入口文档；未修改运行时代码，未启动/取消 CI，未修改 workflow，未构建 APK，未进行第二层八大类验收。
+- 下一项唯一主线：第一阶段——官方上游模型与无损序列化。先建立上游模型清单、字段/默认值/nullable/未知字段差异矩阵，再补齐 JSON round-trip 与导入导出契约测试；测试未运行前状态保持待验证。
