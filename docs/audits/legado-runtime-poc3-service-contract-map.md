@@ -316,10 +316,9 @@ Badcat's current file capability is an opaque, source-owned text download token 
 
 ### 17.6 Third-pass status and gate
 
-The dependency audit now establishes the concrete upstream mechanics for per-source pacing, response retry, timeout dimensions, CookieStore/session/WebView coupling, BackstageWebView cancellation and archive path semantics. It also confirms material current differences in Badcat's resolver/factory/transport:
+The dependency audit establishes the concrete upstream mechanics for per-source pacing, response retry, timeout dimensions, CookieStore/session/WebView coupling, BackstageWebView cancellation and archive path semantics. After the 0707 correction, remaining material differences in Badcat are:
 - source concurrentRate is not yet represented by the HTTP gateway;
-- resolver defaults retry to 1, and runtime wrappers add retry/timeout policies that differ from pinned upstream;
-- Badcat timeout applies to all transport timeout dimensions rather than upstream read timeout plus derived call timeout;
+- the HTTP retry default/response boundary and timeout dimensions now match the pinned contract at the bounded OkHttp adapter, but retryOnConnectionFailure is still OkHttp's own transport behavior;
 - HTTPS downgrade is intentionally blocked;
 - source-isolated CookieJar does not reproduce global persistent/session CookieStore plus WebView synchronization;
 - WebView and archive APIs remain unavailable in the restricted source host.
