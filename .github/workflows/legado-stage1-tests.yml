@@ -112,7 +112,7 @@ jobs:
             exit 1
           fi
           echo "Generated Room schema: $schema_file"
-          wc -c "$schema_file" --rerun-tasks
+          wc -c "$schema_file"
 
       - name: Run Stage 1 Room JVM contract tests
         run: gradle --no-daemon :app:testDebugUnitTest --tests app.badcat.client.storage.LegadoCoreRoomContractTest
