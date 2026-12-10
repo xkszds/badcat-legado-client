@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0759（0601–0759，共 159 条）。Room 生产源码已部分接入；0729–0758 新增的 Room/迁移测试源码尚未执行，Gradle/KSP/schema export 也未执行。0758 补齐 BookSource 启用/删除/catalog 全字段双表校验与 AtomicFile .bak 恢复；0759 将已知字段 typed/raw 一致性校验扩展至 Book、Chapter、SearchBook 读写路径，并补充迁移损坏输入修复重试测试源码。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失；0749 修复 BookSource 数组导入的原始 JSON 文本丢失；0750 修复快照合并 no-op 仍格式化 incoming JSON 的问题；0751 修复主 BookSource codec 单对象/数组入口仍通过 JsonElement.toString() 规范化原始文本的问题，并让 withEnabled no-op 和 engine projection 保留原文；0752 修复无类型 Map 数字转换在 Long 边界使用 Double 比较造成的整数越界误判，改用 BigDecimal 精确识别整数及 Long 范围，并新增边界/指数测试源码；相关测试均尚未执行。 0753 修复六类 BookSource Room rule converter 的 future 字段丢失：规则模型增加 transient rawJson，Room 列解码保留原始文本，编辑已知规则属性时 lossless merge 保留 future 字段；新增六类规则回归测试源码，未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0760（0601–0760，共 160 条）。Room 生产源码已部分接入；0729–0758 新增的 Room/迁移测试源码尚未执行，Gradle/KSP/schema export 也未执行。0758 补齐 BookSource 启用/删除/catalog 全字段双表校验与 AtomicFile .bak 恢复；0759 将已知字段 typed/raw 一致性校验扩展至 Book、Chapter、SearchBook 读写路径，并补充迁移损坏输入修复重试测试源码；0760 将 BookSource 状态切换读改写合并为同一 Room 事务，并让 catalog typed/raw 校验读取使用一致快照。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失；0749 修复 BookSource 数组导入的原始 JSON 文本丢失；0750 修复快照合并 no-op 仍格式化 incoming JSON 的问题；0751 修复主 BookSource codec 单对象/数组入口仍通过 JsonElement.toString() 规范化原始文本的问题，并让 withEnabled no-op 和 engine projection 保留原文；0752 修复无类型 Map 数字转换在 Long 边界使用 Double 比较造成的整数越界误判，改用 BigDecimal 精确识别整数及 Long 范围，并新增边界/指数测试源码；相关测试均尚未执行。 0753 修复六类 BookSource Room rule converter 的 future 字段丢失：规则模型增加 transient rawJson，Room 列解码保留原始文本，编辑已知规则属性时 lossless merge 保留 future 字段；新增六类规则回归测试源码，未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1375,6 +1375,16 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 Android Room 回归测试源码：分别将四类 raw 扩展行的 JSON 身份改成另一条记录，断言所有四类读取和快照更新/catalog 导入均失败关闭，不会跨实体串用 future 字段。
 - 静态核对：确认四类 checked raw helper 在各自读写路径接入；身份校验使用上游模型解码器和精确键比较。未运行 Kotlin/Gradle/Android Instrumentation 测试、KSP 或 Room schema export；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
 
+
+## 2026-12-10 第一阶段补齐：BookSource 状态更新原子性与 catalog 一致快照（0760）
+
+- Task 0760：审计发现 setEnabled 在 Room 事务外分别读取 typed row/raw JSON，校验后再调用独立事务持久化。若同一 source 在两步之间被其他写入者更新，状态切换可能以旧 raw 投影覆盖较新的已知字段。另 validatedRawSources 分别读取 typed/raw 列表且没有共享只读事务，无法保证两组列表来自同一数据库快照。
+- 生产修复：
+  - setEnabled 将 typed/raw 读取、全字段一致性校验、withEnabled 转换和保存全部放入同一 db.withTransaction。
+  - 抽出 persistInTransaction，供 setEnabled 在现有事务中复用；普通导入仍由 persist 开启自己的事务，避免嵌套写事务。
+  - validatedRawSources 在单一 Room 只读事务中读取 typed rows/raw rows，核对身份集合并逐项比较全部已知列投影。
+- 新增 Android Room 回归测试源码：导入包含元数据与 future 字段的书源，执行启用状态切换，断言只有 enabled 改变，名称、searchUrl 和 future JSON 均保留。
+- 静态核对：状态切换路径不再调用事务外 persist；typed/raw 目录验证读取共享事务；测试断言覆盖已知元数据与未知字段。Kotlin/Gradle/Android Instrumentation 测试、KSP 和 Room schema export 均未执行；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
 
 ## 2026-12-10 第一阶段补齐：三类模型 typed/raw 投影一致性与迁移损坏重试（0759）
 
