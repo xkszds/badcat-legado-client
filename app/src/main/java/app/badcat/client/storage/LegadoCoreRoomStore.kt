@@ -412,15 +412,13 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 previousBookUrl,
                 old?.bookUrl,
             ).distinct()
-            val previousChapterRaw = chapterIdentityCandidates
+            val previousChapterRawRows = chapterIdentityCandidates
                 .flatMap { db.chapterRaw().byBook(it) }
-                .associateBy { it.url to it.bookUrl }
+            val previousChapterRaw = previousChapterRawRows.associateBy { it.url to it.bookUrl }
             val previousChapterRawByUrl = LinkedHashMap<String, LegadoBookChapterRawEntity>()
-            chapterIdentityCandidates.forEach { candidateBookUrl ->
-                db.chapterRaw().byBook(candidateBookUrl).forEach { raw ->
-                    if (!previousChapterRawByUrl.containsKey(raw.url)) {
-                        previousChapterRawByUrl[raw.url] = raw
-                    }
+            previousChapterRawRows.forEach { raw ->
+                if (!previousChapterRawByUrl.containsKey(raw.url)) {
+                    previousChapterRawByUrl[raw.url] = raw
                 }
             }
             val mergedBase = if (old == null) book else book.copy(
