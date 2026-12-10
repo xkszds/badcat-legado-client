@@ -428,7 +428,7 @@ object LegadoUpstreamModelJson {
      * JSON string "null"; existing configs use lossless merge so future fields survive.
      */
     fun encodeReadConfigColumn(config: LegadoReadConfig?): String =
-        if (config == null) gson.toJson(null)
+        if (config == null) "null"
         else encodeReadConfigLossless(config)
 
     fun encodeReadConfigLossless(config: LegadoReadConfig): String =

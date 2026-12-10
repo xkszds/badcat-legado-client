@@ -487,9 +487,9 @@ class LegadoUpstreamModelsTest {
     @Test
     fun readConfigColumnConverterUsesPinnedIntAndLocalDateAdapters() {
         val config = LegadoUpstreamModelJson.decodeReadConfigColumn(
-            """{"pageAnim":"3","dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
+            """{"pageAnim":3,"dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
         )
-        assertEquals(null, config!!.pageAnim)
+        assertEquals(3, config!!.pageAnim)
         assertEquals(4, config.dailyChapters)
         assertEquals(LocalDate.of(2026, 12, 10), config.startDate)
         val encoded = JsonParser.parseString(

@@ -353,3 +353,5 @@
 - 0714：区分 Book.config getter 的 legacy null-column 默认（useGlobalAudioSkip=true）与 ReadConfig 构造默认 false，新增 effectiveReadConfig projection 和测试源码，未执行。
 
 - 0715：新增六个核心模型投影的字段名集合契约测试；Room 持久化边界已确认仅 Book.ReadConfig 使用 TypeConverter，Book/BookChapter/SearchBook 是直接 Room 实体列。未执行。
+
+- 代码复核修正：ReadConfig nullable Int 测试按固定上游 Gson 对 `Int?` 的实际 wrapper adapter 调整为数值输入；`encodeReadConfigColumn(null)` 固定输出 JSON `null`，避免 Kotlin/Java Gson 多重重载对 null 的编译歧义；修正 BookSource 重复 ID 错误消息中的字符串插值转义。以上仅源码静态修正，未运行。
