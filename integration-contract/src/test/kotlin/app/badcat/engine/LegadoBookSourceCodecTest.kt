@@ -117,7 +117,7 @@ class LegadoBookSourceCodecTest {
             {
               "bookSourceUrl" : "https://slice-a.example",
               "bookSourceName" : "A",
-              "header" : "{\\"X-Value\\":\\"a,b}[]\\\"c\\"}",
+              "header" : "{\"X-Value\":\"a,b}[]\\\"c\"}",
               "future" : { "decimal" : 3.00 }
             }
         """.trimIndent()
