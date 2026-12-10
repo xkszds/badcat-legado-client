@@ -437,6 +437,21 @@ private fun checkedBookSourceEntity(
  * the upstream model projection.
  */
 class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
+    private suspend fun validateChapterSnapshotBeforeCascade(bookUrl: String) {
+        val typedRows = db.chapters().byBook(bookUrl)
+        val rawRows = db.chapterRaw().byBook(bookUrl)
+        val typedByKey = typedRows.associateBy { it.url to it.bookUrl }
+        val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
+        check(typedByKey.keys == rawByKey.keys) {
+            "Chapter typed/raw extension identities differ for $bookUrl; refusing destructive replacement"
+        }
+        typedRows.forEach { chapter ->
+            val raw = rawByKey[chapter.url to chapter.bookUrl]
+                ?: error("Chapter raw JSON extension is missing for ${chapter.bookUrl} / ${chapter.url}")
+            checkedChapterEntity(chapter, raw.rawJson)
+        }
+    }
+
     suspend fun saveBook(input: LegadoBook) {
         db.withTransaction {
             val existingByUrl = db.books().get(input.bookUrl)
@@ -462,7 +477,10 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 db.books().update(entity)
             } else {
                 // A different book URL with the same (name, author) follows the
-                // pinned upstream unique-index REPLACE behavior.
+                // pinned upstream unique-index REPLACE behavior. That REPLACE can
+                // cascade-delete the old TOC, so validate every child snapshot
+                // before allowing SQLite to perform the destructive operation.
+                if (old != null) validateChapterSnapshotBeforeCascade(old.bookUrl)
                 db.books().insertAll(listOf(entity))
             }
             db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, json))
