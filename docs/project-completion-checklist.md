@@ -893,3 +893,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - 本次仅同步持久要求和任务入口文档；未修改运行时代码，未启动/取消 CI，未修改 workflow，未构建 APK，未进行第二层八大类验收。
 - 下一项唯一主线：第一阶段——官方上游模型与无损序列化。先建立上游模型清单、字段/默认值/nullable/未知字段差异矩阵，再补齐 JSON round-trip 与导入导出契约测试；测试未运行前状态保持待验证。
+
+
+## 2026-12-10 第一阶段开始：官方模型与无损序列化（源码未验证）
+
+- 对照固定上游 BookSource.kt：扩展本地 LegadoBookSource typed projection，补齐此前未显式投影的元数据、时间/权重、发现筛选、Review 规则与事件/自定义按钮字段；保留 enabledCookieJar nullable 语义。
+- ruleReview 加入 JSON object / legacy JSON-string rule object 验证及 typed JSON 映射；原始 rawJson 继续承担未知字段无损往返，测试断言导出 JSON 结构与输入一致，并检查 engine projection 保留原始文档。
+- 新增测试源码：projectsAllPinnedBookSourceMetadataAndReviewRuleWithoutDroppingRawFields。未运行 Gradle/测试/CI；未改 workflow、未构建 APK、未进行 UI 或第二层验收。
+- 当前阶段仍未完成：Book、BookChapter、SearchBook、ReadConfig 和全部 rule entity 的字段/默认值/nullable/序列化差异矩阵待建立。下一步继续第一阶段，不进入第二阶段。

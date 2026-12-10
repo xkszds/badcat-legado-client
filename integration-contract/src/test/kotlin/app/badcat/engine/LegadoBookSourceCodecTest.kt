@@ -126,6 +126,31 @@ class LegadoBookSourceCodecTest {
         assertEquals("main", exported.getAsJsonObject("ruleSearch").get("bookList").asString)
     }
 
+
+    @Test
+    fun projectsAllPinnedBookSourceMetadataAndReviewRuleWithoutDroppingRawFields() {
+        val input = """{"bookSourceUrl":"https://full-model.example","bookSourceName":"Full model","bookUrlPattern":"/book/.*","customOrder":17,"enabledCookieJar":null,"concurrentRate":"2","coverDecodeJs":"decodeCover()","bookSourceComment":"comment","variableComment":"variables","lastUpdateTime":1760000000123,"respondTime":4321,"weight":8,"exploreScreen":"category","ruleReview":{"reviewUrl":"reviews","enabled":true,"futureReviewField":{"x":1}},"eventListener":true,"customButton":true,"futureTopLevel":{"keep":[1,2,3]}}"""
+        val source = LegadoBookSourceCodec.decode(input).single()
+        assertEquals("/book/.*", source.bookUrlPattern)
+        assertEquals(17, source.customOrder)
+        assertEquals(null, source.enabledCookieJar)
+        assertEquals("2", source.concurrentRate)
+        assertEquals("decodeCover()", source.coverDecodeJs)
+        assertEquals("comment", source.bookSourceComment)
+        assertEquals("variables", source.variableComment)
+        assertEquals(1760000000123L, source.lastUpdateTime)
+        assertEquals(4321L, source.respondTime)
+        assertEquals(8, source.weight)
+        assertEquals("category", source.exploreScreen)
+        assertTrue(source.ruleReviewJson!!.contains("reviewUrl"))
+        assertTrue(source.eventListener)
+        assertTrue(source.customButton)
+        val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(listOf(source)))
+            .asJsonArray.single().asJsonObject
+        assertEquals(JsonParser.parseString(input), exported)
+        assertEquals(source.rawJson, source.toEngineSource().rawJson)
+    }
+
     @Test
     fun rejectsMissingIdentityFields() {
         assertFailsWith<IllegalArgumentException> {

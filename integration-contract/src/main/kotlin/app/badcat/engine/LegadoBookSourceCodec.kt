@@ -16,15 +16,25 @@ data class LegadoBookSource(
     val name: String,
     val group: String?,
     val sourceType: Int,
+    val bookUrlPattern: String?,
+    val customOrder: Int,
     val enabled: Boolean,
     val enabledExplore: Boolean,
     val enabledCookieJar: Boolean?,
+    val concurrentRate: String?,
     val header: String?,
+    val coverDecodeJs: String?,
+    val bookSourceComment: String?,
+    val variableComment: String?,
+    val lastUpdateTime: Long,
+    val respondTime: Long,
+    val weight: Int,
     val jsLib: String?,
     val loginUrl: String?,
     val loginUi: String?,
     val loginCheckJs: String?,
     val exploreUrl: String?,
+    val exploreScreen: String?,
     val searchUrl: String?,
     val mainJs: String?,
     val ruleExploreJson: String?,
@@ -32,6 +42,9 @@ data class LegadoBookSource(
     val ruleBookInfoJson: String?,
     val ruleTocJson: String?,
     val ruleContentJson: String?,
+    val ruleReviewJson: String?,
+    val eventListener: Boolean,
+    val customButton: Boolean,
     val rawJson: String,
 ) {
     fun toEngineSource(): BookSource = BookSource(
@@ -184,15 +197,25 @@ object LegadoBookSourceCodec {
             name = name,
             group = source.stringOrNull("bookSourceGroup"),
             sourceType = source.intOrDefault("bookSourceType", 0),
+            bookUrlPattern = source.stringOrNull("bookUrlPattern"),
+            customOrder = source.intOrDefault("customOrder", 0),
             enabled = source.booleanOrDefault("enabled", true),
             enabledExplore = source.booleanOrDefault("enabledExplore", true),
-            enabledCookieJar = source.booleanOrDefault("enabledCookieJar", true),
+            enabledCookieJar = source.nullableBooleanOrDefault("enabledCookieJar", true),
+            concurrentRate = source.stringOrNull("concurrentRate"),
             header = source.stringOrNull("header"),
+            coverDecodeJs = source.stringOrNull("coverDecodeJs"),
+            bookSourceComment = source.stringOrNull("bookSourceComment"),
+            variableComment = source.stringOrNull("variableComment"),
+            lastUpdateTime = source.longOrDefault("lastUpdateTime", 0L),
+            respondTime = source.longOrDefault("respondTime", 180000L),
+            weight = source.intOrDefault("weight", 0),
             jsLib = source.stringOrNull("jsLib"),
             loginUrl = source.stringOrNull("loginUrl"),
             loginUi = source.stringOrNull("loginUi"),
             loginCheckJs = source.stringOrNull("loginCheckJs"),
             exploreUrl = source.stringOrNull("exploreUrl"),
+            exploreScreen = source.stringOrNull("exploreScreen"),
             searchUrl = source.stringOrNull("searchUrl"),
             mainJs = source.stringOrNull("mainJs"),
             ruleExploreJson = source.objectOrNull("ruleExplore"),
@@ -200,6 +223,9 @@ object LegadoBookSourceCodec {
             ruleBookInfoJson = source.objectOrNull("ruleBookInfo"),
             ruleTocJson = source.objectOrNull("ruleToc"),
             ruleContentJson = source.objectOrNull("ruleContent"),
+            ruleReviewJson = source.objectOrNull("ruleReview"),
+            eventListener = source.booleanOrDefault("eventListener", false),
+            customButton = source.booleanOrDefault("customButton", false),
             rawJson = source.toString(),
         )
     }
@@ -208,7 +234,7 @@ object LegadoBookSourceCodec {
         val stringFields = listOf(
             "bookSourceUrl", "bookSourceName", "bookSourceGroup", "bookUrlPattern",
             "header", "jsLib", "loginUrl", "loginUi", "loginCheckJs", "concurrentRate",
-            "bookSourceComment", "exploreUrl", "searchUrl", "mainJs",
+            "bookSourceComment", "variableComment", "coverDecodeJs", "exploreUrl", "exploreScreen", "searchUrl", "mainJs",
         )
         stringFields.forEach { key ->
             val value = source.get(key) ?: return@forEach
@@ -216,7 +242,7 @@ object LegadoBookSourceCodec {
                 "Book source at index $index has a non-string '$key' field"
             }
         }
-        listOf("enabled", "enabledExplore", "enabledCookieJar", "enabledReview").forEach { key ->
+        listOf("enabled", "enabledExplore", "enabledCookieJar", "enabledReview", "eventListener", "customButton").forEach { key ->
             val value = source.get(key) ?: return@forEach
             require(value.isJsonNull || (value.isJsonPrimitive && value.asJsonPrimitive.isBoolean)) {
                 "Book source at index $index has a non-boolean '$key' field"
@@ -249,7 +275,7 @@ object LegadoBookSourceCodec {
                 }
             }
         }
-        listOf("ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent").forEach { key ->
+        listOf("ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview").forEach { key ->
             val value = source.get(key) ?: return@forEach
             require(value.isJsonNull || value.isJsonObject || (
                 value.isJsonPrimitive && value.asJsonPrimitive.isString &&
@@ -293,6 +319,22 @@ object LegadoBookSourceCodec {
     private fun JsonObject.booleanOrDefault(key: String, default: Boolean): Boolean {
         val value: JsonElement = get(key) ?: return default
         return runCatching { value.asBoolean }.getOrDefault(default)
+    }
+
+    private fun JsonObject.nullableBooleanOrDefault(key: String, default: Boolean): Boolean? {
+        val value: JsonElement = get(key) ?: return default
+        if (value.isJsonNull) return null
+        return runCatching { value.asBoolean }.getOrElse {
+            throw IllegalArgumentException("Invalid boolean field '$key'")
+        }
+    }
+
+    private fun JsonObject.longOrDefault(key: String, default: Long): Long {
+        val value: JsonElement = get(key) ?: return default
+        if (value.isJsonNull) return default
+        return runCatching { value.asLong }.getOrElse {
+            throw IllegalArgumentException("Invalid integer field '$key'")
+        }
     }
 
     private fun JsonObject.objectOrNull(key: String): String? {

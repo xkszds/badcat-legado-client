@@ -83,3 +83,11 @@ The user explicitly set this sequence; it overrides any older suggested ordering
 6. Only after the core phases: Badcat UI integration and complete acceptance. Preserve the existing UI; UI integration must not be used to mask incomplete engine semantics.
 
 Do not reorder these phases for convenience. The first five are engine/core completion; the sixth is the final integration and acceptance phase. Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
+
+
+### 第一阶段进度：官方 BookSource 模型与无损序列化（进行中）
+
+- 对照固定上游 BookSource.kt（revision 330e606c4d57e08adc056ff8ab7a4132c784da9a），扩展 LegadoBookSource typed projection，补入 bookUrlPattern/customOrder/concurrentRate/coverDecodeJs/bookSourceComment/variableComment/lastUpdateTime/respondTime/weight/exploreScreen/ruleReview/eventListener/customButton。
+- enabledCookieJar 显式保留 nullable 语义；ruleReview 纳入 typed projection 与规则对象校验；rawJson 继续作为完整文档保真载体，导出/启停修改保留未知顶层字段与未知嵌套规则字段。
+- 新增覆盖完整字段投影、null、ruleReview、未知字段及 JSON 结构 round-trip 的契约测试源码。尚未运行测试/编译，不能标记通过。
+- 尚缺：官方 Book/BookChapter/ReadConfig/SearchBook 与六类 rule model 的逐字段矩阵；导入/导出格式差异和字段类型/default/null 的完整 fixtures。
