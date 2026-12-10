@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 当前 main exact HEAD：`4a02140b0798bef37d4ca22aaf491a16ff375e27`；第三类第四册最新登记 0727（0601–0727，共 127 条）。0716–0726 测试源码均未执行验证。
+- 当前 main exact HEAD：`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1`；第三类第四册最新登记 0727（0601–0727，共 127 条）。0716–0726 测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1079,7 +1079,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - 已核对 \`main\` 与 \`integration/legado-upstream-runtime\` 的共同祖先及双向差异：共同祖先 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\`；integration 独有 3,605 commits，main 独有 265 commits，无法安全快进合并。
 - 按当前 \`AGENTS.md\`、快速入口和最新 0725 模型任务记录，正式选择 \`main\` 为唯一后续 Legado 核心开发基线；integration 保留为旧 Runtime-3.0 架构审计快照，不合并、不改写、不删除。
-- 当前 main HEAD：\`4a02140b0798bef37d4ca22aaf491a16ff375e27\`。固定 Legado 上游仍为 \`330e606c4d57e08adc056ff8ab7a4132c784da9a\`。
+- 当前 main HEAD：\`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`。固定 Legado 上游仍为 \`330e606c4d57e08adc056ff8ab7a4132c784da9a\`。
 - 第三类任务 0726 已登记：补齐六类 BookSource Room rule converter 的 typed encode/decode round-trip 和跨列类型拒绝矩阵；仅限契约测试文件及本任务记录。未运行 Gradle/测试、未触发 CI、未改 workflow、未构建 APK。
 
 
@@ -1093,10 +1093,18 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-10 第一阶段任务登记：六类 BookSource 规则编辑无损导出（0727）
 
-- Task ID：\`R3-LEGADO-BOOKSOURCE-SIX-RULE-LOSSLESS-EDIT-ROUNDTRIP-20261210-0727\`；起始 main HEAD \`4a02140b0798bef37d4ca22aaf491a16ff375e27\`。
+- Task ID：\`R3-LEGADO-BOOKSOURCE-SIX-RULE-LOSSLESS-EDIT-ROUNDTRIP-20261210-0727\`；起始 main HEAD \`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`。
 - 目标：为 Explore/Search/BookInfo/TOC/Content/Review 六类规则补齐导入→编辑已知字段→导出回归矩阵，验证未知嵌套属性与顶层 future fields 保留，object 与 legacy JSON-string 原 wire 形态不被改变。
 - 现有测试只对 Search 规则编辑路径做完整断言，Review 有未修改投影覆盖；其余四类缺少编辑后无损导出闭环。
 - 仅允许修改 \`integration-contract/src/test/kotlin/app/badcat/engine/LegadoBookSourceCodecTest.kt\` 与本任务记录。生产代码、Room/DAO、schema、Gradle、workflow 均不在范围。
 - 验收：六类规则各自的已知字段均更新；六类 future nested field 均保留；Search 的 legacy JSON-string 形态保持字符串，其他 object 形态保持对象；导出结果可重新 decode；\`toEngineSource().rawJson\` 与导出同源。
 - 不运行 CI、不构建 APK；测试源码存在不代表通过。
 - 状态：REGISTERED；测试未运行。
+
+
+## 2026-12-10 第一阶段补齐：BookSource 六类规则编辑后无损导出（源码未验证）
+
+- Task 0727 新增六类规则导入→编辑→导出回归矩阵，覆盖已知字段更新、每类独立未知嵌套字段保留、顶层 future field 保留，以及 object / legacy JSON-string 原始 wire 形态保持。
+- 重新 decode 导出结果核对六类规则的更新值，并核对 \`toEngineSource().rawJson\` 与同一 source 导出一致。
+- ContentRule.maxBatchSize 和 ReviewRule.enabled 增加显式数字/布尔修改断言。
+- 仅修改测试源码；未运行 Gradle/单测，未触发 CI、未改 workflow、未构建 APK。真实 Room 存储接线仍未完成。

@@ -422,7 +422,7 @@
 
 ## 2026-12-10 分支收敛决策
 
-- 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`4a02140b0798bef37d4ca22aaf491a16ff375e27\`。
+- 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`。
 - \`integration/legado-upstream-runtime\` 与 main 从 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；integration 独有 3,605 commits、main 独有 265 commits。禁止整支 merge/rebase/force-push/删除；integration 保留为旧架构审计快照。历史审计不自动成为 main 的当前验证证据。
 - 后续只在 main 登记和提交第一阶段模型/序列化任务；按需逐项迁移经核实的审计结论。CI、APK、第二层验收继续遵守单独授权门禁。
 
@@ -430,10 +430,16 @@
 ## 2026-12-10 — Task 0726 source closeout
 
 - 六类 BookSource Room rule converter 的 typed encode/decode round-trip、legacy JSON-string round-trip 和 30 个跨列类型拒绝组合已补入测试源码。
-- 当前 main exact HEAD：\`4a02140b0798bef37d4ca22aaf491a16ff375e27\`；测试未运行，CI 未触发；第一阶段仍未验收通过。
+- 当前 main exact HEAD：\`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`；测试未运行，CI 未触发；第一阶段仍未验收通过。
 
 
 ## 2026-12-10 — Task 0727 registration
 
 - 注册六类 BookSource 规则导入/编辑/导出无损回归矩阵，覆盖 known field mutation、unknown nested field retention 与原始 object/string wire shape。
-- 起始 main HEAD \`4a02140b0798bef37d4ca22aaf491a16ff375e27\`；仅允许修改 \`LegadoBookSourceCodecTest.kt\` 与任务文档；CI/APK 不启动。
+- 起始 main HEAD \`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`；仅允许修改 \`LegadoBookSourceCodecTest.kt\` 与任务文档；CI/APK 不启动。
+
+
+## 2026-12-10 — Task 0727 source closeout
+
+- 六类 BookSource 规则的编辑后无损导出测试源码已补齐：known field update、future nested field、top-level future field、object/string wire shape、re-decode 与 engine source export。
+- 当前任务源码提交基线：\`6c8a5f27eac5eab4053f4d7d65d14e58e8d7eaa1\`；测试未运行，CI 未启动。

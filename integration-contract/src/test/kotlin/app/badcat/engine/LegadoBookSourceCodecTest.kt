@@ -322,6 +322,93 @@ class LegadoBookSourceCodecTest {
     }
 
     @Test
+    fun editsAllSixRuleModelsWithoutDroppingUnknownFieldsOrChangingWireShape() {
+        val input = """{
+            "bookSourceUrl":"https://six-rule-edit.example",
+            "bookSourceName":"Six rules",
+            "ruleExplore":"{\"bookList\":\"div.old-explore\",\"futureExplore\":{\"keep\":1}}",
+            "ruleSearch":{"bookList":"div.old-search","futureSearch":{"keep":2}},
+            "ruleBookInfo":"{\"name\":\"h1.old\",\"futureBookInfo\":{\"keep\":3}}",
+            "ruleToc":{"chapterList":"dd.old","futureToc":{"keep":4}},
+            "ruleContent":"{\"content\":\"#old\",\"maxBatchSize\":4,\"futureContent\":{\"keep\":5}}",
+            "ruleReview":{"reviewUrl":"#old","enabled":false,"futureReview":{"keep":6}},
+            "futureTopLevel":{"keep":"top"}
+        }""".trimIndent()
+        val original = LegadoBookSourceCodec.decode(input).single()
+
+        fun editRule(json: String?, field: String, value: String): String {
+            val rule = JsonParser.parseString(json ?: error("Missing rule JSON")).asJsonObject
+            rule.addProperty(field, value)
+            return rule.toString()
+        }
+
+        val edited = original.copy(
+            ruleExploreJson = editRule(original.ruleExploreJson, "bookList", "div.new-explore"),
+            ruleSearchJson = editRule(original.ruleSearchJson, "bookList", "div.new-search"),
+            ruleBookInfoJson = editRule(original.ruleBookInfoJson, "name", "h1.new"),
+            ruleTocJson = editRule(original.ruleTocJson, "chapterList", "dd.new"),
+            ruleContentJson = editRule(original.ruleContentJson, "content", "#new")
+                .let { json ->
+                    JsonParser.parseString(json).asJsonObject.apply {
+                        addProperty("maxBatchSize", 8)
+                    }.toString()
+                },
+            ruleReviewJson = editRule(original.ruleReviewJson, "reviewUrl", "#new")
+                .let { json ->
+                    JsonParser.parseString(json).asJsonObject.apply {
+                        addProperty("enabled", true)
+                    }.toString()
+                },
+        )
+
+        val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(listOf(edited)))
+            .asJsonArray.single().asJsonObject
+
+        fun assertRule(
+            key: String,
+            expectedStringWire: Boolean,
+            field: String,
+            expectedValue: String,
+            futureField: String,
+            futureValue: Int,
+        ) {
+            val wire = exported.get(key)
+            assertEquals(expectedStringWire, wire.isJsonPrimitive && wire.asJsonPrimitive.isString, "$key wire shape")
+            val rule = if (expectedStringWire) {
+                JsonParser.parseString(wire.asString).asJsonObject
+            } else {
+                wire.asJsonObject
+            }
+            assertEquals(expectedValue, rule.get(field).asString, "$key.$field")
+            assertEquals(
+                futureValue,
+                rule.getAsJsonObject(futureField).get("keep").asInt,
+                "$key.$futureField",
+            )
+        }
+
+        assertRule("ruleExplore", true, "bookList", "div.new-explore", "futureExplore", 1)
+        assertRule("ruleSearch", false, "bookList", "div.new-search", "futureSearch", 2)
+        assertRule("ruleBookInfo", true, "name", "h1.new", "futureBookInfo", 3)
+        assertRule("ruleToc", false, "chapterList", "dd.new", "futureToc", 4)
+        assertRule("ruleContent", true, "content", "#new", "futureContent", 5)
+        assertEquals(8, JsonParser.parseString(exported.get("ruleContent").asString)
+            .asJsonObject.get("maxBatchSize").asInt)
+        assertRule("ruleReview", false, "reviewUrl", "#new", "futureReview", 6)
+        assertEquals(true, exported.getAsJsonObject("ruleReview").get("enabled").asBoolean)
+        assertEquals("top", exported.getAsJsonObject("futureTopLevel").get("keep").asString)
+
+        val redecoded = LegadoBookSourceCodec.decode(exported.toString()).single()
+        assertEquals("div.new-explore", JsonParser.parseString(redecoded.ruleExploreJson!!).asJsonObject.get("bookList").asString)
+        assertEquals("div.new-search", JsonParser.parseString(redecoded.ruleSearchJson!!).asJsonObject.get("bookList").asString)
+        assertEquals("h1.new", JsonParser.parseString(redecoded.ruleBookInfoJson!!).asJsonObject.get("name").asString)
+        assertEquals("dd.new", JsonParser.parseString(redecoded.ruleTocJson!!).asJsonObject.get("chapterList").asString)
+        assertEquals("#new", JsonParser.parseString(redecoded.ruleContentJson!!).asJsonObject.get("content").asString)
+        assertEquals("#new", JsonParser.parseString(redecoded.ruleReviewJson!!).asJsonObject.get("reviewUrl").asString)
+        assertEquals(exported.toString(), edited.toEngineSource().rawJson)
+    }
+
+    @Test
     fun clearingTypedNullableBookSourceFieldOmitsItLikePinnedGsonExport() {
         val original = LegadoBookSourceCodec.decode(
             """{"bookSourceUrl":"https://clear-source.example","bookSourceName":"Clear","header":"old","future":true}"""
