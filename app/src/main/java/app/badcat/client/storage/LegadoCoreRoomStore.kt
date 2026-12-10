@@ -242,6 +242,16 @@ data class LegadoSearchBookEntity(
 @Entity(tableName = "legado_book_source_raw", foreignKeys = [ForeignKey(entity = LegadoBookSourceEntity::class, parentColumns = ["bookSourceUrl"], childColumns = ["sourceId"], onDelete = ForeignKey.CASCADE)], indices = [Index(value = ["sourceId"], unique = true)])
 data class LegadoBookSourceRawEntity(@PrimaryKey val sourceId: String, val rawJson: String)
 
+
+@Entity(tableName = "legado_book_raw", foreignKeys = [ForeignKey(entity = LegadoBookEntity::class, parentColumns = ["bookUrl"], childColumns = ["bookUrl"], onDelete = ForeignKey.CASCADE)])
+data class LegadoBookRawEntity(@PrimaryKey val bookUrl: String, val rawJson: String)
+
+@Entity(tableName = "legado_chapter_raw", primaryKeys = ["url", "bookUrl"], foreignKeys = [ForeignKey(entity = LegadoBookChapterEntity::class, parentColumns = ["url", "bookUrl"], childColumns = ["url", "bookUrl"], onDelete = ForeignKey.CASCADE)])
+data class LegadoBookChapterRawEntity(val url: String, val bookUrl: String, val rawJson: String)
+
+@Entity(tableName = "legado_search_book_raw", foreignKeys = [ForeignKey(entity = LegadoSearchBookEntity::class, parentColumns = ["bookUrl"], childColumns = ["bookUrl"], onDelete = ForeignKey.CASCADE)])
+data class LegadoSearchBookRawEntity(@PrimaryKey val bookUrl: String, val rawJson: String)
+
 @Entity(tableName = "legado_migration_markers")
 data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: String, val importedCount: Int, val completedAt: Long)
 
@@ -271,16 +281,32 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookEntity>)
  @Query("DELETE FROM searchBooks WHERE time < :before") suspend fun deleteOlderThan(before: Long): Int
 }
+
+@Dao interface LegadoBookRawDao {
+ @Query("SELECT * FROM legado_book_raw WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoBookRawEntity?
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(item: LegadoBookRawEntity)
+}
+@Dao interface LegadoBookChapterRawDao {
+ @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl") suspend fun byBook(bookUrl: String): List<LegadoBookChapterRawEntity>
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterRawEntity>)
+}
+@Dao interface LegadoSearchBookRawDao {
+ @Query("SELECT * FROM legado_search_book_raw WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoSearchBookRawEntity?
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookRawEntity>)
+}
 @Dao interface LegadoMigrationMarkerDao {
  @Query("SELECT * FROM legado_migration_markers WHERE id = :id LIMIT 1") suspend fun get(id: String): LegadoMigrationMarkerEntity?
  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insert(marker: LegadoMigrationMarkerEntity)
 }
 
-@Database(entities = [LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoMigrationMarkerEntity::class], version = 1, exportSchema = true)
+@Database(entities = [LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], version = 1, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun bookSources(): LegadoBookSourceDao
  abstract fun bookSourceRaw(): LegadoBookSourceRawDao
+ abstract fun bookRaw(): LegadoBookRawDao
+ abstract fun chapterRaw(): LegadoBookChapterRawDao
+ abstract fun searchBookRaw(): LegadoSearchBookRawDao
  abstract fun books(): LegadoBookDao
  abstract fun chapters(): LegadoBookChapterDao
  abstract fun searchBooks(): LegadoSearchBookDao
@@ -319,6 +345,98 @@ object LegadoRoomEntityMapper {
  fun bookProjection(v:LegadoBookEntity, rawJson:String = "")=LegadoBook(bookUrl=v.bookUrl,tocUrl=v.tocUrl,origin=v.origin,originName=v.originName,name=v.name,author=v.author,kind=v.kind,customTag=v.customTag,coverUrl=v.coverUrl,customCoverUrl=v.customCoverUrl,intro=v.intro,customIntro=v.customIntro,charset=v.charset,type=v.type,group=v.group,latestChapterTitle=v.latestChapterTitle,latestChapterTime=v.latestChapterTime,lastCheckTime=v.lastCheckTime,lastCheckCount=v.lastCheckCount,totalChapterNum=v.totalChapterNum,durChapterTitle=v.durChapterTitle,durChapterIndex=v.durChapterIndex,durVolumeIndex=v.durVolumeIndex,chapterInVolumeIndex=v.chapterInVolumeIndex,durChapterPos=v.durChapterPos,durChapterTime=v.durChapterTime,wordCount=v.wordCount,canUpdate=v.canUpdate,order=v.order,originOrder=v.originOrder,variable=v.variable,readConfig=v.readConfig,syncTime=v.syncTime,persistedCoverUrl=v.persistedCoverUrl,rawJson=rawJson)
  fun chapterProjection(v:LegadoBookChapterEntity, rawJson:String = "")=LegadoBookChapter(url=v.url,title=v.title,isVolume=v.isVolume,baseUrl=v.baseUrl,bookUrl=v.bookUrl,index=v.index,isVip=v.isVip,isPay=v.isPay,resourceUrl=v.resourceUrl,tag=v.tag,wordCount=v.wordCount,start=v.start,end=v.end,startFragmentId=v.startFragmentId,endFragmentId=v.endFragmentId,variable=v.variable,imgUrl=v.imgUrl,rawJson=rawJson)
  fun searchBookProjection(v:LegadoSearchBookEntity, rawJson:String = "")=LegadoSearchBook(bookUrl=v.bookUrl,origin=v.origin,originName=v.originName,type=v.type,name=v.name,author=v.author,kind=v.kind,coverUrl=v.coverUrl,intro=v.intro,wordCount=v.wordCount,latestChapterTitle=v.latestChapterTitle,tocUrl=v.tocUrl,time=v.time,variable=v.variable,originOrder=v.originOrder,chapterWordCountText=v.chapterWordCountText,chapterWordCount=v.chapterWordCount,respondTime=v.respondTime,rawJson=rawJson)
+}
+
+
+/**
+ * Lossless model persistence for the remaining three pinned entities. Each typed
+ * Room row and its raw JSON extension are committed atomically; unknown fields
+ * therefore survive a database close/reopen even though rawJson is transient in
+ * the upstream model projection.
+ */
+class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
+    suspend fun saveBook(input: LegadoBook) {
+        db.withTransaction {
+            val old = db.books().get(input.bookUrl)
+            val oldRaw = db.bookRaw().get(input.bookUrl)?.rawJson.orEmpty()
+            val merged = if (old == null) input else input.copy(
+                customCoverUrl = old.customCoverUrl,
+                persistedCoverUrl = old.persistedCoverUrl,
+                readConfig = old.readConfig,
+                rawJson = input.rawJson.ifBlank { oldRaw },
+            )
+            val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
+            db.books().insertAll(listOf(LegadoRoomEntityMapper.book(merged)))
+            db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, json))
+        }
+    }
+
+    suspend fun replaceBookAndChapters(book: LegadoBook, chapters: List<LegadoBookChapter>) {
+        require(chapters.all { it.bookUrl == book.bookUrl }) {
+            "Every replacement chapter must belong to the replacement book"
+        }
+        db.withTransaction {
+            val old = db.books().get(book.bookUrl)
+            val oldRaw = db.bookRaw().get(book.bookUrl)?.rawJson.orEmpty()
+            val merged = if (old == null) book else book.copy(
+                customCoverUrl = old.customCoverUrl,
+                persistedCoverUrl = old.persistedCoverUrl,
+                readConfig = old.readConfig,
+                rawJson = book.rawJson.ifBlank { oldRaw },
+            )
+            val bookJson = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
+            db.books().insertAll(listOf(LegadoRoomEntityMapper.book(merged)))
+            db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, bookJson))
+            db.chapters().deleteForBook(book.bookUrl)
+            db.chapters().insertAll(chapters.map(LegadoRoomEntityMapper::chapter))
+            db.chapterRaw().insertAll(chapters.map { chapter ->
+                LegadoBookChapterRawEntity(
+                    chapter.url,
+                    chapter.bookUrl,
+                    LegadoUpstreamModelJson.encodeLossless(chapter.rawJson, chapter),
+                )
+            })
+        }
+    }
+
+    suspend fun book(bookUrl: String): LegadoBook? {
+        val entity = db.books().get(bookUrl) ?: return null
+        return LegadoRoomEntityMapper.bookProjection(entity, db.bookRaw().get(bookUrl)?.rawJson.orEmpty())
+    }
+
+    suspend fun chapters(bookUrl: String): List<LegadoBookChapter> {
+        val raw = db.chapterRaw().byBook(bookUrl).associateBy { it.url to it.bookUrl }
+        return db.chapters().byBook(bookUrl).map { entity ->
+            LegadoRoomEntityMapper.chapterProjection(
+                entity,
+                raw[entity.url to entity.bookUrl]?.rawJson.orEmpty(),
+            )
+        }
+    }
+
+    suspend fun saveSearchBooks(items: List<LegadoSearchBook>) {
+        db.withTransaction {
+            db.searchBooks().insertAll(items.map(LegadoRoomEntityMapper::searchBook))
+            db.searchBookRaw().insertAll(items.map { item ->
+                LegadoSearchBookRawEntity(
+                    item.bookUrl,
+                    LegadoUpstreamModelJson.encodeLossless(item.rawJson, item),
+                )
+            })
+        }
+    }
+
+    suspend fun searchBooks(sourceId: String): List<LegadoSearchBook> {
+        return db.searchBooks().bySource(sourceId).map { entity ->
+            LegadoRoomEntityMapper.searchBookProjection(
+                entity,
+                db.searchBookRaw().get(entity.bookUrl)?.rawJson.orEmpty(),
+            )
+        }
+    }
+
+    suspend fun clearExpiredSearchBooks(before: Long): Int =
+        db.withTransaction { db.searchBooks().deleteOlderThan(before) }
 }
 
 private val legadoRoomCatalogMutex=Mutex()
