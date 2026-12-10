@@ -958,3 +958,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 
 - 0708 codec null safety补充：原始 JSON 保留显式 null；本地非空投影字段在 Gson 反射产生 null 时安全回落到上游构造默认值，bookSourceUrl 仍是导入必需项。尚未运行测试。
+
+
+## 2026-12-10 第一阶段追加：变更感知的递归无损序列化（源码未验证）
+
+- 将 encodeLossless 从“只返回 rawJson”改为基于原始模型与当前 typed projection 的字段差异合并：仅覆盖已修改的已知字段，保留未知字段、未变更字段、显式 null 和原始 wire 值。
+- 对 app.badcat.engine 包内嵌套模型递归合并，覆盖 Book.readConfig 与 ParagraphAnchor；列表/标量在字段发生变化时按 pinned Gson 输出替换。主动将字段置 null 时移除 JSON 字段，遵循上游默认不 serializeNulls 的行为。
+- ReadConfig 增加 transient rawJson 和 encodeReadConfigLossless 独立入口；新增 Book 与 ReadConfig 字段变更、未知嵌套字段、显式 null 保留测试源码。
+- 未运行 Gradle/单测/CI；未启动/取消 workflow、未改 workflow、未构建 APK。第一阶段仍未完成。

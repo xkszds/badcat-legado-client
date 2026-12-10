@@ -124,3 +124,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 
 - 0708 codec null safety补充：模型层仍保留上游 raw JSON 中显式 null；导入投影遇到 Kotlin 非空属性被 Gson 反射赋 null 时，使用上游构造默认值作安全投影，书源 URL 仍必须非空。此行为尚未运行测试。
+
+
+### 第一阶段追加：已知字段可修改的递归无损导出（源码未验证）
+
+- rawJson 导出不再只是原文直返：按 pinned Gson 反序列化基线与当前 typed projection 比较，仅合并发生变化的已知字段；未知字段、显式 null 和未修改的原始值保持不动。
+- 对 ReadConfig、ParagraphAnchor 及其他同包嵌套投影递归合并，避免修改书名/阅读设置时丢失未来版本嵌套属性；字段主动置空时按上游 Gson 默认不输出 null 的规则移除该字段。
+- ReadConfig 增加独立 rawJson 与 lossless export 入口；新增修改 Book/ReadConfig 已知字段、保留未知顶层/嵌套字段及显式 null 的 fixtures，未执行。

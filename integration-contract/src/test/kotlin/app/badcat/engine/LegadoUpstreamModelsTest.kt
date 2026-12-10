@@ -325,4 +325,44 @@ class LegadoUpstreamModelsTest {
         assertTrue(generated.contains("\n"))
     }
 
+    @Test
+    fun updatesTypedFieldsAndPreservesUnknownNestedFieldsAndExplicitNull() {
+        val raw = """{"bookUrl":"book","name":"before","kind":null,"futureBook":{"keep":true},"readConfig":{"reverseToc":false,"futureConfig":{"keep":"yes"},"paragraphAnchor":{"chapterUrl":"chapter","itemId":"p1","chapterPosition":1,"futureAnchor":9}}}"""
+        val book = LegadoUpstreamModelJson.decodeBook(raw)
+        val changed = book.copy(
+            name = "after",
+            readConfig = book.readConfig!!.copy(
+                reverseToc = true,
+                paragraphAnchor = book.readConfig!!.paragraphAnchor!!.copy(chapterPosition = 2)
+            )
+        )
+        val exported = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(book.rawJson, changed)
+        ).asJsonObject
+        assertEquals("after", exported.get("name").asString)
+        assertEquals(true, exported.get("kind").isJsonNull)
+        assertEquals(true, exported.getAsJsonObject("futureBook").get("keep").asBoolean)
+        val config = exported.getAsJsonObject("readConfig")
+        assertEquals(true, config.get("reverseToc").asBoolean)
+        assertEquals("yes", config.getAsJsonObject("futureConfig").get("keep").asString)
+        val anchor = config.getAsJsonObject("paragraphAnchor")
+        assertEquals(2, anchor.get("chapterPosition").asInt)
+        assertEquals(9, anchor.get("futureAnchor").asInt)
+    }
+
+    @Test
+    fun readConfigHasStandaloneLosslessRoundTripAndNestedUnknownFields() {
+        val raw = """{"reverseToc":false,"useReplaceRule":null,"futureConfig":{"v":7},"paragraphAnchor":{"chapterUrl":"c","itemId":"p","chapterPosition":4,"futureAnchor":8}}"""
+        val config = LegadoUpstreamModelJson.decodeReadConfig(raw)
+        assertEquals(raw, LegadoUpstreamModelJson.encodeReadConfigLossless(config))
+        val changed = config.copy(reverseToc = true)
+        val exported = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeReadConfigLossless(changed)
+        ).asJsonObject
+        assertEquals(true, exported.get("reverseToc").asBoolean)
+        assertTrue(exported.get("useReplaceRule").isJsonNull)
+        assertEquals(7, exported.getAsJsonObject("futureConfig").get("v").asInt)
+        assertEquals(8, exported.getAsJsonObject("paragraphAnchor").get("futureAnchor").asInt)
+    }
+
 }

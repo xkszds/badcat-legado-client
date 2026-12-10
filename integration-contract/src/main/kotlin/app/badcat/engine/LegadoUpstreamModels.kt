@@ -287,6 +287,7 @@ data class LegadoReadConfig(
     val useGlobalAudioSkip: Boolean = false,
     val manualReplaceRuleIds: List<Long> = emptyList(),
     val paragraphAnchor: LegadoParagraphAnchor? = null,
+    @Transient val rawJson: String = "",
 )
 
 data class LegadoParagraphAnchor(
@@ -383,8 +384,11 @@ object LegadoUpstreamModelJson {
 
     fun decodeReadConfig(rawJson: String): LegadoReadConfig {
         val root = objectRoot(rawJson, "ReadConfig")
-        return gson.fromJson(root, LegadoReadConfig::class.java)
+        return gson.fromJson(root, LegadoReadConfig::class.java).copy(rawJson = rawJson)
     }
+
+    fun encodeReadConfigLossless(config: LegadoReadConfig): String =
+        encodeLossless(config.rawJson, config)
 
     fun decodeBooks(rawJson: String): List<LegadoBook> =
         decodeArrayOrSingle(rawJson, ::decodeBook)
@@ -404,8 +408,50 @@ object LegadoUpstreamModelJson {
     fun encodeSearchBooksLossless(books: List<LegadoSearchBook>): String =
         books.joinToString(prefix = "[", postfix = "]") { encodeLossless(it.rawJson, it) }
 
-    fun encodeLossless(rawJson: String, projectedValue: Any): String =
-        rawJson.takeIf { it.isNotEmpty() } ?: gson.toJson(projectedValue)
+    fun encodeLossless(rawJson: String, projectedValue: Any): String {
+        if (rawJson.isEmpty()) return gson.toJson(projectedValue)
+        val root = JsonParser.parseString(rawJson)
+        require(root.isJsonObject) { "Lossless model source must be a JSON object" }
+        val baseline = gson.fromJson(root, projectedValue.javaClass)
+            ?: return gson.toJson(projectedValue)
+        return mergeKnownChanges(root.asJsonObject.deepCopy(), baseline, projectedValue).toString()
+    }
+
+    private fun mergeKnownChanges(
+        original: com.google.gson.JsonObject,
+        baseline: Any,
+        current: Any,
+    ): com.google.gson.JsonObject {
+        val currentJson = gson.toJsonTree(current).asJsonObject
+        current.javaClass.declaredFields
+            .filterNot {
+                java.lang.reflect.Modifier.isStatic(it.modifiers) ||
+                    java.lang.reflect.Modifier.isTransient(it.modifiers) ||
+                    it.isSynthetic
+            }
+            .forEach { field ->
+                field.isAccessible = true
+                val before = field.get(baseline)
+                val after = field.get(current)
+                if (before != after) {
+                    val existing = original.get(field.name)
+                    if (before != null && after != null &&
+                        after.javaClass.name.startsWith("app.badcat.engine.") &&
+                        existing?.isJsonObject == true
+                    ) {
+                        original.add(
+                            field.name,
+                            mergeKnownChanges(existing.asJsonObject.deepCopy(), before, after)
+                        )
+                    } else {
+                        val updated = currentJson.get(field.name)
+                        if (updated == null || updated.isJsonNull) original.remove(field.name)
+                        else original.add(field.name, updated.deepCopy())
+                    }
+                }
+            }
+        return original
+    }
 
     private fun objectRoot(rawJson: String, label: String): com.google.gson.JsonObject {
         val root = JsonParser.parseString(rawJson)

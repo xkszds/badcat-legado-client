@@ -324,3 +324,9 @@
 ## 2026-12-10 第三类 0708 补充：BookSource codec 真实入口接线（源码未验证）
 - LegadoBookSourceCodec 的实际 decodeObject 现映射固定上游 LegadoUpstreamBookSource + pinned Gson 转换器，保留原始 JSON 和本地导入安全上限。
 - 更新 codec fixtures 以覆盖 upstream String/Int coercion、legacy rule object 和 array rule null fallback；测试未运行。
+
+
+## 2026-12-10 第三类 0709：变更感知的递归模型无损导出（源码未验证）
+- 新增基于原始投影与当前模型差异的字段合并，支持嵌套 ReadConfig/ParagraphAnchor 递归更新，保留未知字段与未改动显式 null。
+- ReadConfig 独立保留 rawJson 并提供 lossless export。新增字段变更与未知嵌套属性 fixture，未运行。
+- 第四册 0601–0709，共 109 条。
