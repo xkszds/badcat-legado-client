@@ -1829,3 +1829,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **原版数据库：** 仓库没有 `hhmss.db` 的 schema 或迁移证据；不得猜表结构或把原版数据库作为当前迁移输入。原版 APK/数据保持只读。
 - **验证边界：** 本次仅 GitHub 源码静态审查；未运行 Gradle/KSP/Room schema export/Instrumentation，未启动或取消 Actions，未改 workflow，未构建 APK，未使用服务器。第一阶段仍未完成。
 - **下一步：** 继续补齐第一阶段的可验证 schema/model/迁移闭环；在第一阶段完成前不进入 AnalyzeRule。
+
+
+## 2026-12-10 第一阶段：固定上游四实体字段清单复核（0833）
+
+- 直接读取 pinned revision `330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `BookSource.kt`、`Book.kt`、`BookChapter.kt`、`SearchBook.kt`，与本地 `LegadoUpstreamModels.kt` 逐项比对构造器持久字段：分别为 33、34、17、18 项，字段名集合一致；现有 `pinnedEntityProjectionFieldNamesMatchUpstreamConstructors` 契约测试也覆盖四类字段集合。
+- `app/build.gradle.kts` 已配置 KSP `room.schemaLocation` 指向 `app/schemas`，生产 `@Database` 设置 `exportSchema = true`；但当前仓库树没有 `app/schemas` 生成文件。故 schema export 仍未取得实际产物，不能把静态 manifest 对照当作 Room 生成 schema 的证据。
+- 本轮仅 GitHub pinned 上游与本地源码静态比对；未运行 Gradle/KSP/Room schema export/Instrumentation，未启动 Actions、未构建 APK、未使用服务器。第一阶段仍为 PARTIAL / NOT VERIFIED。
+- 下一步阻塞：在授权且可用的 GitHub 验证环境中执行受限的第一层 Gradle/KSP/schema 生成与测试；当前 workflow 还会继续 APK assemble/live-source probes，未获单独授权前不启动该 workflow，也不修改 workflow。
