@@ -10643,3 +10643,32 @@ The inventory above counts direct import declarations, not a complete transitive
 - **Scope:** static source comparison only; no source/test/Gradle/dependency/manifest/workflow/database/schema/UI changes; no tests, Layer-1 CI, Layer-2 validation, APK, device, or live-source execution. User's validation authorization does not silently expand this audit-only task's registered execution scope.
 - **Gate:** Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** finish the remaining reachable caller/return-object and transitive dependency/reflection/resource/native/license classification, then reconcile the complete typed Host Port and data-owner matrix before a Stage-0 GO/NO-GO. No production patch is authorized by this audit finding alone.
+
+
+## 24.427 Runtime-3.0 Stage-0 — JsExtensions receiver signature and returned-object parity (2026-12-10)
+
+### Exact snapshots
+
+- Badcat branch: `integration/legado-upstream-runtime`; source baseline HEAD `2962f0e19f42ba9a5656b6fda93922d53b1e5f5b`. The two latest commits at this baseline changed only the overview/audit documentation; inspected production source blob remains `RhinoSafeSourceJavaExtensions.kt` `09e23b5ac3a7d4504886a0eef023970d669a322d`.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`; `JsExtensions.kt` blob `f6808edd2a0d312e8bd13649935dea444cb82581`.
+- Current host source runtime: `RhinoSourceScriptRuntime.kt` blob `bee968edaf6cb2659f405103da0a16d70a82941e`; production factory `BadcatReadingEngineFactory.kt` blob `95111a13b6126af0cc19a78c1b5b04cfbc494e17`.
+
+### Confirmed receiver contract deltas
+
+1. Pinned `JsExtensions.getSource(): BaseSource?` and `getTag(): String?` are declared at lines 127–128. Host `RhinoSafeSourceJavaExtensions.getSource(): Map<String, Any?>` and non-null `getTag(): String` are at lines 265–267. This is not merely a Kotlin nullability annotation difference: the JS receiver gets a detached map snapshot rather than the live upstream BaseSource object used by AnalyzeRule/AnalyzeUrl and source lifecycle callers. The host runtime also binds `source` separately to `RhinoSourceLoginExtensions`; neither binding establishes the upstream single receiver/object graph.
+2. Pinned `getBatchContext(): BatchContentContext?` is at line 135; host declares `Any? = null` at line 250. Host `cacheContent(chapter, content)` always throws at lines 257–259. Upstream line 149–154 obtains the active batch context, unwraps Rhino Wrapper identity and calls `saveContent(identifier, content)`. Therefore current host behavior is explicitly not batch-content support; the upstream non-batch exception is only one branch of the contract.
+3. Pinned `getStringList(rule, mContent, isUrl): List<String>?` is at lines 210–212 (the adjacent `getString` overload is at 214 onward). Host `getStringList` overloads at lines 312–335 return non-null `Array<String>`. Even where extracted values match, the JS-visible collection type, null/empty behavior and Rhino iteration/index/Java-method behavior are not proven equivalent. Keep this as an ABI/differential-test item rather than assuming Kotlin List and Array are interchangeable.
+4. Host additionally exposes selector and element facade methods on the `java` object (`getElement(s)`, `setContent`, etc.); these are host extensions, not evidence that the upstream `AnalyzeRule` live receiver has been integrated. Their safe facades may be useful adapters, but require explicit receiver and returned-object contract tests before being treated as equivalent.
+
+### Caller and risk reconciliation
+
+- Production factory creates the host Rhino runtime; `RhinoSourceScriptRuntime` maintains distinct per-source java/source/cache extension maps. `SourceReadingEngine` still orchestrates the host Search/Explore/Detail/TOC/Content services rather than the pinned live `BaseSource → AnalyzeRule → AnalyzeUrl` object lifecycle (see §24.418). Do not patch the `getSource` method alone: the required repair boundary includes object identity, source invalidation, navigation/coroutine context, request options, cookie/session state and chapter save ownership.
+- Regression risks: existing source scripts may rely on the host Map projection; switching to a live object without full call-site audit could change property access, mutation, identity and serialization. Collection type changes may alter JS iteration and null semantics. Batch identity must preserve wrapped BookChapter identity and the upstream ContentSaveToken/replacement/persistence transaction; no cache shortcut or second writer is acceptable.
+
+### Disposition
+
+- **Confirmed static gaps:** live `BaseSource` receiver identity is absent; the batch context is typed as `Any?` and always null; batch cache write is unconditionally unsupported; `getStringList` uses Array rather than the pinned nullable List contract. The nullable tag contract is also narrowed to non-null on the host.
+- **Not established:** exact Rhino JS behavior for List vs Array, Java wrapper unwrapping, live BaseSource member access/mutation, and lifecycle/cancellation effects. These need separately registered pinned-vs-host fixtures and runtime tests after the architecture gate permits implementation/testing.
+- Static GitHub source inspection only. No production/test/fixture/Gradle/dependency/workflow/database/schema/UI changes; no tests, build, CI, APK, emulator/device or live-source execution. Task 026's registered Stage-0 allowlist remains documentation-only.
+- **Gate:** Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- **Next:** finish remaining reachable source/runtime return-object and transitive dependency/reflection/resource/native/license closure, then reconcile the complete typed Host Port and data-owner matrix before the evidence-backed Stage-0 GO/NO-GO.
