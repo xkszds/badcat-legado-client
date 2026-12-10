@@ -1223,6 +1223,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-10 第一阶段补齐：快照替换时保留未知模型字段（0739）
 
 - Task 0739：复核 Room 书籍更新路径时发现，`saveBook` / `replaceBookAndChapters` 在收到新的非空 `rawJson` 时直接替换旧原始 JSON；若新快照不含旧版本未知字段，会在保存时丢失这些字段。原有“同一 rawJson 修改已知字段”测试未覆盖新快照替换旧快照。
-- 在 `LegadoUpstreamModelJson` 新增 `mergeUnknownFields(existingRawJson, incomingRawJson, projectedValue)`：新快照中存在的字段（包括显式 null）优先；仅把旧快照中缺失的未知字段补入；对已知嵌套模型递归合并，并兼容规则列 JSON 对象/JSON 字符串两种形态。Room `saveBook` 与 `replaceBookAndChapters` 均接入该合并逻辑。
-- 新增模型层测试覆盖 BookSource 旧 JSON 字符串规则到新 JSON 对象规则的嵌套未知字段保留，以及 Book/ReadConfig/ParagraphAnchor 的未知字段保留；新增 Android Room 回归测试覆盖书籍新快照替换后顶层与嵌套未知字段保留。
+- 在 `LegadoUpstreamModelJson` 新增 `mergeUnknownFields(existingRawJson, incomingRawJson, projectedValue)`：新快照中存在的字段（包括显式 null）优先；仅把旧快照中缺失的未知字段补入；对已知嵌套模型递归合并，并兼容规则列 JSON 对象/JSON 字符串两种形态。Room `saveBook`、`replaceBookAndChapters` 和书源目录 `persist`（导入/启用状态更新）均接入该合并逻辑；书源更新也在同一 Room 事务中读取旧 raw JSON 并写入合并后的 typed/raw 行。
+- 新增模型层测试覆盖 BookSource 旧 JSON 字符串规则到新 JSON 对象规则的嵌套未知字段保留，以及 Book/ReadConfig/ParagraphAnchor 的未知字段保留；新增 Android Room 回归测试覆盖书籍新快照替换和书源重复导入更新后顶层与嵌套未知字段保留。
 - 静态检查：修复后的旧规则 JSON fixture 已由 `JSON.parse` 成功解析；源码与测试通过 GitHub Contents API 提交到 main。未运行 Gradle/KSP/JVM/Android 测试或 Room schema export；远程 Ubuntu GitHub 出站超时仍阻断本地验证。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
