@@ -413,9 +413,22 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             db.books().insertAll(listOf(LegadoRoomEntityMapper.book(merged)))
             db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, bookJson))
             if (previous != null) db.books().delete(previous.bookUrl)
+            // Capture existing raw rows before replacing the TOC. A refreshed chapter
+            // snapshot may come from an older client and omit fields unknown to this build.
+            val previousChapterRaw = db.chapterRaw().byBook(book.bookUrl)
+                .associateBy { it.url to it.bookUrl }
+            val mergedChapters = chapters.map { chapter ->
+                val previousRaw = previousChapterRaw[chapter.url to chapter.bookUrl]?.rawJson.orEmpty()
+                val mergedRaw = LegadoUpstreamModelJson.mergeUnknownFields(
+                    previousRaw,
+                    chapter.rawJson,
+                    chapter,
+                )
+                chapter.copy(rawJson = mergedRaw)
+            }
             db.chapters().deleteForBook(book.bookUrl)
-            db.chapters().insertAll(chapters.map(LegadoRoomEntityMapper::chapter))
-            db.chapterRaw().insertAll(chapters.map { chapter ->
+            db.chapters().insertAll(mergedChapters.map(LegadoRoomEntityMapper::chapter))
+            db.chapterRaw().insertAll(mergedChapters.map { chapter ->
                 LegadoBookChapterRawEntity(
                     chapter.url,
                     chapter.bookUrl,
@@ -442,8 +455,19 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
 
     suspend fun saveSearchBooks(items: List<LegadoSearchBook>) {
         db.withTransaction {
-            db.searchBooks().insertAll(items.map(LegadoRoomEntityMapper::searchBook))
-            db.searchBookRaw().insertAll(items.map { item ->
+            // Search results are refreshed frequently. Merge each incoming snapshot
+            // with its previous wire document before REPLACE updates the typed row.
+            val mergedItems = items.map { item ->
+                val previousRaw = db.searchBookRaw().get(item.bookUrl)?.rawJson.orEmpty()
+                val mergedRaw = LegadoUpstreamModelJson.mergeUnknownFields(
+                    previousRaw,
+                    item.rawJson,
+                    item,
+                )
+                item.copy(rawJson = mergedRaw)
+            }
+            db.searchBooks().insertAll(mergedItems.map(LegadoRoomEntityMapper::searchBook))
+            db.searchBookRaw().insertAll(mergedItems.map { item ->
                 LegadoSearchBookRawEntity(
                     item.bookUrl,
                     LegadoUpstreamModelJson.encodeLossless(item.rawJson, item),
