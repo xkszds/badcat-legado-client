@@ -882,11 +882,6 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     }
 
     /**
-     * Export persisted Book projections without normalizing their original wire
-     * documents. Every typed row must have a matching, field-consistent raw
-     * extension before it can leave the store.
-     */
-    /**
      * Export a Book and its TOC from one Room transaction snapshot. Keeping the
      * two upstream JSON documents separate preserves their native wire shapes
      * while preventing a concurrent TOC refresh from producing a mixed export.
