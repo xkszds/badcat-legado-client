@@ -139,3 +139,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 递归合并支持原始 rule 字段为 JSON object 或 legacy JSON-string；编辑规则时只更新已知字段，保留未知嵌套属性，并保留原始 object/string wire 形态。
 - LocalDate adapter 增加序列化端，ISO 字符串与旧 `{year,month,day}` 对象均可读，修改/新建 ReadConfig 可按上游格式写成 ISO 字符串。
 - 新增 BookSource typed 字段/规则编辑导出、engine projection rawJson、nullable 字段清除、legacy rule string 递归合并和 LocalDate 写出 fixtures。均未执行。
+
+- 无损回写再加一层“原始 typed 投影”比较：未编辑字段保留原始 wire value（包括 Kotlin 非空属性由 Gson 映射时出现的显式 null、缺失字段、数组规则 null fallback），仅实际变化的字段才覆盖原文。新增未修改 null/missing/rule-array fixture，未执行。

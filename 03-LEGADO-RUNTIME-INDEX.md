@@ -337,3 +337,5 @@
 - 支持嵌套 rule JSON-string 递归合并，保留 legacy wire shape 与未知规则字段；LocalDate 适配器补齐 ISO 字符串写出，保留旧日期对象读取。
 - 新增 BookSource 修改字段导出、legacy rule string unknown field、LocalDate serialization fixtures；未执行 Gradle/测试/CI。
 - 第四册当前范围 0601–0710，共 110 条，剩余 90 条。
+
+- 0710 补充：回写 merge 以 codec 初始 typed projection 识别真实修改；未修改的显式 null、缺失属性和非对象 rule wire shape 不被默认值规范化覆盖。新增 fixture，未执行。

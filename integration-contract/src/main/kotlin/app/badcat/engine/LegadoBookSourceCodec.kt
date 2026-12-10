@@ -150,49 +150,57 @@ object LegadoBookSourceCodec {
         encodeSourceObject(source).toString()
 
     private fun encodeSourceObject(source: LegadoBookSource): JsonObject {
+        val originalProjection = source.rawJson.takeIf { it.isNotBlank() }?.let { raw ->
+            val root = JsonParser.parseString(raw)
+            require(root.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
+            decodeObject(root.asJsonObject, 0)
+        }
         val baseline = source.rawJson.takeIf { it.isNotBlank() }
             ?.let(LegadoUpstreamBookSource::decode)
             ?: LegadoUpstreamBookSource()
+        fun <T> keepWireWhenUnchanged(current: T, unchanged: Boolean, wireValue: T): T =
+            if (unchanged) wireValue else current
         fun <T : Any> rule(json: String?, type: Class<T>): T? {
             if (json.isNullOrBlank()) return null
             val parsed = JsonParser.parseString(json)
             if (!parsed.isJsonObject) return null
             return LegadoUpstreamModelJson.gson.fromJson(parsed, type)
         }
+        val original = originalProjection
         val projection = baseline.copy(
-            bookSourceUrl = source.sourceId,
-            bookSourceName = source.name,
-            bookSourceGroup = source.group,
-            bookSourceType = source.sourceType,
-            bookUrlPattern = source.bookUrlPattern,
-            customOrder = source.customOrder,
-            enabled = source.enabled,
-            enabledExplore = source.enabledExplore,
-            enabledCookieJar = source.enabledCookieJar,
-            concurrentRate = source.concurrentRate,
-            header = source.header,
-            coverDecodeJs = source.coverDecodeJs,
-            bookSourceComment = source.bookSourceComment,
-            variableComment = source.variableComment,
-            lastUpdateTime = source.lastUpdateTime,
-            respondTime = source.respondTime,
-            weight = source.weight,
-            jsLib = source.jsLib,
-            loginUrl = source.loginUrl,
-            loginUi = source.loginUi,
-            loginCheckJs = source.loginCheckJs,
-            exploreUrl = source.exploreUrl,
-            exploreScreen = source.exploreScreen,
-            searchUrl = source.searchUrl,
-            mainJs = source.mainJs,
-            ruleExplore = rule(source.ruleExploreJson, LegadoExploreRule::class.java),
-            ruleSearch = rule(source.ruleSearchJson, LegadoSearchRule::class.java),
-            ruleBookInfo = rule(source.ruleBookInfoJson, LegadoBookInfoRule::class.java),
-            ruleToc = rule(source.ruleTocJson, LegadoTocRule::class.java),
-            ruleContent = rule(source.ruleContentJson, LegadoContentRule::class.java),
-            ruleReview = rule(source.ruleReviewJson, LegadoReviewRule::class.java),
-            eventListener = source.eventListener,
-            customButton = source.customButton,
+            bookSourceUrl = keepWireWhenUnchanged(source.sourceId, original != null && source.sourceId == original.sourceId, baseline.bookSourceUrl),
+            bookSourceName = keepWireWhenUnchanged(source.name, original != null && source.name == original.name, baseline.bookSourceName),
+            bookSourceGroup = keepWireWhenUnchanged(source.group, original != null && source.group == original.group, baseline.bookSourceGroup),
+            bookSourceType = keepWireWhenUnchanged(source.sourceType, original != null && source.sourceType == original.sourceType, baseline.bookSourceType),
+            bookUrlPattern = keepWireWhenUnchanged(source.bookUrlPattern, original != null && source.bookUrlPattern == original.bookUrlPattern, baseline.bookUrlPattern),
+            customOrder = keepWireWhenUnchanged(source.customOrder, original != null && source.customOrder == original.customOrder, baseline.customOrder),
+            enabled = keepWireWhenUnchanged(source.enabled, original != null && source.enabled == original.enabled, baseline.enabled),
+            enabledExplore = keepWireWhenUnchanged(source.enabledExplore, original != null && source.enabledExplore == original.enabledExplore, baseline.enabledExplore),
+            enabledCookieJar = keepWireWhenUnchanged(source.enabledCookieJar, original != null && source.enabledCookieJar == original.enabledCookieJar, baseline.enabledCookieJar),
+            concurrentRate = keepWireWhenUnchanged(source.concurrentRate, original != null && source.concurrentRate == original.concurrentRate, baseline.concurrentRate),
+            header = keepWireWhenUnchanged(source.header, original != null && source.header == original.header, baseline.header),
+            coverDecodeJs = keepWireWhenUnchanged(source.coverDecodeJs, original != null && source.coverDecodeJs == original.coverDecodeJs, baseline.coverDecodeJs),
+            bookSourceComment = keepWireWhenUnchanged(source.bookSourceComment, original != null && source.bookSourceComment == original.bookSourceComment, baseline.bookSourceComment),
+            variableComment = keepWireWhenUnchanged(source.variableComment, original != null && source.variableComment == original.variableComment, baseline.variableComment),
+            lastUpdateTime = keepWireWhenUnchanged(source.lastUpdateTime, original != null && source.lastUpdateTime == original.lastUpdateTime, baseline.lastUpdateTime),
+            respondTime = keepWireWhenUnchanged(source.respondTime, original != null && source.respondTime == original.respondTime, baseline.respondTime),
+            weight = keepWireWhenUnchanged(source.weight, original != null && source.weight == original.weight, baseline.weight),
+            jsLib = keepWireWhenUnchanged(source.jsLib, original != null && source.jsLib == original.jsLib, baseline.jsLib),
+            loginUrl = keepWireWhenUnchanged(source.loginUrl, original != null && source.loginUrl == original.loginUrl, baseline.loginUrl),
+            loginUi = keepWireWhenUnchanged(source.loginUi, original != null && source.loginUi == original.loginUi, baseline.loginUi),
+            loginCheckJs = keepWireWhenUnchanged(source.loginCheckJs, original != null && source.loginCheckJs == original.loginCheckJs, baseline.loginCheckJs),
+            exploreUrl = keepWireWhenUnchanged(source.exploreUrl, original != null && source.exploreUrl == original.exploreUrl, baseline.exploreUrl),
+            exploreScreen = keepWireWhenUnchanged(source.exploreScreen, original != null && source.exploreScreen == original.exploreScreen, baseline.exploreScreen),
+            searchUrl = keepWireWhenUnchanged(source.searchUrl, original != null && source.searchUrl == original.searchUrl, baseline.searchUrl),
+            mainJs = keepWireWhenUnchanged(source.mainJs, original != null && source.mainJs == original.mainJs, baseline.mainJs),
+            ruleExplore = if (original != null && source.ruleExploreJson == original.ruleExploreJson) baseline.ruleExplore else rule(source.ruleExploreJson, LegadoExploreRule::class.java),
+            ruleSearch = if (original != null && source.ruleSearchJson == original.ruleSearchJson) baseline.ruleSearch else rule(source.ruleSearchJson, LegadoSearchRule::class.java),
+            ruleBookInfo = if (original != null && source.ruleBookInfoJson == original.ruleBookInfoJson) baseline.ruleBookInfo else rule(source.ruleBookInfoJson, LegadoBookInfoRule::class.java),
+            ruleToc = if (original != null && source.ruleTocJson == original.ruleTocJson) baseline.ruleToc else rule(source.ruleTocJson, LegadoTocRule::class.java),
+            ruleContent = if (original != null && source.ruleContentJson == original.ruleContentJson) baseline.ruleContent else rule(source.ruleContentJson, LegadoContentRule::class.java),
+            ruleReview = if (original != null && source.ruleReviewJson == original.ruleReviewJson) baseline.ruleReview else rule(source.ruleReviewJson, LegadoReviewRule::class.java),
+            eventListener = keepWireWhenUnchanged(source.eventListener, original != null && source.eventListener == original.eventListener, baseline.eventListener),
+            customButton = keepWireWhenUnchanged(source.customButton, original != null && source.customButton == original.customButton, baseline.customButton),
         )
         val encoded = LegadoUpstreamModelJson.encodeLossless(source.rawJson, projection)
         val parsed = JsonParser.parseString(encoded)
