@@ -11,14 +11,15 @@
 5. `03-LEGADO-CI-0601-0800.md`：只读 0694–0701 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 只有处理 PoC-3 / nested ajax 时，才读取 `docs/audits/legado-runtime-poc3-service-contract-map.md` 的 §21.4–§24.8 和本任务涉及的源码/测试；不要先读整份审计报告。
 
-## 当前项目基线（2026-12-09）
+## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮起始 本轮代码起始 HEAD 为 `2737d527dcad2d2b5e75957f9c0de75cf26ebfd7`；0702 测试接线代码提交至 `d2771403e018e5b889c1d8bce306db69b768f698`。此前已抽出共享 `LegadoJavaAjaxRequestAdapter`，供 reading/gateway 两个 composition roots 共用，统一请求构造、HTTP 状态检查和 8 MiB 响应上限。
-- 当前目标：补齐 Legado 核心；优先推进第一层测试与契约，不跳层。
-- 当前关键状态：Rhino `evalNested(js, scope)`、Java helper ABI 反射测试、request-policy、typed host error 与 cancellation precedence 测试均只有源码，尚未通过 Gradle 验证。`java.ajax` 共享 adapter 已统一 request/response policy；0698 修复其对已解析 `js`/`bodyJs` 选项静默忽略的问题：在 nested evaluator 未获批准前返回 typed `UNSUPPORTED_RULE`，且不发请求。
-- PoC-3：**NOT APPROVED**。nested `java.ajax` 的生产接线暂不可做，必须先满足下方第一层 gate。
-- 六项 deterministic gate：#1 的应用层 host callback seam/test 源码在 0700 已加入；#2 的 adapter 三阶段与请求次数契约在 0701 已加入，但两者均未 Gradle 执行，不能判定通过。#3 typed host errors、#4 request-policy parity、#5 ABI inventory、#6 cancellation precedence 也有测试源码但未执行。逐项以 service-contract-map §21.6 为准。
-- `RhinoNestedEvaluationContextTest`（位于 app test source set）已含词法绑定、跨线程 fail-closed、父协程取消传播测试源码；仍未执行。它直接调用 Rhino engine，不证明 `RhinoSourceScriptRuntime` 的 source Mutex 不会二次获取。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`a1c790fb0a1b24dbc6123fbd6b80d61679a9486c`。第三类第四册最新登记 0704（0601–0704，共 104 条）。
+- 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
+- 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`：子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量；安全 host bindings、请求参数、baseUrl/result 单独注入。
+- 应用层测试源码新增 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis，以及 URL-js/bodyJs 两阶段同名局部变量和 source Mutex 单次获取断言。
+- **验证仍未完成：** 0704 源码和测试尚未 Gradle 编译/执行；PoC-3 仍 **NOT APPROVED**。production composition roots 未接 nested evaluator，实际生产 nested java.ajax 仍保持 fail-closed。
+- 六项 deterministic gate 仍以 §21.6 为准：#1/#2 有源码级应用集成覆盖但未执行；#3–#6 仍未执行。引擎级 Rhino 测试也未执行。
+- 现有 Android workflow 会在测试后继续 assemble APK 和 live-source probes；没有安全的 Layer-1-only workflow，因此不启动它，不把 Run #5362 当作本轮 gate 证据。
 
 ## 不可越过的边界
 
@@ -35,7 +36,7 @@
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0701；本轮 request-policy 修正已登记 0692。不得重复分配序号。
+- 第三类序号当前登记到 0704；本轮 nested AJAX child-binding parity 已登记 0704。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要为每次小任务扫描所有旧 CI；只有当当前失败/接口/测试明确关联某条历史记录时才打开那一条。
@@ -115,3 +116,10 @@
 - 测试源码覆盖 var/let/const result、caller lexical 隔离、child local scope、jsLib helper、shared globalThis、URL/body 阶段同名局部声明、source Mutex 单次请求。
 - 未运行 Gradle/单测/CI；不启动包含 APK/live-source probes 的 broad workflow；不接 production nested AJAX，不构建 APK。PoC-3 NOT APPROVED。
 - 第三类最新纳入序号：0704；第四册 0601–0704，共 104 条，剩余 96 条。
+
+
+### 0704 当前验证阻塞与下一步
+
+- 最新提交 a1c790fb0a1b24dbc6123fbd6b80d61679a9486c：child binding implementation + tests + audit/ledger updates; source-only commit used [skip ci].
+- 下一步先审查完整 diff 与测试 fixture，再寻找不触发 APK/live-source steps 的 Layer-1-only 执行方式。当前没有该 workflow，故不触发 broad Android workflow；不能将源码或静态检查写成通过。
+- 重点复核 source shared-global key 与 pinned BaseSource key 的差异、mainJs 在 nested child scope 中不可见的边界、jsLib shared scope 初始化/失效、parent cancellation 与 HTTP worker 上下文。

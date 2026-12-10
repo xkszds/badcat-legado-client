@@ -16,7 +16,6 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
-import org.htmlunit.corejs.javascript.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
