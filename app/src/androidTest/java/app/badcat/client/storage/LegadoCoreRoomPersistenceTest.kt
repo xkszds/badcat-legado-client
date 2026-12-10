@@ -2413,6 +2413,20 @@ class LegadoCoreRoomPersistenceTest {
             assertTrue(removeMissingParent is app.badcat.engine.EngineResult.Failure)
             assertNotNull(db.bookSourceRaw().get("orphan-source-row"))
 
+            // A missing source parent is not a safe no-op when SearchBook
+            // children still point at it (for example after external FK bypass).
+            store.saveSearchBooks(
+                listOf(
+                    LegadoUpstreamModelJson.decodeSearchBook(
+                        """{"bookUrl":"missing-parent-search","origin":"missing-parent-source","name":"Orphan child"}"""
+                    )
+                )
+            )
+            val removeParentWithChildren = catalog.remove("missing-parent-source")
+            assertTrue(removeParentWithChildren is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.searchBooks().get("missing-parent-search"))
+            assertNotNull(db.searchBookRaw().get("missing-parent-search"))
+
             // A damaged raw-only SearchBook belonging to another source must
             // not block removal of this source: only its own cascade children
             // are relevant to the destructive operation.
