@@ -8,12 +8,12 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0715–0717 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0716–0718 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 处理 PoC-3 / nested ajax 时，读取审计 §21.4–§21.6、§24.8–§24.12 和涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`c60b994e10f47d6cf6d3136c2c75c1641ff5dfe8`；本轮新增模型/Room schema 契约提交待记录；第三类最新登记 0717（0601–0717，共 117 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`0eefed9ed3643a95556284f86e1ae31ecbcc40a2`；第三类最新登记 0718（0601–0718，共 118 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -50,7 +50,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0715；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
+- 第三类序号当前登记到 0718；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要扫描全部旧 CI；仅当当前失败/接口/测试明确关联某条历史记录时才打开对应条目。

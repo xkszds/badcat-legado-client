@@ -46,6 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
+- 第三类第四册最新登记 0718（0601–0718，共 118 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -369,3 +370,9 @@
 - 明确 SQL schema 默认值不等于 Kotlin/Gson 新对象默认值：BookSource.enabledCookieJar Kotlin default=true、Room SQL default="0"；Book.type Kotlin default=BookType.text(8)、Room SQL default="0"。分别以 schema contract 与 model fixture 锁定。
 - 新增默认值测试源码覆盖四个实体及 ReadConfig；未执行 Gradle/测试，不能标记通过。
 - 未接 Room runtime、未改 workflow、未启动/取消 CI、未构建 APK。当前第一阶段继续进行中。第四册 0601–0717，共 117 条，剩余 83 条。
+
+
+## 2026-12-10 第三类 0718：六类规则模型字段清单契约（源码未验证）
+- 固定上游 revision 330e606c4d57e08adc056ff8ab7a4132c784da9a，静态提取六类规则实体构造字段并与 projection 比对：ExploreRule 10、SearchRule 11、BookInfoRule 12、TocRule 10、ContentRule 13、ReviewRule 30，字段名集合全部匹配。
+- 扩展 pinnedEntityProjectionFieldNamesMatchUpstreamConstructors 反射测试，将六类规则字段也纳入锁定。测试未运行，不能标记通过。
+- 同步静态核对 Book/BookSource/BookChapter/SearchBook 主实体字段名集合均匹配；无 Room runtime、CI、APK 或第二层验收。第四册 0601–0718，共 118 条，剩余 82 条。
