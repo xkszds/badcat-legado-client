@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0823。
+- 第三类登记范围：0001–0824。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0823（0601–0823 共 223 条）。
+- 最新第三类登记：0824（0601–0824 共 224 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -142,3 +142,6 @@
 - **0821：** 新建 Book 父行前拒绝隐式接管 orphan Chapter typed/raw rows，覆盖 metadata-only save 和完整快照替换；新增 Android 故障注入源码，未执行。
 - **0822：** SearchBook 过期清理前改为校验全量 typed/raw 身份集合与已知字段投影，避免 raw-only orphan 因缺少 typed `time` 字段而逃过 `olderThan()` 筛选；新增 FK bypass Android Instrumentation 回归源码，未执行。
 - **0823：** AtomicFile legacy migration 重复 sourceId 改为按输入顺序递归合并 unknown fields，最后快照覆盖已知字段；扩展迁移回归断言，未执行。
+
+
+- **0824：** 完整快照导出新增 Chapter→Book 与 SearchBook→BookSource 父项存在性校验；FK 关闭注入孤儿子记录的 Android Instrumentation 回归源码已补，未执行。
