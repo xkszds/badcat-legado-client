@@ -138,4 +138,4 @@
 - 已取消的历史 CI 不再保留在必读清单；只保留对当前决策重要的 CI 通过/失败证据和仍未解决的结果。
 
 - 0805：新增固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 六类核心投影的 Java 持久字段类型守卫；同时校验 ReadConfig.manualReplaceRuleIds 的 List<Long> 泛型元素类型，防止 nullable 装箱类型、数值宽度、嵌套模型类型或集合元素类型漂移。对照固定上游构造属性静态核验完成；测试源码尚未执行，Gradle/KSP/Room schema export 仍未验证。
-- 0806：新增新建模型序列化边界测试，确认 BookSource/Book/Rule/ReadConfig 的 transient rawJson 快照不会泄漏到上游 JSON 字段；ParagraphAnchor 只输出固定的 chapterUrl/itemId/chapterPosition 三个业务字段，同时已知业务字段仍正常输出；测试源码尚未执行。
+- 0806：新增新建模型序列化边界测试，确认 BookSource/Book/Rule/ReadConfig 的 transient rawJson 快照不会泄漏到上游 JSON 字段；ParagraphAnchor 只输出固定的 chapterUrl/itemId/chapterPosition 三个业务字段，同时已知业务字段正常输出、嵌套 future 字段继续保留；测试源码尚未执行。
