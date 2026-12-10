@@ -499,6 +499,68 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun bookSourceRoomRuleConvertersMatchPinnedGsonForAllSixRuleColumns() {
+        val explore = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.EXPLORE,
+            """{"bookList":"div.book","futureExplore":1}"""
+        ) as LegadoExploreRule
+        assertEquals("div.book", explore.bookList)
+
+        val search = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.SEARCH,
+            """{"checkKeyWord":"keyword","bookList":"div.result"}"""
+        ) as LegadoSearchRule
+        assertEquals("keyword", search.checkKeyWord)
+
+        val bookInfo = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.BOOK_INFO,
+            """{"init":"init()","tocUrl":"#toc"}"""
+        ) as LegadoBookInfoRule
+        assertEquals("init()", bookInfo.init)
+
+        val toc = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.TOC,
+            """{"chapterList":"dd>a","nextTocUrl":"#next"}"""
+        ) as LegadoTocRule
+        assertEquals("dd>a", toc.chapterList)
+
+        val content = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.CONTENT,
+            """{"content":"#content","maxBatchSize":12}"""
+        ) as LegadoContentRule
+        assertEquals("#content", content.content)
+        assertEquals(12, content.maxBatchSize)
+
+        val review = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.REVIEW,
+            """{"reviewUrl":"#reviews","enabled":true}"""
+        ) as LegadoReviewRule
+        assertEquals("#reviews", review.reviewUrl)
+        assertTrue(review.enabled)
+
+        LegadoBookSourceRuleKind.entries.forEach { kind ->
+            assertEquals("null", LegadoUpstreamModelJson.encodeBookSourceRuleColumn(kind, null))
+            assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, null))
+            assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, "null"))
+            assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, "{broken"))
+        }
+        assertTrue(
+            JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeBookSourceRuleColumn(
+                    LegadoBookSourceRuleKind.EXPLORE,
+                    explore,
+                )
+            ).isJsonObject
+        )
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            LegadoUpstreamModelJson.encodeBookSourceRuleColumn(
+                LegadoBookSourceRuleKind.SEARCH,
+                explore,
+            )
+        }
+    }
+
+    @Test
     fun readConfigRoomColumnConverterMatchesPinnedNullAndMalformedBehavior() {
         assertEquals(null, LegadoUpstreamModelJson.decodeReadConfigColumn(null))
         assertEquals(null, LegadoUpstreamModelJson.decodeReadConfigColumn("null"))

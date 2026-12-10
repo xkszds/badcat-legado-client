@@ -312,6 +312,15 @@ data class LegadoParagraphAnchor(
  * it from a projection, so unknown top-level/nested properties and explicit nulls
  * survive import/export. This does not claim Room/Parcelable parity.
  */
+enum class LegadoBookSourceRuleKind(val projectionType: Class<*>) {
+    EXPLORE(LegadoExploreRule::class.java),
+    SEARCH(LegadoSearchRule::class.java),
+    BOOK_INFO(LegadoBookInfoRule::class.java),
+    TOC(LegadoTocRule::class.java),
+    CONTENT(LegadoContentRule::class.java),
+    REVIEW(LegadoReviewRule::class.java),
+}
+
 object LegadoUpstreamModelJson {
     // Pinned INITIAL_GSON/GSON conversion semantics from GsonExtensions.kt.
     private val initialGson = GsonBuilder()
@@ -433,6 +442,25 @@ object LegadoUpstreamModelJson {
 
     fun encodeReadConfigLossless(config: LegadoReadConfig): String =
         encodeLossless(config.rawJson, config)
+
+    fun decodeBookSourceRuleColumn(
+        kind: LegadoBookSourceRuleKind,
+        json: String?,
+    ): Any? = runCatching {
+        require(json != null) { "Book-source rule column is null" }
+        gson.fromJson(json, kind.projectionType)
+    }.getOrNull()
+
+    fun encodeBookSourceRuleColumn(
+        kind: LegadoBookSourceRuleKind,
+        rule: Any?,
+    ): String {
+        require(rule == null || kind.projectionType.isInstance(rule)) {
+            "Rule value does not match ${kind.name} column type"
+        }
+        return gson.toJson(rule, kind.projectionType)
+    }
+
 
     fun decodeBooks(rawJson: String): List<LegadoBook> =
         decodeArrayOrSingle(rawJson, ::decodeBook)

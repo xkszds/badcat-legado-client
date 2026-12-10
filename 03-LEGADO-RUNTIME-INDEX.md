@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 第三类第四册最新登记 0723（0601–0723，共 123 条）；当前核心主线仍处于第一阶段。
+- 第三类第四册最新登记 0724（0601–0724，共 124 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -407,3 +407,9 @@
 - 0721 的 102 列 manifest 增加 jvmType，逐列记录固定上游 Kotlin 属性在 JVM 上的字段类型；测试与四个 projection 的反射字段类型交叉核对。
 - 特别区分 Kotlin nullable boxed 与 non-null primitive：Int/Integer、Long/Long、Boolean/Boolean 等，不再只靠字段名推断类型一致。
 - 静态契约源码未执行；无 Gradle/Actions/workflow/APK 操作。第四册 0601–0723，共 123 条，剩余 77 条。
+
+
+## 2026-12-10 第三类 0724：BookSource 六类 Room rule converter contract（源码未验证）
+- 新增 LegadoBookSourceRuleKind 与统一 Room 列读写 helper，覆盖 Explore/Search/BookInfo/TOC/Content/Review 六类 typed rule converter。
+- 读侧复用 pinned Gson rule adapters，支持 object 和 legacy JSON-string；null/JSON null/malformed 返回 null。写侧 null 输出 JSON null，并拒绝错误 rule 类型写入其他列。
+- 未声称 Room converter 本身保留未知字段；lossless 原文保留仍由 BookSource rawJson/递归合并层负责。测试未运行。第四册 0601–0724，共 124 条，剩余 76 条。
