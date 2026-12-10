@@ -558,6 +558,63 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun modelStoresRejectTypedAndRawKnownFieldDivergence() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"typed-raw-source","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson)))
+
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"typed-raw-book","origin":"typed-raw-source","name":"Novel","author":"A","tocUrl":"toc"}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"typed-raw-chapter","bookUrl":"typed-raw-book","title":"Chapter","index":0}"""
+            )
+            val search = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"typed-raw-search","origin":"typed-raw-source","originName":"Source","name":"Search","author":"A","tocUrl":"search-toc"}"""
+            )
+            store.replaceBookAndChapters(book, listOf(chapter))
+            store.saveSearchBooks(listOf(search))
+
+            val bookEntity = db.books().get(book.bookUrl)!!
+            db.books().update(bookEntity.copy(name = "Typed-only book change"))
+            assertTrue("Book reads must reject typed/raw divergence", runCatching { store.book(book.bookUrl) }.isFailure)
+            assertTrue("Book updates must reject typed/raw divergence", runCatching {
+                store.saveBook(book.copy(name = "Updated", rawJson = ""))
+            }.isFailure)
+            db.books().update(LegadoRoomEntityMapper.book(book))
+
+            val chapterEntity = db.chapters().byBook(book.bookUrl).single()
+            db.chapters().insertAll(listOf(chapterEntity.copy(title = "Typed-only chapter change")))
+            assertTrue("Chapter reads must reject typed/raw divergence", runCatching {
+                store.chapters(book.bookUrl)
+            }.isFailure)
+            assertTrue("TOC replacement must reject typed/raw divergence", runCatching {
+                store.replaceBookAndChapters(book, listOf(chapter.copy(title = "Updated", rawJson = "")))
+            }.isFailure)
+            db.chapters().insertAll(listOf(LegadoRoomEntityMapper.chapter(chapter)))
+
+            val searchEntity = db.searchBooks().get(search.bookUrl)!!
+            db.searchBooks().insertAll(listOf(searchEntity.copy(name = "Typed-only search change")))
+            assertTrue("Search result reads must reject typed/raw divergence", runCatching {
+                store.searchBooks(source.bookSourceUrl)
+            }.isFailure)
+            assertTrue("Search result updates must reject typed/raw divergence", runCatching {
+                store.saveSearchBooks(listOf(search.copy(name = "Updated", rawJson = "")))
+            }.isFailure)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun mismatchedRawJsonIdentitiesRejectAllFourModelProjectionsAndUpdates() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
