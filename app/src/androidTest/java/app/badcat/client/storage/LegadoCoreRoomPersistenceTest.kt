@@ -1767,4 +1767,141 @@ class LegadoCoreRoomPersistenceTest {
     }
 
 
+    @Test
+    fun searchBookBatchFailureRollsBackEarlierTypedAndRawUpdates() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = app.badcat.engine.LegadoUpstreamModelJson.decodeSearchBook(
+                """{
+                    "bookUrl":"search-existing",
+                    "origin":"source-rollback",
+                    "originName":"Rollback source",
+                    "name":"Original title",
+                    "futureSearch":{"revision":1}
+                }"""
+            )
+            store.saveSearchBooks(listOf(original))
+            db.openHelper.writableDatabase.execSQL(
+                """
+                CREATE TRIGGER reject_search_batch_item
+                BEFORE INSERT ON searchBooks
+                WHEN NEW.bookUrl = 'search-fail'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced SearchBook batch failure');
+                END
+                """.trimIndent()
+            )
+
+            val updated = app.badcat.engine.LegadoUpstreamModelJson.decodeSearchBook(
+                """{
+                    "bookUrl":"search-existing",
+                    "origin":"source-rollback",
+                    "originName":"Rollback source",
+                    "name":"Updated title",
+                    "futureSearch":{"revision":2}
+                }"""
+            )
+            val rejected = app.badcat.engine.LegadoUpstreamModelJson.decodeSearchBook(
+                """{
+                    "bookUrl":"search-fail",
+                    "origin":"source-rollback",
+                    "originName":"Rollback source",
+                    "name":"Rejected title"
+                }"""
+            )
+            val failure = runCatching { store.saveSearchBooks(listOf(updated, rejected)) }
+            assertTrue(failure.isFailure)
+
+            val persisted = store.searchBooks("source-rollback").single()
+            assertEquals("Original title", persisted.name)
+            assertEquals(
+                1,
+                JsonParser.parseString(persisted.rawJson).asJsonObject
+                    .getAsJsonObject("futureSearch").get("revision").asInt,
+            )
+            assertNull(db.searchBooks().get("search-fail"))
+            assertNull(db.searchBookRaw().get("search-fail"))
+            assertEquals(
+                1,
+                JsonParser.parseString(
+                    db.searchBookRaw().get("search-existing")!!.rawJson
+                ).asJsonObject.getAsJsonObject("futureSearch").get("revision").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun bookSourceImportFailureRollsBackEarlierTypedAndRawRows() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val seeded = catalog.importJson(
+                """[{
+                    "bookSourceUrl":"source-rollback",
+                    "bookSourceName":"Original source",
+                    "futureSource":{"revision":1}
+                }]"""
+            )
+            assertTrue(seeded is app.badcat.engine.EngineResult.Success)
+
+            db.openHelper.writableDatabase.execSQL(
+                """
+                CREATE TRIGGER reject_book_source_batch_item
+                BEFORE INSERT ON book_sources
+                WHEN NEW.bookSourceUrl = 'source-fail'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced BookSource batch failure');
+                END
+                """.trimIndent()
+            )
+
+            val failed = catalog.importJson(
+                """[
+                    {
+                        "bookSourceUrl":"source-rollback",
+                        "bookSourceName":"Updated source",
+                        "futureSource":{"revision":2}
+                    },
+                    {
+                        "bookSourceUrl":"source-fail",
+                        "bookSourceName":"Rejected source"
+                    }
+                ]"""
+            )
+            assertTrue(failed is app.badcat.engine.EngineResult.Failure)
+
+            val exported = catalog.exportJson()
+            assertTrue(exported is app.badcat.engine.EngineResult.Success)
+            val rows = JsonParser.parseString(
+                (exported as app.badcat.engine.EngineResult.Success).value
+            ).asJsonArray
+            assertEquals(1, rows.size())
+            assertEquals("Original source", rows[0].asJsonObject.get("bookSourceName").asString)
+            assertEquals(
+                1,
+                rows[0].asJsonObject.getAsJsonObject("futureSource").get("revision").asInt,
+            )
+            assertNull(db.bookSources().get("source-fail"))
+            assertNull(db.bookSourceRaw().get("source-fail"))
+            assertEquals(
+                1,
+                JsonParser.parseString(
+                    db.bookSourceRaw().get("source-rollback")!!.rawJson
+                ).asJsonObject.getAsJsonObject("futureSource").get("revision").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
