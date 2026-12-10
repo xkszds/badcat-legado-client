@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0813；登记范围 0601–0813，共 213 条，剩余 0 条。
+- 第三类最新登记：0814；登记范围 0601–0814，共 214 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -149,3 +149,5 @@
 - 0812：书源删除前改为全量核对 SearchBook typed/raw 身份集合及已知字段投影，避免 `bySource()` 漏掉 raw-only orphan；扩展 Android Room 故障注入回归，确认删除失败且书源/搜索记录保留。测试源码尚未执行。
 
 - 0813：修复 Book 与 BookSource 删除入口在 typed 父行缺失时直接返回 false、从而掩盖 raw-only 孤立扩展的问题；现在只有父行、raw 扩展和关联章节均不存在才视为幂等无操作。扩展 Android 故障注入测试覆盖孤立 Book raw 与 BookSource raw 删除拒绝及记录保留；测试源码未执行。
+
+- **0814：** 书源覆盖导入前增加 SearchBook typed/raw 全量一致性门禁，防止 Room REPLACE 级联删除搜索结果时遗留 raw-only 扩展；新增现有 Instrumentation 用例断言损坏快照时拒绝覆盖并保留原书源/搜索数据。测试源码未执行。
