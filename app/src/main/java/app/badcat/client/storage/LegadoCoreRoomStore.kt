@@ -622,14 +622,37 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             db.bookRaw().get(existing.bookUrl)?.rawJson?.let { checkedBookEntity(existing, it) }
                 ?: error("Book raw JSON extension is missing for ${existing.bookUrl}; refusing a lossy overwrite")
         }.orEmpty()
+        val incomingWire = input.rawJson.takeIf { it.isNotBlank() }?.let {
+            JsonParser.parseString(it).asJsonObject
+        }
+        // ReadConfig is local reading state: a source refresh that omits it or
+        // explicitly sends null must retain the stored value. A supplied object,
+        // or a typed edit with no parent wire snapshot, is an intentional update.
+        val retainStoredReadConfig = old != null && incomingWire != null &&
+            (!incomingWire.has("readConfig") || incomingWire.get("readConfig").isJsonNull)
         val mergedBase = if (old == null) input else input.copy(
             customCoverUrl = old.customCoverUrl,
             persistedCoverUrl = old.persistedCoverUrl,
-            readConfig = old.readConfig,
+            readConfig = if (retainStoredReadConfig) old.readConfig else input.readConfig,
             rawJson = "",
         )
+        val mergedRawJson = LegadoUpstreamModelJson.mergeUnknownFields(
+            oldRaw,
+            input.rawJson,
+            mergedBase,
+        )
+        // The Room ReadConfig column is independently serialized. Reattach the
+        // merged nested wire object so future ReadConfig fields are not lost
+        // when the parent Book's raw JSON is also stored.
+        val mergedReadConfig = mergedBase.readConfig?.let { config ->
+            val nested = runCatching {
+                JsonParser.parseString(mergedRawJson).asJsonObject.get("readConfig")
+            }.getOrNull()
+            if (nested?.isJsonObject == true) config.copy(rawJson = nested.toString()) else config
+        }
         val merged = mergedBase.copy(
-            rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, mergedBase),
+            readConfig = mergedReadConfig,
+            rawJson = mergedRawJson,
         )
         val entity = LegadoRoomEntityMapper.book(merged)
         val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
@@ -1183,7 +1206,20 @@ class LegadoRoomBookSourceCatalog(
     migrateLegacyOnce()
     val incoming=LegadoBookSourceCodec.decode(json)
     val all=LinkedHashMap<String,LegadoBookSource>()
-    validatedRawSources().forEach { row -> LegadoBookSourceCodec.decode(row.rawJson).single().let { all[it.sourceId]=it } }
+    // An import only mutates the source IDs present in this document. Validate
+    // those existing typed/raw pairs individually; a damaged unrelated raw-only
+    // row must not prevent an otherwise safe import or replacement.
+    incoming.map { it.sourceId }.distinct().forEach { sourceId ->
+     val entity=db.bookSources().get(sourceId)
+     val raw=db.bookSourceRaw().get(sourceId)
+     check((entity == null) == (raw == null)) {
+      "BookSource typed/raw identity differs for $sourceId; refusing a lossy import"
+     }
+     if(entity != null && raw != null) {
+      checkedBookSourceEntity(entity,raw.rawJson)
+      all[sourceId]=LegadoBookSourceCodec.decode(raw.rawJson).single()
+     }
+    }
     // The pinned importer accepts duplicate source URLs and the last snapshot
     // wins for known fields. Merge each duplicate in input order first, so
     // unknown fields introduced by an earlier item are not discarded before
