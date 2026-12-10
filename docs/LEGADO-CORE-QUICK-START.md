@@ -135,7 +135,7 @@
 
 ## 唯一下一步
 
-继续第一阶段，但当前不应重复增加已经存在的模型字段清单、Book/Chapter/SearchBook 读取 API 或同类回归源码。0833 已静态核对固定上游四实体持久字段集合（BookSource 33、Book 34、BookChapter 17、SearchBook 18）与本地投影一致；模型契约测试源码 59 项、Room JVM 契约测试源码 15 项、Android Room Instrumentation 测试源码共 63 项（核心持久化 58 项 + 独立书源迁移 5 项）均尚未执行。
+继续第一阶段，但当前不应重复增加已经存在的模型字段清单或 Book/Chapter/SearchBook 读取 API。0837 已对照固定上游 `BookSource.kt` 修复 `LegadoUpstreamBookSource` 的 `bookSourceUrl` 身份相等/hashCode，并新增契约测试源码；模型契约测试源码现为 60 项、Room JVM 契约测试源码 15 项、Android Room Instrumentation 测试源码共 64 项（核心持久化 59 项 + 独立书源迁移 5 项），均尚未执行。
 
 **当前第一阶段的硬阻塞是实际验证证据：**
 1. \`app/build.gradle.kts\` 已配置 KSP \`room.schemaLocation\`，Room 数据库已配置 \`exportSchema=true\`，但仓库没有 \`app/schemas\` 生成产物；必须通过真实 KSP/Room 生成取得 schema，禁止手工伪造 schema 文件。
