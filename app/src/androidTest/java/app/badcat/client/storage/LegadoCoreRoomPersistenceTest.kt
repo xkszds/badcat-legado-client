@@ -124,4 +124,34 @@ class LegadoCoreRoomPersistenceTest {
             db.close()
         }
     }
+    
+    @Test
+    fun savingBookMetadataDoesNotCascadeDeleteExistingChapters() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"book-preserve-toc","name":"Original","author":"Author"}"""
+            )
+            val chapter = app.badcat.engine.LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"chapter-preserve-toc","bookUrl":"book-preserve-toc","title":"Existing chapter","index":0}"""
+            )
+            store.replaceBookAndChapters(original, listOf(chapter))
+
+            store.saveBook(original.copy(name = "Renamed", latestChapterTitle = "Updated chapter"))
+
+            val updated = store.book("book-preserve-toc")
+            assertNotNull(updated)
+            assertEquals("Renamed", updated!!.name)
+            val chapters = store.chapters("book-preserve-toc")
+            assertEquals(1, chapters.size)
+            assertEquals("Existing chapter", chapters.single().title)
+        } finally {
+            db.close()
+        }
+    }
+
 }
