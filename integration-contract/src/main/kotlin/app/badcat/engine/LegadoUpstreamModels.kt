@@ -688,7 +688,7 @@ object LegadoUpstreamModelJson {
     }
 
     fun encodeLossless(rawJson: String, projectedValue: Any): String {
-        if (rawJson.isEmpty()) return gson.toJson(projectedValue)
+        if (rawJson.isEmpty()) return encodeFreshModel(projectedValue)
         val root = JsonParser.parseString(rawJson)
         require(root.isJsonObject) { "Lossless model source must be a JSON object" }
         val baseline = gson.fromJson(root, projectedValue.javaClass)
@@ -698,6 +698,32 @@ object LegadoUpstreamModelJson {
         // by Gson, so this comparison covers only modeled upstream properties.
         if (gson.toJsonTree(baseline) == gson.toJsonTree(projectedValue)) return rawJson
         return mergeKnownChanges(root.asJsonObject.deepCopy(), baseline, projectedValue).toString()
+    }
+
+    /**
+     * A newly constructed parent may have no own wire snapshot while one of its
+     * nested rule/ReadConfig projections still carries a decoded upstream snapshot.
+     * Serialize those nested projections losslessly instead of letting Gson omit
+     * their transient rawJson and silently discard future nested fields.
+     */
+    private fun encodeFreshModel(projectedValue: Any): String {
+        val root = gson.toJsonTree(projectedValue)
+        if (!root.isJsonObject) return gson.toJson(projectedValue)
+        projectedValue.javaClass.declaredFields
+            .filterNot {
+                java.lang.reflect.Modifier.isStatic(it.modifiers) ||
+                    java.lang.reflect.Modifier.isTransient(it.modifiers) ||
+                    it.isSynthetic
+            }
+            .filter { it.type.name.startsWith("app.badcat.engine.") }
+            .forEach { field ->
+                field.isAccessible = true
+                val nested = field.get(projectedValue) ?: return@forEach
+                val nestedRaw = rawJsonOfNestedProjection(nested) ?: return@forEach
+                val nestedJson = encodeLossless(nestedRaw, nested)
+                root.asJsonObject.add(field.name, JsonParser.parseString(nestedJson))
+            }
+        return gson.toJson(root)
     }
 
     private fun rawJsonOfNestedProjection(value: Any): String? {
