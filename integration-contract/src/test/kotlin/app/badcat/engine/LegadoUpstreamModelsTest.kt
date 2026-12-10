@@ -197,6 +197,29 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun arrayDecodingRetainsExactRawJsonForEachModelEntry() {
+        val raw = """[
+  { "bookUrl" : "array-a", "name" : "A", "future" : { "decimal" : 3.00 } },
+	{ "bookUrl":"array-b", "name":"B", "future":[ 1, 2 ] }
+]"""
+        val books = LegadoUpstreamModelJson.decodeBooks(raw)
+
+        assertEquals(
+            """{ "bookUrl" : "array-a", "name" : "A", "future" : { "decimal" : 3.00 } }""",
+            books[0].rawJson,
+        )
+        assertEquals(
+            """{ "bookUrl":"array-b", "name":"B", "future":[ 1, 2 ] }""",
+            books[1].rawJson,
+        )
+        val unchanged = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeBooksLossless(books)
+        ).asJsonArray
+        assertEquals(3.00, unchanged[0].asJsonObject.getAsJsonObject("future").get("decimal").asDouble)
+        assertEquals(listOf(1, 2), unchanged[1].asJsonObject.getAsJsonArray("future").map { it.asInt })
+    }
+
+    @Test
     fun unchangedModelRoundTripPreservesExactOriginalJsonText() {
         val raw = """{
   "bookUrl" : "pretty-book",
