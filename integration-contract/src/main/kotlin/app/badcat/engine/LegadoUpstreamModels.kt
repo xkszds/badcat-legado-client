@@ -480,6 +480,66 @@ object LegadoUpstreamModelJson {
     fun encodeSearchBooksLossless(books: List<LegadoSearchBook>): String =
         books.joinToString(prefix = "[", postfix = "]") { encodeLossless(it.rawJson, it) }
 
+    /**
+     * Carries forward fields unknown to this client when a newer model snapshot
+     * replaces an older persisted snapshot. Incoming values always win for keys
+     * they contain (including explicit null); old unknown keys are copied only
+     * when absent. Known nested model objects are merged recursively.
+     */
+    fun mergeUnknownFields(
+        existingRawJson: String,
+        incomingRawJson: String,
+        projectedValue: Any,
+    ): String {
+        if (existingRawJson.isBlank()) return incomingRawJson
+        if (incomingRawJson.isBlank()) return existingRawJson
+        val existing = runCatching { JsonParser.parseString(existingRawJson) }.getOrNull()
+        val incoming = runCatching { JsonParser.parseString(incomingRawJson) }.getOrNull()
+        if (existing?.isJsonObject != true || incoming?.isJsonObject != true) {
+            return incomingRawJson
+        }
+        mergeUnknownObjectFields(existing.asJsonObject, incoming.asJsonObject, projectedValue.javaClass)
+        return incoming.asJsonObject.toString()
+    }
+
+    private fun mergeUnknownObjectFields(
+        existing: com.google.gson.JsonObject,
+        incoming: com.google.gson.JsonObject,
+        modelType: Class<*>,
+    ) {
+        val knownFields = modelType.declaredFields.filterNot {
+            java.lang.reflect.Modifier.isStatic(it.modifiers) ||
+                java.lang.reflect.Modifier.isTransient(it.modifiers) ||
+                it.isSynthetic
+        }.associateBy { it.name }
+
+        existing.entrySet().forEach { (name, oldValue) ->
+            val field = knownFields[name]
+            if (field == null) {
+                if (!incoming.has(name)) incoming.add(name, oldValue.deepCopy())
+            } else if (field.type.name.startsWith("app.badcat.engine.") && incoming.has(name)) {
+                val oldNested = nestedObject(oldValue) ?: return@forEach
+                val newNested = nestedObject(incoming.get(name)) ?: return@forEach
+                mergeUnknownObjectFields(oldNested.first, newNested.first, field.type)
+                incoming.add(
+                    name,
+                    if (newNested.second) JsonPrimitive(newNested.first.toString())
+                    else newNested.first,
+                )
+            }
+        }
+    }
+
+    private fun nestedObject(value: com.google.gson.JsonElement): Pair<com.google.gson.JsonObject, Boolean>? {
+        val parsed = if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
+            runCatching { JsonParser.parseString(value.asString) }.getOrNull()
+        } else value
+        return if (parsed?.isJsonObject == true) {
+            parsed.asJsonObject.deepCopy() to
+                (value.isJsonPrimitive && value.asJsonPrimitive.isString)
+        } else null
+    }
+
     fun encodeLossless(rawJson: String, projectedValue: Any): String {
         if (rawJson.isEmpty()) return gson.toJson(projectedValue)
         val root = JsonParser.parseString(rawJson)
