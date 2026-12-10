@@ -2479,6 +2479,16 @@ class LegadoCoreRoomPersistenceTest {
             assertNotNull(db.bookSources().get("orphan-model-source"))
             assertNotNull(db.searchBooks().get("orphan-model-search"))
             assertNotNull(db.searchBookRaw().get("orphan-search-raw"))
+            // Importing an updated source also uses Room REPLACE and would
+            // cascade-delete its SearchBook children. It must reject the
+            // overwrite while any typed/raw child snapshot is inconsistent.
+            val replaceWithOrphan = catalog.importJson(
+                """{"bookSourceUrl":"orphan-model-source","bookSourceName":"Replacement source"}"""
+            )
+            assertTrue(replaceWithOrphan is app.badcat.engine.EngineResult.Failure)
+            assertEquals("Source", db.bookSources().get("orphan-model-source")?.bookSourceName)
+            assertNotNull(db.searchBooks().get("orphan-model-search"))
+            assertNotNull(db.searchBookRaw().get("orphan-search-raw"))
             assertTrue(
                 runCatching {
                     store.saveSearchBooks(
