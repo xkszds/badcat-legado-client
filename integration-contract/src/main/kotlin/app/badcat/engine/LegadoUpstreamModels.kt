@@ -294,12 +294,15 @@ data class LegadoSearchBook(
     val chapterWordCount: Int = -1,
     val respondTime: Int = -1,
     @Transient val rawJson: String = "",
-) {
+) : Comparable<LegadoSearchBook> {
     // Pinned upstream SearchBook.equals/hashCode use bookUrl identity.
     override fun equals(other: Any?): Boolean =
         other is LegadoSearchBook && other.bookUrl == bookUrl
 
     override fun hashCode(): Int = bookUrl.hashCode()
+
+    // SearchBook ordering is descending originOrder in the pinned upstream model.
+    override fun compareTo(other: LegadoSearchBook): Int = other.originOrder - originOrder
 }
 
 data class LegadoReadConfig(
