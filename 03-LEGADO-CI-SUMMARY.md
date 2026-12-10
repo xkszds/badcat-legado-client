@@ -37,7 +37,7 @@
 - **0727：** 六类规则编辑后无损导出、未知字段保留和 wire shape 测试。
 - **0728：** Room 核心实体单一数据所有者、身份键、事务和迁移边界审计。
 - **0729：** 独立四实体 LegadoCoreDatabase、DAO、BookSource 单一 repository 和旧 AtomicFile 幂等迁移；当前为 **PARTIAL IMPLEMENTATION / NOT VERIFIED**。
-- **0730：** 修复 Book 同 URL 普通更新误用 REPLACE、导致 chapters 外键级联删除的问题；新增 Android Room 回归测试源码（更新书名后原目录仍应存在），尚未执行。
+- **0730：** 修复 Book 同 URL 普通更新误用 REPLACE、导致 chapters 外键级联删除的问题；扩展 Android Room 回归矩阵覆盖 TOC 保留、future Book 字段保留、raw 扩展级联清理和 SearchBook 过期清理；测试尚未执行。
 
 0726–0729 的测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
 
