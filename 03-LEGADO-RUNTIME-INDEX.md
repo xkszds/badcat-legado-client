@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 第三类第四册最新登记 0722（0601–0722，共 122 条）；当前核心主线仍处于第一阶段。
+- 第三类第四册最新登记 0723（0601–0723，共 123 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -401,3 +401,9 @@
 - validateImportDocumentBounds 先用 String 字符数挡住必然超限输入，再计算 UTF-8 实际字节数；减少超大字符串被拒绝前的额外整份 byte array 分配。
 - sourceUrls wrapper 根对象增加 512 字段上限，避免非 source import helper 的包装路径绕过字段限制。
 - 新增超量 wrapper 字段和多字节 UTF-8 超限 fixtures；未运行测试/编译。无 Actions、workflow 修改或 APK。第四册 0601–0722，共 122 条，剩余 78 条。
+
+
+## 2026-12-10 第三类 0723：Room 列 Kotlin/JVM 类型精确契约（源码未验证）
+- 0721 的 102 列 manifest 增加 jvmType，逐列记录固定上游 Kotlin 属性在 JVM 上的字段类型；测试与四个 projection 的反射字段类型交叉核对。
+- 特别区分 Kotlin nullable boxed 与 non-null primitive：Int/Integer、Long/Long、Boolean/Boolean 等，不再只靠字段名推断类型一致。
+- 静态契约源码未执行；无 Gradle/Actions/workflow/APK 操作。第四册 0601–0723，共 123 条，剩余 77 条。
