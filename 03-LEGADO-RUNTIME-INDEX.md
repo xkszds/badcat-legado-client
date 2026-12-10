@@ -39,6 +39,6 @@
 - **0727：** 六类规则编辑后无损导出与未知字段保留测试。
 - **0728：** Room 单一数据所有者、身份键、事务和迁移边界审计。
 - **0729：** 独立四实体 LegadoCoreDatabase、DAO、BookSource 单一 repository 和旧 AtomicFile 幂等迁移；源码已提交，未验证。
-- **0730：** 修复同 URL Book 普通更新使用 REPLACE 触发章节级联删除；新增 Android Room 回归测试源码，未执行。
+- **0730：** 修复同 URL Book 普通更新误用 REPLACE 导致章节级联删除；Room 回归源码覆盖 TOC/future field 保留、raw 扩展级联与搜索结果过期清理，未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
