@@ -300,6 +300,41 @@ class LegadoCoreRoomPersistenceTest {
             assertNull(db.books().get(typedOnlyReplacement.bookUrl))
             assertNotNull(db.books().get(typedOnlyPrevious.bookUrl))
             assertNull(db.bookRaw().get(typedOnlyPrevious.bookUrl))
+
+            val orphanPreviousUrl = "missing-parent-with-orphan-toc"
+            val orphanChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"orphan-previous-chapter","bookUrl":"missing-parent-with-orphan-toc","title":"Orphan chapter","index":0,"futureChapter":{"mustNotAdopt":true}}"""
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.chapters().insertAll(listOf(LegadoRoomEntityMapper.chapter(orphanChapter)))
+            db.chapterRaw().insertAll(
+                listOf(
+                    LegadoBookChapterRawEntity(
+                        orphanChapter.url,
+                        orphanChapter.bookUrl,
+                        LegadoUpstreamModelJson.encodeLossless(orphanChapter.rawJson, orphanChapter),
+                    )
+                )
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+
+            val orphanTocReplacement = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"replacement-after-orphan-toc","name":"TOC replacement","author":"Author"}"""
+            )
+            val orphanTocFailure = runCatching {
+                store.replaceBookAndChapters(
+                    orphanTocReplacement,
+                    emptyList(),
+                    previousBookUrl = orphanPreviousUrl,
+                )
+            }
+            assertTrue(
+                "Orphan chapters without a previous Book parent must block replacement",
+                orphanTocFailure.isFailure,
+            )
+            assertNull(db.books().get(orphanTocReplacement.bookUrl))
+            assertEquals(1, db.chapters().byBook(orphanPreviousUrl).size)
+            assertEquals(1, db.chapterRaw().byBook(orphanPreviousUrl).size)
         } finally {
             db.close()
         }
