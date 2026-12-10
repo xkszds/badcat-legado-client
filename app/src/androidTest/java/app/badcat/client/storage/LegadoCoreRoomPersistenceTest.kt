@@ -183,7 +183,7 @@ class LegadoCoreRoomPersistenceTest {
             )
             store.saveSearchBooks(listOf(expired, current))
 
-            assertEquals(1, store.clearExpiredSearchBooks(5).toLong())
+            assertEquals(1, store.clearExpiredSearchBooks(5))
             assertEquals(null, db.searchBookRaw().get("expired-search"))
             assertEquals("current-search", store.searchBooks("source-expiry").single().bookUrl)
         } finally {
