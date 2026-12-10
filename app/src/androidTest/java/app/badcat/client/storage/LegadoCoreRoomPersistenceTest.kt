@@ -445,6 +445,78 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun mismatchedRawJsonIdentitiesRejectAllFourModelProjectionsAndUpdates() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"identity-source","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson)))
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
+
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"identity-book","origin":"identity-source","name":"Novel","author":"A"}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"identity-chapter","bookUrl":"identity-book","title":"Chapter","index":0}"""
+            )
+            val search = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"identity-search","origin":"identity-source","originName":"Source","name":"Search","author":"A","tocUrl":"toc"}"""
+            )
+            store.replaceBookAndChapters(book, listOf(chapter))
+            store.saveSearchBooks(listOf(search))
+
+            db.bookRaw().insert(
+                LegadoBookRawEntity(book.bookUrl, """{"bookUrl":"some-other-book","name":"Novel","author":"A"}""")
+            )
+            db.chapterRaw().insertAll(
+                listOf(LegadoBookChapterRawEntity(
+                    chapter.url, chapter.bookUrl,
+                    """{"url":"some-other-chapter","bookUrl":"identity-book","title":"Chapter","index":0}"""
+                ))
+            )
+            db.searchBookRaw().insertAll(
+                listOf(LegadoSearchBookRawEntity(
+                    search.bookUrl,
+                    """{"bookUrl":"some-other-search","origin":"identity-source","name":"Search","author":"A","tocUrl":"toc"}"""
+                ))
+            )
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(
+                    source.bookSourceUrl,
+                    """{"bookSourceUrl":"some-other-source","bookSourceName":"Source"}"""
+                ))
+            )
+
+            assertTrue(runCatching { store.book(book.bookUrl) }.isFailure)
+            assertTrue(runCatching { store.saveBook(book.copy(name = "Updated", rawJson = "")) }.isFailure)
+            assertTrue(runCatching { store.chapters(book.bookUrl) }.isFailure)
+            assertTrue(runCatching {
+                store.replaceBookAndChapters(book, listOf(chapter.copy(title = "Updated", rawJson = "")))
+            }.isFailure)
+            assertTrue(runCatching { store.searchBooks(source.bookSourceUrl) }.isFailure)
+            assertTrue(runCatching { store.saveSearchBooks(listOf(search.copy(name = "Updated", rawJson = ""))) }.isFailure)
+
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            assertTrue(catalog.all() is app.badcat.engine.EngineResult.Failure)
+            assertTrue(
+                catalog.importJson(
+                    """[{"bookSourceUrl":"identity-source","bookSourceName":"Updated"}]"""
+                ) is app.badcat.engine.EngineResult.Failure
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun expiringSearchBooksAlsoRemovesTheirRawJsonExtensions() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
