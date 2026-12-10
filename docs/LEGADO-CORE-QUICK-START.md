@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0774；分册范围 0601–0774，共 174 条，剩余 26 条。
+- 第三类最新登记：0778；分册范围 0601–0778，共 178 条，剩余 22 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -82,6 +82,10 @@
 - 0772：修复一次 importJson 内重复 sourceId 在最终去重前直接覆盖、导致较早快照中的未知字段丢失的问题；按输入顺序递归合并未知字段，最后快照仍决定已知字段；新增重复来源导入测试源码，未执行。
 - 0773：新增固定上游 INITIAL_GSON primitive coercion 契约测试，覆盖数字/布尔转 String、对象转 JSON 文本、数值 Int 截断和非数值 Int 回退 null；未执行。
 - 0774：新增 omitted 与 explicit null 差异测试，覆盖 BookSource.enabledCookieJar 默认 true 与显式 null，并验证 Book 显式 null 的原始 wire 文本保留；未执行。
+- 0775：补齐六类 BookSource rule adapter 的 primitive→String、Int 截断及显式 null 契约测试；未执行。
+- 0776：补齐 ReadConfig.startDate 的 ISO 字符串/旧对象/非法日期解码及 ISO 导出契约测试；未执行。
+- 0777：补齐 BookSource 全部构造字段缺省值矩阵测试；未执行。
+- 0778：新增固定上游 BookType bit flags/union mask 与 BookSourceType 独立类别常量，覆盖多类型组合、状态位排除和数字兼容测试；未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -97,7 +101,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0767–0770 已补齐 AtomicFile 备份顺序、Room 失败回滚重试、迁移已有来源 UPDATE 防级联，以及 marker 前 typed/raw 读回校验；0771 补齐 Book 同名作者身份替换前的旧 TOC 完整性门禁，0772 补齐同批重复 sourceId 导入时的未知字段累积；0773–0774 增加 pinned INITIAL_GSON primitive coercion、默认值与显式 null 契约测试源码。以上新增测试源码均尚未执行。下一步继续对照固定上游四类模型和六类规则实体，补齐 Room mapper 的正反向字段覆盖与生产 schema 导出证据。Gradle/KSP/schema export 和 Instrumentation 仍未执行；未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0767–0774 已补齐迁移边界和模型 coercion/null 契约；0775–0777 扩展六类规则 adapter、LocalDate 和 BookSource 全字段默认值契约；0778 新增固定上游 BookType bitmask/union 与 BookSourceType 分类常量及回归测试源码。所有新增测试源码均尚未执行。下一步继续对照固定上游四类模型/六类规则的全部字段和运行时默认投影，重点核验 Room raw extension 的编辑后导出和数据库重开路径。Gradle/KSP/schema export 和 Instrumentation 仍未执行；未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
