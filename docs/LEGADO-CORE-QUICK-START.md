@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0772；分册范围 0601–0772，共 172 条，剩余 28 条。
+- 第三类最新登记：0774；分册范围 0601–0774，共 174 条，剩余 26 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -80,6 +80,8 @@
 - 0770：补上 migration marker 提交前的读回校验：在同一 Room transaction 内逐个重新读取迁入的 BookSource typed row 与 raw extension，校验身份及所有已知字段投影一致后才写 marker；任何一条缺失/错配都会回滚整个迁移。新增 SQLite AFTER INSERT 故障注入测试，验证 raw 被篡改时 typed/raw/marker 全部回滚，移除故障后可重试成功，未执行。
 - 0771：修复 Book 以不同 bookUrl、相同 (name, author) 执行上游 REPLACE 时未预校验旧 TOC 的问题；现在同一 Room 事务内先核对旧章节 typed/raw 身份集合和所有已知字段投影，缺失/错配时 fail-closed；新增缺 raw、raw 已知字段分歧及正常 REPLACE 级联语义测试源码，未执行。
 - 0772：修复一次 importJson 内重复 sourceId 在最终去重前直接覆盖、导致较早快照中的未知字段丢失的问题；按输入顺序递归合并未知字段，最后快照仍决定已知字段；新增重复来源导入测试源码，未执行。
+- 0773：新增固定上游 INITIAL_GSON primitive coercion 契约测试，覆盖数字/布尔转 String、对象转 JSON 文本、数值 Int 截断和非数值 Int 回退 null；未执行。
+- 0774：新增 omitted 与 explicit null 差异测试，覆盖 BookSource.enabledCookieJar 默认 true 与显式 null，并验证 Book 显式 null 的原始 wire 文本保留；未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -95,7 +97,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0767–0770 已补齐 AtomicFile 备份顺序、Room 失败回滚重试、迁移已有来源 UPDATE 防级联，以及 marker 前 typed/raw 读回校验；0771 补齐 Book 同名作者身份替换前的旧 TOC 完整性门禁，0772 补齐同批重复 sourceId 导入时的未知字段累积。两项均新增 Android Room 回归测试源码但尚未执行。下一步继续核对四类上游模型字段/default/null 与 mapper、Room DAO 的破坏性写入路径，并在可访问环境生成 Room schema export，与固定上游 schema 113 机器比对。Gradle/KSP/schema export 和 Instrumentation 仍未执行；未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0767–0770 已补齐 AtomicFile 备份顺序、Room 失败回滚重试、迁移已有来源 UPDATE 防级联，以及 marker 前 typed/raw 读回校验；0771 补齐 Book 同名作者身份替换前的旧 TOC 完整性门禁，0772 补齐同批重复 sourceId 导入时的未知字段累积；0773–0774 增加 pinned INITIAL_GSON primitive coercion、默认值与显式 null 契约测试源码。以上新增测试源码均尚未执行。下一步继续对照固定上游四类模型和六类规则实体，补齐 Room mapper 的正反向字段覆盖与生产 schema 导出证据。Gradle/KSP/schema export 和 Instrumentation 仍未执行；未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
