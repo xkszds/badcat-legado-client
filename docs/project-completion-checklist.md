@@ -1576,4 +1576,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **Task 0802：** 新增本地 ServerSocket 回归，第一请求返回 503，第二请求返回 200，验证执行两次且最终返回 Success。测试源码未执行。
 - **工作流边界：** Run #5790 在 contract 模块编译阶段停止；contract unit tests 未开始，Rhino tests、APK assemble、APK upload、live-source probes 全部 skipped，因此本次未产出 APK。为避免继续误触发，后续文档提交均使用 `[skip ci]`；没有修改 workflow，也没有手动取消运行。
 - **验证状态：** 0801 修复尚未重新编译，0802 回归尚未执行。Room Android Instrumentation、KSP 和 Room schema export 仍未执行。第一阶段不能标记完成；当前完整 workflow 同时包含 APK 和 live probes，未经明确授权不重跑。
-\n\n## 2026-12-10 第一阶段 Rule 模型字段守卫（0803）\n\n- **Task 0803：** 对照固定上游 `ExploreRule`、`SearchRule`、`BookInfoRule`、`TocRule`、`ContentRule`、`ReviewRule` 六个构造器，新增反射字段集合契约测试；排除 transient/rawJson、static 与 synthetic 字段，只校验实际持久字段名称。\n- **目的：** 上游新增/重命名任一规则字段时，契约测试应立即暴露模型投影漏字段，避免未知字段虽可保留在 raw JSON、但无法进入 typed 模型/Room 列映射。\n- **变更文件：** `integration-contract/src/test/kotlin/app/badcat/engine/LegadoUpstreamModelsTest.kt`。\n- **验证状态：** 已静态逐项比对固定上游六个 Rule 构造器与新增字段集合；新增测试源码尚未执行。未启动 Actions、未修改 workflow、未构建 APK。第一阶段仍未完成。\n
+
+
+## 2026-12-10 第一阶段 Rule 模型字段守卫（0803）
+
+- **Task 0803：** 对照固定上游 `ExploreRule`、`SearchRule`、`BookInfoRule`、`TocRule`、`ContentRule`、`ReviewRule` 六个构造器，新增反射字段集合契约测试；排除 transient/rawJson、static 与 synthetic 字段，只校验实际持久字段名称。
+- **目的：** 上游新增/重命名任一规则字段时，契约测试应立即暴露模型投影漏字段，避免未知字段虽可保留在 raw JSON、但无法进入 typed 模型/Room 列映射。
+- **变更文件：** `integration-contract/src/test/kotlin/app/badcat/engine/LegadoUpstreamModelsTest.kt`。
+- **验证状态：** 已静态逐项比对固定上游六个 Rule 构造器与新增字段集合；新增测试源码尚未执行。未启动 Actions、未修改 workflow、未构建 APK。第一阶段仍未完成。
