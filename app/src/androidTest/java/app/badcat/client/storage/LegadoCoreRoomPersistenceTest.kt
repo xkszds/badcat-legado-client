@@ -115,7 +115,10 @@ class LegadoCoreRoomPersistenceTest {
                 previousBookUrl = "book-2-replaced",
             )
             assertEquals(null, store.book("book-2-replaced"))
-            assertEquals("Novel from new source", store.book("book-after-source-change")?.name)
+            val changed = store.book("book-after-source-change")!!
+            assertEquals("Novel from new source", changed.name)
+            assertEquals("local-cover", changed.customCoverUrl)
+            assertEquals(true, changed.readConfig?.reverseToc)
             assertEquals(1, store.chapters("book-after-source-change").size)
         } finally {
             db.close()
