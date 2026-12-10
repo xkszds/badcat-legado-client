@@ -27,12 +27,12 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0844（0601–0845 共 245 条）。
+- 最新第三类登记：0846（0601–0846 共 246 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
-- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #29 的 65 项 Android Instrumentation 为 64 通过、1 失败，唯一失败是类型化 Book 刷新后本地 ReadConfig 丢失。已提交修复 `9458cb8` 和中间状态回归断言 `58ccd33`；CI #30（ID `48653001274`）前置步骤全部成功，当前仍在运行 Android Room Instrumentation，最终结果待定。第一阶段未完成。
+- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #30（ID `48653001274`）实际运行 65 项 Android Instrumentation，64 通过、1 失败，唯一失败为类型化 Book ReadConfig 编辑值未写回。已定位并在 `8b4d32b` 修复；Run #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功。修复后的专用验证待检查，第一阶段未完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
 - 第一阶段未完成；不得提前进入第二阶段或第二层八大类验收。
-- **0845（验证跟踪）：** Run #29 唯一失败的 ReadConfig 保留问题已修复；CI #30 的集成契约、Rhino artifact/extension 校验、KSP/schema export、Room JVM 与 Android 测试编译均成功，Android Room Instrumentation 仍运行中。
+- **0846（验证与修复）：** Run #30 的 Android Instrumentation 65 项为 64 通过、1 失败；唯一失败定位为无父级 rawJson 的类型化 ReadConfig 编辑被旧值覆盖。`8b4d32b` 已修正保留条件；后续专用测试结果待检查。
 
 ## 最新任务简记
 
@@ -176,3 +176,6 @@
 - **0833：** 对照 pinned 上游四个实体构造器与本地投影，BookSource/Book/BookChapter/SearchBook 的 33/34/17/18 个持久字段名集合一致；KSP schemaLocation 与 Room exportSchema 已配置，但没有 `app/schemas` 实际生成文件。仅静态核对，未运行测试/CI。
 
 - **0834：** 重新审查第一阶段模型/Room 源码与现有测试覆盖，确认当前主要阻塞是尚未执行的模型/Room 测试和缺失的实际 KSP schema export 产物；校正 Quick Start 中过时的下一步。Badcat 旧 preferences owner 仍未迁移，原版 hhmss.db 继续只读。仅静态审查/文档修正，未执行测试或 CI。
+
+
+- **0846（Run #30 失败分析与修复）：** 专用 Stage 1 Run #30 实际运行 Android Room Instrumentation 65 项，64 通过、1 失败、0 跳过；失败测试 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言位于 LegadoCoreRoomPersistenceTest.kt:2068。根因是 incomingWire 缺失时无条件保留 Room 旧 ReadConfig，覆盖了非 null 的类型化编辑。提交 8b4d32b 修正：无 wire 快照时仅当输入 ReadConfig 为 null 才保留旧值；有 wire 快照时仍对缺省/null 字段保留本地状态。集成/JVM、Rhino 校验、KSP/schema export、Instrumentation 编译均成功；修复后的专用验证待检查。第一阶段仍 PARTIAL / NOT VERIFIED。
