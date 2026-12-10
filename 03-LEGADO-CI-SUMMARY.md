@@ -34,7 +34,7 @@
 ## 当前最新任务（简记）
 - **0843（验证证据）：** 专用 Stage 1 Run #24：539 项集成/JVM 测试全部通过，KSP/schema export 和 Android Instrumentation Kotlin 编译成功；Instrumentation 安装测试 APK 时发生完整性验证超时，实际 0 项运行。仅测试 workflow 已在临时模拟器关闭包验证，Run #25 进行中；Stage 1 仍未完成。
 - **0844（验证与修复）：** 专用 Stage 1 Run #25：539 项集成/JVM 测试通过，KSP/schema export 与 Instrumentation 编译通过；Android Instrumentation 64 项实际运行，35 通过、29 失败。已修复动态默认值误判和测试夹具问题。
-- **0845（验证与修复）：** Run #29 的 Android Room Instrumentation 65 项中 64 项通过、1 项失败，唯一失败为类型化 Book 刷新未保留本地 ReadConfig。已提交修复 `9458cb8`，并在 `58ccd33` 增加同 URL 更新后的中间状态断言。专用 CI #30 正在运行 Android Instrumentation；最终结果待定，Stage 1 仍未完成。
+- **0845（验证与修复）：** Run #29 的 Android Room Instrumentation 65 项中 64 项通过、1 项失败，唯一失败为类型化 Book 刷新未保留本地 ReadConfig。已提交修复 `9458cb8`，并在 `58ccd33` 增加同 URL 更新后的中间状态断言。
 
 - **0828（源码登记，不是 CI 运行）：** 补齐固定上游 BookChapter/SearchBook 身份相等的反向边界断言；模型契约测试源码仍为 59 项，未执行，无 CI 通过证据。
 - **0829（源码登记，不是 CI 运行）：** 新增 Book 完整集合读取 API，读取前校验全量 typed/raw 身份及字段投影，测试覆盖排序、future 字段与 raw 缺失拒绝；Android Instrumentation 测试源码 56 项，未执行，无 CI 通过证据。
@@ -125,7 +125,7 @@
 - [Run #5362](https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707)：`app:compileDebugKotlin` 失败；该运行还包含 APK assemble/live-source probes，不作为第一层专用验证。后续代码修正尚未重跑，因此当前没有新的 CI 通过证据。
 - 已取消的历史 Actions 运行不保留在必读简表；需要追查时再按具体提交查询原始记录。
 
-0726–0806 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，0745 已完成 INITIAL_GSON Map 数值策略源码对照，0746 已增加无修改模型原始 JSON 精确保留路径，0747 已修复 ReadConfig Room 列原始文本提前规范化，0748 已修复三类模型数组元素原始文本提前规范化；0749 已修复 BookSource 数组导入原始文本提前规范化，0750 已修复 Room 快照合并 no-op 重写 incoming 原文的问题，0751 已修复主 BookSource codec 原始文本丢失路径，0752 已修复无类型 Map 数字转换的 Long 边界精度问题，0753 已补齐六类 BookSource Room 规则列无损转换，0754 修复同批次重复 SearchBook 快照未知字段丢失，0755 增加 SearchBook raw extension 缺失时的 fail-closed 保护，0756 将保护扩展至四类模型读写，0757 增加 raw JSON 内容/身份校验，0758 补齐 BookSource 生命周期双表校验和 AtomicFile .bak 恢复；0759 扩展 Book/Chapter/SearchBook typed/raw 已知字段一致性检查并增加迁移损坏重试测试源码；0767–0770 继续补齐 AtomicFile 备份顺序、Room 失败回滚重试、避免 REPLACE 级联删除 SearchBook，以及 marker 前 typed/raw 读回校验；0771 补齐 Book 同名作者身份替换前的 TOC typed/raw 门禁，0772 补齐重复 sourceId 导入的 future 字段累积；但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
+当前 Stage 1 专用验证已真实执行 Gradle/KSP/schema export 与测试；以最近 Actions 报告为准，不再沿用旧的“全部未执行/无 schema”概述。Run #30 的 Android Instrumentation 为 65 项、64 通过、1 失败；失败根因为无父级 rawJson 的类型化 ReadConfig 编辑被 Room 旧值覆盖，已由提交 8b4d32b 修正。集成/JVM、Rhino 固定依赖校验、KSP/schema export、Android Instrumentation Kotlin 编译均成功；修复后的专用测试结果待检查。第一阶段仍 PARTIAL / NOT VERIFIED。
 
 ## 记录规则（今后）
 
@@ -181,3 +181,6 @@
 - **0833（源码审计，不是 CI 运行）：** 固定上游四实体持久字段名集合与本地投影静态匹配（33/34/17/18）；KSP schemaLocation 与 Room exportSchema 已配置，但尚无 `app/schemas` 实际生成产物。未运行测试，无 CI 通过证据。
 
 - **0834（源码/文档审计，不是 CI 运行）：** 复核第一阶段模型/Room 测试源码和 KSP 配置，确认模型契约 59 项、Room JVM 15 项、Android Room Instrumentation 58 项仍未执行，且尚无 app/schemas 实际生成产物；Quick Start 的唯一下一步已校正为取得合规 Layer-1-only 验证路径并完成真实 schema export。未启动 Actions、未构建 APK，无新增通过证据。
+
+
+- **0846（Run #30 验证与修复）：** 专用 Stage 1 Run #30 的 Android Room Instrumentation 实际运行 65 项，64 通过、1 失败、0 跳过。唯一失败 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，位于 LegadoCoreRoomPersistenceTest.kt:2068；根因为 incomingWire 缺失时无条件保留 Room 旧 ReadConfig，导致类型化编辑丢失。提交 8b4d32b 修正：无 wire 快照时仅当 input.readConfig 为 null 才保留本地值。Run #30 的集成/JVM、Rhino artifact/extension 校验、KSP/schema export、Instrumentation 编译成功；修复后的专用验证待检查。Stage 1 未完成。
