@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0750（0601–0750，共 150 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失；0749 修复 BookSource 数组导入的原始 JSON 文本丢失；0750 修复快照合并 no-op 仍格式化 incoming JSON 的问题并新增精确文本回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0751（0601–0751，共 151 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失；0749 修复 BookSource 数组导入的原始 JSON 文本丢失；0750 修复快照合并 no-op 仍格式化 incoming JSON 的问题；0751 修复主 BookSource codec 单对象/数组入口仍通过 JsonElement.toString() 规范化原始文本的问题，并让 withEnabled no-op 和 engine projection 保留原文；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1314,3 +1314,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 生产修复：递归 `mergeUnknownObjectFields` 现在返回是否实际新增了缺失字段；仅在顶层或嵌套对象确实补入旧字段时才序列化合并结果。完全 no-op 时直接返回原始 `incomingRawJson`，并且嵌套无变化时不再重写嵌套对象。
 - 新增模型层测试 `mergeUnknownFieldsPreservesIncomingRawTextWhenNoFieldsNeedCarryingForward`，分别覆盖 Book 的顶层/ReadConfig 嵌套 future 字段已存在，以及 BookSource 顶层 future 字段已存在的情况，断言 incoming 多行缩进、空格和原始文本逐字不变。原有真正需要补入未知字段的合并测试继续覆盖实际 merge 行为。
 - 本轮完成生产源码、回归测试源码和必读记录提交；只完成静态代码/文本审查，未运行 Gradle/JVM/KSP/Android 测试或 Room schema export。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：主 BookSource codec 保留单对象/数组原始 JSON 文本（0751）
+
+- Task 0751：发现 0749 虽已修复 `LegadoUpstreamModelJson.decodeBookSourceImport`，但实际主入口 `LegadoBookSourceCodec.decode` 仍自行解析数组，再把 `JsonObject` 传给 `decodeObject`；后者使用 `source.toString()` 生成 `rawJson`，导致主书源导入路径仍丢失单对象/数组元素的原始空白、转义与数字字面形式。
+- 生产修复：主 codec 复用带 5 MiB、64 层、2000 条来源、512 字段限制的共享导入器；单对象和数组元素都把原始 JSON 文本切片传入 `decodeObject`。`withEnabled` 改为从原始 BookSource 模型执行 lossless projection，未改变 enabled 时不重写原文；`encodeSingle` 改为返回已校验的原始/合并 JSON 文本，避免 engine projection 再经 JsonObject.toString() 规范化。
+- 新增测试源码：单对象原文精确保留；数组两条来源分别保留复杂 header 字符串（含逗号、括号、转义引号）、嵌套 future 数组及 3.00 数字字面形式；toEngineSource 继续保留原文；withEnabled 设置为原值时精确返回原文，改变状态时仍保留未知字段与规则。
+- 静态检查：修复后的复杂 JSON fixture 已通过 JavaScript JSON.parse；确认主 decode 不再从 source JsonObject.toString() 重建 rawJson，withEnabled 使用 encodeLossless，encodeSingle 直接使用字符串投影。未运行 Gradle/JVM/KSP/Android 测试或 Room schema export；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
