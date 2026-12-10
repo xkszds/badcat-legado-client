@@ -427,7 +427,7 @@ class LegadoUpstreamModelsTest {
 
     @Test
     fun arrayDecoderHandlesEmptyArraysAndRejectsNonObjectEntries() {
-        assertTrue(LegadoUpstreamModelJson.decodeBooks("  [ \\n ]  ").isEmpty())
+        assertTrue(LegadoUpstreamModelJson.decodeBooks("  [ \n ]  ").isEmpty())
         kotlin.test.assertFailsWith<IllegalArgumentException> {
             LegadoUpstreamModelJson.decodeBooks("""[{"bookUrl":"ok"}, null]""")
         }
@@ -1090,7 +1090,11 @@ class LegadoUpstreamModelsTest {
         val encoded = JsonParser.parseString(
             LegadoUpstreamModelJson.encodeReadConfigColumn(config)
         ).asJsonObject
-        assertEquals("2026-12-10", encoded.get("startDate").asString)
+        val legacyDate = encoded.getAsJsonObject("startDate")
+        assertEquals("2026", legacyDate.get("year").asString)
+        assertEquals(12, legacyDate.get("month").asInt)
+        assertEquals("10", legacyDate.get("day").asString)
+        assertEquals(1, legacyDate.get("future").asInt)
     }
 
     @Test
@@ -1602,7 +1606,7 @@ class LegadoUpstreamModelsTest {
         val noOverride = LegadoUpstreamModelJson.decodeBook(
             """{"bookUrl":"effective-config"}"""
         )
-        assertEquals(false, noOverride.readConfig?.useGlobalAudioSkip)
+        assertEquals(null, noOverride.readConfig?.useGlobalAudioSkip)
         assertEquals(true, noOverride.effectiveReadConfig().useGlobalAudioSkip)
 
         val explicitOverride = noOverride.copy(
