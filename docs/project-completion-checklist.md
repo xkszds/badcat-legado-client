@@ -1337,5 +1337,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - Task 0753：Room 的六类 BookSource 规则列 converter 原先只调用 typed Gson decode/encode。规则数据类不保留原始 JSON，且 `encodeBookSourceRuleColumn` 直接 `gson.toJson`；Room 读取后编辑一个已知规则字段再写回时，当前版本未建模的 future rule 字段会丢失，原始缩进/数字字面形式也会被规范化。
 - 生产修复：Explore/Search/BookInfo/TOC/Content/Review 六类规则模型增加 `@Transient rawJson`，不进入上游 JSON wire shape。规则列解码区分普通 JSON 对象与 legacy JSON-string wrapper，并把对象原文/字符串内文保存到对应模型；规则列编码改用通用 `encodeLossless`，no-op 保留原文，已知字段变化时只写回已知变化并保留未知字段。BookSource 嵌套规则的上游 raw JSON 仍由父 BookSource raw extension 作为最终完整来源；规则列 rawJson 用于 converter 自身的独立 round-trip。
-- 新增测试源码：六类规则列分别覆盖多行原文 no-op 精确往返、编辑各自已知字段后保留对应 future 字段；额外覆盖 legacy JSON-string wrapper 解码后仍保留内部 JSON 文本；Android Room converter 契约测试更新为同时检查 rawJson provenance。
+- 新增测试源码：六类规则列分别覆盖多行原文 no-op 精确往返、编辑各自已知字段后保留对应 future 字段；额外覆盖 legacy JSON-string wrapper 解码后仍保留内部 JSON 文本；Android Room converter 契约测试更新为同时检查 rawJson provenance；BookSource ruleJson 反射过滤同步排除 transient 字段，并用名为 rawJson 的真实 future 字段覆盖回归。
 - 静态核对：六类规则 adapter 均绑定各自 typed copy(rawJson)，列解码覆盖六个明确类型，列编码走 lossless；检查新增 fixture JSON 可解析。未运行 Kotlin/Gradle/JVM/KSP/Android 测试或 Room schema export；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
