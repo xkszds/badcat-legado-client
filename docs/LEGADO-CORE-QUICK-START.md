@@ -216,3 +216,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - Task 0728 audit commit: \`18b6fb1c6bfe5d153775d74eda191e94558724fd\`.
 - The next registered implementation must build the real Room core store and single-writer migration described in \`docs/audits/legado-model-storage-owner-migration-audit.md\`; do not create a second parallel writer or copy the full upstream 27-entity AppDatabase blindly.
+
+
+### 2026-12-10 0729 当前实施任务
+
+- 第三类最新登记 0729：实现独立 LegadoCoreDatabase 四实体 Room、DAO、BookSource 单一 repository 和 AtomicFile 旧数据幂等迁移。任务范围与安全门槛见 `03-LEGADO-CI-0601-0800.md` 的 0729。
+- 0728 已确认当前 app 无真实 Room DB；当前 BookSource 仍由 AtomicFile owner。0729 登记不代表代码已实现。
+- 固定上游仍为 `330e606c4d57e08adc056ff8ab7a4132c784da9a`；唯一开发分支 main；CI/APK/第二层验收保持关闭。
