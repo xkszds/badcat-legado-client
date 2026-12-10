@@ -327,6 +327,20 @@ class LegadoUpstreamModelsTest {
         kotlin.test.assertFailsWith<IllegalArgumentException> {
             LegadoUpstreamModelJson.decodeBookSourceImport(tooManyFields)
         }
+        val tooManyWrapperFields = buildString {
+            append("""{"sourceUrls":[]""")
+            repeat(LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE) { index ->
+                append(""","future$index":$index""")
+            }
+            append("}")
+        }
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            LegadoUpstreamModelJson.decodeBookSourceImport(tooManyWrapperFields)
+        }
+        val oversizedUtf8Wrapper = """{"sourceUrls":[],"future":"${"雪".repeat(LegadoBookSourceCodec.MAX_IMPORT_BYTES / 2)}"}"""
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            LegadoUpstreamModelJson.decodeBookSourceImport(oversizedUtf8Wrapper)
+        }
     }
 
     @Test

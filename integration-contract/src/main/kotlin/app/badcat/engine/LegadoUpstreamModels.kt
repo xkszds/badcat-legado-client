@@ -536,6 +536,9 @@ object LegadoUpstreamModelJson {
         }
         require(root.isJsonObject) { "Expected a BookSource object, array, or sourceUrls wrapper" }
         val value = root.asJsonObject
+        require(value.entrySet().size <= LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE) {
+            "Book-source import wrapper exceeds the ${LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE} field limit"
+        }
         if (value.has("sourceUrls")) {
             require(allowSourceUrls) { "Source URL wrappers are not allowed in this import context" }
             val urls = value.get("sourceUrls")

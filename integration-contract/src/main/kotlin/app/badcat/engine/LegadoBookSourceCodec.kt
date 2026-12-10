@@ -197,6 +197,11 @@ object LegadoBookSourceCodec {
     }
 
     internal fun validateImportDocumentBounds(json: String) {
+        // UTF-8 byte length is never smaller than UTF-16 code-unit length.
+        // Reject obviously oversized input before allocating a second full byte array.
+        require(json.length <= MAX_IMPORT_BYTES) {
+            "Book-source JSON exceeds the 5 MiB import limit"
+        }
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
             "Book-source JSON exceeds the 5 MiB import limit"
         }

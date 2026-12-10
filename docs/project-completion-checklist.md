@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main HEAD：`dc16186fa8cfeafe644ce8f9fb496a5e19abcfec`；第三类第四册最新登记 0721（0601–0721，共 121 条）。0716–0721 测试源码均未执行验证。
+- 本轮开始 main HEAD：`dc16186fa8cfeafe644ce8f9fb496a5e19abcfec`；第三类第四册最新登记 0722（0601–0722，共 122 条）。0716–0722 测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1043,3 +1043,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增契约测试，将完整列清单与四个 typed projection 的非 transient 实例字段集合交叉核对；这只证明静态 schema manifest 与当前 projection 一致，不代表已生成/运行 Room 数据库或完成 app 存储接线。
 - 当前四类实体列数：BookSource 33、Book 34、BookChapter 17、SearchBook 18；合计 102 列。
 - 测试源码未运行，Gradle 未编译；未启动/取消 CI、未修改 workflow、未构建 APK。第一阶段继续进行中。
+
+
+## 2026-12-10 第一阶段追加：BookSource import wrapper 字段上限与 UTF-8 预检（源码未验证）
+
+- validateImportDocumentBounds 先检查 String 字符数（UTF-8 字节数不会小于 UTF-16 code unit 数），明显超限时不再分配完整 UTF-8 byte array；字符数未超限时仍严格按真实 UTF-8 byte size 判定 5 MiB 上限。
+- decodeBookSourceImport 的 sourceUrls wrapper 根对象增加 512 字段限制，避免包装入口绕过单个 BookSource 对象的字段数边界。
+- 新增超量 wrapper 字段和多字节 UTF-8 超限 fixture；既有中文大 payload fixture 同时覆盖字节数而非字符数限制。
+- 测试源码未运行，Gradle 未编译；无 CI/workflow/APK 操作。第一阶段继续进行中。
