@@ -2354,6 +2354,28 @@ class LegadoCoreRoomPersistenceTest {
             assertEquals(13, chapters[0].asJsonObject.getAsJsonObject("futureChapter").get("revision").asInt)
             assertEquals(1, searchBooks.size())
             assertEquals(14, searchBooks[0].asJsonObject.getAsJsonObject("futureSearch").get("revision").asInt)
+
+            // Every model family is required for a complete backup. A missing raw
+            // extension must stop export rather than silently emit a partial model.
+            val sourceRaw = db.bookSourceRaw().get("complete-snapshot-source")!!
+            db.bookSourceRaw().delete(sourceRaw.sourceId)
+            assertTrue(runCatching { store.exportCompleteSnapshotJson() }.isFailure)
+            db.bookSourceRaw().insertAll(listOf(sourceRaw))
+
+            val bookRaw = db.bookRaw().get("complete-snapshot-book")!!
+            db.bookRaw().delete(bookRaw.bookUrl)
+            assertTrue(runCatching { store.exportCompleteSnapshotJson() }.isFailure)
+            db.bookRaw().insert(bookRaw)
+
+            val chapterRaw = db.chapterRaw().byBook("complete-snapshot-book").single()
+            db.chapterRaw().delete(chapterRaw.bookUrl, chapterRaw.url)
+            assertTrue(runCatching { store.exportCompleteSnapshotJson() }.isFailure)
+            db.chapterRaw().insertAll(listOf(chapterRaw))
+
+            val searchRaw = db.searchBookRaw().get("complete-snapshot-search")!!
+            db.searchBookRaw().delete(searchRaw.bookUrl)
+            assertTrue(runCatching { store.exportCompleteSnapshotJson() }.isFailure)
+            db.searchBookRaw().insertAll(listOf(searchRaw))
         } finally {
             db.close()
         }
