@@ -597,11 +597,15 @@ class LegadoCoreRoomPersistenceTest {
         val backup = java.io.File(legacy.path + ".bak")
         val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
         try {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
             legacy.writeText("""[{"bookSourceUrl":""")
             val catalog = LegadoRoomBookSourceCatalog(context, db)
 
             val failed = catalog.all()
             assertTrue("Corrupt legacy JSON must fail migration", failed is app.badcat.engine.EngineResult.Failure)
+            assertFalse("Malformed input must not occupy the one-time preservation backup", preserved.exists())
             assertNull("A failed decode must not write the migration marker", db.migrationMarkers().get("legacy-book-source-catalog-v1"))
             assertTrue("A failed decode must not partially import sources", db.bookSources().all().isEmpty())
 
@@ -611,12 +615,70 @@ class LegadoCoreRoomPersistenceTest {
             val retried = catalog.all()
 
             assertTrue("A corrected legacy snapshot must be retryable", retried is app.badcat.engine.EngineResult.Success)
+            assertTrue("The validated retry must be preserved before Room commit", preserved.exists())
+            assertEquals(
+                """[{"bookSourceUrl":"retry-source","bookSourceName":"Recovered on retry","futureRetryField":{"keep":true}}]""",
+                preserved.readText(),
+            )
             assertEquals("Recovered on retry", db.bookSources().get("retry-source")?.bookSourceName)
             assertTrue(db.bookSourceRaw().get("retry-source")?.rawJson.orEmpty().contains("futureRetryField"))
             assertNotNull("The marker is written only after the retry commits", db.migrationMarkers().get("legacy-book-source-catalog-v1"))
         } finally {
             legacy.delete()
             backup.delete()
+            preserved.delete()
+            db.close()
+        }
+    }
+
+    @Test
+    fun legacyMigrationRollsBackRowsAndMarkerWhenRoomCommitFailsThenRetries() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val interrupted = java.io.File(legacy.path + ".bak")
+        val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        val snapshot = """[{"bookSourceUrl":"injected-failure-source","bookSourceName":"Validated","futureCommitField":{"keep":true}}]"""
+        try {
+            legacy.delete()
+            interrupted.delete()
+            preserved.delete()
+            legacy.writeText(snapshot)
+            db.openHelper.writableDatabase.execSQL(
+                """CREATE TRIGGER fail_legacy_source_insert
+                    BEFORE INSERT ON book_sources
+                    WHEN NEW.bookSourceUrl = 'injected-failure-source'
+                    BEGIN SELECT RAISE(ABORT, 'injected migration failure'); END"""
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val failed = catalog.all()
+
+            assertTrue("Injected Room write failure must surface as migration failure", failed is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Validated source generation must be preserved before Room transaction", preserved.exists())
+            assertEquals(snapshot, preserved.readText())
+            assertTrue("Room transaction failure must roll back all source rows", db.bookSources().all().isEmpty())
+            assertTrue("Room transaction failure must not commit migration marker", db.migrationMarkers().get("legacy-book-source-catalog-v1") == null)
+
+            db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_legacy_source_insert")
+            val retried = catalog.all()
+
+            assertTrue("Migration must retry after the transactional failure is removed", retried is app.badcat.engine.EngineResult.Success)
+            assertEquals("Validated", db.bookSources().get("injected-failure-source")?.bookSourceName)
+            assertTrue(db.bookSourceRaw().get("injected-failure-source")?.rawJson.orEmpty().contains("futureCommitField"))
+            val marker = db.migrationMarkers().get("legacy-book-source-catalog-v1")
+            assertNotNull(marker)
+            val expectedDigest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(snapshot.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            assertEquals(expectedDigest, marker!!.sha256)
+            assertEquals(1, marker.importedCount)
+        } finally {
+            runCatching { db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS fail_legacy_source_insert") }
+            legacy.delete()
+            interrupted.delete()
             preserved.delete()
             db.close()
         }
