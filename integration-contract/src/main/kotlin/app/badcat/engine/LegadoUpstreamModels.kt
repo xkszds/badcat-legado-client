@@ -72,6 +72,30 @@ data class LegadoUpstreamBookSource(
         }
     }
 }
+private fun upstreamRuleProjectionFields(type: Class<*>): List<java.lang.reflect.Field> =
+    type.declaredFields.filterNot { field ->
+        java.lang.reflect.Modifier.isStatic(field.modifiers) ||
+            java.lang.reflect.Modifier.isTransient(field.modifiers) ||
+            field.isSynthetic
+    }
+
+private fun upstreamRuleEquals(value: Any, other: Any?): Boolean {
+    if (value === other) return true
+    if (other == null || value.javaClass != other.javaClass) return false
+    return upstreamRuleProjectionFields(value.javaClass).all { field ->
+        field.isAccessible = true
+        field.get(value) == field.get(other)
+    }
+}
+
+private fun upstreamRuleHashCode(value: Any): Int {
+    var result = 1
+    upstreamRuleProjectionFields(value.javaClass).forEach { field ->
+        field.isAccessible = true
+        result = 31 * result + (field.get(value)?.hashCode() ?: 0)
+    }
+    return result
+}
 
 data class LegadoBookListRule(
     val bookList: String? = null,
@@ -98,7 +122,10 @@ data class LegadoExploreRule(
     val coverUrl: String? = null,
     val wordCount: String? = null,
     @Transient val rawJson: String = ""
-)
+) {
+    override fun equals(other: Any?): Boolean = upstreamRuleEquals(this, other)
+    override fun hashCode(): Int = upstreamRuleHashCode(this)
+}
 
 data class LegadoSearchRule(
     val checkKeyWord: String? = null,
@@ -113,7 +140,10 @@ data class LegadoSearchRule(
     val coverUrl: String? = null,
     val wordCount: String? = null,
     @Transient val rawJson: String = ""
-)
+) {
+    override fun equals(other: Any?): Boolean = upstreamRuleEquals(this, other)
+    override fun hashCode(): Int = upstreamRuleHashCode(this)
+}
 
 data class LegadoBookInfoRule(
     val init: String? = null,
@@ -129,7 +159,10 @@ data class LegadoBookInfoRule(
     val canReName: String? = null,
     val downloadUrls: String? = null,
     @Transient val rawJson: String = ""
-)
+) {
+    override fun equals(other: Any?): Boolean = upstreamRuleEquals(this, other)
+    override fun hashCode(): Int = upstreamRuleHashCode(this)
+}
 
 data class LegadoTocRule(
     val preUpdateJs: String? = null,
@@ -143,7 +176,10 @@ data class LegadoTocRule(
     val updateTime: String? = null,
     val nextTocUrl: String? = null,
     @Transient val rawJson: String = ""
-)
+) {
+    override fun equals(other: Any?): Boolean = upstreamRuleEquals(this, other)
+    override fun hashCode(): Int = upstreamRuleHashCode(this)
+}
 
 data class LegadoContentRule(
     val content: String? = null,
@@ -173,6 +209,9 @@ data class LegadoContentRule(
         }
         append(')')
     }
+
+    override fun equals(other: Any?): Boolean = upstreamRuleEquals(this, other)
+    override fun hashCode(): Int = upstreamRuleHashCode(this)
 }
 
 data class LegadoReviewRule(
@@ -207,7 +246,10 @@ data class LegadoReviewRule(
     val replyBadgeRule: String? = null,
     val replyContentRule: String? = null,
     @Transient val rawJson: String = ""
-)
+) {
+    override fun equals(other: Any?): Boolean = upstreamRuleEquals(this, other)
+    override fun hashCode(): Int = upstreamRuleHashCode(this)
+}
 
 
 // The following projections mirror the pinned upstream Book.kt, BookChapter.kt and
