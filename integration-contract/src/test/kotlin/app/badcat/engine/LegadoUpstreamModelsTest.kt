@@ -36,6 +36,11 @@ class LegadoUpstreamModelsTest {
         assertEquals(chapterBefore, chapterAfter)
         assertEquals(chapterBefore.hashCode(), chapterAfter.hashCode())
         assertEquals(1, setOf(chapterBefore, chapterAfter).size)
+        assertFalse(
+            chapterBefore == LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"different-chapter","bookUrl":"book-a","title":"Before","index":1}"""
+            )
+        )
 
         val searchBefore = LegadoUpstreamModelJson.decodeSearchBook(
             """{"bookUrl":"same-result","origin":"source-a","name":"Before"}"""
@@ -46,6 +51,11 @@ class LegadoUpstreamModelsTest {
         assertEquals(searchBefore, searchAfter)
         assertEquals(searchBefore.hashCode(), searchAfter.hashCode())
         assertEquals(1, setOf(searchBefore, searchAfter).size)
+        assertFalse(
+            searchBefore == LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"different-result","origin":"source-a","name":"Before"}"""
+            )
+        )
 
         val lowerSourceOrder = LegadoUpstreamModelJson.decodeSearchBook(
             """{"bookUrl":"low","origin":"source","originOrder":2}"""
