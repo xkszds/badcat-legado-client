@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`298e5e943c8c6a05e95f2d03e5585ce242d97930`；第三类第四册最新登记 0706（0601–0706，共 106 条）。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`bb96d730001f0b9b37d9933834d460756924a19e`；第三类第四册最新登记 0706（0601–0706，共 106 条）。
 - 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
