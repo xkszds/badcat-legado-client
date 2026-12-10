@@ -445,6 +445,41 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun legacyMigrationCanRetryAfterCorruptInputWithoutWritingMarker() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val backup = java.io.File(legacy.path + ".bak")
+        val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        try {
+            legacy.writeText("""[{"bookSourceUrl":""")
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val failed = catalog.all()
+            assertTrue("Corrupt legacy JSON must fail migration", failed is app.badcat.engine.EngineResult.Failure)
+            assertNull("A failed decode must not write the migration marker", db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+            assertTrue("A failed decode must not partially import sources", db.bookSources().all().isEmpty())
+
+            legacy.writeText(
+                """[{"bookSourceUrl":"retry-source","bookSourceName":"Recovered on retry","futureRetryField":{"keep":true}}]"""
+            )
+            val retried = catalog.all()
+
+            assertTrue("A corrected legacy snapshot must be retryable", retried is app.badcat.engine.EngineResult.Success)
+            assertEquals("Recovered on retry", db.bookSources().get("retry-source")?.bookSourceName)
+            assertTrue(db.bookSourceRaw().get("retry-source")?.rawJson.orEmpty().contains("futureRetryField"))
+            assertNotNull("The marker is written only after the retry commits", db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+        } finally {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
+            db.close()
+        }
+    }
+
+    @Test
     fun legacyMigrationRecoversAtomicFileBackupWhenBaseFileIsMissing() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
