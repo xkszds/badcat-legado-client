@@ -11243,3 +11243,39 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - No production or test source, Gradle, Manifest, resource, workflow, database/schema or UI file changed. No tests, dependency resolution, Layer-1 validation, Layer-2 acceptance, build, APK, live-source, emulator or device run occurred.
 - Parent Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
 - Next Stage-0 closure work: reconcile the exact File/Archive helper API inventory and native/reflection ownership with the complete upstream dependency and single-owner matrix, then record a GO/NO-GO. No Stage-1 production patch is authorized by this checkpoint.
+
+
+## 24.439 — Runtime-3.0 Stage-0 Rhino reflection, shrinker and archive-native ownership map (2026-12-10)
+
+### Registration and baseline
+
+- Subtask: R3-S0-RHINO-REFLECTION-R8-NATIVE-CLOSURE-20261210, nested under read-only Task R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026.
+- Starting branch HEAD: integration/legado-upstream-runtime / 0b90aa323def4e032f3c9b348cd61b583353691f; pinned upstream remains 330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Scope is static Gradle/consumer-rule/annotation/caller ownership only. Allowed writes remain this Stage-0 architecture audit and the category-3 overview. No source, test, Gradle, manifest, resource, workflow or dependency edits; no dependency resolution, build, test, CI, APK or device execution.
+
+### Exact keep-rule and annotation comparison
+
+- Pinned upstream app/proguard-rules.pro blob 2993b30d101be1bcf2e80545a6f3e89139004406 keeps every class extending io.legado.app.help.JsExtensions, data entities, CookieStore, CacheManager, StrResponse, Hutool/Bouncy Castle, OkHttp/Okio, JSONPath, JsoupXpath extension interfaces and other reflective entry points.
+- Pinned modules/rhino/consumer-rules.pro blob 5b76aac7e78b1036cdeacba87596d37d3b3e3ba2 retains the runtime-visible HtmlUnit CoreJS Rhino package surface while excluding selected AST/XML/CommonJS/optimizer/serialize/tools packages and documents JDK-only warning suppressions.
+- Badcat legado-rhino/consumer-rules.pro blob e347bc6043aadb117952a806f2d60861f612ca04 contains only a comment; legado-runtime/consumer-rules.pro is empty blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391. The app build file blob f1598efef9a373b8551a894dca5a482b02093489 contains no buildTypes, minifyEnabled, isMinifyEnabled or proguardFiles configuration.
+- The host Rhino receiver RhinoSafeSourceJavaExtensions is dynamically consumed by Rhino but is not annotated @Keep and does not implement the upstream JsExtensions interface, so the upstream extends-JsExtensions keep rule would not preserve it. RhinoSourceAnalyzeRuleFacade and its element/list facades expose methods through @JavascriptInterface but have no class-level @Keep in the inspected declarations. RhinoSourceFileHandle is class-annotated @Keep; that does not prove all other host receiver classes or future reflection surfaces are retained.
+- This is a future shrinker/reflective-ABI blocker, not a proven current Debug failure: the inspected Badcat app does not enable minification. Do not add blanket keep rules before mapping each dynamic method/class to the real Rhino or WebView caller.
+
+### Archive native dependency ownership
+
+- Badcat app Gradle declares me.zhanghai.android.libarchive:library:1.1.6; SourceLibArchiveReader imports me.zhanghai.android.libarchive.Archive, ArchiveEntry and ArchiveException, and is the default entry-reader/extractor injected into RhinoSafeSourceJavaExtensions.
+- The dependency is declared at the app layer, while file/archive helpers are also implemented in the app layer. No equivalent libarchive dependency is declared by :legado-runtime or :legado-rhino; this is consistent with the current App-owned platform adapter, not proof of a reusable Runtime module boundary.
+- The source/build inspection did not resolve the Android Debug/Release artifact graph or inspect the AAR jni/**.so entries, ABI set, native load names, strip behavior, duplicate native resources, license/NOTICE payload or final APK packaging. Therefore no API-28 device ABI/native-load claim is made. The previously noted absence of checked-in app/src/main/jniLibs does not prove the transitive AAR lacks native libraries.
+- Existing THIRD_PARTY_NOTICES.md records the pinned Legado source, HtmlUnit Rhino and crypto helper dependencies; the inspected notice text does not yet establish the complete libarchive artifact license/notice payload. Resolve the exact artifact metadata and package notices before release rather than inferring a license from the dependency name.
+
+### Required Stage-0 exit evidence
+
+1. Build a caller-qualified keep-rule map for Rhino-visible host receiver classes/methods, WebView JavascriptInterface classes, Gson-visible models, JsoupXpath reflective extension interfaces and any class-name-loaded providers. Record the upstream rule, host owner, exact production caller and test assertion for each row.
+2. Resolve Debug and Release runtime dependency graphs in a separately authorized validation scope; inspect the exact libarchive AAR/JAR and native .so files, supported ABIs, packaging/strip results and license/NOTICE files.
+3. If release minification is enabled later, add narrow keep rules only for proven reflective entry points and verify the minified artifact with ABI/behavior tests. Do not claim the unminified Debug artifact proves R8 safety.
+4. Reconcile this map with §§24.437–24.438 and the single-owner/typed Host Port matrix before the Stage-0 GO/NO-GO. No isolated production keep-rule, dependency or native packaging patch is authorized by this audit.
+
+### Disposition
+
+- Static rule/annotation/dependency-owner comparison only. No source/test/Gradle/dependency/manifest/resource/workflow/schema/UI changes; no resolved dependency report, tests, CI, build, APK, live-source or device run.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
