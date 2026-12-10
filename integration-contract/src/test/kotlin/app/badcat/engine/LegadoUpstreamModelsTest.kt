@@ -813,6 +813,14 @@ class LegadoUpstreamModelsTest {
                     LegadoBookSourceRuleKind.REVIEW -> "futureReview"
                 }
             ))
+            when (kind) {
+                LegadoBookSourceRuleKind.EXPLORE -> assertEquals("new-explore", changed.get("bookList").asString)
+                LegadoBookSourceRuleKind.SEARCH -> assertEquals("new-search", changed.get("checkKeyWord").asString)
+                LegadoBookSourceRuleKind.BOOK_INFO -> assertEquals("new-info", changed.get("name").asString)
+                LegadoBookSourceRuleKind.TOC -> assertEquals("new-toc", changed.get("chapterList").asString)
+                LegadoBookSourceRuleKind.CONTENT -> assertEquals("new-content", changed.get("content").asString)
+                LegadoBookSourceRuleKind.REVIEW -> assertEquals(false, changed.get("enabled").asBoolean)
+            }
         }
 
         val legacyRaw = """{ "bookList" : "legacy", "futureLegacy" : 3.00 }"""
