@@ -16,8 +16,8 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0847。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0847。
+- 第三类登记序号：0001–0848。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0848。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于登记序号数量次 CI，也不等于已通过验证的项目数**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -34,7 +34,7 @@
 ## 当前最新任务（简记）
 - **0843（验证证据）：** 专用 Stage 1 Run #24：539 项集成/JVM 测试全部通过，KSP/schema export 和 Android Instrumentation Kotlin 编译成功；Instrumentation 安装测试 APK 时发生完整性验证超时，实际 0 项运行。仅测试 workflow 已在临时模拟器关闭包验证，Run #25 进行中；Stage 1 仍未完成。
 - **0844（验证与修复）：** 专用 Stage 1 Run #25：539 项集成/JVM 测试通过，KSP/schema export 与 Instrumentation 编译通过；Android Instrumentation 64 项实际运行，35 通过、29 失败。已修复动态默认值误判和测试夹具问题。
-- **当前状态（0847）：** Run #30 的 Android Room Instrumentation 65 项中 64 项通过、1 项失败，失败为嵌套 ReadConfig typed 编辑未写回；`8b4d32b` 修正保留条件，`20d20e2` 修正嵌套 rawJson 同步。Run #31 正在执行 Instrumentation，Run #32 排队验证第二次修复；第一阶段仍未完成。
+- **当前状态（0848）：** Run #31（SHA `8b4d32b`）完整通过：集成契约 524 项、Room JVM 15 项、Android Room Instrumentation 65 项全部通过；KSP/schema export 和 Android 测试编译成功。该结果不覆盖后续 `20d20e2`。Run #32（SHA `20d20e2`）attempt 2 正在执行，第一阶段仍未完成。
 
 - **0828（源码登记，不是 CI 运行）：** 补齐固定上游 BookChapter/SearchBook 身份相等的反向边界断言；模型契约测试源码仍为 59 项，未执行，无 CI 通过证据。
 - **0829（源码登记，不是 CI 运行）：** 新增 Book 完整集合读取 API，读取前校验全量 typed/raw 身份及字段投影，测试覆盖排序、future 字段与 raw 缺失拒绝；Android Instrumentation 测试源码 56 项，未执行，无 CI 通过证据。
