@@ -67,12 +67,13 @@ object LegadoUrlResolver {
             val absolute = resolvedUri.toString()
 
             val headers = parseHeaders(options?.get("headers"))
-            val method = options?.string("method")?.uppercase()?.let {
-                when (it) {
-                    "GET", "HEAD", "POST", "PUT", "PATCH", "PROPPATCH", "REPORT" -> it
-                    else -> throw UnsupportedOperationException("Unsupported URL option method: $it")
-                }
-            } ?: "GET"
+            // Match pinned Legado AnalyzeUrl: POST and HEAD are special cases;
+            // all other or unknown method values fall back to GET.
+            val method = when (options?.string("method")?.uppercase()) {
+                "POST" -> "POST"
+                "HEAD" -> "HEAD"
+                else -> "GET"
+            }
             val body = options?.get("body")?.let(::bodyValue)
             val timeout = options?.get("timeout")?.let(::positiveLong)
             val redirects = options?.get("followRedirects")?.let(::booleanValue)

@@ -76,27 +76,24 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun acceptsBodyMethodsImplementedByTheHttpTransport() {
-        listOf("PUT", "PATCH", "PROPPATCH", "REPORT").forEach { method ->
-            val result = LegadoUrlResolver.resolve(
-                "https://example.com/",
-                """search, {"method":"$method","body":"payload"}""",
-            )
-            val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
-            assertEquals(method, value.method)
-            assertEquals("payload", value.body)
-        }
-    }
-
-    @Test
-    fun rejectsMethodsNotImplementedByTheHttpTransport() {
-        val failure = assertIs<EngineResult.Failure>(
-            LegadoUrlResolver.resolve(
-                "https://example.com/",
-                """search, {"method":"DELETE"}""",
-            ),
+    fun mapsOnlyPostAndHeadExplicitlyAndFallsBackToGetForOtherMethods() {
+        val expected = mapOf(
+            "POST" to "POST",
+            "HEAD" to "HEAD",
+            "GET" to "GET",
+            "PUT" to "GET",
+            "PATCH" to "GET",
+            "PROPPATCH" to "GET",
+            "REPORT" to "GET",
+            "DELETE" to "GET",
+            "OPTIONS" to "GET",
         )
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        expected.forEach { (configured, actual) ->
+            val raw = "search, {\\"method\\":\\"$configured\\"}"
+            val result = LegadoUrlResolver.resolve("https://example.com/", raw)
+            val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
+            assertEquals("method=$configured", actual, value.method)
+        }
     }
 
     @Test

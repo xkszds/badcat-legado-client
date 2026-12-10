@@ -59,6 +59,22 @@ class SourceRequestPolicyParityTest {
     }
 
     @Test
+    fun methodFallbackMatchesPinnedLegadoBeforeRequestCreation() {
+        val source = source()
+        val methods = mapOf("POST" to "POST", "HEAD" to "HEAD", "PUT" to "GET", "DELETE" to "GET")
+        methods.forEach { (configured, expected) ->
+            val raw = "/path, {\\"method\\":\\"$configured\\"}"
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve(source.baseUrl, raw),
+            ).value
+            val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+                SourceRequestFactory.create(source, resolved),
+            ).value
+            assertEquals(expected, request.method)
+        }
+    }
+
+    @Test
     fun transportRetryBoundaryOnlyAllowsTransientReadResponses() {
         listOf(408, 425, 429, 500, 502, 503, 504).forEach { status ->
             assertTrue(shouldRetryHttpResponse("GET", status))

@@ -230,4 +230,27 @@ class LegadoJavaAjaxRequestAdapterTest {
         assertEquals(EngineErrorCode.NETWORK, (error as RhinoHostFailure).code)
         assertEquals(cause, error.cause)
     }
+
+    @Test
+    fun readingAndGatewayAdapterInstancesProduceIdenticalRequestsForSameOptions() = runBlocking {
+        // Reading root wraps its transport with durable login-session handling;
+        // gateway root uses its injected client. Both roots instantiate this same
+        // adapter, so request construction must not depend on the client wrapper.
+        val readingRootClient = RecordingClient()
+        val gatewayRootClient = RecordingClient()
+        val source = source()
+        val raw = """/chapter,{"method":"POST","body":"chapter=7","headers":{"X-Source":"fixture"},"timeout":6400,"followRedirects":false,"retry":2}"""
+
+        val readingResult = LegadoJavaAjaxRequestAdapter(readingRootClient)
+            .execute(source, source.baseUrl, raw)
+        val gatewayResult = LegadoJavaAjaxRequestAdapter(gatewayRootClient)
+            .execute(source, source.baseUrl, raw)
+
+        assertEquals("ok", readingResult)
+        assertEquals("ok", gatewayResult)
+        assertEquals(readingRootClient.requests.single(), gatewayRootClient.requests.single())
+        assertEquals("POST", readingRootClient.requests.single().method)
+    }
+
+
 }
