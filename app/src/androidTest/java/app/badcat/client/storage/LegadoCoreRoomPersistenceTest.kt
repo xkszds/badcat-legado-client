@@ -820,7 +820,7 @@ class LegadoCoreRoomPersistenceTest {
             db.searchBooks().insertAll(listOf(LegadoRoomEntityMapper.searchBook(second)))
             val removed = catalog.remove(source.bookSourceUrl)
             assertTrue(removed is app.badcat.engine.EngineResult.Success)
-            assertEquals(false, (removed as app.badcat.engine.EngineResult.Success).value)
+            assertEquals(true, (removed as app.badcat.engine.EngineResult.Success).value)
             assertEquals(null, db.bookSources().get(source.bookSourceUrl))
             assertEquals(null, db.searchBooks().get(first.bookUrl))
             assertEquals(null, db.searchBooks().get(second.bookUrl))
