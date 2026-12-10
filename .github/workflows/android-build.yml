@@ -12,7 +12,11 @@ on:
       - '.github/workflows/search-timeout-diagnostic.yml'
       - '.github/workflows/legado-stage1-tests.yml'
       - 'integration-contract/src/test/**'
+      - 'integration-contract/src/main/**'
       - 'app/src/test/**'
+      - 'app/src/main/**'
+      - 'app/build.gradle.kts'
+      - 'integration-contract/build.gradle.kts'
       - 'app/src/androidTest/**'
   workflow_dispatch:
 
