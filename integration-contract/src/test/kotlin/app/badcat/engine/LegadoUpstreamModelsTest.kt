@@ -1287,4 +1287,44 @@ class LegadoUpstreamModelsTest {
         assertFalse(source.customButton)
     }
 
+
+    @Test
+    fun pinnedBookTypeFlagsPreserveUnionAndLocalMaskSemantics() {
+        assertEquals(4, LegadoBookType.VIDEO)
+        assertEquals(8, LegadoBookType.TEXT)
+        assertEquals(16, LegadoBookType.UPDATE_ERROR)
+        assertEquals(32, LegadoBookType.AUDIO)
+        assertEquals(64, LegadoBookType.IMAGE)
+        assertEquals(128, LegadoBookType.WEB_FILE)
+        assertEquals(256, LegadoBookType.LOCAL)
+        assertEquals(512, LegadoBookType.ARCHIVE)
+        assertEquals(1024, LegadoBookType.NOT_SHELF)
+        assertEquals(236, LegadoBookType.ALL_BOOK_TYPE)
+        assertEquals(492, LegadoBookType.ALL_BOOK_TYPE_LOCAL)
+
+        val mixed = LegadoBookType.TEXT or LegadoBookType.AUDIO or LegadoBookType.LOCAL or
+            LegadoBookType.UPDATE_ERROR or LegadoBookType.ARCHIVE
+        assertTrue(LegadoBookType.sameBookTypeLocal(mixed, LegadoBookType.TEXT or LegadoBookType.AUDIO or LegadoBookType.LOCAL))
+        assertFalse(LegadoBookType.sameBookTypeLocal(mixed, LegadoBookType.TEXT))
+        assertTrue(LegadoBookType.sameBookTypeLocal(LegadoBookType.TEXT or LegadoBookType.UPDATE_ERROR, LegadoBookType.TEXT))
+        assertEquals(mixed, LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"mixed-type","type":$mixed}"""
+        ).type)
+    }
+
+    @Test
+    fun pinnedBookSourceTypeValuesRemainDistinctFromBookMediaFlags() {
+        assertEquals(0, LegadoBookSourceType.DEFAULT)
+        assertEquals(1, LegadoBookSourceType.AUDIO)
+        assertEquals(2, LegadoBookSourceType.IMAGE)
+        assertEquals(3, LegadoBookSourceType.FILE)
+        assertEquals(4, LegadoBookSourceType.VIDEO)
+
+        val source = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://source-types.example","bookSourceType":4}"""
+        )
+        assertEquals(LegadoBookSourceType.VIDEO, source.bookSourceType)
+        assertFalse(source.bookSourceType == LegadoBookType.VIDEO)
+    }
+
 }
