@@ -69,6 +69,6 @@
 - **0757：** 校验四类 raw JSON 扩展内容解码后的身份字段与 Room 行主键一致；空/非法 JSON 或身份错配时 fail-closed，新增 Android Room 回归测试源码，未执行。
 - **0758：** BookSource 启用/删除/catalog 读写前校验 typed/raw 全字段投影一致；raw 缺失、身份或已知列分歧时拒绝破坏性操作；旧 AtomicFile 迁移恢复仅剩 .bak 的最后提交版本，新增 Android Room 回归测试源码，未执行。
 - **0759：** Book、BookChapter、SearchBook 读写扩展 typed/raw 全部已知列投影一致性校验；BookSource 写入事务内二次校验；新增三类模型已知字段错配及 AtomicFile 损坏输入重试 Android Room 测试源码，未执行。
-- **0760：** BookSource setEnabled 的 typed/raw 读取、校验、状态变更和保存并入同一 Room transaction；catalog 双表集合/投影校验读取固定在同一只读事务快照；新增状态切换保留元数据/future 字段 Android Room 测试源码，未执行。
+- **0760：** BookSource setEnabled 的 typed/raw 读取、校验、状态变更和保存并入同一 Room transaction；catalog 双表集合/投影校验读取固定在同一只读事务快照；新增状态切换保留元数据/future 字段、AtomicFile 迁移幂等/重复 sourceId 处理 Android Room 测试源码，未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
