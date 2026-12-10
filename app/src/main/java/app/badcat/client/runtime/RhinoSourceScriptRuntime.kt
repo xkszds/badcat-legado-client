@@ -136,8 +136,10 @@ class RhinoSourceScriptRuntime(
                 val mainJsHash = mainJs.takeIf(String::isNotBlank)?.let(::scriptHash)
                 val previousJsLibHash = sourceJsLibHashes[source.id]
                 val previousMainJsHash = sourceMainJsHashes[source.id]
+                val previousNestedJsLibHash = sourceNestedJsLibHashes[source.id]
                 if ((previousJsLibHash != null && previousJsLibHash != jsLibHash) ||
-                    (previousMainJsHash != null && previousMainJsHash != mainJsHash)
+                    (previousMainJsHash != null && previousMainJsHash != mainJsHash) ||
+                    (previousNestedJsLibHash != null && previousNestedJsLibHash != jsLibHash.orEmpty())
                 ) {
                     // A source may be edited in place. Reset its old global scope so
                     // top-level let/const declarations from the previous library do not collide.

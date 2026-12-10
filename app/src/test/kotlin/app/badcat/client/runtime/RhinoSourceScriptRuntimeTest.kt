@@ -223,6 +223,30 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun addingJsLibAfterInitialSourceEvaluationRebuildsNestedAndRuleScopes() = runBlocking {
+        val sourceWithoutLibrary = BookSource(
+            id = "https://nested-jslib-refresh.example/",
+            name = "Nested jsLib refresh fixture",
+            baseUrl = "https://nested-jslib-refresh.example/",
+        )
+        val sourceWithLibrary = BookSource(
+            id = sourceWithoutLibrary.id,
+            name = sourceWithoutLibrary.name,
+            baseUrl = sourceWithoutLibrary.baseUrl,
+            jsLib = "function refreshedNestedHelper() { return 'refreshed'; }",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val initial = runtime.evaluate(sourceWithoutLibrary, "'initialized'")
+        assertEquals("initialized", (initial as EngineResult.Success).value)
+
+        val afterEdit = runtime.evaluate(sourceWithLibrary, "refreshedNestedHelper()")
+        assertTrue("Adding jsLib must rebuild the source scope: $afterEdit", afterEdit is EngineResult.Success)
+        assertEquals("refreshed", (afterEdit as EngineResult.Success).value)
+        runtime.clearSourceState(sourceWithoutLibrary.id)
+    }
+
+    @Test
     fun nestedAjaxRestoresOuterResultWhenBodyJsThrowsAfterOneRequest() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-body-failure.example/",

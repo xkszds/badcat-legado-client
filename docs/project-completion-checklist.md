@@ -833,3 +833,6 @@
 - 验证：未运行 Gradle 编译/测试；没有安全的 Layer-1-only GitHub workflow，未启动 broad Android workflow；未改 workflow/branch、未使用服务器、未构建 APK、未做设备或真实书源验证。生产 composition roots 仍未接 nested evaluator。PoC-3 NOT APPROVED。
 - 风险：Badcat source shared-global key 仍是 badcat-source:$source.id，不是上游完整 BaseSource key 公式；mainJs 只在 persistent rule scope 初始化。需在实际测试和后续上游对照中确认。
 - 第三类纳入序号 0704；第四册 0601–0704，共 104 条，剩余 96 条。
+
+
+- 0704 review correction: the nested jsLib hash itself now participates in source-scope invalidation. This handles an initially empty jsLib becoming non-empty, where the legacy non-null-only hash guard would otherwise leave the persistent rule scope chained to an old shared parent. Added regression test source; still unexecuted.

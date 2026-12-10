@@ -727,3 +727,11 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Tests updated for outer var/let/const result shadowing, caller lexical isolation, child-local declarations, jsLib helper visibility, shared globalThis state, URL-js/bodyJs fresh scopes with same local declaration name, and source Mutex single acquisition.
 - Review boundary: implementation is based on pinned upstream binding topology but is not proven equivalent by execution. Badcat's source-keyed shared-global handle is not the exact upstream BaseSource key formula. Production composition roots remain unwired; no nested AJAX production enablement.
 - Validation: no Gradle compile/test, no Actions, no server, no APK, no device/live-source probes. Gate #1/#2 remain NOT VERIFIED; Gates #3–#6 remain unexecuted; PoC-3 remains NOT APPROVED.
+
+
+#### 24.11 follow-up — jsLib absent-to-present invalidation
+
+- Static review found an edit transition not covered by the older jsLib hash guard: a source first evaluated without jsLib stores an empty nested shared-scope hash, then later receives a non-empty jsLib. The previous source hash is null, so the prior guard would rebuild the child shared scope but leave the persistent rule scope linked to the old parent/global object.
+- The source reset predicate now also compares the recorded nested jsLib hash against jsLibHash.orEmpty(); empty-to-present and present-to-empty transitions therefore clear source rule scope, nested shared scope, shared-global handle, and both script hashes before recreation.
+- Added an application runtime regression source: evaluate once without jsLib, then evaluate the same source ID with a jsLib helper and assert the helper is visible from the rebuilt rule scope.
+- Source/test only; no Gradle compile/test or Actions. This closes a static invalidation gap but remains unverified. PoC-3 NOT APPROVED.

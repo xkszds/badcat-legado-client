@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`a1c790fb0a1b24dbc6123fbd6b80d61679a9486c`。第三类第四册最新登记 0704（0601–0704，共 104 条）。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`805226bcc64fb1ec10883a04967d533b3745a5b2`。第三类第四册最新登记 0704（0601–0704，共 104 条）。
 - 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`：子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量；安全 host bindings、请求参数、baseUrl/result 单独注入。
 - 应用层测试源码新增 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis，以及 URL-js/bodyJs 两阶段同名局部变量和 source Mutex 单次获取断言。
@@ -123,3 +123,5 @@
 - 最新提交 a1c790fb0a1b24dbc6123fbd6b80d61679a9486c：child binding implementation + tests + audit/ledger updates; source-only commit used [skip ci].
 - 下一步先审查完整 diff 与测试 fixture，再寻找不触发 APK/live-source steps 的 Layer-1-only 执行方式。当前没有该 workflow，故不触发 broad Android workflow；不能将源码或静态检查写成通过。
 - 重点复核 source shared-global key 与 pinned BaseSource key 的差异、mainJs 在 nested child scope 中不可见的边界、jsLib shared scope 初始化/失效、parent cancellation 与 HTTP worker 上下文。
+
+- 0704 复核补充：发现 source 初次无 jsLib、后续新增 jsLib 时需要同样失效旧 rule scope；现加入 nested jsLib hash 的 null/empty→非空变更检测与回归测试源码。仍未执行。
