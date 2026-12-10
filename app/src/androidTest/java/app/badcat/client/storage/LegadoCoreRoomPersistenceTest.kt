@@ -191,4 +191,57 @@ class LegadoCoreRoomPersistenceTest {
         }
     }
 
+    @Test
+    fun failedBookAndChapterReplacementRollsBackParentAndRawRows() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"atomic-book","name":"Original","author":"Author","future":"keep"}"""
+            )
+            val originalChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"atomic-chapter","bookUrl":"atomic-book","title":"Original chapter","index":0,"futureChapter":"keep"}"""
+            )
+            store.replaceBookAndChapters(original, listOf(originalChapter))
+
+            val replacement = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"atomic-book","name":"Replacement","author":"Author"}"""
+            )
+            val duplicateIndexChapters = listOf(
+                app.badcat.engine.LegadoUpstreamModelJson.decodeBookChapter(
+                    """{"url":"new-chapter-a","bookUrl":"atomic-book","title":"A","index":0}"""
+                ),
+                app.badcat.engine.LegadoUpstreamModelJson.decodeBookChapter(
+                    """{"url":"new-chapter-b","bookUrl":"atomic-book","title":"B","index":0}"""
+                ),
+            )
+            val failure = runCatching {
+                store.replaceBookAndChapters(replacement, duplicateIndexChapters)
+            }
+            assertTrue("Duplicate chapter indices must violate the pinned unique index", failure.isFailure)
+
+            val restoredBook = store.book("atomic-book")
+            assertNotNull(restoredBook)
+            assertEquals("Original", restoredBook!!.name)
+            assertTrue(
+                JsonParser.parseString(
+                    LegadoUpstreamModelJson.encodeLossless(restoredBook.rawJson, restoredBook)
+                ).asJsonObject.get("future").asString == "keep"
+            )
+            val restoredChapters = store.chapters("atomic-book")
+            assertEquals(1, restoredChapters.size)
+            assertEquals("Original chapter", restoredChapters.single().title)
+            val restoredChapterWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(restoredChapters.single().rawJson, restoredChapters.single())
+            ).asJsonObject
+            assertEquals("keep", restoredChapterWire.get("futureChapter").asString)
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
