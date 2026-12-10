@@ -226,6 +226,32 @@ class LegadoCoreRoomContractTest {
         )
     }
 
+
+    @Test
+    fun mapperFieldInventoriesStayExhaustiveAgainstPinnedModels() {
+        assertMapperFieldInventory(LegadoUpstreamBookSource::class.java, LegadoBookSourceEntity::class.java)
+        assertMapperFieldInventory(LegadoBook::class.java, LegadoBookEntity::class.java)
+        assertMapperFieldInventory(LegadoBookChapter::class.java, LegadoBookChapterEntity::class.java)
+        assertMapperFieldInventory(LegadoSearchBook::class.java, LegadoSearchBookEntity::class.java)
+    }
+
+    private fun assertMapperFieldInventory(modelClass: Class<*>, entityClass: Class<*>) {
+        fun persistedFields(type: Class<*>): Set<String> = type.declaredFields
+            .filterNot { field ->
+                java.lang.reflect.Modifier.isStatic(field.modifiers) ||
+                    java.lang.reflect.Modifier.isTransient(field.modifiers) ||
+                    field.isSynthetic
+            }
+            .map { it.name }
+            .toSet()
+
+        assertEquals(
+            "Every pinned model property must have a Room column and mapper slot",
+            persistedFields(modelClass),
+            persistedFields(entityClass),
+        )
+    }
+
     private fun assertEntityColumns(
         entity: Class<*>,
         contract: LegadoRoomEntityContract,
