@@ -445,6 +445,37 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun legacyMigrationRecoversAtomicFileBackupWhenBaseFileIsMissing() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val interruptedBackup = java.io.File(legacy.path + ".bak")
+        try {
+            legacy.delete()
+            interruptedBackup.writeText(
+                """[{"bookSourceUrl":"atomic-recovery","bookSourceName":"Recovered","enabled":true,"futureMigrationField":{"keep":7}}]"""
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val result = catalog.all()
+
+            assertTrue("Migration must recover the last AtomicFile backup", result is app.badcat.engine.EngineResult.Success)
+            assertEquals("Recovered", db.bookSources().get("atomic-recovery")?.bookSourceName)
+            val raw = db.bookSourceRaw().get("atomic-recovery")?.rawJson.orEmpty()
+            assertTrue("Migration must retain unknown source fields", raw.contains("futureMigrationField"))
+            assertTrue("AtomicFile.openRead should restore the committed base generation", legacy.exists())
+            assertNotNull(db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+        } finally {
+            legacy.delete()
+            interruptedBackup.delete()
+            java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak").delete()
+            db.close()
+        }
+    }
+
+    @Test
     fun bookSourceLifecycleRejectsMissingRawBeforeStatusChangeOrRemoval() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
