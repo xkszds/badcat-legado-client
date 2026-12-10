@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0831；登记范围 0601–0831，共 231 条，剩余 0 条。
+- 第三类最新登记：0832；登记范围 0601–0832，共 232 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -40,6 +40,7 @@
 - 0729：已新增独立 `LegadoCoreDatabase`（`legado-core-v1.db`，schema v1）、四实体 102 列映射、DAO、converters、raw JSON extension、Room-backed BookSource repository 和旧 AtomicFile 幂等迁移；`FileBookSourceCatalog` 已改为 Room facade。
 - 0730：修复 `LegadoCoreModelStore.saveBook` 对同一 `bookUrl` 使用 REPLACE 导致章节外键级联删除的问题；同 URL 改为 Room UPDATE，仅新 URL/`(name, author)` 身份冲突沿用上游 REPLACE。扩展 Android Room 回归矩阵：更新后 TOC 保留、future Book 字段保留、Book/Chapter/SearchBook raw 扩展随父行级联清理、SearchBook 过期清理同步删除 raw 扩展；未执行。
 - 0831：新增 `LegadoCoreModelStore.searchBook(bookUrl)` 单条 SearchBook 读取入口；在单一 Room transaction 中校验 typed/raw 身份集合、BookSource 父项和已知字段投影，保留 future 字段；新增 Instrumentation 测试源码，Android Room 测试源码总数 58 项，未执行。
+- 0832：复核 Room/迁移 owner 边界并校正审计文档：`FileBookSourceCatalog` 已是 Room 兼容 facade，Book/Chapter/SearchBook 读取 API 已存在但尚未接入统一生产链；Badcat 收藏/文件夹/进度/书签/历史等仍未迁移。`hhmss.db` 无仓库 schema 证据，原版数据保持只读。此项为源码/文档审计，不是 CI 或测试通过。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
 - 0733：新增真实文件数据库 close/reopen 测试，覆盖 Book、BookChapter、SearchBook、BookSource 四类记录及各自 future JSON 字段跨数据库重开持久化；未执行。
