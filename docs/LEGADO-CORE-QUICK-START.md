@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0741；分册范围 0601–0741，共 141 条，剩余 59 条。
+- 第三类最新登记：0742；分册范围 0601–0742，共 142 条，剩余 58 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -63,7 +63,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：当前远程 Ubuntu 有 Java 21/Android SDK，但 GitHub 出站连接超时，无法拉取仓库及 Gradle 依赖；不要把这次尝试记作测试执行。0739–0741 的未知字段快照合并已覆盖 Book、BookSource、BookChapter、SearchBook 四类模型；0741 的测试源码尚未执行。下一步仍需在可访问仓库的验证环境中生成 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段快照合并、书源状态 UPDATE 不级联清理搜索结果、迁移幂等/故障回滚和 close/reopen 持久化测试。仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：当前远程 Ubuntu 有 Java 21/Android SDK，但 GitHub 出站连接超时，无法拉取仓库及 Gradle 依赖；不要把这次尝试记作测试执行。0739–0742 的未知字段快照合并已覆盖 Book、BookSource、BookChapter、SearchBook 四类模型，并覆盖章节换源身份变更；新增测试源码尚未执行。下一步仍需在可访问仓库的验证环境中生成 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段快照合并、书源状态 UPDATE 不级联清理搜索结果、迁移幂等/故障回滚和 close/reopen 持久化测试。仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
