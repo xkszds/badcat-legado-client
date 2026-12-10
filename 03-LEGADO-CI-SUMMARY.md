@@ -16,8 +16,8 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0763。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0763）。
+- 第三类登记序号：0001–0764。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0764）。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -29,7 +29,7 @@
 | 0001–0200 | 最早的模型、书源导入、规则基础、搜索/目录/正文链路与早期 Actions 线索 |
 | 0201–0400 | 引擎接口与 Android 接入、选择器/变量、Cookie/HTTP、目录/正文、PPRule，以及部分真实书源和 Actions 证据 |
 | 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule 与公共源 smoke |
-| 0601–0763 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
+| 0601–0764 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
 
 ## 当前最新任务（简记）
 
@@ -71,13 +71,14 @@
 - **0761：** 修复 INITIAL_GSON 无类型数字转换 Double 回退路径引用未定义局部变量；增加超出 Double 精确整数范围的 Long 精度回归夹具，未执行。
 - **0762：** 修复 SearchBook 同批重复项空 rawJson 导致跳过 Room 旧 raw extension 校验/读取的问题；新增 future 字段保留及重复批次 fail-closed Android Room 测试，未执行。
 - **0763：** 对照固定上游 BookType.text=8，新增四类模型默认值契约测试；未执行。
+- **0764：** 新增 Book 删除前 typed/raw 全字段及全部 Chapter raw 完整性校验，缺失/错配时 fail-closed；新增 Android Room 回归测试源码，未执行。
 
 ## 重要 CI 证据
 
 - [Run #5362](https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707)：`app:compileDebugKotlin` 失败；该运行还包含 APK assemble/live-source probes，不作为第一层专用验证。后续代码修正尚未重跑，因此当前没有新的 CI 通过证据。
 - 已取消的历史 Actions 运行不保留在必读简表；需要追查时再按具体提交查询原始记录。
 
-0726–0763 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，0745 已完成 INITIAL_GSON Map 数值策略源码对照，0746 已增加无修改模型原始 JSON 精确保留路径，0747 已修复 ReadConfig Room 列原始文本提前规范化，0748 已修复三类模型数组元素原始文本提前规范化；0749 已修复 BookSource 数组导入原始文本提前规范化，0750 已修复 Room 快照合并 no-op 重写 incoming 原文的问题，0751 已修复主 BookSource codec 原始文本丢失路径，0752 已修复无类型 Map 数字转换的 Long 边界精度问题，0753 已补齐六类 BookSource Room 规则列无损转换，0754 修复同批次重复 SearchBook 快照未知字段丢失，0755 增加 SearchBook raw extension 缺失时的 fail-closed 保护，0756 将保护扩展至四类模型读写，0757 增加 raw JSON 内容/身份校验，0758 补齐 BookSource 生命周期双表校验和 AtomicFile .bak 恢复；0759 扩展 Book/Chapter/SearchBook typed/raw 已知字段一致性检查并增加迁移损坏重试测试源码；但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
+0726–0764 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，0745 已完成 INITIAL_GSON Map 数值策略源码对照，0746 已增加无修改模型原始 JSON 精确保留路径，0747 已修复 ReadConfig Room 列原始文本提前规范化，0748 已修复三类模型数组元素原始文本提前规范化；0749 已修复 BookSource 数组导入原始文本提前规范化，0750 已修复 Room 快照合并 no-op 重写 incoming 原文的问题，0751 已修复主 BookSource codec 原始文本丢失路径，0752 已修复无类型 Map 数字转换的 Long 边界精度问题，0753 已补齐六类 BookSource Room 规则列无损转换，0754 修复同批次重复 SearchBook 快照未知字段丢失，0755 增加 SearchBook raw extension 缺失时的 fail-closed 保护，0756 将保护扩展至四类模型读写，0757 增加 raw JSON 内容/身份校验，0758 补齐 BookSource 生命周期双表校验和 AtomicFile .bak 恢复；0759 扩展 Book/Chapter/SearchBook typed/raw 已知字段一致性检查并增加迁移损坏重试测试源码；但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
 
 ## 记录规则（今后）
 
