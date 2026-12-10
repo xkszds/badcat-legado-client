@@ -16,8 +16,8 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0730。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0730）。
+- 第三类登记序号：0001–0732。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0732）。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -29,7 +29,7 @@
 | 0001–0200 | 最早的模型、书源导入、规则基础、搜索/目录/正文链路与早期 Actions 线索 |
 | 0201–0400 | 引擎接口与 Android 接入、选择器/变量、Cookie/HTTP、目录/正文、PPRule，以及部分真实书源和 Actions 证据 |
 | 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule 与公共源 smoke |
-| 0601–0729 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
+| 0601–0732 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
 
 ## 当前最新任务（简记）
 
@@ -38,6 +38,8 @@
 - **0728：** Room 核心实体单一数据所有者、身份键、事务和迁移边界审计。
 - **0729：** 独立四实体 LegadoCoreDatabase、DAO、BookSource 单一 repository 和旧 AtomicFile 幂等迁移；当前为 **PARTIAL IMPLEMENTATION / NOT VERIFIED**。
 - **0730：** 修复 Book 同 URL 普通更新误用 REPLACE、导致 chapters 外键级联删除的问题；扩展 Android Room 回归矩阵覆盖 TOC 保留、future Book 字段保留、raw 扩展级联清理和 SearchBook 过期清理；测试尚未执行。
+- **0731：** 新增 app 层 Room 注解/主键/索引/外键/defaultValue 与 pinned schema manifest 的直接对照测试；未执行。
+- **0732：** 新增 Book+TOC 替换失败时的事务回滚测试，覆盖唯一索引冲突和原始 JSON 保留；未执行。
 
 ## 重要 CI 证据
 
