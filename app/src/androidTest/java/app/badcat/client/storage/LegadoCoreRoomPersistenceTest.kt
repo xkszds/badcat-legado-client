@@ -130,6 +130,39 @@ class LegadoCoreRoomPersistenceTest {
     }
     
     @Test
+    fun savingBookWithExplicitNullReadConfigRetainsStoredConfigUnknownFields() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"read-config-retention","name":"Novel","author":"Author","readConfig":{"reverseToc":true,"futureConfig":{"theme":{"custom":7}}}}"""
+            )
+            store.saveBook(original)
+
+            val refreshed = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"read-config-retention","name":"Novel Updated","author":"Author","readConfig":null,"futureBookField":"keep"}"""
+            )
+            store.saveBook(refreshed)
+
+            val loaded = store.book("read-config-retention")!!
+            assertEquals(true, loaded.readConfig?.reverseToc)
+            val exported = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
+            ).asJsonObject
+            val nested = exported.getAsJsonObject("readConfig")
+                .getAsJsonObject("futureConfig")
+                .getAsJsonObject("theme")
+            assertEquals(7, nested.get("custom").asInt)
+            assertEquals("keep", exported.get("futureBookField").asString)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun changingBookSourceIdentityCarriesForwardMatchingChapterUnknownFields() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
