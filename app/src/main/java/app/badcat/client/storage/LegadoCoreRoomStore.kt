@@ -509,11 +509,20 @@ class LegadoRoomBookSourceCatalog(
   }
  }
  private suspend fun persist(items:List<LegadoBookSource>) {
-  val pairs=items.map { source ->
-   val json=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
-   LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to LegadoBookSourceRawEntity(source.sourceId,json)
+  db.withTransaction {
+   val pairs=items.map { source ->
+    val incomingJson=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
+    val incomingProjection=LegadoUpstreamBookSource.decode(incomingJson)
+    val existingRaw=db.bookSourceRaw().get(source.sourceId)?.rawJson.orEmpty()
+    val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(existingRaw,incomingJson,incomingProjection)
+    val mergedSource=LegadoBookSourceCodec.decode(mergedJson).single()
+    val json=LegadoBookSourceCodec.encode(listOf(mergedSource)).let { it.substring(1,it.length-1) }
+    LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to
+     LegadoBookSourceRawEntity(source.sourceId,json)
+   }
+   db.bookSources().insertAll(pairs.map{it.first})
+   db.bookSourceRaw().insertAll(pairs.map{it.second})
   }
-  db.withTransaction { db.bookSources().insertAll(pairs.map{it.first}); db.bookSourceRaw().insertAll(pairs.map{it.second}) }
  }
  private suspend fun migrateLegacyOnce() {
   val id="legacy-book-source-catalog-v1"
