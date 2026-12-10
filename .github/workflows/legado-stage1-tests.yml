@@ -103,7 +103,16 @@ jobs:
           done
 
       - name: Run Room KSP and schema export
-        run: gradle --no-daemon :app:kspDebugKotlin --rerun-tasks
+        run: |
+          gradle --no-daemon :app:kspDebugKotlin --rerun-tasks
+          schema_file="app/schemas/app.badcat.client.storage.LegadoCoreDatabase/1.json"
+          if [ ! -s "$schema_file" ]; then
+            echo "::error::Room KSP did not generate the expected schema: $schema_file"
+            find app/schemas -maxdepth 4 -type f -print 2>/dev/null || true
+            exit 1
+          fi
+          echo "Generated Room schema: $schema_file"
+          wc -c "$schema_file" --rerun-tasks
 
       - name: Run Stage 1 Room JVM contract tests
         run: gradle --no-daemon :app:testDebugUnitTest --tests app.badcat.client.storage.LegadoCoreRoomContractTest
