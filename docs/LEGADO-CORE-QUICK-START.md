@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0819；登记范围 0601–0819，共 219 条，剩余 0 条。
+- 第三类最新登记：0821；登记范围 0601–0821，共 221 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -158,6 +158,9 @@
 
 - 0817：将 BookSource 覆盖导入/REPLACE 的 SearchBook cascade 完整性检查也改为仅校验本批次实际覆盖的来源；避免其他来源的孤立 raw 快照阻断无关来源导入。复用 0815/0816 的来源归属识别、typed/raw identity 与投影校验；新增无关 orphan 不阻断目标来源覆盖的回归源码，未执行。
 
-- 0818：修复 BookSource 导入/迁移的 typed/raw 孤立身份边界：`persistInTransaction` 现在要求 BookSource typed parent 与 raw extension 同时存在或同时不存在；raw-only orphan 不再被迁移或导入路径悄悄重新挂接/覆盖。新增 AtomicFile legacy migration 故障注入测试，验证迁移失败、不创建 typed parent、不改写原 raw JSON、marker 不提交；同时修正 0817 替换测试，恢复 SQLite FK 后验证真实 REPLACE cascade，并确认无关来源 raw-only orphan 保留。Android Instrumentation 源码总数 51；未执行。
+- 0818：修复 BookSource 导入/迁移的 typed/raw 孤立身份边界：`persistInTransaction` 现在要求 BookSource typed parent 与 raw extension 同时存在或同时不存在；raw-only orphan 不再被迁移或导入路径悄悄重新挂接/覆盖。新增 AtomicFile legacy migration 故障注入测试，验证迁移失败、不创建 typed parent、不改写原 raw JSON、marker 不提交；同时修正 0817 替换测试，恢复 SQLite FK 后验证真实 REPLACE cascade，并确认无关来源 raw-only orphan 保留。Android Instrumentation 源码总数 53；未执行。
 
 - 0819：修复新增 BookSource 父记录会意外重新挂接历史孤儿 SearchBook 子记录的风险。无论普通导入还是 AtomicFile 迁移，创建缺失父来源前都检查该来源 typed/raw SearchBook 子记录；存在子记录则 fail-closed。新增导入与迁移两项 FK bypass 故障注入回归测试；批量新来源检查合并为一次 typed/raw 扫描，避免大批导入重复扫描。Android Instrumentation 源码总数 51；未执行。
+
+- 0820：`replaceBookAndChapters(previousBookUrl=...)` 现在检查显式旧 Book URL 的 typed parent/raw extension 双向身份一致性；raw-only 或 typed-only 的旧身份不再被静默忽略后继续换源替换。新增 Android FK bypass/缺 raw 故障注入回归源码；未执行。
+- 0821：修复新建 Book 父记录可能重新挂接孤儿 TOC 的风险。`saveBook` 与 `replaceBookAndChapters` 在目标 Book 父行不存在时，要求目标身份下 typed Chapter 与 raw Chapter 均为空，避免外部绕过 FK 留下的孤儿目录被 metadata save 隐式接管，或被完整快照覆盖。新增 typed+raw orphan 和 raw-only orphan 两类故障注入回归源码；未执行。
