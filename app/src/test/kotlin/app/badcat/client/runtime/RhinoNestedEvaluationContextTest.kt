@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import org.htmlunit.corejs.javascript.BaseFunction
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.Scriptable
+import org.htmlunit.corejs.javascript.VarScope
 import org.htmlunit.corejs.javascript.ScriptableObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -34,7 +35,7 @@ class RhinoNestedEvaluationContextTest {
         ScriptableObject.putProperty(scope, "nestedContextProbe", object : BaseFunction() {
             override fun call(
                 cx: Context,
-                callScope: Scriptable,
+                callScope: VarScope,
                 thisObj: Scriptable,
                 args: Array<Any>,
             ): Any? {
@@ -47,7 +48,7 @@ class RhinoNestedEvaluationContextTest {
         ScriptableObject.putProperty(scope, "nested", object : BaseFunction() {
             override fun call(
                 cx: Context,
-                callScope: Scriptable,
+                callScope: VarScope,
                 thisObj: Scriptable,
                 args: Array<Any>,
             ): Any? {
@@ -97,7 +98,7 @@ class RhinoNestedEvaluationContextTest {
         ScriptableObject.putProperty(scope, "nestedFailure", object : BaseFunction() {
             override fun call(
                 cx: Context,
-                callScope: Scriptable,
+                callScope: VarScope,
                 thisObj: Scriptable,
                 args: Array<Any>,
             ): Any? {
@@ -131,7 +132,7 @@ class RhinoNestedEvaluationContextTest {
         ScriptableObject.putProperty(scope, "nestedLexical", object : BaseFunction() {
             override fun call(
                 cx: Context,
-                callScope: Scriptable,
+                callScope: VarScope,
                 thisObj: Scriptable,
                 args: Array<Any>,
             ): Any? = RhinoScriptEngine.evalNested(
@@ -157,7 +158,7 @@ class RhinoNestedEvaluationContextTest {
         ScriptableObject.putProperty(scope, "probeOtherThread", object : BaseFunction() {
             override fun call(
                 cx: Context,
-                callScope: Scriptable,
+                callScope: VarScope,
                 thisObj: Scriptable,
                 args: Array<Any>,
             ): Any? {
@@ -194,7 +195,7 @@ class RhinoNestedEvaluationContextTest {
         ScriptableObject.putProperty(scope, "cancelNested", object : BaseFunction() {
             override fun call(
                 cx: Context,
-                callScope: Scriptable,
+                callScope: VarScope,
                 thisObj: Scriptable,
                 args: Array<Any>,
             ): Any? {
@@ -233,7 +234,7 @@ class RhinoNestedEvaluationContextTest {
         ScriptableObject.putProperty(scope, "atRecursionLimit", object : BaseFunction() {
             override fun call(
                 cx: Context,
-                callScope: Scriptable,
+                callScope: VarScope,
                 thisObj: Scriptable,
                 args: Array<Any>,
             ): Any? {
