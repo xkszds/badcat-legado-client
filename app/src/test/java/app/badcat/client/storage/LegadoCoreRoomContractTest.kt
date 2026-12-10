@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import com.google.gson.JsonParser
 
 import app.badcat.engine.*
 import org.junit.Assert.assertEquals
