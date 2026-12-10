@@ -41,6 +41,7 @@
 - 0730：修复 `LegadoCoreModelStore.saveBook` 对同一 `bookUrl` 使用 REPLACE 导致章节外键级联删除的问题；同 URL 改为 Room UPDATE，仅新 URL/`(name, author)` 身份冲突沿用上游 REPLACE。扩展 Android Room 回归矩阵：更新后 TOC 保留、future Book 字段保留、Book/Chapter/SearchBook raw 扩展随父行级联清理、SearchBook 过期清理同步删除 raw 扩展；未执行。
 - 0831：新增 `LegadoCoreModelStore.searchBook(bookUrl)` 单条 SearchBook 读取入口；在单一 Room transaction 中校验 typed/raw 身份集合、BookSource 父项和已知字段投影，保留 future 字段；新增 Instrumentation 测试源码，Android Room 测试源码总数 58 项，未执行。
 - 0832：复核 Room/迁移 owner 边界并校正审计文档：`FileBookSourceCatalog` 已是 Room 兼容 facade，Book/Chapter/SearchBook 读取 API 已存在但尚未接入统一生产链；Badcat 收藏/文件夹/进度/书签/历史等仍未迁移。`hhmss.db` 无仓库 schema 证据，原版数据保持只读。此项为源码/文档审计，不是 CI 或测试通过。
+- 0833：重新对照固定上游四个实体构造器与本地投影：BookSource 33、Book 34、BookChapter 17、SearchBook 18 个持久字段均逐项匹配；现有契约测试已覆盖字段名/类型。Room `exportSchema=true` 与 KSP `room.schemaLocation=$projectDir/schemas` 已配置，但 `app/schemas` 尚无生成文件，KSP/Room schema export 和测试仍未执行。此项为上游源码静态核对，不代表构建或测试通过。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
 - 0733：新增真实文件数据库 close/reopen 测试，覆盖 Book、BookChapter、SearchBook、BookSource 四类记录及各自 future JSON 字段跨数据库重开持久化；未执行。
