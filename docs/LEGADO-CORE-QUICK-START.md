@@ -17,8 +17,8 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0845；登记范围 0601–0845，共 245 条，剩余 0 条。
-- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。Run #29 的唯一失败已修复；CI #30（ID `48653001274`）已完成，Android Room Instrumentation 65 项中 64 项通过、1 项失败，失败测试为 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言 Book 的 typed ReadConfig 编辑值未写回。根因是无父级 rawJson 的类型化更新被错误当作保留旧 ReadConfig；修复已提交 8b4d32b，待专用测试 workflow 复验。CI #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功。第一阶段未完成，不进入 AnalyzeRule。
+- 第三类最新登记：0846；登记范围 0601–0846，共 246 条，剩余 0 条。
+- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。Run #29 的唯一失败已修复；CI #30（ID `48653001274`）已完成，Android Room Instrumentation 65 项中 64 项通过、1 项失败，失败测试为 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言 Book 的 typed ReadConfig 编辑值未写回。根因是无父级 rawJson 的类型化更新被错误当作保留旧 ReadConfig；修复已提交 8b4d32b。专用 CI #31（ID 48661744450）已自动启动并通过集成/JVM、Rhino 固定依赖、KSP/schema export 与 Room JVM；Android Instrumentation Kotlin 编译正在执行。第一阶段未完成，不进入 AnalyzeRule。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -143,7 +143,7 @@
 
 ## 唯一下一步
 
-Run #30 已实际运行 Android Room Instrumentation 65 项，64 通过、1 失败。失败在 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless：Book 的类型化 ReadConfig 编辑值 reverseToc=true 被旧值覆盖。根因是 incomingWire == null 时无条件保留 Room 旧值，忽略了非 null 的类型化 ReadConfig。已在 LegadoCoreRoomStore.saveBook 修正为：有 wire JSON 时按 readConfig 字段缺省/null 决定保留；无 wire JSON 时仅当类型化 ReadConfig 本身为 null 才保留。修复提交 8b4d32b，下一步检查自动启动的专用 Stage 1 test-only CI 并读取完整报告。
+Run #30 已实际运行 Android Room Instrumentation 65 项，64 通过、1 失败。失败在 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless：Book 的类型化 ReadConfig 编辑值 reverseToc=true 被旧值覆盖。根因是 incomingWire == null 时无条件保留 Room 旧值，忽略了非 null 的类型化 ReadConfig。已在 LegadoCoreRoomStore.saveBook 修正为：有 wire JSON 时按 readConfig 字段缺省/null 决定保留；无 wire JSON 时仅当类型化 ReadConfig 本身为 null 才保留。修复提交 8b4d32b；专用 CI #31（ID 48661744450）已启动，前置步骤成功，Android Instrumentation Kotlin 编译仍在执行。下一步跟踪该运行并在结束后读取完整报告。
 
 CI #30 的集成/JVM 测试、Rhino 固定依赖与扩展源码校验、KSP/schema export、Android Instrumentation Kotlin 编译均成功；Room schema 已在 artifact 中真实生成。第一阶段仍 PARTIAL / NOT VERIFIED，直到后续运行全部必需测试通过并完成报告审查，不进入 AnalyzeRule。
 
