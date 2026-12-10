@@ -1510,4 +1510,26 @@ class LegadoUpstreamModelsTest {
     }
 
 
+    @Test
+    fun pinnedRuleDeserializerRejectsNumericAndBooleanPrimitiveRulesAtSourceBoundary() {
+        val numeric = runCatching {
+            LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"https://numeric-rule.example","ruleSearch":42}"""
+            )
+        }
+        val boolean = runCatching {
+            LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"https://boolean-rule.example","ruleSearch":true}"""
+            )
+        }
+        assertTrue(numeric.isFailure, "Pinned rule adapter reparses numeric primitives as JSON models")
+        assertTrue(boolean.isFailure, "Pinned rule adapter reparses boolean primitives as JSON models")
+
+        val array = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://array-rule-still-null.example","ruleSearch":[]}"""
+        )
+        assertEquals(null, array.ruleSearch)
+    }
+
+
 }
