@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`3d22b1330dba3ca93590ab3f1a391985f0d254de`；本轮第三类最新登记 0709（0601–0709，共 109 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`3d22b1330dba3ca93590ab3f1a391985f0d254de`；本轮完成后 main HEAD：`2e561d0c7e15a047b3afb63afd519739b5a0d1c3`；第三类最新登记 0710（0601–0710，共 110 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -50,7 +50,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0709；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
+- 第三类序号当前登记到 0710；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要扫描全部旧 CI；仅当当前失败/接口/测试明确关联某条历史记录时才打开对应条目。
