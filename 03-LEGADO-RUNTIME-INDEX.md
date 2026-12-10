@@ -48,7 +48,7 @@
 ## 当前总状态
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
-- 先审计第三类历史 CI，不推进非第三类工作。
+- 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
 - 真实逻辑与端到端调用链优先，不以编译通过代替验收。
 ## 2026-11-24 历史回溯补充
 - 已从 GitHub Actions 实际 job/step 与日志回填早期 Run #43705149699（SDK setup 失败）、#43707974288（contract tests + pinned Rhino restore + APK build 成功）、#43719899764（另含 bounded Rhino replacement host tests，成功）。三者已分别标记失败/部分通过/部分通过；均未证明真实书源端到端。
@@ -319,3 +319,8 @@
 - 新增固定上游 INITIAL_GSON/GSON 转换器语义适配：String/Int/LocalDate coercion、六类规则对象/legacy JSON-string dispatch；保留 rawJson 无损载体。
 - 新增 sourceUrls 导入包装、URL 条目校验和 BookSource list export fixture。
 - 测试源码未运行，未启动 CI；第四册 0601–0708，共 108 条。
+
+
+## 2026-12-10 第三类 0708 补充：BookSource codec 真实入口接线（源码未验证）
+- LegadoBookSourceCodec 的实际 decodeObject 现映射固定上游 LegadoUpstreamBookSource + pinned Gson 转换器，保留原始 JSON 和本地导入安全上限。
+- 更新 codec fixtures 以覆盖 upstream String/Int coercion、legacy rule object 和 array rule null fallback；测试未运行。

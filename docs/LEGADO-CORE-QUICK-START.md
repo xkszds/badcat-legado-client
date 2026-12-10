@@ -8,7 +8,7 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0702–0705 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0705–0708 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 处理 PoC-3 / nested ajax 时，读取审计 §21.4–§21.6、§24.8–§24.12 和涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-10）
@@ -114,3 +114,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 删除先前错误地把上游 Gson 可接受/转换的字段一律拒绝的模型层严格校验；原始 rawJson 仍保留输入中的显式 null、未知字段和原始值。独立应用导入安全 codec 的大小/深度/重复 ID 限制不变。
 - 新增 sourceUrls 导入包装解析（含 allowSourceUrls 开关、null/空 URL 拒绝）、BookSource 列表无损导出、LocalDate 旧对象、Gson coercion fixtures。
 - 追加修正测试文件的 JsonParser import 缺失。以上仅源码核对与编辑，未运行 Gradle/测试。
+
+
+- 0708 后续复核：发现模型层过度严格校验与固定上游 Gson coercion 不一致；已将实际 BookSource codec 接到 pinned upstream typed model + Gson adapter，并保持文件大小/JSON 深度/数量/重复 URL 安全限制。规则字段 numeric/object coercion、ContentRule.maxBatchSize Int 转换及 array rule -> null 均有新测试源码，尚未执行。
+- 旧“拒绝所有错误类型/显式 null”模型层测试策略已被 0708 的上游 Gson parity 修正取代；当前以 pinned Gson 行为为准，rawJson 保留原始值。独立安全边界仍保留。

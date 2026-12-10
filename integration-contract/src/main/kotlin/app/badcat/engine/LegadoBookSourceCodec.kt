@@ -184,166 +184,58 @@ object LegadoBookSourceCodec {
         require(source.entrySet().size <= MAX_FIELDS_PER_SOURCE) {
             "Book source at index $index exceeds the $MAX_FIELDS_PER_SOURCE field limit"
         }
-        validateKnownFieldTypes(source, index)
-        val sourceId = source.stringOrNull("bookSourceUrl")
-            ?.takeIf(String::isNotBlank)
+        val upstream = LegadoUpstreamBookSource.decode(source.toString())
+        val sourceId = upstream.bookSourceUrl.takeIf(String::isNotBlank)
             ?: throw IllegalArgumentException("Book source at index $index has no bookSourceUrl")
-        val name = source.stringOrNull("bookSourceName")
-            ?.takeIf(String::isNotBlank)
-            ?: throw IllegalArgumentException("Book source '$sourceId' has no bookSourceName")
+
+        fun ruleJson(key: String): String? {
+            val value = source.get(key) ?: return null
+            if (value.isJsonNull) return null
+            return when {
+                value.isJsonObject -> value.asJsonObject.toString()
+                value.isJsonPrimitive && value.asJsonPrimitive.isString -> {
+                    val parsed = JsonParser.parseString(value.asString)
+                    parsed.takeIf { it.isJsonObject }?.asJsonObject?.toString()
+                }
+                else -> null
+            }
+        }
 
         return LegadoBookSource(
             sourceId = sourceId,
-            name = name,
-            group = source.stringOrNull("bookSourceGroup"),
-            sourceType = source.intOrDefault("bookSourceType", 0),
-            bookUrlPattern = source.stringOrNull("bookUrlPattern"),
-            customOrder = source.intOrDefault("customOrder", 0),
-            enabled = source.booleanOrDefault("enabled", true),
-            enabledExplore = source.booleanOrDefault("enabledExplore", true),
-            enabledCookieJar = source.nullableBooleanOrDefault("enabledCookieJar", true),
-            concurrentRate = source.stringOrNull("concurrentRate"),
-            header = source.stringOrNull("header"),
-            coverDecodeJs = source.stringOrNull("coverDecodeJs"),
-            bookSourceComment = source.stringOrNull("bookSourceComment"),
-            variableComment = source.stringOrNull("variableComment"),
-            lastUpdateTime = source.longOrDefault("lastUpdateTime", 0L),
-            respondTime = source.longOrDefault("respondTime", 180000L),
-            weight = source.intOrDefault("weight", 0),
-            jsLib = source.stringOrNull("jsLib"),
-            loginUrl = source.stringOrNull("loginUrl"),
-            loginUi = source.stringOrNull("loginUi"),
-            loginCheckJs = source.stringOrNull("loginCheckJs"),
-            exploreUrl = source.stringOrNull("exploreUrl"),
-            exploreScreen = source.stringOrNull("exploreScreen"),
-            searchUrl = source.stringOrNull("searchUrl"),
-            mainJs = source.stringOrNull("mainJs"),
-            ruleExploreJson = source.objectOrNull("ruleExplore"),
-            ruleSearchJson = source.objectOrNull("ruleSearch"),
-            ruleBookInfoJson = source.objectOrNull("ruleBookInfo"),
-            ruleTocJson = source.objectOrNull("ruleToc"),
-            ruleContentJson = source.objectOrNull("ruleContent"),
-            ruleReviewJson = source.objectOrNull("ruleReview"),
-            eventListener = source.booleanOrDefault("eventListener", false),
-            customButton = source.booleanOrDefault("customButton", false),
+            name = upstream.bookSourceName,
+            group = upstream.bookSourceGroup,
+            sourceType = upstream.bookSourceType,
+            bookUrlPattern = upstream.bookUrlPattern,
+            customOrder = upstream.customOrder,
+            enabled = upstream.enabled,
+            enabledExplore = upstream.enabledExplore,
+            enabledCookieJar = upstream.enabledCookieJar,
+            concurrentRate = upstream.concurrentRate,
+            header = upstream.header,
+            coverDecodeJs = upstream.coverDecodeJs,
+            bookSourceComment = upstream.bookSourceComment,
+            variableComment = upstream.variableComment,
+            lastUpdateTime = upstream.lastUpdateTime,
+            respondTime = upstream.respondTime,
+            weight = upstream.weight,
+            jsLib = upstream.jsLib,
+            loginUrl = upstream.loginUrl,
+            loginUi = upstream.loginUi,
+            loginCheckJs = upstream.loginCheckJs,
+            exploreUrl = upstream.exploreUrl,
+            exploreScreen = upstream.exploreScreen,
+            searchUrl = upstream.searchUrl,
+            mainJs = upstream.mainJs,
+            ruleExploreJson = ruleJson("ruleExplore"),
+            ruleSearchJson = ruleJson("ruleSearch"),
+            ruleBookInfoJson = ruleJson("ruleBookInfo"),
+            ruleTocJson = ruleJson("ruleToc"),
+            ruleContentJson = ruleJson("ruleContent"),
+            ruleReviewJson = ruleJson("ruleReview"),
+            eventListener = upstream.eventListener,
+            customButton = upstream.customButton,
             rawJson = source.toString(),
         )
-    }
-
-    private fun validateKnownFieldTypes(source: JsonObject, index: Int) {
-        val stringFields = listOf(
-            "bookSourceUrl", "bookSourceName", "bookSourceGroup", "bookUrlPattern",
-            "header", "jsLib", "loginUrl", "loginUi", "loginCheckJs", "concurrentRate",
-            "bookSourceComment", "variableComment", "coverDecodeJs", "exploreUrl", "exploreScreen", "searchUrl", "mainJs",
-        )
-        stringFields.forEach { key ->
-            val value = source.get(key) ?: return@forEach
-            require(value.isJsonNull || (value.isJsonPrimitive && value.asJsonPrimitive.isString)) {
-                "Book source at index $index has a non-string '$key' field"
-            }
-        }
-        listOf("enabled", "enabledExplore", "enabledCookieJar", "enabledReview", "eventListener", "customButton").forEach { key ->
-            val value = source.get(key) ?: return@forEach
-            require(value.isJsonNull || (value.isJsonPrimitive && value.asJsonPrimitive.isBoolean)) {
-                "Book source at index $index has a non-boolean '$key' field"
-            }
-        }
-        val integerFields = mapOf(
-            "bookSourceType" to Int.MIN_VALUE..Int.MAX_VALUE,
-            "customOrder" to Int.MIN_VALUE..Int.MAX_VALUE,
-            "weight" to Int.MIN_VALUE..Int.MAX_VALUE,
-        )
-        integerFields.forEach { (key, range) ->
-            source.get(key)?.let { value ->
-                require(value.isJsonNull || (
-                    value.isJsonPrimitive && value.asJsonPrimitive.isNumber &&
-                        runCatching { value.asBigDecimal.intValueExact() }.getOrNull()?.let(range::contains) == true
-                    )
-                ) {
-                    "Book source at index $index has an invalid '$key' field"
-                }
-            }
-        }
-        listOf("lastUpdateTime", "respondTime").forEach { key ->
-            source.get(key)?.let { value ->
-                require(value.isJsonNull || (
-                    value.isJsonPrimitive && value.asJsonPrimitive.isNumber &&
-                        runCatching { value.asBigDecimal.longValueExact() }.isSuccess
-                    )
-                ) {
-                    "Book source at index $index has an invalid '$key' field"
-                }
-            }
-        }
-        listOf("ruleExplore", "ruleSearch", "ruleBookInfo", "ruleToc", "ruleContent", "ruleReview").forEach { key ->
-            val value = source.get(key) ?: return@forEach
-            require(value.isJsonNull || value.isJsonObject || (
-                value.isJsonPrimitive && value.asJsonPrimitive.isString &&
-                    runCatching {
-                        com.google.gson.JsonParser.parseString(value.asString).isJsonObject
-                    }.getOrDefault(false)
-                )
-            ) {
-                "Book source at index $index has an invalid '$key' rule object"
-            }
-        }
-        source.get("ruleContent")?.let { value ->
-            if (value.isJsonObject || (value.isJsonPrimitive && value.asJsonPrimitive.isString)) {
-                val rule = runCatching {
-                    if (value.isJsonObject) value.asJsonObject
-                    else JsonParser.parseString(value.asString).asJsonObject
-                }.getOrNull() ?: return@let
-                rule.get("maxBatchSize")?.let { batchSize ->
-                    require(batchSize.isJsonNull || (
-                        batchSize.isJsonPrimitive && batchSize.asJsonPrimitive.isNumber &&
-                            runCatching { batchSize.asBigDecimal.intValueExact() }.isSuccess
-                        )
-                    ) {
-                        "Book source at index $index has an invalid 'ruleContent.maxBatchSize' field"
-                    }
-                }
-            }
-        }
-    }
-
-    private fun JsonObject.stringOrNull(key: String): String? {
-        val value = get(key) ?: return null
-        return if (value.isJsonNull) null else runCatching { value.asString }.getOrNull()
-    }
-
-    private fun JsonObject.intOrDefault(key: String, default: Int): Int {
-        val value: JsonElement = get(key) ?: return default
-        return runCatching { value.asInt }.getOrDefault(default)
-    }
-
-    private fun JsonObject.booleanOrDefault(key: String, default: Boolean): Boolean {
-        val value: JsonElement = get(key) ?: return default
-        return runCatching { value.asBoolean }.getOrDefault(default)
-    }
-
-    private fun JsonObject.nullableBooleanOrDefault(key: String, default: Boolean): Boolean? {
-        val value: JsonElement = get(key) ?: return default
-        if (value.isJsonNull) return null
-        return runCatching { value.asBoolean }.getOrElse {
-            throw IllegalArgumentException("Invalid boolean field '$key'")
-        }
-    }
-
-    private fun JsonObject.longOrDefault(key: String, default: Long): Long {
-        val value: JsonElement = get(key) ?: return default
-        if (value.isJsonNull) return default
-        return runCatching { value.asLong }.getOrElse {
-            throw IllegalArgumentException("Invalid integer field '$key'")
-        }
-    }
-
-    private fun JsonObject.objectOrNull(key: String): String? {
-        val value = get(key) ?: return null
-        return when {
-            value.isJsonObject -> value.asJsonObject.toString()
-            value.isJsonPrimitive && value.asJsonPrimitive.isString ->
-                com.google.gson.JsonParser.parseString(value.asString).asJsonObject.toString()
-            else -> null
-        }
     }
 }

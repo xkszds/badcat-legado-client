@@ -943,3 +943,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 sourceUrls 包装导入模型与 allowSourceUrls 控制，按上游导入逻辑拒绝 null/空 URL；增加 BookSource 数组无损导出和 LocalDate 旧对象/Gson coercion 测试源码。
 - 发现并修复此前模型测试源码缺少 JsonParser import 的编译问题（仅静态修正，未实际编译）。
 - 当前仍未运行 Gradle/单测/CI；未修改 workflow，未主动启动/取消 CI，未构建 APK。第一阶段继续进行中。
+
+
+## 2026-12-10 第一阶段追加：BookSource codec 接入上游模型转换器（源码未验证）
+
+- 将实际使用的 LegadoBookSourceCodec.decodeObject 接入 LegadoUpstreamBookSource 与 pinned Gson adapters，不再维护一套与上游不同的字符串/整数/规则对象 coercion；仍保留 5 MiB、64 层、来源数/字段数、重复 source URL 等本地安全限制。
+- 字段映射覆盖上游 BookSource 元数据、登录脚本、发现/搜索 URL、六类规则、事件/自定义按钮；原始 source JSON 保留未知字段、显式 null 和规则原始 wire 值。
+- 新增 codec 层数值/对象转字符串、整数 Number.toInt、ContentRule.maxBatchSize、规则数组回退 null、非法 legacy JSON-string 抛错 fixtures；修正模型层测试为“模型默认值可解码、实际导入边界要求 bookSourceUrl”。
+- 之前追加的“模型层严格拒绝错误类型/非空 null”策略已由 pinned Gson parity 取代，不再作为当前模型契约；历史记录保留。应用安全输入边界与上游转换行为分离。
+- 未运行 Gradle/单测/CI；未启动/取消 workflow、未改 workflow、未构建 APK。第一阶段仍未完成。

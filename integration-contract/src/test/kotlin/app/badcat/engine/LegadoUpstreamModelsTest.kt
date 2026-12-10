@@ -97,12 +97,12 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
-    fun rejectsMissingUpstreamIdentity() {
+    fun allowsModelDefaultsButImportBoundaryRequiresBookSourceUrl() {
+        val model = LegadoUpstreamBookSource.decode("{}")
+        assertEquals("", model.bookSourceUrl)
+        assertEquals("", model.bookSourceName)
         kotlin.test.assertFailsWith<IllegalArgumentException> {
-            LegadoUpstreamBookSource.decode("""{"bookSourceName":"missing url"}""")
-        }
-        kotlin.test.assertFailsWith<IllegalArgumentException> {
-            LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"https://missing-name.example"}""")
+            LegadoUpstreamModelJson.decodeBookSourceImport("{}")
         }
     }
 
