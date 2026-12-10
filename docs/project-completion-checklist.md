@@ -811,3 +811,8 @@
 
 
 - **0702 回归补充：** success fixture 分离 URL-js/bodyJs evaluator，遵循上游 URL-js null 返回时保留原 URL、bodyJs nullable `toString()` 的区别；新增 bodyJs 抛错后只发送一次 HTTP，并在下一次同 source evaluate 中验证 outer `result` 与 lexical 状态恢复。测试仍未执行，不能记为通过。
+
+
+### 2026-12-10 第三类 0703：nested AJAX binding parity 静态审计
+
+固定上游 `AnalyzeUrl.evalJS(jsStr, result)` 的实现是每次新建 `ScriptBindings`，填入阶段 result 与 Java/source 等 host bindings，再 chain 到 source jsLib shared scope 或 crypto fallback；不是在调用者持久 lexical scope 上覆盖 result。发现 0702 的同 scope 注入只验证普通 `var result`，对 `let/const result` 不充分；现有 nested fixture 还要求 nested JS 读写外层 lexical `let`，与上游 scope 边界未对齐。已在审计 §24.10 登记 0703 后续：建立 per-stage child bindings、source shared-state 连接与隔离测试。仅静态对比，未执行测试/Gradle/CI；未修改 workflow、未打 APK、未做设备或真实书源测试。PoC-3 仍 NOT APPROVED。
