@@ -683,7 +683,11 @@ class LegadoRoomBookSourceCatalog(
  private suspend fun migrateLegacyOnce() {
   val id="legacy-book-source-catalog-v1"
   if(db.migrationMarkers().get(id)!=null)return
-  val bytes=if(legacy.baseFile.exists()) legacy.openRead().use { input ->
+  val legacyBackupFile=File(legacy.baseFile.path+".bak")
+  // AtomicFile may leave only the backup after an interrupted write. openRead()
+  // restores that last committed generation before exposing its contents.
+  val hasLegacyGeneration=legacy.baseFile.exists() || legacyBackupFile.exists()
+  val bytes=if(hasLegacyGeneration) legacy.openRead().use { input ->
    val out=ByteArrayOutputStream();val buf=ByteArray(8192)
    while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=LegadoBookSourceCodec.MAX_IMPORT_BYTES){"Legacy catalog exceeds 5 MiB"};out.write(buf,0,n)}
    out.toByteArray()
