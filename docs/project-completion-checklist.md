@@ -820,7 +820,7 @@
 
 ### 2026-12-10 Actions 触发异常补记
 
-0703 文档提交意外触发 Android debug workflow Run #5362（ID `48439854707`）。检查 job steps 确认后续除第一层测试外还会组装 APK 并执行 live-source probes，因此不计作第一层专用验证。当前 GitHub 连接无取消 run 的可用动作，不能声称已取消；后续文档提交使用 `[skip ci]` 避免重复触发。Run 地址：https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707。
+0703 文档提交意外触发 Android debug workflow Run #5362（ID `48439854707`）。检查 job steps 确认该运行除第一层测试外还会组装 APK 并执行 live-source probes，因此不计作第一层专用验证；后续文档提交使用 `[skip ci]` 避免重复触发。Run 地址：https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707。
 
 
 ## 2026-12-10 第三类 0704：nested AJAX child binding parity（源码实现，未验证）
