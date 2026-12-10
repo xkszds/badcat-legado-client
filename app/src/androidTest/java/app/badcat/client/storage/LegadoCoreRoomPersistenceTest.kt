@@ -1520,6 +1520,51 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun expiredSearchCleanupRejectsRawOnlyOrphanOutsideTypedExpiryRows() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        try {
+            val source = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"expiry-orphan-source","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            val expired = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"expiry-orphan-expired","origin":"expiry-orphan-source","originName":"Source","name":"Old","author":"A","tocUrl":"toc","time":1}"""
+            )
+            val store = LegadoCoreModelStore(db)
+            store.saveSearchBooks(listOf(expired))
+
+            // A raw-only row has no typed timestamp and therefore cannot appear
+            // in olderThan(). It must nevertheless block a destructive cleanup.
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.searchBookRaw().insertAll(
+                listOf(
+                    LegadoSearchBookRawEntity(
+                        "expiry-orphan-raw-only",
+                        """{"bookUrl":"expiry-orphan-raw-only","origin":"expiry-orphan-source","name":"Orphan"}""",
+                    )
+                )
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+
+            val failure = runCatching { store.clearExpiredSearchBooks(5) }
+            assertTrue("Raw-only SearchBook identity must block expiry cleanup", failure.isFailure)
+            assertNotNull("Expired typed row must remain after the rejected cleanup", db.searchBooks().get(expired.bookUrl))
+            assertNotNull("Raw-only orphan must remain available for repair", db.searchBookRaw().get("expiry-orphan-raw-only"))
+        } finally {
+            sqlite.execSQL("DELETE FROM legado_search_book_raw WHERE bookUrl = 'expiry-orphan-raw-only'")
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+            db.close()
+        }
+    }
+
+    @Test
     fun failedBookAndChapterReplacementRollsBackParentAndRawRows() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
