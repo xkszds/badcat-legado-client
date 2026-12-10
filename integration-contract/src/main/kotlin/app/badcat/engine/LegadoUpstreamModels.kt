@@ -358,6 +358,8 @@ data class LegadoSearchBook(
     val chapterWordCount: Int = -1,
     val respondTime: Int = -1,
     @Transient val rawJson: String = "",
+    // Room projections need a stable baseline for the dynamic upstream time default.
+    @Transient val rawProjectionJson: String = "",
 ) : Comparable<LegadoSearchBook> {
     // Pinned upstream SearchBook.equals/hashCode use bookUrl identity.
     override fun equals(other: Any?): Boolean =
@@ -609,8 +611,32 @@ object LegadoUpstreamModelJson {
 
     fun decodeSearchBook(rawJson: String): LegadoSearchBook {
         val root = objectRoot(rawJson, "SearchBook")
-        return gson.fromJson(root, LegadoSearchBook::class.java).copy(rawJson = rawJson)
+        val decoded = gson.fromJson(root, LegadoSearchBook::class.java)
+        return decoded.copy(
+            rawJson = rawJson,
+            rawProjectionJson = gson.toJsonTree(decoded).toString(),
+        )
     }
+
+    /**
+     * Reattach the exact Room projection as the no-op serialization baseline.
+     * The typed row is the persisted value of upstream constructor defaults
+     * which may be dynamic (for example System.currentTimeMillis()) and absent
+     * from the original wire document.
+     */
+    fun withBookProjectionSnapshot(book: LegadoBook, rawJson: String): LegadoBook =
+        book.copy(
+            rawJson = rawJson,
+            rawProjectionJson = gson.toJsonTree(book).toString(),
+        )
+
+    fun withSearchBookProjectionSnapshot(
+        searchBook: LegadoSearchBook,
+        rawJson: String,
+    ): LegadoSearchBook = searchBook.copy(
+        rawJson = rawJson,
+        rawProjectionJson = gson.toJsonTree(searchBook).toString(),
+    )
 
     fun decodeReadConfig(rawJson: String): LegadoReadConfig {
         val root = objectRoot(rawJson, "ReadConfig")
