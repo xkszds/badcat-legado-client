@@ -89,12 +89,13 @@ class LegadoCoreRoomPersistenceTest {
                 readConfig = app.badcat.engine.LegadoReadConfig(reverseToc = true),
             )
             store.saveBook(original)
-            store.saveBook(original.copy(name = "Updated", customCoverUrl = null, persistedCoverUrl = null, readConfig = null))
-            val loaded = store.book("book-2")!!
+            store.saveBook(original.copy(bookUrl = "book-2-replaced", name = "Updated", customCoverUrl = null, persistedCoverUrl = null, readConfig = null))
+            val loaded = store.book("book-2-replaced")!!
             assertEquals("Updated", loaded.name)
             assertEquals("local-cover", loaded.customCoverUrl)
             assertEquals("persisted-cover", loaded.persistedCoverUrl)
             assertEquals(true, loaded.readConfig?.reverseToc)
+            assertEquals(null, store.book("book-2"))
         } finally {
             db.close()
         }
