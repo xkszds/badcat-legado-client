@@ -816,3 +816,8 @@
 ### 2026-12-10 第三类 0703：nested AJAX binding parity 静态审计
 
 固定上游 `AnalyzeUrl.evalJS(jsStr, result)` 的实现是每次新建 `ScriptBindings`，填入阶段 result 与 Java/source 等 host bindings，再 chain 到 source jsLib shared scope 或 crypto fallback；不是在调用者持久 lexical scope 上覆盖 result。发现 0702 的同 scope 注入只验证普通 `var result`，对 `let/const result` 不充分；现有 nested fixture 还要求 nested JS 读写外层 lexical `let`，与上游 scope 边界未对齐。已在审计 §24.10 登记 0703 后续：建立 per-stage child bindings、source shared-state 连接与隔离测试。仅静态对比，未执行测试/Gradle/CI；未修改 workflow、未打 APK、未做设备或真实书源测试。PoC-3 仍 NOT APPROVED。
+
+
+### 2026-12-10 Actions 触发异常补记
+
+0703 文档提交意外触发 Android debug workflow Run #5362（ID `48439854707`）。检查 job steps 确认后续除第一层测试外还会组装 APK 并执行 live-source probes，因此不计作第一层专用验证。当前 GitHub 连接无取消 run 的可用动作，不能声称已取消；后续文档提交使用 `[skip ci]` 避免重复触发。Run 地址：https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707。
