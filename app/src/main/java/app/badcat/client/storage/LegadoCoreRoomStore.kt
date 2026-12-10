@@ -372,12 +372,17 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
-    suspend fun replaceBookAndChapters(book: LegadoBook, chapters: List<LegadoBookChapter>) {
+    suspend fun replaceBookAndChapters(
+        book: LegadoBook,
+        chapters: List<LegadoBookChapter>,
+        previousBookUrl: String? = null,
+    ) {
         require(chapters.all { it.bookUrl == book.bookUrl }) {
             "Every replacement chapter must belong to the replacement book"
         }
         db.withTransaction {
-            val old = db.books().get(book.bookUrl) ?: db.books().getByNameAuthor(book.name, book.author)
+            val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { db.books().get(it) }
+            val old = db.books().get(book.bookUrl) ?: previous ?: db.books().getByNameAuthor(book.name, book.author)
             val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
             val merged = if (old == null) book else book.copy(
                 customCoverUrl = old.customCoverUrl,
@@ -388,6 +393,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val bookJson = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
             db.books().insertAll(listOf(LegadoRoomEntityMapper.book(merged)))
             db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, bookJson))
+            if (previous != null) db.books().delete(previous.bookUrl)
             db.chapters().deleteForBook(book.bookUrl)
             db.chapters().insertAll(chapters.map(LegadoRoomEntityMapper::chapter))
             db.chapterRaw().insertAll(chapters.map { chapter ->
