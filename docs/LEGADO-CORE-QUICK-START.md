@@ -51,6 +51,7 @@
 - 0741：修复 BookChapter 与 SearchBook 新快照替换时旧未知字段丢失；目录替换前捕获旧章节 raw 扩展，搜索结果更新按 bookUrl 合并未知字段；新增 Android Room 回归测试，未执行。
 - 0742：修复 previousBookUrl 换源/身份变更时旧章节 raw 扩展未迁移；替换前捕获目标与旧身份的章节扩展，按 (url, bookUrl) 精确匹配、按 URL 回退；新增 Android Room 回归测试，未执行。
 - 0743：修复未传 previousBookUrl、但新 Book 因 (name, author) 唯一索引替换旧 Book 时章节未知字段丢失；将隐式被替换的旧 Book 纳入章节 raw 扩展候选，并按目标/显式旧身份/唯一索引冲突身份优先级回退；新增 Android Room 回归测试，未执行。
+- 0744：修复父 Book 快照将 `readConfig` 显式置 null、但存储层保留旧本地配置时嵌套 future 字段丢失；当父 JSON 无可用嵌套对象时，以保留的 ReadConfig 自身 raw JSON 为合并基线；新增模型层与 Android Room 回归测试，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
