@@ -11049,3 +11049,44 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - This addendum corrects the owner matrix with the actual existing Badcat UI persistence stores; it does not change the conclusion that a live upstream Book/BookChapter repository and batch-save owner are absent from the engine graph.
 - No product/test source was modified. No tests, Gradle, CI, APK, live-source, emulator or device execution occurred.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 24.435 — Legacy BookSource login form and loginUi-JS caller closure (2026-12-10)
+
+### Exact pinned and host snapshots
+
+- Badcat branch starting HEAD: 1561f6ae27910b8b807a123932a02f752e1e5a67; the preceding product-source snapshot is unchanged by the documentation-only commits in this branch interval.
+- Pinned Legado: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Pinned blobs: `BaseSource.kt` `9f5174d7ad6cb74a7e6b2d1f9260d90e3e8e6baa`; `SourceLoginActivity.kt` `6a1edbb8292a1158eebf29dd3f07494d53978648`; `SourceLoginDialog.kt` `391c64dbd5cc3c4064b6b829208d9e832c71b845`; `SourceLoginJsExtensions.kt` `a14f01b3774998d09619a79ce977fc593b6a28f1`; `SourceLoginV2Delegate.kt` `2b5fb5b0e7efb5b1df36ff906a8ce17b672ac41c`.
+- Host blobs: `SourceBrowserDialogHost.kt` `d0d1912e1752eac127fbd9deb23b859550d9e981`; `SourceLoginUiV2Activity.kt` `e177dd99a32704ee47d5d4a269f6f4f3c85dd88d`; `LegadoSourceLoginUiV2Service.kt` `b196ab20b915b75862e68b9031bcdc20bc5f77ed`; `SourceLoginSession.kt` `cdc909fb145c0081381176b43163ac69469e5cfe`; `LegadoLoginUiV2.kt` `e492a90edcdcc1a03efcd1059aab912b3836c3dc`.
+
+### Pinned login contract and caller behavior
+
+1. `BaseSource.hasLoginForm()` returns true for a non-empty `loginUi` value other than the whitespace-normalized empty array `[]`; `hasLogin()` is true when either `loginUrl` exists or a login form exists (`BaseSource.kt:166-172)).
+2. `SourceLoginActivity.initView()` selects the login UI by that predicate: no form opens `WebViewLoginFragment`; a form opens `SourceLoginDialog` (`SourceLoginActivity.kt:27-34)). This precedence is independent of whether the form is declarative JSON or inline JS.
+3. `SourceLoginDialog` has two legacy form modes:
+   - If `getLoginUiJs()` extracts inline JS from `loginUi`, it evaluates that script and renders its returned `RowUi` list. It can re-render dynamically through `SourceLoginJsExtensions.Callback` (`SourceLoginDialog.kt:84-110, 118-124, 722-768)).
+   - Otherwise it parses the legacy `loginUi` JSON array into `RowUi` and renders the row controls. The inspected renderer handles text/password/select/toggle/label/button rows, preserves row identity during dynamic updates, and uses the source login extension callback/actions (`SourceLoginDialog.kt:258-330, 662-706)).
+4. Login UI v2 is a separate third branch: `SourceLoginDialog` delegates to `SourceLoginV2Delegate`, which calls `BaseSource.evalLoginUiV2/evalLoginActionV2` with state, form, and optional live Book/BookChapter context. Do not equate the v2 contract with legacy RowUi or inline loginUi JS.
+5. `BaseSource.getLoginJs()` separately extracts/evaluates the login script from `loginUrl`; the BookSource override for JS-source login may instead return `mainJs`. The JS-source `mainJs` login mismatch and BaseSource receiver/login-info differences are already recorded in §24.417 and are not duplicated as a new finding here.
+
+### Current Badcat route behavior
+
+- `classifyBookSourceLoginRoute()` checks v2 first, then treats any non-empty `loginUi` other than `[]` as `LEGACY_FORM`, then chooses `LEGACY_WEB_VIEW` when `loginUrl` is nonblank, otherwise `UNAVAILABLE` (`SourceBrowserDialogHost.kt:1354-1378)). This preserves the upstream form-before-WebView route precedence.
+- The production `open("login")` handler sends v2 to `SourceLoginUiV2Activity`, legacy WebView login to `AndroidSourceWebViewHost.openBrowser()`, and `LEGACY_FORM` to a toast stating that the old form format is not connected (`SourceBrowserDialogHost.kt:295-358)).
+- Therefore the host currently supports the v2 form path and a bounded loginUrl browser path, but does **not** render either legacy RowUi JSON forms or legacy inline loginUi JS forms. This is a confirmed reachable feature gap, not merely a method-name omission. Invalid/non-empty legacy loginUi payloads also enter the legacy-form route and are not silently treated as WebView login.
+- The v2 service/activity is explicitly bounded to the v2 marker and does not implement legacy form parsing/rendering or the legacy `SourceLoginJsExtensions.Callback` event lifecycle. The host login-info encryption/store work in §24.417 remains a separate foundation and does not close this UI/action gap.
+
+### Required Stage-1 compatibility surface (not authorized here)
+
+- Preserve the exact route decision: `hasLoginForm()` takes precedence over WebView login when a non-empty form is declared; empty `[]` plus loginUrl uses WebView login.
+- Implement the legacy JSON RowUi renderer and its field types/defaults/options/actions; separately support inline `loginUi` JS evaluation and dynamic re-render callbacks. Keep Login UI v2 behavior distinct.
+- Bind the pinned source login receiver and callback context with source/book/chapter/state/form identity, and preserve login info/header/cookie effects and error/cancellation behavior. Do not route legacy forms through the v2 parser or claim support because the UI can display the v2 activity.
+- Add pinned fixtures for empty/no-form, legacy RowUi array, inline JS loginUi, v2 marker, loginUrl-only, and combined form+loginUrl precedence. Differential assertions must cover rendered row type/value/default, callback-driven rerender, login submit and persistence effects.
+
+### Disposition
+
+- This closes a source-backed login routing/caller gap in the current Stage-0 static audit; it does not implement login behavior or authorize a Stage-1 patch.
+- No production/test/Gradle/dependency/workflow/manifest/schema/UI files were modified. No tests, build, Layer-1 CI, Layer-2 acceptance, APK, live-source, emulator or device execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: continue the remaining caller-qualified Web/RSS/login API and reflection/consumer-rule closure, then reconcile this login callback surface with the unified typed Host Port matrix before Stage-0 GO/NO-GO.

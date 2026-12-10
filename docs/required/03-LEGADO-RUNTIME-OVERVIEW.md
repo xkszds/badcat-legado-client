@@ -2852,3 +2852,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Corrected the owner matrix: the unresolved gap is not "no reading state"; it is the absence of one canonical engine Book/BookChapter identity and the adapter preserving index/URL/reorder/duplicate semantics while keeping the existing shelf/progress stores as the single UI owners.
 - Exact owners and five design decisions are recorded in architecture audit §24.434. No source/test/schema/DB changes or tests/build/CI/APK/device execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 2026-12-10 — Task 026 checkpoint: legacy BookSource login-form caller gap
+
+- Compared pinned `BaseSource.hasLoginForm/hasLogin`, `SourceLoginActivity`, `SourceLoginDialog`, `SourceLoginJsExtensions` and `SourceLoginV2Delegate` with Badcat `SourceBrowserDialogHost`, `SourceLoginUiV2Activity` and `LegadoSourceLoginUiV2Service`.
+- Confirmed the upstream login entry has three distinct paths: legacy RowUi JSON form, legacy inline `loginUi` JS-rendered form, and Login UI v2. No-form sources use WebView login. The current host correctly preserves form-before-WebView route precedence, but the legacy form route explicitly shows “旧版表单登录，当前未接入该表单格式”; only the v2 form and bounded loginUrl browser path are wired.
+- This is a reachable BookSource login capability gap, not a v2 parser bug. The JS-source `mainJs` login selection and BaseSource login receiver differences remain the separate findings in §24.417.
+- Exact upstream/host blob identities, route conditions, caller paths, required differential fixtures and exclusions are recorded in architecture audit §24.435.
+- Documentation-only Stage-0 audit. No product/test/Gradle/dependency/manifest/workflow/UI changes and no tests, Layer-1 CI, Layer-2, build, APK, live-source or device execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
