@@ -109,7 +109,8 @@
 - 0799：修正规则 adapter 对 JSON primitive 的分派，按上游对所有 primitive 调用 `INITIAL_GSON.fromJson(asString, Rule)`；数值/布尔 primitive 在 BookSource 整体解码时失败，Room 列 converter 仍按上游失败回落 null；新增模型边界测试，未执行。
 - 0800：修复父模型自身没有 rawJson、但嵌套规则/ReadConfig 带有原始快照时，Gson 序列化会丢弃嵌套 future 字段的问题；新增 BookSource 规则与 Book ReadConfig 回归，未执行。
 - 0801：修复 `OkHttpSourceRequestClient.execute` 重试循环导致 `try` 表达式推断为 `Any` 的编译错误：先保存最新响应，重试结束后显式返回 `EngineResult.Success`；保持重试次数与 HTTP 状态策略不变。
-- 0802：新增本地 HTTP server 回归，先返回 503、重试后返回 200，断言请求两次且结果为 Success；测试源码尚未执行。\n- 0803：静态对照固定上游六类 Rule 构造器，新增字段 inventory 守卫，逐一锁定 Explore/Search/BookInfo/TOC/Content/Review 的持久字段集合，防止上游字段变更后投影模型静默漏字段；测试源码尚未执行。
+- 0802：新增本地 HTTP server 回归，先返回 503、重试后返回 200，断言请求两次且结果为 Success；测试源码尚未执行。
+- 0803：静态对照固定上游六类 Rule 构造器，新增字段 inventory 守卫，逐一锁定 Explore/Search/BookInfo/TOC/Content/Review 的持久字段集合，防止上游字段变更后投影模型静默漏字段；测试源码尚未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
