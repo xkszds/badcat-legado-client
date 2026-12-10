@@ -870,6 +870,45 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun duplicateBookSourceImportKeepsUnknownFieldsFromEarlierSnapshots() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val imported = catalog.importJson(
+                """[
+                    {"bookSourceUrl":"duplicate-import-source","bookSourceName":"First","searchUrl":"https://example.invalid/first","futureFromFirst":{"keep":1}},
+                    {"bookSourceUrl":"duplicate-import-source","bookSourceName":"Last","searchUrl":"https://example.invalid/last","futureFromLast":{"keep":2}}
+                ]"""
+            )
+
+            assertTrue(imported is app.badcat.engine.EngineResult.Success)
+            assertEquals("Last", db.bookSources().get("duplicate-import-source")?.bookSourceName)
+            assertEquals("https://example.invalid/last", db.bookSources().get("duplicate-import-source")?.searchUrl)
+            val raw = JsonParser.parseString(
+                db.bookSourceRaw().get("duplicate-import-source")!!.rawJson
+            ).asJsonObject
+            assertEquals("Last", raw.get("bookSourceName").asString)
+            assertEquals("https://example.invalid/last", raw.get("searchUrl").asString)
+            assertEquals(
+                1,
+                raw.getAsJsonObject("futureFromFirst").get("keep").asInt,
+            )
+            assertEquals(
+                2,
+                raw.getAsJsonObject("futureFromLast").get("keep").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun bookSourceStatusUpdatePreservesCurrentMetadataAndFutureFields() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
