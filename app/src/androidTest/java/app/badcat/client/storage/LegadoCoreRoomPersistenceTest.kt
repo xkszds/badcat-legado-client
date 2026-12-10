@@ -324,6 +324,61 @@ class LegadoCoreRoomPersistenceTest {
 
 
     @Test
+    fun refreshingChapterAndSearchSnapshotsPreservesPreviouslyUnknownFields() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"snapshot-source","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"snapshot-chain-book","name":"Novel","author":"Author"}"""
+            )
+            val oldChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"snapshot-chapter","bookUrl":"snapshot-chain-book","title":"Old title","index":0,"futureChapter":{"keep":true}}"""
+            )
+            store.replaceBookAndChapters(book, listOf(oldChapter))
+
+            val refreshedChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"snapshot-chapter","bookUrl":"snapshot-chain-book","title":"New title","index":0}"""
+            )
+            store.replaceBookAndChapters(book, listOf(refreshedChapter))
+            val loadedChapter = store.chapters("snapshot-chain-book").single()
+            assertEquals("New title", loadedChapter.title)
+            val chapterWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loadedChapter.rawJson, loadedChapter)
+            ).asJsonObject
+            assertTrue(chapterWire.getAsJsonObject("futureChapter").get("keep").asBoolean)
+
+            val oldSearch = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"snapshot-search","origin":"snapshot-source","originName":"Source","name":"Old result","author":"Author","tocUrl":"toc","futureSearch":{"keep":9}}"""
+            )
+            store.saveSearchBooks(listOf(oldSearch))
+            val refreshedSearch = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"snapshot-search","origin":"snapshot-source","originName":"Source","name":"New result","author":"Author","tocUrl":"toc-2"}"""
+            )
+            store.saveSearchBooks(listOf(refreshedSearch))
+            val loadedSearch = store.searchBooks("snapshot-source").single()
+            assertEquals("New result", loadedSearch.name)
+            assertEquals("toc-2", loadedSearch.tocUrl)
+            val searchWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loadedSearch.rawJson, loadedSearch)
+            ).asJsonObject
+            assertEquals(9, searchWire.getAsJsonObject("futureSearch").get("keep").asInt)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun replacingBookSnapshotKeepsPreviouslyUnknownTopLevelAndNestedFields() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
