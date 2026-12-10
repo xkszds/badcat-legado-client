@@ -741,6 +741,11 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
 
     suspend fun chapters(bookUrl: String): List<LegadoBookChapter> = db.withTransaction {
         val typedRows = db.chapters().byBook(bookUrl)
+        if (typedRows.isNotEmpty()) {
+            check(db.books().get(bookUrl) != null) {
+                "Chapter rows reference missing Book parent $bookUrl"
+            }
+        }
         val rawRows = db.chapterRaw().byBook(bookUrl)
         val typedKeys = typedRows.map { it.url to it.bookUrl }.toSet()
         val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
@@ -842,7 +847,13 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
 
     suspend fun searchBooks(sourceId: String): List<LegadoSearchBook> = db.withTransaction {
         val rawByUrl = validatedSearchBookRawByUrl()
-        db.searchBooks().bySource(sourceId).map { entity ->
+        val rows = db.searchBooks().bySource(sourceId)
+        if (rows.isNotEmpty()) {
+            check(db.bookSources().get(sourceId) != null) {
+                "SearchBook rows reference missing BookSource parent $sourceId"
+            }
+        }
+        rows.map { entity ->
             val rawJson = rawByUrl[entity.bookUrl]
                 ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}")
             LegadoRoomEntityMapper.searchBookProjection(entity, checkedSearchBookEntity(entity, rawJson))
@@ -981,6 +992,11 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
 
     suspend fun exportChaptersJson(bookUrl: String): String = db.withTransaction {
         val typedRows = db.chapters().byBook(bookUrl)
+        if (typedRows.isNotEmpty()) {
+            check(db.books().get(bookUrl) != null) {
+                "Chapter rows reference missing Book parent $bookUrl; refusing export"
+            }
+        }
         val rawRows = db.chapterRaw().byBook(bookUrl)
         val typedKeys = typedRows.map { it.url to it.bookUrl }.toSet()
         val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
@@ -998,7 +1014,13 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
 
     suspend fun exportSearchBooksJson(sourceId: String): String = db.withTransaction {
         val rawByUrl = validatedSearchBookRawByUrl()
-        val searchBooks = db.searchBooks().bySource(sourceId).map { entity ->
+        val rows = db.searchBooks().bySource(sourceId)
+        if (rows.isNotEmpty()) {
+            check(db.bookSources().get(sourceId) != null) {
+                "SearchBook rows reference missing BookSource parent $sourceId; refusing export"
+            }
+        }
+        val searchBooks = rows.map { entity ->
             val rawJson = rawByUrl[entity.bookUrl]
                 ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}; refusing lossy export")
             LegadoRoomEntityMapper.searchBookProjection(entity, checkedSearchBookEntity(entity, rawJson))
