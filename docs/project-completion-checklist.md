@@ -1132,3 +1132,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 
 - Task 0728 audit snapshot：\`18b6fb1c6bfe5d153775d74eda191e94558724fd\`。下一步是按审计方案实现真实 Room core store 与单一 writer 迁移；目前仍无 Room runtime/database。
+
+
+## 2026-12-10 第三类 0729 当前状态（登记）
+
+- main 最新起始基线：`94de16c4c074882d4d5c0bcd797a7aa4cfe9982a`；第三类已登记至 0729（0601–0729 共 129 条）。
+- 0728 完成静态 owner/migration audit；0729 已登记真实 Room 四实体数据库、DAO、单一 BookSource repository 和旧 AtomicFile 幂等迁移实施。
+- 目前尚未新增 Room runtime/database/DAO，也未迁移旧数据；不得将登记写成实现完成。第一阶段仍未验收；AnalyzeRule/AnalyzeUrl 不得提前开始。
+- 不启动/取消 CI、不修改 workflow、不构建 APK、不进入第二层八大类验收；原版 APK 与原版数据只读。
