@@ -1173,3 +1173,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - Task 0731：在 app 层 `LegadoCoreRoomContractTest` 增加生产实体注解检查，直接比较四个实体的表名、主键列顺序、索引列/唯一性、外键父子列与 CASCADE 策略，以及所有显式 `@ColumnInfo.defaultValue`；对照固定上游 `LegadoPinnedRoomSchema` manifest。此前测试只检查 JVM 字段名/类型，不能证明 Room 注解与 SQL schema 一致。
 - Task 0732：增加 Android Room 事务回滚测试。先持久化带 future 字段的书籍和章节，再尝试替换为两个相同章节 index 的目录，利用 pinned `(bookUrl,index)` 唯一索引触发失败，断言事务回滚后旧 Book、旧 TOC、Book future JSON 和 Chapter future JSON 全部保留。
 - 本轮仅新增测试源码与更新必读记录；未运行 Gradle/KSP、JVM/Android 测试、Room schema export、CI、APK 或真机验证。第一阶段仍未完成；不得将测试源码记为通过。
+
+
+## 2026-12-10 第一阶段补齐：四类模型跨数据库重开持久化（0733）
+
+- Task 0733：新增文件型 Room 数据库 close/reopen 回归测试，写入 Book、BookChapter、SearchBook、BookSource 及其各自未知 future JSON 字段，关闭数据库后重新打开，再读取并验证四类未知字段仍完整存在。
+- 该测试补足此前仅使用 `Room.inMemoryDatabaseBuilder` 的局限，开始覆盖真实 SQLite 文件持久化边界；仍未覆盖旧 AtomicFile 数据迁移的真实设备故障注入。
+- 本轮未执行 Gradle/KSP、JVM/Android 测试或 Room schema export；未启动 CI、未构建 APK、未进行真机验证。测试源码不等于通过，第一阶段仍未完成。
