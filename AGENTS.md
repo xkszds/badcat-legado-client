@@ -5,9 +5,9 @@ These instructions are persistent requirements for all future work on this repos
 ## Fast-start / bounded reading (mandatory)
 - At the start of every task, read this file and `docs/LEGADO-CORE-QUICK-START.md`.
 - Read `docs/project-completion-checklist.md` only at its quick status summary and latest dated update; do not load the full historical document by default.
-- Read `03-LEGADO-RUNTIME-INDEX.md` for the third-category map, then open only the relevant numbered ledger entries. Never read all CI ledgers or the full audit report unless the task requires historical reconstruction.
+- Read `03-LEGADO-RUNTIME-INDEX.md` for the third-category scope and `03-LEGADO-CI-SUMMARY.md` for its concise purpose/current status. Do not open old per-CI ledgers; they have been removed from the working tree. Use Git history or native Actions records only when a specific historical fact is necessary.
 - For Legado nested AJAX/PoC-3 work, consult only the relevant sections (§21.4–§24) of `docs/audits/legado-runtime-poc3-service-contract-map.md` before touching related code.
-- The quick-start document is the compact current-state source; after a task, update it and the full checklist's dated log. Keep historical evidence in its existing ledger; do not duplicate it.
+- The quick-start document is the compact current-state source; after a task, update it and the full checklist's dated log. Keep only concise third-category scope/purpose/status in `03-LEGADO-CI-SUMMARY.md`; do not recreate verbose per-CI ledgers or duplicate run logs.
 
 ## User requirements
 - Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.
