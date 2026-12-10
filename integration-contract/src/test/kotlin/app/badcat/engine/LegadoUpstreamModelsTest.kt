@@ -751,4 +751,38 @@ class LegadoUpstreamModelsTest {
             fields(LegadoParagraphAnchor::class.java)
         )
     }
+
+    @Test
+    fun mergesUnknownTopLevelAndNestedFieldsWhenReplacingModelSnapshot() {
+        val oldSourceRaw = """{"bookSourceUrl":"s","ruleSearch":"{\\"bookList\\":\\"old\\",\\"futureRule\\":{\\"keep\\":true}}","futureSource":{"keep":7}}"""
+        val newSourceRaw = """{"bookSourceUrl":"s","ruleSearch":{"bookList":"new"}}"""
+        val newSource = LegadoUpstreamBookSource.decode(newSourceRaw)
+        val mergedSourceRaw = LegadoUpstreamModelJson.mergeUnknownFields(
+            oldSourceRaw, newSourceRaw, newSource
+        )
+        val changedSource = newSource.copy(ruleSearch = newSource.ruleSearch!!.copy(bookList = "edited"))
+        val sourceWire = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(mergedSourceRaw, changedSource)
+        ).asJsonObject
+        assertEquals(7, sourceWire.getAsJsonObject("futureSource").get("keep").asInt)
+        assertEquals("edited", sourceWire.getAsJsonObject("ruleSearch").get("bookList").asString)
+        assertTrue(sourceWire.getAsJsonObject("ruleSearch").getAsJsonObject("futureRule").get("keep").asBoolean)
+
+        val oldBookRaw = """{"bookUrl":"b","name":"old","futureBook":{"keep":true},"readConfig":{"reverseToc":false,"futureConfig":{"keep":"yes"},"paragraphAnchor":{"chapterUrl":"c","itemId":"p","chapterPosition":1,"futureAnchor":9}}}"""
+        val newBookRaw = """{"bookUrl":"b","name":"new","readConfig":{"reverseToc":true,"paragraphAnchor":{"chapterUrl":"c","itemId":"p","chapterPosition":2}}}"""
+        val newBook = LegadoUpstreamModelJson.decodeBook(newBookRaw)
+        val mergedBookRaw = LegadoUpstreamModelJson.mergeUnknownFields(oldBookRaw, newBookRaw, newBook)
+        val bookWire = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(mergedBookRaw, newBook)
+        ).asJsonObject
+        assertEquals("new", bookWire.get("name").asString)
+        assertTrue(bookWire.getAsJsonObject("futureBook").get("keep").asBoolean)
+        assertEquals("yes", bookWire.getAsJsonObject("readConfig")
+            .getAsJsonObject("futureConfig").get("keep").asString)
+        assertEquals(9, bookWire.getAsJsonObject("readConfig")
+            .getAsJsonObject("paragraphAnchor").get("futureAnchor").asInt)
+        assertEquals(2, bookWire.getAsJsonObject("readConfig")
+            .getAsJsonObject("paragraphAnchor").get("chapterPosition").asInt)
+    }
+
 }
