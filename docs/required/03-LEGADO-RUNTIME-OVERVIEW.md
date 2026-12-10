@@ -2823,3 +2823,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Full declaration counts, missing method names, overload/return-value differences and the differential test matrix are recorded in architecture audit §24.431.
 - Documentation-only static inventory. No product/test source changes and no tests/build/CI/APK/live-source/device execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
+
+
+### 2026-12-10 — Task 026 checkpoint: direct dependency and module-owner closure
+
+- Compared pinned app/modules/rhino/modules/book Gradle declarations and version catalog with Badcat app, legado-runtime, legado-rhino and integration-contract declarations.
+- Confirmed matching direct versions for OkHttp, Gson, Jsoup, JsoupXpath, JSONPath, coroutines, Hutool, Bouncy Castle, Brotli, libarchive and QuickTransfer. Rhino intentionally uses the API-28-safe 5.3.0-legado.4-badcat.1 derivative rather than the unpatched upstream .4 artifact; preserve the existing fixed-artifact gate/provenance.
+- Confirmed the host Runtime module contains only seven pinned rule-model classes plus GsonExtensions; integration-contract compiles a bounded parser/RuleAnalyzer slice, not full AnalyzeRule/AnalyzeUrl/WebBook/BookContent. Host app does not directly declare Commons Text, Glide, Room, Media3 or Cronet. Commons Text is used by pinned AnalyzeRule HTML4 unescape; Glide is reachable through source image/cover paths; Room owns upstream book/chapter/batch persistence; Cronet is an optional upstream HTTP interceptor path; Media3 is audio/video product scope. Each is classified separately rather than blindly copied.
+- Existing resource/native/license gaps from §24.424 remain; no resolved dependency graph or packaged AAR/JAR/native inspection was run in this static pass. Exact module/build blob IDs, versions, import owners and open decisions are in architecture audit §24.432.
+- Documentation-only. No source/test/Gradle/dependency/workflow/resource/manifest/schema/UI changes; no dependency resolution, build, test, CI, APK, live-source or device execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED. Next: reconcile the single authoritative data/session/cache/script/request/batch owners and the typed Host Port matrix before Stage-0 GO/NO-GO.

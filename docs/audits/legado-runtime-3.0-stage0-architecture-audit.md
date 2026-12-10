@@ -10885,3 +10885,64 @@ RhinoSourceLoginExtensions currently covers source key/variables, login header/i
 - No product/test source was modified. No tests, Gradle, CI, APK, emulator, live-source or device execution occurred.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: execute the remaining dependency and data-owner closure, then build the differential ABI test inventory before any Stage-1 implementation is registered.
+
+
+## 24.432 — Pinned source dependency and module-owner closure (2026-12-10)
+
+### Exact build snapshots
+
+- Pinned upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Upstream version catalog: gradle/libs.versions.toml blob 88170041bfea4b98b3269955f5db3704691134aa; app/build.gradle blob eb26ab098e63401a3c506fbd21ca8fdc95616aa7; modules/rhino/build.gradle blob a1de2686a5a511bee3c6d88ccbc0302da8c1be38; modules/book/build.gradle blob bc52f61fb0768b87dadf3e17e33fd32fa2dcd40c.
+- Badcat source snapshot remains 7a3190e94784fb2cc23e358cc32bca4d06ae877b; intervening branch commits are documentation-only. Host app/build.gradle.kts blob f1598efef9a373b8551a894dca5a482b02093489; legado-runtime/build.gradle.kts blob 1b69f4cb93a93caf913d13b53e7c6596bedde68b; legado-rhino/build.gradle.kts blob c538bc97c8e54b8f9b07db5ce3c0af76ea53f710; integration-contract/build.gradle.kts blob 07ddcb75674723c31bbf43b44435670c44387e24.
+- This is a source/build-file declaration audit only. No Gradle dependency resolution, artifact download, APK/AAR inspection or build was run; transitive resolution and packaged ownership remain unverified.
+
+### Module boundary: what is actually compiled
+
+1. Upstream modules/rhino exposes htmlunit-core-js 5.3.0-legado.4 and depends on coroutines-core, OkHttp and AndroidX collection. Upstream modules/book declares AndroidX annotation. The full AnalyzeRule/AnalyzeUrl/JsExtensions implementations are app-module sources and rely on the broader app dependency graph.
+2. Badcat legado-rhino exposes htmlunit-core-js 5.3.0-legado.4-badcat.1 plus coroutines-core, OkHttp and AndroidX collection. This is an intentional API-28-safe patched derivative, not the byte-identical upstream .4 artifact. Prior Stage-0 evidence records the upstream .4 SlotMapOwner VarHandle.compareAndExchange API-28 verifier failure and the patched .4-badcat.1 fork/provenance; preserve that fork and its fixed artifact verification rather than silently restoring upstream .4. See the existing Rhino API-28 checkpoint and Layer-1 fixed-version gate.
+3. Badcat legado-runtime directly exposes only coroutines-core, Gson and AndroidX annotation. Its Gradle source include compiles the seven pinned rule-model files (BookListRule, ExploreRule, SearchRule, BookInfoRule, TocRule, ContentRule, ReviewRule) plus GsonExtensions. It does not compile the full upstream BaseSource/Book/BookChapter/AnalyzeRule/AnalyzeUrl/WebBook/BookContent graph.
+4. Badcat integration-contract compiles a deliberately bounded pinned source set: AnalyzeByJSoup, AnalyzeByRegex, RuleAnalyzer and SourceHtmlParser, plus host-adapted JSONPath/XPath bridges. Its declared parser/network dependencies are annotation, Jsoup, JsoupXpath, JSONPath, Gson, coroutines and OkHttp. This is not the full pinned app runtime.
+5. The current app module explicitly comments that it packages the authentic pinned rule-model slice while runtime orchestration is not wired yet. The production SourceReadingEngine and Rhino host remain App-owned adapters/services, as recorded in §§24.425/24.430.
+
+### Version alignment and gaps
+
+| Dependency / owner | Pinned upstream declaration | Current Badcat direct declaration | Stage-0 classification |
+|---|---|---|---|
+| HtmlUnit Rhino core-js | 5.3.0-legado.4 | 5.3.0-legado.4-badcat.1 | Intentional API-28-safe fork; provenance, exact artifact hash and fixed-version verification are mandatory. Not byte-identical upstream. |
+| Kotlin coroutines | 1.11.0 | 1.11.0 | Version aligned; execution-context/cancellation semantics still differ at the host bridge (§24.430). |
+| OkHttp | 5.4.0 | 5.4.0 | Version aligned; connect/write timeout defaults and response/stream lifetime differ (§24.430). |
+| Gson | 2.14.0 | 2.14.0 | Version aligned; JS-visible object/array serialization and model ownership remain open (§§24.428/24.431). |
+| Jsoup | 1.23.2 | 1.23.2 | Version aligned; host selector result wrappers do not preserve every upstream native result type (§24.424/Task 006). |
+| JsoupXpath | 2.5.3 | 2.5.3 | Version aligned; adapter/result-object semantics remain open. |
+| JSONPath | 3.0.0 | 3.0.0 | Version aligned; adapter/result-object semantics remain open. |
+| Hutool crypto | 5.8.22 | 5.8.22 | Version aligned; crypto API/algorithm test-vector parity is separate. |
+| Bouncy Castle | 1.86 | 1.86 | Version aligned; provider/packaging/R8/native closure remains subject to the existing audit. |
+| Brotli decoder | 0.1.2 | 0.1.2 | Version aligned; runtime packaging/response behavior still needs evidence. |
+| libarchive | 1.1.6 | 1.1.6 | Version aligned at declaration; no checked-in jniLibs or resolved AAR/native ABI evidence (§24.424). |
+| QuickTransfer | 0.2.17 | 0.2.17 | Version aligned for t2s/s2t helper dependency. |
+| Commons Text | 1.13.1 | No direct host app/runtime declaration | Pinned AnalyzeRule calls StringEscapeUtils.unescapeHtml4 (AnalyzeRule.kt:44, 370); host selector helper uses Jsoup Parser.unescapeEntities (RhinoSafeSourceJavaExtensions.kt:281). These are not proven equivalent; differential HTML4 entity tests or an explicit approved replacement are required. |
+| Glide | 5.0.7 | No direct host app/runtime declaration | AnalyzeUrl exposes GlideUrl and BookHelp.fetchImage is a source-image caller. No source/book-aware image-byte decode path is wired to the current novel service graph (§24.430). |
+| Room | 2.8.4 | No direct host app/runtime declaration | Upstream Book/BookChapter/DAO and BatchContentContext persistence are part of the full app graph; Badcat currently uses file-backed source/cache adapters and has no accepted single Book/Chapter persistence owner (§§24.422/24.425). |
+| Cronet | Local cronetlib JAR/AAR, dynamic loader and cronet.json | No Cronet loader, cronetlib or cronet.json in host tree | Upstream HttpHelper installs the optional Cronet interceptor; AnalyzeUrl selects/rebuilds client behavior around timeout/redirect/DNS options. Host uses OkHttp only. This is an unimplemented optional transport path pending caller/config classification, not a claim every source requires Cronet. |
+| Media3 | 1.10.1 | No direct host app/runtime declaration | AnalyzeUrl MediaItem/ExoPlayer and audio/video callers are product media paths; keep outside novel-only engine unless the product scope explicitly includes them. |
+
+### Import-to-owner classification
+
+- AnalyzeUrl imports BaseSource, Book, BookChapter, CacheManager, ConcurrentRateLimiter, AppConfig, CookieManager/CookieStore, BackstageWebView, Cronet, StrResponse, OkHttp Response/Request, GlideUrl and Media3 MediaItem. The host has separate SourceBookSource projections, cache/cookie/request ports and WebView host adapters; there is no single upstream model/runtime owner. Source images, raw response, stream and media paths are separately classified in §24.430.
+- AnalyzeRule imports BaseBook/BaseSource/Book/BookChapter/BookSource/RssArticle, CacheManager, JsExtensions, BackstageWebView, CookieStore, BatchContentContext, SharedJsScope, WebBook, Commons Text, Jsoup and Rhino native objects. The host currently compiles rule DTOs and RuleAnalyzer/parser slices but not this full class or its live data graph. Do not add Commons Text or Room solely to make compilation pass before caller and owner scope is approved.
+- JsExtensions imports source verification/navigation, CookieStore/SSLHelper, BookHelp, BatchContentContext, ArchiveUtils/LibArchiveUtils, file helpers, EventBus, AppCompatActivity/BottomWebViewDialog, WebSettings, Rhino, Jsoup and Media/video helpers. Host archive/Brotli/crypto dependencies are present, but browser/login/verification and source-file APIs are split across adapters; their transitive dependencies must be classified by reachable source caller, not copied wholesale from the upstream app.
+- The upstream app's Glide, Room, Media3 and Cronet dependencies have both book-source-reachable and product-only call sites. Glide image loading and Room-backed book/chapter identity are directly relevant to the novel-source path; Media3 is currently audio/video product scope; Cronet is an optional network-client mode. The dependency name alone is not a sufficient reason to add or omit one.
+
+### Cronet and option-specific caution
+
+Pinned AnalyzeUrl.getClient validates proxy/DNS compatibility and selects Cronet.interceptor when URL timeout, redirect or DNS options require a rebuilt request client (AnalyzeUrl.kt:638-665); upstream HttpHelper also conditionally installs Cronet in its shared OkHttp client. The host supports timeout/followRedirects/dnsIp fields through its OkHttp request DTO but has no Cronet implementation or native loader. This is an actual optional transport difference that must be covered by an explicit configuration decision and tests.
+
+At this pinned SHA, AnalyzeUrl stores serverID but the inspected getClient path does not consume it; Badcat currently rejects a non-null serverID. No runtime behavior delta for serverID was established in this pass. Do not treat serverID rejection as proven Cronet incompatibility without a reachable caller or additional source evidence.
+
+### Disposition
+
+- Direct dependency/version and module-owner declarations are now classified for the source-rule, parser, HTTP, image, persistence, script and media surfaces.
+- The unresolved items are the resolved Gradle transitive graph, actual AAR/JAR/native contents, source-image decoder ownership, Room/Book/Chapter persistence owner, Cronet configuration policy, Commons Text semantic replacement and R8/consumer-rule closure. Existing §24.424 resource/native/license findings remain in force.
+- No source/test/Gradle/dependency/workflow/resource/manifest/schema/UI file was modified. No Gradle resolution, build, test, CI, APK, live-source, emulator or device execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: reconcile one authoritative owner for Book/BookChapter/BookSource, CookieStore, CacheManager, SharedJsScope/jsLib, HTTP resource lifetimes and batch-save tokens; only after that can a complete Host Port design be judged for Stage-0 GO/NO-GO.
