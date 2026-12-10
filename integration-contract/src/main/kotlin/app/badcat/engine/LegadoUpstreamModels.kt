@@ -423,6 +423,7 @@ object LegadoUpstreamModelJson {
                     // can mistake 2^63 for Long.MAX_VALUE (and similar at Long.MIN).
                     // BigDecimal keeps the JSON token exact until range/integrality
                     // have both been checked.
+                    val number = primitive.asNumber
                     val decimal = runCatching { BigDecimal(primitive.asString) }.getOrNull()
                     if (decimal == null) {
                         number.toDouble()
