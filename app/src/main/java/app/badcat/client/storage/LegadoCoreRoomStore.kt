@@ -356,6 +356,38 @@ object LegadoRoomEntityMapper {
 }
 
 
+private fun checkedBookRaw(bookUrl: String, rawJson: String): String {
+    val decoded = LegadoUpstreamModelJson.decodeBook(rawJson)
+    check(decoded.bookUrl == bookUrl) {
+        "Book raw JSON identity mismatch: row=$bookUrl, raw=${decoded.bookUrl}"
+    }
+    return rawJson
+}
+
+private fun checkedChapterRaw(bookUrl: String, url: String, rawJson: String): String {
+    val decoded = LegadoUpstreamModelJson.decodeBookChapter(rawJson)
+    check(decoded.bookUrl == bookUrl && decoded.url == url) {
+        "Chapter raw JSON identity mismatch: row=$bookUrl / $url, raw=${decoded.bookUrl} / ${decoded.url}"
+    }
+    return rawJson
+}
+
+private fun checkedSearchBookRaw(bookUrl: String, rawJson: String): String {
+    val decoded = LegadoUpstreamModelJson.decodeSearchBook(rawJson)
+    check(decoded.bookUrl == bookUrl) {
+        "SearchBook raw JSON identity mismatch: row=$bookUrl, raw=${decoded.bookUrl}"
+    }
+    return rawJson
+}
+
+private fun checkedBookSourceRaw(sourceId: String, rawJson: String): String {
+    val decoded = LegadoBookSourceCodec.decode(rawJson).single()
+    check(decoded.sourceId == sourceId) {
+        "BookSource raw JSON identity mismatch: row=$sourceId, raw=${decoded.sourceId}"
+    }
+    return rawJson
+}
+
 /**
  * Lossless model persistence for the remaining three pinned entities. Each typed
  * Room row and its raw JSON extension are committed atomically; unknown fields
@@ -368,7 +400,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val existingByUrl = db.books().get(input.bookUrl)
             val old = existingByUrl ?: db.books().getByNameAuthor(input.name, input.author)
             val oldRaw = old?.let { existing ->
-                db.bookRaw().get(existing.bookUrl)?.rawJson
+                db.bookRaw().get(existing.bookUrl)?.rawJson?.let { checkedBookRaw(existing.bookUrl, it) }
                     ?: error("Book raw JSON extension is missing for ${existing.bookUrl}; refusing a lossy overwrite")
             }.orEmpty()
             val mergedBase = if (old == null) input else input.copy(
@@ -407,7 +439,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { db.books().get(it) }
             val old = db.books().get(book.bookUrl) ?: previous ?: db.books().getByNameAuthor(book.name, book.author)
             val oldRaw = old?.let { existing ->
-                db.bookRaw().get(existing.bookUrl)?.rawJson
+                db.bookRaw().get(existing.bookUrl)?.rawJson?.let { checkedBookRaw(existing.bookUrl, it) }
                     ?: error("Book raw JSON extension is missing for ${existing.bookUrl}; refusing a lossy replacement")
             }.orEmpty()
             // Read chapter extensions before any REPLACE of the parent book, because
@@ -426,6 +458,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 .flatMap { db.chapters().byBook(it) }
             val previousChapterRawRows = chapterIdentityCandidates
                 .flatMap { db.chapterRaw().byBook(it) }
+            previousChapterRawRows.forEach { row -> checkedChapterRaw(row.bookUrl, row.url, row.rawJson) }
             val rawChapterKeys = previousChapterRawRows.map { it.url to it.bookUrl }.toSet()
             val missingChapterKeys = previousChapterRows
                 .map { it.url to it.bookUrl }
@@ -483,7 +516,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         val entity = db.books().get(bookUrl) ?: return@withTransaction null
         val raw = db.bookRaw().get(bookUrl)?.rawJson
             ?: error("Book raw JSON extension is missing for $bookUrl")
-        LegadoRoomEntityMapper.bookProjection(entity, raw)
+        LegadoRoomEntityMapper.bookProjection(entity, checkedBookRaw(bookUrl, raw))
     }
 
     suspend fun chapters(bookUrl: String): List<LegadoBookChapter> = db.withTransaction {
@@ -491,7 +524,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         db.chapters().byBook(bookUrl).map { entity ->
             val rawJson = raw[entity.url to entity.bookUrl]?.rawJson
                 ?: error("Chapter raw JSON extension is missing for ${entity.bookUrl} / ${entity.url}")
-            LegadoRoomEntityMapper.chapterProjection(entity, rawJson)
+            LegadoRoomEntityMapper.chapterProjection(entity, checkedChapterRaw(entity.bookUrl, entity.url, rawJson))
         }
     }
 
@@ -507,7 +540,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 val previousRaw = mergedByBookUrl[item.bookUrl]?.rawJson ?: run {
                     val existing = db.searchBooks().get(item.bookUrl)
                     if (existing != null) {
-                        db.searchBookRaw().get(item.bookUrl)?.rawJson
+                        db.searchBookRaw().get(item.bookUrl)?.rawJson?.let { checkedSearchBookRaw(item.bookUrl, it) }
                             ?: error("SearchBook raw JSON extension is missing for ${item.bookUrl}; refusing a lossy overwrite")
                     } else {
                         ""
@@ -535,7 +568,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         db.searchBooks().bySource(sourceId).map { entity ->
             val rawJson = db.searchBookRaw().get(entity.bookUrl)?.rawJson
                 ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}")
-            LegadoRoomEntityMapper.searchBookProjection(entity, rawJson)
+            LegadoRoomEntityMapper.searchBookProjection(entity, checkedSearchBookRaw(entity.bookUrl, rawJson))
         }
     }
 
@@ -602,6 +635,7 @@ class LegadoRoomBookSourceCatalog(
   check(missing.isEmpty()) {
    "BookSource raw JSON extensions are missing for: ${missing.joinToString()}"
   }
+  rawRows.forEach { row -> checkedBookSourceRaw(row.sourceId, row.rawJson) }
   return rawRows
  }
  private suspend fun persist(items:List<LegadoBookSource>,replaceExisting:Boolean=true) {
@@ -614,7 +648,8 @@ class LegadoRoomBookSourceCatalog(
     check(existingEntity == null || existingRawRow != null) {
      "BookSource raw JSON extension is missing for ${source.sourceId}; refusing a lossy overwrite"
     }
-    val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(existingRawRow?.rawJson.orEmpty(),incomingJson,incomingProjection)
+    val previousRaw=existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId,it) }.orEmpty()
+    val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(previousRaw,incomingJson,incomingProjection)
     val mergedSource=LegadoBookSourceCodec.decode(mergedJson).single()
     val json=LegadoBookSourceCodec.encode(listOf(mergedSource)).let { it.substring(1,it.length-1) }
     LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to
