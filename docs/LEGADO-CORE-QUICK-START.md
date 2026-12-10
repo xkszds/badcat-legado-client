@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0780；分册范围 0601–0780，共 180 条，剩余 20 条。
+- 第三类最新登记：0781；分册范围 0601–0781，共 181 条，剩余 19 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -88,6 +88,7 @@
 - 0778：新增固定上游 BookType bit flags/union mask 与 BookSourceType 独立类别常量，覆盖多类型组合、状态位排除和数字兼容测试；未执行。
 - 0779：补齐 Book、BookChapter、SearchBook、ReadConfig 构造默认值矩阵，覆盖 Book 的本地来源标识、文本类型默认值，以及 `effectiveReadConfig()` 与 ReadConfig 自身默认值的区别；新增固定上游 `loc_book` / `webDav::` 标识常量；未执行。
 - 0780：新增 mapper field inventory 守卫测试，反射比对四类固定上游模型与 Room entity 的持久字段集合，防止上游模型新增字段而 mapper/Room 列遗漏；未执行。
+- 0781：新增六类 BookSource rule 空对象默认值测试，逐一核对 Explore/Search/BookInfo/TOC/Content/Review 默认字段，尤其 Review.enabled=false 与 Content.maxBatchSize=null；未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -103,7 +104,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0767–0774 补齐迁移边界及基础模型 wire 契约；0775–0778 补齐六类规则 adapter、LocalDate、BookSource 默认值与 BookType union mask；0779 增加 Book/Chapter/SearchBook/ReadConfig 默认值矩阵和 Book 运行时 ReadConfig fallback 契约，并加入本地来源标识常量；0780 增加四类模型与 Room entity 持久字段集合反射守卫。新增测试源码均未执行。下一步继续核对 raw extension 编辑后导出、Room close/reopen 和嵌套 ReadConfig/ParagraphAnchor 字段投影，随后推进实际 Room schema export。Gradle/KSP/schema export 和 Instrumentation 仍未执行；未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0767–0778 已补齐迁移边界、Gson coercion/null、六类规则适配、LocalDate、BookSource 默认值和类型联合语义；0779 补齐 Book/Chapter/SearchBook/ReadConfig 默认值及 Book runtime ReadConfig fallback，0780 加入模型/Room 字段集合反射守卫，0781 补齐六类 BookSource rule 空对象默认值矩阵。所有新增测试源码均未执行。下一步继续核对 raw extension 编辑后导出、Room close/reopen 和嵌套 ReadConfig/ParagraphAnchor 字段投影，再推进实际 Room schema export。未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
