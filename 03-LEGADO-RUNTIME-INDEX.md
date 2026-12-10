@@ -264,3 +264,10 @@
 - 第三类最新纳入序号：0702；第四册范围 0601–0702，共 102 条，剩余 98 条。
 
 - 0702 补充应用层异常回归：bodyJs 在单次 transport 后抛错，确认 outer result 与 lexical source state 在 finally 后恢复并可由下一次 evaluate 读取。仅增加测试源码，未执行。
+
+
+## 2026-12-10 第三类 0703：nested AJAX binding parity 风险登记
+- 固定上游 `AnalyzeUrl.evalJS` 每次创建新 `ScriptBindings`，将本阶段 `result` 放在新 bindings，并链到 source jsLib shared scope / crypto fallback；与 0702 在外层持久 scope 临时覆盖 result 的实现不同。
+- 0702 当前 `var result` fixture 不覆盖词法 `let/const result`；nested JS 访问/修改调用者 lexical `let` 的断言也未被上游语义证明。
+- 0703 已登记：下一步先实现独立 child bindings 与 source shared-state parity，再补 scope isolation tests。仅静态核对，未执行测试；0702 Gate #1/#2 未通过，其他 gates 未执行，PoC-3 NOT APPROVED。
+- 第三类最新纳入序号：0703；第四册 0601–0703，共 103 条，剩余 97 条。
