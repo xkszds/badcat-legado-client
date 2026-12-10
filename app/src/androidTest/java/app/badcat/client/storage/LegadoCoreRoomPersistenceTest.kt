@@ -317,6 +317,52 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun blankRawSnapshotsInDuplicateBatchReuseStoredExtensionAndRemainFailClosed() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"source-blank-duplicate","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"blank-duplicate-search","origin":"source-blank-duplicate","originName":"Source","name":"Original","author":"A","tocUrl":"toc","futureStoredField":{"keep":true}}"""
+            )
+            store.saveSearchBooks(listOf(original))
+
+            val first = original.copy(name = "First typed snapshot", rawJson = "")
+            val last = original.copy(name = "Last typed snapshot", rawJson = "")
+            store.saveSearchBooks(listOf(first, last))
+
+            val loaded = store.searchBooks(source.bookSourceUrl).single()
+            assertEquals("Last typed snapshot", loaded.name)
+            val wire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
+            ).asJsonObject
+            assertTrue(wire.getAsJsonObject("futureStoredField").get("keep").asBoolean)
+
+            // A duplicate first item with blank rawJson must not bypass the
+            // missing-extension guard for a previously persisted typed row.
+            db.searchBookRaw().delete(original.bookUrl)
+            val failure = runCatching {
+                store.saveSearchBooks(listOf(first, last))
+            }
+            assertTrue("Duplicate blank-raw batch must fail closed", failure.isFailure)
+            assertEquals("Last typed snapshot", db.searchBooks().get(original.bookUrl)?.name)
+            assertEquals(null, db.searchBookRaw().get(original.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun missingSearchRawExtensionRejectsLossySnapshotOverwrite() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
