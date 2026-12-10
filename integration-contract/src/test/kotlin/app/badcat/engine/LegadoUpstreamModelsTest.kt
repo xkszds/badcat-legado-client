@@ -1324,7 +1324,8 @@ class LegadoUpstreamModelsTest {
             """{"bookSourceUrl":"https://source-types.example","bookSourceType":4}"""
         )
         assertEquals(LegadoBookSourceType.VIDEO, source.bookSourceType)
-        assertFalse(source.bookSourceType == LegadoBookType.VIDEO)
+        // The numeric value 4 is shared, but the fields belong to distinct domains.
+        assertEquals(4, LegadoBookType.VIDEO)
     }
 
 }
