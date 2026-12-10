@@ -17,6 +17,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 class OkHttpSourceRequestClientTest {
@@ -165,6 +166,49 @@ class OkHttpSourceRequestClientTest {
         }
         listOf(200, 204, 301, 302, 304, 307, 308).forEach { status ->
             assertTrue("HTTP $status must not be retried", !shouldRetryHttpResponse(status))
+        }
+    }
+
+    @Test
+    fun executeRetriesRetryableResponseAndReturnsTypedSuccess() = runBlocking {
+        val server = ServerSocket(0)
+        val requestCount = AtomicInteger(0)
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) {
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    while (reader.readLine()?.isNotEmpty() == true) {
+                        // Consume request headers before replying.
+                    }
+                    val attempt = requestCount.incrementAndGet()
+                    val body = if (attempt == 1) "retry" else "ok"
+                    val status = if (attempt == 1) "503 Service Unavailable" else "200 OK"
+                    val output = socket.getOutputStream()
+                    output.write(
+                        "HTTP/1.1 $status\r\nContent-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n$body"
+                            .toByteArray(StandardCharsets.US_ASCII),
+                    )
+                    output.flush()
+                }
+            }
+        }
+
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "retry-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/search",
+                    useCookieJar = false,
+                    retryCount = 1,
+                ),
+            )
+            assertTrue(result is EngineResult.Success)
+            assertEquals("ok", (result as EngineResult.Success).value.body)
+            serverThread.join(2_000)
+            assertEquals(2, requestCount.get())
+        } finally {
+            server.close()
+            serverThread.join(2_000)
         }
     }
 
