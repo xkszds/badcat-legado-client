@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0812。
+- 第三类登记范围：0001–0813。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0812（0601–0812 共 212 条）。
+- 最新第三类登记：0813（0601–0813 共 213 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -123,3 +123,5 @@
 - **0811：** 修复 BookSource raw DAO INNER JOIN 隐藏孤立扩展行；补齐 Book/Chapter/SearchBook 读、导出和目标身份写入的 raw-only orphan 检查；新增 JVM DAO 查询契约与 Android SQLite 故障注入回归源码，未执行。
 
 - **0812：** 修复 BookSource 删除仅遍历 `SearchBook.bySource()` typed 子行、可能漏掉 raw-only orphan 的缺口；删除前全量检查 SearchBook typed/raw 身份集合及已知字段投影，并扩展 Android SQLite 故障注入回归验证拒删与原数据保留；测试尚未执行。
+
+- **0813：** Book `deleteBook` 与 BookSource `remove` 在 typed 父行缺失时不再无条件返回 false；检查 raw-only 扩展/关联章节，损坏记录触发 fail-closed。扩展 Android 故障注入测试源码，未执行。
