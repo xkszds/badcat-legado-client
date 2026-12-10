@@ -568,6 +568,59 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun bookSourceRoomRuleConvertersRoundTripAllSixTypesAndRejectCrossColumnValues() {
+        val fixtures: List<Pair<LegadoBookSourceRuleKind, Any>> = listOf(
+            LegadoBookSourceRuleKind.EXPLORE to LegadoExploreRule(
+                bookList = "div.explore",
+                wordCount = ".count",
+            ),
+            LegadoBookSourceRuleKind.SEARCH to LegadoSearchRule(
+                checkKeyWord = "keyword",
+                bookList = "div.search",
+            ),
+            LegadoBookSourceRuleKind.BOOK_INFO to LegadoBookInfoRule(
+                name = "h1.name",
+                tocUrl = "a.toc@href",
+            ),
+            LegadoBookSourceRuleKind.TOC to LegadoTocRule(
+                chapterList = "dd>a",
+                chapterUrl = "a@href",
+            ),
+            LegadoBookSourceRuleKind.CONTENT to LegadoContentRule(
+                content = "#content",
+                maxBatchSize = 9,
+            ),
+            LegadoBookSourceRuleKind.REVIEW to LegadoReviewRule(
+                reviewUrl = "#reviews",
+                enabled = true,
+            ),
+        )
+
+        fixtures.forEach { (kind, rule) ->
+            val encoded = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(kind, rule)
+            assertTrue(JsonParser.parseString(encoded).isJsonObject)
+            assertEquals(rule, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, encoded))
+
+            // Room columns contain JSON text. Also exercise the legacy JSON-string
+            // wire form accepted by the pinned rule deserializers.
+            val legacyStringColumn = com.google.gson.JsonPrimitive(encoded).toString()
+            assertEquals(
+                rule,
+                LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, legacyStringColumn),
+            )
+
+            fixtures.asSequence()
+                .map { it.first }
+                .filter { it != kind }
+                .forEach { otherColumn ->
+                    kotlin.test.assertFailsWith<IllegalArgumentException> {
+                        LegadoUpstreamModelJson.encodeBookSourceRuleColumn(otherColumn, rule)
+                    }
+                }
+        }
+    }
+
+    @Test
     fun readConfigRoomColumnConverterMatchesPinnedNullAndMalformedBehavior() {
         assertEquals(null, LegadoUpstreamModelJson.decodeReadConfigColumn(null))
         assertEquals(null, LegadoUpstreamModelJson.decodeReadConfigColumn("null"))

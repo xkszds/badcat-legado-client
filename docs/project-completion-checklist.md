@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 当前 main exact HEAD：`928c4d2be5ac1e3f15107f2eeee8736d24d6be5a`；第三类第四册最新登记 0726（0601–0726，共 126 条）。0716–0725 测试源码均未执行验证。
+- 当前 main exact HEAD：`25286b1309a7a207cf99123b51ad30c76f0fe494`；第三类第四册最新登记 0726（0601–0726，共 126 条）。0716–0726 测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1079,5 +1079,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - 已核对 \`main\` 与 \`integration/legado-upstream-runtime\` 的共同祖先及双向差异：共同祖先 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\`；integration 独有 3,605 commits，main 独有 263 commits，无法安全快进合并。
 - 按当前 \`AGENTS.md\`、快速入口和最新 0725 模型任务记录，正式选择 \`main\` 为唯一后续 Legado 核心开发基线；integration 保留为旧 Runtime-3.0 架构审计快照，不合并、不改写、不删除。
-- 当前 main HEAD：\`928c4d2be5ac1e3f15107f2eeee8736d24d6be5a\`。固定 Legado 上游仍为 \`330e606c4d57e08adc056ff8ab7a4132c784da9a\`。
+- 当前 main HEAD：\`25286b1309a7a207cf99123b51ad30c76f0fe494\`。固定 Legado 上游仍为 \`330e606c4d57e08adc056ff8ab7a4132c784da9a\`。
 - 第三类任务 0726 已登记：补齐六类 BookSource Room rule converter 的 typed encode/decode round-trip 和跨列类型拒绝矩阵；仅限契约测试文件及本任务记录。未运行 Gradle/测试、未触发 CI、未改 workflow、未构建 APK。
+
+
+## 2026-12-10 第一阶段补齐：六类 Room rule converter typed round-trip（源码未验证）
+
+- Task 0726 在 \`LegadoUpstreamModelsTest.kt\` 新增六类 BookSource rule converter 的 typed encode→decode round-trip、六类 legacy JSON-string decode round-trip，以及 30 个跨列类型错配拒绝断言。
+- 覆盖 ExploreRule、SearchRule、BookInfoRule、TocRule、ContentRule、ReviewRule；额外锁定 ContentRule.maxBatchSize 与 ReviewRule.enabled。
+- 仅测试源码变化，生产 helper、Room schema、数据库/DAO、Gradle 和 workflow 均未修改。
+- 未运行 Gradle/测试；未触发 CI、未构建 APK。第一层仍未验证通过，真实 Room 数据库接线与迁移仍未完成。

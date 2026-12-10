@@ -422,6 +422,12 @@
 
 ## 2026-12-10 分支收敛决策
 
-- 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`928c4d2be5ac1e3f15107f2eeee8736d24d6be5a\`。
+- 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`25286b1309a7a207cf99123b51ad30c76f0fe494\`。
 - \`integration/legado-upstream-runtime\` 与 main 从 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；integration 独有 3,605 commits、main 独有 263 commits。禁止整支 merge/rebase/force-push/删除；integration 保留为旧架构审计快照。历史审计不自动成为 main 的当前验证证据。
 - 后续只在 main 登记和提交第一阶段模型/序列化任务；按需逐项迁移经核实的审计结论。CI、APK、第二层验收继续遵守单独授权门禁。
+
+
+## 2026-12-10 — Task 0726 source closeout
+
+- 六类 BookSource Room rule converter 的 typed encode/decode round-trip、legacy JSON-string round-trip 和 30 个跨列类型拒绝组合已补入测试源码。
+- 当前 main exact HEAD：\`25286b1309a7a207cf99123b51ad30c76f0fe494\`；测试未运行，CI 未触发；第一阶段仍未验收通过。
