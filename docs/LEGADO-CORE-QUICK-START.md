@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0761；分册范围 0601–0761，共 161 条，剩余 39 条。
+- 第三类最新登记：0763；分册范围 0601–0763，共 163 条，剩余 37 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -69,6 +69,8 @@
 - 0759：将 typed/raw 已知字段投影一致性校验扩展到 Book、BookChapter、SearchBook 的读取和覆盖路径；TOC 替换前逐条核对旧章节 typed/raw；BookSource 导入/状态写入在 Room 事务内再次核验旧 typed/raw 投影，缩小并发写入窗口。新增 Android Room 回归测试覆盖三类模型已知字段分歧的读取、Book/SearchBook 覆盖及 TOC 替换拒绝；新增旧书源迁移损坏 JSON 失败后修复重试、失败不写 marker/不部分导入测试源码，未执行。
 - 0760：修复 BookSource setEnabled 事务外读取旧快照、再进入写事务的竞态：现在在同一 Room transaction 内读取 typed/raw、校验一致性、仅修改 enabled 并写回；抽出 persistInTransaction 避免嵌套写事务。catalog validatedRawSources 将 typed/raw 集合读取、身份与全字段投影校验放进单一只读事务快照。新增状态切换保留当前元数据及 future JSON 字段的 Android Room 测试源码；新增 AtomicFile 迁移重复执行不覆盖 Room 后续编辑、重复 sourceId 按最后快照胜出且 marker 计数去重的测试源码，未执行。
 - 0761：修复固定上游 INITIAL_GSON 无类型数字转换中 `number` 局部变量未定义的源码缺陷，恢复原始 Number 的 Double 回退路径；扩展 Long 精度测试，覆盖超过 IEEE-754 精确整数范围的 `9007199254740993` 与整值小数字面形式。测试未执行。
+- 0762：修复同批 SearchBook 重复项中前项 `rawJson` 为空字符串时，被误当作有效批次快照、从而跳过 Room 旧 raw 扩展读取的问题；改为空白快照回退校验 Room typed/raw，保留已存 future 字段并避免重复项绕过 raw 缺失 fail-closed。新增 Android Room 回归测试源码，未执行。
+- 0763：对照固定上游 `BookType.text=8` 与实体默认值，补齐 Book、BookChapter、SearchBook、ReadConfig 的缺省字段契约测试；明确 Book 的 SQL 列默认值 0 与 Kotlin 模型 `type=8` 是不同语义，不误改上游默认值。测试未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
