@@ -173,6 +173,47 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun nameAuthorIdentityReplacementCarriesForwardChapterUnknownFieldsWithoutPreviousUrl() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val oldBook = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"implicit-old-book","name":"Same Novel","author":"Same Author"}"""
+            )
+            val oldChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"shared-implicit-chapter","bookUrl":"implicit-old-book","title":"Old chapter","index":0,"futureChapter":{"identityReplacement":"preserve"}}"""
+            )
+            store.replaceBookAndChapters(oldBook, listOf(oldChapter))
+
+            // The upstream books table has a unique (name, author) index. With no
+            // previousBookUrl hint, inserting this new URL REPLACEs the old parent.
+            val replacementBook = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"implicit-new-book","name":"Same Novel","author":"Same Author"}"""
+            )
+            val replacementChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"shared-implicit-chapter","bookUrl":"implicit-new-book","title":"Updated chapter","index":0}"""
+            )
+            store.replaceBookAndChapters(replacementBook, listOf(replacementChapter))
+
+            assertEquals(null, store.book("implicit-old-book"))
+            val loaded = store.chapters("implicit-new-book").single()
+            assertEquals("Updated chapter", loaded.title)
+            val wire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
+            ).asJsonObject
+            assertEquals(
+                "preserve",
+                wire.getAsJsonObject("futureChapter").get("identityReplacement").asString,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun savingBookMetadataDoesNotCascadeDeleteExistingChapters() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
