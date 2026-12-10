@@ -18,7 +18,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：0846；登记范围 0601–0846，共 246 条，剩余 0 条。
-- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。Run #29 的唯一失败已修复；CI #30（ID `48653001274`）已完成，Android Room Instrumentation 65 项中 64 项通过、1 项失败，失败测试为 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言 Book 的 typed ReadConfig 编辑值未写回。根因是无父级 rawJson 的类型化更新被错误当作保留旧 ReadConfig；修复已提交 8b4d32b。专用 CI #31（ID 48661744450）已自动启动并通过集成/JVM、Rhino 固定依赖、KSP/schema export 与 Room JVM；Android Instrumentation Kotlin 编译正在执行。第一阶段未完成，不进入 AnalyzeRule。
+- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。CI #30（ID `48653001274`）已完成，Android Room Instrumentation 65 项中 64 项通过、1 项失败，失败为 `nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless`（`LegadoCoreRoomPersistenceTest.kt:2068`）。修复 8b4d32b 校正类型化 ReadConfig 的保留条件；后续复核发现嵌套 ReadConfig 仍携带旧 rawJson，已提交 20d20e2，在写入前将类型化修改合并进嵌套 wire 快照并保留 future 字段。专用 CI #31（ID `48661744450`）正在执行 Android Room Instrumentation；针对 20d20e2 的 CI #32（ID `48662230003`）处于 pending。第一阶段未完成，不进入 AnalyzeRule。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -51,6 +51,7 @@
 - 0840：对照固定上游六类 Rule 的构造器默认值及自定义 JSON deserializer 分支，新增缺省规则属性、空对象默认值、显式 null、legacy JSON-string 四种输入形态的契约矩阵；覆盖 ReviewRule.enabled 默认 false，以及六类规则在 BookSource 缺省时为 null。模型契约测试源码由 62 项增至 63 项，未执行测试/Gradle/CI。
 - 0842：在集中静态审查的 ReplaceRule 分支发现 `LegadoReplaceRuleCodec` 缺省 `order` 错用 0，而固定上游 `ReplaceRule.order` 构造器默认 `Int.MIN_VALUE`；已修复并新增缺省值/显式 0 回归测试。ReplaceRule codec 测试源码 9 项，未执行。
 - 0843：专用验证 Run #24 已实际执行集成契约测试（含模型契约 63 项与 ReplaceRule codec 9 项）、Room JVM 契约 15 项、KSP/schema export 和 Android Instrumentation Kotlin 编译；合计 JVM/集成测试 539 项全通过，生成 `app/schemas/.../1.json`。Android Instrumentation 未运行（0 项），因 API 35 模拟器安装测试 APK 时 `INSTALL_FAILED_VERIFICATION_FAILURE` 完整性验证超时。已在仅测试用 workflow 中关闭临时模拟器的包验证，Run #25 正在验证；第一阶段仍 PARTIAL / NOT VERIFIED。
+- 0847：修复类型化 Book 更新时嵌套 ReadConfig 的旧 rawJson 覆盖新字段问题；保存前用嵌套旧 wire JSON 与当前 typed ReadConfig 执行 lossless merge，确保 Room 列与父快照都写入编辑值，同时保留 future 字段。修复提交 `20d20e2`；专用 CI #32 已排队，尚未验证。
 - 0844：专用验证 Run #25 已实际执行 Android Room Instrumentation 64 项，35 项通过、29 项失败；集成/JVM 539 项、KSP/schema export、Instrumentation Kotlin 编译均通过。失败分析确认 Book 的 `latestChapterTime/lastCheckTime/durChapterTime` 与 SearchBook `time` 为上游动态构造默认值，原始 JSON 缺省时二次解码会误判 typed/raw 不一致；另修正测试中 REPLACE 触发外键级联、缺失来源父行、错误断言参数/JSON 节点类型及迁移备份预期。已补齐 Room 投影的 rawProjectionJson 基线、动态默认值校验、DAO UPDATE 和回归夹具；Android Instrumentation 源码增至 65 项（核心 60 + 迁移 5），Run #26 正在验证。第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0841：对第一阶段做整轮静态审查：复核四个核心实体字段/类型投影、六类 Rule 默认值与 primitive/legacy-string 分派、嵌套未知字段与原始 wire 文本保留、BookSource/Book/Chapter/SearchBook 的 Room mapper/DAO/typed-raw 校验、导入导出快照和 AtomicFile 迁移边界。未发现可由固定上游和当前源码直接证实的新缺陷；确认 Book/Chapter/SearchBook API 仍未接入统一生产链。模型契约 63 项、Room JVM 15 项、Android Instrumentation 64 项源码均未执行；KSP/Room schema export 无生成产物，未启动 Actions。第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
