@@ -17,7 +17,7 @@
 ## 历史登记范围
 
 - 第三类登记序号：0001–0831。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0831。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0832。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于登记序号数量次 CI，也不等于已通过验证的项目数**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -37,6 +37,7 @@
 - **0829（源码登记，不是 CI 运行）：** 新增 Book 完整集合读取 API，读取前校验全量 typed/raw 身份及字段投影，测试覆盖排序、future 字段与 raw 缺失拒绝；Android Instrumentation 测试源码 56 项，未执行，无 CI 通过证据。
 - **0830（源码登记，不是 CI 运行）：** 新增类型化 `bookSnapshot(bookUrl)`，在单一 Room transaction 中返回同一时点的 Book 与有序 TOC，并校验 typed/raw 完整性；新增无损字段/顺序/null 测试源码。Android Instrumentation 测试源码 57 项，未执行，无 CI 通过证据。
 - **0831（源码登记，不是 CI 运行）：** 新增 `searchBook(bookUrl)` 单条 SearchBook 读取 API，在单一 Room transaction 中校验全量 typed/raw 身份、来源父项及已知字段投影；新增 future 字段保留与缺失记录 null 测试源码。Android Instrumentation 测试源码 58 项，未执行，无 CI 通过证据。
+- **0832（源码审计登记，不是 CI 运行）：** 校正 Room/迁移 owner 现状：`FileBookSourceCatalog` 已委托 Room；Book/Chapter/SearchBook 仓储 API 已存在但尚未接入统一生产链；Badcat 收藏/文件夹/进度/书签/历史仍未迁移；`hhmss.db` 无仓库 schema 证据，原版数据继续只读。未运行测试，无 CI 通过证据。
 
 - **0726：** 六类 BookSource Room rule converter 的 typed round-trip、legacy JSON-string 和跨列错配测试。
 - **0727：** 六类规则编辑后无损导出、未知字段保留和 wire shape 测试。
