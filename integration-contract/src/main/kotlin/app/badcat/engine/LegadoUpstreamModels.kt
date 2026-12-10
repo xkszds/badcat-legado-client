@@ -515,7 +515,26 @@ object LegadoUpstreamModelJson {
         json: String?,
     ): Any? = runCatching {
         require(json != null) { "Book-source rule column is null" }
-        gson.fromJson(json, kind.projectionType)
+        val root = JsonParser.parseString(json)
+        val raw = if (root.isJsonPrimitive && root.asJsonPrimitive.isString) {
+            root.asString
+        } else {
+            json
+        }
+        when (kind) {
+            LegadoBookSourceRuleKind.EXPLORE ->
+                gson.fromJson(json, LegadoExploreRule::class.java)?.copy(rawJson = raw)
+            LegadoBookSourceRuleKind.SEARCH ->
+                gson.fromJson(json, LegadoSearchRule::class.java)?.copy(rawJson = raw)
+            LegadoBookSourceRuleKind.BOOK_INFO ->
+                gson.fromJson(json, LegadoBookInfoRule::class.java)?.copy(rawJson = raw)
+            LegadoBookSourceRuleKind.TOC ->
+                gson.fromJson(json, LegadoTocRule::class.java)?.copy(rawJson = raw)
+            LegadoBookSourceRuleKind.CONTENT ->
+                gson.fromJson(json, LegadoContentRule::class.java)?.copy(rawJson = raw)
+            LegadoBookSourceRuleKind.REVIEW ->
+                gson.fromJson(json, LegadoReviewRule::class.java)?.copy(rawJson = raw)
+        }
     }.getOrNull()
 
     fun encodeBookSourceRuleColumn(
