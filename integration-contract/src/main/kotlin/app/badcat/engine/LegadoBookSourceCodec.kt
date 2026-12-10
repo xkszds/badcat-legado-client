@@ -93,31 +93,31 @@ object LegadoBookSourceCodec {
     }
 
     fun decode(json: String): List<LegadoBookSource> {
-        validateImportDocumentBounds(json)
-        val root = JsonParser.parseString(json)
-        val entries = when {
-            root.isJsonArray -> root.asJsonArray.toList()
-            root.isJsonObject -> listOf(root)
-            else -> throw IllegalArgumentException("Book source JSON must be an object or array")
-        }
-        require(entries.size <= MAX_SOURCES) {
-            "Book-source document exceeds the $MAX_SOURCES source limit"
-        }
-
-        val decoded = entries.mapIndexed { index, element ->
-            if (!element.isJsonObject) {
-                throw IllegalArgumentException("Book source at index $index is not an object")
-            }
-            decodeObject(element.asJsonObject, index)
+        // Use the shared bounded importer so single and array inputs retain each
+        // original object slice instead of passing through JsonElement.toString().
+        val imported = LegadoUpstreamModelJson.decodeBookSourceImport(
+            json, allowSourceUrls = false
+        )
+        val entries = when (imported) {
+            is LegadoBookSourceImportDocument.Sources -> imported.items
+            is LegadoBookSourceImportDocument.SourceUrls ->
+                throw IllegalArgumentException("Source URL wrappers are not book-source documents")
         }
         // Pinned Legado import accepts repeated source URLs; its Room DAO uses REPLACE.
-        return decoded
+        return entries.mapIndexed { index, source ->
+            val rawObject = JsonParser.parseString(source.rawJson)
+            require(rawObject.isJsonObject) {
+                "Book source at index $index is not an object"
+            }
+            decodeObject(rawObject.asJsonObject, index, source.rawJson)
+        }
     }
 
     fun withEnabled(source: LegadoBookSource, enabled: Boolean): LegadoBookSource {
-        val json = JsonParser.parseString(source.rawJson).asJsonObject
-        json.addProperty("enabled", enabled)
-        return decode(json.toString()).single()
+        val original = LegadoUpstreamBookSource.decode(source.rawJson)
+        val updated = original.copy(enabled = enabled)
+        val updatedRaw = LegadoUpstreamModelJson.encodeLossless(source.rawJson, updated)
+        return decode(updatedRaw).single()
     }
 
     fun encode(sources: List<LegadoBookSource>): String {
@@ -238,11 +238,15 @@ object LegadoBookSourceCodec {
         require(!inString && depth == 0) { "Book-source JSON has unterminated strings or containers" }
     }
 
-    private fun decodeObject(source: JsonObject, index: Int): LegadoBookSource {
+    private fun decodeObject(
+        source: JsonObject,
+        index: Int,
+        rawJson: String = source.toString(),
+    ): LegadoBookSource {
         require(source.entrySet().size <= MAX_FIELDS_PER_SOURCE) {
             "Book source at index $index exceeds the $MAX_FIELDS_PER_SOURCE field limit"
         }
-        val upstream = LegadoUpstreamBookSource.decode(source.toString())
+        val upstream = LegadoUpstreamBookSource.decode(rawJson)
         val sourceId = runCatching { upstream.bookSourceUrl }.getOrNull()
             ?.takeIf(String::isNotBlank)
             ?: throw IllegalArgumentException("Book source at index $index has no bookSourceUrl")
@@ -302,7 +306,7 @@ object LegadoBookSourceCodec {
             ruleReviewJson = ruleJson("ruleReview", upstream.ruleReview),
             eventListener = runCatching { upstream.eventListener }.getOrDefault(false),
             customButton = runCatching { upstream.customButton }.getOrDefault(false),
-            rawJson = source.toString(),
+            rawJson = rawJson,
         )
     }
 }
