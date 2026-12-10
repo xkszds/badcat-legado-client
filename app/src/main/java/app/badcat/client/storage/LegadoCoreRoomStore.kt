@@ -478,6 +478,11 @@ data class LegadoCoreSnapshotJson(
     val searchBooksJson: String,
 )
 
+data class LegadoStoredBookSnapshot(
+    val book: LegadoBook,
+    val chapters: List<LegadoBookChapter>,
+)
+
 class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     /**
      * Validate the complete Book typed/raw identity set before returning a
@@ -753,6 +758,45 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 ?: error("Book raw JSON extension is missing for ${entity.bookUrl}")
             LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, raw))
         }
+    }
+
+    /**
+     * Load a Book and its complete TOC from one Room snapshot. Callers that
+     * need both models must not compose book() and chapters() as separate
+     * transactions, because a concurrent TOC refresh could mix generations.
+     */
+    suspend fun bookSnapshot(bookUrl: String): LegadoStoredBookSnapshot? = db.withTransaction {
+        val bookRawByUrl = validatedBookRawByUrl()
+        val bookEntity = db.books().get(bookUrl)
+        val chapterRows = db.chapters().byBook(bookUrl)
+        val chapterRawRows = db.chapterRaw().byBook(bookUrl)
+        if (bookEntity == null) {
+            check(bookUrl !in bookRawByUrl && chapterRows.isEmpty() && chapterRawRows.isEmpty()) {
+                "Book $bookUrl has raw or Chapter rows without a parent; refusing an incomplete snapshot"
+            }
+            return@withTransaction null
+        }
+        val bookRaw = bookRawByUrl[bookUrl]
+            ?: error("Book raw JSON extension is missing for $bookUrl")
+        val book = LegadoRoomEntityMapper.bookProjection(
+            bookEntity,
+            checkedBookEntity(bookEntity, bookRaw),
+        )
+        val typedKeys = chapterRows.map { it.url to it.bookUrl }.toSet()
+        val rawByKey = chapterRawRows.associateBy { it.url to it.bookUrl }
+        check(typedKeys == rawByKey.keys) {
+            val missing = typedKeys - rawByKey.keys
+            val orphaned = rawByKey.keys - typedKeys
+            "Chapter typed/raw identities differ for $bookUrl; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]"
+        }
+        val chapters = chapterRows.map { chapterEntity ->
+            val raw = rawByKey.getValue(chapterEntity.url to chapterEntity.bookUrl).rawJson
+            LegadoRoomEntityMapper.chapterProjection(
+                chapterEntity,
+                checkedChapterEntity(chapterEntity, raw),
+            )
+        }
+        LegadoStoredBookSnapshot(book, chapters)
     }
 
     suspend fun book(bookUrl: String): LegadoBook? = db.withTransaction {
