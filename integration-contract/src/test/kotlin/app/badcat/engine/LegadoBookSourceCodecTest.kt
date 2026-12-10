@@ -288,4 +288,44 @@ class LegadoBookSourceCodecTest {
         assertEquals("Metadata", source.name)
     }
 
+
+    @Test
+    fun exportsEditedTypedBookSourceFieldsAndRulesWithoutDroppingWireData() {
+        val input = """{"bookSourceUrl":"https://edit-source.example","bookSourceName":"Before","header":"old","enabled":true,"ruleSearch":"{\"bookList\":\"div.old\",\"futureRule\":{\"keep\":true}}","futureTop":{"v":9}}"""
+        val original = LegadoBookSourceCodec.decode(input).single()
+        val edited = original.copy(
+            name = "After",
+            header = """{"User-Agent":"updated"}""",
+            enabledExplore = false,
+            lastUpdateTime = 1761111111111L,
+            ruleSearchJson = """{"bookList":"ul.new","futureRule":{"keep":true}}"""
+        )
+        val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(listOf(edited)))
+            .asJsonArray.single().asJsonObject
+        assertEquals("After", exported.get("bookSourceName").asString)
+        assertEquals("""{"User-Agent":"updated"}""", exported.get("header").asString)
+        assertEquals(false, exported.get("enabledExplore").asBoolean)
+        assertEquals(1761111111111L, exported.get("lastUpdateTime").asLong)
+        assertTrue(exported.get("ruleSearch").isJsonPrimitive)
+        val rule = JsonParser.parseString(exported.get("ruleSearch").asString).asJsonObject
+        assertEquals("ul.new", rule.get("bookList").asString)
+        assertEquals(true, rule.getAsJsonObject("futureRule").get("keep").asBoolean)
+        assertEquals(9, exported.getAsJsonObject("futureTop").get("v").asInt)
+
+        val engine = edited.toEngineSource()
+        assertEquals("After", engine.name)
+        assertEquals("After", JsonParser.parseString(engine.rawJson).asJsonObject.get("bookSourceName").asString)
+    }
+
+    @Test
+    fun clearingTypedNullableBookSourceFieldOmitsItLikePinnedGsonExport() {
+        val original = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://clear-source.example","bookSourceName":"Clear","header":"old","future":true}"""
+        ).single()
+        val exported = JsonParser.parseString(
+            LegadoBookSourceCodec.encode(listOf(original.copy(header = null)))
+        ).asJsonArray.single().asJsonObject
+        assertFalse(exported.has("header"))
+        assertEquals(true, exported.get("future").asBoolean)
+    }
 }

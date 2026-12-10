@@ -365,4 +365,35 @@ class LegadoUpstreamModelsTest {
         assertEquals(8, exported.getAsJsonObject("paragraphAnchor").get("futureAnchor").asInt)
     }
 
+
+    @Test
+    fun serializesChangedLocalDateAsPinnedIsoStringAndKeepsLegacyReadSupport() {
+        val config = LegadoUpstreamModelJson.decodeReadConfig(
+            """{"startDate":{"year":2026,"month":"12","day":"10","future":1}}"""
+        )
+        assertEquals(LocalDate.of(2026, 12, 10), config.startDate)
+        val changed = config.copy(startDate = LocalDate.of(2026, 12, 11))
+        val encoded = LegadoUpstreamModelJson.encodeReadConfigLossless(changed)
+        val json = JsonParser.parseString(encoded).asJsonObject
+        assertEquals("2026-12-11", json.get("startDate").asString)
+        val generated = LegadoUpstreamModelJson.encodeReadConfigLossless(
+            LegadoReadConfig(startDate = LocalDate.of(2026, 12, 12))
+        )
+        assertEquals("2026-12-12", JsonParser.parseString(generated).asJsonObject.get("startDate").asString)
+    }
+
+    @Test
+    fun recursivelyMergesChangedLegacyStringEncodedRuleWithoutDroppingUnknownRuleFields() {
+        val raw = """{"bookSourceUrl":"https://legacy-rule-merge.example","ruleSearch":"{\"bookList\":\"div.old\",\"futureRule\":{\"keep\":true}}","futureSource":{"keep":7}}"""
+        val source = LegadoUpstreamBookSource.decode(raw)
+        val changed = source.copy(ruleSearch = source.ruleSearch!!.copy(bookList = "ul.new"))
+        val exported = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(raw, changed)
+        ).asJsonObject
+        assertTrue(exported.get("ruleSearch").isJsonPrimitive)
+        val rule = JsonParser.parseString(exported.get("ruleSearch").asString).asJsonObject
+        assertEquals("ul.new", rule.get("bookList").asString)
+        assertEquals(true, rule.getAsJsonObject("futureRule").get("keep").asBoolean)
+        assertEquals(7, exported.getAsJsonObject("futureSource").get("keep").asInt)
+    }
 }

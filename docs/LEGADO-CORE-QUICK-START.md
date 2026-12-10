@@ -8,12 +8,12 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0705–0708 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0708–0710 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 处理 PoC-3 / nested ajax 时，读取审计 §21.4–§21.6、§24.8–§24.12 和涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`42965471f2900d7b7f462a78df0147feb0f3fb5a`；本轮第三类最新登记 0708（0601–0708，共 108 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`3d22b1330dba3ca93590ab3f1a391985f0d254de`；本轮第三类最新登记 0709（0601–0709，共 109 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -50,7 +50,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0707；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
+- 第三类序号当前登记到 0709；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要扫描全部旧 CI；仅当当前失败/接口/测试明确关联某条历史记录时才打开对应条目。
@@ -131,3 +131,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - rawJson 导出不再只是原文直返：按 pinned Gson 反序列化基线与当前 typed projection 比较，仅合并发生变化的已知字段；未知字段、显式 null 和未修改的原始值保持不动。
 - 对 ReadConfig、ParagraphAnchor 及其他同包嵌套投影递归合并，避免修改书名/阅读设置时丢失未来版本嵌套属性；字段主动置空时按上游 Gson 默认不输出 null 的规则移除该字段。
 - ReadConfig 增加独立 rawJson 与 lossless export 入口；新增修改 Book/ReadConfig 已知字段、保留未知顶层/嵌套字段及显式 null 的 fixtures，未执行。
+
+
+### 2026-12-10 第一阶段追加：BookSource 修改后无损导出接线与 LocalDate 双向适配（源码未验证）
+
+- 修复实际缺口：`LegadoBookSourceCodec.encode` 此前只把 `rawJson` 原文放入数组，修改 `LegadoBookSource` typed 字段后会静默丢失修改。现在编码时将 typed projection 回写到固定上游模型，再通过变更感知递归合并导出；`toEngineSource().rawJson` 也使用同一编码结果。
+- 递归合并支持原始 rule 字段为 JSON object 或 legacy JSON-string；编辑规则时只更新已知字段，保留未知嵌套属性，并保留原始 object/string wire 形态。
+- LocalDate adapter 增加序列化端，ISO 字符串与旧 `{year,month,day}` 对象均可读，修改/新建 ReadConfig 可按上游格式写成 ISO 字符串。
+- 新增 BookSource typed 字段/规则编辑导出、engine projection rawJson、nullable 字段清除、legacy rule string 递归合并和 LocalDate 写出 fixtures。均未执行。

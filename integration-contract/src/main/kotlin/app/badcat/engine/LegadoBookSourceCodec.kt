@@ -69,7 +69,7 @@ data class LegadoBookSource(
         ruleBookInfoJson = ruleBookInfoJson,
         ruleTocJson = ruleTocJson,
         ruleContentJson = ruleContentJson,
-        rawJson = rawJson,
+        rawJson = LegadoBookSourceCodec.encodeSingle(this),
     )
 }
 
@@ -138,16 +138,66 @@ object LegadoBookSourceCodec {
             "Duplicate bookSourceUrl values: \${duplicateIds.joinToString()}"
         }
         val array = JsonArray()
-        sources.forEach { source ->
-            val parsed = JsonParser.parseString(source.rawJson)
-            require(parsed.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
-            array.add(parsed)
-        }
+        sources.forEach { source -> array.add(encodeSourceObject(source)) }
         return array.toString().also { encoded ->
             require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
                 "Book-source export exceeds the 5 MiB size limit"
             }
         }
+    }
+
+    internal fun encodeSingle(source: LegadoBookSource): String =
+        encodeSourceObject(source).toString()
+
+    private fun encodeSourceObject(source: LegadoBookSource): JsonObject {
+        val baseline = source.rawJson.takeIf { it.isNotBlank() }
+            ?.let(LegadoUpstreamBookSource::decode)
+            ?: LegadoUpstreamBookSource()
+        fun <T : Any> rule(json: String?, type: Class<T>): T? {
+            if (json.isNullOrBlank()) return null
+            val parsed = JsonParser.parseString(json)
+            if (!parsed.isJsonObject) return null
+            return LegadoUpstreamModelJson.gson.fromJson(parsed, type)
+        }
+        val projection = baseline.copy(
+            bookSourceUrl = source.sourceId,
+            bookSourceName = source.name,
+            bookSourceGroup = source.group,
+            bookSourceType = source.sourceType,
+            bookUrlPattern = source.bookUrlPattern,
+            customOrder = source.customOrder,
+            enabled = source.enabled,
+            enabledExplore = source.enabledExplore,
+            enabledCookieJar = source.enabledCookieJar,
+            concurrentRate = source.concurrentRate,
+            header = source.header,
+            coverDecodeJs = source.coverDecodeJs,
+            bookSourceComment = source.bookSourceComment,
+            variableComment = source.variableComment,
+            lastUpdateTime = source.lastUpdateTime,
+            respondTime = source.respondTime,
+            weight = source.weight,
+            jsLib = source.jsLib,
+            loginUrl = source.loginUrl,
+            loginUi = source.loginUi,
+            loginCheckJs = source.loginCheckJs,
+            exploreUrl = source.exploreUrl,
+            exploreScreen = source.exploreScreen,
+            searchUrl = source.searchUrl,
+            mainJs = source.mainJs,
+            ruleExplore = rule(source.ruleExploreJson, LegadoExploreRule::class.java),
+            ruleSearch = rule(source.ruleSearchJson, LegadoSearchRule::class.java),
+            ruleBookInfo = rule(source.ruleBookInfoJson, LegadoBookInfoRule::class.java),
+            ruleToc = rule(source.ruleTocJson, LegadoTocRule::class.java),
+            ruleContent = rule(source.ruleContentJson, LegadoContentRule::class.java),
+            ruleReview = rule(source.ruleReviewJson, LegadoReviewRule::class.java),
+            eventListener = source.eventListener,
+            customButton = source.customButton,
+        )
+        val encoded = LegadoUpstreamModelJson.encodeLossless(source.rawJson, projection)
+        val parsed = JsonParser.parseString(encoded)
+        require(parsed.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
+        return parsed.asJsonObject
     }
 
     private fun validateJsonNesting(json: String) {

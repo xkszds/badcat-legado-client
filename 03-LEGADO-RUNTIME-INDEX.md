@@ -330,3 +330,10 @@
 - 新增基于原始投影与当前模型差异的字段合并，支持嵌套 ReadConfig/ParagraphAnchor 递归更新，保留未知字段与未改动显式 null。
 - ReadConfig 独立保留 rawJson 并提供 lossless export。新增字段变更与未知嵌套属性 fixture，未运行。
 - 第四册 0601–0709，共 109 条。
+
+
+## 2026-12-10 第三类 0710：BookSource typed projection 回写与日期双向序列化（源码未验证）
+- 修复 BookSource codec 仅输出 rawJson 导致 typed 字段编辑丢失的问题；导出路径统一经 pinned upstream projection + change-aware recursive merge，`toEngineSource().rawJson` 与用户导出一致。
+- 支持嵌套 rule JSON-string 递归合并，保留 legacy wire shape 与未知规则字段；LocalDate 适配器补齐 ISO 字符串写出，保留旧日期对象读取。
+- 新增 BookSource 修改字段导出、legacy rule string unknown field、LocalDate serialization fixtures；未执行 Gradle/测试/CI。
+- 第四册当前范围 0601–0710，共 110 条，剩余 90 条。

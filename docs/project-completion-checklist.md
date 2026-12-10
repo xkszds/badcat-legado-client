@@ -966,3 +966,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对 app.badcat.engine 包内嵌套模型递归合并，覆盖 Book.readConfig 与 ParagraphAnchor；列表/标量在字段发生变化时按 pinned Gson 输出替换。主动将字段置 null 时移除 JSON 字段，遵循上游默认不 serializeNulls 的行为。
 - ReadConfig 增加 transient rawJson 和 encodeReadConfigLossless 独立入口；新增 Book 与 ReadConfig 字段变更、未知嵌套字段、显式 null 保留测试源码。
 - 未运行 Gradle/单测/CI；未启动/取消 workflow、未改 workflow、未构建 APK。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段追加：BookSource typed 修改回写与 LocalDate 序列化（源码未验证）
+
+- 修复 BookSource 导出只读 `rawJson` 的问题：`LegadoBookSourceCodec.encode` 现在从 typed projection 生成 pinned `LegadoUpstreamBookSource`，将变更字段合并回原始 JSON；未知字段、未变更字段、显式 null 保留。`toEngineSource().rawJson` 复用相同导出路径。
+- `encodeLossless` 的嵌套递归合并扩展到 legacy JSON-string rule 节点：变更规则字段时保留未知规则字段，并维持原始 JSON object / JSON-string 的 wire 形态。
+- LocalDate 适配器补齐序列化：修改/新建 ReadConfig 将日期写成上游 ISO-8601 字符串，同时保留旧 `{year,month,day}` 输入读取。
+- 新增对应模型/codec 契约测试源码；未运行 Gradle/单测/CI，不能宣称通过。第一阶段仍在进行中。

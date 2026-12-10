@@ -3,6 +3,9 @@ package app.badcat.engine
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
+import com.google.gson.JsonSerializer
+import com.google.gson.JsonNull
+import com.google.gson.JsonPrimitive
 import com.google.gson.JsonParser
 import java.time.LocalDate
 
@@ -324,25 +327,38 @@ object LegadoUpstreamModelJson {
         )
         .registerTypeAdapter(
             LocalDate::class.java,
-            JsonDeserializer<LocalDate?> { json, _, _ ->
-                when {
-                    json.isJsonNull -> null
-                    json.isJsonPrimitive && json.asJsonPrimitive.isString ->
-                        runCatching { LocalDate.parse(json.asString) }.getOrNull()
-                    json.isJsonObject -> {
-                        val fields = json.asJsonObject
-                        fun part(key: String): Int? = fields.get(key)?.let { field ->
-                            if (field.isJsonNull || !field.isJsonPrimitive) null
-                            else runCatching { field.asString.toInt() }.getOrNull()
+            object : JsonDeserializer<LocalDate?>, JsonSerializer<LocalDate?> {
+                override fun deserialize(
+                    json: com.google.gson.JsonElement,
+                    typeOfT: java.lang.reflect.Type,
+                    context: com.google.gson.JsonDeserializationContext,
+                ): LocalDate? {
+                    return when {
+                        json.isJsonNull -> null
+                        json.isJsonPrimitive && json.asJsonPrimitive.isString ->
+                            runCatching { LocalDate.parse(json.asString) }.getOrNull()
+                        json.isJsonObject -> {
+                            val fields = json.asJsonObject
+                            fun part(key: String): Int? = fields.get(key)?.let { field ->
+                                if (field.isJsonNull || !field.isJsonPrimitive) null
+                                else runCatching { field.asString.toInt() }.getOrNull()
+                            }
+                            val year = part("year")
+                            val month = part("month")
+                            val day = part("day")
+                            if (year == null || month == null || day == null) null
+                            else runCatching { LocalDate.of(year, month, day) }.getOrNull()
                         }
-                        val year = part("year")
-                        val month = part("month")
-                        val day = part("day")
-                        if (year == null || month == null || day == null) null
-                        else runCatching { LocalDate.of(year, month, day) }.getOrNull()
+                        else -> null
                     }
-                    else -> null
                 }
+
+                override fun serialize(
+                    src: LocalDate?,
+                    typeOfSrc: java.lang.reflect.Type,
+                    context: com.google.gson.JsonSerializationContext,
+                ): com.google.gson.JsonElement =
+                    src?.let { JsonPrimitive(it.toString()) } ?: JsonNull.INSTANCE
             }
         )
         .disableHtmlEscaping()
@@ -435,13 +451,23 @@ object LegadoUpstreamModelJson {
                 val after = field.get(current)
                 if (before != after) {
                     val existing = original.get(field.name)
+                    val nestedWire = when {
+                        existing?.isJsonObject == true ->
+                            existing.asJsonObject.deepCopy() to false
+                        existing?.isJsonPrimitive == true && existing.asJsonPrimitive.isString -> {
+                            val parsed = runCatching { JsonParser.parseString(existing.asString) }.getOrNull()
+                            if (parsed?.isJsonObject == true) parsed.asJsonObject.deepCopy() to true else null
+                        }
+                        else -> null
+                    }
                     if (before != null && after != null &&
                         after.javaClass.name.startsWith("app.badcat.engine.") &&
-                        existing?.isJsonObject == true
+                        nestedWire != null
                     ) {
+                        val merged = mergeKnownChanges(nestedWire.first, before, after)
                         original.add(
                             field.name,
-                            mergeKnownChanges(existing.asJsonObject.deepCopy(), before, after)
+                            if (nestedWire.second) JsonPrimitive(merged.toString()) else merged
                         )
                     } else {
                         val updated = currentJson.get(field.name)
