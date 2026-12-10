@@ -1120,19 +1120,8 @@ class LegadoRoomBookSourceCatalog(
  private suspend fun persist(items:List<LegadoBookSource>,replaceExisting:Boolean=true) {
    db.withTransaction { persistInTransaction(items,replaceExisting) }
   }
- private suspend fun validateSearchBookSnapshotsBeforeSourceCascade() {
-  val typedRows=db.searchBooks().all()
-  val rawRows=db.searchBookRaw().all()
-  val typedIds=typedRows.map { it.bookUrl }.toSet()
-  val rawById=rawRows.associateBy { it.bookUrl }
-  check(typedIds==rawById.keys) {
-   val missing=typedIds-rawById.keys
-   val orphaned=rawById.keys-typedIds
-   "SearchBook typed/raw identity sets differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]; refusing source replacement"
-  }
-  typedRows.forEach { search ->
-   checkedSearchBookEntity(search,rawById.getValue(search.bookUrl).rawJson)
-  }
+ private suspend fun validateSearchBookSnapshotsBeforeSourceCascade(sourceIds:Set<String>) {
+  sourceIds.forEach { sourceId -> validateSearchBookChildrenForSource(sourceId) }
  }
  private suspend fun persistInTransaction(items:List<LegadoBookSource>,replaceExisting:Boolean) {
     val pairs=items.map { source ->
@@ -1155,16 +1144,13 @@ class LegadoRoomBookSourceCatalog(
       LegadoBookSourceRawEntity(source.sourceId,json)
     }
     if(replaceExisting) {
-     var replacesExistingSource=false
-     for((entity,_) in pairs) {
-      if(db.bookSources().get(entity.bookSourceUrl)!=null) {
-       replacesExistingSource=true
-       break
-      }
-     }
-     // Validate once per import batch, not once per source: large source
-     // imports must not repeatedly scan the complete SearchBook tables.
-     if(replacesExistingSource) validateSearchBookSnapshotsBeforeSourceCascade()
+     val replacedSourceIds=pairs.mapNotNull { (entity,_) ->
+      entity.bookSourceUrl.takeIf { db.bookSources().get(it)!=null }
+     }.toSet()
+     // Validate only sources whose parent rows will be REPLACEd. The helper
+     // scans raw identities to discover raw-only children, but unrelated
+     // sources' orphan snapshots must not block this batch.
+     validateSearchBookSnapshotsBeforeSourceCascade(replacedSourceIds)
     }
     pairs.forEach { (entity,raw) ->
      val existing=db.bookSources().get(entity.bookSourceUrl)
