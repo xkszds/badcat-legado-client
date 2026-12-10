@@ -83,7 +83,7 @@ class LegadoBookSourceCodecTest {
         assertEquals("typeof login === 'function'", engineSource.loginCheckJs)
         assertEquals("https://reader.example/lib.js", engineSource.jsLib)
         assertEquals("function search() { return []; }", engineSource.mainJs)
-        val searchRuleWire = JsonParser.parseString(engineSource.ruleSearchJson).asJsonObject
+        val searchRuleWire = JsonParser.parseString(engineSource.ruleSearchJson!!).asJsonObject
         assertTrue(searchRuleWire.getAsJsonObject("rawJson").get("wireFuture").asBoolean)
         assertTrue(engineSource.ruleContentJson!!.contains("#content"))
 
