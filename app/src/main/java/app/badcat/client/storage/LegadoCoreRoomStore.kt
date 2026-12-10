@@ -386,7 +386,9 @@ class LegadoRoomBookSourceCatalog(context:Context):BookSourceCatalog {
    val out=backup.startWrite();try{out.write(bytes);out.flush();backup.finishWrite(out)}catch(e:Exception){backup.failWrite(out);throw e}
   }
   val sources=if(bytes.isEmpty()) emptyList() else LegadoBookSourceCodec.decode(LegadoBookSourceCodec.decodeUtf8ToString(bytes))
-  val lastWriteWins=LinkedHashMap<String,LegadoBookSource>()\n  sources.forEach { lastWriteWins[it.sourceId]=it }\n  val rows=lastWriteWins.values.map { source ->
+  val lastWriteWins=LinkedHashMap<String,LegadoBookSource>()
+  sources.forEach { lastWriteWins[it.sourceId]=it }
+  val rows=lastWriteWins.values.map { source ->
    val json=LegadoBookSourceCodec.encode(listOf(source)).let{it.substring(1,it.length-1)}
    LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to LegadoBookSourceRawEntity(source.sourceId,json)
   }
