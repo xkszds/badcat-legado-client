@@ -228,28 +228,84 @@ class LegadoCoreRoomContractTest {
 
 
     @Test
-    fun mapperFieldInventoriesStayExhaustiveAgainstPinnedModels() {
-        assertMapperFieldInventory(LegadoUpstreamBookSource::class.java, LegadoBookSourceEntity::class.java)
-        assertMapperFieldInventory(LegadoBook::class.java, LegadoBookEntity::class.java)
-        assertMapperFieldInventory(LegadoBookChapter::class.java, LegadoBookChapterEntity::class.java)
-        assertMapperFieldInventory(LegadoSearchBook::class.java, LegadoSearchBookEntity::class.java)
+    fun allFourRoomMappersCopyEveryPersistedFieldInBothDirections() {
+        val source = LegadoUpstreamBookSource.decode(
+            """{
+              "bookSourceUrl":"https://mapper-complete.example",
+              "bookSourceName":"Complete source",
+              "enabled":false,
+              "enabledCookieJar":null,
+              "ruleSearch":{"bookList":"li.book","futureRule":{"keep":true}},
+              "mainJs":"function main(){return 1}",
+              "eventListener":true,
+              "customButton":true
+            }"""
+        )
+        val sourceEntity = LegadoRoomEntityMapper.bookSource(source)
+        assertMappedFields(source, sourceEntity)
+        assertMappedFields(sourceEntity, LegadoRoomEntityMapper.bookSourceProjection(sourceEntity))
+
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{
+              "bookUrl":"mapper-complete-book","name":"Complete book","author":"Author",
+              "type":40,"group":91,"readConfig":{"reverseToc":true,"playSpeed":1.25},
+              "persistedCoverUrl":"persisted","syncTime":991
+            }"""
+        )
+        val bookEntity = LegadoRoomEntityMapper.book(book)
+        assertMappedFields(book, bookEntity)
+        assertMappedFields(bookEntity, LegadoRoomEntityMapper.bookProjection(bookEntity))
+
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+            """{
+              "url":"mapper-complete-chapter","bookUrl":"mapper-complete-book",
+              "title":"Chapter","index":12,"isVip":true,"start":101,"end":202,
+              "startFragmentId":"start","endFragmentId":"end","imgUrl":"image"
+            }"""
+        )
+        val chapterEntity = LegadoRoomEntityMapper.chapter(chapter)
+        assertMappedFields(chapter, chapterEntity)
+        assertMappedFields(chapterEntity, LegadoRoomEntityMapper.chapterProjection(chapterEntity))
+
+        val search = LegadoUpstreamModelJson.decodeSearchBook(
+            """{
+              "bookUrl":"mapper-complete-search","origin":"https://mapper-complete.example",
+              "originName":"Complete source","type":32,"name":"Search result","author":"Author",
+              "time":1234,"originOrder":8,"chapterWordCount":456,"respondTime":789
+            }"""
+        )
+        val searchEntity = LegadoRoomEntityMapper.searchBook(search)
+        assertMappedFields(search, searchEntity)
+        assertMappedFields(searchEntity, LegadoRoomEntityMapper.searchBookProjection(searchEntity))
     }
 
-    private fun assertMapperFieldInventory(modelClass: Class<*>, entityClass: Class<*>) {
-        fun persistedFields(type: Class<*>): Set<String> = type.declaredFields
-            .filterNot { field ->
-                java.lang.reflect.Modifier.isStatic(field.modifiers) ||
-                    java.lang.reflect.Modifier.isTransient(field.modifiers) ||
-                    field.isSynthetic
-            }
-            .map { it.name }
-            .toSet()
+    private fun assertMappedFields(source: Any, target: Any) {
+        fun persistedFields(type: Class<*>): Map<String, java.lang.reflect.Field> =
+            type.declaredFields
+                .filterNot { field ->
+                    java.lang.reflect.Modifier.isStatic(field.modifiers) ||
+                        java.lang.reflect.Modifier.isTransient(field.modifiers) ||
+                        field.isSynthetic
+                }
+                .associateBy { it.name }
 
+        val sourceFields = persistedFields(source.javaClass)
+        val targetFields = persistedFields(target.javaClass)
         assertEquals(
-            "Every pinned model property must have a Room column and mapper slot",
-            persistedFields(modelClass),
-            persistedFields(entityClass),
+            "Mapper field names differ for ${source.javaClass.simpleName} -> ${target.javaClass.simpleName}",
+            sourceFields.keys,
+            targetFields.keys,
         )
+        sourceFields.forEach { (name, sourceField) ->
+            val targetField = targetFields.getValue(name)
+            sourceField.isAccessible = true
+            targetField.isAccessible = true
+            assertEquals(
+                "Mapper lost or changed persisted field '$name' in ${source.javaClass.simpleName} -> ${target.javaClass.simpleName}",
+                sourceField.get(source),
+                targetField.get(target),
+            )
+        }
     }
 
     private fun assertEntityColumns(
