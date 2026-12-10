@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0738（0601–0738，共 138 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试，均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0739（0601–0739，共 139 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1218,3 +1218,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 使用非默认值构造 BookSource、Book、BookChapter、SearchBook，覆盖 BookSource 六类 rule 对象、nullable 字段、Book 的 ReadConfig/LocalDate/ParagraphAnchor、章节边界字段、SearchBook 响应时间/字数等；逐一执行 entity mapper → projection，断言全部 typed 字段完整往返。新增四份 JSON fixture 已单独通过静态 JSON.parse 校验。
 - 验证环境探测：远程 Ubuntu 有 OpenJDK 21 和 Android SDK，但无系统 Gradle；仓库 checkout 需要访问 GitHub，HTTPS 请求在 8 秒超时，浅克隆未完成且已清理临时目录。未能取得 Gradle Wrapper 所需源码/依赖，因此本轮没有运行 Gradle、KSP、JVM/Android 测试或 schema export。此项是环境连接阻塞，不是测试失败，也不是通过。
 - 本轮未启动 GitHub Actions、未修改 workflow、未构建 APK、未进行真机验证。0738 测试源码不等于通过，第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：快照替换时保留未知模型字段（0739）
+
+- Task 0739：复核 Room 书籍更新路径时发现，`saveBook` / `replaceBookAndChapters` 在收到新的非空 `rawJson` 时直接替换旧原始 JSON；若新快照不含旧版本未知字段，会在保存时丢失这些字段。原有“同一 rawJson 修改已知字段”测试未覆盖新快照替换旧快照。
+- 在 `LegadoUpstreamModelJson` 新增 `mergeUnknownFields(existingRawJson, incomingRawJson, projectedValue)`：新快照中存在的字段（包括显式 null）优先；仅把旧快照中缺失的未知字段补入；对已知嵌套模型递归合并，并兼容规则列 JSON 对象/JSON 字符串两种形态。Room `saveBook` 与 `replaceBookAndChapters` 均接入该合并逻辑。
+- 新增模型层测试覆盖 BookSource 旧 JSON 字符串规则到新 JSON 对象规则的嵌套未知字段保留，以及 Book/ReadConfig/ParagraphAnchor 的未知字段保留；新增 Android Room 回归测试覆盖书籍新快照替换后顶层与嵌套未知字段保留。
+- 静态检查：修复后的旧规则 JSON fixture 已由 `JSON.parse` 成功解析；源码与测试通过 GitHub Contents API 提交到 main。未运行 Gradle/KSP/JVM/Android 测试或 Room schema export；远程 Ubuntu GitHub 出站超时仍阻断本地验证。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
