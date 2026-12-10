@@ -855,8 +855,8 @@ class LegadoCoreRoomPersistenceTest {
             backup.delete()
             preserved.delete()
             sqlite.execSQL("PRAGMA foreign_keys = OFF")
-            db.bookSourceRaw().insert(
-                LegadoBookSourceRawEntity("raw-only-migration-source", orphanJson)
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity("raw-only-migration-source", orphanJson))
             )
             legacy.writeText(
                 """[{"bookSourceUrl":"raw-only-migration-source","bookSourceName":"Incoming migration"}]"""
