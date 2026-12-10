@@ -394,9 +394,21 @@ private fun LegadoBookSourceEntity.withoutNestedRawJson(): LegadoBookSourceEntit
 private fun LegadoBookEntity.withoutNestedRawJson(): LegadoBookEntity =
     copy(readConfig = readConfig?.copy(rawJson = ""))
 
+private fun LegadoUpstreamBookSource.withoutNestedRawJson(): LegadoUpstreamBookSource = copy(
+    ruleExplore = ruleExplore?.copy(rawJson = ""),
+    ruleSearch = ruleSearch?.copy(rawJson = ""),
+    ruleBookInfo = ruleBookInfo?.copy(rawJson = ""),
+    ruleToc = ruleToc?.copy(rawJson = ""),
+    ruleContent = ruleContent?.copy(rawJson = ""),
+    ruleReview = ruleReview?.copy(rawJson = ""),
+)
+
+private fun LegadoBook.withoutNestedRawJson(): LegadoBook =
+    copy(readConfig = readConfig?.copy(rawJson = ""))
+
 private fun checkedBookEntity(entity: LegadoBookEntity, rawJson: String): String {
     val decoded = LegadoUpstreamModelJson.decodeBook(checkedBookRaw(entity.bookUrl, rawJson))
-    check(LegadoRoomEntityMapper.book(decoded) == entity.withoutNestedRawJson()) {
+    check(LegadoRoomEntityMapper.book(decoded).withoutNestedRawJson() == entity.withoutNestedRawJson()) {
         "Book typed columns differ from raw JSON for ${entity.bookUrl}"
     }
     return rawJson
@@ -436,7 +448,7 @@ private fun checkedBookSourceEntity(
 ): LegadoUpstreamBookSource {
     val checkedJson = checkedBookSourceRaw(entity.bookSourceUrl, rawJson)
     val decoded = LegadoUpstreamBookSource.decode(checkedJson)
-    check(LegadoRoomEntityMapper.bookSource(decoded) == entity.withoutNestedRawJson()) {
+    check(LegadoRoomEntityMapper.bookSource(decoded).withoutNestedRawJson() == entity.withoutNestedRawJson()) {
         "BookSource typed columns differ from raw JSON for ${entity.bookSourceUrl}"
     }
     return decoded
