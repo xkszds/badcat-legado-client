@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0739（0601–0739，共 139 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0740（0601–0740，共 140 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题，并新增回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1226,3 +1226,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 在 `LegadoUpstreamModelJson` 新增 `mergeUnknownFields(existingRawJson, incomingRawJson, projectedValue)`：新快照中存在的字段（包括显式 null）优先；仅把旧快照中缺失的未知字段补入；对已知嵌套模型递归合并，并兼容规则列 JSON 对象/JSON 字符串两种形态。Room `saveBook`、`replaceBookAndChapters` 和书源目录 `persist`（导入/启用状态更新）均接入该合并逻辑；书源更新也在同一 Room 事务中读取旧 raw JSON 并写入合并后的 typed/raw 行。
 - 新增模型层测试覆盖 BookSource 旧 JSON 字符串规则到新 JSON 对象规则的嵌套未知字段保留，以及 Book/ReadConfig/ParagraphAnchor 的未知字段保留；新增 Android Room 回归测试覆盖书籍新快照替换和书源重复导入更新后顶层与嵌套未知字段保留。
 - 静态检查：修复后的旧规则 JSON fixture 已由 `JSON.parse` 成功解析；源码与测试通过 GitHub Contents API 提交到 main。未运行 Gradle/KSP/JVM/Android 测试或 Room schema export；远程 Ubuntu GitHub 出站超时仍阻断本地验证。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：BookSource 状态更新避免级联清理搜索结果（0740）
+
+- Task 0740：对照固定上游 `BookSourceDao.update`，确认更新已有书源配置/状态使用 `@Update`，而非 `@Insert(REPLACE)`。本地 `setEnabled` 复用 `persist` 的 REPLACE 写入；由于 `searchBooks.origin` 对 `book_sources.bookSourceUrl` 有 `ON DELETE CASCADE` 外键，切换书源启用状态会先删除书源父行并级联清空该书源的搜索结果与 raw 扩展。
+- 为 `LegadoBookSourceDao` 增加按 URL 查询和 `@Update`；`persist` 增加更新/替换模式，`setEnabled` 对已存在书源走 UPDATE，导入新增/覆盖仍保留 pinned 上游 REPLACE 行为。typed 书源与 raw JSON 仍在同一 Room 事务内更新，未知字段合并逻辑继续生效。
+- 新增 Android Room 回归测试：导入书源并保存 SearchBook 后切换 enabled，断言搜索结果、SearchBook raw 扩展和书源未知字段均保留，且 enabled 值更新。
+- 本轮只完成源码与测试提交；未运行 Gradle/KSP/JVM/Android 测试或 Room schema export。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
