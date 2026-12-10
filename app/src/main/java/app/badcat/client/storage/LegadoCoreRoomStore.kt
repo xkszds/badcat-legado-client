@@ -1053,6 +1053,28 @@ class LegadoRoomBookSourceCatalog(
    wire.get("origin").asString == sourceId
   }
 
+ private suspend fun validateNoSearchBookChildrenForNewSources(sourceIds:Set<String>) {
+  if(sourceIds.isEmpty()) return
+  val typedChildren=db.searchBooks().all().filter { it.origin in sourceIds }
+  val rawChildren=db.searchBookRaw().all().filter { row ->
+   val wire=try {
+    JsonParser.parseString(row.rawJson).takeIf { it.isJsonObject }?.asJsonObject
+   } catch (e:Exception) {
+    null
+   }
+   check(wire != null && wire.has("origin") && wire.get("origin").isJsonPrimitive &&
+       wire.get("origin").asJsonPrimitive.isString) {
+    "SearchBook raw JSON ownership is unknown for ${row.bookUrl}; refusing to attach a new BookSource"
+   }
+   wire.get("origin").asString in sourceIds
+  }
+  check(typedChildren.isEmpty() && rawChildren.isEmpty()) {
+   val typedIds=typedChildren.map { it.bookUrl }
+   val rawIds=rawChildren.map { it.bookUrl }
+   "New BookSource parent would adopt orphan SearchBook rows; typed=[${typedIds.joinToString()}], raw=[${rawIds.joinToString()}]"
+  }
+ }
+
  private suspend fun validateSearchBookChildrenForSource(sourceId:String) {
   val typedRows=db.searchBooks().bySource(sourceId)
   val rawRows=rawSearchBooksForSource(sourceId)
@@ -1132,16 +1154,6 @@ class LegadoRoomBookSourceCatalog(
      check((existingEntity == null) == (existingRawRow == null)) {
       "BookSource typed/raw identity differs for ${source.sourceId}; refusing to resurrect or overwrite an orphan snapshot"
      }
-     if(existingEntity == null) {
-      // Inserting a missing parent can make FK-orphaned SearchBook rows appear
-      // valid again. Never adopt pre-existing children implicitly during import
-      // or legacy migration; the user must resolve those rows explicitly.
-      val typedChildren=db.searchBooks().bySource(source.sourceId)
-      val rawChildren=rawSearchBooksForSource(source.sourceId)
-      check(typedChildren.isEmpty() && rawChildren.isEmpty()) {
-       "BookSource ${source.sourceId} has SearchBook children without a parent; refusing to attach orphaned search rows"
-      }
-     }
      val previousRaw = if (existingEntity == null) {
       existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId, it) }.orEmpty()
      } else {
@@ -1153,12 +1165,17 @@ class LegadoRoomBookSourceCatalog(
      LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to
       LegadoBookSourceRawEntity(source.sourceId,json)
     }
+    val newSourceIds=pairs.mapNotNull { (entity,_) ->
+     entity.bookSourceUrl.takeIf { db.bookSources().get(it)==null }
+    }.toSet()
+    // Validate the entire insertion batch in one scan. Otherwise a large
+    // source import would rescan every SearchBook raw row once per new source.
+    validateNoSearchBookChildrenForNewSources(newSourceIds)
     if(replaceExisting) {
      val replacedSourceIds=pairs.mapNotNull { (entity,_) ->
       entity.bookSourceUrl.takeIf { db.bookSources().get(it)!=null }
      }.toSet()
-     // Validate only sources whose parent rows will be REPLACEd. The helper
-     // scans raw identities to discover raw-only children, but unrelated
+     // Validate only sources whose parent rows will be REPLACEd. Unrelated
      // sources' orphan snapshots must not block this batch.
      validateSearchBookSnapshotsBeforeSourceCascade(replacedSourceIds)
     }
