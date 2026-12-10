@@ -137,6 +137,89 @@ class LegadoCoreRoomContractTest {
         assertEquals(result.copy(rawJson = ""), LegadoRoomEntityMapper.searchBookProjection(resultEntity))
     }
 
+    @Test
+    fun fourEntityMappersRoundTripRichPinnedValuesWithoutColumnLoss() {
+        val source = LegadoUpstreamBookSource.decode(
+            """{
+              "bookSourceUrl":"https://rich-source.example/","bookSourceName":"Rich source",
+              "bookSourceGroup":"group-a,group-b","bookSourceType":3,"bookUrlPattern":"https://rich-source.example/.*",
+              "customOrder":17,"enabled":false,"enabledExplore":false,"jsLib":"function lib(){return 1}",
+              "enabledCookieJar":null,"concurrentRate":"4","header":"{\"X-Test\":\"yes\"}",
+              "loginUrl":"https://rich-source.example/login","loginUi":"[]","loginCheckJs":"check()",
+              "coverDecodeJs":"cover()","bookSourceComment":"source comment","variableComment":"variable comment",
+              "lastUpdateTime":1700000000001,"respondTime":4321,"weight":19,
+              "exploreUrl":"https://rich-source.example/explore","exploreScreen":"screen",
+              "ruleExplore":{"bookList":"div.explore","name":"h2@text","futureExplore":true},
+              "searchUrl":"https://rich-source.example/search?q={{key}}",
+              "ruleSearch":{"checkKeyWord":"check","bookList":"div.search","name":"h3@text","futureSearch":"keep"},
+              "ruleBookInfo":{"init":"init()","name":"h1@text","canReName":"true","futureInfo":7},
+              "ruleToc":{"preUpdateJs":"pre()","chapterList":"dd","chapterName":"a@text","chapterUrl":"a@href","futureToc":8},
+              "ruleContent":{"content":"#content","subContent":".sub","title":"h1","contentBatch":"batch()","maxBatchSize":23,"futureContent":9},
+              "ruleReview":{"reviewUrl":"reviews","avatarRule":"img@src","enabled":true,"futureReview":"yes"},
+              "mainJs":"function main(){}","eventListener":true,"customButton":true,
+              "futureSourceField":{"keep":true}
+            }"""
+        )
+        assertEquals(
+            source.copy(rawJson = ""),
+            LegadoRoomEntityMapper.bookSourceProjection(LegadoRoomEntityMapper.bookSource(source)),
+        )
+
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{
+              "bookUrl":"rich-book","tocUrl":"rich-toc","origin":"rich-source","originName":"Rich source",
+              "name":"Rich novel","author":"Rich author","kind":"fantasy,adventure","customTag":"tag",
+              "coverUrl":"cover","customCoverUrl":"custom-cover","intro":"intro","customIntro":"custom-intro",
+              "charset":"UTF-8","type":5,"group":42,"latestChapterTitle":"latest","latestChapterTime":101,
+              "lastCheckTime":102,"lastCheckCount":3,"totalChapterNum":88,"durChapterTitle":"current",
+              "durChapterIndex":7,"durVolumeIndex":2,"chapterInVolumeIndex":4,"durChapterPos":321,
+              "durChapterTime":103,"wordCount":"12万字","canUpdate":false,"order":11,"originOrder":12,
+              "variable":"{\"v\":1}","readConfig":{"reverseToc":true,"reverseTocDisplay":true,
+              "tocExpanded":false,"pageAnim":4,"reSegment":true,"imageStyle":"FULL",
+              "useReplaceRule":false,"delTag":2,"ttsEngine":"engine","splitLongChapter":false,
+              "readSimulating":true,"startDate":"2026-01-02","startChapter":8,"dailyChapters":9,
+              "openCredits":10,"closeCredits":11,"playMode":2,"playSpeed":1.5,
+              "useGlobalAudioSkip":true,"manualReplaceRuleIds":[2,4],
+              "paragraphAnchor":{"chapterUrl":"chapter","itemId":"item","chapterPosition":77},
+              "futureReadConfig":{"keep":true}},
+              "syncTime":104,"persistedCoverUrl":"persisted-cover","futureBookField":"keep"
+            }"""
+        )
+        assertEquals(
+            book.copy(rawJson = ""),
+            LegadoRoomEntityMapper.bookProjection(LegadoRoomEntityMapper.book(book)),
+        )
+
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+            """{
+              "url":"rich-chapter","title":"Rich chapter","isVolume":true,"baseUrl":"https://rich-source.example/",
+              "bookUrl":"rich-book","index":13,"isVip":true,"isPay":true,"resourceUrl":"audio",
+              "tag":"tag","wordCount":"2300","start":14,"end":2314,"startFragmentId":"start",
+              "endFragmentId":"end","variable":"{\"chapter\":1}","imgUrl":"image",
+              "futureChapterField":{"keep":true}
+            }"""
+        )
+        assertEquals(
+            chapter.copy(rawJson = ""),
+            LegadoRoomEntityMapper.chapterProjection(LegadoRoomEntityMapper.chapter(chapter)),
+        )
+
+        val search = LegadoUpstreamModelJson.decodeSearchBook(
+            """{
+              "bookUrl":"rich-search","origin":"rich-source","originName":"Rich source","type":4,
+              "name":"Search result","author":"Search author","kind":"history","coverUrl":"search-cover",
+              "intro":"search intro","wordCount":"3万字","latestChapterTitle":"search latest","tocUrl":"search-toc",
+              "time":1700000000002,"variable":"{\"search\":1}","originOrder":21,
+              "chapterWordCountText":"约三千字","chapterWordCount":3000,"respondTime":654,
+              "futureSearchField":["keep",1]
+            }"""
+        )
+        assertEquals(
+            search.copy(rawJson = ""),
+            LegadoRoomEntityMapper.searchBookProjection(LegadoRoomEntityMapper.searchBook(search)),
+        )
+    }
+
     private fun assertEntityColumns(
         entity: Class<*>,
         contract: LegadoRoomEntityContract,
