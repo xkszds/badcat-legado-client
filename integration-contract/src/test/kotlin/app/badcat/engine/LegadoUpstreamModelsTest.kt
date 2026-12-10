@@ -1621,4 +1621,41 @@ class LegadoUpstreamModelsTest {
         )
     }
 
+
+    @Test
+    fun allSixRuleProjectionFieldTypesMatchPinnedUpstreamConstructors() {
+        fun fieldTypes(type: Class<*>): Map<String, Class<*>> =
+            type.declaredFields
+                .filterNot { field ->
+                    java.lang.reflect.Modifier.isStatic(field.modifiers) ||
+                        java.lang.reflect.Modifier.isTransient(field.modifiers) ||
+                        field.isSynthetic
+                }
+                .associate { it.name to it.type }
+
+        listOf(
+            LegadoExploreRule::class.java,
+            LegadoSearchRule::class.java,
+            LegadoBookInfoRule::class.java,
+            LegadoTocRule::class.java,
+        ).forEach { type ->
+            assertTrue(
+                "${type.simpleName} constructor fields must remain String-compatible",
+                fieldTypes(type).values.all { it == String::class.java },
+            )
+        }
+
+        val contentTypes = fieldTypes(LegadoContentRule::class.java)
+        assertEquals(Integer::class.java, contentTypes["maxBatchSize"])
+        assertTrue(
+            contentTypes.filterKeys { it != "maxBatchSize" }.values.all { it == String::class.java },
+        )
+
+        val reviewTypes = fieldTypes(LegadoReviewRule::class.java)
+        assertEquals(java.lang.Boolean.TYPE, reviewTypes["enabled"])
+        assertTrue(
+            reviewTypes.filterKeys { it != "enabled" }.values.all { it == String::class.java },
+        )
+    }
+
 }
