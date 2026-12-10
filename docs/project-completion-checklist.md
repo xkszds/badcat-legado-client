@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0748（0601–0748，共 148 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失，并新增原始切片回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0749（0601–0749，共 149 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失，并新增原始切片回归测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1298,3 +1298,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 修复：数组根先由 Gson JsonParser 完整校验；限定元素必须是对象，再用字符串/转义/嵌套容器感知的边界扫描提取每个对象的原始文本切片，作为对应模型 rawJson。单对象路径直接使用原始输入文本。扫描器只负责切片，JSON 语法仍由 JsonParser 验证。
 - 新增模型层测试 arrayDecodingRetainsExactRawJsonForEachModelEntry，覆盖数组对象缩进、tab、空格、嵌套对象/数组和 3.00 数值字面形式。
 - 本轮完成生产修复和测试源码提交；未运行 Gradle/JVM/KSP/Android 测试。未生成 Room schema export，未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：BookSource 批量导入保留原始 JSON 元素文本（0749）
+
+- Task 0749：继续沿 0748 的数组原始切片问题检查模型导入入口，发现 `decodeBookSourceImport` 的数组分支仍将每个 `JsonElement` 传入 `decodeBookSourceObject`，后者通过 `value.toString()` 重建输入文本；BookSource 虽保留未知字段语义，但仍会丢失元素原始空白、转义写法和数字字面形式。
+- 生产修复：BookSource 数组导入复用已由 Gson `JsonParser` 完整校验的 `rawArrayItems` 边界扫描，逐项传递原始 JSON 子串；单对象导入也直接传递原始输入文本。保留原有源数量、字段数量、对象根和必填 URL 校验。
+- 新增测试源码：覆盖两个 BookSource 数组元素的原始文本精确保留；测试字符串包含逗号、花括号、方括号、转义引号、嵌套对象/数组和反斜杠；另覆盖空数组及数组中出现 null/非对象时拒绝。尚未运行 Gradle/JVM 测试。
+- 本轮仅完成 GitHub main 源码/测试提交和静态代码审查；未执行 Gradle/KSP/Room schema export/Android 测试，未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
