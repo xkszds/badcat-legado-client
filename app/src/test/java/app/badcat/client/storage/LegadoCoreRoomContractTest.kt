@@ -65,25 +65,33 @@ class LegadoCoreRoomContractTest {
             """{"bookSourceUrl":"https://source.example/","bookSourceName":"source","ruleSearch":{"bookList":"li"}}"""
         )
         assertEquals(source.bookSourceUrl, LegadoRoomEntityMapper.bookSource(source).bookSourceUrl)
-        assertEquals(source.ruleSearch, LegadoRoomEntityMapper.bookSource(source).ruleSearch)
+        val sourceEntity = LegadoRoomEntityMapper.bookSource(source)
+        assertEquals(source.ruleSearch, sourceEntity.ruleSearch)
+        assertEquals(source.copy(rawJson = ""), LegadoRoomEntityMapper.bookSourceProjection(sourceEntity))
 
         val book = LegadoUpstreamModelJson.decodeBook(
             """{"bookUrl":"book","name":"name","author":"author","type":8}"""
         )
         assertEquals(book.bookUrl, LegadoRoomEntityMapper.book(book).bookUrl)
-        assertEquals(book.readConfig, LegadoRoomEntityMapper.book(book).readConfig)
+        val bookEntity = LegadoRoomEntityMapper.book(book)
+        assertEquals(book.readConfig, bookEntity.readConfig)
+        assertEquals(book.copy(rawJson = ""), LegadoRoomEntityMapper.bookProjection(bookEntity))
 
         val chapter = LegadoUpstreamModelJson.decodeBookChapter(
             """{"url":"chapter","bookUrl":"book","title":"title","index":2}"""
         )
         assertEquals(chapter.url, LegadoRoomEntityMapper.chapter(chapter).url)
-        assertEquals(chapter.bookUrl, LegadoRoomEntityMapper.chapter(chapter).bookUrl)
+        val chapterEntity = LegadoRoomEntityMapper.chapter(chapter)
+        assertEquals(chapter.bookUrl, chapterEntity.bookUrl)
+        assertEquals(chapter.copy(rawJson = ""), LegadoRoomEntityMapper.chapterProjection(chapterEntity))
 
         val result = LegadoUpstreamModelJson.decodeSearchBook(
             """{"bookUrl":"book","origin":"source","originName":"source","name":"name","author":"author","tocUrl":"toc"}"""
         )
         assertEquals(result.bookUrl, LegadoRoomEntityMapper.searchBook(result).bookUrl)
-        assertEquals(result.origin, LegadoRoomEntityMapper.searchBook(result).origin)
+        val resultEntity = LegadoRoomEntityMapper.searchBook(result)
+        assertEquals(result.origin, resultEntity.origin)
+        assertEquals(result.copy(rawJson = ""), LegadoRoomEntityMapper.searchBookProjection(resultEntity))
     }
 
     private fun assertEntityColumns(
