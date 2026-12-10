@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main HEAD：`5fc6e106f66215037e9bad743ca0d013a4ff6497`；第三类第四册最新登记 0720（0601–0720，共 120 条）。0716–0720 测试源码均未执行验证。
+- 本轮开始 main HEAD：`dc16186fa8cfeafe644ce8f9fb496a5e19abcfec`；第三类第四册最新登记 0721（0601–0721，共 121 条）。0716–0721 测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1034,3 +1034,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 发现 LegadoUpstreamModelJson.decodeBookSourceImport 是独立公开导入入口，之前没有复用实际 LegadoBookSourceCodec 的 5 MiB 与 64 层 JSON 边界，sourceUrls/数组也未限制 2000 条，单来源对象未限制 512 个字段。
 - 新增共享 validateImportDocumentBounds，并在 decodeBookSourceImport 入口复用；为数组来源、sourceUrls 列表和单来源对象字段数补齐同一限制。保留上游空 sourceUrls 数组合法、JSON primitive/object 到 String 的 pinned Gson coercion。
 - 新增 oversized document、超量 sourceUrls 和超量字段 fixtures；测试未运行。未改 workflow/未启动 CI/未构建 APK。
+
+
+## 2026-12-10 第一阶段追加：四类 Room entity 全列/SQLite affinity 契约（源码未验证）
+
+- 固定上游 revision 330e606c4d57e08adc056ff8ab7a4132c784da9a，逐个提取 BookSource、Book、BookChapter、SearchBook 的持久化构造属性，补入 LegadoPinnedRoomSchema。
+- 每列锁定字段名、SQLite affinity（TEXT/INTEGER/REAL）与 Kotlin nullable 标记；包括 BookSource 六类规则转换列、Book.readConfig 转换列，以及 BookChapter/SearchBook 直接列。
+- 新增契约测试，将完整列清单与四个 typed projection 的非 transient 实例字段集合交叉核对；这只证明静态 schema manifest 与当前 projection 一致，不代表已生成/运行 Room 数据库或完成 app 存储接线。
+- 当前四类实体列数：BookSource 33、Book 34、BookChapter 17、SearchBook 18；合计 102 列。
+- 测试源码未运行，Gradle 未编译；未启动/取消 CI、未修改 workflow、未构建 APK。第一阶段继续进行中。

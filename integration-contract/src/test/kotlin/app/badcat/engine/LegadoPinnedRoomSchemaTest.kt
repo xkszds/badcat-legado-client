@@ -133,4 +133,153 @@ class LegadoPinnedRoomSchemaTest {
             LegadoPinnedRoomSchema.UPSTREAM_REVISION,
         )
     }
+
+    @Test
+    fun mirrorsAllPinnedRoomEntityColumnsAndSqlStorageAffinities() {
+        assertEquals(
+            listOf(
+                LegadoRoomColumnContract("bookSourceUrl", "TEXT", false),
+                LegadoRoomColumnContract("bookSourceName", "TEXT", false),
+                LegadoRoomColumnContract("bookSourceGroup", "TEXT", true),
+                LegadoRoomColumnContract("bookSourceType", "INTEGER", false),
+                LegadoRoomColumnContract("bookUrlPattern", "TEXT", true),
+                LegadoRoomColumnContract("customOrder", "INTEGER", false),
+                LegadoRoomColumnContract("enabled", "INTEGER", false),
+                LegadoRoomColumnContract("enabledExplore", "INTEGER", false),
+                LegadoRoomColumnContract("jsLib", "TEXT", true),
+                LegadoRoomColumnContract("enabledCookieJar", "INTEGER", true),
+                LegadoRoomColumnContract("concurrentRate", "TEXT", true),
+                LegadoRoomColumnContract("header", "TEXT", true),
+                LegadoRoomColumnContract("loginUrl", "TEXT", true),
+                LegadoRoomColumnContract("loginUi", "TEXT", true),
+                LegadoRoomColumnContract("loginCheckJs", "TEXT", true),
+                LegadoRoomColumnContract("coverDecodeJs", "TEXT", true),
+                LegadoRoomColumnContract("bookSourceComment", "TEXT", true),
+                LegadoRoomColumnContract("variableComment", "TEXT", true),
+                LegadoRoomColumnContract("lastUpdateTime", "INTEGER", false),
+                LegadoRoomColumnContract("respondTime", "INTEGER", false),
+                LegadoRoomColumnContract("weight", "INTEGER", false),
+                LegadoRoomColumnContract("exploreUrl", "TEXT", true),
+                LegadoRoomColumnContract("exploreScreen", "TEXT", true),
+                LegadoRoomColumnContract("ruleExplore", "TEXT", true),
+                LegadoRoomColumnContract("searchUrl", "TEXT", true),
+                LegadoRoomColumnContract("ruleSearch", "TEXT", true),
+                LegadoRoomColumnContract("ruleBookInfo", "TEXT", true),
+                LegadoRoomColumnContract("ruleToc", "TEXT", true),
+                LegadoRoomColumnContract("ruleContent", "TEXT", true),
+                LegadoRoomColumnContract("ruleReview", "TEXT", true),
+                LegadoRoomColumnContract("mainJs", "TEXT", true),
+                LegadoRoomColumnContract("eventListener", "INTEGER", false),
+                LegadoRoomColumnContract("customButton", "INTEGER", false),
+            ),
+            LegadoPinnedRoomSchema.bookSource.columns,
+        )
+        val projectedBookSourceFields = LegadoUpstreamBookSource::class.java.declaredFields
+            .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) || java.lang.reflect.Modifier.isTransient(it.modifiers) || it.isSynthetic }
+            .map { it.name }
+            .toSet()
+        assertEquals(LegadoPinnedRoomSchema.bookSource.columns.map { it.name }.toSet(), projectedBookSourceFields)
+
+        assertEquals(
+            listOf(
+                LegadoRoomColumnContract("bookUrl", "TEXT", false),
+                LegadoRoomColumnContract("tocUrl", "TEXT", false),
+                LegadoRoomColumnContract("origin", "TEXT", false),
+                LegadoRoomColumnContract("originName", "TEXT", false),
+                LegadoRoomColumnContract("name", "TEXT", false),
+                LegadoRoomColumnContract("author", "TEXT", false),
+                LegadoRoomColumnContract("kind", "TEXT", true),
+                LegadoRoomColumnContract("customTag", "TEXT", true),
+                LegadoRoomColumnContract("coverUrl", "TEXT", true),
+                LegadoRoomColumnContract("customCoverUrl", "TEXT", true),
+                LegadoRoomColumnContract("intro", "TEXT", true),
+                LegadoRoomColumnContract("customIntro", "TEXT", true),
+                LegadoRoomColumnContract("charset", "TEXT", true),
+                LegadoRoomColumnContract("type", "INTEGER", false),
+                LegadoRoomColumnContract("group", "INTEGER", false),
+                LegadoRoomColumnContract("latestChapterTitle", "TEXT", true),
+                LegadoRoomColumnContract("latestChapterTime", "INTEGER", false),
+                LegadoRoomColumnContract("lastCheckTime", "INTEGER", false),
+                LegadoRoomColumnContract("lastCheckCount", "INTEGER", false),
+                LegadoRoomColumnContract("totalChapterNum", "INTEGER", false),
+                LegadoRoomColumnContract("durChapterTitle", "TEXT", true),
+                LegadoRoomColumnContract("durChapterIndex", "INTEGER", false),
+                LegadoRoomColumnContract("durVolumeIndex", "INTEGER", false),
+                LegadoRoomColumnContract("chapterInVolumeIndex", "INTEGER", false),
+                LegadoRoomColumnContract("durChapterPos", "INTEGER", false),
+                LegadoRoomColumnContract("durChapterTime", "INTEGER", false),
+                LegadoRoomColumnContract("wordCount", "TEXT", true),
+                LegadoRoomColumnContract("canUpdate", "INTEGER", false),
+                LegadoRoomColumnContract("order", "INTEGER", false),
+                LegadoRoomColumnContract("originOrder", "INTEGER", false),
+                LegadoRoomColumnContract("variable", "TEXT", true),
+                LegadoRoomColumnContract("readConfig", "TEXT", true),
+                LegadoRoomColumnContract("syncTime", "INTEGER", false),
+                LegadoRoomColumnContract("persistedCoverUrl", "TEXT", true),
+            ),
+            LegadoPinnedRoomSchema.book.columns,
+        )
+        val projectedBookFields = LegadoBook::class.java.declaredFields
+            .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) || java.lang.reflect.Modifier.isTransient(it.modifiers) || it.isSynthetic }
+            .map { it.name }
+            .toSet()
+        assertEquals(LegadoPinnedRoomSchema.book.columns.map { it.name }.toSet(), projectedBookFields)
+
+        assertEquals(
+            listOf(
+                LegadoRoomColumnContract("url", "TEXT", false),
+                LegadoRoomColumnContract("title", "TEXT", false),
+                LegadoRoomColumnContract("isVolume", "INTEGER", false),
+                LegadoRoomColumnContract("baseUrl", "TEXT", false),
+                LegadoRoomColumnContract("bookUrl", "TEXT", false),
+                LegadoRoomColumnContract("index", "INTEGER", false),
+                LegadoRoomColumnContract("isVip", "INTEGER", false),
+                LegadoRoomColumnContract("isPay", "INTEGER", false),
+                LegadoRoomColumnContract("resourceUrl", "TEXT", true),
+                LegadoRoomColumnContract("tag", "TEXT", true),
+                LegadoRoomColumnContract("wordCount", "TEXT", true),
+                LegadoRoomColumnContract("start", "INTEGER", true),
+                LegadoRoomColumnContract("end", "INTEGER", true),
+                LegadoRoomColumnContract("startFragmentId", "TEXT", true),
+                LegadoRoomColumnContract("endFragmentId", "TEXT", true),
+                LegadoRoomColumnContract("variable", "TEXT", true),
+                LegadoRoomColumnContract("imgUrl", "TEXT", true),
+            ),
+            LegadoPinnedRoomSchema.bookChapter.columns,
+        )
+        val projectedBookChapterFields = LegadoBookChapter::class.java.declaredFields
+            .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) || java.lang.reflect.Modifier.isTransient(it.modifiers) || it.isSynthetic }
+            .map { it.name }
+            .toSet()
+        assertEquals(LegadoPinnedRoomSchema.bookChapter.columns.map { it.name }.toSet(), projectedBookChapterFields)
+
+        assertEquals(
+            listOf(
+                LegadoRoomColumnContract("bookUrl", "TEXT", false),
+                LegadoRoomColumnContract("origin", "TEXT", false),
+                LegadoRoomColumnContract("originName", "TEXT", false),
+                LegadoRoomColumnContract("type", "INTEGER", false),
+                LegadoRoomColumnContract("name", "TEXT", false),
+                LegadoRoomColumnContract("author", "TEXT", false),
+                LegadoRoomColumnContract("kind", "TEXT", true),
+                LegadoRoomColumnContract("coverUrl", "TEXT", true),
+                LegadoRoomColumnContract("intro", "TEXT", true),
+                LegadoRoomColumnContract("wordCount", "TEXT", true),
+                LegadoRoomColumnContract("latestChapterTitle", "TEXT", true),
+                LegadoRoomColumnContract("tocUrl", "TEXT", false),
+                LegadoRoomColumnContract("time", "INTEGER", false),
+                LegadoRoomColumnContract("variable", "TEXT", true),
+                LegadoRoomColumnContract("originOrder", "INTEGER", false),
+                LegadoRoomColumnContract("chapterWordCountText", "TEXT", true),
+                LegadoRoomColumnContract("chapterWordCount", "INTEGER", false),
+                LegadoRoomColumnContract("respondTime", "INTEGER", false),
+            ),
+            LegadoPinnedRoomSchema.searchBook.columns,
+        )
+        val projectedSearchBookFields = LegadoSearchBook::class.java.declaredFields
+            .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) || java.lang.reflect.Modifier.isTransient(it.modifiers) || it.isSynthetic }
+            .map { it.name }
+            .toSet()
+        assertEquals(LegadoPinnedRoomSchema.searchBook.columns.map { it.name }.toSet(), projectedSearchBookFields)
+    }
 }
