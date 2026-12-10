@@ -7,6 +7,9 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/legado-stage1-tests.yml'
+      - 'integration-contract/src/test/**'
+      - 'app/src/test/**'
+      - 'app/src/androidTest/**'
   workflow_dispatch:
 
 permissions:
