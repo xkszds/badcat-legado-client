@@ -913,6 +913,22 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
+    /**
+     * Read one persisted SearchBook by its upstream identity from a single
+     * Room snapshot. Validate the complete typed/raw set and its BookSource
+     * parent before exposing the lossless model.
+     */
+    suspend fun searchBook(bookUrl: String): LegadoSearchBook? = db.withTransaction {
+        val rawByUrl = validatedSearchBookRawByUrl()
+        val entity = db.searchBooks().get(bookUrl) ?: return@withTransaction null
+        check(db.bookSources().get(entity.origin) != null) {
+            "SearchBook ${entity.bookUrl} references missing BookSource parent ${entity.origin}"
+        }
+        val rawJson = rawByUrl[bookUrl]
+            ?: error("SearchBook raw JSON extension is missing for $bookUrl")
+        LegadoRoomEntityMapper.searchBookProjection(entity, checkedSearchBookEntity(entity, rawJson))
+    }
+
     suspend fun searchBooks(sourceId: String): List<LegadoSearchBook> = db.withTransaction {
         val rawByUrl = validatedSearchBookRawByUrl()
         val rows = db.searchBooks().bySource(sourceId)
