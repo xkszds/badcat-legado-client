@@ -29,7 +29,7 @@
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 - 最新第三类登记：0844（0601–0844 共 244 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
-- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #25 已验证 KSP/schema export、539 项集成/JVM 测试与 Android Instrumentation 编译；Android Instrumentation 实际 64 项中 35 通过、29 失败，主要暴露 Book/SearchBook 动态时间默认值重复解码误判和测试夹具问题。修复已提交，Instrumentation 源码增至 65 项，Run #26 正在验证。
+- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #29 的 65 项 Android Instrumentation 为 64 通过、1 失败，唯一失败是类型化 Book 刷新后本地 ReadConfig 丢失。已提交修复 `9458cb8` 和中间状态回归断言 `58ccd33`；CI #30 正在运行 Android Room Instrumentation，最终结果待定。第一阶段未完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
 - 第一阶段未完成；不得提前进入第二阶段或第二层八大类验收。
 
