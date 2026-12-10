@@ -56,7 +56,9 @@
 - **0746：** 修复无修改模型往返仍重写 JSON 空白/转义/数值字面形式的问题；已知字段无变化时原样返回 rawJson，并新增精确文本往返测试，未执行。
 - **0747：** 修复 ReadConfig Room 列解码先规范化 JSON、导致 0746 精确文本保留失效的问题；原始列文本直接解码并新增回归测试，未执行。
 - **0748：** 修复三类模型数组解码元素时重新序列化导致 rawJson 丢失原始格式的问题；按已验证的数组边界提取原始对象切片并新增测试，未执行。
-- **0749：** 修复 BookSource 数组导入元素被 JsonElement.toString() 规范化的问题，改为保留原始对象切片；新增复杂字符串分隔符/转义、嵌套容器、空数组及非法元素测试源码，未执行。\n- **0750：** 修复快照合并无字段补入时仍将 incoming JSON 格式化的问题；递归合并标记真实变更，no-op 返回原始 incoming 文本；新增 Book/ReadConfig 与 BookSource 顶层/嵌套精确文本回归测试，未执行。\n- **0751：** 主 BookSource codec 改用共享受限导入器并保留单对象/数组原始切片；withEnabled no-op 与 engine projection 保留原文；新增主 codec 回归测试，未执行。
+- **0749：** 修复 BookSource 数组导入元素被 JsonElement.toString() 规范化的问题，改为保留原始对象切片；新增复杂字符串分隔符/转义、嵌套容器、空数组及非法元素测试源码，未执行。
+- **0750：** 修复快照合并无字段补入时仍将 incoming JSON 格式化的问题；递归合并标记真实变更，no-op 返回原始 incoming 文本；新增 Book/ReadConfig 与 BookSource 顶层/嵌套精确文本回归测试，未执行。
+- **0751：** 主 BookSource codec 改用共享受限导入器并保留单对象/数组原始切片；导出只重建外层数组分隔符，withEnabled no-op 与 engine projection 保留原文；新增主 codec 回归测试，未执行。
 
 ## 重要 CI 证据
 
