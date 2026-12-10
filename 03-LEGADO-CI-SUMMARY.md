@@ -60,7 +60,7 @@
 - **0750：** 修复快照合并无字段补入时仍将 incoming JSON 格式化的问题；递归合并标记真实变更，no-op 返回原始 incoming 文本；新增 Book/ReadConfig 与 BookSource 顶层/嵌套精确文本回归测试，未执行。
 - **0751：** 主 BookSource codec 改用共享受限导入器并保留单对象/数组原始切片；导出只重建外层数组分隔符，withEnabled no-op 与 engine projection 保留原文；新增主 codec 回归测试，未执行。
 - **0752：** 修复 INITIAL_GSON 无类型 Map 数字转换的 Long 边界误判；BigDecimal 精确检查整数/范围，超范围和非整数回退 Double；新增边界与指数数值测试，未执行。
-- **0753：** 修复六类 BookSource Room 规则列 converter 编辑后丢失 future 字段/原始文本的问题；规则模型保存 transient rawJson，列编码走 lossless，覆盖普通 JSON 与 legacy JSON-string，新增测试未执行。
+- **0753：** 修复六类 BookSource Room 规则列 converter 编辑后丢失 future 字段/原始文本的问题；规则模型保存 transient rawJson，列编码走 lossless，覆盖普通 JSON 与 legacy JSON-string；修正 BookSource ruleJson 投影过滤，保留同名 future rawJson 字段；新增测试未执行。
 
 ## 重要 CI 证据
 
