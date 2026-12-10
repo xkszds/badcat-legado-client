@@ -699,6 +699,18 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun readConfigRoomColumnPreservesExactJsonTextOnUnchangedExport() {
+        val raw = """{
+  "reverseToc" : true,
+  "manualReplaceRuleIds" : [ 1, 2 ],
+  "futureColumnField" : { "decimal" : 3.00 }
+}
+"""
+        val decoded = LegadoUpstreamModelJson.decodeReadConfigColumn(raw)!!
+        assertEquals(raw, LegadoUpstreamModelJson.encodeReadConfigColumn(decoded))
+    }
+
+    @Test
     fun readConfigColumnConverterUsesPinnedIntAndLocalDateAdapters() {
         val config = LegadoUpstreamModelJson.decodeReadConfigColumn(
             """{"pageAnim":3,"dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
