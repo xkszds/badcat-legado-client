@@ -37,7 +37,7 @@
 - 0727：六类 BookSource 规则编辑后无损导出矩阵已补齐；未执行。
 - 0728：完成 Room 单一数据所有者、身份键、事务和迁移边界静态审计。
 - 0729：已新增独立 `LegadoCoreDatabase`（`legado-core-v1.db`，schema v1）、四实体 102 列映射、DAO、converters、raw JSON extension、Room-backed BookSource repository 和旧 AtomicFile 幂等迁移；`FileBookSourceCatalog` 已改为 Room facade。
-- 0730：修复 `LegadoCoreModelStore.saveBook` 对同一 `bookUrl` 使用 REPLACE 导致章节外键级联删除的问题；同 URL 改为 Room UPDATE，仅新 URL/`(name, author)` 身份冲突沿用上游 REPLACE。新增 Android Room 回归测试源码，验证普通书籍元数据更新后 TOC 仍保留；未执行。
+- 0730：修复 `LegadoCoreModelStore.saveBook` 对同一 `bookUrl` 使用 REPLACE 导致章节外键级联删除的问题；同 URL 改为 Room UPDATE，仅新 URL/`(name, author)` 身份冲突沿用上游 REPLACE。扩展 Android Room 回归矩阵：更新后 TOC 保留、future Book 字段保留、Book/Chapter/SearchBook raw 扩展随父行级联清理、SearchBook 过期清理同步删除 raw 扩展；未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出与上游逐列核对、DAO/迁移测试也均未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
