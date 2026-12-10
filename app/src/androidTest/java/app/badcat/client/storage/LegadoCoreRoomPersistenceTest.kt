@@ -2191,7 +2191,9 @@ class LegadoCoreRoomPersistenceTest {
             assertEquals(book.latestChapterTime, loadedBook.latestChapterTime)
             assertEquals(book.lastCheckTime, loadedBook.lastCheckTime)
             assertEquals(book.durChapterTime, loadedBook.durChapterTime)
-            val exportedBook = JsonParser.parseString(store.exportBooksJson()).asJsonArray
+            val exportedBooksJson = store.exportBooksJson()
+            assertEquals(bookJson, exportedBooksJson.removePrefix("[").removeSuffix("]"))
+            val exportedBook = JsonParser.parseString(exportedBooksJson).asJsonArray
                 .single().asJsonObject
             assertFalse(exportedBook.has("latestChapterTime"))
             assertFalse(exportedBook.has("lastCheckTime"))
@@ -2202,9 +2204,10 @@ class LegadoCoreRoomPersistenceTest {
             store.saveSearchBooks(listOf(search))
             val loadedSearch = store.searchBook(search.bookUrl)!!
             assertEquals(search.time, loadedSearch.time)
-            val exportedSearch = JsonParser.parseString(
-                store.exportSearchBooksJson(source.bookSourceUrl)
-            ).asJsonArray.single().asJsonObject
+            val exportedSearchJson = store.exportSearchBooksJson(source.bookSourceUrl)
+            assertEquals(searchJson, exportedSearchJson.removePrefix("[").removeSuffix("]"))
+            val exportedSearch = JsonParser.parseString(exportedSearchJson)
+                .asJsonArray.single().asJsonObject
             assertFalse(exportedSearch.has("time"))
         } finally {
             db.close()
