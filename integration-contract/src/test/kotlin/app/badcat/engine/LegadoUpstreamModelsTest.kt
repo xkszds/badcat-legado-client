@@ -1785,13 +1785,15 @@ class LegadoUpstreamModelsTest {
             LegadoUpstreamModelJson.encodeLossless("", source)
         ).asJsonObject
         assertFalse(sourceJson.has("rawJson"))
-        assertFalse(sourceJson.getAsJsonObject("ruleSearch").has("rawJson"))
-        assertEquals("li.book", sourceJson.getAsJsonObject("ruleSearch").get("bookList").asString)
+        val searchRuleJson = sourceJson.getAsJsonObject("ruleSearch")
+        assertFalse(searchRuleJson.has("rawJson"))
+        assertEquals("li.book", searchRuleJson.get("bookList").asString)
+        assertTrue(searchRuleJson.get("futureRule").asBoolean)
 
         val config = LegadoReadConfig(
             reverseToc = true,
             paragraphAnchor = LegadoParagraphAnchor("chapter", "paragraph", 3),
-            rawJson = """{"reverseToc":true,"futureConfig":1}""",
+            rawJson = """{"reverseToc":true,"futureConfig":{"keep":2}}""",
         )
         val book = LegadoBook(
             bookUrl = "raw-snapshot-book",
@@ -1802,9 +1804,13 @@ class LegadoUpstreamModelsTest {
             LegadoUpstreamModelJson.encodeLossless("", book)
         ).asJsonObject
         assertFalse(bookJson.has("rawJson"))
-        assertFalse(bookJson.getAsJsonObject("readConfig").has("rawJson"))
-        val anchorJson = bookJson.getAsJsonObject("readConfig")
-            .getAsJsonObject("paragraphAnchor")
+        val readConfigJson = bookJson.getAsJsonObject("readConfig")
+        assertFalse(readConfigJson.has("rawJson"))
+        assertEquals(
+            2,
+            readConfigJson.getAsJsonObject("futureConfig").get("keep").asInt,
+        )
+        val anchorJson = readConfigJson.getAsJsonObject("paragraphAnchor")
         assertFalse(anchorJson.has("rawJson"))
         assertEquals(setOf("chapterUrl", "itemId", "chapterPosition"), anchorJson.keySet())
         assertEquals(true, bookJson.getAsJsonObject("readConfig").get("reverseToc").asBoolean)
