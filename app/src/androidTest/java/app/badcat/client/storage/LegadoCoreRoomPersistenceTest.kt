@@ -252,6 +252,60 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun bookReplacementRejectsMissingPreviousBookRawOrTypedIdentity() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        try {
+            val store = LegadoCoreModelStore(db)
+            val rawOnlyPrevious = LegadoBookRawEntity(
+                "raw-only-previous-book",
+                """{"bookUrl":"raw-only-previous-book","name":"Orphan","author":"Author","futureBook":{"keep":true}}""",
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.bookRaw().insert(rawOnlyPrevious)
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+
+            val rawOnlyReplacement = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"replacement-after-raw-orphan","name":"Replacement","author":"Author"}"""
+            )
+            val rawOnlyFailure = runCatching {
+                store.replaceBookAndChapters(
+                    rawOnlyReplacement,
+                    emptyList(),
+                    previousBookUrl = rawOnlyPrevious.bookUrl,
+                )
+            }
+            assertTrue("Raw-only previous Book must block replacement", rawOnlyFailure.isFailure)
+            assertNull(db.books().get(rawOnlyReplacement.bookUrl))
+            assertEquals(rawOnlyPrevious, db.bookRaw().get(rawOnlyPrevious.bookUrl))
+
+            val typedOnlyPrevious = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"typed-only-previous-book","name":"Typed orphan","author":"Author"}"""
+            )
+            db.books().insertAll(listOf(LegadoRoomEntityMapper.book(typedOnlyPrevious)))
+            val typedOnlyReplacement = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"replacement-after-typed-orphan","name":"Another replacement","author":"Author"}"""
+            )
+            val typedOnlyFailure = runCatching {
+                store.replaceBookAndChapters(
+                    typedOnlyReplacement,
+                    emptyList(),
+                    previousBookUrl = typedOnlyPrevious.bookUrl,
+                )
+            }
+            assertTrue("Typed-only previous Book must block replacement", typedOnlyFailure.isFailure)
+            assertNull(db.books().get(typedOnlyReplacement.bookUrl))
+            assertNotNull(db.books().get(typedOnlyPrevious.bookUrl))
+            assertNull(db.bookRaw().get(typedOnlyPrevious.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun nameAuthorIdentityReplacementCarriesForwardChapterUnknownFieldsWithoutPreviousUrl() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
