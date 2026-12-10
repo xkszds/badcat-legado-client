@@ -390,4 +390,75 @@ class LegadoCoreRoomContractTest {
         assertEquals(childColumns, foreignKey.childColumns.toList())
         assertEquals(ForeignKey.CASCADE, foreignKey.onDelete)
     }
+    @Test
+    fun allSixRoomRuleConvertersPreserveLegacyStringWireTextAndNestedFutureFields() {
+        val converters = LegadoRoomConverters()
+        val exploreRaw = """ { "bookList" : "div.old", "futureExplore" : {"v":1} } """
+        val searchRaw = """ { "bookList" : "li.old", "futureSearch" : {"v":2} } """
+        val infoRaw = """ { "name" : "h1", "futureInfo" : {"v":3} } """
+        val tocRaw = """ { "chapterList" : "dd", "futureToc" : {"v":4} } """
+        val contentRaw = """ { "content" : "#old", "futureContent" : {"v":5} } """
+        val reviewRaw = """ { "enabled" : true, "futureReview" : {"v":6} } """
+
+        val explore = converters.exploreFrom(com.google.gson.Gson().toJson(exploreRaw))!!
+        val search = converters.searchFrom(com.google.gson.Gson().toJson(searchRaw))!!
+        val info = converters.infoFrom(com.google.gson.Gson().toJson(infoRaw))!!
+        val toc = converters.tocFrom(com.google.gson.Gson().toJson(tocRaw))!!
+        val content = converters.contentFrom(com.google.gson.Gson().toJson(contentRaw))!!
+        val review = converters.reviewFrom(com.google.gson.Gson().toJson(reviewRaw))!!
+
+        assertEquals(exploreRaw, explore.rawJson)
+        assertEquals(searchRaw, search.rawJson)
+        assertEquals(infoRaw, info.rawJson)
+        assertEquals(tocRaw, toc.rawJson)
+        assertEquals(contentRaw, content.rawJson)
+        assertEquals(reviewRaw, review.rawJson)
+        assertEquals(exploreRaw, converters.exploreTo(explore))
+        assertEquals(searchRaw, converters.searchTo(search))
+        assertEquals(infoRaw, converters.infoTo(info))
+        assertEquals(tocRaw, converters.tocTo(toc))
+        assertEquals(contentRaw, converters.contentTo(content))
+        assertEquals(reviewRaw, converters.reviewTo(review))
+
+        val changedExplore = converters.exploreTo(explore.copy(bookList = "div.new"))
+        val changedSearch = converters.searchTo(search.copy(bookList = "li.new"))
+        val changedInfo = converters.infoTo(info.copy(name = "h2"))
+        val changedToc = converters.tocTo(toc.copy(chapterList = "section a"))
+        val changedContent = converters.contentTo(content.copy(content = "#new"))
+        val changedReview = converters.reviewTo(review.copy(enabled = false))
+
+        assertEquals("div.new", JsonParser.parseString(changedExplore).asJsonObject.get("bookList").asString)
+        assertEquals(1, JsonParser.parseString(changedExplore).asJsonObject.getAsJsonObject("futureExplore").get("v").asInt)
+        assertEquals("li.new", JsonParser.parseString(changedSearch).asJsonObject.get("bookList").asString)
+        assertEquals(2, JsonParser.parseString(changedSearch).asJsonObject.getAsJsonObject("futureSearch").get("v").asInt)
+        assertEquals("h2", JsonParser.parseString(changedInfo).asJsonObject.get("name").asString)
+        assertEquals(3, JsonParser.parseString(changedInfo).asJsonObject.getAsJsonObject("futureInfo").get("v").asInt)
+        assertEquals("section a", JsonParser.parseString(changedToc).asJsonObject.get("chapterList").asString)
+        assertEquals(4, JsonParser.parseString(changedToc).asJsonObject.getAsJsonObject("futureToc").get("v").asInt)
+        assertEquals("#new", JsonParser.parseString(changedContent).asJsonObject.get("content").asString)
+        assertEquals(5, JsonParser.parseString(changedContent).asJsonObject.getAsJsonObject("futureContent").get("v").asInt)
+        assertEquals(false, JsonParser.parseString(changedReview).asJsonObject.get("enabled").asBoolean)
+        assertEquals(6, JsonParser.parseString(changedReview).asJsonObject.getAsJsonObject("futureReview").get("v").asInt)
+    }
+
+    @Test
+    fun allSixRuleConvertersFailClosedForMalformedAndWrongRootShapes() {
+        val converters = LegadoRoomConverters()
+        val invalid = listOf("{", "[]", "42", "true", "\"text\"")
+        invalid.forEach { json ->
+            assertNull(converters.exploreFrom(json))
+            assertNull(converters.searchFrom(json))
+            assertNull(converters.infoFrom(json))
+            assertNull(converters.tocFrom(json))
+            assertNull(converters.contentFrom(json))
+            assertNull(converters.reviewFrom(json))
+        }
+        assertNull(converters.exploreFrom("null"))
+        assertNull(converters.searchFrom("null"))
+        assertNull(converters.infoFrom("null"))
+        assertNull(converters.tocFrom("null"))
+        assertNull(converters.contentFrom("null"))
+        assertNull(converters.reviewFrom("null"))
+    }
+
 }
