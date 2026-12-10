@@ -63,7 +63,7 @@ class SourceRequestPolicyParityTest {
         val source = source()
         val methods = mapOf("POST" to "POST", "HEAD" to "HEAD", "PUT" to "GET", "DELETE" to "GET")
         methods.forEach { (configured, expected) ->
-            val raw = "/path, {\\"method\\":\\"$configured\\"}"
+            val raw = "/path, {\"method\":\"$configured\"}"
             val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve(source.baseUrl, raw),
             ).value

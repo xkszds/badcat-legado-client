@@ -89,7 +89,7 @@ class LegadoUrlResolverTest {
             "OPTIONS" to "GET",
         )
         expected.forEach { (configured, actual) ->
-            val raw = "search, {\\"method\\":\\"$configured\\"}"
+            val raw = "search, {\"method\":\"$configured\"}"
             val result = LegadoUrlResolver.resolve("https://example.com/", raw)
             val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
             assertEquals("method=$configured", actual, value.method)
