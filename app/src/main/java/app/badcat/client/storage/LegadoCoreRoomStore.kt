@@ -460,6 +460,11 @@ private fun checkedBookSourceEntity(
  * therefore survive a database close/reopen even though rawJson is transient in
  * the upstream model projection.
  */
+data class LegadoBookSnapshotJson(
+    val bookJson: String,
+    val chaptersJson: String,
+)
+
 class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     private suspend fun validateChapterSnapshotBeforeCascade(bookUrl: String) {
         val typedRows = db.chapters().byBook(bookUrl)
@@ -736,6 +741,32 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
      * documents. Every typed row must have a matching, field-consistent raw
      * extension before it can leave the store.
      */
+    /**
+     * Export a Book and its TOC from one Room transaction snapshot. Keeping the
+     * two upstream JSON documents separate preserves their native wire shapes
+     * while preventing a concurrent TOC refresh from producing a mixed export.
+     */
+    suspend fun exportBookSnapshotJson(bookUrl: String): LegadoBookSnapshotJson = db.withTransaction {
+        val entity = db.books().get(bookUrl)
+            ?: error("Book $bookUrl was not found; refusing to export an incomplete snapshot")
+        val bookRaw = db.bookRaw().get(bookUrl)?.rawJson
+            ?: error("Book raw JSON extension is missing for $bookUrl; refusing lossy export")
+        val book = LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, bookRaw))
+        val rawByKey = db.chapterRaw().byBook(bookUrl).associateBy { it.url to it.bookUrl }
+        val chapters = db.chapters().byBook(bookUrl).map { chapterEntity ->
+            val chapterRaw = rawByKey[chapterEntity.url to chapterEntity.bookUrl]?.rawJson
+                ?: error("Chapter raw JSON extension is missing for ${chapterEntity.bookUrl} / ${chapterEntity.url}; refusing lossy export")
+            LegadoRoomEntityMapper.chapterProjection(
+                chapterEntity,
+                checkedChapterEntity(chapterEntity, chapterRaw),
+            )
+        }
+        LegadoBookSnapshotJson(
+            bookJson = LegadoUpstreamModelJson.encodeLossless(book.rawJson, book),
+            chaptersJson = LegadoUpstreamModelJson.encodeBookChaptersLossless(chapters),
+        )
+    }
+
     suspend fun exportBooksJson(): String = db.withTransaction {
         val books = db.books().all().map { entity ->
             val rawJson = db.bookRaw().get(entity.bookUrl)?.rawJson
