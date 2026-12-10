@@ -47,6 +47,9 @@
 - 0737：扩展 app 层 Room 契约测试，检查 `LegadoCoreDatabase` 的版本、schema 导出标志及九张核心/原始 JSON/迁移表注册；并逐一检查四张 raw JSON 扩展表到其精确父实体主键的 CASCADE 外键关系。测试源码已提交，尚未执行。
 - 0738：新增四实体富字段 Room mapper 往返测试，以非默认值覆盖 BookSource 六类规则、Book/ReadConfig、BookChapter、SearchBook 的字段映射和嵌套值；四份 JSON fixture 静态 JSON.parse 全部有效，Gradle 测试尚未执行。
 - 0739：修复 Book/BookSource 新快照替换旧快照时丢失旧未知字段的问题：新增递归 `mergeUnknownFields`，新快照提供的已知值（含显式 null）优先，旧快照中缺失的未知顶层/嵌套字段补回；Room `saveBook`、`replaceBookAndChapters` 与书源目录 `persist`（导入/启用状态更新）均接入合并；新增 Room 书源重复导入更新回归测试。新增模型层规则字符串/对象形态与 Book/ReadConfig/ParagraphAnchor 未知字段测试，以及 Room 保存替换回归测试；测试源码未执行。
+- 0741：修复 BookChapter 与 SearchBook 新快照替换时旧未知字段丢失；目录替换前捕获旧章节 raw 扩展，搜索结果更新按 bookUrl 合并未知字段；新增 Android Room 回归测试，未执行。
+- 0742：修复 previousBookUrl 换源/身份变更时旧章节 raw 扩展未迁移；替换前捕获目标与旧身份的章节扩展，按 (url, bookUrl) 精确匹配、按 URL 回退；新增 Android Room 回归测试，未执行。
+- 0743：修复未传 previousBookUrl、但新 Book 因 (name, author) 唯一索引替换旧 Book 时章节未知字段丢失；将隐式被替换的旧 Book 纳入章节 raw 扩展候选，并按目标/显式旧身份/唯一索引冲突身份优先级回退；新增 Android Room 回归测试，未执行。
 - 0740：对照固定上游 `BookSourceDao.update` 的 UPDATE 语义，修复 `setEnabled` 仍经 REPLACE 写入、导致 `searchBooks.origin` 外键级联清空搜索结果的问题。BookSource DAO 增加按 URL 查询与 `@Update`；状态切换使用 UPDATE，导入新增/覆盖仍保留上游 REPLACE 语义；新增 Android Room 回归测试验证切换启用状态后 SearchBook 与 raw JSON 保留。测试源码未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
