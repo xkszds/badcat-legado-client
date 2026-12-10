@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 当前 main 检查基线：最新 HEAD `bb96d730001f0b9b37d9933834d460756924a19e`；第三类第四册最新登记 0706（0601–0706，共 106 条）。0705–0706 为测试/兼容性源码增量，均未执行验证。
+- 当前 main 检查基线：最新 HEAD `577a3aa2753b9e25552a5c084d0925130b0d6e73`；第三类第四册最新登记 0707（0601–0707，共 107 条）。0705–0706 为测试/兼容性源码增量，均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -862,3 +862,13 @@
 - 新增 app adapter-instance parity 测试：模拟 reading root durable-session client wrapper 与 gateway root 注入 client，两套独立 adapter 在同一 source/options 下必须产出完全相同 SourceHttpRequest。该测试验证共享 adapter 的请求构造，不冒充直接实例化 Android factories；Gate #4 仍部分缺口。
 - 未运行 Gradle/单测/CI；未启动/取消 workflow、未改 workflow、未使用服务器、未打 APK、未做设备/真实书源验证。PoC-3 NOT APPROVED。
 - 第三类纳入序号 0706；第四册 0601–0706，共 106 条，剩余 94 条。
+
+- 0707 对齐上游 HTTP retry/timeout：默认 connect/read/write/call=15s/60s/15s/60s；URL timeout 仅覆盖 read，call=max(60s,2×read)；显式 retry 只针对非 2xx/非 3xx 完成响应，不再由包装层重试 IOException。HTTPS downgrade 阻断仍为明确安全差异。测试源码未执行。
+
+## 2026-12-10 第三类 0707：AnalyzeUrl retry/timeout policy parity（源码未验证）
+
+- 起始 main HEAD：928916d19ce6a3c07c6d53329047d781b04f4e9a；对照固定上游 HttpHelper/newCallResponse，修正 OkHttp defaults 为 connect 15s/read 60s/write 15s/call 60s；URL option timeout 只改变 read timeout，derived call=max(60s,2×read)，上限 Int.MAX_VALUE。
+- 移除 BadcatReadingEngineFactory 的 java.get/java.request 隐式 15s timeout 与 forced followRedirects=true；保留 transport 默认值和显式 source option。
+- retry 只对完成的非 2xx、非 3xx 响应执行；response body 已消费并关闭后再重试；移除额外的 application-level IOException retry。OkHttp 自身 retryOnConnectionFailure 仍启用。HTTPS downgrade 阻断继续作为显式安全差异。
+- 更新 OkHttp 与 SourceRequestPolicyParity 测试源码。未运行 Gradle/测试/CI；未改 workflow、未构建 APK、未做设备/真实书源验收。Gate #4 未验证，PoC-3 NOT APPROVED。
+- 第三类纳入序号 0707；第四册 0601–0707，共 107 条，剩余 93 条。

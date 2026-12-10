@@ -306,3 +306,10 @@
 - URL method 选项按固定上游改为 POST/HEAD 特殊处理，其余（包括 PUT/PATCH/PROPPATCH/REPORT/DELETE/OPTIONS/未知值）回退 GET；新增 resolver/request-policy 回归测试。
 - 新增两个独立 adapter client wrapper 的 request equality 测试，验证共享 adapter 构造结果一致；不是 Android factories 直接集成测试，Gate #4 仍未完整。
 - 未执行 Gradle/CI；PoC-3 NOT APPROVED。第四册 0601–0706，共 106 条，剩余 94 条。
+
+
+## 2026-12-10 第三类 0707：AnalyzeUrl retry/timeout parity
+- 默认 timeout 对齐上游 15s connect / 60s read / 15s write / 60s call；URL timeout 仅设置 read，derived call=max(60s,2×read)，cap Int.MAX_VALUE。
+- 显式 retry 改为仅重试非 2xx、非 3xx 的完成响应；去掉额外 IOException 重试；response 在 retry 前已由 awaitResponse 消费并关闭。OkHttp 内建连接恢复仍保留。
+- 移除 reading root java.get/java.request 隐藏 15s timeout 和强制 redirect override。HTTPS downgrade 安全阻断保留。
+- 未运行 Gradle/CI；PoC-3 NOT APPROVED。第四册 0601–0707，共 107 条，剩余 93 条。

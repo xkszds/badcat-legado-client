@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`bb96d730001f0b9b37d9933834d460756924a19e`；第三类第四册最新登记 0706（0601–0706，共 106 条）。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`577a3aa2753b9e25552a5c084d0925130b0d6e73`；第三类第四册最新登记 0707（0601–0707，共 107 条）。
 - 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -47,3 +47,10 @@
 
 - 按固定上游 AnalyzeUrl method mapping，URL option 仅 POST/HEAD 保留专用方法，其他方法值回退 GET。resolver 与 SourceRequestPolicyParityTest 已增加回归源码；app adapter 两个独立 client wrapper 的请求相等性测试已加入。
 - 该 app 测试验证共享 adapter 的 request construction，不直接实例化两个 Android factory；Gate #4 仍未完成。未运行 Gradle/CI。
+
+
+### 0707 retry / timeout policy correction
+
+- OkHttp defaults aligned to connect 15s/read 60s/write 15s/call 60s. URL option timeout now changes read timeout only; derived call timeout is max(60s, 2×read), capped to Int.MAX_VALUE. Reading-root java.get/java.request no longer force hidden 15s timeout/redirect overrides.
+- Retry policy now retries completed non-2xx/non-3xx responses only, closes consumed responses before retry, and removes the separate application-level IOException retry loop. OkHttp's own retryOnConnectionFailure remains enabled. HTTPS downgrade blocking remains intentional.
+- Tests are authored but not run; Gate #4 remains unverified.
