@@ -1,0 +1,399 @@
+package app.badcat.client.storage
+
+import android.content.Context
+import android.util.AtomicFile
+import androidx.room.*
+import androidx.room.withTransaction
+import app.badcat.engine.*
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+@Entity(tableName = "book_sources", primaryKeys = ["bookSourceUrl"], indices = [Index(value = ["bookSourceUrl"], unique = false)])
+@TypeConverters(LegadoRoomConverters::class)
+data class LegadoBookSourceEntity(
+    @ColumnInfo(name = "bookSourceUrl")
+    val bookSourceUrl: String = "",
+    @ColumnInfo(name = "bookSourceName")
+    val bookSourceName: String = "",
+    @ColumnInfo(name = "bookSourceGroup")
+    val bookSourceGroup: String? = null,
+    @ColumnInfo(name = "bookSourceType")
+    val bookSourceType: Int = 0,
+    @ColumnInfo(name = "bookUrlPattern")
+    val bookUrlPattern: String? = null,
+    @ColumnInfo(name = "customOrder", defaultValue = "0")
+    val customOrder: Int = 0,
+    @ColumnInfo(name = "enabled", defaultValue = "1")
+    val enabled: Boolean = true,
+    @ColumnInfo(name = "enabledExplore", defaultValue = "1")
+    val enabledExplore: Boolean = true,
+    @ColumnInfo(name = "jsLib")
+    val jsLib: String? = null,
+    @ColumnInfo(name = "enabledCookieJar", defaultValue = "0")
+    val enabledCookieJar: Boolean? = true,
+    @ColumnInfo(name = "concurrentRate")
+    val concurrentRate: String? = null,
+    @ColumnInfo(name = "header")
+    val header: String? = null,
+    @ColumnInfo(name = "loginUrl")
+    val loginUrl: String? = null,
+    @ColumnInfo(name = "loginUi")
+    val loginUi: String? = null,
+    @ColumnInfo(name = "loginCheckJs")
+    val loginCheckJs: String? = null,
+    @ColumnInfo(name = "coverDecodeJs")
+    val coverDecodeJs: String? = null,
+    @ColumnInfo(name = "bookSourceComment")
+    val bookSourceComment: String? = null,
+    @ColumnInfo(name = "variableComment")
+    val variableComment: String? = null,
+    @ColumnInfo(name = "lastUpdateTime")
+    val lastUpdateTime: Long = 0L,
+    @ColumnInfo(name = "respondTime")
+    val respondTime: Long = 180000L,
+    @ColumnInfo(name = "weight")
+    val weight: Int = 0,
+    @ColumnInfo(name = "exploreUrl")
+    val exploreUrl: String? = null,
+    @ColumnInfo(name = "exploreScreen")
+    val exploreScreen: String? = null,
+    @ColumnInfo(name = "ruleExplore")
+    val ruleExplore: LegadoExploreRule? = null,
+    @ColumnInfo(name = "searchUrl")
+    val searchUrl: String? = null,
+    @ColumnInfo(name = "ruleSearch")
+    val ruleSearch: LegadoSearchRule? = null,
+    @ColumnInfo(name = "ruleBookInfo")
+    val ruleBookInfo: LegadoBookInfoRule? = null,
+    @ColumnInfo(name = "ruleToc")
+    val ruleToc: LegadoTocRule? = null,
+    @ColumnInfo(name = "ruleContent")
+    val ruleContent: LegadoContentRule? = null,
+    @ColumnInfo(name = "ruleReview")
+    val ruleReview: LegadoReviewRule? = null,
+    @ColumnInfo(name = "mainJs")
+    val mainJs: String? = null,
+    @ColumnInfo(name = "eventListener", defaultValue = "0")
+    val eventListener: Boolean = false,
+    @ColumnInfo(name = "customButton", defaultValue = "0")
+    val customButton: Boolean = false,
+)
+
+@Entity(tableName = "books", primaryKeys = ["bookUrl"], indices = [Index(value = ["name", "author"], unique = true)])
+@TypeConverters(LegadoRoomConverters::class)
+data class LegadoBookEntity(
+    @ColumnInfo(name = "bookUrl", defaultValue = "''")
+    val bookUrl: String = "",
+    @ColumnInfo(name = "tocUrl", defaultValue = "''")
+    val tocUrl: String = "",
+    @ColumnInfo(name = "origin", defaultValue = "'loc_book'")
+    val origin: String = "loc_book",
+    @ColumnInfo(name = "originName", defaultValue = "''")
+    val originName: String = "",
+    @ColumnInfo(name = "name", defaultValue = "''")
+    val name: String = "",
+    @ColumnInfo(name = "author", defaultValue = "''")
+    val author: String = "",
+    @ColumnInfo(name = "kind")
+    val kind: String? = null,
+    @ColumnInfo(name = "customTag")
+    val customTag: String? = null,
+    @ColumnInfo(name = "coverUrl")
+    val coverUrl: String? = null,
+    @ColumnInfo(name = "customCoverUrl")
+    val customCoverUrl: String? = null,
+    @ColumnInfo(name = "intro")
+    val intro: String? = null,
+    @ColumnInfo(name = "customIntro")
+    val customIntro: String? = null,
+    @ColumnInfo(name = "charset")
+    val charset: String? = null,
+    @ColumnInfo(name = "type", defaultValue = "0")
+    val type: Int = 8,
+    @ColumnInfo(name = "group", defaultValue = "0")
+    val group: Long = 0L,
+    @ColumnInfo(name = "latestChapterTitle")
+    val latestChapterTitle: String? = null,
+    @ColumnInfo(name = "latestChapterTime", defaultValue = "0")
+    val latestChapterTime: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "lastCheckTime", defaultValue = "0")
+    val lastCheckTime: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "lastCheckCount", defaultValue = "0")
+    val lastCheckCount: Int = 0,
+    @ColumnInfo(name = "totalChapterNum", defaultValue = "0")
+    val totalChapterNum: Int = 0,
+    @ColumnInfo(name = "durChapterTitle")
+    val durChapterTitle: String? = null,
+    @ColumnInfo(name = "durChapterIndex", defaultValue = "0")
+    val durChapterIndex: Int = 0,
+    @ColumnInfo(name = "durVolumeIndex", defaultValue = "0")
+    val durVolumeIndex: Int = 0,
+    @ColumnInfo(name = "chapterInVolumeIndex", defaultValue = "0")
+    val chapterInVolumeIndex: Int = 0,
+    @ColumnInfo(name = "durChapterPos", defaultValue = "0")
+    val durChapterPos: Int = 0,
+    @ColumnInfo(name = "durChapterTime", defaultValue = "0")
+    val durChapterTime: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "wordCount")
+    val wordCount: String? = null,
+    @ColumnInfo(name = "canUpdate", defaultValue = "1")
+    val canUpdate: Boolean = true,
+    @ColumnInfo(name = "order", defaultValue = "0")
+    val order: Int = 0,
+    @ColumnInfo(name = "originOrder", defaultValue = "0")
+    val originOrder: Int = 0,
+    @ColumnInfo(name = "variable")
+    val variable: String? = null,
+    @ColumnInfo(name = "readConfig")
+    val readConfig: LegadoReadConfig? = null,
+    @ColumnInfo(name = "syncTime", defaultValue = "0")
+    val syncTime: Long = 0L,
+    @ColumnInfo(name = "persistedCoverUrl")
+    val persistedCoverUrl: String? = null,
+)
+
+@Entity(tableName = "chapters", primaryKeys = ["url", "bookUrl"], indices = [Index(value = ["bookUrl"], unique = false), Index(value = ["bookUrl", "index"], unique = true)], foreignKeys = [ForeignKey(entity = LegadoBookEntity::class, parentColumns = ["bookUrl"], childColumns = ["bookUrl"], onDelete = ForeignKey.CASCADE)])
+@TypeConverters(LegadoRoomConverters::class)
+data class LegadoBookChapterEntity(
+    @ColumnInfo(name = "url")
+    val url: String = "",
+    @ColumnInfo(name = "title")
+    val title: String = "",
+    @ColumnInfo(name = "isVolume")
+    val isVolume: Boolean = false,
+    @ColumnInfo(name = "baseUrl")
+    val baseUrl: String = "",
+    @ColumnInfo(name = "bookUrl")
+    val bookUrl: String = "",
+    @ColumnInfo(name = "index")
+    val index: Int = 0,
+    @ColumnInfo(name = "isVip")
+    val isVip: Boolean = false,
+    @ColumnInfo(name = "isPay")
+    val isPay: Boolean = false,
+    @ColumnInfo(name = "resourceUrl")
+    val resourceUrl: String? = null,
+    @ColumnInfo(name = "tag")
+    val tag: String? = null,
+    @ColumnInfo(name = "wordCount")
+    val wordCount: String? = null,
+    @ColumnInfo(name = "start")
+    val start: Long? = null,
+    @ColumnInfo(name = "end")
+    val end: Long? = null,
+    @ColumnInfo(name = "startFragmentId")
+    val startFragmentId: String? = null,
+    @ColumnInfo(name = "endFragmentId")
+    val endFragmentId: String? = null,
+    @ColumnInfo(name = "variable")
+    val variable: String? = null,
+    @ColumnInfo(name = "imgUrl")
+    val imgUrl: String? = null,
+)
+
+@Entity(tableName = "searchBooks", primaryKeys = ["bookUrl"], indices = [Index(value = ["bookUrl"], unique = true), Index(value = ["origin"], unique = false)], foreignKeys = [ForeignKey(entity = LegadoBookSourceEntity::class, parentColumns = ["bookSourceUrl"], childColumns = ["origin"], onDelete = ForeignKey.CASCADE)])
+@TypeConverters(LegadoRoomConverters::class)
+data class LegadoSearchBookEntity(
+    @ColumnInfo(name = "bookUrl")
+    val bookUrl: String = "",
+    @ColumnInfo(name = "origin")
+    val origin: String = "",
+    @ColumnInfo(name = "originName")
+    val originName: String = "",
+    @ColumnInfo(name = "type")
+    val type: Int = 8,
+    @ColumnInfo(name = "name")
+    val name: String = "",
+    @ColumnInfo(name = "author")
+    val author: String = "",
+    @ColumnInfo(name = "kind")
+    val kind: String? = null,
+    @ColumnInfo(name = "coverUrl")
+    val coverUrl: String? = null,
+    @ColumnInfo(name = "intro")
+    val intro: String? = null,
+    @ColumnInfo(name = "wordCount")
+    val wordCount: String? = null,
+    @ColumnInfo(name = "latestChapterTitle")
+    val latestChapterTitle: String? = null,
+    @ColumnInfo(name = "tocUrl")
+    val tocUrl: String = "",
+    @ColumnInfo(name = "time")
+    val time: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "variable")
+    val variable: String? = null,
+    @ColumnInfo(name = "originOrder")
+    val originOrder: Int = 0,
+    @ColumnInfo(name = "chapterWordCountText")
+    val chapterWordCountText: String? = null,
+    @ColumnInfo(name = "chapterWordCount", defaultValue = "-1")
+    val chapterWordCount: Int = -1,
+    @ColumnInfo(name = "respondTime", defaultValue = "-1")
+    val respondTime: Int = -1,
+)
+
+
+@Entity(tableName = "legado_book_source_raw", foreignKeys = [ForeignKey(entity = LegadoBookSourceEntity::class, parentColumns = ["bookSourceUrl"], childColumns = ["sourceId"], onDelete = ForeignKey.CASCADE)], indices = [Index(value = ["sourceId"], unique = true)])
+data class LegadoBookSourceRawEntity(@PrimaryKey val sourceId: String, val rawJson: String)
+
+@Entity(tableName = "legado_migration_markers")
+data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: String, val importedCount: Int, val completedAt: Long)
+
+@Dao interface LegadoBookSourceDao {
+ @Query("SELECT * FROM book_sources ORDER BY customOrder ASC, bookSourceName COLLATE NOCASE ASC") suspend fun all(): List<LegadoBookSourceEntity>
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookSourceEntity>)
+ @Query("DELETE FROM book_sources WHERE bookSourceUrl = :sourceId") suspend fun delete(sourceId: String): Int
+}
+@Dao interface LegadoBookSourceRawDao {
+ @Query("SELECT * FROM legado_book_source_raw ORDER BY sourceId") suspend fun all(): List<LegadoBookSourceRawEntity>
+ @Query("SELECT * FROM legado_book_source_raw WHERE sourceId = :sourceId LIMIT 1") suspend fun get(sourceId: String): LegadoBookSourceRawEntity?
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookSourceRawEntity>)
+}
+@Dao interface LegadoBookDao {
+ @Query("SELECT * FROM books ORDER BY `order` ASC") suspend fun all(): List<LegadoBookEntity>
+ @Query("SELECT * FROM books WHERE bookUrl = :url LIMIT 1") suspend fun get(url: String): LegadoBookEntity?
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookEntity>)
+ @Query("DELETE FROM books WHERE bookUrl = :url") suspend fun delete(url: String): Int
+}
+@Dao interface LegadoBookChapterDao {
+ @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl ORDER BY `index` ASC") suspend fun byBook(bookUrl: String): List<LegadoBookChapterEntity>
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterEntity>)
+ @Query("DELETE FROM chapters WHERE bookUrl = :bookUrl") suspend fun deleteForBook(bookUrl: String): Int
+}
+@Dao interface LegadoSearchBookDao {
+ @Query("SELECT * FROM searchBooks WHERE origin = :sourceId ORDER BY time DESC") suspend fun bySource(sourceId: String): List<LegadoSearchBookEntity>
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookEntity>)
+ @Query("DELETE FROM searchBooks WHERE time < :before") suspend fun deleteOlderThan(before: Long): Int
+}
+@Dao interface LegadoMigrationMarkerDao {
+ @Query("SELECT * FROM legado_migration_markers WHERE id = :id LIMIT 1") suspend fun get(id: String): LegadoMigrationMarkerEntity?
+ @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insert(marker: LegadoMigrationMarkerEntity)
+}
+
+@Database(entities = [LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoMigrationMarkerEntity::class], version = 1, exportSchema = true)
+@TypeConverters(LegadoRoomConverters::class)
+abstract class LegadoCoreDatabase : RoomDatabase() {
+ abstract fun bookSources(): LegadoBookSourceDao
+ abstract fun bookSourceRaw(): LegadoBookSourceRawDao
+ abstract fun books(): LegadoBookDao
+ abstract fun chapters(): LegadoBookChapterDao
+ abstract fun searchBooks(): LegadoSearchBookDao
+ abstract fun migrationMarkers(): LegadoMigrationMarkerDao
+ companion object {
+  @Volatile private var instance: LegadoCoreDatabase? = null
+  fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").build().also { instance = it }
+  }
+ }
+}
+
+class LegadoRoomConverters {
+ @TypeConverter fun exploreFrom(value:String?):LegadoExploreRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.EXPLORE,value) as? LegadoExploreRule
+ @TypeConverter fun exploreTo(value:LegadoExploreRule?):String = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(LegadoBookSourceRuleKind.EXPLORE,value)
+ @TypeConverter fun searchFrom(value:String?):LegadoSearchRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.SEARCH,value) as? LegadoSearchRule
+ @TypeConverter fun searchTo(value:LegadoSearchRule?):String = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(LegadoBookSourceRuleKind.SEARCH,value)
+ @TypeConverter fun infoFrom(value:String?):LegadoBookInfoRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.BOOK_INFO,value) as? LegadoBookInfoRule
+ @TypeConverter fun infoTo(value:LegadoBookInfoRule?):String = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(LegadoBookSourceRuleKind.BOOK_INFO,value)
+ @TypeConverter fun tocFrom(value:String?):LegadoTocRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.TOC,value) as? LegadoTocRule
+ @TypeConverter fun tocTo(value:LegadoTocRule?):String = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(LegadoBookSourceRuleKind.TOC,value)
+ @TypeConverter fun contentFrom(value:String?):LegadoContentRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.CONTENT,value) as? LegadoContentRule
+ @TypeConverter fun contentTo(value:LegadoContentRule?):String = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(LegadoBookSourceRuleKind.CONTENT,value)
+ @TypeConverter fun reviewFrom(value:String?):LegadoReviewRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.REVIEW,value) as? LegadoReviewRule
+ @TypeConverter fun reviewTo(value:LegadoReviewRule?):String = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(LegadoBookSourceRuleKind.REVIEW,value)
+ @TypeConverter fun readConfigFrom(value:String?):LegadoReadConfig? = LegadoUpstreamModelJson.decodeReadConfigColumn(value)
+ @TypeConverter fun readConfigTo(value:LegadoReadConfig?):String = LegadoUpstreamModelJson.encodeReadConfigColumn(value)
+}
+
+object LegadoRoomEntityMapper {
+ fun bookSource(v:LegadoUpstreamBookSource)=LegadoBookSourceEntity(bookSourceUrl=v.bookSourceUrl,bookSourceName=v.bookSourceName,bookSourceGroup=v.bookSourceGroup,bookSourceType=v.bookSourceType,bookUrlPattern=v.bookUrlPattern,customOrder=v.customOrder,enabled=v.enabled,enabledExplore=v.enabledExplore,jsLib=v.jsLib,enabledCookieJar=v.enabledCookieJar,concurrentRate=v.concurrentRate,header=v.header,loginUrl=v.loginUrl,loginUi=v.loginUi,loginCheckJs=v.loginCheckJs,coverDecodeJs=v.coverDecodeJs,bookSourceComment=v.bookSourceComment,variableComment=v.variableComment,lastUpdateTime=v.lastUpdateTime,respondTime=v.respondTime,weight=v.weight,exploreUrl=v.exploreUrl,exploreScreen=v.exploreScreen,ruleExplore=v.ruleExplore,searchUrl=v.searchUrl,ruleSearch=v.ruleSearch,ruleBookInfo=v.ruleBookInfo,ruleToc=v.ruleToc,ruleContent=v.ruleContent,ruleReview=v.ruleReview,mainJs=v.mainJs,eventListener=v.eventListener,customButton=v.customButton)
+ fun book(v:LegadoBook)=LegadoBookEntity(bookUrl=v.bookUrl,tocUrl=v.tocUrl,origin=v.origin,originName=v.originName,name=v.name,author=v.author,kind=v.kind,customTag=v.customTag,coverUrl=v.coverUrl,customCoverUrl=v.customCoverUrl,intro=v.intro,customIntro=v.customIntro,charset=v.charset,type=v.type,group=v.group,latestChapterTitle=v.latestChapterTitle,latestChapterTime=v.latestChapterTime,lastCheckTime=v.lastCheckTime,lastCheckCount=v.lastCheckCount,totalChapterNum=v.totalChapterNum,durChapterTitle=v.durChapterTitle,durChapterIndex=v.durChapterIndex,durVolumeIndex=v.durVolumeIndex,chapterInVolumeIndex=v.chapterInVolumeIndex,durChapterPos=v.durChapterPos,durChapterTime=v.durChapterTime,wordCount=v.wordCount,canUpdate=v.canUpdate,order=v.order,originOrder=v.originOrder,variable=v.variable,readConfig=v.readConfig,syncTime=v.syncTime,persistedCoverUrl=v.persistedCoverUrl)
+ fun chapter(v:LegadoBookChapter)=LegadoBookChapterEntity(url=v.url,title=v.title,isVolume=v.isVolume,baseUrl=v.baseUrl,bookUrl=v.bookUrl,index=v.index,isVip=v.isVip,isPay=v.isPay,resourceUrl=v.resourceUrl,tag=v.tag,wordCount=v.wordCount,start=v.start,end=v.end,startFragmentId=v.startFragmentId,endFragmentId=v.endFragmentId,variable=v.variable,imgUrl=v.imgUrl)
+ fun searchBook(v:LegadoSearchBook)=LegadoSearchBookEntity(bookUrl=v.bookUrl,origin=v.origin,originName=v.originName,type=v.type,name=v.name,author=v.author,kind=v.kind,coverUrl=v.coverUrl,intro=v.intro,wordCount=v.wordCount,latestChapterTitle=v.latestChapterTitle,tocUrl=v.tocUrl,time=v.time,variable=v.variable,originOrder=v.originOrder,chapterWordCountText=v.chapterWordCountText,chapterWordCount=v.chapterWordCount,respondTime=v.respondTime)
+}
+
+private val legadoRoomCatalogMutex=Mutex()
+class LegadoRoomBookSourceCatalog(context:Context):BookSourceCatalog {
+ private val app=context.applicationContext
+ private val db=LegadoCoreDatabase.get(app)
+ private val legacy=AtomicFile(File(app.filesDir,"legado-book-sources.json"))
+ private val backup=AtomicFile(File(app.filesDir,"legado-book-sources.json.pre-room.bak"))
+
+ override suspend fun all():EngineResult<List<BookSource>> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try { migrateLegacyOnce(); EngineResult.Success(db.bookSourceRaw().all().map { LegadoBookSourceCodec.decode(it.rawJson).single().toEngineSource() }) }
+   catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to read Room book-source catalog",e) }
+  }
+ }
+ suspend fun importJson(json:String):EngineResult<Int> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try {
+    migrateLegacyOnce()
+    val incoming=LegadoBookSourceCodec.decode(json)
+    val all=LinkedHashMap<String,LegadoBookSource>()
+    db.bookSourceRaw().all().forEach { row -> LegadoBookSourceCodec.decode(row.rawJson).single().let { all[it.sourceId]=it } }
+    incoming.forEach { all[it.sourceId]=it }
+    val changed=incoming.map { it.sourceId }.distinct().map { all.getValue(it) }
+    persist(changed)
+    EngineResult.Success(incoming.size)
+   } catch(e:Exception){ EngineResult.Failure(EngineErrorCode.INVALID_SOURCE,e.message ?: "Unable to import book sources",e) }
+  }
+ }
+ suspend fun setEnabled(sourceId:String,enabled:Boolean):EngineResult<Unit> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try {
+    migrateLegacyOnce()
+    val row=db.bookSourceRaw().get(sourceId) ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
+    persist(listOf(LegadoBookSourceCodec.withEnabled(LegadoBookSourceCodec.decode(row.rawJson).single(),enabled)))
+    EngineResult.Success(Unit)
+   } catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
+  }
+ }
+ suspend fun remove(sourceId:String):EngineResult<Boolean> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try { migrateLegacyOnce(); EngineResult.Success(db.withTransaction { db.bookSources().delete(sourceId)>0 }) }
+   catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
+  }
+ }
+ suspend fun exportJson():EngineResult<String> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try { migrateLegacyOnce(); EngineResult.Success(LegadoBookSourceCodec.encode(db.bookSourceRaw().all().map { LegadoBookSourceCodec.decode(it.rawJson).single() })) }
+   catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to export book sources",e) }
+  }
+ }
+ private suspend fun persist(items:List<LegadoBookSource>) {
+  val pairs=items.map { source ->
+   val json=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
+   LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to LegadoBookSourceRawEntity(source.sourceId,json)
+  }
+  db.withTransaction { db.bookSources().insertAll(pairs.map{it.first}); db.bookSourceRaw().insertAll(pairs.map{it.second}) }
+ }
+ private suspend fun migrateLegacyOnce() {
+  val id="legacy-book-source-catalog-v1"
+  if(db.migrationMarkers().get(id)!=null)return
+  val bytes=if(legacy.baseFile.exists()) legacy.openRead().use { input ->
+   val out=ByteArrayOutputStream();val buf=ByteArray(8192)
+   while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=LegadoBookSourceCodec.MAX_IMPORT_BYTES){"Legacy catalog exceeds 5 MiB"};out.write(buf,0,n)}
+   out.toByteArray()
+  } else ByteArray(0)
+  val digest=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
+  if(bytes.isNotEmpty()&&!backup.baseFile.exists()){
+   val out=backup.startWrite();try{out.write(bytes);out.flush();backup.finishWrite(out)}catch(e:Exception){backup.failWrite(out);throw e}
+  }
+  val sources=if(bytes.isEmpty()) emptyList() else LegadoBookSourceCodec.decode(LegadoBookSourceCodec.decodeUtf8ToString(bytes))
+  val rows=sources.distinctBy{it.sourceId}.map { source ->
+   val json=LegadoBookSourceCodec.encode(listOf(source)).let{it.substring(1,it.length-1)}
+   LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to LegadoBookSourceRawEntity(source.sourceId,json)
+  }
+  db.withTransaction {
+   if(db.migrationMarkers().get(id)==null){
+    db.bookSources().insertAll(rows.map{it.first});db.bookSourceRaw().insertAll(rows.map{it.second})
+    db.migrationMarkers().insert(LegadoMigrationMarkerEntity(id,digest,rows.size,System.currentTimeMillis()))
+   }
+  }
+ }
+}
