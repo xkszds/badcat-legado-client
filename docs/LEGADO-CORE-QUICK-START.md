@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main exact HEAD：`8cb1861f169c245a99def04627f1c83335dd52ed`；本轮已推进至 `4ca79d653a60cc55521ea0a88e7f42f052a42906`；第三类最新登记 0729（0601–0729，共 129 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮从 main HEAD `8cb1861f169c245a99def04627f1c83335dd52ed` 开始；本轮代码与状态提交详见第三类 0729 登记记录；第三类最新登记 0729（0601–0729，共 129 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -60,6 +60,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 根 Gradle 增加与 pinned 上游一致的 KSP `2.3.12`；app 增加 Room `2.8.4` runtime/ktx/compiler 与 schema export 配置（版本来自固定上游 revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`）。
 - 新增 `LegadoCoreDatabase`，独立数据库名 `legado-core-v1.db`、schema version 1；实现 BookSource/Book/BookChapter/SearchBook 四实体共 102 个 pinned 列、主键、索引、外键/级联和 Kotlin 默认值/SQL 默认值分离。
 - 新增四类 DAO；六类 BookSource rule 与 `ReadConfig` Room converters；额外 `legado_book_source_raw` 保留未知字段/显式 null，`legado_migration_markers` 记录旧 catalog 迁移摘要。
+- 新增 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt`：四实体 102 列 manifest 字段集合、六类规则 converter round-trip/null、ReadConfig converter、四实体 mapper 契约测试源码（未运行）。
 - `FileBookSourceCatalog` 已改为兼容门面，调用 Room 仓储；旧 `legado-book-sources.json` 只读导入，先保留 `.pre-room.bak` 快照，再在同一 DB transaction 写入四实体源数据、raw JSON 与完成 marker。重复 source URL 采用最后一条覆盖；原文件不删除。
 - BookSource 的 import/setEnabled/remove/export/all 已由 Room 仓储承接；entity 与 raw JSON 在同一事务写入，删除通过外键级联清理 raw row/SearchBook。
 
