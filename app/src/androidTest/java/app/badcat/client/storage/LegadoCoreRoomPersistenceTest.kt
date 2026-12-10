@@ -211,6 +211,7 @@ class LegadoCoreRoomPersistenceTest {
             )
             store.saveBook(original)
             store.saveBook(original.copy(name = "Updated", customCoverUrl = null, persistedCoverUrl = null, readConfig = null))
+            assertEquals(true, store.book("book-2")?.readConfig?.reverseToc)
             store.saveBook(original.copy(bookUrl = "book-2-replaced", name = "Updated", customCoverUrl = null, persistedCoverUrl = null, readConfig = null))
             val loaded = store.book("book-2-replaced")!!
             assertEquals("Updated", loaded.name)
