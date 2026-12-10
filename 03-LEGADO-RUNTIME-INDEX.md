@@ -62,6 +62,6 @@
 - **0750：** 修复快照合并无字段补入时仍重写 incoming JSON；递归合并返回变更标记，no-op 保留原文，新增顶层/嵌套精确文本测试，未执行。
 - **0751：** 主 BookSource codec 复用共享受限导入器，保留单对象/数组元素原始文本；导出只重建外层数组分隔符，withEnabled no-op 与 engine projection 保留原文，新增 codec 回归测试，未执行。
 - **0752：** 修复无类型 Map 数字转换在 Long 边界的 Double 精度越界误判；改用 BigDecimal 精确判断整数与 Long 范围，新增上下界、越界和指数值测试，未执行。
-- **0753：** 六类 BookSource Room 规则 converter 增加 transient rawJson；解码保留原文/legacy JSON-string 内文，编码走 lossless，编辑已知规则字段时保留 future 字段；新增回归测试，未执行。
+- **0753：** 六类 BookSource Room 规则 converter 增加 transient rawJson；解码保留原文/legacy JSON-string 内文，编码走 lossless，编辑已知规则字段时保留 future 字段；反射过滤 transient rawJson，避免与同名 future wire 字段冲突；新增回归测试，未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
