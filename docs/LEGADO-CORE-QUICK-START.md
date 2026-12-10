@@ -131,55 +131,13 @@
 
 ## 唯一下一步
 
-继续第一阶段。0811 已修复 BookSource raw DAO 全量查询隐藏孤立扩展行的问题，并将 Book/Chapter/SearchBook 的读、导出和目标身份写入路径补齐 raw-only orphan 检查；新增 BookSource 与其余三类模型的孤立 raw 行故障注入测试源码，尚未执行。0798–0800 已对齐 pinned Gson Map 数字/Rule primitive 行为，并修复新父模型无 rawJson 时嵌套 future 字段丢失；0801–0802 修复当前 CI 编译阻塞并补充 HTTP 重试回归。当前第一阶段模型/序列化源码与回归已进一步补齐（0803 六类 Rule 字段集合守卫、0804 六类 Rule 字段类型守卫、0805 六类核心模型字段类型与 List<Long> 泛型守卫、0806 rawJson wire 隔离及 ParagraphAnchor 固定 wire shape），模型契约测试源码共 58 项，均未执行；0807 新增 3 个 Room 无损导出入口及 2 项 Instrumentation 测试源码；0808 新增 Book/Book+TOC/SearchBook JSON 导入入口和 2 项原子性/回滚 Instrumentation 测试源码；0809 新增同一 Room 事务快照导出 Book+TOC 的配对接口及快照一致性回归源码；0810 新增四类模型统一事务快照导出接口及 future 字段回归源码；0811 修复 BookSource raw 全量 DAO 查询通过 INNER JOIN 隐藏孤立扩展行的问题，并将 Book/Chapter/SearchBook 读、导出和对应写入路径补齐 typed/raw 身份集合检查，新增孤立 raw 行故障注入回归源码，均尚未执行；但仍未完成验收：Run #5790（Actions ID `48499839177`）在 `:integration-contract:compileKotlin` 失败，错误位于 `OkHttpSourceRequestClient.kt:57`（期望 `EngineResult<SourceHttpResponse>`，推断 `Any`）；已在 0801 修复源码，但修复后尚未重新编译。该 workflow 后续模型测试、Rhino 测试、APK assemble 和 live probes 均跳过；未产出 APK。Room Instrumentation（当前 48 项源码）、Room JVM 契约测试（15 项源码）、KSP/Room schema export 仍未执行，`app/schemas` 不存在。后续必须先获得第一层专用测试执行授权/环境；当前唯一 workflow 是完整 Android build + live probes，未经明确授权不重跑。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段，但当前不应重复增加已经存在的模型字段清单、Book/Chapter/SearchBook 读取 API 或同类回归源码。0833 已静态核对固定上游四实体持久字段集合（BookSource 33、Book 34、BookChapter 17、SearchBook 18）与本地投影一致；模型契约测试源码 59 项、Room JVM 契约测试源码 15 项、Android Room Instrumentation 测试源码 58 项均尚未执行。
 
-## 历史记录规则
+**当前第一阶段的硬阻塞是实际验证证据：**
+1. \`app/build.gradle.kts\` 已配置 KSP \`room.schemaLocation\`，Room 数据库已配置 \`exportSchema=true\`，但仓库没有 \`app/schemas\` 生成产物；必须通过真实 KSP/Room 生成取得 schema，禁止手工伪造 schema 文件。
+2. 必须执行模型契约、Room JVM、Android Room Instrumentation 与必要的 Gradle 编译，确认现有测试源码真实通过；源码存在和静态比对不能代替执行结果。
+3. 当前 Android workflow 在测试后还会继续 APK assemble 与 live-source probes，没有专用的 Layer-1-only 验证入口。按 \`AGENTS.md\`，未经明确授权不得启动/取消该 workflow、修改 workflow 或构建 APK；不得把“允许验证”扩大解释为这些操作授权。
 
-- 当前状态只在本文件维护；完整过程写入 `docs/project-completion-checklist.md` 的日期日志。
-- 第三类只保留简明用途、覆盖范围、最新任务和当前状态；不再创建逐 CI 历史分册。
-- 第三类纳入序号、原始 CI 编号、GitHub Actions Run ID、Commit SHA 各自独立，不混用。
-- CI 结论只记录当前任务实际验证的功能与结果，并链接必要的 Actions 原始记录；源码存在、编译成功或单一 JVM 测试成功都不能代替端到端验收。
-- 已取消的历史 CI 不再保留在必读清单；只保留对当前决策重要的 CI 通过/失败证据和仍未解决的结果。
+在上述验证路径获授权且可用之前，只继续做能由仓库源码和固定上游直接证明、且不重复已有覆盖的第一阶段审计/修正；每次改动前刷新目标文件 SHA，普通提交使用 \`[skip ci]\`。第一阶段仍未完成，不进入 AnalyzeRule。
 
-- 0805：新增固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 六类核心投影的 Java 持久字段类型守卫；同时校验 ReadConfig.manualReplaceRuleIds 的 List<Long> 泛型元素类型，防止 nullable 装箱类型、数值宽度、嵌套模型类型或集合元素类型漂移。对照固定上游构造属性静态核验完成；测试源码尚未执行，Gradle/KSP/Room schema export 仍未验证。
-- 0806：新增新建模型序列化边界测试，确认 BookSource/Book/Rule/ReadConfig 的 transient rawJson 快照不会泄漏到上游 JSON 字段；ParagraphAnchor 只输出固定的 chapterUrl/itemId/chapterPosition 三个业务字段，同时已知业务字段正常输出、嵌套 future 字段继续保留；测试源码尚未执行。
-- 0807：为 Room 持久化 Book、BookChapter、SearchBook 增加同一事务快照下的无损 JSON 导出入口；每条记录导出前校验 typed row 与 raw JSON 扩展的身份及已知字段一致性，缺失/错配时 fail-closed。新增导出与 future 字段保留、缺失 raw 扩展拒绝导出的 Android Instrumentation 测试源码；尚未执行。
-- 0808：为 Book/BookChapter/SearchBook 补齐 JSON 导入入口：Book 对象/数组批量导入在单一 Room 事务内写入；Book+TOC JSON 快照复用原子替换路径；SearchBook JSON 导入复用批量未知字段合并路径。新增导入-导出 future 字段往返、TOC 所属书籍错配拒绝、Book 批量中途写入失败整体回滚的 Android Instrumentation 测试源码；尚未执行。
-- 0809：新增 `exportBookSnapshotJson(bookUrl)`，在同一个 Room transaction 中读取并校验 Book 与全部 Chapter typed/raw 对，再分别生成保持上游原生 wire shape 的 Book JSON 和 Chapter 数组 JSON，避免调用方先后调用两个独立导出方法时遇到并发目录刷新造成混合快照。补充 future 字段、父子导出和不存在 Book fail-closed 测试源码；尚未执行。
-- 0810：新增 `exportCompleteSnapshotJson()`，在一个 Room transaction 内导出 BookSource、Book、BookChapter、SearchBook 四类完整模型快照；逐表校验 typed/raw 身份集合和已知字段投影，保留 future 字段，四类 raw extension 任一缺失都会拒绝导出。新增四类 future 字段与缺失扩展回归源码，尚未执行。
-- 0811：修复 BookSource raw DAO 全量查询使用 INNER JOIN 导致孤立 raw 行被隐藏的问题；改为独立全表扫描，并按 typed 书源排序恢复目录顺序。新增 Book/Chapter/SearchBook 全量 typed/raw 身份集校验，覆盖读取、导出和目标身份写入，raw-only 孤立记录不再被静默忽略或覆盖。新增 JVM DAO 查询契约和 Android SQLite 外键关闭后的孤立 raw 行故障注入测试源码；未执行。
-
-
-- 0812：书源删除前改为全量核对 SearchBook typed/raw 身份集合及已知字段投影，避免 `bySource()` 漏掉 raw-only orphan；扩展 Android Room 故障注入回归，确认删除失败且书源/搜索记录保留。测试源码尚未执行。
-
-- 0813：修复 Book 与 BookSource 删除入口在 typed 父行缺失时直接返回 false、从而掩盖 raw-only 孤立扩展的问题；现在只有父行、raw 扩展和关联章节均不存在才视为幂等无操作。扩展 Android 故障注入测试覆盖孤立 Book raw 与 BookSource raw 删除拒绝及记录保留；测试源码未执行。
-
-- **0814：** 书源覆盖导入前增加 SearchBook typed/raw 全量一致性门禁，防止 Room REPLACE 级联删除搜索结果时遗留 raw-only 扩展；新增现有 Instrumentation 用例断言损坏快照时拒绝覆盖并保留原书源/搜索数据。测试源码未执行。
-
-- 0815：修正 BookSource 删除时 SearchBook raw 完整性校验范围。只校验该来源实际级联删除的 typed/raw 子记录，并识别属于该来源的 raw-only 孤立记录；其他来源的有效 raw-only 孤立记录不再无故阻断本次删除。新增目标来源 orphan 拒删、无关来源 orphan 不阻断及级联保留测试源码；未执行。
-
-- 0816：继续修复 BookSource 删除边界：typed BookSource 父行和 raw 扩展均缺失时，不再忽略仍指向该来源的 SearchBook typed/raw 子记录；只有父行、raw 扩展及所有子记录都不存在时才允许幂等 no-op。新增缺父来源但仍有搜索子记录时拒绝删除测试；未执行。
-
-- 0817：将 BookSource 覆盖导入/REPLACE 的 SearchBook cascade 完整性检查也改为仅校验本批次实际覆盖的来源；避免其他来源的孤立 raw 快照阻断无关来源导入。复用 0815/0816 的来源归属识别、typed/raw identity 与投影校验；新增无关 orphan 不阻断目标来源覆盖的回归源码，未执行。
-
-- 0818：修复 BookSource 导入/迁移的 typed/raw 孤立身份边界：`persistInTransaction` 现在要求 BookSource typed parent 与 raw extension 同时存在或同时不存在；raw-only orphan 不再被迁移或导入路径悄悄重新挂接/覆盖。新增 AtomicFile legacy migration 故障注入测试，验证迁移失败、不创建 typed parent、不改写原 raw JSON、marker 不提交；同时修正 0817 替换测试，恢复 SQLite FK 后验证真实 REPLACE cascade，并确认无关来源 raw-only orphan 保留。Android Instrumentation 源码总数 53；未执行。
-
-- 0819：修复新增 BookSource 父记录会意外重新挂接历史孤儿 SearchBook 子记录的风险。无论普通导入还是 AtomicFile 迁移，创建缺失父来源前都检查该来源 typed/raw SearchBook 子记录；存在子记录则 fail-closed。新增导入与迁移两项 FK bypass 故障注入回归测试；批量新来源检查合并为一次 typed/raw 扫描，避免大批导入重复扫描。Android Instrumentation 源码总数 51；未执行。
-
-- 0820：`replaceBookAndChapters(previousBookUrl=...)` 现在检查显式旧 Book URL 的 typed parent/raw extension 双向身份一致性；raw-only 或 typed-only 的旧身份不再被静默忽略后继续换源替换。新增 Android FK bypass/缺 raw 故障注入回归源码；未执行。
-- 0821：修复新建 Book 父记录可能重新挂接孤儿 TOC 的风险。`saveBook` 与 `replaceBookAndChapters` 在目标 Book 父行不存在时，要求目标身份下 typed Chapter 与 raw Chapter 均为空，避免外部绕过 FK 留下的孤儿目录被 metadata save 隐式接管，或被完整快照覆盖。新增 typed+raw orphan 和 raw-only orphan 两类故障注入回归源码；未执行。
-- **0822：** 修复 SearchBook 过期清理只检查 `olderThan()` 返回的 typed 行、漏检时间字段不可用的 raw-only orphan 的问题；现在先在同一 Room transaction 校验全量 SearchBook typed/raw 身份集合和已知字段投影，再执行过期级联删除。新增 FK bypass 注入 raw-only orphan 的 Android Instrumentation 回归源码；测试未执行。Android Instrumentation 源码总数 54 项。
-- **0823：** 修复旧 AtomicFile 书源迁移对重复 `sourceId` 只保留最后一条 JSON、导致前序记录中的未知字段丢失的问题；迁移现在按输入顺序递归合并未知字段，最后一条仍覆盖已知字段，并以扩展后的回归断言锁定行为。Android Instrumentation 测试源码总数仍为 54 项；未执行。
-
-- 0825：将父子引用完整性门禁扩展到单书目录、单来源搜索结果的读取与导出；孤儿 Chapter/SearchBook 不再仅在完整快照导出时被发现。回归断言已并入 0824 新增的 Android Instrumentation 测试方法，仍未执行。
-
-- 0826：换源替换指定的 previousBookUrl 时，若旧 Book 父项缺失但仍残留 Chapter typed/raw 行，现拒绝把孤儿 TOC 当作迁移来源；扩展已有 Android Instrumentation 回归方法，测试未执行。
-
-- 0827：对照固定上游实体行为，修复 `Book` / `BookChapter` / `SearchBook` 的 `equals/hashCode` 身份语义（分别按 `bookUrl` / `url` / `bookUrl`），并补齐 `SearchBook` 的 `Comparable` 降序 `originOrder` 排序；新增同一模型契约测试覆盖身份相等、hash/Set 去重和排序。模型契约测试源码 59 项；本轮未执行 Gradle 测试。
-
-- 0828：扩展固定上游 BookChapter/SearchBook 身份相等测试，补充不同 url / bookUrl 必须不相等的边界断言；与 0827 的相同身份异元数据、hashCode、Set 去重和 SearchBook 排序测试合并在同一契约方法内。测试源码仍未执行。
-
-- 0829：为 `LegadoCoreModelStore` 增加 `books()` 完整集合读取 API；在单一 Room transaction 内先验证全量 Book typed/raw 身份集合与字段投影，再按上游 DAO order 排序返回并保留 future 字段。新增缺失 raw 扩展 fail-closed 回归测试源码，未执行。
-
-- 0830：新增 `LegadoCoreModelStore.bookSnapshot(bookUrl)`，在单一 Room transaction 内读取并校验 Book 与完整 TOC，避免调用方分开调用 `book()` / `chapters()` 时混合两个并发刷新时点；新增排序、future 字段保留和不存在书籍返回 null 的 Android 回归测试源码，未执行。
-- 0831：新增 `LegadoCoreModelStore.searchBook(bookUrl)`，在单一 Room transaction 内校验全量 SearchBook typed/raw 集合、来源父项和已知字段投影，再返回单条无损模型；新增 future 字段保留与不存在结果返回 null 的 Android Instrumentation 测试源码，未执行。
+迁移边界保持不变：当前实际 Room 迁移仅覆盖旧 \`legado-book-sources.json\`；Badcat 收藏/文件夹/进度/书签/历史等仍由各自旧 owner 管理，尚未迁移到 Room 扩展表。它们的身份/单位与上游 Book/BookGroup/Bookmark/ReadRecord 不等价；原版 \`/data/data/com.hhm.verticalsearch/\` 与 \`hhmss.db\` 继续只读保护，不猜测其 schema 或把它作为迁移输入。
