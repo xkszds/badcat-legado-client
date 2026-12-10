@@ -227,9 +227,14 @@ class LegadoBookSourceCodecTest {
         )
         assertEquals("42", LegadoUpstreamBookSource.decode(source.rawJson).ruleSearch?.bookList)
         assertEquals(
-            1.8,
+            1.0,
             JsonParser.parseString(source.ruleContentJson!!).asJsonObject
                 .get("maxBatchSize").asDouble,
+        )
+        assertEquals(
+            1.8,
+            JsonParser.parseString(source.rawJson).asJsonObject
+                .getAsJsonObject("ruleContent").get("maxBatchSize").asDouble,
         )
         assertEquals(1, LegadoUpstreamBookSource.decode(source.rawJson).ruleContent?.maxBatchSize)
     }
@@ -272,9 +277,14 @@ class LegadoBookSourceCodecTest {
             """{"bookSourceUrl":"https://fractional.example","ruleContent":{"maxBatchSize":1.8}}"""
         ).single()
         assertEquals(
-            1.8,
+            1.0,
             JsonParser.parseString(fractional.ruleContentJson!!).asJsonObject
                 .get("maxBatchSize").asDouble,
+        )
+        assertEquals(
+            1.8,
+            JsonParser.parseString(fractional.rawJson).asJsonObject
+                .getAsJsonObject("ruleContent").get("maxBatchSize").asDouble,
         )
         assertEquals(
             1,
@@ -284,10 +294,14 @@ class LegadoBookSourceCodecTest {
         val stringValue = LegadoBookSourceCodec.decode(
             """{"bookSourceUrl":"https://string.example","ruleContent":{"maxBatchSize":"10"}}"""
         ).single()
+        assertFalse(
+            JsonParser.parseString(stringValue.ruleContentJson!!).asJsonObject
+                .has("maxBatchSize"),
+        )
         assertEquals(
             "10",
-            JsonParser.parseString(stringValue.ruleContentJson!!).asJsonObject
-                .get("maxBatchSize").asString,
+            JsonParser.parseString(stringValue.rawJson).asJsonObject
+                .getAsJsonObject("ruleContent").get("maxBatchSize").asString,
         )
         assertEquals(null, LegadoUpstreamBookSource.decode(stringValue.rawJson).ruleContent?.maxBatchSize)
     }
