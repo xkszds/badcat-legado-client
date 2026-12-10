@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0751（0601–0751，共 151 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失；0749 修复 BookSource 数组导入的原始 JSON 文本丢失；0750 修复快照合并 no-op 仍格式化 incoming JSON 的问题；0751 修复主 BookSource codec 单对象/数组入口仍通过 JsonElement.toString() 规范化原始文本的问题，并让 withEnabled no-op 和 engine projection 保留原文；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0752（0601–0752，共 152 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；0747 修复 ReadConfig Room 列解码提前格式化导致原始文本丢失的问题并新增回归测试；0748 修复 Book/BookChapter/SearchBook 数组元素解码时重新序列化造成的原始格式丢失；0749 修复 BookSource 数组导入的原始 JSON 文本丢失；0750 修复快照合并 no-op 仍格式化 incoming JSON 的问题；0751 修复主 BookSource codec 单对象/数组入口仍通过 JsonElement.toString() 规范化原始文本的问题，并让 withEnabled no-op 和 engine projection 保留原文；0752 修复无类型 Map 数字转换在 Long 边界使用 Double 比较造成的整数越界误判，改用 BigDecimal 精确识别整数及 Long 范围，并新增边界/指数测试源码；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1322,3 +1322,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 生产修复：主 codec 复用带 5 MiB、64 层、2000 条来源、512 字段限制的共享导入器；单对象和数组元素都把原始 JSON 文本切片传入 `decodeObject`。`withEnabled` 改为从原始 BookSource 模型执行 lossless projection，未改变 enabled 时不重写原文；`encodeSingle` 改为返回已校验的原始/合并 JSON 文本，避免 engine projection 再经 JsonObject.toString() 规范化。
 - 新增测试源码：单对象原文精确保留；数组两条来源分别保留复杂 header 字符串（含逗号、括号、转义引号）、嵌套 future 数组及 3.00 数字字面形式；toEngineSource 继续保留原文；withEnabled 设置为原值时精确返回原文，改变状态时仍保留未知字段与规则。
 - 静态检查：修复后的复杂 JSON fixture 已通过 JavaScript JSON.parse；确认主 decode 不再从 source JsonObject.toString() 重建 rawJson，withEnabled 使用 encodeLossless，encodeSingle 直接使用字符串投影。未运行 Gradle/JVM/KSP/Android 测试或 Room schema export；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：无类型 JSON Map 数字边界精确转换（0752）
+
+- Task 0752：回看 0745 的 pinned `INITIAL_GSON` 无类型 Map 数字转换。旧实现先把数字转 Double，再用 `ceil(value) == value.toLong().toDouble()` 判断是否为整数；在 Long 上下边界附近，Double 精度舍入会把范围外的 (2^{63}) 等值误判为 Long.MAX_VALUE / Long.MIN_VALUE，导致 Map 数值被静默改写。
+- 生产修复：使用 `BigDecimal(原始数字 token)` 精确判断是否为整数；只有 `longValueExact()` 成功时才产出 Long。非整数、超出 Long 范围或 BigDecimal 无法解析的极端 token 均回退到原 Number 的 Double 转换，避免边界饱和误判。
+- 新增/扩展测试源码：保留整数、整值小数、普通小数和嵌套 Map/数组既有语义；新增 Long.MAX_VALUE、Long.MIN_VALUE、上下界之外的数、科学计数法整值与小数断言。
+- 上游字段核对：对固定 SHA 的 BookSource、Book、BookChapter、SearchBook、ReadConfig 及 Explore/Search/BookInfo/TOC/Content/Review 六类规则构造属性做静态对照，字段/default 的模型投影目前与所查看的 pinned 上游定义相符；这是源码审计，不是自动化编译/反射测试。
+- 验证边界：仅完成代码静态检查与数字夹具逻辑核对；未运行 Kotlin/Gradle/JVM/KSP/Android 测试或 Room schema export。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
