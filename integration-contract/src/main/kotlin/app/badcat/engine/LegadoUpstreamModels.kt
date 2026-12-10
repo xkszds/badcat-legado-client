@@ -758,7 +758,11 @@ object LegadoUpstreamModelJson {
             require(root.asJsonArray.size() <= LegadoBookSourceCodec.MAX_SOURCES) {
                 "Book-source document exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
             }
-            return LegadoBookSourceImportDocument.Sources(root.asJsonArray.map(::decodeBookSourceObject))
+            val rawItems = rawArrayItems(rawJson)
+            require(rawItems.size == root.asJsonArray.size()) {
+                "Unable to preserve original BookSource array item boundaries"
+            }
+            return LegadoBookSourceImportDocument.Sources(rawItems.map(::decodeBookSourceObject))
         }
         require(root.isJsonObject) { "Expected a BookSource object, array, or sourceUrls wrapper" }
         val value = root.asJsonObject
@@ -780,16 +784,16 @@ object LegadoUpstreamModelJson {
             }
             return LegadoBookSourceImportDocument.SourceUrls(items)
         }
-        return LegadoBookSourceImportDocument.Sources(listOf(decodeBookSourceObject(value)))
+        return LegadoBookSourceImportDocument.Sources(listOf(decodeBookSourceObject(rawJson)))
     }
 
-    private fun decodeBookSourceObject(value: com.google.gson.JsonElement): LegadoUpstreamBookSource {
-        require(value.isJsonObject) { "BookSource entries must be JSON objects" }
-        require(value.asJsonObject.entrySet().size <= LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE) {
+    private fun decodeBookSourceObject(rawJson: String): LegadoUpstreamBookSource {
+        val value = objectRoot(rawJson, "BookSource")
+        require(value.entrySet().size <= LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE) {
             "BookSource entry exceeds the ${LegadoBookSourceCodec.MAX_FIELDS_PER_SOURCE} field limit"
         }
-        val source = LegadoUpstreamBookSource.decode(value.toString())
-        require(runCatching { source.bookSourceUrl }.getOrNull()?.isNotBlank() == true) { "BookSource URL is required" }
+        val source = LegadoUpstreamBookSource.decode(rawJson)
+        require(source.bookSourceUrl.isNotBlank()) { "BookSource URL is required" }
         return source
     }
 
