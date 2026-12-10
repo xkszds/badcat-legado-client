@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0774。
+- 第三类登记范围：0001–0778。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0774（0601–0774 共 174 条）。
+- 最新第三类登记：0778（0601–0778 共 178 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -84,5 +84,9 @@
 - **0772：** BookSource importJson 对重复 sourceId 按输入顺序合并 future 字段、最后快照覆盖已知字段；新增重复导入 Android Room 测试源码，未执行。
 - **0773：** 对照固定上游 INITIAL_GSON，新增 primitive→String、对象→JSON 文本、数值 Int 截断与非数值 Int→null 契约测试源码，未执行。
 - **0774：** 新增 omitted/explicit null 差异测试，覆盖 BookSource.enabledCookieJar 缺省 true 与显式 null，以及 Book nullable 字段的原始 wire 文本保留，未执行。
+- **0775：** 六类 BookSource rule adapter primitive→String/Int/null 契约测试源码，未执行。
+- **0776：** ReadConfig.startDate ISO/旧对象/非法值与导出契约测试源码，未执行。
+- **0777：** BookSource 全字段 constructor default matrix 测试源码，未执行。
+- **0778：** 增加 pinned BookType bit flags/union mask 与 BookSourceType 常量及回归测试源码，未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
