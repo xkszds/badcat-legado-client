@@ -46,6 +46,17 @@ class LegadoUpstreamModelsTest {
         assertEquals(searchBefore, searchAfter)
         assertEquals(searchBefore.hashCode(), searchAfter.hashCode())
         assertEquals(1, setOf(searchBefore, searchAfter).size)
+
+        val lowerSourceOrder = LegadoUpstreamModelJson.decodeSearchBook(
+            """{"bookUrl":"low","origin":"source","originOrder":2}"""
+        )
+        val higherSourceOrder = LegadoUpstreamModelJson.decodeSearchBook(
+            """{"bookUrl":"high","origin":"source","originOrder":8}"""
+        )
+        assertEquals(
+            listOf(higherSourceOrder, lowerSourceOrder),
+            listOf(lowerSourceOrder, higherSourceOrder).sorted(),
+        )
     }
 
     @Test
