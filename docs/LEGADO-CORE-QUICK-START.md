@@ -67,7 +67,7 @@
 - 0757：继续校验 raw extension 内容完整性，不只检查扩展行是否存在；Book、Chapter、SearchBook、BookSource 解码后均核对 JSON 内主键与 Room 行主键一致，空/非法 JSON 由受限解码器拒绝；所有对应读取和快照更新路径均使用校验结果。新增四类身份错配 Android Room 回归测试源码，未执行。
 - 0758：修复 BookSource 生命周期路径绕过双表完整性的问题：启用状态更新、删除前都必须确认 typed row 与 raw JSON 同时存在、身份一致且所有已知列投影一致；raw 缺失、身份错配、启用状态/其他已知字段分歧时拒绝状态修改和删除。旧 AtomicFile 迁移改为识别仅剩 .bak 的中断写入并让 AtomicFile.openRead 恢复最后提交版本；新增状态/删除完整性与 .bak 恢复 Android Room 回归测试源码，未执行。
 - 0759：将 typed/raw 已知字段投影一致性校验扩展到 Book、BookChapter、SearchBook 的读取和覆盖路径；TOC 替换前逐条核对旧章节 typed/raw；BookSource 导入/状态写入在 Room 事务内再次核验旧 typed/raw 投影，缩小并发写入窗口。新增 Android Room 回归测试覆盖三类模型已知字段分歧的读取、Book/SearchBook 覆盖及 TOC 替换拒绝；新增旧书源迁移损坏 JSON 失败后修复重试、失败不写 marker/不部分导入测试源码，未执行。
-- 0760：修复 BookSource setEnabled 事务外读取旧快照、再进入写事务的竞态：现在在同一 Room transaction 内读取 typed/raw、校验一致性、仅修改 enabled 并写回；抽出 persistInTransaction 避免嵌套写事务。catalog validatedRawSources 将 typed/raw 集合读取、身份与全字段投影校验放进单一只读事务快照。新增状态切换保留当前元数据及 future JSON 字段的 Android Room 测试源码，未执行。
+- 0760：修复 BookSource setEnabled 事务外读取旧快照、再进入写事务的竞态：现在在同一 Room transaction 内读取 typed/raw、校验一致性、仅修改 enabled 并写回；抽出 persistInTransaction 避免嵌套写事务。catalog validatedRawSources 将 typed/raw 集合读取、身份与全字段投影校验放进单一只读事务快照。新增状态切换保留当前元数据及 future JSON 字段的 Android Room 测试源码；新增 AtomicFile 迁移重复执行不覆盖 Room 后续编辑、重复 sourceId 按最后快照胜出且 marker 计数去重的测试源码，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
