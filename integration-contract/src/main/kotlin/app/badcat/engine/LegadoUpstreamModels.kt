@@ -520,17 +520,16 @@ object LegadoUpstreamModelJson {
                 if (!incoming.has(name)) incoming.add(name, oldValue.deepCopy())
             } else if (field.type.name.startsWith("app.badcat.engine.")) {
                 val oldNested = nestedObject(oldValue) ?: return@forEach
+                field.isAccessible = true
+                val nestedProjection = field.get(projectedValueForMerge) ?: return@forEach
                 if (!incoming.has(name)) {
                     // The caller may deliberately retain a local nested value (for
                     // example Book.readConfig) even when the incoming wire snapshot
                     // omits that field. Keep its original nested wire data intact.
-                    field.isAccessible = true
-                    if (field.get(projectedValueForMerge) != null) {
-                        incoming.add(name, oldValue.deepCopy())
-                    }
+                    incoming.add(name, oldValue.deepCopy())
                 } else {
                     val newNested = nestedObject(incoming.get(name)) ?: return@forEach
-                    mergeUnknownObjectFields(oldNested.first, newNested.first, field.type, field.get(projectedValueForMerge) ?: return@forEach)
+                    mergeUnknownObjectFields(oldNested.first, newNested.first, field.type, nestedProjection)
                     incoming.add(
                         name,
                         if (newNested.second) JsonPrimitive(newNested.first.toString())
