@@ -317,6 +317,43 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun missingSearchRawExtensionRejectsLossySnapshotOverwrite() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"source-missing-raw","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"missing-raw-search","origin":"source-missing-raw","originName":"Source","name":"Original","author":"A","tocUrl":"toc","futureField":"must-not-be-silently-lost"}"""
+            )
+            store.saveSearchBooks(listOf(original))
+            db.searchBookRaw().delete(original.bookUrl)
+
+            val refreshed = original.copy(name = "Refreshed", rawJson = "")
+            var rejected = false
+            try {
+                store.saveSearchBooks(listOf(refreshed))
+            } catch (error: IllegalStateException) {
+                rejected = error.message?.contains("raw JSON extension is missing") == true
+            }
+
+            assertTrue("A missing raw extension must reject a lossy overwrite", rejected)
+            assertEquals("Original", db.searchBooks().get(original.bookUrl)?.name)
+            assertEquals(null, db.searchBookRaw().get(original.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun expiringSearchBooksAlsoRemovesTheirRawJsonExtensions() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
