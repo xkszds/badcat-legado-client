@@ -265,7 +265,11 @@ object LegadoBookSourceCodec {
             // unknown nested rule keys for forward-compatible export/debugging.
             val projected = LegadoUpstreamModelJson.gson.toJsonTree(projectedRule).asJsonObject
             projectedRule.javaClass.declaredFields
-                .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) || it.isSynthetic }
+                .filterNot {
+                    java.lang.reflect.Modifier.isStatic(it.modifiers) ||
+                        java.lang.reflect.Modifier.isTransient(it.modifiers) ||
+                        it.isSynthetic
+                }
                 .forEach { original.remove(it.name) }
             projected.entrySet().forEach { (field, fieldValue) -> original.add(field, fieldValue) }
             return original.toString()
