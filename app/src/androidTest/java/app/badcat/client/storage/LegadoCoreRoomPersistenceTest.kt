@@ -840,6 +840,43 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun legacyMigrationRejectsRawOnlyBookSourceIdentityWithoutOverwritingIt() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val backup = java.io.File(legacy.path + ".bak")
+        val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        val sqlite = db.openHelper.writableDatabase
+        val orphanJson = """{"bookSourceUrl":"raw-only-migration-source","bookSourceName":"Preserve me","futureOrphan":{"keep":17}}"""
+        try {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            db.bookSourceRaw().insert(
+                LegadoBookSourceRawEntity("raw-only-migration-source", orphanJson)
+            )
+            legacy.writeText(
+                """[{"bookSourceUrl":"raw-only-migration-source","bookSourceName":"Incoming migration"}]"""
+            )
+
+            val result = LegadoRoomBookSourceCatalog(context, db).all()
+
+            assertTrue("Migration must reject a raw-only source identity", result is app.badcat.engine.EngineResult.Failure)
+            assertNull("Migration must not silently recreate the missing typed parent", db.bookSources().get("raw-only-migration-source"))
+            assertEquals("Migration must preserve the original orphan snapshot", orphanJson, db.bookSourceRaw().get("raw-only-migration-source")?.rawJson)
+            assertNull("Failed migration must not commit its marker", db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+        } finally {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
+            db.close()
+        }
+    }
+
+    @Test
     fun legacyMigrationRecoversAtomicFileBackupWhenBaseFileIsMissing() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
