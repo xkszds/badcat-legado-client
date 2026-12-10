@@ -103,4 +103,73 @@ class LegadoUpstreamModelsTest {
             LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"https://missing-name.example"}""")
         }
     }
+
+    @Test
+    fun decodesPinnedBookChapterSearchBookAndReadConfigWithoutLosingWireFields() {
+        val bookJson = """{"bookUrl":"https://book.example/1","tocUrl":"https://book.example/toc","origin":"https://source.example","originName":"Pinned source","name":"Book","author":"Author","kind":null,"customTag":"自定义","coverUrl":"cover","customCoverUrl":null,"intro":"intro","customIntro":"custom intro","charset":"GBK","type":8,"group":42,"latestChapterTitle":"latest","latestChapterTime":1700000000000,"lastCheckTime":1700000001000,"lastCheckCount":3,"totalChapterNum":99,"durChapterTitle":"chapter","durChapterIndex":8,"durVolumeIndex":2,"chapterInVolumeIndex":4,"durChapterPos":123,"durChapterTime":1700000002000,"wordCount":"12万字","canUpdate":false,"order":7,"originOrder":9,"variable":"{}","readConfig":{"reverseToc":true,"reverseTocDisplay":false,"tocExpanded":false,"pageAnim":2,"reSegment":true,"imageStyle":"FULL","useReplaceRule":null,"delTag":5,"ttsEngine":"engine","splitLongChapter":false,"readSimulating":true,"startDate":"2026-12-01","startChapter":6,"dailyChapters":4,"openCredits":11,"closeCredits":12,"playMode":2,"playSpeed":1.25,"useGlobalAudioSkip":true,"manualReplaceRuleIds":[1,2],"paragraphAnchor":{"chapterUrl":"chapter-url","itemId":"p-2","chapterPosition":77},"futureConfig":{"keep":true}},"syncTime":1700000003000,"persistedCoverUrl":"persisted","futureBookField":{"keep":"yes"}}"""
+        val book = LegadoUpstreamModelJson.decodeBook(bookJson)
+        assertEquals("Book", book.name)
+        assertEquals(42L, book.group)
+        assertEquals(false, book.canUpdate)
+        assertEquals(java.time.LocalDate.parse("2026-12-01"), book.readConfig?.startDate)
+        assertEquals(listOf(1L, 2L), book.readConfig?.manualReplaceRuleIds)
+        assertEquals(77, book.readConfig?.paragraphAnchor?.chapterPosition)
+        assertEquals(bookJson, LegadoUpstreamModelJson.encodeLossless(book.rawJson, book))
+        assertTrue(book.rawJson.contains("futureConfig"))
+        assertTrue(book.rawJson.contains("futureBookField"))
+
+        val chapterJson = """{"url":"chapter/1","title":"Chapter 1","isVolume":false,"baseUrl":"https://book.example/","bookUrl":"https://book.example/1","index":5,"isVip":true,"isPay":false,"resourceUrl":"audio","tag":"updated","wordCount":"2000","start":10,"end":2010,"startFragmentId":"start","endFragmentId":"end","variable":"{}","imgUrl":"image","futureChapterField":9}"""
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter(chapterJson)
+        assertEquals(5, chapter.index)
+        assertEquals(true, chapter.isVip)
+        assertEquals(10L, chapter.start)
+        assertEquals("start", chapter.startFragmentId)
+        assertEquals(chapterJson, LegadoUpstreamModelJson.encodeLossless(chapter.rawJson, chapter))
+
+        val searchJson = """{"bookUrl":"https://book.example/2","origin":"https://source.example","originName":"Source","type":8,"name":"Search result","author":"Writer","kind":null,"coverUrl":"cover","intro":"intro","wordCount":"3万字","latestChapterTitle":"new","tocUrl":"toc","time":1700000004000,"variable":"{}","originOrder":12,"chapterWordCountText":"约两千字","chapterWordCount":2000,"respondTime":321,"futureSearchField":true}"""
+        val search = LegadoUpstreamModelJson.decodeSearchBook(searchJson)
+        assertEquals("Search result", search.name)
+        assertEquals(-1, LegadoUpstreamModelJson.decodeSearchBook(
+            """{"bookUrl":"x","origin":"s","name":"defaults"}"""
+        ).chapterWordCount)
+        assertEquals(12, search.originOrder)
+        assertEquals(searchJson, LegadoUpstreamModelJson.encodeLossless(search.rawJson, search))
+    }
+
+    @Test
+    fun keepsBookAndChapterNullableAndUnknownValuesDistinct() {
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"book","kind":null,"customTag":"tag","persistedCoverUrl":null,"future":null}"""
+        )
+        assertEquals(null, book.kind)
+        assertEquals(null, book.persistedCoverUrl)
+        assertTrue(book.rawJson.contains("\"future\":null"))
+
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+            """{"url":"c1","start":null,"end":null,"startFragmentId":null,"endFragmentId":"frag"}"""
+        )
+        assertEquals(null, chapter.start)
+        assertEquals(null, chapter.end)
+        assertEquals(null, chapter.startFragmentId)
+        assertEquals("frag", chapter.endFragmentId)
+    }
+
+    @Test
+    fun preservesAllSixRuleEntityFieldsAndUnknownNestedRuleProperties() {
+        val raw = """{"bookSourceUrl":"https://rules.example","bookSourceName":"Rules","ruleExplore":{"bookList":"explore-list","name":"explore-name","author":"explore-author","intro":"explore-intro","kind":"explore-kind","lastChapter":"explore-last","updateTime":"explore-time","bookUrl":"explore-url","coverUrl":"explore-cover","wordCount":"explore-count","futureExplore":1},"ruleSearch":{"checkKeyWord":"check","bookList":"search-list","name":"search-name","author":"search-author","intro":"search-intro","kind":"search-kind","lastChapter":"search-last","updateTime":"search-time","bookUrl":"search-url","coverUrl":"search-cover","wordCount":"search-count","futureSearch":2},"ruleBookInfo":{"init":"init","name":"detail-name","author":"detail-author","intro":"detail-intro","kind":"detail-kind","lastChapter":"detail-last","updateTime":"detail-time","coverUrl":"detail-cover","tocUrl":"toc","wordCount":"detail-count","canReName":"rename","downloadUrls":"downloads","futureDetail":3},"ruleToc":{"preUpdateJs":"pre","chapterList":"list","chapterName":"name","chapterUrl":"url","formatJs":"format","isVolume":"volume","isVip":"vip","isPay":"pay","updateTime":"time","nextTocUrl":"next","futureToc":4},"ruleContent":{"content":"content","subContent":"sub","title":"title","nextContentUrl":"next","webJs":"web","sourceRegex":"source","replaceRegex":"replace","imageStyle":"FULL","imageDecode":"decode","payAction":"pay","callBackJs":"callback","contentBatch":"batch","maxBatchSize":20,"futureContent":5},"ruleReview":{"reviewUrl":"review","avatarRule":"avatar","contentRule":"body","postTimeRule":"time","reviewQuoteUrl":"quote","voteUpUrl":"up","voteDownUrl":"down","postReviewUrl":"post","postQuoteUrl":"reply","deleteUrl":"delete","enabled":true,"reviewSummaryUrl":"summary","summaryListRule":"summary-list","summaryParagraphIndexRule":"paragraph-index","summaryParagraphDataRule":"paragraph-data","summaryCountRule":"count","reviewDetailUrl":"detail","reviewDetailNextPageUrl":"next-page","detailListRule":"detail-list","detailIdRule":"id","detailAvatarRule":"detail-avatar","detailNameRule":"detail-name","detailBadgeRule":"badge","detailContentRule":"detail-content","replyListRule":"reply-list","replyIdRule":"reply-id","replyAvatarRule":"reply-avatar","replyNameRule":"reply-name","replyBadgeRule":"reply-badge","replyContentRule":"reply-content","futureReview":6}}"""
+        val source = LegadoUpstreamBookSource.decode(raw)
+        assertEquals("explore-count", source.ruleExplore?.wordCount)
+        assertEquals("check", source.ruleSearch?.checkKeyWord)
+        assertEquals("downloads", source.ruleBookInfo?.downloadUrls)
+        assertEquals("next", source.ruleToc?.nextTocUrl)
+        assertEquals(20, source.ruleContent?.maxBatchSize)
+        assertEquals("reply-content", source.ruleReview?.replyContentRule)
+        assertTrue(source.rawJson.contains("futureExplore"))
+        assertTrue(source.rawJson.contains("futureSearch"))
+        assertTrue(source.rawJson.contains("futureDetail"))
+        assertTrue(source.rawJson.contains("futureToc"))
+        assertTrue(source.rawJson.contains("futureContent"))
+        assertTrue(source.rawJson.contains("futureReview"))
+    }
+
 }

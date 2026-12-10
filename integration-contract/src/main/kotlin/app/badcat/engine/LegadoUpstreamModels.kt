@@ -44,6 +44,7 @@ data class LegadoUpstreamBookSource(
     val mainJs: String? = null,
     val eventListener: Boolean = false,
     val customButton: Boolean = false,
+    @Transient val rawJson: String = "",
 ) {
     companion object {
         private val gson = Gson()
@@ -63,7 +64,7 @@ data class LegadoUpstreamBookSource(
                     if (parsed != null && parsed.isJsonObject) normalized.add(key, parsed)
                 }
             }
-            val decoded = gson.fromJson(normalized, LegadoUpstreamBookSource::class.java)
+            val decoded = gson.fromJson(normalized, LegadoUpstreamBookSource::class.java).copy(rawJson = rawJson)
             require(decoded.bookSourceUrl.isNotBlank()) { "bookSourceUrl is required" }
             require(decoded.bookSourceName.isNotBlank()) { "bookSourceName is required" }
             return decoded
@@ -208,11 +209,11 @@ data class LegadoBook(
     val intro: String? = null,
     val customIntro: String? = null,
     val charset: String? = null,
-    val type: Int = 0,
+    val type: Int = 8,
     val group: Long = 0L,
     val latestChapterTitle: String? = null,
-    val latestChapterTime: Long = 0L,
-    val lastCheckTime: Long = 0L,
+    val latestChapterTime: Long = System.currentTimeMillis(),
+    val lastCheckTime: Long = System.currentTimeMillis(),
     val lastCheckCount: Int = 0,
     val totalChapterNum: Int = 0,
     val durChapterTitle: String? = null,
@@ -220,7 +221,7 @@ data class LegadoBook(
     val durVolumeIndex: Int = 0,
     val chapterInVolumeIndex: Int = 0,
     val durChapterPos: Int = 0,
-    val durChapterTime: Long = 0L,
+    val durChapterTime: Long = System.currentTimeMillis(),
     val wordCount: String? = null,
     val canUpdate: Boolean = true,
     val order: Int = 0,
@@ -257,7 +258,7 @@ data class LegadoSearchBook(
     val bookUrl: String = "",
     val origin: String = "",
     val originName: String = "",
-    val type: Int = 0,
+    val type: Int = 8,
     val name: String = "",
     val author: String = "",
     val kind: String? = null,
@@ -266,7 +267,7 @@ data class LegadoSearchBook(
     val wordCount: String? = null,
     val latestChapterTitle: String? = null,
     val tocUrl: String = "",
-    val time: Long = 0L,
+    val time: Long = System.currentTimeMillis(),
     val variable: String? = null,
     val originOrder: Int = 0,
     val chapterWordCountText: String? = null,
@@ -315,14 +316,20 @@ object LegadoUpstreamModelJson {
     private val gson = com.google.gson.GsonBuilder()
         .registerTypeAdapter(
             java.time.LocalDate::class.java,
-            com.google.gson.JsonDeserializer<java.time.LocalDate> { json, _, _ ->
-                if (json == null || json.isJsonNull) null else java.time.LocalDate.parse(json.asString)
-            }
-        )
-        .registerTypeAdapter(
-            java.time.LocalDate::class.java,
-            com.google.gson.JsonSerializer<java.time.LocalDate> { value, _, _ ->
-                com.google.gson.JsonPrimitive(value.toString())
+            object : com.google.gson.JsonDeserializer<java.time.LocalDate>,
+                com.google.gson.JsonSerializer<java.time.LocalDate> {
+                override fun deserialize(
+                    json: com.google.gson.JsonElement,
+                    typeOfT: java.lang.reflect.Type,
+                    context: com.google.gson.JsonDeserializationContext,
+                ): java.time.LocalDate? =
+                    if (json.isJsonNull) null else java.time.LocalDate.parse(json.asString)
+
+                override fun serialize(
+                    src: java.time.LocalDate,
+                    typeOfSrc: java.lang.reflect.Type,
+                    context: com.google.gson.JsonSerializationContext,
+                ): com.google.gson.JsonElement = com.google.gson.JsonPrimitive(src.toString())
             }
         )
         .create()
