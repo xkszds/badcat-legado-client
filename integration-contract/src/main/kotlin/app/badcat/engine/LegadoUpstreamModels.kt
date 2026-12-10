@@ -2,6 +2,8 @@ package app.badcat.engine
 
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.ToNumberPolicy
+import com.google.gson.reflect.TypeToken
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonSerializer
 import com.google.gson.JsonNull
@@ -325,6 +327,12 @@ object LegadoUpstreamModelJson {
     // Pinned INITIAL_GSON/GSON conversion semantics from GsonExtensions.kt.
     private val initialGson = GsonBuilder()
         .registerTypeAdapter(
+            object : TypeToken<Map<String?, Any?>?>() {}.type,
+            JsonDeserializer<Map<String?, Any?>?> { json, _, _ ->
+                readUntypedMap(json)
+            }
+        )
+        .registerTypeAdapter(
             String::class.java,
             JsonDeserializer<String?> { json, _, _ ->
                 when {
@@ -377,9 +385,45 @@ object LegadoUpstreamModelJson {
                     src?.let { JsonPrimitive(it.toString()) } ?: JsonNull.INSTANCE
             }
         )
+        .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)
         .disableHtmlEscaping()
         .setPrettyPrinting()
         .create()
+
+    /**
+     * Mirrors INITIAL_GSON's MapDeserializerDoubleAsIntFix. Untyped JSON maps
+     * must retain integral numbers as Long (rather than Gson's default Double),
+     * including recursively nested objects and arrays.
+     */
+    private fun readUntypedMap(json: com.google.gson.JsonElement): Map<String?, Any?>? =
+        readUntypedValue(json) as? Map<String?, Any?>
+
+    private fun readUntypedValue(json: com.google.gson.JsonElement): Any? = when {
+        json.isJsonNull -> null
+        json.isJsonArray -> json.asJsonArray.map(::readUntypedValue)
+        json.isJsonObject -> linkedMapOf<String, Any?>().apply {
+            json.asJsonObject.entrySet().forEach { (key, value) ->
+                put(key, readUntypedValue(value))
+            }
+        }
+        json.isJsonPrimitive -> {
+            val primitive = json.asJsonPrimitive
+            when {
+                primitive.isBoolean -> primitive.asBoolean
+                primitive.isString -> primitive.asString
+                primitive.isNumber -> {
+                    val number = primitive.asNumber
+                    if (kotlin.math.ceil(number.toDouble()) == number.toLong().toDouble()) {
+                        number.toLong()
+                    } else {
+                        number.toDouble()
+                    }
+                }
+                else -> null
+            }
+        }
+        else -> null
+    }
 
     private fun <T : Any> ruleAdapter(type: Class<T>) =
         JsonDeserializer<T?> { json, _, _ ->
