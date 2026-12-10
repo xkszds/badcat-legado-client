@@ -487,14 +487,31 @@ class LegadoUpstreamModelsTest {
     @Test
     fun readConfigColumnConverterUsesPinnedIntAndLocalDateAdapters() {
         val config = LegadoUpstreamModelJson.decodeReadConfigColumn(
-            """{"pageAnim":"3","dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
+            """{"pageAnim":3,"dailyChapters":4.9,"startDate":{"year":"2026","month":12,"day":"10","future":1}}"""
         )
-        assertEquals(null, config!!.pageAnim)
+        assertEquals(3, config!!.pageAnim)
         assertEquals(4, config.dailyChapters)
         assertEquals(LocalDate.of(2026, 12, 10), config.startDate)
         val encoded = JsonParser.parseString(
             LegadoUpstreamModelJson.encodeReadConfigColumn(config)
         ).asJsonObject
         assertEquals("2026-12-10", encoded.get("startDate").asString)
+    }
+
+    @Test
+    fun nestedReadConfigCanBePersistedThroughRoomColumnWithoutDroppingUnknownFields() {
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"book-with-config","readConfig":{"reverseToc":true,"manualReplaceRuleIds":[2,4],"futureConfig":{"keep":"yes"}}}"""
+        )
+        val config = book.readConfig!!
+        val encodedColumn = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeReadConfigColumn(
+                config.copy(reverseToc = false, dailyChapters = 8)
+            )
+        ).asJsonObject
+        assertFalse(encodedColumn.get("reverseToc").asBoolean)
+        assertEquals(8, encodedColumn.get("dailyChapters").asInt)
+        assertEquals(listOf(2, 4), encodedColumn.getAsJsonArray("manualReplaceRuleIds").map { it.asInt })
+        assertEquals("yes", encodedColumn.getAsJsonObject("futureConfig").get("keep").asString)
     }
 }

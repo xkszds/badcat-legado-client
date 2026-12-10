@@ -347,3 +347,5 @@
 - 未执行 Gradle/测试/CI；不表示集合导出已运行通过。第四册当前范围 0601–0711，共 111 条，剩余 89 条。
 
 - 0712：ReadConfig Room converter parity 源码新增，涵盖 null/malformed、Int/LocalDate adapters 和未知字段变更保留；测试未执行。第一阶段仍进行中。
+
+- 0712 补充：Book 内嵌 ReadConfig 原始 wire JSON 已挂接至嵌套投影，支持从 Book 记录取出配置后继续按 Room converter 语义更新保存；测试未执行。
