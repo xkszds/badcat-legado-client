@@ -1770,4 +1770,42 @@ class LegadoUpstreamModelsTest {
         )
     }
 
+
+    @Test
+    fun transientRawSnapshotsNeverLeakIntoFreshUpstreamWireJson() {
+        val source = LegadoUpstreamBookSource(
+            bookSourceUrl = "https://raw-snapshot.example",
+            ruleSearch = LegadoSearchRule(
+                bookList = "li.book",
+                rawJson = """{"bookList":"li.book","futureRule":true}""",
+            ),
+            rawJson = """{"bookSourceUrl":"https://raw-snapshot.example","futureSource":true}""",
+        )
+        val sourceJson = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless("", source)
+        ).asJsonObject
+        assertFalse(sourceJson.has("rawJson"))
+        assertFalse(sourceJson.getAsJsonObject("ruleSearch").has("rawJson"))
+        assertEquals("li.book", sourceJson.getAsJsonObject("ruleSearch").get("bookList").asString)
+
+        val config = LegadoReadConfig(
+            reverseToc = true,
+            paragraphAnchor = LegadoParagraphAnchor("chapter", "paragraph", 3),
+            rawJson = """{"reverseToc":true,"futureConfig":1}""",
+        )
+        val book = LegadoBook(
+            bookUrl = "raw-snapshot-book",
+            readConfig = config,
+            rawJson = """{"bookUrl":"raw-snapshot-book","futureBook":1}""",
+        )
+        val bookJson = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless("", book)
+        ).asJsonObject
+        assertFalse(bookJson.has("rawJson"))
+        assertFalse(bookJson.getAsJsonObject("readConfig").has("rawJson"))
+        assertFalse(bookJson.getAsJsonObject("readConfig")
+            .getAsJsonObject("paragraphAnchor").has("rawJson"))
+        assertEquals(true, bookJson.getAsJsonObject("readConfig").get("reverseToc").asBoolean)
+    }
+
 }
