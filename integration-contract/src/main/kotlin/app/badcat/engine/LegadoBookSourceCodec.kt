@@ -147,7 +147,7 @@ object LegadoBookSourceCodec {
         val originalProjection = source.rawJson.takeIf { it.isNotBlank() }?.let { raw ->
             val root = JsonParser.parseString(raw)
             require(root.isJsonObject) { "Stored source JSON is not an object: ${source.sourceId}" }
-            decodeObject(root.asJsonObject, 0)
+            decodeObject(root.asJsonObject, 0, raw)
         }
         val baseline = source.rawJson.takeIf { it.isNotBlank() }
             ?.let(LegadoUpstreamBookSource::decode)
