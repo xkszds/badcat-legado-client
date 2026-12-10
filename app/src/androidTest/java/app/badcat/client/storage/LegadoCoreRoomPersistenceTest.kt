@@ -2381,4 +2381,39 @@ class LegadoCoreRoomPersistenceTest {
         }
     }
 
+
+    @Test
+    fun completeSnapshotAndCatalogRejectOrphanedBookSourceRawRows() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val imported = catalog.importJson(
+                """{"bookSourceUrl":"orphan-guard-source","bookSourceName":"Valid source"}"""
+            )
+            assertTrue(imported is app.badcat.engine.EngineResult.Success)
+
+            // Simulate a damaged/externally modified database. SQLite normally
+            // prevents this FK violation; the read paths must still detect it
+            // rather than allowing an INNER JOIN to conceal the orphan.
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            sqlite.execSQL(
+                "INSERT INTO legado_book_source_raw (sourceId, rawJson) VALUES ('orphan-source-row', '{}')"
+            )
+            assertTrue(db.bookSourceRaw().all().any { it.sourceId == "orphan-source-row" })
+
+            val store = LegadoCoreModelStore(db)
+            assertTrue(runCatching { store.exportCompleteSnapshotJson() }.isFailure)
+            val catalogRead = catalog.all()
+            assertTrue(catalogRead is app.badcat.engine.EngineResult.Failure)
+        } finally {
+            sqlite.execSQL("DELETE FROM legado_book_source_raw WHERE sourceId = 'orphan-source-row'")
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+            db.close()
+        }
+    }
+
 }
