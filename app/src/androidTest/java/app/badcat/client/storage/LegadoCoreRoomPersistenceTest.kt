@@ -326,6 +326,58 @@ class LegadoCoreRoomPersistenceTest {
 
     
     @Test
+    fun saveBookIdentityReplacementRejectsIncompleteOrDivergentOldTocBeforeCascade() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"identity-old-book","name":"Same title","author":"Same author"}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"identity-old-chapter","bookUrl":"identity-old-book","title":"Original chapter","index":0,"futureChapter":{"keep":true}}"""
+            )
+            store.replaceBookAndChapters(original, listOf(chapter))
+            val originalChapter = db.chapters().byBook(original.bookUrl).single()
+            val originalRaw = db.chapterRaw().byBook(original.bookUrl).single()
+            val replacement = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"identity-new-book","name":"Same title","author":"Same author"}"""
+            )
+
+            db.chapterRaw().delete(original.bookUrl, chapter.url)
+            val missingRawFailure = runCatching { store.saveBook(replacement) }
+            assertTrue("Missing chapter raw must block identity REPLACE", missingRawFailure.isFailure)
+            assertNotNull(store.book(original.bookUrl))
+            assertEquals(null, store.book(replacement.bookUrl))
+            assertEquals(1, store.chapters(original.bookUrl).size)
+
+            db.chapterRaw().insertAll(
+                listOf(
+                    originalRaw.copy(
+                        rawJson = """{"url":"identity-old-chapter","bookUrl":"identity-old-book","title":"Corrupt raw title","index":0}"""
+                    )
+                )
+            )
+            val divergentRawFailure = runCatching { store.saveBook(replacement) }
+            assertTrue("Divergent chapter raw must block identity REPLACE", divergentRawFailure.isFailure)
+            assertNotNull(store.book(original.bookUrl))
+            assertEquals(null, store.book(replacement.bookUrl))
+            assertEquals(originalChapter, db.chapters().byBook(original.bookUrl).single())
+
+            db.chapterRaw().insertAll(listOf(originalRaw))
+            store.saveBook(replacement)
+            assertEquals(null, store.book(original.bookUrl))
+            assertNotNull(store.book(replacement.bookUrl))
+            assertTrue(db.chapters().byBook(original.bookUrl).isEmpty())
+            assertEquals(null, db.chapterRaw().byBook(original.bookUrl).firstOrNull())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun duplicateSearchSnapshotsInOneBatchMergeUnknownFieldsInInputOrder() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
