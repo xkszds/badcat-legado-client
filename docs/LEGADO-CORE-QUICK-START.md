@@ -70,7 +70,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0751 补齐模型/ReadConfig/BookSource 单对象与数组原始文本保留、Room 快照 no-op 和主 codec 导出；0752 修复无类型 Map 数字转换 Long 边界精度误判。0753 修复六类 BookSource Room 规则 converter 仅做 typed Gson 序列化、编辑已知规则字段时丢弃 future rule 字段的问题：六类规则模型增加 transient rawJson，列解码保留原始 JSON（含 legacy JSON-string 内文），未修改时精确保留原文，修改已知字段时通过 lossless merge 保留未知字段；新增六类规则列原文、未知字段编辑和 legacy string 测试源码。固定上游模型字段对照属于静态审计，不代表 Room 运行验证。新增测试源码均尚未执行。下一步继续核对 Room mapper 与原始扩展表的写入/读取一致性，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0751 补齐模型/ReadConfig/BookSource 单对象与数组原始文本保留、Room 快照 no-op 和主 codec 导出；0752 修复无类型 Map 数字转换 Long 边界精度误判。0753 修复六类 BookSource Room 规则 converter 仅做 typed Gson 序列化、编辑已知规则字段时丢弃 future rule 字段的问题：六类规则模型增加 transient rawJson，列解码保留原始 JSON（含 legacy JSON-string 内文），未修改时精确保留原文，修改已知字段时通过 lossless merge 保留未知字段；新增六类规则列原文、未知字段编辑和 legacy string 测试源码；同时修正 BookSource 规则投影反射字段过滤，避免 transient rawJson 被误当成上游字段并删除真实 future 字段 rawJson。固定上游模型字段对照属于静态审计，不代表 Room 运行验证。新增测试源码均尚未执行。下一步继续核对 Room mapper 与原始扩展表的写入/读取一致性，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
