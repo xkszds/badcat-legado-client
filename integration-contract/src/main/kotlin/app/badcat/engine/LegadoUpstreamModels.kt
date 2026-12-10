@@ -337,8 +337,8 @@ object LegadoBookType {
     const val ARCHIVE = 0b1000000000
     const val NOT_SHELF = 0b100_0000_0000
 
-    const val ALL_BOOK_TYPE = VIDEO or TEXT or IMAGE or AUDIO or WEB_FILE
-    const val ALL_BOOK_TYPE_LOCAL = ALL_BOOK_TYPE or LOCAL
+    const val ALL_BOOK_TYPE = 236
+    const val ALL_BOOK_TYPE_LOCAL = 492
 
     fun sameBookTypeLocal(actual: Int, requested: Int): Boolean =
         (actual and ALL_BOOK_TYPE_LOCAL) == (requested and ALL_BOOK_TYPE_LOCAL)
