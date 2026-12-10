@@ -197,6 +197,20 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun unchangedModelRoundTripPreservesExactOriginalJsonText() {
+        val raw = """{
+  "bookUrl" : "pretty-book",
+  "name" : "A\\u732b",
+  "type" : 8,
+  "future" : { "decimal" : 3.00, "spaced" : [ 1, 2 ] }
+}
+"""
+        val book = LegadoUpstreamModelJson.decodeBook(raw)
+
+        assertEquals(raw, LegadoUpstreamModelJson.encodeLossless(book.rawJson, book))
+    }
+
+    @Test
     fun matchesPinnedGsonUntypedMapIntegerAndNestedValueSemantics() {
         val type = object : TypeToken<Map<String, Any?>>() {}.type
         val decoded = LegadoUpstreamModelJson.gson.fromJson<Map<String, Any?>>(
