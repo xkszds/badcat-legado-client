@@ -221,7 +221,11 @@ class LegadoBookSourceCodecTest {
         assertEquals(1, source.customOrder)
         assertEquals("""{"User-Agent":"fixture"}""", source.header)
         assertEquals("42", source.bookUrlPattern)
-        assertTrue(source.ruleSearchJson!!.contains("\"42\""))
+        assertEquals(
+            42,
+            JsonParser.parseString(source.ruleSearchJson!!).asJsonObject.get("bookList").asInt,
+        )
+        assertEquals("42", LegadoUpstreamBookSource.decode(source.rawJson).ruleSearch?.bookList)
         assertTrue(source.ruleContentJson!!.contains("\"maxBatchSize\": 1"))
     }
 
