@@ -1,6 +1,7 @@
 package app.badcat.client.storage
 
 import androidx.room.ColumnInfo
+import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.ForeignKey
 
@@ -151,5 +152,71 @@ class LegadoCoreRoomContractTest {
             contract.columns.associate { it.name to it.jvmType },
             fields.associate { it.name to it.type.simpleName },
         )
+    }
+
+    @Test
+    fun roomDatabaseRegistersPinnedCoreAndRawExtensionTables() {
+        val database = LegadoCoreDatabase::class.java.getAnnotation(Database::class.java)
+        assertEquals(1, database.version)
+        assertEquals(true, database.exportSchema)
+        assertEquals(
+            setOf(
+                "book_sources",
+                "books",
+                "chapters",
+                "searchBooks",
+                "legado_book_source_raw",
+                "legado_book_raw",
+                "legado_chapter_raw",
+                "legado_search_book_raw",
+                "legado_migration_markers",
+            ),
+            database.entities.map { entity ->
+                entity.java.getAnnotation(Entity::class.java).tableName
+            }.toSet(),
+        )
+    }
+
+    @Test
+    fun rawJsonExtensionTablesCascadeWithTheirExactParentIdentities() {
+        assertRawExtensionForeignKey(
+            LegadoBookSourceRawEntity::class.java,
+            LegadoBookSourceEntity::class.java,
+            listOf("sourceId"),
+            listOf("bookSourceUrl"),
+        )
+        assertRawExtensionForeignKey(
+            LegadoBookRawEntity::class.java,
+            LegadoBookEntity::class.java,
+            listOf("bookUrl"),
+            listOf("bookUrl"),
+        )
+        assertRawExtensionForeignKey(
+            LegadoBookChapterRawEntity::class.java,
+            LegadoBookChapterEntity::class.java,
+            listOf("url", "bookUrl"),
+            listOf("url", "bookUrl"),
+        )
+        assertRawExtensionForeignKey(
+            LegadoSearchBookRawEntity::class.java,
+            LegadoSearchBookEntity::class.java,
+            listOf("bookUrl"),
+            listOf("bookUrl"),
+        )
+    }
+
+    private fun assertRawExtensionForeignKey(
+        rawEntityClass: Class<*>,
+        parentEntityClass: Class<*>,
+        childColumns: List<String>,
+        parentColumns: List<String>,
+    ) {
+        val entity = rawEntityClass.getAnnotation(Entity::class.java)
+        assertEquals(1, entity.foreignKeys.size)
+        val foreignKey = entity.foreignKeys.single()
+        assertEquals(parentEntityClass, foreignKey.entity.java)
+        assertEquals(parentColumns, foreignKey.parentColumns.toList())
+        assertEquals(childColumns, foreignKey.childColumns.toList())
+        assertEquals(ForeignKey.CASCADE, foreignKey.onDelete)
     }
 }
