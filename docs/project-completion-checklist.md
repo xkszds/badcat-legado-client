@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮从 main HEAD `8cb1861f169c245a99def04627f1c83335dd52ed` 开始；第三类第四册最新登记 0729（0601–0729，共 129 条）。0729 Room 生产源码已部分接入，Gradle/KSP/DAO/迁移测试均未执行。
+- 本次清单核对时 main 当前 HEAD 为 `1152cbe51d06146b3e8dca83b19979318ef5ce09`；`8cb1861f169c245a99def04627f1c83335dd52ed` 是本轮早期基线，之后有 51 个提交。第三类最新登记 0729（0601–0729，共 129 条）。0729 Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -64,13 +64,16 @@
 - 已有书签/进度为开发阅读器基础能力，不代表原版阅读体验和完整数据模型。
 - 原 APK 必须保持只读；新客户端使用独立包身份，不覆盖原应用或其数据。
 
-## 建议执行顺序
+## 执行顺序（以 AGENTS.md 六阶段为准）
 
-1. 先完成原版 UI 逐页清单与资源/截图基线，搭出原版导航和页面骨架。
-2. 同时按 Legado 上游固定版本逐层补齐规则运行时，优先完成可测试的搜索→详情→目录→章节完整纵向切片。
-3. 用方法级证据恢复坏坏猫净化，不把字符串猜测当实现规格。
-4. 接入 UI，做自动化截图/流程测试和真机回归。
-5. 最后处理 GPL 对应源码、依赖许可证、正式签名和 Release 交付。
+1. 官方上游模型与无损序列化。
+2. 完整 AnalyzeRule / AnalyzeUrl。
+3. Rhino 扩展 API、BaseSource 与 JS 生命周期。
+4. 统一搜索、详情、目录、正文执行链。
+5. 批量正文、缓存令牌与持久化。
+6. 最后进行坏坏猫 UI 集成与完整验收；保留原版 UI。
+
+原版净化、GPL 源码交付、许可证审查、正式签名和 Release 交付仍是后续交付事项，按各自门槛处理，不得提前打乱上述核心开发顺序。测试“两层”与上述“六阶段开发顺序”是两套不同维度：第一层测试整体完成后，才进入第二层八大类验收。
 
 
 ## Latest batch status (2026-11-16)
@@ -1134,12 +1137,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - Task 0728 audit snapshot：\`18b6fb1c6bfe5d153775d74eda191e94558724fd\`。下一步是按审计方案实现真实 Room core store 与单一 writer 迁移；目前仍无 Room runtime/database。
 
 
-## 2026-12-10 第三类 0729 当前状态（登记）
+## 2026-12-10 第三类 0729 初始登记状态（历史快照，已被下方实施进展更新）
 
-- main 最新起始基线：`94de16c4c074882d4d5c0bcd797a7aa4cfe9982a`；第三类已登记至 0729（0601–0729 共 129 条）。
-- 0728 完成静态 owner/migration audit；0729 已登记真实 Room 四实体数据库、DAO、单一 BookSource repository 和旧 AtomicFile 幂等迁移实施。
-- 目前尚未新增 Room runtime/database/DAO，也未迁移旧数据；不得将登记写成实现完成。第一阶段仍未验收；AnalyzeRule/AnalyzeUrl 不得提前开始。
-- 不启动/取消 CI、不修改 workflow、不构建 APK、不进入第二层八大类验收；原版 APK 与原版数据只读。
+- 任务登记起始基线：`94de16c4c074882d4d5c0bcd797a7aa4cfe9982a`；第三类登记至 0729（0601–0729 共 129 条）。
+- 当时仅完成任务登记，尚无 Room runtime/database/DAO；此状态随后已推进为下方记录的 PARTIAL IMPLEMENTATION。
+- 本段只保留登记时快照，不代表当前代码状态。当前状态以本节下方 0729 实施进展和 `docs/LEGADO-CORE-QUICK-START.md` 为准。
 
 
 ## 2026-12-10 第三类 0729 实施进展（PARTIAL IMPLEMENTATION / NOT VERIFIED）
