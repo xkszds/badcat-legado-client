@@ -11125,3 +11125,76 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - This refines the legacy login gap in §24.435: the missing feature is not just a UI screen; it requires a distinct data contract and script-driven rendering lifecycle.
 - No product/test/Gradle/dependency/workflow/schema/UI changes or validation execution. Task 026 remains a static Stage-0 audit.
 - Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 24.437 — Runtime-3.0 Stage-0: build, shrinker, manifest and native/resource closure (2026-12-10)
+
+### Exact snapshots
+
+- Badcat branch: `integration/legado-upstream-runtime`, starting HEAD `a4e044aa08442c4e6cb505aa6334ef998f426305`.
+- Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Badcat build snapshots:
+  - `settings.gradle.kts` blob `af82781dc61bf5e89b0de405780ab5c4c6e53eb1`.
+  - `build.gradle.kts` blob `c4d018d15eb750bcd70678c78b1c731b0fb1ef61`.
+  - `app/build.gradle.kts` blob `f1598efef9a373b8551a894dca5a482b02093489`.
+  - `legado-rhino/build.gradle.kts` blob `c538bc97c8e54b8f9b07db5ce3c0af76ea53f710`.
+  - `legado-runtime/build.gradle.kts` blob `1b69f4cb93a93caf913d13b53e7c6596bedde68b`.
+  - `integration-contract/build.gradle.kts` blob `07ddcb75674723c31bbf43b44435670c44387e24`.
+  - `app/src/main/AndroidManifest.xml` blob `62747e35d7bf27ea5720ff677e67d8ff9374d3b5`.
+  - `legado-rhino/consumer-rules.pro` blob `e347bc6043aadb117952a806f2d60861f612ca04`; `legado-runtime/consumer-rules.pro` is empty (empty-blob SHA `e69de29bb2d1d6434b8b29ae775ad8c2e48c5391`).
+- Pinned upstream build snapshots:
+  - `app/build.gradle` blob `eb26ab098e63401a3c506fbd21ca8fdc95616aa7`.
+  - `settings.gradle` blob `beb9639fbb751b1736ad5baf5afc509c6718c4ca`.
+  - `gradle/libs.versions.toml` blob `88170041bfea4b98b3269955f5db3704691134aa`.
+  - `modules/book/build.gradle` blob `bc52f61fb0768b87dadf3e17e33fd32fa2dcd40c`.
+  - `modules/rhino/build.gradle` blob `a1de2686a5a511bee3c6d88ccbc0302da8c1be38`.
+  - `modules/rhino/consumer-rules.pro` blob `5b76aac7e78b1036cdeacba87596d37d3b3e3ba2`.
+  - `app/proguard-rules.pro` blob `2993b30d101be1bcf2e80545a6f3e89139004406`.
+  - `app/src/main/AndroidManifest.xml` blob `38246c5895d276ecc9ebc6dc4451a609c7e5ca07`.
+
+### 1. Module and dependency closure
+
+1. Pinned upstream `:modules:rhino` exposes `htmlunit-core-js:5.3.0-legado.4` as an API dependency and has implementation dependencies on coroutines-core, OkHttp and AndroidX collection. Badcat `:legado-rhino` exposes its API-28-safe `5.3.0-legado.4-badcat.1` fork and carries the same three dependency families. This is a deliberate artifact divergence, not a same-version claim; the fixed-artifact provenance and API-28 SlotMap gate remain mandatory.
+2. Pinned upstream `:modules:book` is a small Android library with AndroidX annotation as its only declared dependency and an empty consumer-rules file. It is not equivalent to the full upstream book-source execution closure: the application module supplies the surrounding model, Room, BaseSource, parsing, network and helper graph. Badcat has no corresponding `:modules:book` module; its `:legado-runtime` module currently declares Gson and AndroidX annotation (plus JUnit for tests), while the selected pinned model source set is compiled through `:integration-contract`. This confirms the current modules are a bounded source slice, not a complete upstream book runtime.
+3. Direct app dependency comparison confirms several pinned runtime families are present in Badcat (Gson, Flexbox, Hutool crypto, Bouncy Castle, Jsoup, JsoupXpath, JSONPath, AndroidX annotation/WebKit, Material, coroutines, OkHttp, Brotli, libarchive and QuickTransfer). This list is not a resolved transitive dependency graph and does not prove API/behavior closure.
+4. Pinned upstream declares Commons Text 1.13.1 and uses its HTML4 unescape behavior from AnalyzeRule; Badcat's app/runtime declarations inspected here do not declare Commons Text. This is a concrete dependency-closure blocker for importing the corresponding upstream AnalyzeRule path unless an explicitly equivalent implementation is proven. Do not silently replace this behavior with a selector-only parser.
+5. Pinned upstream declares Room 2.8.4/KSP and uses Room entities/DAOs for BookSource, Book, BookChapter and cache/batch persistence. Badcat has no Room runtime/compiler dependency in the inspected app/module declarations and no canonical live Book/BookChapter repository. This remains an architecture/data-owner decision, not permission to add Room or create a second writer. A typed persistence Host Port is acceptable only if it preserves the pinned transaction, identity, converter and save-token semantics by differential tests.
+6. Glide/source-image paths and the optional Cronet interceptor path are upstream application dependencies. They are not proven to be wired into Badcat's novel runtime graph. Classify source cover/image decoding separately from optional HTTP engine selection; do not import product-only media/video/RSS dependencies solely because they occur in the upstream app module.
+7. The upstream `:modules:book` and `:modules:rhino` declare minSdk 21; upstream app minSdk is 23. Badcat app minSdk is 28 and its two runtime Android libraries declare minSdk 26. This satisfies the user's API-28 product floor, but it is a deliberate platform narrowing and must be retained in the compatibility matrix (do not report parity with upstream API 21/23).
+
+### 2. Shrinker, reflection and dynamic ABI
+
+1. Upstream `:modules:rhino` ships consumer rules retaining the HtmlUnit Rhino runtime packages while excluding AST/XML/CommonJS/optimizer/serialize/tools subpackages, plus warning policies for the script-engine factory and JDK-only `java.beans`, `javax.script` and `jdk.dynalink` types. Badcat's `:legado-rhino/consumer-rules.pro` contains only a comment; `:legado-runtime/consumer-rules.pro` is empty.
+2. Upstream app ProGuard rules preserve classes extending `JsExtensions`, data entities, CookieStore, CacheManager, StrResponse, JsoupXPath reflection interfaces, Gson-visible models and several provider/reflective classes. Badcat app Gradle currently does not declare release minification or attach app ProGuard files, so this is **not a proven current Debug/runtime failure**. It is an unresolved Release/shrinker compatibility risk: if minification is enabled for delivery, the required upstream and host-bridge keep rules must be mapped and tested on the minified artifact, not copied blindly.
+3. Upstream settings explicitly pins R8 9.1.29 for Kotlin 2.4 metadata. Badcat uses the same Kotlin 2.4.20 and AGP 8.13.2 family but the inspected settings do not declare the same R8 override. Since the current app does not enable minification, no current R8 failure is claimed; the exact resolved shrinker version remains dynamically unverified.
+4. Upstream JS bridge and Gson model behavior depends on runtime-visible names, annotations, signatures and dynamic class loading. A future shrinker proof must include Rhino receiver methods/overloads, data entity serialization, provider reflection and JsoupXpath extension discovery; compile-time class presence alone is insufficient.
+
+### 3. Android manifest, resources and native libraries
+
+1. Upstream manifest is 649 lines and includes broad product permissions, services, providers, backup/network configuration and product UI components. Badcat manifest is 42 lines, declares INTERNET and the Badcat search/book/chapter/browser/login-v2/verification activities, and sets cleartext traffic on the application. This is an intentional product-surface reduction, not permission parity.
+2. Do not copy upstream permissions wholesale: WAKE_LOCK, boot, audio/video, broad external-storage and foreground-service permissions must each be justified by a reachable book-source API and a typed Host Port. Conversely, the file/archive helper family is not implemented as a complete host API today; a future file-service slice must define app-private/external-cache roots, SAF/document access, charset, archive extraction, path traversal defense, quotas, cancellation and cleanup before manifest permissions are selected.
+3. Upstream app packaging excludes broad META-INF and selected non-runtime resources/protobuf files and preserves selected already-stripped native libraries from redundant stripping. Badcat packaging currently handles only Hutool's INDEX.LIST and duplicate Bouncy Castle LICENSE.md. This is a static packaging-policy delta; whether any additional resource collision or native packaging rule is required is not proven without resolving and inspecting the final AAR/JAR/APK contents.
+4. Upstream app's Cronet loader/download scripts fetch versioned Java JARs and native libraries for multiple ABIs, adapt a pinned Cronet loader class, and verify native library checksums. This is a distinct optional HTTP provider path. It is not currently present in Badcat's host runtime module and is not treated as a blocker for the default shared OkHttp path unless a reachable source/runtime caller requires Cronet-specific selection.
+5. Badcat declares libarchive 1.1.6, matching the pinned version, but no host ArchiveUtils/file helper call path was found in the reviewed runtime declarations. Presence of the AAR dependency does not establish working ZIP/RAR/7z source APIs, native ABI packaging or successful archive extraction. The runtime still needs a typed file/archive Host Port and exact upstream return/error/cleanup semantics.
+
+### 4. Confirmed facts, risks and dynamic-unverified items
+
+- **Confirmed source facts:** the exact Gradle declarations, module minSdk values, manifest permission/component difference, empty/minimal Badcat consumer rules, upstream Rhino consumer rules, upstream app ProGuard rules, and direct dependency presence/absence listed above.
+- **Static inference:** Commons Text is required by the pinned AnalyzeRule HTML4 unescape path; Room is required by the current upstream entity/DAO implementation unless replaced by a proven typed persistence adapter; file/archive services are not supplied merely by declaring libarchive.
+- **Dynamic-unverified:** resolved transitive dependency graph; actual packaged AAR/JAR resources and native ABI files; release R8 version and minified bridge ABI; APK manifest merge; source cover/image path behavior; ZIP/RAR/7z extraction and cleanup; Cronet optional-provider reachability in the host; TLS/network security behavior after manifest merge.
+- **No unsupported conclusion:** no claim is made that the minimal manifest itself breaks ordinary GET/POST book-source requests; INTERNET is declared. No claim is made that a missing permission should be added before the corresponding caller is proven. No claim is made that release shrinking currently strips classes, because Badcat does not currently enable minification in the inspected app build.
+
+### 5. Required follow-up before Stage-0 decision
+
+1. Close the resolved dependency graph from the actual Android runtime variant, including AAR/JAR transitive dependencies, duplicate resources, native ABI contents, license/NOTICE and source provenance. Keep product-only dependencies excluded unless a book-source caller proves they are reachable.
+2. Create a reflection/consumer-rule inventory for Rhino, JsExtensions, Gson entities, JsoupXpath and any provider loaded by class name; map every required keep rule to a production caller and a minified-artifact assertion.
+3. Trace the pinned file/archive helper call graph to exact source-root, SAF, path-validation, charset, ZIP/RAR/7z and cleanup owners; decide whether the host file/archive service is in the core runtime scope and define its typed port.
+4. Reconcile the Android manifest only against those reachable source-runtime calls; keep the original Badcat product UI/activity surface intact and avoid importing unrelated Legado product permissions/components.
+5. Combine these results with §§24.430–24.436 and the existing typed owner matrix. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 remains NO-GO until all Task 026 exit criteria are satisfied and a separate Stage-1 registration is approved.
+
+### Disposition
+
+- Static source/build/manifest audit only. No production/test/Gradle/manifest/resource/workflow/schema/UI changes; no dependency resolution, build, test, Layer-1 CI, Layer-2, APK, live-source, emulator or device execution.
+- Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS. Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- This section is a documentation-only continuation inside the existing Task 026 allowlist; it does not authorize isolated production patches for Commons Text, Room, ProGuard, file/archive or Cronet.
+
