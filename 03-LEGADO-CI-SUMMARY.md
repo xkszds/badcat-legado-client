@@ -1,0 +1,49 @@
+# 第三类 Legado Runtime 历史 CI 简表
+
+> 本文件取代旧的四册逐条 CI 历史文档。只保留覆盖范围、作用和当前状态；不再维护逐个 Run/Commit/Job/Step 的流水账。
+
+## 第三类的作用
+
+第三类用于持续补齐和核对 Legado 核心运行能力，避免重复开发、重复验证和把局部测试误认为完整兼容。它覆盖：
+
+1. **模型与书源数据**：BookSource、Book、BookChapter、ReadConfig；导入导出、默认值、未知字段和无损序列化。
+2. **规则解析**：AnalyzeRule / AnalyzeUrl、CSS、XPath、JSONPath、正则、集合/标量、变量和替换。
+3. **JavaScript 运行时**：Rhino、java.* 扩展、BaseSource、jsLib/mainJs、脚本作用域、隔离、取消和执行限制。
+4. **网络与登录态**：URL 构造、HTTP 方法、headers、Cookie、登录会话、TLS、重试和超时。
+5. **阅读执行链**：搜索、分页、详情、目录、章节 URL、正文提取、换源和上下章。
+6. **Android 宿主**：WebView、JS bridge、API 兼容、持久化、缓存和 Badcat 集成。
+7. **验证与诊断**：契约测试、单元/集成/Instrumentation、固定上游依赖校验、真实书源分阶段结果，以及应用缺陷与站点/网络异常区分。
+
+## 历史登记范围
+
+- 第三类登记序号：0001–0729。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0729）。
+- 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
+- 历史验证结果有成功、失败、取消、部分通过和缺证据等情况；不能合并成“第三类已通过”。
+- 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
+
+## 历史分册原本的主要作用
+
+| 原登记范围 | 主要记录用途 |
+|---|---|
+| 0001–0200 | 最早的模型、书源导入、规则基础、搜索/目录/正文链路与早期 Actions 线索 |
+| 0201–0400 | 引擎接口与 Android 接入、选择器/变量、Cookie/HTTP、目录/正文、PPRule，以及部分真实书源和 Actions 证据 |
+| 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule、公共源 smoke 与失败/取消运行 |
+| 0601–0729 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
+
+## 当前最新任务（简记）
+
+- **0726：** 六类 BookSource Room rule converter 的 typed round-trip、legacy JSON-string 和跨列错配测试。
+- **0727：** 六类规则编辑后无损导出、未知字段保留和 wire shape 测试。
+- **0728：** Room 核心实体单一数据所有者、身份键、事务和迁移边界审计。
+- **0729：** 独立四实体 LegadoCoreDatabase、DAO、BookSource 单一 repository 和旧 AtomicFile 幂等迁移；当前为 **PARTIAL IMPLEMENTATION / NOT VERIFIED**。
+
+0726–0729 的测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
+
+## 记录规则（今后）
+
+- 本文件只维护：第三类覆盖范围、用途、最新登记号、当前状态和当前未完成项。
+- 不再新增逐 CI 长篇历史分册，不复制完整 Run ID、Job/Step 日志或 commit 列表。
+- 真正验证时，以 GitHub Actions 原始运行页面、日志、测试报告和 artifact 为证据；仅在当前任务记录必要的 Run URL、结论和它验证的功能。
+- 每次只记录“验证了什么、结果如何、仍缺什么”；源码存在、CI job 成功、APK assemble 成功均不自动等于真实书源端到端通过。
+- 历史编号、Actions Run ID、Commit SHA 是不同标识，不混用。
