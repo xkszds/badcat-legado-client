@@ -263,7 +263,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Query("DELETE FROM book_sources WHERE bookSourceUrl = :sourceId") suspend fun delete(sourceId: String): Int
 }
 @Dao interface LegadoBookSourceRawDao {
- @Query("SELECT legado_book_source_raw.* FROM legado_book_source_raw INNER JOIN book_sources ON book_sources.bookSourceUrl = legado_book_source_raw.sourceId ORDER BY book_sources.customOrder ASC, book_sources.bookSourceName COLLATE NOCASE ASC") suspend fun all(): List<LegadoBookSourceRawEntity>
+ @Query("SELECT * FROM legado_book_source_raw ORDER BY sourceId ASC") suspend fun all(): List<LegadoBookSourceRawEntity>
  @Query("SELECT * FROM legado_book_source_raw WHERE sourceId = :sourceId LIMIT 1") suspend fun get(sourceId: String): LegadoBookSourceRawEntity?
  @Query("DELETE FROM legado_book_source_raw WHERE sourceId = :sourceId") suspend fun delete(sourceId: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookSourceRawEntity>)
@@ -757,16 +757,20 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     suspend fun exportCompleteSnapshotJson(): LegadoCoreSnapshotJson = db.withTransaction {
         val sourceEntities = db.bookSources().all()
         val sourceRawRows = db.bookSourceRaw().all()
-        val sourceById = sourceEntities.associateBy { it.bookSourceUrl }
+        val typedSourceIds = sourceEntities.map { it.bookSourceUrl }.toSet()
         val rawSourceById = sourceRawRows.associateBy { it.sourceId }
-        check(sourceById.keys == rawSourceById.keys) {
+        val rawSourceIds = sourceRawRows.map { it.sourceId }.toSet()
+        check(typedSourceIds == rawSourceIds) {
             "BookSource typed/raw extension identities differ; refusing complete snapshot export"
         }
-        val sources = sourceRawRows.map { row ->
-            val entity = sourceById[row.sourceId]
-                ?: error("BookSource typed row is missing for ${row.sourceId}")
-            checkedBookSourceEntity(entity, row.rawJson)
-            LegadoBookSourceCodec.decode(row.rawJson).single()
+        // Follow the typed catalog's customOrder/name ordering; the raw DAO's
+        // full scan is deliberately independent of the parent table so orphan
+        // extension rows cannot be hidden by an INNER JOIN.
+        val sources = sourceEntities.map { entity ->
+            val rawJson = rawSourceById[entity.bookSourceUrl]?.rawJson
+                ?: error("BookSource raw JSON extension is missing for ${entity.bookSourceUrl}")
+            checkedBookSourceEntity(entity, rawJson)
+            LegadoBookSourceCodec.decode(rawJson).single()
         }
 
         val bookEntities = db.books().all()
@@ -982,16 +986,17 @@ class LegadoRoomBookSourceCatalog(
    val typedIds=typedRows.map { it.bookSourceUrl }.toSet()
    val rawRows=db.bookSourceRaw().all()
    val rawIds=rawRows.map { it.sourceId }.toSet()
-   val missing=typedIds - rawIds
-   check(missing.isEmpty()) {
-    "BookSource raw JSON extensions are missing for: ${missing.joinToString()}"
+   check(typedIds == rawIds) {
+    val missing=typedIds - rawIds
+    val orphaned=rawIds - typedIds
+    "BookSource typed/raw identity sets differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]"
    }
-   val typedById=typedRows.associateBy { it.bookSourceUrl }
-   rawRows.forEach { row ->
-    val entity=typedById[row.sourceId] ?: error("BookSource typed row is missing for ${row.sourceId}")
-    checkedBookSourceEntity(entity,row.rawJson)
+   val rawById=rawRows.associateBy { it.sourceId }
+   typedRows.map { entity ->
+    val raw=rawById.getValue(entity.bookSourceUrl)
+    checkedBookSourceEntity(entity,raw.rawJson)
+    raw
    }
-   rawRows
   }
  private suspend fun persist(items:List<LegadoBookSource>,replaceExisting:Boolean=true) {
    db.withTransaction { persistInTransaction(items,replaceExisting) }
