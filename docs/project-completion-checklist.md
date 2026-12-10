@@ -1383,7 +1383,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
   - setEnabled 将 typed/raw 读取、全字段一致性校验、withEnabled 转换和保存全部放入同一 db.withTransaction。
   - 抽出 persistInTransaction，供 setEnabled 在现有事务中复用；普通导入仍由 persist 开启自己的事务，避免嵌套写事务。
   - validatedRawSources 在单一 Room 只读事务中读取 typed rows/raw rows，核对身份集合并逐项比较全部已知列投影。
-- 新增 Android Room 回归测试源码：导入包含元数据与 future 字段的书源，执行启用状态切换，断言只有 enabled 改变，名称、searchUrl 和 future JSON 均保留。
+- 新增 Android Room 回归测试源码：导入包含元数据与 future 字段的书源，执行启用状态切换，断言只有 enabled 改变，名称、searchUrl 和 future JSON 均保留；新增迁移幂等测试，覆盖重复 sourceId 的最后快照胜出、marker 去重计数，以及 marker 写入后旧 legacy 文件不再覆盖 Room 后续编辑。
 - 静态核对：状态切换路径不再调用事务外 persist；typed/raw 目录验证读取共享事务；测试断言覆盖已知元数据与未知字段。Kotlin/Gradle/Android Instrumentation 测试、KSP 和 Room schema export 均未执行；未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
 
 ## 2026-12-10 第一阶段补齐：三类模型 typed/raw 投影一致性与迁移损坏重试（0759）
