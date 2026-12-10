@@ -143,23 +143,41 @@ class RhinoSourceScriptRuntime(
                     // A source may be edited in place. Reset its old global scope so
                     // top-level let/const declarations from the previous library do not collide.
                     sourceScopes.remove(source.id)
+                    sourceNestedSharedScopes.remove(source.id)
+                    sourceNestedJsLibHashes.remove(source.id)
                     sourceGlobals.remove(source.id)
                     ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + source.id)
                     sourceJsLibHashes.remove(source.id)
                     sourceMainJsHashes.remove(source.id)
                 }
 
-                // Keep one VarScope per source. A shared globalThis alone is not
-                // sufficient: Rhino stores top-level let/const declarations in the
-                // lexical environment attached to the VarScope, not on its prototype.
+                // AnalyzeUrl.evalJS creates a fresh ScriptBindings for every URL/body
+                // script and chains it to the source jsLib scope. Create that shared
+                // scope first so the source shared-global object inherits its library.
+                val nestedSharedHash = jsLibHash.orEmpty()
+                val nestedSharedScope = sourceNestedSharedScopes[source.id]
+                    .takeIf { sourceNestedJsLibHashes[source.id] == nestedSharedHash }
+                    ?: ScriptBindings().apply {
+                        chainTo(RhinoScriptEngine.newStandardTopLevel())
+                        RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, this)
+                        if (jsLibHash != null) {
+                            RhinoScriptEngine.evalSuspend(
+                                RhinoRegexCompatibility.normalize(jsLib),
+                                this,
+                            )
+                        }
+                    }.also {
+                        sourceNestedSharedScopes[source.id] = it
+                        sourceNestedJsLibHashes[source.id] = nestedSharedHash
+                    }
+                val sourceSharedGlobal = sourceGlobals.computeIfAbsent(source.id) {
+                    ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + it)
+                }
+                // Keep the caller's rule scope persistent, but chain it to the same
+                // source/jsLib shared layer used by the per-stage child scopes.
                 val scope = sourceScopes.computeIfAbsent(source.id) {
                     ScriptBindings().apply {
-                        chainTo(
-                            RhinoScriptEngine.newStandardTopLevel(),
-                            sourceGlobals.computeIfAbsent(source.id) {
-                                ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + it)
-                            },
-                        )
+                        chainTo(nestedSharedScope, sourceSharedGlobal)
                     }
                 }
                 bindings.forEach { (name, value) ->
@@ -194,24 +212,29 @@ class RhinoSourceScriptRuntime(
                                         require(nestedScript.length <= MAX_SCRIPT_CHARS) {
                                             "Nested source JavaScript exceeds the size limit"
                                         }
-                                        // AnalyzeUrl.evalJS(js, result) supplies a per-stage
-                                        // result binding. Reuse the active VarScope, but restore
-                                        // its previous own result property even when nested JS fails.
-                                        val hadOwnResult = scope.has("result", scope)
-                                        val previousResult = if (hadOwnResult) scope.get("result", scope) else null
-                                        scope.put("result", scope, Context.javaToJS(nestedResult, scope))
-                                        try {
-                                            RhinoScriptEngine.evalNested(
-                                                RhinoRegexCompatibility.normalize(nestedScript),
-                                                scope,
-                                            )
-                                        } finally {
-                                            if (hadOwnResult) {
-                                                scope.put("result", scope, previousResult)
-                                            } else {
-                                                scope.delete("result")
+                                        // Match AnalyzeUrl.evalJS: each stage gets a fresh
+                                        // binding scope chained only to this source's jsLib/crypto
+                                        // shared scope. Never expose the caller's lexical VarScope.
+                                        val childScope = ScriptBindings().apply {
+                                            chainTo(nestedSharedScope, sourceSharedGlobal)
+                                        }
+                                        val inheritedBindings = linkedSetOf(
+                                            "java", "cookie", "source", "cache", "page", "key",
+                                            "speakText", "speakSpeed", "book", "infoMap",
+                                        ).apply {
+                                            addAll(bindings.keys)
+                                        }
+                                        inheritedBindings.forEach { name ->
+                                            if (name != "result" && name != "baseUrl" && scope.has(name, scope)) {
+                                                childScope[name] = scope.get(name, scope)
                                             }
                                         }
+                                        childScope["baseUrl"] = currentRuleBaseUrl
+                                        childScope["result"] = nestedResult
+                                        RhinoScriptEngine.evalNested(
+                                            RhinoRegexCompatibility.normalize(nestedScript),
+                                            childScope,
+                                        )
                                     },
                                     { request -> httpBridge.execute(request) },
                                 )
@@ -344,11 +367,10 @@ class RhinoSourceScriptRuntime(
                         // A tightly scoped compatibility shim exposes only the crypto classes
                         // required by legacy source rules; it does not restore general Packages access.
                         RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, scope)
-                        // jsLib declarations are installed once per source/library version.
-                        // Re-evaluating top-level let/const declarations on every request
-                        // would cause duplicate lexical declaration errors.
+                        // jsLib is installed in the separate shared scope used by
+                        // AnalyzeUrl-style child bindings; record the version here so
+                        // source edits continue to invalidate the persistent rule scope.
                         if (jsLibHash != null && sourceJsLibHashes[source.id] == null) {
-                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(jsLib), scope)
                             sourceJsLibHashes[source.id] = jsLibHash
                         }
                         // Source mainJs initializes helper functions and globals once,
@@ -452,6 +474,8 @@ class RhinoSourceScriptRuntime(
         if (sourceId.isBlank()) return
         sourceLocks.computeIfAbsent(sourceId) { Mutex() }.withLock {
             sourceScopes.remove(sourceId)
+            sourceNestedSharedScopes.remove(sourceId)
+            sourceNestedJsLibHashes.remove(sourceId)
             sourceGlobals.remove(sourceId)
             sourceJsLibHashes.remove(sourceId)
             sourceMainJsHashes.remove(sourceId)
@@ -640,6 +664,8 @@ class RhinoSourceScriptRuntime(
         const val GLOBAL_KEY_PREFIX = "badcat-source:"
         val BINDING_NAME = Regex("[A-Za-z_$][A-Za-z0-9_$]{0,63}")
         val sourceScopes = ConcurrentHashMap<String, ScriptBindings>()
+        val sourceNestedSharedScopes = ConcurrentHashMap<String, ScriptBindings>()
+        val sourceNestedJsLibHashes = ConcurrentHashMap<String, String>()
         val sourceGlobals = ConcurrentHashMap<String, com.script.SharedGlobalStateHandle>()
         val sourceLocks = ConcurrentHashMap<String, Mutex>()
         val sourceJsLibHashes = ConcurrentHashMap<String, String>()

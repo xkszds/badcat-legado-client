@@ -821,3 +821,15 @@
 ### 2026-12-10 Actions 触发异常补记
 
 0703 文档提交意外触发 Android debug workflow Run #5362（ID `48439854707`）。检查 job steps 确认后续除第一层测试外还会组装 APK 并执行 live-source probes，因此不计作第一层专用验证。当前 GitHub 连接无取消 run 的可用动作，不能声称已取消；后续文档提交使用 `[skip ci]` 避免重复触发。Run 地址：https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707。
+
+
+## 2026-12-10 第三类 0704：nested AJAX child binding parity（源码实现，未验证）
+
+- 开始前回读总必读清单、快速入口、第三类索引、第四册 0703/0704 上下文，以及 PoC-3 审计 §21.4–§21.6、§24.8–§24.11；起始 main HEAD：3d0f8f6c6bce6075400e687f84816439462320a8。
+- 按 pinned upstream AnalyzeUrl.evalJS(jsStr, result) 作用域拓扑，新增 source-specific nested shared scope，初始化 restricted crypto compatibility shim 与 jsLib。它先于 source persistent rule scope 创建，确保 source shared-global object 的 prototype 包含 jsLib。
+- source persistent rule scope 改为 chainTo nested shared scope + source shared-global handle；jsLib 不再重复安装在 rule scope，mainJs 仍在 rule scope 初始化。源配置变化与 clearSourceState 同时清理 nested shared scope/hash。
+- 每次 nested URL-js/bodyJs 新建 child ScriptBindings，链到 source nested shared scope + 同一 source shared-global handle；只复制安全 host bindings 与当前请求注入 bindings，独立设置 baseUrl/result；不访问 caller lexical VarScope 和普通 rule-scope var。
+- 更新应用层测试源码：var/let/const result shadowing、caller lexical isolation、child local declaration、jsLib helper、shared globalThis、URL/body 两阶段同名 let local、单次 source Mutex 与 IO worker 无 Rhino Context。
+- 验证：未运行 Gradle 编译/测试；没有安全的 Layer-1-only GitHub workflow，未启动 broad Android workflow；未改 workflow/branch、未使用服务器、未构建 APK、未做设备或真实书源验证。生产 composition roots 仍未接 nested evaluator。PoC-3 NOT APPROVED。
+- 风险：Badcat source shared-global key 仍是 badcat-source:$source.id，不是上游完整 BaseSource key 公式；mainJs 只在 persistent rule scope 初始化。需在实际测试和后续上游对照中确认。
+- 第三类纳入序号 0704；第四册 0601–0704，共 104 条，剩余 96 条。

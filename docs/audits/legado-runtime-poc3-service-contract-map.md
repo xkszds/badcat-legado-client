@@ -716,3 +716,14 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Inspected job `assemble-debug`: setup steps were in progress; later pending steps include contract tests, pinned Rhino verification, bounded Rhino host tests, **Assemble debug APK**, and multiple live-source probes. This run is broader than the intended closed Layer-1 scope and is not counted as authorized Layer-1-only validation. No test result is claimed.
 - The available GitHub connection exposes no workflow-run cancellation action, so cancellation could not be performed from this session. User-facing run URL: `https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707`.
 - All subsequent documentation commits use `[skip ci]` to prevent another accidental push-triggered run. Do not rerun or treat #5362 as a clean Layer-1 gate.
+
+
+## 24.11 Nested AJAX child-binding parity implementation (第三类 0704；source added, unverified)
+
+- Task ID: R3-LEGADO-NESTED-AJAX-CHILD-BINDINGS-20261210-0704; follows §24.10 and pinned upstream AnalyzeUrl.evalJS at 330e606c4d57e08adc056ff8ab7a4132c784da9.
+- RhinoSourceScriptRuntime now maintains a source-specific nested shared scope, initialized with the restricted crypto compatibility layer and source jsLib. It is created before the persistent rule scope so the source shared-global object's prototype includes the jsLib layer.
+- Each nested URL-js/bodyJs evaluation creates a fresh ScriptBindings, chains it to the source nested shared scope with the same source shared-global handle, copies only current safe host bindings and explicitly supplied request bindings, and sets its own baseUrl/result. It does not chain to the caller's persistent rule scope and cannot read caller lexical bindings or ordinary rule-scope vars.
+- The persistent rule scope now chains to the same source/jsLib shared layer; jsLib is no longer evaluated a second time in that rule scope. mainJs remains initialized in the persistent source rule scope. Source edits and clearSourceState invalidate the nested shared scope and jsLib hash.
+- Tests updated for outer var/let/const result shadowing, caller lexical isolation, child-local declarations, jsLib helper visibility, shared globalThis state, URL-js/bodyJs fresh scopes with same local declaration name, and source Mutex single acquisition.
+- Review boundary: implementation is based on pinned upstream binding topology but is not proven equivalent by execution. Badcat's source-keyed shared-global handle is not the exact upstream BaseSource key formula. Production composition roots remain unwired; no nested AJAX production enablement.
+- Validation: no Gradle compile/test, no Actions, no server, no APK, no device/live-source probes. Gate #1/#2 remain NOT VERIFIED; Gates #3–#6 remain unexecuted; PoC-3 remains NOT APPROVED.

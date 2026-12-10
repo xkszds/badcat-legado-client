@@ -34,11 +34,12 @@ import javax.crypto.spec.SecretKeySpec
 class RhinoSourceScriptRuntimeTest {
 
     @Test
-    fun javaAjaxHostCallbackCanEvaluateNestedScriptInTheActiveApplicationRhinoScope() = runBlocking {
+    fun javaAjaxHostCallbackUsesFreshAnalyzeUrlBindingsAndSharedSourceGlobal() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-context.example/",
             name = "Nested ajax context fixture",
             baseUrl = "https://nested-ajax-context.example/",
+            jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
         )
         val lockRequests = AtomicInteger()
         var callbackThreadId = -1L
@@ -52,7 +53,8 @@ class RhinoSourceScriptRuntimeTest {
                 callbackThreadId = Thread.currentThread().id
                 callbackContext = Context.getCurrentContext()
                 val nestedValue = evaluateNested(
-                    "lexicalAjaxValue = lexicalAjaxValue + '-nested'; result + ':' + lexicalAjaxValue",
+                    "globalThis.ajaxShared = globalThis.ajaxShared + '-nested'; " +
+                        "result + ':' + globalThis.ajaxShared + ':' + nestedSharedHelper()",
                     "nested-input",
                 )
                 assertSame(callbackContext, Context.getCurrentContext())
@@ -67,17 +69,60 @@ class RhinoSourceScriptRuntimeTest {
 
         val result = runtime.evaluate(
             source,
-            "let lexicalAjaxValue = 'outer'; var result = 'outer-result'; " +
+            "globalThis.ajaxShared = 'outer'; var result = 'outer-result'; " +
+                "let lexicalAjaxValue = 'outer-lexical'; " +
                 "var ajaxResponse = java.ajax('/nested'); " +
                 "lexicalAjaxValue + '|' + ajaxResponse + '|' + result",
         )
 
         assertTrue("Expected successful nested app-runtime evaluation, got $result", result is EngineResult.Success)
-        assertEquals("outer-nested|ajax:nested-input:outer-nested|outer-result", (result as EngineResult.Success).value)
+        assertEquals(
+            "outer-lexical|ajax:nested-input:outer-nested:shared-helper|outer-result",
+            (result as EngineResult.Success).value,
+        )
         assertTrue("The Rhino host callback must have run", callbackThreadId >= 0L)
         assertTrue("The nested evaluation must reuse an active Context", callbackContext != null)
         assertEquals("Nested evaluation must not request the source Mutex again", 1, lockRequests.get())
         runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun nestedAjaxChildBindingsShadowVarLetAndConstResultWithoutLeakingCallerLexicals() = runBlocking {
+        val declarations = listOf(
+            "var result = 'outer-var';",
+            "let result = 'outer-let';",
+            "const result = 'outer-const';",
+        )
+        declarations.forEachIndexed { index, declaration ->
+            val source = BookSource(
+                id = "https://nested-result-binding-$index.example/",
+                name = "Nested result binding fixture $index",
+                baseUrl = "https://nested-result-binding-$index.example/",
+                jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
+            )
+            val runtime = RhinoSourceScriptRuntime(
+                sourceAjaxHostCall = { _, _, _, evaluateNested, _ ->
+                    evaluateNested(
+                        "let nestedLocal = 'child'; " +
+                            "result + ':' + typeof callerLexical + ':' + nestedLocal + ':' + nestedSharedHelper()",
+                        "nested-input",
+                    ).toString()
+                },
+            )
+            val result = runtime.evaluate(
+                source,
+                "$declaration let callerLexical = 'caller-secret'; " +
+                    "java.ajax('/nested') + ':' + result",
+            )
+
+            assertTrue("Nested result binding failed for $declaration: $result", result is EngineResult.Success)
+            val expectedOuter = declaration.substringAfter("'").substringBefore("'")
+            assertEquals(
+                "nested-input:undefined:child:shared-helper:$expectedOuter",
+                (result as EngineResult.Success).value,
+            )
+            runtime.clearSourceState(source.id)
+        }
     }
 
     @Test
@@ -86,6 +131,7 @@ class RhinoSourceScriptRuntimeTest {
             id = "https://nested-ajax-stages.example/",
             name = "Nested ajax stage fixture",
             baseUrl = "https://nested-ajax-stages.example/",
+            jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
         )
         val requests = CopyOnWriteArrayList<SourceHttpRequest>()
         val events = CopyOnWriteArrayList<String>()
@@ -151,18 +197,19 @@ class RhinoSourceScriptRuntimeTest {
             """
                 let lexicalAjaxValue = 'outer';
                 var result = 'original-result';
-                var ajaxResponse = java.ajax("/search,{\"js\":\"lexicalAjaxValue = lexicalAjaxValue + '-url'; result + '?v=' + lexicalAjaxValue\",\"bodyJs\":\"lexicalAjaxValue = lexicalAjaxValue + '-body'; result.trim() + '|' + lexicalAjaxValue\"}");
-                lexicalAjaxValue + '|' + ajaxResponse + '|' + result;
+                globalThis.ajaxShared = 'outer-shared';
+                var ajaxResponse = java.ajax("/search,{\"js\":\"let nestedStageLocal = 'url'; globalThis.ajaxShared = nestedSharedHelper() + '-' + globalThis.ajaxShared + '-' + nestedStageLocal; result + '?v=' + globalThis.ajaxShared\",\"bodyJs\":\"let nestedStageLocal = 'body'; globalThis.ajaxShared = globalThis.ajaxShared + '-' + nestedStageLocal; result.trim() + '|' + globalThis.ajaxShared\"}");
+                lexicalAjaxValue + '|' + ajaxResponse + '|' + result + '|' + globalThis.ajaxShared;
             """.trimIndent(),
         )
 
         assertTrue("Expected successful staged nested AJAX, got $result", result is EngineResult.Success)
         assertEquals(
-            "outer-url-body|response-body|outer-url-body|original-result",
+            "outer|response-body|shared-helper-outer-shared-url-body|original-result|shared-helper-outer-shared-url-body",
             (result as EngineResult.Success).value,
         )
         assertEquals(1, requests.size)
-        assertEquals("https://nested-ajax-stages.example/search?v=outer-url", requests.single().url)
+        assertEquals("https://nested-ajax-stages.example/search?v=shared-helper-outer-shared-url", requests.single().url)
         assertTrue(callbackThreadId >= 0L)
         assertTrue(transportThreadId >= 0L)
         assertTrue("HTTP transport must not run on the Rhino caller thread", transportThreadId != callbackThreadId)

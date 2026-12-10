@@ -105,3 +105,13 @@
 ### 2026-12-10 Actions 触发异常记录
 
 登记 0703 的文档提交意外触发现有 `android-build.yml`，Actions Run #5362（ID `48439854707`）运行中。已检查 job：后续包含合同测试、固定 Rhino 校验、受限 Rhino host tests、APK assemble 和多个真实书源探测；它不是 Layer-1-only 验证，不计作 gate 通过。当前 GitHub 连接没有取消 Run 的操作入口，无法在本会话取消。后续文档提交均使用 `[skip ci]` 避免再次触发。Run 地址：`https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707`。
+
+
+### 2026-12-10 第三类 0704：nested AJAX child bindings 实现（未验证）
+
+- 每个 nested URL-js/bodyJs 阶段新建 ScriptBindings，只链到该 source 的 jsLib/crypto shared scope，并复用 source shared-global handle；不再临时改写调用者持久 scope 的 result。
+- child 显式复制安全 host bindings 与调用时注入参数，单独设置 baseUrl/result；caller lexical let/const 和普通 rule-scope 变量不进入 child。
+- jsLib 初始化移至 source nested shared scope；持久 rule scope 链接到该 shared layer，mainJs 仍在持久 rule scope初始化。source 编辑和清理时同时失效 nested shared scope。
+- 测试源码覆盖 var/let/const result、caller lexical 隔离、child local scope、jsLib helper、shared globalThis、URL/body 阶段同名局部声明、source Mutex 单次请求。
+- 未运行 Gradle/单测/CI；不启动包含 APK/live-source probes 的 broad workflow；不接 production nested AJAX，不构建 APK。PoC-3 NOT APPROVED。
+- 第三类最新纳入序号：0704；第四册 0601–0704，共 104 条，剩余 96 条。

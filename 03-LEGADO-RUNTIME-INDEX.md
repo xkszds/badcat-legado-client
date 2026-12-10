@@ -276,3 +276,10 @@
 ### Actions 触发异常（2026-12-10）
 - 0703 文档提交触发宽范围 Android workflow Run #5362（ID `48439854707`）。Job steps 包含 Layer-1 tests 后继续 APK assemble 和 live-source probes；不作为 Layer-1-only 验证，不据此标 gate 通过。
 - 当前连接无取消该 workflow run 的可用动作；后续文档提交使用 `[skip ci]`。
+
+
+## 2026-12-10 第三类 0704：nested AJAX child-binding parity 实现（源码未验证）
+- 新增 source-specific nested shared scope，初始化 restricted crypto shim 与 jsLib；persistent rule scope 与每阶段 child scope 都链接到该 shared layer 和同一 source shared-global handle。
+- 每个 URL-js/bodyJs 阶段创建新的 ScriptBindings，仅复制安全 host bindings/请求注入参数，并独立设置 baseUrl/result；不暴露调用者 rule scope 的 lexical/普通变量。
+- 新增测试源码覆盖 var/let/const result、caller lexical isolation、child-local declaration、jsLib helper、shared globalThis、URL/body 阶段独立 scope 和 Mutex 单次请求。
+- 未运行 Gradle/单测/CI；生产 composition roots 未接线；PoC-3 NOT APPROVED。第四册范围 0601–0704，共 104 条，剩余 96 条。
