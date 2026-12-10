@@ -2833,3 +2833,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Existing resource/native/license gaps from §24.424 remain; no resolved dependency graph or packaged AAR/JAR/native inspection was run in this static pass. Exact module/build blob IDs, versions, import owners and open decisions are in architecture audit §24.432.
 - Documentation-only. No source/test/Gradle/dependency/workflow/resource/manifest/schema/UI changes; no dependency resolution, build, test, CI, APK, live-source or device execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED. Next: reconcile the single authoritative data/session/cache/script/request/batch owners and the typed Host Port matrix before Stage-0 GO/NO-GO.
+
+
+### 2026-12-10 — Task 026 checkpoint: source/book/chapter/session/cache owner matrix
+
+- Traced the current owner graph from FileBookSourceCatalog and SourceRevisionRegistry through SourceReadingEngine, SourceChapterContentService, FileChapterContentCache, RhinoSourceScriptRuntime, source KV/file cache, login session and shared cookie jar.
+- Confirmed several single-owner boundaries: full source JSON is retained by the catalog; descriptor revisions are published process-wide; source deletion/replacement fans out to all live Rhino runtime state, script KV/file cache, login session, cookie state and registered chapter caches; HTTP, WebView and cookie JS adapters share the factory cookie store. These guarantees remain process-local.
+- Confirmed the core missing object graph: BookCandidate/BookDetail/BookChapter are host DTOs; the engine has no canonical live upstream Book/BookChapter repository; script bindings use book/chapter JSON snapshots; java/source/cookie/cache are separate adapters rather than pinned AnalyzeRule's live java=this object graph. BatchContentContext remains unsupported and cacheContent remains fail-closed.
+- Refresh actions are package-scoped broadcasts; the production receiver-to-UI consumer path is not verified. The exact owner table and six remaining design decisions are in architecture audit §24.433.
+- Documentation-only static audit. No source/test/Gradle/database/schema/workflow/UI changes; no tests/build/CI/APK/live-source/device execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED. Next: settle one Book/Chapter persistence owner and BatchContentContext save-token owner before Stage-0 GO/NO-GO or Stage-1 implementation.

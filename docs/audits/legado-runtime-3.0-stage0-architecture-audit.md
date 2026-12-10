@@ -10946,3 +10946,57 @@ At this pinned SHA, AnalyzeUrl stores serverID but the inspected getClient path 
 - No source/test/Gradle/dependency/workflow/resource/manifest/schema/UI file was modified. No Gradle resolution, build, test, CI, APK, live-source, emulator or device execution occurred.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: reconcile one authoritative owner for Book/BookChapter/BookSource, CookieStore, CacheManager, SharedJsScope/jsLib, HTTP resource lifetimes and batch-save tokens; only after that can a complete Host Port design be judged for Stage-0 GO/NO-GO.
+
+
+## 24.433 — Source/book/chapter/session/cache single-owner matrix (2026-12-10)
+
+### Exact current source snapshot
+
+- Branch HEAD before this checkpoint: 09b955398c334d7273c1d03e4a2bf5932529252b; product/test source baseline remains 7a3190e94784fb2cc23e358cc32bca4d06ae877b (intervening commits are documentation-only).
+- Engine model/contract blobs: ReadingEngine.kt 6aff1aa23573bc9e1c9fb4379c1a0f86777f05b; LegadoBookSourceCodec.kt 286d677f471b767f3ba203bc5bb7bee801e5d2a0; SourceRuntime.kt 49aa8ef230c44796466243877a8b0c5d74a4a847; SourceRevisionRegistry.kt 64ce39c6deb17d40556c345e831f77775945048e; SourceChapterContentService.kt e0b658c21480fcc4f687b1947c97c002037cb8ee; ChapterContentCache.kt 302cfcdba027d1f6ca978850c02a7c2e84ff2743; ChapterContentSaveFence.kt 8ee72b6a217268d1bae49aa0b329472b6250d00a.
+- App owner/store blobs: FileBookSourceCatalog.kt 8ea3434a87adc8067e48fd8b589ccbe5b1768b78; FileChapterContentCache.kt af131b2a946354d3ee485b8f40fa1481da7ed454; SharedPreferencesSourceCookieJar.kt 2f389d365128529813020b2bd81e242298c298a5; SourceLoginSession.kt cdc909fb145c0081381176b43163ac69469e5cfe; SourceScriptKeyValueStore.kt 9e369657a1d1f531151428373aa72408b612f5c3; SharedPreferencesSourceScriptKeyValueStore.kt 008996bf594f4e71a397bf6c886f7ac3876d609e; SourceScriptFileCacheStore.kt e2e6ca097ca837926851aae09b81291db28ac583; RhinoSourceCacheExtensions.kt b014c4f03f4161a49f1037993267934cfbcb2a5e; RhinoSourceCookieExtensions.kt c299469c6fb3a70929ac06c7a09c49773d7fc42d; RhinoSourceScriptRuntime.kt bee968edaf6cb2659f405103da0a16d70a82941e; BadcatReadingEngineFactory.kt 95111a13b6126af0cc19a78c1b5b04cfbc494e17.
+
+### Current owner matrix
+
+| State/data domain | Current authoritative host owner | Evidence / boundary | Stage-0 result |
+|---|---|---|---|
+| Imported source descriptor | FileBookSourceCatalog + LegadoBookSourceCodec | AtomicFile catalog retains canonical full rawJson; process-wide file mutex serializes separate catalog instances; import merge preserves unknown JSON fields. | Partially established. No Room BookSource entity or upstream BaseSource identity. |
+| Descriptor revision | SourceRevisionRegistry.processWide | SHA-256 of retained rawJson; catalog snapshots publish the committed source/revision map; process-local registry. | Partially established. No multiprocess registry guarantee. |
+| Book entity / identity | No canonical engine Book repository exposed | ReadingEngine returns BookCandidate/BookDetail DTOs; service inputs pass sourceId/bookUrl/name separately. No upstream Book object or Book DAO is wired into the production engine graph. | Missing live model/repository owner. |
+| Chapter entity / identity | Host BookChapter DTO | Fields are index/title/url/isVip/isPay/tag/baseUrl; sourceId and bookUrl are separate call arguments. No upstream BookChapter object identity/DAO is exposed to Rhino. | Partial navigation DTO only; not upstream object identity. |
+| Chapter content persistence | FileChapterContentCache + ChapterContentSaveFence | AtomicFile entries carry exact source/revision/book/index/chapter URL owner metadata; TTL and source/book/chapter invalidation are explicit. | Partial, source-owned cache; process-local fencing and no Book/Chapter database. |
+| Batch content save | No host BatchContentContext equivalent | Host java.getBatchContext returns null and cacheContent throws; upstream batch context/save tokens remain open (§24.422/24.427). | Explicitly unsupported; blocking gap. |
+| Script global scope/jsLib/mainJs | RhinoSourceScriptRuntime + ScriptBindings | Per-source live Rhino scopes and shared global state; jsLib/mainJs/CryptoJS hashes track installed versions. Scope is process memory and is rebuilt after process restart. | Partial runtime state; not upstream AnalyzeRule object graph. |
+| Source variables / persistent JS KV | SharedPreferencesSourceScriptKeyValueStore | Keys are sourceId-namespaced; get/put/remove/removePrefix/clearSource; same store is passed into the source login and runtime bridges. | One persistent owner; exact BaseSource variable semantics still require differential tests. |
+| JS cache namespace | RhinoSourceCacheExtensions + SourceScriptKeyValueStore + SourceScriptFileCacheStore | Memory cache, durable key/value cache with TTL and file cache are separate namespaces; clear() clears all three for one source. | Distinct from chapter content cache; full CacheManager method/TTL/object semantics not yet proven. |
+| Login header/info | SourceLoginSessionStore + SourceLoginSessionRequestClient | One SharedPreferences store is injected into RhinoSourceLoginExtensions and HTTP request wrapper; login info is encrypted with the Android-ID AES format and legacy plaintext is migrated. | One source-scoped owner; callback/UI lifecycle parity remains open. |
+| HTTP/WebView cookie state | SharedPreferencesSourceCookieJar | Persistent cookies live in a domain bucket; session cookies are process-memory only. HTTP client, cookie JS adapter, hidden WebView and browser dialog share the factory's cookie store. | One shared host cookie owner; upstream CookieStore/WebKit semantics still require differential coverage. |
+| HTTP request execution | OkHttpSourceRequestClient -> SourceLoginSessionRequestClient -> SourceHttpGateway | Factory shares the durable client with source Java callbacks and reading services; login header attachment is source/domain checked. | One request path; AnalyzeUrl raw response/stream/upload and cancellation gaps remain (§24.430). |
+| Hidden WebView / interactive browser | AndroidSourceWebViewHost and SourceBrowserDialogHost | Two deliberately distinct host contexts; both receive cookie adapters, but their lifecycle and return paths differ (§24.425). | Separate typed owners; not one interchangeable WebView instance. |
+| Source deletion/replacement cleanup | FileBookSourceCatalog -> HostSourceLifecycleCoordinator -> RhinoSourceScriptRuntime.clearSourceState | Runtime cleanup removes per-source scopes/shared globals, Java/source/cache adapters, KV/file/physical caches, login session and cookies across live Rhino instances; chapter cache invalidation fans out to registered cache instances. | Process-local fan-out is established; process-death/multiprocess coordination is not. |
+| Book/TOC/content refresh events | dispatchSourceRefresh package broadcasts | Refresh callbacks emit package-scoped actions; no verified receiver-to-UI consumer was found in this production graph. | Dispatch-only; refresh consumer integration not established. |
+
+### Identity and object-graph consequences
+
+- The host BookSource is a DTO projection, while LegadoBookSource retains rawJson for unknown fields. The production source runtime receives this DTO and Map<String,String> script bindings; it does not receive the upstream BaseSource/BookSource instance.
+- Host BookCandidate, BookDetail and BookChapter are flattened engine result DTOs. Chapter content constructs bookJson/chapterJson snapshots from bookUrl, bookName and chapter fields before invoking the script parser. These snapshots do not establish a live Book/BookChapter object, DAO identity, or Wrapper-unwrapped chapter reference.
+- Pinned AnalyzeRule binds java=this, source=BaseSource, cookie=CookieStore and cache=CacheManager. Badcat binds separate java/source/cookie/cache adapters; source is RhinoSourceLoginExtensions, while java.getSource() returns a descriptor Map. See §24.431. This means method-name parity alone cannot repair the object graph.
+- The chapter content cache is intentionally not the script cache: FileChapterContentCache owns chapter text and save tokens; RhinoSourceCacheExtensions owns source-script memory/KV/file data. Keep those namespaces separate, but give them one lifecycle cleanup path.
+- Login header/info and cookie state are also intentionally distinct: login info/header is keyed by source identity; CookieJar buckets are keyed by effective domain. The source HTTP wrapper attaches login headers only when the target URL is within the source domain. Do not merge them into one string store or add a second CookieJar.
+- FileBookSourceCatalog and FileChapterContentCache use process-wide synchronization/fencing and explicit owner metadata. These safeguards do not create multiprocess guarantees. The source revision registry is process-local; persistent cache entries carry owner revision metadata so stale entries are rejected when the current descriptor revision is known.
+
+### Remaining single-owner decisions
+
+1. Define the canonical Book and BookChapter model/repository and how it maps to existing Badcat shelf/favorites/reader state without replacing the original app's separate local data.
+2. Decide whether the full upstream Room DAO/entity contract is required for Book/Chapter persistence and batch content, or define an explicit compatible host persistence adapter with one transaction/save-token owner. Do not add Room or a second repository before this decision.
+3. Reconcile the live source object and JS scope: BaseSource identity, AnalyzeRule receiver, Book/BookChapter wrappers, cookie/cache objects, source variables, jsLib/mainJs and shared global state must share one per-source execution context.
+4. Finish BatchContentContext/ContentSaveToken ownership, including cancellation, duplicate chapter URLs, same-index replacement, save fallback and durable commit semantics. The current fail-closed host behavior remains correct until this owner exists.
+5. Verify refresh broadcasts have a real receiver that routes book-info/TOC/content refresh to the correct active UI/repository owner; dispatch alone is not completion.
+6. Add process-death and multiprocess policy for catalog revision publication, source cleanup retries, chapter-cache fencing and WebView cookie synchronization.
+
+### Disposition
+
+- This consolidates the current owner graph and distinguishes implemented single owners from intentionally separate namespaces and genuinely missing Book/Chapter/batch owners. It does not authorize merging stores or introducing a second persistence/runtime implementation.
+- No product/test source was modified. No tests, Gradle, CI, APK, live-source, emulator or device execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: make the Stage-0 architecture decision only after the Book/Chapter persistence owner and BatchContentContext save-token owner are explicit; then register the smallest coherent Stage-1 implementation slice, not isolated cache/bridge patches.
