@@ -43,7 +43,7 @@ class LegadoBookSourceMigrationTest {
             assertEquals(1, db.bookSourceRaw().all().size)
             val importedRaw = db.bookSourceRaw().all().single().rawJson
             assertTrue(importedRaw.contains("futureSecond"))
-            assertFalse(importedRaw.contains("futureFirst"))
+            assertTrue("Earlier duplicate snapshots must retain their unknown fields", importedRaw.contains("futureFirst"))
             val marker = db.migrationMarkers().get("legacy-book-source-catalog-v1")
             assertNotNull(marker)
             assertEquals(1, marker!!.importedCount)
@@ -74,8 +74,8 @@ class LegadoBookSourceMigrationTest {
             assertTrue(catalog.all() is EngineResult.Failure)
             assertEquals(null, db.migrationMarkers().get("legacy-book-source-catalog-v1"))
             assertTrue(legacy.exists())
-            assertTrue(backup.exists())
-            assertTrue(malformed.contentEquals(backup.readBytes()))
+            // Corrupt input must not occupy the one-time preserved backup slot.
+            assertFalse(backup.exists())
 
             val valid = """{"bookSourceUrl":"https://recovered.example/","bookSourceName":"Recovered"}"""
                 .toByteArray(Charsets.UTF_8)
@@ -86,7 +86,7 @@ class LegadoBookSourceMigrationTest {
             assertNotNull(db.migrationMarkers().get("legacy-book-source-catalog-v1"))
             assertTrue(legacy.exists())
             assertTrue(backup.exists())
-            assertTrue(malformed.contentEquals(backup.readBytes()))
+            assertTrue(valid.contentEquals(backup.readBytes()))
         } finally {
             db.close()
             legacy.delete()
