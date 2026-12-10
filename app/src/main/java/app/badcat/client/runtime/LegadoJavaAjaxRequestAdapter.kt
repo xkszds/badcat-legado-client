@@ -36,9 +36,10 @@ class LegadoJavaAjaxRequestAdapter(
         if (resolved.bodyJs != null && evaluateBodyJs == null) {
             throw unsupportedScriptOption("bodyJs")
         }
-        if (resolved.js != null) {
+        val urlJs = resolved.js
+        if (urlJs != null) {
             val evaluator = evaluateUrlJs ?: throw unsupportedScriptOption("js")
-            val transformed = evaluator(resolved.js, resolved.url).trim()
+            val transformed = evaluator(urlJs, resolved.url).trim()
             if (transformed.isBlank()) {
                 throw RhinoHostFailure(
                     EngineErrorCode.INVALID_SOURCE,

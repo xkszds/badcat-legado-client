@@ -283,3 +283,8 @@
 - 每个 URL-js/bodyJs 阶段创建新的 ScriptBindings，仅复制安全 host bindings/请求注入参数，并独立设置 baseUrl/result；不暴露调用者 rule scope 的 lexical/普通变量。
 - 新增测试源码覆盖 var/let/const result、caller lexical isolation、child-local declaration、jsLib helper、shared globalThis、URL/body 阶段独立 scope 和 Mutex 单次请求。
 - 未运行 Gradle/单测/CI；生产 composition roots 未接线；PoC-3 NOT APPROVED。第四册范围 0601–0704，共 104 条，剩余 96 条。
+
+
+### 2026-12-10 Run #5362 failure evidence and source correction
+- Run 5362 / ID 48439854707：contract unit tests、pinned Rhino artifact restore/hash verify、extension source restore 成功；bounded Rhino host step 在 app:compileDebugKotlin 失败，故实际单元测试未执行。
+- 编译失败原因已定位为 BadcatReadingEngineFactory 缺 EngineResult import，以及 LegadoJavaAjaxRequestAdapter 跨模块 resolved.js smart cast。代码已修复，尚未重跑验证。APK/live probes 均 skipped。

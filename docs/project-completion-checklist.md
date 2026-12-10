@@ -836,3 +836,10 @@
 
 
 - 0704 review correction: the nested jsLib hash itself now participates in source-scope invalidation. This handles an initially empty jsLib becoming non-empty, where the legacy non-null-only hash guard would otherwise leave the persistent rule scope chained to an old shared parent. Added regression test source; still unexecuted.
+
+
+## 2026-12-10 Run #5362 编译失败修复（未验证）
+
+- 复核 Actions Run #5362（ID 48439854707）：contract unit tests、pinned Rhino artifact restore/hash verify、extension source restore 成功；app:compileDebugKotlin 失败，bounded Rhino host tests 尚未真正执行。APK assemble 与所有 live-source probes 均 skipped。
+- 修复 BadcatReadingEngineFactory 缺失的 EngineResult import；修复 LegadoJavaAjaxRequestAdapter 对跨模块 resolved.js 属性的非法 smart cast，改用局部 val。
+- 本次修复未运行 Gradle/CI；未启动或取消任何 workflow。PoC-3 仍 NOT APPROVED。

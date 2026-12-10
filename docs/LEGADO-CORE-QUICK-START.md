@@ -125,3 +125,10 @@
 - 重点复核 source shared-global key 与 pinned BaseSource key 的差异、mainJs 在 nested child scope 中不可见的边界、jsLib shared scope 初始化/失效、parent cancellation 与 HTTP worker 上下文。
 
 - 0704 复核补充：发现 source 初次无 jsLib、后续新增 jsLib 时需要同样失效旧 rule scope；现加入 nested jsLib hash 的 null/empty→非空变更检测与回归测试源码。仍未执行。
+
+
+### Run #5362 编译失败修复记录
+
+- 已读取 Run 48439854707 的最终 job/step 与日志：contract tests、pinned Rhino artifact hash verify、extension source restore 均成功；app:compileDebugKotlin 失败，单测尚未执行，APK 与 live probes skipped。
+- 已定位并修复两类 Kotlin 编译错误：BadcatReadingEngineFactory 补齐 EngineResult import；LegadoJavaAjaxRequestAdapter 将跨模块 resolved.js 先缓存到局部 val，避免不允许的 smart cast。
+- 修复尚未运行 Gradle/CI；不重跑 broad workflow。PoC-3 NOT APPROVED。

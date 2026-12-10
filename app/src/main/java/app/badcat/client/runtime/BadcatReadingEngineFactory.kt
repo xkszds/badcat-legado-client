@@ -6,6 +6,7 @@ import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.BadcatAdMarkCatalog
 import app.badcat.client.BadcatPurificationSettingsStore
 import app.badcat.engine.BookTextReplacement
+import app.badcat.engine.EngineResult
 import app.badcat.engine.CatalogLegadoBookTextReplacement
 import app.badcat.engine.BookSourceSearchUrlResolver
 import app.badcat.engine.OkHttpSourceRequestClient
