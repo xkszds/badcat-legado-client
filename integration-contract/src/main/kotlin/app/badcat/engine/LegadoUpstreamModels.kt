@@ -717,7 +717,7 @@ object LegadoUpstreamModelJson {
                 if (inString) {
                     when {
                         escaped -> escaped = false
-                        ch == '\\\\' -> escaped = true
+                        ch == '\\' -> escaped = true
                         ch == '"' -> inString = false
                     }
                 } else {
