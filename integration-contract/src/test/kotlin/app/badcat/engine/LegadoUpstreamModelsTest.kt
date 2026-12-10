@@ -1123,4 +1123,53 @@ class LegadoUpstreamModelsTest {
             .getAsJsonObject("paragraphAnchor").get("chapterPosition").asInt)
     }
 
+
+    @Test
+    fun pinnedInitialGsonCoercesPrimitiveStringAndIntegerFields() {
+        val source = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://coercion.example","bookSourceName":17,"bookSourceGroup":{"future":true},"customOrder":7.9,"ruleContent":{"content":"#body","maxBatchSize":12.9}}"""
+        )
+        assertEquals("17", source.bookSourceName)
+        assertEquals("""{"future":true}""", source.bookSourceGroup)
+        assertEquals(7, source.customOrder)
+        assertEquals(12, source.ruleContent?.maxBatchSize)
+
+        val invalidInteger = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://coercion-invalid.example","bookSourceName":true,"ruleContent":{"maxBatchSize":"12"}}"""
+        )
+        assertEquals("true", invalidInteger.bookSourceName)
+        assertEquals(null, invalidInteger.ruleContent?.maxBatchSize)
+    }
+
+    @Test
+    fun omittedAndExplicitNullModelFieldsKeepPinnedDefaultsAndWireDistinction() {
+        val omitted = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://nulls.example","bookSourceName":"Nulls"}"""
+        )
+        val explicitNull = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://nulls.example","bookSourceName":"Nulls","enabledCookieJar":null}"""
+        )
+        assertEquals(true, omitted.enabledCookieJar)
+        assertEquals(null, explicitNull.enabledCookieJar)
+        assertEquals(
+            explicitNull.rawJson,
+            LegadoUpstreamModelJson.encodeLossless(explicitNull.rawJson, explicitNull),
+        )
+
+        val omittedBook = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"null-book"}"""
+        )
+        val explicitNullBook = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"null-book","kind":null,"readConfig":null}"""
+        )
+        assertEquals(null, omittedBook.kind)
+        assertEquals(null, omittedBook.readConfig)
+        assertEquals(null, explicitNullBook.kind)
+        assertEquals(null, explicitNullBook.readConfig)
+        assertEquals(
+            """{"bookUrl":"null-book","kind":null,"readConfig":null}""",
+            LegadoUpstreamModelJson.encodeLossless(explicitNullBook.rawJson, explicitNullBook),
+        )
+    }
+
 }
