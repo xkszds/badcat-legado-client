@@ -2099,4 +2099,96 @@ class LegadoCoreRoomPersistenceTest {
     }
 
 
+
+    @Test
+    fun roomExportsPreserveOriginalBookChapterAndSearchBookWireDocuments() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val importedSource = catalog.importJson(
+                """[{"bookSourceUrl":"export-source","bookSourceName":"Export source"}]"""
+            )
+            assertTrue(importedSource is app.badcat.engine.EngineResult.Success)
+
+            val store = LegadoCoreModelStore(db)
+            val bookJson = """{
+                "bookUrl":"export-book",
+                "name":"Export title",
+                "author":"Export author",
+                "futureBook":{"revision":11}
+            }"""
+            val book = LegadoUpstreamModelJson.decodeBook(bookJson)
+            val chapterJson = """{
+                "url":"export-chapter",
+                "bookUrl":"export-book",
+                "title":"Export chapter",
+                "index":0,
+                "futureChapter":{"revision":12}
+            }"""
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(chapterJson)
+            store.replaceBookAndChapters(book, listOf(chapter))
+
+            val searchJson = """{
+                "bookUrl":"https://example.test/export-book",
+                "origin":"export-source",
+                "originName":"Export source",
+                "name":"Search export",
+                "author":"Export author",
+                "futureSearch":{"revision":13}
+            }"""
+            store.saveSearchBooks(listOf(LegadoUpstreamModelJson.decodeSearchBook(searchJson)))
+
+            val exportedBooks = store.exportBooksJson()
+            val exportedChapters = store.exportChaptersJson("export-book")
+            val exportedSearchBooks = store.exportSearchBooksJson("export-source")
+
+            assertTrue(exportedBooks.contains("\n"))
+            assertTrue(exportedBooks.contains("\"futureBook\""))
+            assertTrue(exportedChapters.contains("\"futureChapter\""))
+            assertTrue(exportedSearchBooks.contains("\"futureSearch\""))
+            assertEquals(
+                11,
+                com.google.gson.JsonParser.parseString(exportedBooks).asJsonArray.single()
+                    .asJsonObject.getAsJsonObject("futureBook").get("revision").asInt,
+            )
+            assertEquals(
+                12,
+                com.google.gson.JsonParser.parseString(exportedChapters).asJsonArray.single()
+                    .asJsonObject.getAsJsonObject("futureChapter").get("revision").asInt,
+            )
+            assertEquals(
+                13,
+                com.google.gson.JsonParser.parseString(exportedSearchBooks).asJsonArray.single()
+                    .asJsonObject.getAsJsonObject("futureSearch").get("revision").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun roomExportFailsClosedWhenBookRawExtensionIsMissing() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            store.saveBook(
+                LegadoUpstreamModelJson.decodeBook(
+                    """{"bookUrl":"export-missing-raw","name":"Book","author":"Author"}"""
+                )
+            )
+            db.bookRaw().delete("export-missing-raw")
+
+            val result = runCatching { store.exportBooksJson() }
+            assertTrue(result.isFailure)
+        } finally {
+            db.close()
+        }
+    }
+
 }
