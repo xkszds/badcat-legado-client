@@ -29,7 +29,7 @@
 | 0001–0200 | 最早的模型、书源导入、规则基础、搜索/目录/正文链路与早期 Actions 线索 |
 | 0201–0400 | 引擎接口与 Android 接入、选择器/变量、Cookie/HTTP、目录/正文、PPRule，以及部分真实书源和 Actions 证据 |
 | 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule 与公共源 smoke |
-| 0601–0738 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
+| 0601–0739 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
 
 ## 当前最新任务（简记）
 
