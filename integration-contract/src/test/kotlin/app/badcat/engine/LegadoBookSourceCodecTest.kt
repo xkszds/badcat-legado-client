@@ -54,7 +54,7 @@ class LegadoBookSourceCodecTest {
               "exploreUrl": "https://reader.example/explore",
               "searchUrl": "https://reader.example/search?q={{key}}",
               "ruleExplore": {"bookList": "div.explore"},
-              "ruleSearch": {"bookList": "div.book", "name": "h3@text"},
+              "ruleSearch": {"bookList": "div.book", "name": "h3@text", "rawJson": {"wireFuture": true}},
               "ruleBookInfo": {"name": "h1@text"},
               "ruleToc": {"chapterList": "a.chapter"},
               "ruleContent": {"content": "#content"},
@@ -83,7 +83,8 @@ class LegadoBookSourceCodecTest {
         assertEquals("typeof login === 'function'", engineSource.loginCheckJs)
         assertEquals("https://reader.example/lib.js", engineSource.jsLib)
         assertEquals("function search() { return []; }", engineSource.mainJs)
-        assertTrue(engineSource.ruleSearchJson!!.contains("div.book"))
+        val searchRuleWire = JsonParser.parseString(engineSource.ruleSearchJson).asJsonObject
+        assertTrue(searchRuleWire.getAsJsonObject("rawJson").get("wireFuture").asBoolean)
         assertTrue(engineSource.ruleContentJson!!.contains("#content"))
 
         val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(listOf(source)))
