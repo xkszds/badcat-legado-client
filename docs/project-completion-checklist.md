@@ -1784,7 +1784,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-10 固定上游实体身份相等语义（0827）
 
 - **问题定位：** 直接读取固定上游 `Book.kt`、`BookChapter.kt`、`SearchBook.kt`，确认三类实体分别重写 `equals/hashCode`：Book 按 `bookUrl`、BookChapter 按 `url`、SearchBook 按 `bookUrl`。本地三个投影虽然字段和 JSON 序列化已对齐，却仍使用 Kotlin `data class` 自动生成的全字段相等；同一数据库身份在元数据变化后会被错误视为不同对象，集合去重行为也偏离上游。
-- **生产修复：** `LegadoBook`、`LegadoBookChapter`、`LegadoSearchBook` 显式实现固定上游的身份相等与 hashCode；不改变 wire JSON、字段映射或 rawJson 保留行为。
+- **生产修复：** `LegadoBook`、`LegadoBookChapter`、`LegadoSearchBook` 显式实现固定上游的身份相等与 hashCode；`LegadoSearchBook` 同时实现 `Comparable`，按 `originOrder` 降序排列。不改变 wire JSON、字段映射或 rawJson 保留行为。
 - **回归源码：** 新增 `matchesPinnedUpstreamBookChapterAndSearchBookIdentityEquality`，分别验证相同身份但不同元数据仍相等、hashCode 一致、Set 去重，以及 Book 不同 bookUrl 不相等。
 - **源码统计：** 模型契约测试 `@Test` 方法 59 项；这是源码数量，不代表执行或通过。
 - **验证状态：** 已通过 GitHub 直接读取固定上游源码、生产修改、测试源码和文档的静态核对；未执行 Gradle/Kotlin 测试，未启动 Actions，未修改 workflow，未使用服务器，未构建 APK。第一阶段仍未完成。
