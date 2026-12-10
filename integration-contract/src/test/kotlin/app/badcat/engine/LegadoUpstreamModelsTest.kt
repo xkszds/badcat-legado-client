@@ -11,6 +11,24 @@ import kotlin.test.assertTrue
 class LegadoUpstreamModelsTest {
 
     @Test
+    fun matchesPinnedBookSourceIdentityByUrlOnly() {
+        val before = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"same-source","bookSourceName":"Before","bookSourceGroup":"A","enabled":true}"""
+        )
+        val after = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"same-source","bookSourceName":"After","bookSourceGroup":"B","enabled":false}"""
+        )
+        assertEquals(before, after)
+        assertEquals(before.hashCode(), after.hashCode())
+        assertEquals(1, setOf(before, after).size)
+        assertFalse(
+            before == LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"different-source","bookSourceName":"Before","bookSourceGroup":"A","enabled":true}"""
+            )
+        )
+    }
+
+    @Test
     fun matchesPinnedUpstreamBookChapterAndSearchBookIdentityEquality() {
         val bookBefore = LegadoUpstreamModelJson.decodeBook(
             """{"bookUrl":"same-book","name":"Before","author":"A"}"""
