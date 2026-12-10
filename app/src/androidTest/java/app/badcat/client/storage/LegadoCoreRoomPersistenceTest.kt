@@ -1,6 +1,7 @@
 package app.badcat.client.storage
 
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.LegadoBook
@@ -240,6 +241,83 @@ class LegadoCoreRoomPersistenceTest {
             assertEquals("keep", restoredChapterWire.get("futureChapter").asString)
         } finally {
             db.close()
+        }
+    }
+
+
+    @Test
+    fun bookChapterAndSearchFutureFieldsSurviveDatabaseCloseAndReopen() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "legado-core-reopen-contract-test.db"
+        context.deleteDatabase(databaseName)
+        try {
+            val first = Room.databaseBuilder(context, LegadoCoreDatabase::class.java, databaseName)
+                .allowMainThreadQueries()
+                .build()
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"reopen-source","bookSourceName":"Source","futureSource":{"id":9}}"""
+            )
+            first.withTransaction {
+                first.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+                first.bookSourceRaw().insertAll(
+                    listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+                )
+            }
+            val store = LegadoCoreModelStore(first)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"reopen-book","origin":"reopen-source","name":"Novel","author":"Author","futureBook":{"value":"book"}}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"reopen-chapter","bookUrl":"reopen-book","title":"Chapter","index":0,"futureChapter":{"value":"chapter"}}"""
+            )
+            store.replaceBookAndChapters(book, listOf(chapter))
+            store.saveSearchBooks(
+                listOf(
+                    LegadoUpstreamModelJson.decodeSearchBook(
+                        """{"bookUrl":"reopen-search","origin":"reopen-source","originName":"Source","name":"Search","author":"Author","tocUrl":"toc","futureSearch":{"value":"search"}}"""
+                    )
+                )
+            )
+            first.close()
+
+            val reopened = Room.databaseBuilder(context, LegadoCoreDatabase::class.java, databaseName)
+                .allowMainThreadQueries()
+                .build()
+            try {
+                val reopenedStore = LegadoCoreModelStore(reopened)
+                val loadedBook = reopenedStore.book("reopen-book")!!
+                val loadedChapter = reopenedStore.chapters("reopen-book").single()
+                val loadedSearch = reopenedStore.searchBooks("reopen-source").single()
+                val loadedSource = reopened.bookSourceRaw().get("reopen-source")!!.rawJson
+
+                assertEquals(
+                    "book",
+                    JsonParser.parseString(
+                        LegadoUpstreamModelJson.encodeLossless(loadedBook.rawJson, loadedBook)
+                    ).asJsonObject.getAsJsonObject("futureBook").get("value").asString,
+                )
+                assertEquals(
+                    "chapter",
+                    JsonParser.parseString(
+                        LegadoUpstreamModelJson.encodeLossless(loadedChapter.rawJson, loadedChapter)
+                    ).asJsonObject.getAsJsonObject("futureChapter").get("value").asString,
+                )
+                assertEquals(
+                    "search",
+                    JsonParser.parseString(
+                        LegadoUpstreamModelJson.encodeLossless(loadedSearch.rawJson, loadedSearch)
+                    ).asJsonObject.getAsJsonObject("futureSearch").get("value").asString,
+                )
+                assertEquals(
+                    9,
+                    JsonParser.parseString(loadedSource).asJsonObject
+                        .getAsJsonObject("futureSource").get("id").asInt,
+                )
+            } finally {
+                reopened.close()
+            }
+        } finally {
+            context.deleteDatabase(databaseName)
         }
     }
 
