@@ -2450,6 +2450,9 @@ class LegadoCoreRoomPersistenceTest {
 
             assertTrue(runCatching { store.book("orphan-book-raw") }.isFailure)
             assertTrue(runCatching { store.exportBooksJson() }.isFailure)
+            // A missing typed parent must not make deleteBook silently ignore
+            // a raw-only extension row.
+            assertTrue(runCatching { store.deleteBook("orphan-book-raw") }.isFailure)
             assertTrue(
                 runCatching {
                     store.saveBook(
