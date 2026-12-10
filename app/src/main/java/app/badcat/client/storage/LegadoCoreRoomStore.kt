@@ -628,8 +628,9 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         // ReadConfig is local reading state: a source refresh that omits it or
         // explicitly sends null must retain the stored value. A supplied object,
         // or a typed edit with no parent wire snapshot, is an intentional update.
-        val retainStoredReadConfig = old != null && incomingWire != null &&
-            (!incomingWire.has("readConfig") || incomingWire.get("readConfig").isJsonNull)
+        val retainStoredReadConfig = old != null && (
+            incomingWire == null || !incomingWire.has("readConfig") || incomingWire.get("readConfig").isJsonNull
+        )
         val mergedBase = if (old == null) input else input.copy(
             customCoverUrl = old.customCoverUrl,
             persistedCoverUrl = old.persistedCoverUrl,
