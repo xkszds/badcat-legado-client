@@ -59,8 +59,9 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 **0729 当前已写入 main 的生产源码：**
 - 根 Gradle 增加与 pinned 上游一致的 KSP `2.3.12`；app 增加 Room `2.8.4` runtime/ktx/compiler 与 schema export 配置（版本来自固定上游 revision `330e606c4d57e08adc056ff8ab7a4132c784da9a`）。
 - 新增 `LegadoCoreDatabase`，独立数据库名 `legado-core-v1.db`、schema version 1；实现 BookSource/Book/BookChapter/SearchBook 四实体共 102 个 pinned 列、主键、索引、外键/级联和 Kotlin 默认值/SQL 默认值分离。
-- 新增四类 DAO；六类 BookSource rule 与 `ReadConfig` Room converters；额外 `legado_book_source_raw` 保留未知字段/显式 null，`legado_migration_markers` 记录旧 catalog 迁移摘要。
-- 新增 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt`：四实体 102 列 manifest 字段集合、六类规则 converter round-trip/null、ReadConfig converter、四实体 mapper 契约测试源码（未运行）。
+- 新增四类 DAO；六类 BookSource rule 与 `ReadConfig` Room converters；BookSource/Book/BookChapter/SearchBook 各自的 raw JSON extension 表保留未知字段/显式 null，`legado_migration_markers` 记录旧 catalog 迁移摘要。
+- 新增 `LegadoCoreModelStore`：Book/BookChapter/SearchBook 的 typed row 与 raw JSON extension 同事务写入/读取，目录替换具备事务边界，书籍更新保留本地封面与 ReadConfig。
+- 新增 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt` 与 `app/src/androidTest/java/app/badcat/client/storage/LegadoCoreRoomPersistenceTest.kt`：四实体 102 列字段/JVM 类型、六类规则 converter、ReadConfig converter、四实体 mapper、raw JSON 保真与 FK cascade、Book 本地配置保留测试源码（未运行）。
 - `FileBookSourceCatalog` 已改为兼容门面，调用 Room 仓储；旧 `legado-book-sources.json` 只读导入，先保留 `.pre-room.bak` 快照，再在同一 DB transaction 写入四实体源数据、raw JSON 与完成 marker。重复 source URL 采用最后一条覆盖；原文件不删除。
 - BookSource 的 import/setEnabled/remove/export/all 已由 Room 仓储承接；entity 与 raw JSON 在同一事务写入，删除通过外键级联清理 raw row/SearchBook。
 
