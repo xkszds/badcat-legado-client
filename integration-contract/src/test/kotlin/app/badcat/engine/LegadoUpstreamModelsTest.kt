@@ -221,18 +221,18 @@ class LegadoUpstreamModelsTest {
 
     @Test
     fun bookSourceImportArrayPreservesExactRawJsonForEachEntry() {
-        val first = """{ "bookSourceUrl" : "https://source-a.example", "bookSourceName" : "A", "future" : { "text" : "comma, brace }, bracket ] and escaped quote: \\" ", "values" : [ 1, { "x" : 2 } ] } }"""
-        val second = """\t{ "bookSourceUrl":"https://source-b.example", "bookSourceName":"B", "future":[ "}", "]", ",", "\\\\" ] }"""
+        val first = """{ "bookSourceUrl" : "https://source-a.example", "bookSourceName" : "A", "future" : { "text" : "comma, brace }, bracket ] and escaped quote: \"ok\"", "values" : [ 1, { "x" : 2 } ] } }"""
+        val second = "\t" + """{ "bookSourceUrl":"https://source-b.example", "bookSourceName":"B", "future":[ "}", "]", ",", "\\\\" ] }"""
         val raw = "[\n  $first,\n$second\n]"
         val decoded = LegadoUpstreamModelJson.decodeBookSourceImport(raw)
             as LegadoBookSourceImportDocument.Sources
 
         assertEquals(2, decoded.items.size)
         assertEquals(first, decoded.items[0].rawJson)
-        assertEquals(second.trimStart(), decoded.items[1].rawJson)
+        assertEquals(second, decoded.items[1].rawJson)
         val exported = LegadoUpstreamModelJson.encodeBookSourcesLossless(decoded.items)
         assertTrue(exported.contains(first))
-        assertTrue(exported.contains(second.trimStart()))
+        assertTrue(exported.contains(second))
     }
 
     @Test
