@@ -170,3 +170,10 @@ Pinned \`DatabaseMigrations.kt\` 包含从早期版本到 113 的大量手写迁
 - 迁移必须保留 Badcat 自身身份语义：收藏 `(sourceId,bookUrl)`、文件夹 UUID、阅读像素 `scrollY`、多 key 书签及最近章节历史，不能直接映射为上游 Book/BookGroup/Bookmark/ReadRecord 的主键或字符位置。
 
 **当前判断：** 第一阶段仍为 PARTIAL / NOT VERIFIED。后续继续补齐第一阶段可验证的模型/Room/schema/迁移闭环；不得提前进入 AnalyzeRule，也不得将后续生产链路接线冒充第一阶段完成。本补记仅来自 GitHub 源码静态审查，不代表测试或 CI 通过。
+
+
+## 2026-12-10 固定上游模型字段集合复核（0833）
+
+直接读取 pinned 上游 revision `330e606c4d57e08adc056ff8ab7a4132c784da9a` 的四个实体源文件，与本地投影构造器逐项比对，持久字段名集合一致：BookSource 33 项、Book 34 项、BookChapter 17 项、SearchBook 18 项。仓库已有 `pinnedEntityProjectionFieldNamesMatchUpstreamConstructors` 契约测试覆盖字段集合，核心字段类型守卫也已存在。
+
+Room schema 生成配置并非缺失：`app/build.gradle.kts` 配置 KSP `room.schemaLocation` 为 `app/schemas`，数据库注解 `exportSchema = true`。但 `app/schemas` 当前没有生成文件，故只有配置与静态 manifest 对照，尚无 Room/KSP 实际 schema export 证据。测试和 KSP 仍未执行；第一阶段继续 PARTIAL / NOT VERIFIED。
