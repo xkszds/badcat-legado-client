@@ -225,16 +225,21 @@ class LegadoBookSourceCodecTest {
     }
 
     @Test
-    fun rejectsDuplicateSourceUrlsInsteadOfSilentlyOverwriting() {
+    fun preservesDuplicateSourceEntriesLikePinnedLegadoImportAndExport() {
         val duplicate = """
             [
-              {"bookSourceUrl":"https://same.example","bookSourceName":"First"},
-              {"bookSourceUrl":"https://same.example","bookSourceName":"Second"}
+              {"bookSourceUrl":"https://same.example","bookSourceName":"First","future":{"n":1}},
+              {"bookSourceUrl":"https://same.example","bookSourceName":"Second","future":{"n":2}}
             ]
         """.trimIndent()
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBookSourceCodec.decode(duplicate)
-        }
+        val decoded = LegadoBookSourceCodec.decode(duplicate)
+        assertEquals(listOf("First", "Second"), decoded.map { it.name })
+        val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(decoded)).asJsonArray
+        assertEquals(2, exported.size())
+        assertEquals("First", exported[0].asJsonObject.get("bookSourceName").asString)
+        assertEquals("Second", exported[1].asJsonObject.get("bookSourceName").asString)
+        assertEquals(1, exported[0].asJsonObject.getAsJsonObject("future").get("n").asInt)
+        assertEquals(2, exported[1].asJsonObject.getAsJsonObject("future").get("n").asInt)
     }
 
     @Test
@@ -269,15 +274,12 @@ class LegadoBookSourceCodecTest {
     }
 
     @Test
-    fun rejectsOversizedAndDuplicateSourceExports() {
+    fun rejectsOversizedSourceExports() {
         val source = LegadoBookSourceCodec.decode(
             """{"bookSourceUrl":"https://export.example","bookSourceName":"Export"}"""
         ).single()
         assertFailsWith<IllegalArgumentException> {
             LegadoBookSourceCodec.encode(List(LegadoBookSourceCodec.MAX_SOURCES + 1) { source })
-        }
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBookSourceCodec.encode(listOf(source, source))
         }
     }
 

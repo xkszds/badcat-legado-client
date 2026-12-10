@@ -113,13 +113,7 @@ object LegadoBookSourceCodec {
             }
             decodeObject(element.asJsonObject, index)
         }
-        val duplicateIds = decoded.groupingBy { it.sourceId }
-            .eachCount()
-            .filterValues { count -> count > 1 }
-            .keys
-        require(duplicateIds.isEmpty()) {
-            "Duplicate bookSourceUrl values: ${duplicateIds.joinToString()}"
-        }
+        // Pinned Legado import accepts repeated source URLs; its Room DAO uses REPLACE.
         return decoded
     }
 
@@ -133,10 +127,7 @@ object LegadoBookSourceCodec {
         require(sources.size <= MAX_SOURCES) {
             "Book-source export exceeds the $MAX_SOURCES source limit"
         }
-        val duplicateIds = sources.groupingBy { it.sourceId }.eachCount().filterValues { it > 1 }.keys
-        require(duplicateIds.isEmpty()) {
-            "Duplicate bookSourceUrl values: ${duplicateIds.joinToString()}"
-        }
+        // Keep duplicate entries in the wire document; upstream DAO applies REPLACE on insert.
         val array = JsonArray()
         sources.forEach { source -> array.add(encodeSourceObject(source)) }
         return array.toString().also { encoded ->

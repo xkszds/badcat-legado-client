@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 第三类第四册最新登记 0718（0601–0718，共 118 条）；当前核心主线仍处于第一阶段。
+- 第三类第四册最新登记 0719（0601–0719，共 119 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -376,3 +376,9 @@
 - 固定上游 revision 330e606c4d57e08adc056ff8ab7a4132c784da9a，静态提取六类规则实体构造字段并与 projection 比对：ExploreRule 10、SearchRule 11、BookInfoRule 12、TocRule 10、ContentRule 13、ReviewRule 30，字段名集合全部匹配。
 - 扩展 pinnedEntityProjectionFieldNamesMatchUpstreamConstructors 反射测试，将六类规则字段也纳入锁定。测试未运行，不能标记通过。
 - 同步静态核对 Book/BookSource/BookChapter/SearchBook 主实体字段名集合均匹配；无 Room runtime、CI、APK 或第二层验收。第四册 0601–0718，共 118 条，剩余 82 条。
+
+
+## 2026-12-10 第三类 0719：BookSource 重复 URL 导入/导出上游语义（源码未验证）
+- 对照 pinned BookSourceImport.kt 与 SourceHelp/BookSourceDao：数组导入不拒绝重复 bookSourceUrl，DAO 使用 OnConflictStrategy.REPLACE。
+- 移除 codec decode/encode 的重复 source URL 拒绝；重复记录按原始顺序保留，rawJson 独立保留各自未知字段。FileBookSourceCatalog 既有 LinkedHashMap 合并行为对同 ID 后项覆盖，和 DAO REPLACE 的最终值一致。
+- 新增重复 URL 两条记录的 decode→encode round-trip fixture；未运行测试/编译。未启动/取消 CI、未修改 workflow、未构建 APK。第四册 0601–0719，共 119 条，剩余 81 条。
