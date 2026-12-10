@@ -289,10 +289,12 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 
 @Dao interface LegadoBookRawDao {
  @Query("SELECT * FROM legado_book_raw WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoBookRawEntity?
+ @Query("DELETE FROM legado_book_raw WHERE bookUrl = :bookUrl") suspend fun delete(bookUrl: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(item: LegadoBookRawEntity)
 }
 @Dao interface LegadoBookChapterRawDao {
  @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl") suspend fun byBook(bookUrl: String): List<LegadoBookChapterRawEntity>
+ @Query("DELETE FROM legado_chapter_raw WHERE bookUrl = :bookUrl AND url = :url") suspend fun delete(bookUrl: String, url: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterRawEntity>)
 }
 @Dao interface LegadoSearchBookRawDao {
