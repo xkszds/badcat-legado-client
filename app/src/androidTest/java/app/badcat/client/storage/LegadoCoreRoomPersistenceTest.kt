@@ -2445,6 +2445,14 @@ class LegadoCoreRoomPersistenceTest {
             assertNotNull(db.bookSources().get("orphan-guard-source"))
             assertNotNull(db.searchBookRaw().get("target-orphan-search"))
             sqlite.execSQL("DELETE FROM legado_search_book_raw WHERE bookUrl = 'target-orphan-search'")
+            // The unrelated orphan must not block a replacement of this
+            // source either; only children that this REPLACE can cascade matter.
+            val replacement = catalog.importJson(
+                """{"bookSourceUrl":"orphan-guard-source","bookSourceName":"Updated source"}"""
+            )
+            assertTrue(replacement is app.badcat.engine.EngineResult.Success)
+            assertNotNull(db.searchBooks().get("target-search-row"))
+
             // Restore normal FK cascade behavior before asserting the successful
             // deletion path; the injected orphan rows above already exist.
             sqlite.execSQL("PRAGMA foreign_keys = ON")
