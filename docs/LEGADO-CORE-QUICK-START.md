@@ -25,7 +25,7 @@
 
 ## 分支基线与收敛决策（2026-12-10）
 
-- **唯一后续工作基线：\`main\`。** 当前仓库的 \`AGENTS.md\` 与本快速入口均以 \`main\` 上的模型/序列化第一阶段为当前主线；当前 main exact HEAD 以本轮最新提交 `4ca79d653a60cc55521ea0a88e7f42f052a42906` 为准。
+- **唯一后续工作基线：\`main\`。** 当前仓库的 \`AGENTS.md\` 与本快速入口均以 \`main\` 上的模型/序列化第一阶段为当前主线；main exact HEAD 以 GitHub 当前 `main` ref 为准；本轮所有实现/状态提交均记入 0729 ledger，不从旧快照推断分支状态。
 - \`integration/legado-upstream-runtime\` 与 \`main\` 从共同祖先 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；GitHub compare 显示 integration 独有 3,605 commits，main 独有 270 commits。两边不属于可安全快进的同一条提交线，差异包含大量运行时源码、测试、工作流和历史 CI/审计文件。
 - **不做整支合并、rebase、force-push 或删除分支。** 这会把不同阶段的代码/验证记录混杂，且违反保留 exact-SHA 历史的要求。保留 integration 分支作为旧 Runtime-3.0 架构审计快照；其 §24.438/§24.439 等审计仅作参考，不自动视为 main 的当前状态或验收证据。
 - 以后所有模型/序列化补齐、任务登记和提交统一写入 \`main\`；只有逐项核对后确实需要的独立审计结论才迁移为新的 main 记录。CI 仍按授权门禁执行，不因分支收敛自动触发或取消。
@@ -61,11 +61,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 `LegadoCoreDatabase`，独立数据库名 `legado-core-v1.db`、schema version 1；实现 BookSource/Book/BookChapter/SearchBook 四实体共 102 个 pinned 列、主键、索引、外键/级联和 Kotlin 默认值/SQL 默认值分离。
 - 新增四类 DAO；六类 BookSource rule 与 `ReadConfig` Room converters；BookSource/Book/BookChapter/SearchBook 各自的 raw JSON extension 表保留未知字段/显式 null，`legado_migration_markers` 记录旧 catalog 迁移摘要。
 - 新增 `LegadoCoreModelStore`：Book/BookChapter/SearchBook 的 typed row 与 raw JSON extension 同事务写入/读取，目录替换具备事务边界，书籍更新保留本地封面与 ReadConfig。
-- 新增 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt` 与 `app/src/androidTest/java/app/badcat/client/storage/LegadoCoreRoomPersistenceTest.kt`：四实体 102 列字段/JVM 类型、六类规则 converter、ReadConfig converter、四实体 mapper、raw JSON 保真与 FK cascade、Book 本地配置保留测试源码（未运行）。
+- 新增 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt` 与 `app/src/androidTest/java/app/badcat/client/storage/LegadoCoreRoomPersistenceTest.kt`、`app/src/androidTest/java/app/badcat/client/storage/LegadoBookSourceMigrationTest.kt`：四实体 102 列字段/JVM 类型、六类规则 converter、ReadConfig converter、四实体 mapper、raw JSON 保真与 FK cascade、Book 本地配置保留、旧 AtomicFile 迁移重复执行/损坏恢复/备份保留测试源码（未运行）。
 - `FileBookSourceCatalog` 已改为兼容门面，调用 Room 仓储；旧 `legado-book-sources.json` 只读导入，先保留 `.pre-room.bak` 快照，再在同一 DB transaction 写入四实体源数据、raw JSON 与完成 marker。重复 source URL 采用最后一条覆盖；原文件不删除。
 - BookSource 的 import/setEnabled/remove/export/all 已由 Room 仓储承接；entity 与 raw JSON 在同一事务写入，删除通过外键级联清理 raw row/SearchBook。
 
-**尚未完成/未验证：** KSP/Gradle 编译、Room 生成 schema 与 pinned 102 列逐项比对、Room DAO 测试、迁移成功/失败注入/重复启动/备份摘要回归；Book/BookChapter/SearchBook 尚未接入 search/detail/TOC 的生产读写链。0729 是 PARTIAL IMPLEMENTATION，不代表第一阶段完成。旧文件和备份均保留；Badcat 收藏/文件夹/像素进度/书签/历史、Cookie/session/script KV、章节正文 cache 均未迁移。
+**尚未完成/未验证：** KSP/Gradle 编译、Room 生成 schema 与 pinned 102 列逐项比对、Room DAO 测试、迁移 DB 事务失败注入/重复启动/备份摘要回归；Book/BookChapter/SearchBook 尚未接入 search/detail/TOC 的生产读写链。0729 是 PARTIAL IMPLEMENTATION，不代表第一阶段完成。旧文件和备份均保留；Badcat 收藏/文件夹/像素进度/书签/历史、Cookie/session/script KV、章节正文 cache 均未迁移。
 
 **唯一下一步：** 补齐并验证 Room schema/DAO/迁移测试矩阵，修正静态复核发现的问题；然后将 Book/BookChapter/SearchBook DAO 接到对应模型存取路径。第一阶段完成前不进入 AnalyzeRule/AnalyzeUrl。Gate #1–#6 与 PoC-3 继续独立阻塞，production nested java.ajax 保持 fail-closed。CI/APK/第二层验收继续遵守授权门禁。
 
