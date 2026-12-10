@@ -578,6 +578,16 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         check((existingByUrl == null) == (rawAtIncomingUrl == null)) {
             "Book typed/raw identity differs for ${input.bookUrl}; refusing a lossy overwrite"
         }
+        if (existingByUrl == null) {
+            // Creating a parent Book can make FK-orphaned TOC rows visible again.
+            // A metadata-only save must never silently adopt child snapshots left
+            // behind by an external write that bypassed SQLite foreign keys.
+            val orphanChapters = db.chapters().byBook(input.bookUrl)
+            val orphanChapterRaw = db.chapterRaw().byBook(input.bookUrl)
+            check(orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
+                "New Book ${input.bookUrl} has orphaned Chapter rows; refusing to attach them implicitly"
+            }
+        }
         val old = existingByUrl ?: db.books().getByNameAuthor(input.name, input.author)
         val oldRaw = old?.let { existing ->
             db.bookRaw().get(existing.bookUrl)?.rawJson?.let { checkedBookEntity(existing, it) }
@@ -622,6 +632,16 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val targetRaw = db.bookRaw().get(book.bookUrl)
             check((targetEntity == null) == (targetRaw == null)) {
                 "Book typed/raw identity differs for ${book.bookUrl}; refusing a lossy replacement"
+            }
+            if (targetEntity == null) {
+                // The target URL has no Book parent yet. Any existing TOC rows at
+                // that identity are orphans, not a valid prior snapshot to merge
+                // into the incoming complete replacement.
+                val orphanChapters = db.chapters().byBook(book.bookUrl)
+                val orphanChapterRaw = db.chapterRaw().byBook(book.bookUrl)
+                check(orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
+                    "New Book ${book.bookUrl} has orphaned Chapter rows; refusing to attach or replace them"
+                }
             }
             val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { previousUrl ->
                 val previousEntity = db.books().get(previousUrl)
