@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0752；分册范围 0601–0752，共 152 条，剩余 48 条。
+- 第三类最新登记：0753；分册范围 0601–0753，共 153 条，剩余 47 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -70,7 +70,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换的未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0751 补齐模型/ReadConfig/BookSource 单对象和数组导入导出原始文本保留及 Room 快照合并 no-op 路径。0752 修复无类型 Map 数字转换在 Long 边界使用 Double 比较造成的越界误判：改用 BigDecimal 精确判断整数性与 Long 范围，超范围/非整数回退 Double，并覆盖 Long.MIN/MAX、越界值和指数数值的测试源码。另已静态对照固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig 和六类规则模型构造字段；该对照不代表运行时/Room 测试。新增测试源码均尚未执行。下一步继续 Room mapper/converter 原始文本及类型边界审计，在可访问环境生成 Room schema export 与上游 schema 113 机器比对，并执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、未知字段合并、状态 UPDATE、迁移幂等/故障回滚及 close/reopen 测试；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0751 补齐模型/ReadConfig/BookSource 单对象与数组原始文本保留、Room 快照 no-op 和主 codec 导出；0752 修复无类型 Map 数字转换 Long 边界精度误判。0753 修复六类 BookSource Room 规则 converter 仅做 typed Gson 序列化、编辑已知规则字段时丢弃 future rule 字段的问题：六类规则模型增加 transient rawJson，列解码保留原始 JSON（含 legacy JSON-string 内文），未修改时精确保留原文，修改已知字段时通过 lossless merge 保留未知字段；新增六类规则列原文、未知字段编辑和 legacy string 测试源码。固定上游模型字段对照属于静态审计，不代表 Room 运行验证。新增测试源码均尚未执行。下一步继续核对 Room mapper 与原始扩展表的写入/读取一致性，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
