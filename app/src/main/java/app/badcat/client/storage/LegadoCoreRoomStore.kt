@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import androidx.room.*
 import androidx.room.withTransaction
 import app.badcat.engine.*
+import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
@@ -1054,22 +1055,33 @@ class LegadoRoomBookSourceCatalog(
      val checkedRaw=raw
       ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
      checkedBookSourceEntity(entity,checkedRaw.rawJson)
-     // Removing a source cascades through every SearchBook and its raw
-     // extension. Validate the full typed/raw identity set, not only typed
-     // children selected by origin: an orphan raw row is otherwise invisible
-     // to bySource() and would be stranded by the parent cascade.
-     val allSearchRows=db.searchBooks().all()
-     val allSearchRawRows=db.searchBookRaw().all()
-     val typedSearchIds=allSearchRows.map { it.bookUrl }.toSet()
-     val rawSearchById=allSearchRawRows.associateBy { it.bookUrl }
-     check(typedSearchIds == rawSearchById.keys) {
-      val missing=typedSearchIds-rawSearchById.keys
-      val orphaned=rawSearchById.keys-typedSearchIds
-      "SearchBook typed/raw identity sets differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]; refusing source removal"
+     // Only this source's SearchBook children will be cascade-deleted.
+     // Validate that exact child set, while also discovering raw-only children
+     // (which have no typed row for bySource() to return). A valid raw snapshot
+     // identifies its owner through the upstream "origin" field. Malformed or
+     // ownerless raw rows fail closed because their cascade impact is unknown.
+     val typedSearchRows=db.searchBooks().bySource(sourceId)
+     val rawSearchRows=db.searchBookRaw().all()
+     val rawChildrenForSource=rawSearchRows.filter { row ->
+      val wire=try {
+       JsonParser.parseString(row.rawJson).takeIf { it.isJsonObject }?.asJsonObject
+      } catch (e:Exception) {
+       null
+      }
+      check(wire != null && wire.has("origin") && !wire.get("origin").isJsonNull) {
+       "SearchBook raw JSON ownership is unknown for ${row.bookUrl}; refusing source removal"
+      }
+      wire.get("origin").asString == sourceId
      }
-     allSearchRows.forEach { search ->
-      val searchRaw=rawSearchById.getValue(search.bookUrl).rawJson
-      checkedSearchBookEntity(search,searchRaw)
+     val typedSearchById=typedSearchRows.associateBy { it.bookUrl }
+     val rawSearchById=rawChildrenForSource.associateBy { it.bookUrl }
+     check(typedSearchById.keys == rawSearchById.keys) {
+      val missing=typedSearchById.keys-rawSearchById.keys
+      val orphaned=rawSearchById.keys-typedSearchById.keys
+      "SearchBook children for source $sourceId differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]; refusing source removal"
+     }
+     typedSearchRows.forEach { search ->
+      checkedSearchBookEntity(search,rawSearchById.getValue(search.bookUrl).rawJson)
      }
      db.bookSources().delete(sourceId)>0
     })
