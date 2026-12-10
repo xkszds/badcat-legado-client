@@ -130,5 +130,3 @@
 - **0809：** 新增 Book+TOC 一致快照导出：一个 Room transaction 读取并校验父 Book 和所有 Chapter typed/raw，再分别输出原生 wire JSON；避免分开导出跨事务混合。增加 future 字段和缺失 Book fail-closed 回归源码，未执行。
 - **0810：** 新增四类模型完整快照导出：单一 Room transaction 校验 BookSource、Book、BookChapter、SearchBook 的 typed/raw 身份集合及已知字段投影，输出四种原生 JSON 数组并保留 future 字段；新增 Instrumentation 回归源码，覆盖四类 future 字段与每类 raw extension 缺失拒绝，尚未执行。
 
-
-- **0810：** 新增 `exportCompleteSnapshotJson()`，统一导出 BookSource/Book/BookChapter/SearchBook 四类模型；全量 typed/raw 行集合逐表对齐、已知字段投影校验及 future 字段保留均在同一 Room 事务快照内完成。新增 Instrumentation 测试源码，未执行；未启动 Actions、未修改 workflow、未构建 APK。
