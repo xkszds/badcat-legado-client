@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0833。
+- 第三类登记范围：0001–0835。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0833（0601–0833 共 233 条）。
+- 最新第三类登记：0835（0601–0835 共 235 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -40,6 +40,7 @@
 - **0830：** 新增 `LegadoCoreModelStore.bookSnapshot(bookUrl)`，同一事务读取 Book 与有序 TOC，校验全量 Book 与目标章节 typed/raw 完整性，避免分开读取造成跨刷新快照混合；新增无损/顺序/null 回归源码，未执行。
 - **0831：** 新增 `LegadoCoreModelStore.searchBook(bookUrl)` 单条 SearchBook 原子读取，校验全量 typed/raw 身份、来源父项及已知字段投影；新增 future 字段保留与 null 边界测试源码，未执行。
 - **0832：** 复核当前 Room 与迁移 owner：书源 facade 已委托 Room；Book/Chapter/SearchBook 仓储读取 API 已存在但尚未接入统一生产链；Badcat 收藏/文件夹/进度/书签/历史仍未迁移。`hhmss.db` 无仓库 schema 证据，原版数据只读。仅静态审计，无测试/CI 结果。
+- **0835：** 静态重新计数 Android Room Instrumentation 源码：核心持久化类 58 项、独立书源迁移类 5 项，合计 63 项；模型契约 59 项、Room JVM 契约 15 项不变。仅计数审计，未执行测试/Gradle/KSP/schema export，无 CI 通过证据。
 
 - **0726：** 六类 BookSource Room rule converter typed round-trip、legacy JSON-string 和跨列错配测试。
 - **0727：** 六类规则编辑后无损导出与未知字段保留测试。
