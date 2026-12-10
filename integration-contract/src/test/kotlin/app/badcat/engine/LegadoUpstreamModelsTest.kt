@@ -343,6 +343,16 @@ class LegadoUpstreamModelsTest {
         assertEquals(1000L, boundaries["exponentInteger"])
         assertEquals(0.001, boundaries["exponentFraction"])
 
+        // The pinned adapter uses ceil(Double) == Number.toLong().toDouble(),
+        // not exact decimal integrality. Preserve these edge cases explicitly.
+        val roundedIntegralTokens = LegadoUpstreamModelJson.gson.fromJson<Map<String, Any?>>(
+            """{"positiveNearInteger":3.0000000000000001,"negativeNearInteger":-3.0000000000000001,"underflow":1e-1000}""",
+            type,
+        )
+        assertEquals(3L, roundedIntegralTokens["positiveNearInteger"])
+        assertEquals(-3L, roundedIntegralTokens["negativeNearInteger"])
+        assertEquals(0L, roundedIntegralTokens["underflow"])
+
         val beyondDoubleIntegerPrecision = LegadoUpstreamModelJson.gson.fromJson<Map<String, Any?>>(
             """{"integer":9007199254740993,"wholeDecimal":9007199254740993.0}""",
             type,
