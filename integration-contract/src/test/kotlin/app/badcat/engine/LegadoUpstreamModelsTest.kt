@@ -1363,6 +1363,80 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun sixRuleAdaptersMatchPinnedOmittedEmptyExplicitNullAndLegacyStringDefaults() {
+        val omitted = LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"https://rule-defaults.example"}"""
+        )
+        assertEquals(null, omitted.ruleExplore)
+        assertEquals(null, omitted.ruleSearch)
+        assertEquals(null, omitted.ruleBookInfo)
+        assertEquals(null, omitted.ruleToc)
+        assertEquals(null, omitted.ruleContent)
+        assertEquals(null, omitted.ruleReview)
+
+        val emptyObjectsRaw = """{
+          "bookSourceUrl":"https://rule-empty.example",
+          "ruleExplore":{},
+          "ruleSearch":{},
+          "ruleBookInfo":{},
+          "ruleToc":{},
+          "ruleContent":{},
+          "ruleReview":{}
+        }"""
+        val emptyObjects = LegadoUpstreamBookSource.decode(emptyObjectsRaw)
+        assertEquals(LegadoExploreRule(), emptyObjects.ruleExplore)
+        assertEquals(LegadoSearchRule(), emptyObjects.ruleSearch)
+        assertEquals(LegadoBookInfoRule(), emptyObjects.ruleBookInfo)
+        assertEquals(LegadoTocRule(), emptyObjects.ruleToc)
+        assertEquals(LegadoContentRule(), emptyObjects.ruleContent)
+        assertEquals(LegadoReviewRule(), emptyObjects.ruleReview)
+        assertEquals(false, emptyObjects.ruleReview?.enabled)
+        assertEquals(
+            emptyObjectsRaw,
+            LegadoUpstreamModelJson.encodeLossless(emptyObjects.rawJson, emptyObjects),
+        )
+
+        val explicitNullRaw = """{
+          "bookSourceUrl":"https://rule-null-defaults.example",
+          "ruleExplore":null,
+          "ruleSearch":null,
+          "ruleBookInfo":null,
+          "ruleToc":null,
+          "ruleContent":null,
+          "ruleReview":null
+        }"""
+        val explicitNulls = LegadoUpstreamBookSource.decode(explicitNullRaw)
+        assertEquals(null, explicitNulls.ruleExplore)
+        assertEquals(null, explicitNulls.ruleSearch)
+        assertEquals(null, explicitNulls.ruleBookInfo)
+        assertEquals(null, explicitNulls.ruleToc)
+        assertEquals(null, explicitNulls.ruleContent)
+        assertEquals(null, explicitNulls.ruleReview)
+        assertEquals(
+            explicitNullRaw,
+            LegadoUpstreamModelJson.encodeLossless(explicitNulls.rawJson, explicitNulls),
+        )
+
+        val legacyStrings = LegadoUpstreamBookSource.decode(
+            """{
+              "bookSourceUrl":"https://rule-legacy-defaults.example",
+              "ruleExplore":"{}",
+              "ruleSearch":"{}",
+              "ruleBookInfo":"{}",
+              "ruleToc":"{}",
+              "ruleContent":"{}",
+              "ruleReview":"{}"
+            }"""
+        )
+        assertEquals(LegadoExploreRule(), legacyStrings.ruleExplore)
+        assertEquals(LegadoSearchRule(), legacyStrings.ruleSearch)
+        assertEquals(LegadoBookInfoRule(), legacyStrings.ruleBookInfo)
+        assertEquals(LegadoTocRule(), legacyStrings.ruleToc)
+        assertEquals(LegadoContentRule(), legacyStrings.ruleContent)
+        assertEquals(LegadoReviewRule(), legacyStrings.ruleReview)
+    }
+
+    @Test
     fun localDateAdapterMatchesPinnedIsoObjectAndInvalidValueSemantics() {
         val iso = LegadoUpstreamModelJson.decodeReadConfig(
             """{"startDate":"2026-12-10"}"""
