@@ -282,6 +282,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 }
 @Dao interface LegadoSearchBookDao {
  @Query("SELECT * FROM searchBooks WHERE origin = :sourceId ORDER BY time DESC") suspend fun bySource(sourceId: String): List<LegadoSearchBookEntity>
+ @Query("SELECT * FROM searchBooks WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoSearchBookEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookEntity>)
  @Query("DELETE FROM searchBooks WHERE time < :before") suspend fun deleteOlderThan(before: Long): Int
 }
@@ -296,6 +297,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 }
 @Dao interface LegadoSearchBookRawDao {
  @Query("SELECT * FROM legado_search_book_raw WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoSearchBookRawEntity?
+ @Query("DELETE FROM legado_search_book_raw WHERE bookUrl = :bookUrl") suspend fun delete(bookUrl: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookRawEntity>)
 }
 @Dao interface LegadoMigrationMarkerDao {
@@ -484,8 +486,15 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             // introduced by an earlier item in this very batch (not only the DB row).
             val mergedByBookUrl = LinkedHashMap<String, LegadoSearchBook>()
             items.forEach { item ->
-                val previousRaw = mergedByBookUrl[item.bookUrl]?.rawJson
-                    ?: db.searchBookRaw().get(item.bookUrl)?.rawJson.orEmpty()
+                val previousRaw = mergedByBookUrl[item.bookUrl]?.rawJson ?: run {
+                    val existing = db.searchBooks().get(item.bookUrl)
+                    if (existing != null) {
+                        db.searchBookRaw().get(item.bookUrl)?.rawJson
+                            ?: error("SearchBook raw JSON extension is missing for ${item.bookUrl}; refusing a lossy overwrite")
+                    } else {
+                        ""
+                    }
+                }
                 val mergedRaw = LegadoUpstreamModelJson.mergeUnknownFields(
                     previousRaw,
                     item.rawJson,
