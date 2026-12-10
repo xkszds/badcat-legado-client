@@ -33,7 +33,8 @@
 
 ## 当前最新任务（简记）
 - **0843（验证证据）：** 专用 Stage 1 Run #24：539 项集成/JVM 测试全部通过，KSP/schema export 和 Android Instrumentation Kotlin 编译成功；Instrumentation 安装测试 APK 时发生完整性验证超时，实际 0 项运行。仅测试 workflow 已在临时模拟器关闭包验证，Run #25 进行中；Stage 1 仍未完成。
-- **0844（验证与修复）：** 专用 Stage 1 Run #25：539 项集成/JVM 测试通过，KSP/schema export 与 Instrumentation 编译通过；Android Instrumentation 64 项实际运行，35 通过、29 失败。主要根因为 Book/SearchBook 动态时间默认值二次解码误判 typed/raw；另有测试夹具错误。已补稳定 projection baseline、动态默认值校验、DAO UPDATE 与测试夹具修正；Instrumentation 源码增至 65 项，Run #26 进行中；Stage 1 未完成。
+- **0844（验证与修复）：** 专用 Stage 1 Run #25：539 项集成/JVM 测试通过，KSP/schema export 与 Instrumentation 编译通过；Android Instrumentation 64 项实际运行，35 通过、29 失败。已修复动态默认值误判和测试夹具问题。
+- **0845（验证与修复）：** Run #29 的 Android Room Instrumentation 65 项中 64 项通过、1 项失败，唯一失败为类型化 Book 刷新未保留本地 ReadConfig。已提交修复 `9458cb8`，并在 `58ccd33` 增加同 URL 更新后的中间状态断言。专用 CI #30 正在运行 Android Instrumentation；最终结果待定，Stage 1 仍未完成。
 
 - **0828（源码登记，不是 CI 运行）：** 补齐固定上游 BookChapter/SearchBook 身份相等的反向边界断言；模型契约测试源码仍为 59 项，未执行，无 CI 通过证据。
 - **0829（源码登记，不是 CI 运行）：** 新增 Book 完整集合读取 API，读取前校验全量 typed/raw 身份及字段投影，测试覆盖排序、future 字段与 raw 缺失拒绝；Android Instrumentation 测试源码 56 项，未执行，无 CI 通过证据。
