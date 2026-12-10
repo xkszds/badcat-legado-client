@@ -1520,4 +1520,100 @@ class LegadoCoreRoomPersistenceTest {
         }
     }
 
+    @Test
+    fun nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val sourceJson = """{
+                "bookSourceUrl":"nested-raw-source",
+                "bookSourceName":"Nested source",
+                "ruleSearch":{"bookList":"li.book","futureRule":{"keep":"source-rule"}},
+                "futureSource":{"keep":"source-root"}
+            }"""
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(sourceJson)
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
+
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val catalogRead = catalog.all()
+            assertTrue(
+                "Nested rule converter rawJson must not be mistaken for typed-column divergence",
+                catalogRead is app.badcat.engine.EngineResult.Success,
+            )
+            val sourceExport = catalog.exportJson()
+            assertTrue(sourceExport is app.badcat.engine.EngineResult.Success)
+            val exportedSource = JsonParser.parseString(
+                (sourceExport as app.badcat.engine.EngineResult.Success).value
+            ).asJsonArray.single().asJsonObject
+            assertEquals(
+                "source-rule",
+                exportedSource.getAsJsonObject("ruleSearch")
+                    .getAsJsonObject("futureRule").get("keep").asString,
+            )
+            assertEquals(
+                "source-root",
+                exportedSource.getAsJsonObject("futureSource").get("keep").asString,
+            )
+            assertTrue(catalog.setEnabled(source.bookSourceUrl, false) is app.badcat.engine.EngineResult.Success)
+            assertTrue(catalog.exportJson() is app.badcat.engine.EngineResult.Success)
+
+            val store = LegadoCoreModelStore(db)
+            val originalBook = LegadoUpstreamModelJson.decodeBook(
+                """{
+                    "bookUrl":"nested-raw-book",
+                    "name":"Nested novel",
+                    "author":"Author",
+                    "readConfig":{
+                        "reverseToc":false,
+                        "paragraphAnchor":{
+                            "chapterUrl":"chapter-a",
+                            "itemId":"paragraph-a",
+                            "chapterPosition":17,
+                            "futureAnchor":{"keep":"anchor-value"}
+                        },
+                        "futureReadConfig":{"keep":"config-value"}
+                    },
+                    "futureBook":{"keep":"book-value"}
+                }"""
+            )
+            store.saveBook(originalBook)
+            val loaded = store.book(originalBook.bookUrl)!!
+            val changed = loaded.copy(
+                name = "Edited nested novel",
+                readConfig = loaded.readConfig!!.copy(reverseToc = true),
+                rawJson = "",
+            )
+            store.saveBook(changed)
+
+            val reloaded = store.book(originalBook.bookUrl)!!
+            assertEquals("Edited nested novel", reloaded.name)
+            assertEquals(true, reloaded.readConfig!!.reverseToc)
+            val exportedBook = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(reloaded.rawJson, reloaded)
+            ).asJsonObject
+            val readConfig = exportedBook.getAsJsonObject("readConfig")
+            assertEquals(
+                "config-value",
+                readConfig.getAsJsonObject("futureReadConfig").get("keep").asString,
+            )
+            assertEquals(
+                "anchor-value",
+                readConfig.getAsJsonObject("paragraphAnchor")
+                    .getAsJsonObject("futureAnchor").get("keep").asString,
+            )
+            assertEquals("book-value", exportedBook.getAsJsonObject("futureBook").get("keep").asString)
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
