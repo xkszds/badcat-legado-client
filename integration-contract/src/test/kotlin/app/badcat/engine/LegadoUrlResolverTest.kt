@@ -92,7 +92,7 @@ class LegadoUrlResolverTest {
             val raw = "search, {\"method\":\"$configured\"}"
             val result = LegadoUrlResolver.resolve("https://example.com/", raw)
             val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
-            assertEquals("method=$configured", actual, value.method)
+            assertEquals(actual, value.method, "method=$configured")
         }
     }
 
