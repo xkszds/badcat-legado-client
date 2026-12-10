@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0809（0601–0809 共 209 条）。
+- 最新第三类登记：0810（0601–0810 共 210 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -119,3 +119,4 @@
 - **0808：** Book/BookChapter/SearchBook JSON 导入入口补齐；Book 数组批量导入使用单一 Room 事务，Book+TOC 快照沿用原子替换，SearchBook 导入复用批量未知字段合并；新增 future 字段往返、TOC 归属校验和批量失败回滚测试源码，未执行。
 
 - **0809：** 新增 Book+TOC 同事务快照 JSON 导出接口；同一 Room transaction 内校验 Book 与所有 Chapter typed/raw，再输出原生 Book 对象和 Chapter 数组 wire JSON，防止分开导出时跨事务混合快照；补充 future 字段/缺失 Book 回归源码，未执行。
+- **0810：** 新增 BookSource/Book/BookChapter/SearchBook 四类完整模型统一事务快照导出；逐表核对 typed/raw 身份集合与已知字段投影，保留 future 字段，任一 raw extension 缺失时 fail-closed；新增 Instrumentation 回归源码，覆盖四类 future 字段和四类缺失扩展拒绝，未执行。
