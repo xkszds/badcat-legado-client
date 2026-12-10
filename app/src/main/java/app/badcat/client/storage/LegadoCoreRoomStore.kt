@@ -1136,15 +1136,20 @@ class LegadoRoomBookSourceCatalog(
      LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to
       LegadoBookSourceRawEntity(source.sourceId,json)
     }
+    if(replaceExisting) {
+     var replacesExistingSource=false
+     for((entity,_) in pairs) {
+      if(db.bookSources().get(entity.bookSourceUrl)!=null) {
+       replacesExistingSource=true
+       break
+      }
+     }
+     // Validate once per import batch, not once per source: large source
+     // imports must not repeatedly scan the complete SearchBook tables.
+     if(replacesExistingSource) validateSearchBookSnapshotsBeforeSourceCascade()
+    }
     pairs.forEach { (entity,raw) ->
      val existing=db.bookSources().get(entity.bookSourceUrl)
-     if(replaceExisting && existing!=null) {
-      // REPLACE deletes the existing parent before inserting the new row;
-      // SQLite then cascades through SearchBook and its raw extension table.
-      // Validate the complete typed/raw snapshot first so an orphaned or
-      // mismatched extension cannot be stranded by an import overwrite.
-      validateSearchBookSnapshotsBeforeSourceCascade()
-     }
      if(!replaceExisting && existing!=null) db.bookSources().update(entity)
      else db.bookSources().insertAll(listOf(entity))
      db.bookSourceRaw().insertAll(listOf(raw))
