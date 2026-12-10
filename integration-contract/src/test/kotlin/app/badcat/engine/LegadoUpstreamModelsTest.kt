@@ -754,7 +754,7 @@ class LegadoUpstreamModelsTest {
 
     @Test
     fun mergesUnknownTopLevelAndNestedFieldsWhenReplacingModelSnapshot() {
-        val oldSourceRaw = """{"bookSourceUrl":"s","ruleSearch":"{\\"bookList\\":\\"old\\",\\"futureRule\\":{\\"keep\\":true}}","futureSource":{"keep":7}}"""
+        val oldSourceRaw = """{"bookSourceUrl":"s","ruleSearch":"{\"bookList\":\"old\",\"futureRule\":{\"keep\":true}}","futureSource":{"keep":7}}"""
         val newSourceRaw = """{"bookSourceUrl":"s","ruleSearch":{"bookList":"new"}}"""
         val newSource = LegadoUpstreamBookSource.decode(newSourceRaw)
         val mergedSourceRaw = LegadoUpstreamModelJson.mergeUnknownFields(
