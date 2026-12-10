@@ -19,16 +19,13 @@ class LegadoCoreRoomContractTest {
 
     @Test
     fun roomKspSchemaMatchesPinnedKeysIndexesForeignKeysAndSqlDefaults() {
-        assertRoomEntityMetadata(LegadoBookSourceEntity::class.java, LegadoPinnedRoomSchema.bookSource)
-        assertRoomEntityMetadata(LegadoBookEntity::class.java, LegadoPinnedRoomSchema.book)
-        assertRoomEntityMetadata(LegadoBookChapterEntity::class.java, LegadoPinnedRoomSchema.bookChapter)
-        assertRoomEntityMetadata(LegadoSearchBookEntity::class.java, LegadoPinnedRoomSchema.searchBook)
+        assertRoomEntityMetadata(LegadoPinnedRoomSchema.bookSource)
+        assertRoomEntityMetadata(LegadoPinnedRoomSchema.book)
+        assertRoomEntityMetadata(LegadoPinnedRoomSchema.bookChapter)
+        assertRoomEntityMetadata(LegadoPinnedRoomSchema.searchBook)
     }
 
-    private fun assertRoomEntityMetadata(
-        entityClass: Class<*>,
-        contract: LegadoRoomEntityContract,
-    ) {
+    private fun assertRoomEntityMetadata(contract: LegadoRoomEntityContract) {
         val entity = roomSchemaEntity(contract.tableName)
         val fields = entity.getAsJsonArray("fields")
         val actualColumnShapes = fields.associate { element ->
