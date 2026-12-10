@@ -2416,4 +2416,73 @@ class LegadoCoreRoomPersistenceTest {
         }
     }
 
+
+    @Test
+    fun modelStoreRejectsOrphanedBookChapterAndSearchBookRawRows() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val imported = catalog.importJson(
+                """{"bookSourceUrl":"orphan-model-source","bookSourceName":"Source"}"""
+            )
+            assertTrue(imported is app.badcat.engine.EngineResult.Success)
+
+            val store = LegadoCoreModelStore(db)
+            store.importBookSnapshotJson(
+                """{"bookUrl":"orphan-model-book","name":"Book","author":"Author"}""",
+                """[{"url":"orphan-model-chapter","bookUrl":"orphan-model-book","title":"Chapter","index":0}]"""
+            )
+            store.importSearchBooksJson(
+                """{"bookUrl":"orphan-model-search","origin":"orphan-model-source","originName":"Source","name":"Search","author":"Author","tocUrl":"toc"}"""
+            )
+
+            // Inject raw-only rows with FK checks disabled to emulate an
+            // interrupted/externally damaged database. Every model family
+            // must surface the mismatch instead of silently dropping the row.
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            sqlite.execSQL("INSERT INTO legado_book_raw (bookUrl, rawJson) VALUES ('orphan-book-raw', '{}')")
+            sqlite.execSQL("INSERT INTO legado_chapter_raw (url, bookUrl, rawJson) VALUES ('orphan-chapter-raw', 'orphan-model-book', '{}')")
+            sqlite.execSQL("INSERT INTO legado_search_book_raw (bookUrl, rawJson) VALUES ('orphan-search-raw', '{}')")
+
+            assertTrue(runCatching { store.book("orphan-book-raw") }.isFailure)
+            assertTrue(runCatching { store.exportBooksJson() }.isFailure)
+            assertTrue(
+                runCatching {
+                    store.saveBook(
+                        LegadoUpstreamModelJson.decodeBook(
+                            """{"bookUrl":"orphan-book-raw","name":"Replacement","author":"Author"}"""
+                        )
+                    )
+                }.isFailure,
+            )
+
+            assertTrue(runCatching { store.chapters("orphan-model-book") }.isFailure)
+            assertTrue(runCatching { store.exportChaptersJson("orphan-model-book") }.isFailure)
+
+            assertTrue(runCatching { store.searchBooks("orphan-model-source") }.isFailure)
+            assertTrue(runCatching { store.exportSearchBooksJson("orphan-model-source") }.isFailure)
+            assertTrue(
+                runCatching {
+                    store.saveSearchBooks(
+                        listOf(
+                            LegadoUpstreamModelJson.decodeSearchBook(
+                                """{"bookUrl":"orphan-search-raw","origin":"orphan-model-source","originName":"Source","name":"Replacement","author":"Author","tocUrl":"toc"}"""
+                            )
+                        )
+                    )
+                }.isFailure,
+            )
+        } finally {
+            sqlite.execSQL("DELETE FROM legado_book_raw WHERE bookUrl = 'orphan-book-raw'")
+            sqlite.execSQL("DELETE FROM legado_chapter_raw WHERE url = 'orphan-chapter-raw' AND bookUrl = 'orphan-model-book'")
+            sqlite.execSQL("DELETE FROM legado_search_book_raw WHERE bookUrl = 'orphan-search-raw'")
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+            db.close()
+        }
+    }
+
 }
