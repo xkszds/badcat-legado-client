@@ -64,6 +64,7 @@ class LegadoBookSourceCodecTest {
         """.trimIndent()
 
         val source = LegadoBookSourceCodec.decode(input).single()
+        assertEquals(input, source.rawJson)
         assertEquals("https://reader.example/", source.sourceId)
         assertEquals("Example source", source.name)
         assertEquals("test", source.group)
@@ -111,10 +112,50 @@ class LegadoBookSourceCodecTest {
     }
 
     @Test
+    fun decodesArrayAndPreservesEachOriginalSourceJsonSlice() {
+        val first = """
+            {
+              "bookSourceUrl" : "https://slice-a.example",
+              "bookSourceName" : "A",
+              "header" : "{\\"X-Value\\":\\"a,b}[]\\\"c\\"}",
+              "future" : { "decimal" : 3.00 }
+            }
+        """.trimIndent()
+        val second = """
+            {
+                "bookSourceUrl" : "https://slice-b.example",
+                "bookSourceName" : "B",
+                "future" : [ 1, 2, { "value" : "x\\\\y" } ]
+            }
+        """.trimIndent()
+        val input = "[\n$first,\n$second\n]"
+
+        val decoded = LegadoBookSourceCodec.decode(input)
+
+        assertEquals(2, decoded.size)
+        assertEquals(first, decoded[0].rawJson)
+        assertEquals(second, decoded[1].rawJson)
+        assertEquals(first, decoded[0].toEngineSource().rawJson)
+        assertEquals(second, decoded[1].toEngineSource().rawJson)
+    }
+
+    @Test
     fun changingEnabledFlagPreservesUnknownFieldsAndRules() {
-        val original = LegadoBookSourceCodec.decode(
-            """{"bookSourceUrl":"https://toggle.example","bookSourceName":"Toggle","enabled":true,"future":{"x":7},"ruleSearch":{"bookList":"main"}}"""
-        ).single()
+        val originalRaw = """
+            {
+              "bookSourceUrl" : "https://toggle.example",
+              "bookSourceName" : "Toggle",
+              "enabled" : true,
+              "future" : { "x" : 7 },
+              "ruleSearch" : { "bookList" : "main" }
+            }
+        """.trimIndent()
+        val original = LegadoBookSourceCodec.decode(originalRaw).single()
+        assertEquals(originalRaw, original.rawJson)
+        assertEquals(
+            originalRaw,
+            LegadoBookSourceCodec.withEnabled(original, true).rawJson
+        )
 
         val disabled = LegadoBookSourceCodec.withEnabled(original, false)
         assertFalse(disabled.enabled)
