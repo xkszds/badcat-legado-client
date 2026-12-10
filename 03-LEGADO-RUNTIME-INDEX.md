@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0845。
+- 第三类登记范围：0001–0847。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,12 +27,12 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0846（0601–0846 共 246 条）。
+- 最新第三类登记：0847（0601–0847 共 247 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
-- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #30（ID `48653001274`）实际运行 65 项 Android Instrumentation，64 通过、1 失败，唯一失败为类型化 Book ReadConfig 编辑值未写回。已定位并在 `8b4d32b` 修复；Run #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功。修复后的专用验证待检查，第一阶段未完成。
+- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #30（ID `48653001274`）65 项 Android Instrumentation 中 64 通过、1 失败，失败为嵌套 ReadConfig typed 编辑值未写回。`8b4d32b` 修正保留条件，`20d20e2` 进一步在写入前同步 typed ReadConfig 与嵌套 wire 快照。Run #31（ID `48661744450`）正在执行 Instrumentation；Run #32（ID `48662230003`）针对第二次修复处于 pending。第一阶段未完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
 - 第一阶段未完成；不得提前进入第二阶段或第二层八大类验收。
-- **0846（验证与修复）：** Run #30 的 Android Instrumentation 65 项为 64 通过、1 失败；唯一失败定位为无父级 rawJson 的类型化 ReadConfig 编辑被旧值覆盖。`8b4d32b` 已修正保留条件；修复后的专用 CI #31（ID `48661744450`）已启动，前置步骤成功，Android Instrumentation Kotlin 编译正在执行。
+- **0847（修复待验证）：** 针对 Run #30 暴露的嵌套 ReadConfig typed/raw 不同步，`20d20e2` 在 Room 写入前将 typed 编辑合并到嵌套原始 wire 快照，保留 future 字段。Run #31 正在执行 Instrumentation，Run #32 排队验证本次修复；尚无通过证据。
 
 ## 最新任务简记
 
