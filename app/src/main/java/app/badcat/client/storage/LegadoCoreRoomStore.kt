@@ -399,14 +399,14 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
-    suspend fun book(bookUrl: String): LegadoBook? {
-        val entity = db.books().get(bookUrl) ?: return null
-        return LegadoRoomEntityMapper.bookProjection(entity, db.bookRaw().get(bookUrl)?.rawJson.orEmpty())
+    suspend fun book(bookUrl: String): LegadoBook? = db.withTransaction {
+        val entity = db.books().get(bookUrl) ?: return@withTransaction null
+        LegadoRoomEntityMapper.bookProjection(entity, db.bookRaw().get(bookUrl)?.rawJson.orEmpty())
     }
 
-    suspend fun chapters(bookUrl: String): List<LegadoBookChapter> {
+    suspend fun chapters(bookUrl: String): List<LegadoBookChapter> = db.withTransaction {
         val raw = db.chapterRaw().byBook(bookUrl).associateBy { it.url to it.bookUrl }
-        return db.chapters().byBook(bookUrl).map { entity ->
+        db.chapters().byBook(bookUrl).map { entity ->
             LegadoRoomEntityMapper.chapterProjection(
                 entity,
                 raw[entity.url to entity.bookUrl]?.rawJson.orEmpty(),
@@ -426,8 +426,8 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
-    suspend fun searchBooks(sourceId: String): List<LegadoSearchBook> {
-        return db.searchBooks().bySource(sourceId).map { entity ->
+    suspend fun searchBooks(sourceId: String): List<LegadoSearchBook> = db.withTransaction {
+        db.searchBooks().bySource(sourceId).map { entity ->
             LegadoRoomEntityMapper.searchBookProjection(
                 entity,
                 db.searchBookRaw().get(entity.bookUrl)?.rawJson.orEmpty(),
