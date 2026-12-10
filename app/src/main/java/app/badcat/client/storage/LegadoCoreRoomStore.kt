@@ -710,7 +710,11 @@ class LegadoRoomBookSourceCatalog(
     check(existingEntity == null || existingRawRow != null) {
      "BookSource raw JSON extension is missing for ${source.sourceId}; refusing a lossy overwrite"
     }
-    val previousRaw=existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId,it) }.orEmpty()
+    val previousRaw = if (existingEntity == null) {
+     existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId, it) }.orEmpty()
+    } else {
+     checkedBookSourceEntity(existingEntity, existingRawRow!!.rawJson).rawJson
+    }
     val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(previousRaw,incomingJson,incomingProjection)
     val mergedSource=LegadoBookSourceCodec.decode(mergedJson).single()
     val json=LegadoBookSourceCodec.encode(listOf(mergedSource)).let { it.substring(1,it.length-1) }
