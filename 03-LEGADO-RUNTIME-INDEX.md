@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0844。
+- 第三类登记范围：0001–0845。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,11 +27,12 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0844（0601–0844 共 244 条）。
+- 最新第三类登记：0844（0601–0845 共 245 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
-- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #29 的 65 项 Android Instrumentation 为 64 通过、1 失败，唯一失败是类型化 Book 刷新后本地 ReadConfig 丢失。已提交修复 `9458cb8` 和中间状态回归断言 `58ccd33`；CI #30 正在运行 Android Room Instrumentation，最终结果待定。第一阶段未完成。
+- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #29 的 65 项 Android Instrumentation 为 64 通过、1 失败，唯一失败是类型化 Book 刷新后本地 ReadConfig 丢失。已提交修复 `9458cb8` 和中间状态回归断言 `58ccd33`；CI #30（ID `48653001274`）前置步骤全部成功，当前仍在运行 Android Room Instrumentation，最终结果待定。第一阶段未完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
 - 第一阶段未完成；不得提前进入第二阶段或第二层八大类验收。
+- **0845（验证跟踪）：** Run #29 唯一失败的 ReadConfig 保留问题已修复；CI #30 的集成契约、Rhino artifact/extension 校验、KSP/schema export、Room JVM 与 Android 测试编译均成功，Android Room Instrumentation 仍运行中。
 
 ## 最新任务简记
 
