@@ -1,0 +1,107 @@
+package app.badcat.client.storage
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.badcat.engine.LegadoBook
+import app.badcat.engine.LegadoBookChapter
+import app.badcat.engine.LegadoBookSourceCodec
+import app.badcat.engine.LegadoBookSourceRawEntity
+import app.badcat.engine.LegadoBookSourceEntity
+import app.badcat.engine.LegadoSearchBook
+import app.badcat.engine.LegadoUpstreamModelJson
+import com.google.gson.JsonParser
+import android.content.Context
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoCoreRoomPersistenceTest {
+    @Test
+    fun bookChapterAndSearchRawJsonSurviveRoomRoundTripAndCascadeDelete() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"book-1","name":"Novel","author":"Author","futureBookField":{"v":7}}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"chapter-1","bookUrl":"book-1","title":"Chapter","index":0,"futureChapterField":"keep"}"""
+            )
+            store.replaceBookAndChapters(book, listOf(chapter))
+
+            val loadedBook = store.book("book-1")
+            assertNotNull(loadedBook)
+            val bookWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loadedBook!!.rawJson, loadedBook)
+            ).asJsonObject
+            assertEquals(7, bookWire.getAsJsonObject("futureBookField").get("v").asInt)
+
+            val loadedChapters = store.chapters("book-1")
+            assertEquals(1, loadedChapters.size)
+            val chapterWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loadedChapters.single().rawJson, loadedChapters.single())
+            ).asJsonObject
+            assertEquals("keep", chapterWire.get("futureChapterField").asString)
+
+            val sourceProjection = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"source-1","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(sourceProjection)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity("source-1", sourceProjection.rawJson))
+            )
+            val search = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"search-1","origin":"source-1","originName":"Source","name":"Search","author":"Author","tocUrl":"toc","futureSearchField":true}"""
+            )
+            store.saveSearchBooks(listOf(search))
+            val loadedSearch = store.searchBooks("source-1").single()
+            val searchWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loadedSearch.rawJson, loadedSearch)
+            ).asJsonObject
+            assertTrue(searchWire.get("futureSearchField").asBoolean)
+
+            db.books().delete("book-1")
+            assertTrue(store.chapters("book-1").isEmpty())
+            db.bookSources().delete("source-1")
+            assertTrue(store.searchBooks("source-1").isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun bookReplacePreservesLocalReadConfigAndCoverOverrides() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoBook(
+                bookUrl = "book-2",
+                name = "Original",
+                author = "Author",
+                customCoverUrl = "local-cover",
+                persistedCoverUrl = "persisted-cover",
+                readConfig = app.badcat.engine.LegadoReadConfig(reverseToc = true),
+            )
+            store.saveBook(original)
+            store.saveBook(original.copy(name = "Updated", customCoverUrl = null, persistedCoverUrl = null, readConfig = null))
+            val loaded = store.book("book-2")!!
+            assertEquals("Updated", loaded.name)
+            assertEquals("local-cover", loaded.customCoverUrl)
+            assertEquals("persisted-cover", loaded.persistedCoverUrl)
+            assertEquals(true, loaded.readConfig?.reverseToc)
+        } finally {
+            db.close()
+        }
+    }
+}
