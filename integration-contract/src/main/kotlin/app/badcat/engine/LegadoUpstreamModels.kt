@@ -475,15 +475,17 @@ object LegadoUpstreamModelJson {
         type: Class<T>,
         retainRawJson: (T, String) -> T,
     ) = JsonDeserializer<T?> { json, _, _ ->
+        // Pinned rule adapters branch on JsonPrimitive, not only strings:
+        // they pass primitive.asString back through INITIAL_GSON. Numeric/boolean
+        // primitives therefore fail object decoding; arrays/null return null.
         val raw = when {
             json.isJsonObject -> json.toString()
-            json.isJsonPrimitive && json.asJsonPrimitive.isString -> json.asString
+            json.isJsonPrimitive -> json.asString
             else -> null
         }
         val decoded = when {
             json.isJsonObject -> initialGson.fromJson(json, type)
-            json.isJsonPrimitive && json.asJsonPrimitive.isString ->
-                initialGson.fromJson(json.asString, type)
+            json.isJsonPrimitive -> initialGson.fromJson(json.asString, type)
             else -> null
         }
         if (decoded == null || raw == null) null else retainRawJson(decoded, raw)
