@@ -1013,6 +1013,9 @@ object LegadoUpstreamModelJson {
         LegadoBookSourceCodec.validateImportDocumentBounds(rawJson)
         val root = JsonParser.parseString(rawJson)
         if (root.isJsonArray) {
+            require(root.asJsonArray.all { it.isJsonObject }) {
+                "Expected BookSource object entries in array"
+            }
             require(root.asJsonArray.size() <= LegadoBookSourceCodec.MAX_SOURCES) {
                 "Book-source document exceeds the ${LegadoBookSourceCodec.MAX_SOURCES} source limit"
             }
