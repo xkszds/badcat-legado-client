@@ -16,8 +16,8 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0755。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0755）。
+- 第三类登记序号：0001–0756。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0756）。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -63,13 +63,14 @@
 - **0753：** 修复六类 BookSource Room 规则列 converter 编辑后丢失 future 字段/原始文本的问题；规则模型保存 transient rawJson，列编码走 lossless，覆盖普通 JSON 与 legacy JSON-string；修正 BookSource ruleJson 投影过滤，保留同名 future rawJson 字段；新增测试未执行。
 - **0754：** 修复同批次重复 bookUrl 的 SearchBook 快照未继承批次前项 future 字段的问题；按输入顺序合并 raw JSON、最后快照覆盖已知字段，并新增 Android Room 回归测试源码；未执行。
 - **0755：** SearchBook typed row 已存在但 raw extension 缺失时拒绝继续执行可能有损的快照覆盖；新增 DAO 查询和 Android Room 回归测试源码，未执行。
+- **0756：** Book/Chapter/SearchBook 读取与 Book/TOC 更新、BookSource catalog 读写全面检查 raw extension 完整性；缺失时 fail-closed，新增 Android Room 回归测试源码，未执行。
 
 ## 重要 CI 证据
 
 - [Run #5362](https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707)：`app:compileDebugKotlin` 失败；该运行还包含 APK assemble/live-source probes，不作为第一层专用验证。后续代码修正尚未重跑，因此当前没有新的 CI 通过证据。
 - 已取消的历史 Actions 运行不保留在必读简表；需要追查时再按具体提交查询原始记录。
 
-0726–0755 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，0745 已完成 INITIAL_GSON Map 数值策略源码对照，0746 已增加无修改模型原始 JSON 精确保留路径，0747 已修复 ReadConfig Room 列原始文本提前规范化，0748 已修复三类模型数组元素原始文本提前规范化；0749 已修复 BookSource 数组导入原始文本提前规范化，0750 已修复 Room 快照合并 no-op 重写 incoming 原文的问题，0751 已修复主 BookSource codec 原始文本丢失路径，0752 已修复无类型 Map 数字转换的 Long 边界精度问题，0753 已补齐六类 BookSource Room 规则列无损转换，0754 修复同批次重复 SearchBook 快照未知字段丢失，0755 增加 raw extension 缺失时的 fail-closed 保护；但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
+0726–0756 的新增测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，0745 已完成 INITIAL_GSON Map 数值策略源码对照，0746 已增加无修改模型原始 JSON 精确保留路径，0747 已修复 ReadConfig Room 列原始文本提前规范化，0748 已修复三类模型数组元素原始文本提前规范化；0749 已修复 BookSource 数组导入原始文本提前规范化，0750 已修复 Room 快照合并 no-op 重写 incoming 原文的问题，0751 已修复主 BookSource codec 原始文本丢失路径，0752 已修复无类型 Map 数字转换的 Long 边界精度问题，0753 已补齐六类 BookSource Room 规则列无损转换，0754 修复同批次重复 SearchBook 快照未知字段丢失，0755 增加 SearchBook raw extension 缺失时的 fail-closed 保护，0756 将保护扩展至四类模型读写；但尚未生成本地 Room schema export。远程 Ubuntu 的 GitHub 出站请求超时，未能建立本地 checkout，因此没有 Gradle 测试执行证据。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
 
 ## 记录规则（今后）
 
