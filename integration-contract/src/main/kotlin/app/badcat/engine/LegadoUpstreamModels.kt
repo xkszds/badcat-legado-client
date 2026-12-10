@@ -342,7 +342,8 @@ object LegadoUpstreamModelJson {
             integers = setOf("type", "lastCheckCount", "totalChapterNum", "durChapterIndex", "durVolumeIndex", "chapterInVolumeIndex", "durChapterPos", "order", "originOrder"),
             longs = setOf("group", "latestChapterTime", "lastCheckTime", "durChapterTime", "syncTime"),
             booleans = setOf("canUpdate"),
-            objects = setOf("readConfig")
+            objects = setOf("readConfig"),
+            nonNull = setOf("bookUrl", "tocUrl", "origin", "originName", "name", "author", "type", "group", "latestChapterTime", "lastCheckTime", "lastCheckCount", "totalChapterNum", "durChapterIndex", "durVolumeIndex", "chapterInVolumeIndex", "durChapterPos", "durChapterTime", "canUpdate", "order", "originOrder", "syncTime")
         )
         root.get("readConfig")?.takeUnless { it.isJsonNull }?.let {
             require(it.isJsonObject) { "Book.readConfig must be an object or null" }
@@ -357,7 +358,8 @@ object LegadoUpstreamModelJson {
             strings = setOf("url", "title", "baseUrl", "bookUrl", "resourceUrl", "tag", "wordCount", "startFragmentId", "endFragmentId", "variable", "imgUrl"),
             integers = setOf("index"),
             longs = setOf("start", "end"),
-            booleans = setOf("isVolume", "isVip", "isPay")
+            booleans = setOf("isVolume", "isVip", "isPay"),
+            nonNull = setOf("url", "title", "isVolume", "baseUrl", "bookUrl", "index", "isVip", "isPay")
         )
         return gson.fromJson(root, LegadoBookChapter::class.java).copy(rawJson = rawJson)
     }
@@ -367,7 +369,8 @@ object LegadoUpstreamModelJson {
         validate(root,
             strings = setOf("bookUrl", "origin", "originName", "name", "author", "kind", "coverUrl", "intro", "wordCount", "latestChapterTitle", "tocUrl", "variable", "chapterWordCountText"),
             integers = setOf("type", "originOrder", "chapterWordCount", "respondTime"),
-            longs = setOf("time")
+            longs = setOf("time"),
+            nonNull = setOf("bookUrl", "origin", "originName", "type", "name", "author", "tocUrl", "time", "originOrder", "chapterWordCount", "respondTime")
         )
         return gson.fromJson(root, LegadoSearchBook::class.java).copy(rawJson = rawJson)
     }
@@ -381,7 +384,8 @@ object LegadoUpstreamModelJson {
             decimals = setOf("playSpeed"),
             booleans = setOf("reverseToc", "reverseTocDisplay", "tocExpanded", "reSegment", "useReplaceRule", "splitLongChapter", "readSimulating", "useGlobalAudioSkip"),
             arrays = setOf("manualReplaceRuleIds"),
-            objects = setOf("paragraphAnchor")
+            objects = setOf("paragraphAnchor"),
+            nonNull = setOf("reverseToc", "reverseTocDisplay", "tocExpanded", "reSegment", "delTag", "splitLongChapter", "readSimulating", "dailyChapters", "openCredits", "closeCredits", "playMode", "playSpeed", "useGlobalAudioSkip", "manualReplaceRuleIds")
         )
         root.get("manualReplaceRuleIds")?.takeUnless { it.isJsonNull }?.asJsonArray?.forEach {
             require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber &&
@@ -394,7 +398,8 @@ object LegadoUpstreamModelJson {
             val anchor = it.asJsonObject
             validate(anchor,
                 strings = setOf("chapterUrl", "itemId"),
-                integers = setOf("chapterPosition")
+                integers = setOf("chapterPosition"),
+                nonNull = setOf("chapterUrl", "itemId", "chapterPosition")
             )
         }
         return gson.fromJson(root, LegadoReadConfig::class.java)
@@ -426,7 +431,8 @@ object LegadoUpstreamModelJson {
             strings = setOf("bookSourceUrl", "bookSourceName", "bookSourceGroup", "bookUrlPattern", "jsLib", "concurrentRate", "header", "loginUrl", "loginUi", "loginCheckJs", "coverDecodeJs", "bookSourceComment", "variableComment", "exploreUrl", "exploreScreen", "searchUrl", "mainJs"),
             integers = setOf("bookSourceType", "customOrder", "weight"),
             longs = setOf("lastUpdateTime", "respondTime"),
-            booleans = setOf("enabled", "enabledExplore", "enabledCookieJar", "eventListener", "customButton")
+            booleans = setOf("enabled", "enabledExplore", "enabledCookieJar", "eventListener", "customButton"),
+            nonNull = setOf("bookSourceUrl", "bookSourceName", "bookSourceType", "customOrder", "enabled", "enabledExplore", "lastUpdateTime", "respondTime", "weight", "eventListener", "customButton")
         )
         val ruleStringFields = mapOf(
             "ruleExplore" to setOf("bookList", "name", "author", "intro", "kind", "lastChapter", "updateTime", "bookUrl", "coverUrl", "wordCount"),
@@ -447,7 +453,7 @@ object LegadoUpstreamModelJson {
                     validate(parsed.asJsonObject, integers = setOf("maxBatchSize"))
                 }
                 if (key == "ruleReview") {
-                    validate(parsed.asJsonObject, booleans = setOf("enabled"))
+                    validate(parsed.asJsonObject, booleans = setOf("enabled"), nonNull = setOf("enabled"))
                 }
             }
         }
@@ -477,7 +483,11 @@ object LegadoUpstreamModelJson {
         booleans: Set<String> = emptySet(),
         objects: Set<String> = emptySet(),
         arrays: Set<String> = emptySet(),
+        nonNull: Set<String> = emptySet(),
     ) {
+        nonNull.forEach { key ->
+            if (root.has(key)) require(!root.get(key).isJsonNull) { "Field '$key' cannot be null" }
+        }
         strings.forEach { key -> root.get(key)?.takeUnless { it.isJsonNull }?.let {
             require(it.isJsonPrimitive && it.asJsonPrimitive.isString) { "Field '$key' must be a string or null" }
         } }

@@ -103,3 +103,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 
 - 进一步补齐六类规则实体的已知字段类型矩阵：规则字符串字段必须为 string/null，ContentRule.maxBatchSize 必须为整数/null，ReviewRule.enabled 必须为 boolean/null；未知规则字段仍保留在 rawJson。新增各规则实体错误类型拒绝 fixture，未执行。
+
+
+- 明确区分 Kotlin 上游非空属性与可空属性：显式 null 对非空字段拒绝，缺失字段仍按构造默认值处理；BookSource.enabledCookieJar、ReadConfig.useReplaceRule、BookChapter.start/end 等可空字段保留显式 null。新增默认值与 nullable/non-null 对照 fixture，未执行。

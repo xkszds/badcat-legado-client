@@ -927,3 +927,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对固定上游 ExploreRule、SearchRule、BookInfoRule、TocRule、ContentRule、ReviewRule 的全部已知字符串字段增加类型校验；ContentRule.maxBatchSize 增加整数校验，ReviewRule.enabled 增加布尔校验。object 和 legacy JSON-string 两种规则格式均在解析后走同一校验。
 - 新增六类规则实体各自错误类型的拒绝测试源码；未知字段不参与 typed 校验，仍由 BookSource rawJson 保留。
 - 未运行 Gradle/测试/CI；第一阶段继续进行中。
+
+
+## 2026-12-10 第一阶段追加：非空属性、nullable 与默认值矩阵（源码未验证）
+
+- 已按固定上游 Kotlin 构造签名补充显式 null 边界：非空属性显式 null 拒绝，字段缺失仍应用上游构造默认值；可空属性允许显式 null。覆盖 Book、BookChapter、SearchBook、ReadConfig、BookSource 与 ReviewRule.enabled。
+- 新增默认值测试源码：Book origin/type/canUpdate/group/时间、BookChapter 标志/index、SearchBook type/chapterWordCount/respondTime、ReadConfig 默认设置；另测非空与可空字段对照。
+- 所有新增测试均未运行。第一阶段仍不能标记完成，仍需实测上游 Gson/Room converter 及真实导入导出行为。

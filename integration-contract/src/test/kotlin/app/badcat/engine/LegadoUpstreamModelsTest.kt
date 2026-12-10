@@ -224,4 +224,55 @@ class LegadoUpstreamModelsTest {
             }
         }
     }
+
+    @Test
+    fun enforcesNonNullableUpstreamPropertiesWhileRetainingNullableOnes() {
+        val invalid = listOf(
+            { LegadoUpstreamModelJson.decodeBook("""{"bookUrl":null}""") },
+            { LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","title":null}""") },
+            { LegadoUpstreamModelJson.decodeSearchBook("""{"bookUrl":"b","respondTime":null}""") },
+            { LegadoUpstreamModelJson.decodeReadConfig("""{"reverseToc":null}""") },
+            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","eventListener":null}""") },
+            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","ruleReview":{"enabled":null}}""") }
+        )
+        invalid.forEach { decode ->
+            kotlin.test.assertFailsWith<IllegalArgumentException> { decode() }
+        }
+
+        assertEquals(null, LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"b","kind":null}""").kind)
+        assertEquals(null, LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","start":null}""").start)
+        assertEquals(null, LegadoUpstreamModelJson.decodeReadConfig("""{"useReplaceRule":null}""").useReplaceRule)
+        assertEquals(null, LegadoUpstreamBookSource.decode(
+            """{"bookSourceUrl":"s","bookSourceName":"s","enabledCookieJar":null}"""
+        ).enabledCookieJar)
+    }
+
+    @Test
+    fun matchesPinnedEntityDefaultValues() {
+        val book = LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"b"}""")
+        assertEquals("loc_book", book.origin)
+        assertEquals(8, book.type)
+        assertTrue(book.canUpdate)
+        assertEquals(0L, book.group)
+        assertTrue(book.latestChapterTime > 0L)
+
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c"}""")
+        assertFalse(chapter.isVolume)
+        assertFalse(chapter.isVip)
+        assertFalse(chapter.isPay)
+        assertEquals(0, chapter.index)
+
+        val search = LegadoUpstreamModelJson.decodeSearchBook("""{"bookUrl":"b"}""")
+        assertEquals(8, search.type)
+        assertEquals(-1, search.chapterWordCount)
+        assertEquals(-1, search.respondTime)
+
+        val config = LegadoUpstreamModelJson.decodeReadConfig("{}")
+        assertFalse(config.reverseToc)
+        assertTrue(config.tocExpanded)
+        assertTrue(config.splitLongChapter)
+        assertEquals(3, config.dailyChapters)
+        assertEquals(1.0f, config.playSpeed)
+        assertTrue(config.manualReplaceRuleIds.isEmpty())
+    }
 }
