@@ -145,4 +145,42 @@ class LegadoBookSourceMigrationTest {
             throw error
         }
     }
+
+    @Test
+    fun importingUpdatedSourceKeepsUnknownTopLevelAndNestedRuleFields() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val legacy = File(context.filesDir, "legado-book-sources.json")
+        val backup = File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        legacy.delete()
+        backup.delete()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val first = catalog.importJson(
+                """{"bookSourceUrl":"https://snapshot-source.example","bookSourceName":"Old","ruleSearch":{"bookList":"div.old","futureRule":{"keep":true}},"futureSource":{"keep":7}}"""
+            )
+            assertTrue(first is EngineResult.Success)
+
+            val updated = catalog.importJson(
+                """{"bookSourceUrl":"https://snapshot-source.example","bookSourceName":"New","ruleSearch":{"bookList":"div.new"}}"""
+            )
+            assertTrue(updated is EngineResult.Success)
+
+            val raw = db.bookSourceRaw().get("https://snapshot-source.example")!!.rawJson
+            val wire = com.google.gson.JsonParser.parseString(raw).asJsonObject
+            assertEquals("New", wire.get("bookSourceName").asString)
+            assertEquals("div.new", wire.getAsJsonObject("ruleSearch").get("bookList").asString)
+            assertEquals(7, wire.getAsJsonObject("futureSource").get("keep").asInt)
+            assertTrue(wire.getAsJsonObject("ruleSearch")
+                .getAsJsonObject("futureRule").get("keep").asBoolean)
+        } finally {
+            db.close()
+            legacy.delete()
+            backup.delete()
+        }
+    }
+
+
 }
