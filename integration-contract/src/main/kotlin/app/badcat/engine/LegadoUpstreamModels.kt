@@ -498,7 +498,7 @@ object LegadoUpstreamModelJson {
         if (existing?.isJsonObject != true || incoming?.isJsonObject != true) {
             return incomingRawJson
         }
-        mergeUnknownObjectFields(existing.asJsonObject, incoming.asJsonObject, projectedValue.javaClass)
+        mergeUnknownObjectFields(existing.asJsonObject, incoming.asJsonObject, projectedValue.javaClass, projectedValue)
         return incoming.asJsonObject.toString()
     }
 
@@ -506,6 +506,7 @@ object LegadoUpstreamModelJson {
         existing: com.google.gson.JsonObject,
         incoming: com.google.gson.JsonObject,
         modelType: Class<*>,
+        projectedValueForMerge: Any,
     ) {
         val knownFields = modelType.declaredFields.filterNot {
             java.lang.reflect.Modifier.isStatic(it.modifiers) ||
@@ -517,15 +518,25 @@ object LegadoUpstreamModelJson {
             val field = knownFields[name]
             if (field == null) {
                 if (!incoming.has(name)) incoming.add(name, oldValue.deepCopy())
-            } else if (field.type.name.startsWith("app.badcat.engine.") && incoming.has(name)) {
+            } else if (field.type.name.startsWith("app.badcat.engine.")) {
                 val oldNested = nestedObject(oldValue) ?: return@forEach
-                val newNested = nestedObject(incoming.get(name)) ?: return@forEach
-                mergeUnknownObjectFields(oldNested.first, newNested.first, field.type)
-                incoming.add(
-                    name,
-                    if (newNested.second) JsonPrimitive(newNested.first.toString())
-                    else newNested.first,
-                )
+                if (!incoming.has(name)) {
+                    // The caller may deliberately retain a local nested value (for
+                    // example Book.readConfig) even when the incoming wire snapshot
+                    // omits that field. Keep its original nested wire data intact.
+                    field.isAccessible = true
+                    if (field.get(projectedValueForMerge) != null) {
+                        incoming.add(name, oldValue.deepCopy())
+                    }
+                } else {
+                    val newNested = nestedObject(incoming.get(name)) ?: return@forEach
+                    mergeUnknownObjectFields(oldNested.first, newNested.first, field.type, field.get(projectedValueForMerge) ?: return@forEach)
+                    incoming.add(
+                        name,
+                        if (newNested.second) JsonPrimitive(newNested.first.toString())
+                        else newNested.first,
+                    )
+                }
             }
         }
     }
