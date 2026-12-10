@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main 基线：`3d22b1330dba3ca93590ab3f1a391985f0d254de`；本轮提交后 main：`2e561d0c7e15a047b3afb63afd519739b5a0d1c3`；第三类第四册最新登记 0710（0601–0710，共 110 条）。0705–0710 新增测试源码均未执行验证。
+- 本轮开始 main 基线：`3d22b1330dba3ca93590ab3f1a391985f0d254de`；本轮提交后 main：`5771072815d494d1da94f5f6f76ee64811b6f5af`；第三类第四册最新登记 0711（0601–0711，共 111 条）。0705–0711 新增测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -980,3 +980,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 本轮（0710）补齐 BookSource typed projection 回写、legacy rule JSON-string 递归合并、LocalDate 双向序列化，并按上游修正 bookSourceName 可选导入；仍是源码待验证。CI 查询无运行记录，未触发/取消工作流。
 
 - 0711 新增 Book/BookChapter/SearchBook 数组级变更导出、ReadConfig 列表字段、sourceUrls String coercion 与未知类型位掩码 fixtures；全部未运行，第一阶段仍待验证。
+
+- 本轮补充 0711：增加 Book/BookChapter/SearchBook 集合变更导出、ReadConfig 列表字段、sourceUrls coercion、未知类型/位掩码 round-trip fixtures；仍未运行测试。
