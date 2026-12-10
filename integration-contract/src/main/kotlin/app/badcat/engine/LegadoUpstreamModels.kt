@@ -600,6 +600,10 @@ object LegadoUpstreamModelJson {
         require(root.isJsonObject) { "Lossless model source must be a JSON object" }
         val baseline = gson.fromJson(root, projectedValue.javaClass)
             ?: return gson.toJson(projectedValue)
+        // A no-op round-trip must preserve the caller's exact wire text, including
+        // whitespace, escaping and number spelling. Transient rawJson is excluded
+        // by Gson, so this comparison covers only modeled upstream properties.
+        if (gson.toJsonTree(baseline) == gson.toJsonTree(projectedValue)) return rawJson
         return mergeKnownChanges(root.asJsonObject.deepCopy(), baseline, projectedValue).toString()
     }
 
