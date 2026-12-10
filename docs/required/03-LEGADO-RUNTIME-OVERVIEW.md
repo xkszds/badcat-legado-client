@@ -2793,3 +2793,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - This adds a concrete continuation/returned-object mismatch beyond the receiver-level differences in §24.427. No explicit JSON-to-JavaScript-array decoder was found in the inspected facade. Five checked-in Android source fixtures were searched; none contained literal `setContent`/`getStringList` calls, which is not a complete external-source caller scan.
 - Evidence and boundaries are in architecture audit §24.428. Static comparison only; no source/test/Gradle/workflow/schema/UI changes and no tests/build/CI/APK/live-source/device execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Next: continue remaining source-runtime returned-object/caller and transitive dependency closure before the Stage-0 architecture decision.
+
+
+### 2026-12-10 — Task 026 checkpoint: AnalyzeUrl request/result and resource closure
+
+- Added architecture audit §24.429 comparing pinned `AnalyzeUrl.kt` at Legado SHA `330e606c4d57e08adc056ff8ab7a4132c784da9a` with Badcat `LegadoUrlResolver`, `SourceHttpGateway`, `SourceRequestFactory` and `SourceRuntime`.
+- Confirmed host URL option `type` and `serverID` are explicitly rejected; pinned `type` selects byte retrieval and hex string output. Host `LegadoResolvedUrl` also does not carry `origin`; its actual network effect remains unproven. Pinned AnalyzeUrl exposes separate string/raw Response/byte-array/InputStream/upload paths, while the current gateway emits a `SourceHttpResponse` DTO path. Do not infer raw response/stream/upload parity from DTO fields.
+- Pinned request setup also includes strict-first/legacy option parsing, JS/shared-scope bindings, source/chapter variables, cookie setup, per-source concurrency rate limiting, GET/POST/HEAD encoding and response transformation. These must be mapped to a single execution context and typed host/resource owner; do not add parallel cookie/rate-limit/cache owners.
+- Static audit only. No production/test/Gradle/dependency/workflow/manifest/schema/UI changes; no tests, Layer-1 CI, Layer-2, build, APK, live-source or device execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Next: close exact AnalyzeUrl callers and response/stream ownership, then remaining dependency and data-owner matrices before Stage-0 decision.
