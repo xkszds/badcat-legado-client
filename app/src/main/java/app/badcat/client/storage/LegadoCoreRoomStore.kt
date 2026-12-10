@@ -583,7 +583,14 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             // introduced by an earlier item in this very batch (not only the DB row).
             val mergedByBookUrl = LinkedHashMap<String, LegadoSearchBook>()
             items.forEach { item ->
-                val previousRaw = mergedByBookUrl[item.bookUrl]?.rawJson ?: run {
+                // An earlier item in this batch can carry an empty rawJson when
+                // it was built from a typed-only caller. Treat that as "no batch
+                // snapshot" rather than as a usable previous document, otherwise
+                // the existing Room raw extension (including future fields) is
+                // skipped and a duplicate later in the batch can bypass fail-closed.
+                val batchPreviousRaw = mergedByBookUrl[item.bookUrl]?.rawJson
+                    ?.takeIf(String::isNotBlank)
+                val previousRaw = batchPreviousRaw ?: run {
                     val existing = db.searchBooks().get(item.bookUrl)
                     if (existing != null) {
                         db.searchBookRaw().get(item.bookUrl)?.rawJson?.let { checkedSearchBookEntity(existing, it) }
