@@ -559,6 +559,17 @@ object LegadoUpstreamModelJson {
         return mergeKnownChanges(root.asJsonObject.deepCopy(), baseline, projectedValue).toString()
     }
 
+    private fun rawJsonOfNestedProjection(value: Any): String? {
+        val rawField = value.javaClass.declaredFields.firstOrNull {
+            it.name == "rawJson" && it.type == String::class.java &&
+                !java.lang.reflect.Modifier.isStatic(it.modifiers)
+        } ?: return null
+        return runCatching {
+            rawField.isAccessible = true
+            rawField.get(value) as? String
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
     private fun mergeKnownChanges(
         original: com.google.gson.JsonObject,
         baseline: Any,
@@ -584,13 +595,21 @@ object LegadoUpstreamModelJson {
                             val parsed = runCatching { JsonParser.parseString(existing.asString) }.getOrNull()
                             if (parsed?.isJsonObject == true) parsed.asJsonObject.deepCopy() to true else null
                         }
-                        else -> null
+                        else -> after?.let(::rawJsonOfNestedProjection)?.let { raw ->
+                            val parsed = runCatching { JsonParser.parseString(raw) }.getOrNull()
+                            if (parsed?.isJsonObject == true) parsed.asJsonObject.deepCopy() to false else null
+                        }
                     }
-                    if (before != null && after != null &&
+                    if (after != null &&
                         after.javaClass.name.startsWith("app.badcat.engine.") &&
                         nestedWire != null
                     ) {
-                        val merged = mergeKnownChanges(nestedWire.first, before, after)
+                        // If the parent snapshot explicitly nulls/removes a nested
+                        // model but the caller deliberately retains its typed value
+                        // (e.g. the old local ReadConfig), use that nested model's
+                        // own raw JSON as the baseline so its future fields survive.
+                        val nestedBaseline = before ?: gson.fromJson(nestedWire.first, after.javaClass)
+                        val merged = mergeKnownChanges(nestedWire.first, nestedBaseline, after)
                         original.add(
                             field.name,
                             if (nestedWire.second) JsonPrimitive(merged.toString()) else merged
