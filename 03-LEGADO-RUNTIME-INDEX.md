@@ -288,3 +288,9 @@
 ### 2026-12-10 Run #5362 failure evidence and source correction
 - Run 5362 / ID 48439854707：contract unit tests、pinned Rhino artifact restore/hash verify、extension source restore 成功；bounded Rhino host step 在 app:compileDebugKotlin 失败，故实际单元测试未执行。
 - 编译失败原因已定位为 BadcatReadingEngineFactory 缺 EngineResult import，以及 LegadoJavaAjaxRequestAdapter 跨模块 resolved.js smart cast。代码已修复，尚未重跑验证。APK/live probes 均 skipped。
+
+
+### 2026-12-10 Run #5362 最终结果更新
+- Run #5362 / ID 48439854707 已 completed / failure。contract unit tests、pinned Rhino artifact 恢复与哈希校验、Rhino extension sources 恢复成功；bounded Rhino host tests 步骤在 app:compileDebugKotlin 失败，实际单元测试未执行。
+- 编译错误定位为 BadcatReadingEngineFactory 缺 EngineResult import、LegadoJavaAjaxRequestAdapter 对跨模块 resolved.js 的 smart cast 不允许；已在后续提交修复。APK assemble 与 live-source probes 均 skipped。
+- 不重跑该 broad workflow；Run #5362 不计 PoC-3 gate 通过。
