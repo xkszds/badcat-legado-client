@@ -1,0 +1,106 @@
+package app.badcat.client.storage
+
+import android.content.Context
+import android.util.AtomicFile
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.badcat.engine.EngineResult
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoBookSourceMigrationTest {
+    @Test
+    fun migrationIsAtomicIdempotentLastWriteWinsAndKeepsOriginalSnapshot() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val legacy = File(context.filesDir, "legado-book-sources.json")
+        val backup = File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        legacy.delete()
+        backup.delete()
+        val original = """[
+            {"bookSourceUrl":"https://source.example/","bookSourceName":"First","futureFirst":1},
+            {"bookSourceUrl":"https://source.example/","bookSourceName":"Second","futureSecond":2}
+        ]""".toByteArray(Charsets.UTF_8)
+        writeAtomic(legacy, original)
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val first = catalog.all()
+            assertTrue(first is EngineResult.Success)
+            val second = catalog.all()
+            assertTrue(second is EngineResult.Success)
+            assertEquals(1, db.bookSources().all().size)
+            assertEquals("Second", db.bookSources().all().single().bookSourceName)
+            assertEquals(1, db.bookSourceRaw().all().size)
+            val marker = db.migrationMarkers().get("legacy-book-source-catalog-v1")
+            assertNotNull(marker)
+            assertEquals(1, marker!!.importedCount)
+            assertTrue(backup.exists())
+            assertTrue(legacy.exists())
+            assertTrue(original.contentEquals(legacy.readBytes()))
+        } finally {
+            db.close()
+            legacy.delete()
+            backup.delete()
+        }
+    }
+
+    @Test
+    fun malformedLegacyFileIsBackedUpAndCanBeRetriedWithoutMarker() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val legacy = File(context.filesDir, "legado-book-sources.json")
+        val backup = File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        legacy.delete()
+        backup.delete()
+        val malformed = """[{"bookSourceUrl":""".toByteArray(Charsets.UTF_8)
+        writeAtomic(legacy, malformed)
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            assertTrue(catalog.all() is EngineResult.Failure)
+            assertEquals(null, db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+            assertTrue(legacy.exists())
+            assertTrue(backup.exists())
+            assertTrue(malformed.contentEquals(backup.readBytes()))
+
+            val valid = """{"bookSourceUrl":"https://recovered.example/","bookSourceName":"Recovered"}"""
+                .toByteArray(Charsets.UTF_8)
+            writeAtomic(legacy, valid)
+            val recovered = catalog.all()
+            assertTrue(recovered is EngineResult.Success)
+            assertEquals(1, db.bookSources().all().size)
+            assertNotNull(db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+            assertTrue(legacy.exists())
+            assertTrue(backup.exists())
+            assertTrue(malformed.contentEquals(backup.readBytes()))
+        } finally {
+            db.close()
+            legacy.delete()
+            backup.delete()
+        }
+    }
+
+    private fun writeAtomic(file: File, bytes: ByteArray) {
+        val atomic = AtomicFile(file)
+        val output = atomic.startWrite()
+        try {
+            output.write(bytes)
+            output.flush()
+            atomic.finishWrite(output)
+        } catch (error: Exception) {
+            atomic.failWrite(output)
+            throw error
+        }
+    }
+}
