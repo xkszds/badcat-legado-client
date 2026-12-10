@@ -79,6 +79,40 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun completeBookReadReturnsOrderedLosslessRowsAndRejectsMissingRawExtension() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            store.saveBook(
+                LegadoUpstreamModelJson.decodeBook(
+                    """{"bookUrl":"book-order-2","name":"Second","author":"A","order":2,"futureBook":{"keep":"second"}}"""
+                )
+            )
+            store.saveBook(
+                LegadoUpstreamModelJson.decodeBook(
+                    """{"bookUrl":"book-order-1","name":"First","author":"A","order":1,"futureBook":{"keep":"first"}}"""
+                )
+            )
+
+            val books = store.books()
+            assertEquals(listOf("book-order-1", "book-order-2"), books.map { it.bookUrl })
+            val secondWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(books[1].rawJson, books[1])
+            ).asJsonObject
+            assertEquals("second", secondWire.getAsJsonObject("futureBook").get("keep").asString)
+
+            db.bookRaw().delete("book-order-2")
+            val missingRaw = runCatching { store.books() }
+            assertTrue("A complete Book read must reject missing raw extensions", missingRaw.isFailure)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun bookDeletionRejectsMissingOrDivergentChapterRawBeforeCascade() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
