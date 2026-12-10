@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0737；分册范围 0601–0737，共 137 条，剩余 63 条。
+- 第三类最新登记：0738；分册范围 0601–0738，共 138 条，剩余 62 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -45,6 +45,7 @@
 - 0735：继续逐项比对 schema 113，修正 pinned manifest 与测试中 `Book.origin` SQL 默认值为 `'loc_book'`（此前遗漏 SQL 字符串引号）；生产实体定义本身已匹配上游；未执行测试。
 - 0736：静态脚本将 pinned manifest 与固定上游 `AppDatabase/113.json` 的四张表逐项比对，列名、affinity/nullable、主键、索引、SQL 默认值、外键六项全部匹配；这是 manifest 对照结果，不代表 Room 注解测试或 Gradle 已运行。
 - 0737：扩展 app 层 Room 契约测试，检查 `LegadoCoreDatabase` 的版本、schema 导出标志及九张核心/原始 JSON/迁移表注册；并逐一检查四张 raw JSON 扩展表到其精确父实体主键的 CASCADE 外键关系。测试源码已提交，尚未执行。
+- 0738：新增四实体富字段 Room mapper 往返测试，以非默认值覆盖 BookSource 六类规则、Book/ReadConfig、BookChapter、SearchBook 的字段映射和嵌套值；测试源码已提交，尚未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -60,7 +61,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：在不启动 Actions 的前提下，先确认是否有可用的本地/远程 Gradle 验证环境；随后生成本地 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、迁移幂等/故障回滚和 close/reopen 持久化测试，再评估生产读写接线边界。按授权边界，不擅自触发 CI、构建 APK 或进入第二层验收。
+继续第一阶段：当前远程 Ubuntu 有 Java 21/Android SDK，但 GitHub 出站连接超时，无法拉取仓库及 Gradle 依赖；不要把这次尝试记作测试执行。下一步需在可访问仓库的验证环境中生成 Room schema export 并与上游 schema 113 做机器差异比对，执行四实体注解、九表注册、raw JSON 外键、富字段 mapper、迁移幂等/故障回滚和 close/reopen 持久化测试。仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
