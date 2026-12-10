@@ -681,10 +681,68 @@ object LegadoUpstreamModelJson {
     private fun <T : Any> decodeArrayOrSingle(rawJson: String, decoder: (String) -> T): List<T> {
         val root = JsonParser.parseString(rawJson)
         return when {
-            root.isJsonArray -> root.asJsonArray.map { decoder(it.toString()) }
-            root.isJsonObject -> listOf(decoder(root.toString()))
+            root.isJsonArray -> {
+                val rawItems = rawArrayItems(rawJson)
+                require(rawItems.size == root.asJsonArray.size()) {
+                    "Unable to preserve original JSON array item boundaries"
+                }
+                rawItems.map(decoder)
+            }
+            root.isJsonObject -> listOf(decoder(rawJson))
             else -> throw IllegalArgumentException("Expected a JSON object or array")
         }
+    }
+
+    /**
+     * Extracts each top-level array value without reserializing it. Gson's
+     * JsonElement.toString() normalizes whitespace and numeric spelling; retaining
+     * the original object slice lets each model keep its exact source text.
+     * The JSON parser validates syntax before this bounded lexical scan runs.
+     */
+    private fun rawArrayItems(rawJson: String): List<String> {
+        val items = ArrayList<String>()
+        var index = rawJson.indexOf('[')
+        require(index >= 0) { "Expected a JSON array" }
+        index++
+        while (index < rawJson.length) {
+            while (index < rawJson.length && rawJson[index].isWhitespace()) index++
+            if (index >= rawJson.length || rawJson[index] == ']') break
+            val start = index
+            var depth = 0
+            var inString = false
+            var escaped = false
+            var sawContainer = false
+            while (index < rawJson.length) {
+                val ch = rawJson[index]
+                if (inString) {
+                    when {
+                        escaped -> escaped = false
+                        ch == '\\\\' -> escaped = true
+                        ch == '"' -> inString = false
+                    }
+                } else {
+                    when (ch) {
+                        '"' -> inString = true
+                        '{', '[' -> { depth++; sawContainer = true }
+                        '}', ']' -> {
+                            depth--
+                            if (sawContainer && depth == 0) {
+                                index++
+                                break
+                            }
+                        }
+                        ',' -> if (depth == 0) break
+                    }
+                }
+                index++
+            }
+            val end = index
+            if (end > start) items += rawJson.substring(start, end)
+            while (index < rawJson.length && rawJson[index].isWhitespace()) index++
+            if (index < rawJson.length && rawJson[index] == ',') index++
+            else break
+        }
+        return items
     }
 
     fun decodeBookSourceImport(
