@@ -13,7 +13,7 @@
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`805226bcc64fb1ec10883a04967d533b3745a5b2`。第三类第四册最新登记 0704（0601–0704，共 104 条）。
+- 仓库：`xkszds/badcat-legado-client`；当前 main HEAD：`9dceb27ddfd8900da24fadd80f4390553a3fe010`。第三类第四册最新登记 0704（0601–0704，共 104 条）。
 - 当前目标：补齐 Legado 核心；严格完成第一层契约与测试，不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`：子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量；安全 host bindings、请求参数、baseUrl/result 单独注入。
 - 应用层测试源码新增 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis，以及 URL-js/bodyJs 两阶段同名局部变量和 source Mutex 单次获取断言。
@@ -134,3 +134,5 @@
 - 修复尚未运行 Gradle/CI；不重跑 broad workflow。PoC-3 NOT APPROVED。
 
 - 0704 timeout-boundary correction: nested shared scope allocation is non-executing; crypto/jsLib code now initializes inside the existing per-source timeout. Partial initialization failures invalidate the nested/rule scopes and shared-global handle. Still unverified.
+
+- 最新 main HEAD 已更新为 9dceb27ddfd8900da24fadd80f4390553a3fe010；0704 nested shared-scope 初始化现处于 source evaluation 的 withTimeoutOrNull 内，避免 jsLib 初始化绕过书源脚本超时。该调整尚未编译或执行。
