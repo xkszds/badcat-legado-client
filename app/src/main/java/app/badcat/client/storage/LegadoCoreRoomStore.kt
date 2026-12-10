@@ -362,11 +362,14 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val existingByUrl = db.books().get(input.bookUrl)
             val old = existingByUrl ?: db.books().getByNameAuthor(input.name, input.author)
             val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
-            val merged = if (old == null) input else input.copy(
+            val mergedBase = if (old == null) input else input.copy(
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
                 readConfig = old.readConfig,
-                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, input),
+                rawJson = "",
+            )
+            val merged = mergedBase.copy(
+                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, mergedBase),
             )
             val entity = LegadoRoomEntityMapper.book(merged)
             val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
@@ -395,11 +398,14 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { db.books().get(it) }
             val old = db.books().get(book.bookUrl) ?: previous ?: db.books().getByNameAuthor(book.name, book.author)
             val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
-            val merged = if (old == null) book else book.copy(
+            val mergedBase = if (old == null) book else book.copy(
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
                 readConfig = old.readConfig,
-                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, book.rawJson, book),
+                rawJson = "",
+            )
+            val merged = mergedBase.copy(
+                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, book.rawJson, mergedBase),
             )
             val bookJson = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
             db.books().insertAll(listOf(LegadoRoomEntityMapper.book(merged)))
