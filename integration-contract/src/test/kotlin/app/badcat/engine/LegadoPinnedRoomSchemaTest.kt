@@ -93,7 +93,7 @@ class LegadoPinnedRoomSchemaTest {
             mapOf(
                 "bookUrl" to "''",
                 "tocUrl" to "''",
-                "origin" to "loc_book",
+                "origin" to "'loc_book'",
                 "originName" to "''",
                 "name" to "''",
                 "author" to "''",
