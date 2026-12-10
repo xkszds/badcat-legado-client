@@ -1036,11 +1036,20 @@ class LegadoRoomBookSourceCatalog(
       ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
      checkedBookSourceEntity(entity,raw.rawJson)
      // Removing a source cascades through every SearchBook and its raw
-     // extension. Validate the complete dependent set before allowing that
-     // destructive cascade to avoid silently discarding a damaged snapshot.
-     db.searchBooks().bySource(sourceId).forEach { search ->
-      val searchRaw=db.searchBookRaw().get(search.bookUrl)?.rawJson
-       ?: error("SearchBook raw JSON extension is missing for ${search.bookUrl}; refusing source removal")
+     // extension. Validate the full typed/raw identity set, not only typed
+     // children selected by origin: an orphan raw row is otherwise invisible
+     // to bySource() and would be stranded by the parent cascade.
+     val allSearchRows=db.searchBooks().all()
+     val allSearchRawRows=db.searchBookRaw().all()
+     val typedSearchIds=allSearchRows.map { it.bookUrl }.toSet()
+     val rawSearchById=allSearchRawRows.associateBy { it.bookUrl }
+     check(typedSearchIds == rawSearchById.keys) {
+      val missing=typedSearchIds-rawSearchById.keys
+      val orphaned=rawSearchById.keys-typedSearchIds
+      "SearchBook typed/raw identity sets differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]; refusing source removal"
+     }
+     allSearchRows.forEach { search ->
+      val searchRaw=rawSearchById.getValue(search.bookUrl).rawJson
       checkedSearchBookEntity(search,searchRaw)
      }
      db.bookSources().delete(sourceId)>0
