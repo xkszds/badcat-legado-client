@@ -1919,3 +1919,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **Instrumentation：** API 35 模拟器成功安装并运行全部 64 项 Android Room 测试；35 项通过、29 项失败、0 项跳过。主要失败集中于 Book `latestChapterTime`/`lastCheckTime`/`durChapterTime` 和 SearchBook `time` 的 `System.currentTimeMillis()` 动态默认值：原始 JSON 缺少这些字段，Room 读回后重新解码产生新时间，造成合法 typed/raw 行被误判不一致。另有测试夹具使用 REPLACE 模拟字段更新而意外触发外键级联、SearchBook fixture 缺少来源父项，以及若干错误的断言参数/节点访问和过时迁移备份预期。
 - **修复：** Book 与 SearchBook Room projection 现在保留稳定 `rawProjectionJson` 基线；typed/raw 校验只对 wire 实际提供的动态字段值做比较；DAO 增加明确 UPDATE 用于非破坏性行修改；修正对应测试夹具和迁移断言。新增动态默认值精确导出回归测试。Android Instrumentation 源码增至 65 项（核心 60 + 书源迁移 5）。
 - **当前验证：** 专用 Run #26 正在运行；以上修复均尚未由 Run #26 验证。第一阶段仍 PARTIAL / NOT VERIFIED；不进入 AnalyzeRule、不构建 APK、不使用服务器或原版数据。
+
+
+## 2026-12-11 第一阶段验证追加：专用测试 Run #29 / #30（0845）
+
+- **Run #29 结果：** 集成/JVM 测试 539 项通过，固定 Rhino 依赖校验、Room KSP/schema export、Android Instrumentation Kotlin 编译成功；Android Room Instrumentation 65 项中 64 项通过、1 项失败。唯一失败为 `bookReplacePreservesLocalReadConfigAndCoverOverrides`：类型化 Book 刷新时本地 ReadConfig 未保留。
+- **修复：** `9458cb8` 将无原始 JSON 的类型化 Book 刷新纳入保留本地 ReadConfig 的条件；`58ccd33` 在同 URL 更新后增加中间状态断言，防止仅靠后续换源步骤掩盖状态丢失。
+- **Run #30 当前状态：** 专用 Stage 1 workflow 正在执行 Android Room Instrumentation。集成契约测试、固定 Rhino artifact/扩展源码校验、KSP/schema export、Room JVM 契约测试和 Android Instrumentation Kotlin 编译均成功；模拟器测试结果尚未产生。不得提前宣称通过。
+- **阶段门槛：** 第一阶段仍 PARTIAL / NOT VERIFIED；Run #30 完成并检查报告前，不进入 AnalyzeRule。没有构建可分发 APK、没有使用服务器、没有访问或修改原版 APK/数据。
