@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0841；登记范围 0601–0841，共 241 条，剩余 0 条。
+- 第三类最新登记：0842；登记范围 0601–0842，共 242 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -49,6 +49,7 @@
 - 0838：对照固定上游 `ContentRule.toString()`，修复本地 `LegadoContentRule` 数据类默认字符串包含 `rawJson` 且无条件输出批量字段的问题；恢复上游字段顺序，并仅在批量字段至少一项非 null 时追加批量字段。新增普通/批量两种字符串契约测试源码；模型契约测试源码由 60 项增至 61 项，未执行测试/Gradle/CI。
 - 0839：对照固定上游六类规则均为普通 data class 的字段相等语义，修复本地 Explore/Search/BookInfo/TOC/Content/Review 六类投影将内部 `rawJson` 纳入 `equals/hashCode` 的问题；仅比较上游持久字段，并新增六类规则 rawJson 格式差异相等及 hashCode 一致契约测试源码。模型契约测试源码由 61 项增至 62 项，未执行测试/Gradle/CI。
 - 0840：对照固定上游六类 Rule 的构造器默认值及自定义 JSON deserializer 分支，新增缺省规则属性、空对象默认值、显式 null、legacy JSON-string 四种输入形态的契约矩阵；覆盖 ReviewRule.enabled 默认 false，以及六类规则在 BookSource 缺省时为 null。模型契约测试源码由 62 项增至 63 项，未执行测试/Gradle/CI。
+- 0842：在集中静态审查的 ReplaceRule 分支发现 `LegadoReplaceRuleCodec` 缺省 `order` 错用 0，而固定上游 `ReplaceRule.order` 构造器默认 `Int.MIN_VALUE`；已修复并新增缺省值/显式 0 回归测试。ReplaceRule codec 测试源码 9 项，未执行。
 - 0841：对第一阶段做整轮静态审查：复核四个核心实体字段/类型投影、六类 Rule 默认值与 primitive/legacy-string 分派、嵌套未知字段与原始 wire 文本保留、BookSource/Book/Chapter/SearchBook 的 Room mapper/DAO/typed-raw 校验、导入导出快照和 AtomicFile 迁移边界。未发现可由固定上游和当前源码直接证实的新缺陷；确认 Book/Chapter/SearchBook API 仍未接入统一生产链。模型契约 63 项、Room JVM 15 项、Android Instrumentation 64 项源码均未执行；KSP/Room schema export 无生成产物，未启动 Actions。第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
@@ -139,7 +140,7 @@
 
 ## 唯一下一步
 
-继续第一阶段，但当前不应重复增加已经存在的模型字段清单或 Book/Chapter/SearchBook 读取 API。0840 已补齐六类规则缺省/空对象/显式 null/legacy JSON-string 默认值契约矩阵；模型契约测试源码现为 63 项、Room JVM 契约测试源码 15 项、Android Room Instrumentation 测试源码共 64 项（核心持久化 59 项 + 独立书源迁移 5 项），均尚未执行。
+第一阶段集中静态兼容盘点已完成：四个核心实体与六类 Rule 构造字段名匹配 pinned upstream；Rule 缺省/空对象/null/legacy string、无损 JSON 合并、BookSource 单对象/数组导入、Room typed/raw 完整性及 ReplaceRule codec 已复核。0842 修复 ReplaceRule 缺省 order 为 Int.MIN_VALUE。当前测试源码：模型 63、ReplaceRule codec 9、Room JVM 15、Android Instrumentation 64，全部未执行；`app/schemas` 仍无实际导出文件。唯一阻塞是合规的 Layer-1-only Gradle/KSP/schema export 与测试执行证据；不启动包含 APK/live probes 的 workflow。
 
 **当前第一阶段的硬阻塞是实际验证证据：**
 1. \`app/build.gradle.kts\` 已配置 KSP \`room.schemaLocation\`，Room 数据库已配置 \`exportSchema=true\`，但仓库没有 \`app/schemas\` 生成产物；必须通过真实 KSP/Room 生成取得 schema，禁止手工伪造 schema 文件。
