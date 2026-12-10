@@ -98,14 +98,16 @@ class LegadoCoreRoomContractTest {
         entity: Class<*>,
         contract: LegadoRoomEntityContract,
     ) {
-        val actual = entity.declaredFields
+        val fields = entity.declaredFields
             .filterNot {
                 java.lang.reflect.Modifier.isStatic(it.modifiers) ||
                     java.lang.reflect.Modifier.isTransient(it.modifiers) ||
                     it.isSynthetic
             }
-            .map { it.name }
-            .toSet()
-        assertEquals(contract.columns.map { it.name }.toSet(), actual)
+        assertEquals(contract.columns.map { it.name }.toSet(), fields.map { it.name }.toSet())
+        assertEquals(
+            contract.columns.associate { it.name to it.jvmType },
+            fields.associate { it.name to it.type.simpleName },
+        )
     }
 }
