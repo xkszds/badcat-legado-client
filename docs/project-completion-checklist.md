@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main HEAD：`fe44aa4329f949615da005e58e0fdceceaa2a749`；第三类第四册最新登记 0728（0601–0728，共 128 条）。0716–0727 测试源码均未执行验证。
+- 本轮开始 main HEAD：`8cb1861f169c245a99def04627f1c83335dd52ed`；当前推进至 `35dd7c9efd899ff42f73e1514a02af48120174dd`；第三类第四册最新登记 0729（0601–0729，共 129 条）。0729 Room 生产源码已部分接入，Gradle/KSP/DAO/迁移测试均未执行。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -22,7 +22,7 @@
 
 - [x] Android 工程、独立客户端包结构和 GitHub Actions Debug 构建流程。
 - [x] Legado 上游版本固定、部分依赖与许可证记录。
-- [x] 书源 JSON 导入/导出和原始字段保留。
+- [x] 书源 JSON 导入/导出和原始字段保留（旧 AtomicFile 为只读迁移输入；Room writer 尚待验证）。
 - [x] 有边界的 HTTP(S) 请求、重定向校验、URL 模板处理。
 - [x] Android 默认书源 HTTP 客户端按书源隔离并持久化 Cookie（应用私有存储；不等于完整 Legado 登录系统）。
 - [x] 正文解析后缓存到应用私有磁盘（64 MiB 总上限、12 小时新鲜期，网络失败时可回退到过期缓存）。
@@ -1140,3 +1140,15 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 0728 完成静态 owner/migration audit；0729 已登记真实 Room 四实体数据库、DAO、单一 BookSource repository 和旧 AtomicFile 幂等迁移实施。
 - 目前尚未新增 Room runtime/database/DAO，也未迁移旧数据；不得将登记写成实现完成。第一阶段仍未验收；AnalyzeRule/AnalyzeUrl 不得提前开始。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不进入第二层八大类验收；原版 APK 与原版数据只读。
+
+
+## 2026-12-10 第三类 0729 实施进展（PARTIAL IMPLEMENTATION / NOT VERIFIED）
+
+- **代码提交：** 新增 `app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`；更新 `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt`、根 `build.gradle.kts`、`app/build.gradle.kts`。
+- **上游固定版本：** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。Room/KSP 版本直接对齐该 revision 的 version catalog：Room 2.8.4、KSP 2.3.12。
+- **已实现源码：** 四个 pinned Room entity 共 102 列；主键/索引/外键级联；独立 DB `legado-core-v1.db` version 1；BookSource 六类规则与 Book ReadConfig converters；四个核心 DAO；raw JSON extension table；migration marker table；Room-backed BookSource repository；旧 AtomicFile 快照 + SHA-256 + transaction marker 的一次性迁移；FileBookSourceCatalog 兼容门面已切换到 Room owner。
+- **安全边界：** 旧 `legado-book-sources.json` 不删除；迁移备份 `.pre-room.bak`；迁移 marker 与数据在同一事务；source URL 冲突按最后写入覆盖；取消异常继续向上抛出。没有迁移登录 Cookie/session/script KV、Badcat 收藏/文件夹/阅读像素进度/书签/历史或章节正文缓存。
+- **尚未接线：** Book/BookChapter/SearchBook DAO 目前已定义，但还未接入 search/detail/TOC 生产调用链；也未将 Badcat 其他持久化域迁移。
+- **验证：** 未运行 Gradle、KSP、Room schema export、JVM/Android 测试、CI 或真机。schema 与 pinned upstream 的生成结果尚未逐列复核；迁移成功/失败注入/重复启动尚未测试。不得声称编译或运行通过。
+- **授权边界：** 未启动/取消 CI，未修改 workflow，未构建 APK，未进入第二层八大类验收。原版 APK/数据保持只读。
+- **当前结论：** 0729 从 REGISTERED 推进为 PARTIAL IMPLEMENTATION / NOT VERIFIED；第一阶段仍未完成。下一步先补齐 Room schema/DAO/迁移测试和生产读写接线。
