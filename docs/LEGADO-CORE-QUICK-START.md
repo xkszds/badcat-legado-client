@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0822；登记范围 0601–0822，共 222 条，剩余 0 条。
+- 第三类最新登记：0823；登记范围 0601–0823，共 223 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -165,3 +165,4 @@
 - 0820：`replaceBookAndChapters(previousBookUrl=...)` 现在检查显式旧 Book URL 的 typed parent/raw extension 双向身份一致性；raw-only 或 typed-only 的旧身份不再被静默忽略后继续换源替换。新增 Android FK bypass/缺 raw 故障注入回归源码；未执行。
 - 0821：修复新建 Book 父记录可能重新挂接孤儿 TOC 的风险。`saveBook` 与 `replaceBookAndChapters` 在目标 Book 父行不存在时，要求目标身份下 typed Chapter 与 raw Chapter 均为空，避免外部绕过 FK 留下的孤儿目录被 metadata save 隐式接管，或被完整快照覆盖。新增 typed+raw orphan 和 raw-only orphan 两类故障注入回归源码；未执行。
 - **0822：** 修复 SearchBook 过期清理只检查 `olderThan()` 返回的 typed 行、漏检时间字段不可用的 raw-only orphan 的问题；现在先在同一 Room transaction 校验全量 SearchBook typed/raw 身份集合和已知字段投影，再执行过期级联删除。新增 FK bypass 注入 raw-only orphan 的 Android Instrumentation 回归源码；测试未执行。Android Instrumentation 源码总数 54 项。
+- **0823：** 修复旧 AtomicFile 书源迁移对重复 `sourceId` 只保留最后一条 JSON、导致前序记录中的未知字段丢失的问题；迁移现在按输入顺序递归合并未知字段，最后一条仍覆盖已知字段，并以扩展后的回归断言锁定行为。Android Instrumentation 测试源码总数仍为 54 项；未执行。
