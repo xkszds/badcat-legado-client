@@ -815,7 +815,10 @@ class LegadoRoomBookSourceCatalog(
   }
   db.withTransaction {
    if(db.migrationMarkers().get(id)==null){
-    db.bookSources().insertAll(rows.map{it.first});db.bookSourceRaw().insertAll(rows.map{it.second})
+    // Use UPDATE for an already-present source. REPLACE would delete its
+    // SearchBook children through the origin FK cascade during recovery from
+    // a marker-missing/partially populated database.
+    persistInTransaction(lastWriteWins.values.toList(),replaceExisting=false)
     db.migrationMarkers().insert(LegadoMigrationMarkerEntity(id,digest,rows.size,System.currentTimeMillis()))
    }
   }
