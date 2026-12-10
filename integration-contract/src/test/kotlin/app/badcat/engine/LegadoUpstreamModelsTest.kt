@@ -1574,4 +1574,51 @@ class LegadoUpstreamModelsTest {
     }
 
 
+
+    @Test
+    fun allSixRuleProjectionFieldInventoriesMatchPinnedUpstreamConstructors() {
+        fun persistedFields(type: Class<*>): Set<String> =
+            type.declaredFields
+                .filterNot { field ->
+                    java.lang.reflect.Modifier.isStatic(field.modifiers) ||
+                        java.lang.reflect.Modifier.isTransient(field.modifiers) ||
+                        field.isSynthetic
+                }
+                .map { it.name }
+                .toSet()
+
+        assertEquals(
+            setOf("bookList", "name", "author", "intro", "kind", "lastChapter", "updateTime", "bookUrl", "coverUrl", "wordCount"),
+            persistedFields(LegadoExploreRule::class.java),
+        )
+        assertEquals(
+            setOf("checkKeyWord", "bookList", "name", "author", "intro", "kind", "lastChapter", "updateTime", "bookUrl", "coverUrl", "wordCount"),
+            persistedFields(LegadoSearchRule::class.java),
+        )
+        assertEquals(
+            setOf("init", "name", "author", "intro", "kind", "lastChapter", "updateTime", "coverUrl", "tocUrl", "wordCount", "canReName", "downloadUrls"),
+            persistedFields(LegadoBookInfoRule::class.java),
+        )
+        assertEquals(
+            setOf("preUpdateJs", "chapterList", "chapterName", "chapterUrl", "formatJs", "isVolume", "isVip", "isPay", "updateTime", "nextTocUrl"),
+            persistedFields(LegadoTocRule::class.java),
+        )
+        assertEquals(
+            setOf("content", "subContent", "title", "nextContentUrl", "webJs", "sourceRegex", "replaceRegex", "imageStyle", "imageDecode", "payAction", "callBackJs", "contentBatch", "maxBatchSize"),
+            persistedFields(LegadoContentRule::class.java),
+        )
+        assertEquals(
+            setOf(
+                "reviewUrl", "avatarRule", "contentRule", "postTimeRule", "reviewQuoteUrl",
+                "voteUpUrl", "voteDownUrl", "postReviewUrl", "postQuoteUrl", "deleteUrl", "enabled",
+                "reviewSummaryUrl", "summaryListRule", "summaryParagraphIndexRule",
+                "summaryParagraphDataRule", "summaryCountRule", "reviewDetailUrl",
+                "reviewDetailNextPageUrl", "detailListRule", "detailIdRule", "detailAvatarRule",
+                "detailNameRule", "detailBadgeRule", "detailContentRule", "replyListRule",
+                "replyIdRule", "replyAvatarRule", "replyNameRule", "replyBadgeRule", "replyContentRule",
+            ),
+            persistedFields(LegadoReviewRule::class.java),
+        )
+    }
+
 }
