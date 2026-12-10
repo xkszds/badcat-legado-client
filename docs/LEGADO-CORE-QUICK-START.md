@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0784；分册范围 0601–0784，共 184 条，剩余 16 条。
+- 第三类最新登记：0789；分册范围 0601–0789，共 189 条，剩余 11 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -92,6 +92,11 @@
 - 0782：修复 Room typed/raw 一致性检查把嵌套规则/ReadConfig 的 transient `rawJson` 当成业务字段比较，导致等价快照被误拒绝；比较时只归一化 transient 元数据，不改业务字段；新增 Android Room 回归测试，未执行。
 - 0783：将四类 mapper 的字段守卫升级为双向逐字段值断言，实际验证 BookSource/Book/Chapter/SearchBook 每个持久字段在 mapper 与 projection 中传递一致；未执行。
 - 0784：新增文件型 Room 数据库 close/reopen 测试，覆盖 ReadConfig/ParagraphAnchor 与六类规则中的嵌套 future 字段，修改已知字段后验证未知字段仍保留；未执行。
+- 0785：补齐六类 Room 规则列 converter 的 legacy JSON-string 输入矩阵，逐项验证空白/转义原文精确保留、无修改写回原文及编辑已知字段后保留嵌套 future 字段；未执行。
+- 0786：补齐六类规则列 converter 对损坏 JSON、数组、数字、布尔、字符串根和 JSON null 的拒绝矩阵；未执行。
+- 0787：补齐 ReadConfig Room converter 的空白/格式化 JSON 精确往返，以及修改 dailyChapters/ParagraphAnchor 后保留两层 future 字段测试；未执行。
+- 0788：补齐 ReadConfig Room converter 的 null、JSON null、损坏 JSON、数组、数字、布尔和字符串根输入矩阵；未执行。
+- 0789：新增 Android Room 端到端回归：legacy JSON-string 规则经 Room 写入/读取、书源覆盖编辑和导出后，已知字段更新、规则嵌套及父级 future 字段均保留；未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -107,7 +112,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0767–0778 已补齐迁移边界、基础 wire/coercion/null/default 与类型联合语义；0779 补齐四类模型默认值和 Book runtime ReadConfig fallback；0780 加入模型/Room 字段集合守卫；0781 补齐六类规则空对象默认值。0782 修复 BookSource 六类嵌套规则与 Book.ReadConfig 的 transient rawJson 被误计入 typed/raw 业务字段比较的问题，增加 Android Room 回归；0783 将 mapper 守卫升级为四类模型与 Room Entity 双向逐字段值断言；0784 增加文件数据库 close/reopen 的嵌套 ReadConfig/ParagraphAnchor/规则 future 字段保留测试。所有新增测试源码尚未执行。下一步继续核验 Room 实际 schema export、converter 对编辑后嵌套对象的保真，以及 mapper 与 pinned 上游 schema 113 的一致性。未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0767–0778 已补齐迁移边界、基础 wire/coercion/null/default 与类型联合语义；0779–0784 补齐四类模型默认值、mapper 双向值守卫、嵌套 transient rawJson 比较修复及数据库重开持久化回归。0785–0786 补齐六类 Room 规则列 legacy JSON-string 精确保真/编辑保留和错误根类型矩阵；0787–0788 补齐 ReadConfig Room 列原文/嵌套 future 字段编辑保留及错误根类型矩阵；0789 增加 Android Room 书源 legacy JSON-string 写入、读取、覆盖和导出闭环回归。以上新增测试源码均未执行。下一步继续核验 Room converter 的上游 Gson coercion/null parity、typed/raw 全列更新事务与实际 Room schema export；只有本地验证环境可用时才执行，不擅自启动 Actions。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
