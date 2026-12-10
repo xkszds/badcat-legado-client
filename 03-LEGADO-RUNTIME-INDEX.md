@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 第三类第四册最新登记 0725（0601–0725，共 125 条）；当前核心主线仍处于第一阶段。
+- 第三类第四册最新登记 0726（0601–0726，共 126 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -418,3 +418,10 @@
 ## 2026-12-10 第三类 0725：Room rule converter legacy-string 与 primitive 边界（源码未验证）
 - 六类 BookSource rule Room converter 增加 legacy JSON-string 解码 fixture，并确认 array/number primitive 返回 null，保持 pinned upstream JsonDeserializer dispatch 行为。
 - 仅新增测试源码，未运行 Gradle/单测；无 CI/workflow/APK 操作。第四册 0601–0725，共 125 条，剩余 75 条。
+
+
+## 2026-12-10 分支收敛决策
+
+- 当前 Legado 核心开发唯一基线为 \`main\`，exact HEAD \`928c4d2be5ac1e3f15107f2eeee8736d24d6be5a\`。
+- \`integration/legado-upstream-runtime\` 与 main 从 \`24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2\` 分叉；integration 独有 3,605 commits、main 独有 263 commits。禁止整支 merge/rebase/force-push/删除；integration 保留为旧架构审计快照。历史审计不自动成为 main 的当前验证证据。
+- 后续只在 main 登记和提交第一阶段模型/序列化任务；按需逐项迁移经核实的审计结论。CI、APK、第二层验收继续遵守单独授权门禁。
