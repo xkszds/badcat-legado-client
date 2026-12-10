@@ -2409,6 +2409,9 @@ class LegadoCoreRoomPersistenceTest {
             assertTrue(runCatching { store.exportCompleteSnapshotJson() }.isFailure)
             val catalogRead = catalog.all()
             assertTrue(catalogRead is app.badcat.engine.EngineResult.Failure)
+            val removeMissingParent = catalog.remove("orphan-source-row")
+            assertTrue(removeMissingParent is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSourceRaw().get("orphan-source-row"))
         } finally {
             sqlite.execSQL("DELETE FROM legado_book_source_raw WHERE sourceId = 'orphan-source-row'")
             sqlite.execSQL("PRAGMA foreign_keys = ON")
