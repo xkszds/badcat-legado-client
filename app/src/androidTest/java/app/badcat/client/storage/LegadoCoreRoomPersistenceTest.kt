@@ -2423,6 +2423,15 @@ class LegadoCoreRoomPersistenceTest {
             sqlite.execSQL(
                 """INSERT INTO legado_search_book_raw (bookUrl, rawJson) VALUES ('unrelated-orphan-search', '{"bookUrl":"unrelated-orphan-search","origin":"different-source","name":"Orphan"}')"""
             )
+            sqlite.execSQL(
+                """INSERT INTO legado_search_book_raw (bookUrl, rawJson) VALUES ('target-orphan-search', '{"bookUrl":"target-orphan-search","origin":"orphan-guard-source","name":"Target orphan"}')"""
+            )
+            val blockedRemoval = catalog.remove("orphan-guard-source")
+            assertTrue(blockedRemoval is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get("orphan-guard-source"))
+            assertNotNull(db.searchBookRaw().get("target-orphan-search"))
+            sqlite.execSQL("DELETE FROM legado_search_book_raw WHERE bookUrl = 'target-orphan-search'")
+
             val removeTarget = catalog.remove("orphan-guard-source")
             assertTrue(removeTarget is app.badcat.engine.EngineResult.Success)
             assertNull(db.searchBooks().get("target-search-row"))
