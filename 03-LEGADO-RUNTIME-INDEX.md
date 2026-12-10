@@ -294,3 +294,9 @@
 - Run #5362 / ID 48439854707 已 completed / failure。contract unit tests、pinned Rhino artifact 恢复与哈希校验、Rhino extension sources 恢复成功；bounded Rhino host tests 步骤在 app:compileDebugKotlin 失败，实际单元测试未执行。
 - 编译错误定位为 BadcatReadingEngineFactory 缺 EngineResult import、LegadoJavaAjaxRequestAdapter 对跨模块 resolved.js 的 smart cast 不允许；已在后续提交修复。APK assemble 与 live-source probes 均 skipped。
 - 不重跑该 broad workflow；Run #5362 不计 PoC-3 gate 通过。
+
+
+## 2026-12-10 第三类 0705：nested AJAX parent cancellation transport regression
+- 新增运行时集成测试源码：从 RhinoSourceScriptRuntime 的 java.ajax host seam 进入 RhinoSyncHttpBridge，等待 transport 开始后取消 owning parent Job；断言 transport finally 被执行，异常保持 CancellationException 而非 RULE_TIMEOUT。
+- 该测试补齐 Gate #3 对“父取消会取消 active transport”的组合路径覆盖；既有 typed host error code 测试继续覆盖 NETWORK/INVALID_SOURCE/UNSUPPORTED_RULE/RULE_TIMEOUT。
+- 测试未编译/执行；不接生产 roots、不启动 CI、不构建 APK。Gate #3 未验证，PoC-3 NOT APPROVED。第四册范围 0601–0705，共 105 条，剩余 95 条。

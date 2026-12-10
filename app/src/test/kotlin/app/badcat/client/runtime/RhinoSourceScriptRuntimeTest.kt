@@ -665,6 +665,48 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-ajax-parent-cancel.example/",
+            name = "Nested ajax parent cancellation",
+            baseUrl = "https://nested-ajax-parent-cancel.example/",
+        )
+        val parentJob = Job(coroutineContext[Job])
+        val transportStarted = CompletableDeferred<Unit>()
+        val transportCancelled = CompletableDeferred<Unit>()
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 5_000L,
+            sourceAjaxHostCall = { _, _, _, _, executeTransport ->
+                executeTransport {
+                    transportStarted.complete(Unit)
+                    try {
+                        awaitCancellation()
+                        SourceHttpResponse(200, source.baseUrl, body = "unreachable")
+                    } finally {
+                        transportCancelled.complete(Unit)
+                    }
+                }
+                "unreachable"
+            },
+        )
+
+        val evaluation = async {
+            withContext(parentJob) {
+                runtime.evaluate(source, "java.ajax('/nested')")
+            }
+        }
+        withTimeout(2_000L) { transportStarted.await() }
+        parentJob.cancel(kotlinx.coroutines.CancellationException("parent evaluation cancelled"))
+
+        val error = runCatching { withTimeout(2_000L) { evaluation.await() } }.exceptionOrNull()
+        withTimeout(2_000L) { transportCancelled.await() }
+
+        assertTrue("Parent cancellation must remain cancellation, got $error", error is kotlinx.coroutines.CancellationException)
+        assertTrue("Parent cancellation must not be rewritten as a rule timeout", error !is TimeoutCancellationException)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun nestedHostTimeoutWrappedByRhinoBecomesRuleTimeout() = runBlocking {
         val source = BookSource(
             id = "https://nested-timeout-ajax.example/",

@@ -742,3 +742,14 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - A follow-up safety review found the initial 0704 implementation evaluated the nested crypto shim/jsLib while constructing the shared scope, before entering the runtime's existing timeout. That would let a hanging jsLib initializer bypass the configured source-script execution limit.
 - The shared scope is now allocated without running source code; crypto shim and jsLib initialization happen at the start of the existing withTimeoutOrNull evaluation block. If initialization throws or times out, the partial nested scope, persistent source scope, shared-global handle, and associated hashes are invalidated before propagating the failure.
 - The persistent rule scope and per-stage child bindings still chain to that same shared parent, preserving the intended jsLib/shared-global topology. This is source-level hardening only; not compiled or executed.
+
+
+
+## 24.12 Gate #3 parent-cancellation transport integration regression (第三类 0705；源码未验证)
+
+- Task ID: R3-LEGADO-NESTED-AJAX-PARENT-CANCEL-TRANSPORT-20261210-0705.
+- Existing coverage already asserts that NETWORK/INVALID_SOURCE/UNSUPPORTED_RULE/RULE_TIMEOUT host failures survive the Rhino wrapper and that direct parent cancellation remains cancellation. `RhinoSyncHttpBridgeTest` independently proves its parent operation cancellation cancels the suspended request.
+- 0705 adds the missing combined runtime path: execute `java.ajax` through `RhinoSourceScriptRuntime.sourceAjaxHostCall`, enter the supplied bridge-only `executeTransport` callback, suspend the transport, cancel the owning parent Job, and assert the transport's `finally` runs while the host result remains CancellationException (not RULE_TIMEOUT).
+- This connects the typed-host/cancellation gate to the actual runtime → bridge → transport path without wiring either production composition root.
+- Scope: test source + audit/ledger/status docs only. No production behavior, workflow, branch, source corpus, APK or original app data changed.
+- Validation: not compiled or executed. No Actions started or cancelled; no server, APK, device or live-source probes. Gate #3 remains NOT VERIFIED; all six §21.6 gates remain unpassed; PoC-3 NOT APPROVED.

@@ -1,24 +1,21 @@
 # 项目完成情况与剩余工作清单
 
-更新时间：2026-11-17（第一大类与第二大类并行推进，UTC+8）
+更新时间：2026-12-10（UTC+8）
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：补齐 Legado 核心，按第一层测试/契约门槛推进；PoC-3 尚未批准。
-- 当前代码检查基线（2026-12-10）：0702 起始 main HEAD `2737d527dcad2d2b5e75957f9c0de75cf26ebfd7`；0702 实现代码最终提交 `d2771403e018e5b889c1d8bce306db69b768f698`。所有 0690–0702 新增 Rhino/nested AJAX 测试源码仍未 Gradle 编译/执行。
-- Rhino `evalNested(js, scope)` 已有实现和基础测试源码，但本轮 Gradle 编译/测试未执行；不得标记通过。
-- 当前新增：Java helper ABI manifest/反射测试源码已登记（未执行）；Legado URL retry 默认值修正为 0，并新增 factory-level request-policy 测试源码（未执行）。
-- 已发现并修正：两个 composition roots 现共用 `LegadoJavaAjaxRequestAdapter`，统一 URL option 解析、request construction、2xx 状态检查和 8 MiB 响应上限；reading root 仍使用 durable login-session client，gateway root 使用其注入 client，登录态/Cookie 装饰差异需单独验证。0695 新增 `RhinoHostFailure`，使 resolver/request/transport/HTTP 状态/资源上限错误经 Rhino 包装后仍保留 EngineErrorCode/cause；测试源码未运行。
-- 0700 建立可选应用层 nested host seam；0701 将 adapter 拆为 prepare/executeTransport/complete；0702 将两者接入真实 `RhinoSourceScriptRuntime` 测试路径，覆盖 URL-js → HTTP → bodyJs、当前 scope 的 result 注入/恢复、同一 Rhino thread/Context、transport worker 无 Rhino Context、source Mutex 单次请求。0702 同时让 runtime 的 `RhinoSyncHttpBridge` 仅继承 owning evaluation Job，避免 `RhinoContextElement` 传播到 IO worker。生产 composition roots 未接 seam，nested AJAX 仍 fail-closed。
-- 读取策略：总规则看 `AGENTS.md`；精简入口看 `docs/LEGADO-CORE-QUICK-START.md`；第三类只看 `03-LEGADO-RUNTIME-INDEX.md` 和当前相关编号，不默认加载整册 CI 历史。
-- 用户授权边界：不擅自启动/取消 CI、不改工作流、不启动第二层八大类验收、不跑大规模真实书源、不打包 APK；优先 GitHub。原版 APK/数据只读。
-- 历史清单中的“源码存在”“CI job success”“APK assemble”“真机/真实书源 E2E”必须分别记录，不得互相替代。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
+- 当前 main 检查基线：本轮起始 HEAD `f86aba6f29e3fe4a6c468ef677a803b173ca70c1`；第三类第四册最新登记 0704（0601–0704，共 104 条）。本轮 0705 为新增测试源码；当前文档记录以最终提交 HEAD 为准。
+- 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
+- Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
+- Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
+- production composition roots 未接 nested evaluator；nested java.ajax 继续 fail-closed。PoC-3 NOT APPROVED。
+- 当前唯一 Android workflow 会在测试后继续 APK assemble/live-source probes；没有安全的 Layer-1-only workflow。未经明确授权不启动该 workflow，不改 workflow、不构建 APK、不进入第二层八大类验收。
+- 原版 APK/数据只读；固定书源 JSON 不变；优先 GitHub；不擅自启动/取消 CI。
 
 ## 项目定位
 
-目标是制作独立安装的坏坏猫 1.5.0.5 增强客户端：尽量保留原版坏坏猫 UI 和操作流程，在独立客户端中接入 Legado 书源/阅读能力，并分别恢复经证据确认的原版净化功能。原 APK 仅作只读基线，不覆盖原应用，不绕过签名、完整性或访问控制。
-
-**当前结论：这是可由 CI 构建的增强原型，不是已完成的原版复刻或可发布成品。**
+目标是制作独立安装的坏坏猫 1.5.0.5 增强客户端，尽量保留原版 UI 和操作流程并接入 Legado 能力。当前仍是可构建增强原型，不是已完成原版复刻或可发布成品。
 
 ## 已完成（代码/文档层面）
 
@@ -846,3 +843,12 @@
 
 
 - 0704 timeout safety correction: moved nested crypto/jsLib execution into the existing bounded source-evaluation timeout. A partial initializer failure clears source rule/nested scopes, shared-global state and hashes before propagating. Static review only; no Gradle execution.
+
+
+## 2026-12-10 第三类 0705：nested AJAX parent cancellation transport regression（源码未验证）
+
+- 开始前回读 AGENTS.md、快速入口、总必读摘要与最新记录、第三类索引、第四册 0702–0704、PoC-3 §21.4–§21.6 和 §24.8–§24.11；起始 main HEAD：f86aba6f29e3fe4a6c468ef677a803b173ca70c1。
+- 新增 `parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport`：从真实 `RhinoSourceScriptRuntime.evaluate("java.ajax(...)")` 的可选 nested host seam 进入 `RhinoSyncHttpBridge.executeTransport`，让 transport 挂起，再取消 owning parent Job；断言 transport 的 finally 被执行、上层仍收到 CancellationException 而非 RULE_TIMEOUT。
+- 该用例把 Gate #3 的 typed host errors / parent cancellation 要求与 Gate #1/#2 的真实 runtime bridge path 连接起来；不接 production roots，不改变 nested java.ajax fail-closed。
+- 仅新增测试源码与同步快速入口、总清单、第三类索引/分册、PoC-3 审计。未运行 Gradle/测试/CI；未启动/取消 workflow；未使用服务器、未构建 APK、未进行真机/真实书源验收。Gate #3 未验证，六 gate 均未通过，PoC-3 NOT APPROVED。
+- 第三类纳入序号 0705；第四册范围 0601–0705，共 105 条，剩余 95 条。
