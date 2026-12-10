@@ -1132,6 +1132,16 @@ class LegadoRoomBookSourceCatalog(
      check((existingEntity == null) == (existingRawRow == null)) {
       "BookSource typed/raw identity differs for ${source.sourceId}; refusing to resurrect or overwrite an orphan snapshot"
      }
+     if(existingEntity == null) {
+      // Inserting a missing parent can make FK-orphaned SearchBook rows appear
+      // valid again. Never adopt pre-existing children implicitly during import
+      // or legacy migration; the user must resolve those rows explicitly.
+      val typedChildren=db.searchBooks().bySource(source.sourceId)
+      val rawChildren=rawSearchBooksForSource(source.sourceId)
+      check(typedChildren.isEmpty() && rawChildren.isEmpty()) {
+       "BookSource ${source.sourceId} has SearchBook children without a parent; refusing to attach orphaned search rows"
+      }
+     }
      val previousRaw = if (existingEntity == null) {
       existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId, it) }.orEmpty()
      } else {
