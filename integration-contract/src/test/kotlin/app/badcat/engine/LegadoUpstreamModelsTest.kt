@@ -144,6 +144,50 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun usesPinnedDefaultsForBookChapterSearchBookAndReadConfig() {
+        val book = LegadoUpstreamModelJson.decodeBook(
+            """{"bookUrl":"defaults-book"}"""
+        )
+        assertEquals("loc_book", book.origin)
+        assertEquals(8, book.type) // BookType.text at the pinned upstream revision.
+        assertEquals(0L, book.group)
+        assertEquals(0, book.totalChapterNum)
+        assertEquals(true, book.canUpdate)
+        assertEquals(null, book.readConfig)
+        assertTrue(book.effectiveReadConfig().useGlobalAudioSkip)
+
+        val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+            """{"url":"defaults-chapter","bookUrl":"defaults-book"}"""
+        )
+        assertEquals("", chapter.title)
+        assertEquals("", chapter.baseUrl)
+        assertEquals(0, chapter.index)
+        assertEquals(false, chapter.isVolume)
+        assertEquals(false, chapter.isVip)
+        assertEquals(false, chapter.isPay)
+        assertEquals(null, chapter.start)
+        assertEquals(null, chapter.end)
+
+        val search = LegadoUpstreamModelJson.decodeSearchBook(
+            """{"bookUrl":"defaults-search","origin":"defaults-source"}"""
+        )
+        assertEquals(8, search.type) // BookType.text, not the SQL column default.
+        assertEquals(-1, search.chapterWordCount)
+        assertEquals(-1, search.respondTime)
+        assertEquals("", search.name)
+        assertEquals("", search.tocUrl)
+
+        val config = LegadoUpstreamModelJson.decodeReadConfig("{}")
+        assertFalse(config.reverseToc)
+        assertTrue(config.tocExpanded)
+        assertTrue(config.splitLongChapter)
+        assertEquals(3, config.dailyChapters)
+        assertEquals(1.0f, config.playSpeed)
+        assertFalse(config.useGlobalAudioSkip)
+        assertTrue(config.manualReplaceRuleIds.isEmpty())
+    }
+
+    @Test
     fun keepsBookAndChapterNullableAndUnknownValuesDistinct() {
         val book = LegadoUpstreamModelJson.decodeBook(
             """{"bookUrl":"book","kind":null,"customTag":"tag","persistedCoverUrl":null,"future":null}"""
