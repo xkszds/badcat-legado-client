@@ -17,8 +17,8 @@
 ## 历史登记范围
 
 - 第三类登记序号：0001–0803。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0803（当前实际登记至 0802）。
-- 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 802 次 CI，也不等于 802 项已通过验证**。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0803（当前实际登记至 0803）。
+- 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 803 次 CI，也不等于 803 项已通过验证**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
 
@@ -98,7 +98,8 @@
 - **0794–0795：** 修复并增加六类 Room rule legacy JSON-string 内层解码契约；模型测试源码未执行。
 - **0796–0797：** 增加 Book 保存、Book+TOC 替换的 SQLite typed/raw 中途失败回滚测试源码；未执行。
 - **0798–0800：** 对齐 pinned Gson Map 数字/Rule primitive 行为，修复无父 rawJson 时嵌套 future 字段丢失；新增模型回归源码，未执行。
-- **0801–0802：** 修复 OkHttpSourceRequestClient 返回类型编译错误并新增 503→200 重试测试源码；修复后未重编译/执行。\n- **0803：** 新增固定上游六类 Rule 模型持久字段集合守卫测试源码；静态字段对照已完成，测试未执行。
+- **0801–0802：** 修复 OkHttpSourceRequestClient 返回类型编译错误并新增 503→200 重试测试源码；修复后未重编译/执行。
+- **0803：** 新增固定上游六类 Rule 模型持久字段集合守卫测试源码；静态字段对照已完成，测试未执行。
 - **重要失败证据：** [Run #5790](https://github.com/xkszds/badcat-legado-client/actions/runs/48499839177)（Actions ID `48499839177`，HEAD `03f43af8e21ba631f9f3a7843eaa14d1f419b81e`）失败于 `:integration-contract:compileKotlin`，`OkHttpSourceRequestClient.kt:57`：expected `EngineResult<SourceHttpResponse>`, actual `Any`。该 run 在 compile 阶段失败，contract tests、Rhino tests、APK assemble/upload 和 live probes 均 skipped；没有 APK artifact。0801 已提交修复，但尚未验证。
 
 ## 重要 CI 证据
