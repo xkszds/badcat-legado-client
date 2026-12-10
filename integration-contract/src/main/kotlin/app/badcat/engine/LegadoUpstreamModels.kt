@@ -90,7 +90,7 @@ data class LegadoExploreRule(
     val updateTime: String? = null,
     val bookUrl: String? = null,
     val coverUrl: String? = null,
-    val wordCount: String? = null,,
+    val wordCount: String? = null,
     @Transient val rawJson: String = ""
 )
 
@@ -105,7 +105,7 @@ data class LegadoSearchRule(
     val updateTime: String? = null,
     val bookUrl: String? = null,
     val coverUrl: String? = null,
-    val wordCount: String? = null,,
+    val wordCount: String? = null,
     @Transient val rawJson: String = ""
 )
 
@@ -121,7 +121,7 @@ data class LegadoBookInfoRule(
     val tocUrl: String? = null,
     val wordCount: String? = null,
     val canReName: String? = null,
-    val downloadUrls: String? = null,,
+    val downloadUrls: String? = null,
     @Transient val rawJson: String = ""
 )
 
@@ -135,7 +135,7 @@ data class LegadoTocRule(
     val isVip: String? = null,
     val isPay: String? = null,
     val updateTime: String? = null,
-    val nextTocUrl: String? = null,,
+    val nextTocUrl: String? = null,
     @Transient val rawJson: String = ""
 )
 
@@ -152,7 +152,7 @@ data class LegadoContentRule(
     val payAction: String? = null,
     val callBackJs: String? = null,
     val contentBatch: String? = null,
-    val maxBatchSize: Int? = null,,
+    val maxBatchSize: Int? = null,
     @Transient val rawJson: String = ""
 )
 
@@ -186,7 +186,7 @@ data class LegadoReviewRule(
     val replyAvatarRule: String? = null,
     val replyNameRule: String? = null,
     val replyBadgeRule: String? = null,
-    val replyContentRule: String? = null,,
+    val replyContentRule: String? = null,
     @Transient val rawJson: String = ""
 )
 
