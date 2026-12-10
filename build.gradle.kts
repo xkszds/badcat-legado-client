@@ -1,4 +1,5 @@
 plugins {
+    id("com.google.devtools.ksp") version "2.3.12" apply false
     // Align Kotlin and AGP with the pinned Legado upstream baseline.
     id("com.android.application") version "8.13.2" apply false
     id("com.android.library") version "8.13.2" apply false
