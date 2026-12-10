@@ -2169,6 +2169,49 @@ class LegadoCoreRoomPersistenceTest {
 
 
     @Test
+    fun omittedDynamicModelDefaultsRemainStableAndDoNotRewriteWireJson() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"dynamic-default-source","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(source.bookSourceUrl, source.rawJson))
+            )
+
+            val store = LegadoCoreModelStore(db)
+            val bookJson = """{"bookUrl":"dynamic-default-book","name":"Novel","author":"Author"}"""
+            val book = LegadoUpstreamModelJson.decodeBook(bookJson)
+            store.saveBook(book)
+            val loadedBook = store.book(book.bookUrl)!!
+            assertEquals(book.latestChapterTime, loadedBook.latestChapterTime)
+            assertEquals(book.lastCheckTime, loadedBook.lastCheckTime)
+            assertEquals(book.durChapterTime, loadedBook.durChapterTime)
+            val exportedBook = JsonParser.parseString(store.exportBooksJson()).asJsonArray
+                .single().asJsonObject
+            assertFalse(exportedBook.has("latestChapterTime"))
+            assertFalse(exportedBook.has("lastCheckTime"))
+            assertFalse(exportedBook.has("durChapterTime"))
+
+            val searchJson = """{"bookUrl":"dynamic-default-search","origin":"dynamic-default-source","originName":"Source","name":"Search result"}"""
+            val search = LegadoUpstreamModelJson.decodeSearchBook(searchJson)
+            store.saveSearchBooks(listOf(search))
+            val loadedSearch = store.searchBook(search.bookUrl)!!
+            assertEquals(search.time, loadedSearch.time)
+            val exportedSearch = JsonParser.parseString(
+                store.exportSearchBooksJson(source.bookSourceUrl)
+            ).asJsonArray.single().asJsonObject
+            assertFalse(exportedSearch.has("time"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun legacyStringEncodedRuleSurvivesRoomReadEditAndBookSourceExport() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
