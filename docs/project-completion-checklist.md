@@ -1215,6 +1215,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-10 第一阶段补齐：四实体富字段 Room mapper 往返契约（0738）
 
 - Task 0738：扩展 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt`，新增 `fourEntityMappersRoundTripRichPinnedValuesWithoutColumnLoss`。
-- 使用非默认值构造 BookSource、Book、BookChapter、SearchBook，覆盖 BookSource 六类 rule 对象、nullable 字段、Book 的 ReadConfig/LocalDate/ParagraphAnchor、章节边界字段、SearchBook 响应时间/字数等；逐一执行 entity mapper → projection，断言全部 typed 字段完整往返。
+- 使用非默认值构造 BookSource、Book、BookChapter、SearchBook，覆盖 BookSource 六类 rule 对象、nullable 字段、Book 的 ReadConfig/LocalDate/ParagraphAnchor、章节边界字段、SearchBook 响应时间/字数等；逐一执行 entity mapper → projection，断言全部 typed 字段完整往返。新增四份 JSON fixture 已单独通过静态 JSON.parse 校验。
 - 验证环境探测：远程 Ubuntu 有 OpenJDK 21 和 Android SDK，但无系统 Gradle；仓库 checkout 需要访问 GitHub，HTTPS 请求在 8 秒超时，浅克隆未完成且已清理临时目录。未能取得 Gradle Wrapper 所需源码/依赖，因此本轮没有运行 Gradle、KSP、JVM/Android 测试或 schema export。此项是环境连接阻塞，不是测试失败，也不是通过。
 - 本轮未启动 GitHub Actions、未修改 workflow、未构建 APK、未进行真机验证。0738 测试源码不等于通过，第一阶段仍未完成。
