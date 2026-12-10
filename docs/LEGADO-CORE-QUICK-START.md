@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0829；登记范围 0601–0829，共 229 条，剩余 0 条。
+- 第三类最新登记：0830；登记范围 0601–0830，共 230 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -176,3 +176,5 @@
 - 0828：扩展固定上游 BookChapter/SearchBook 身份相等测试，补充不同 url / bookUrl 必须不相等的边界断言；与 0827 的相同身份异元数据、hashCode、Set 去重和 SearchBook 排序测试合并在同一契约方法内。测试源码仍未执行。
 
 - 0829：为 `LegadoCoreModelStore` 增加 `books()` 完整集合读取 API；在单一 Room transaction 内先验证全量 Book typed/raw 身份集合与字段投影，再按上游 DAO order 排序返回并保留 future 字段。新增缺失 raw 扩展 fail-closed 回归测试源码，未执行。
+
+- 0830：新增 `LegadoCoreModelStore.bookSnapshot(bookUrl)`，在单一 Room transaction 内读取并校验 Book 与完整 TOC，避免调用方分开调用 `book()` / `chapters()` 时混合两个并发刷新时点；新增排序、future 字段保留和不存在书籍返回 null 的 Android 回归测试源码，未执行。
