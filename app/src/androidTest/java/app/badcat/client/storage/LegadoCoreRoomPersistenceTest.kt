@@ -840,6 +840,76 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun sourceImportRejectsReattachingOrphanedSearchBookChildren() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        try {
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            val search = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"orphan-import-search","origin":"orphan-import-source","originName":"Missing source","name":"Orphan result","author":"Author","tocUrl":"toc","futureOrphanSearch":{"keep":9}}"""
+            )
+            LegadoCoreModelStore(db).saveSearchBooks(listOf(search))
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+
+            val result = LegadoRoomBookSourceCatalog(context, db).importJson(
+                """{"bookSourceUrl":"orphan-import-source","bookSourceName":"New parent"}"""
+            )
+
+            assertTrue("Import must refuse to attach pre-existing orphan SearchBooks", result is app.badcat.engine.EngineResult.Failure)
+            assertNull(db.bookSources().get("orphan-import-source"))
+            assertNotNull(db.searchBooks().get(search.bookUrl))
+            assertNotNull(db.searchBookRaw().get(search.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun legacyMigrationRejectsReattachingOrphanedSearchBookChildren() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val sqlite = db.openHelper.writableDatabase
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val backup = java.io.File(legacy.path + ".bak")
+        val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        try {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
+            sqlite.execSQL("PRAGMA foreign_keys = OFF")
+            val search = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"orphan-migration-search","origin":"orphan-migration-source","originName":"Missing source","name":"Orphan result","author":"Author","tocUrl":"toc","futureOrphanSearch":{"keep":11}}"""
+            )
+            LegadoCoreModelStore(db).saveSearchBooks(listOf(search))
+            sqlite.execSQL("PRAGMA foreign_keys = ON")
+            legacy.writeText(
+                """[{"bookSourceUrl":"orphan-migration-source","bookSourceName":"New migrated parent"}]"""
+            )
+
+            val result = LegadoRoomBookSourceCatalog(context, db).all()
+
+            assertTrue("Migration must refuse to attach pre-existing orphan SearchBooks", result is app.badcat.engine.EngineResult.Failure)
+            assertNull(db.bookSources().get("orphan-migration-source"))
+            assertNotNull(db.searchBooks().get(search.bookUrl))
+            assertNotNull(db.searchBookRaw().get(search.bookUrl))
+            assertNull(db.migrationMarkers().get("legacy-book-source-catalog-v1"))
+        } finally {
+            legacy.delete()
+            backup.delete()
+            preserved.delete()
+            db.close()
+        }
+    }
+
+    @Test
     fun legacyMigrationRejectsRawOnlyBookSourceIdentityWithoutOverwritingIt() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
