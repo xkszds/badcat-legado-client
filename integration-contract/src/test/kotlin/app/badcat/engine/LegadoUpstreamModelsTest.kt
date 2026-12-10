@@ -1658,4 +1658,106 @@ class LegadoUpstreamModelsTest {
         )
     }
 
+
+    @Test
+    fun pinnedCoreProjectionFieldTypesMatchUpstreamConstructors() {
+        fun actual(type: Class<*>): Map<String, Class<*>> =
+            type.declaredFields
+                .filterNot { field ->
+                    java.lang.reflect.Modifier.isStatic(field.modifiers) ||
+                        java.lang.reflect.Modifier.isTransient(field.modifiers) ||
+                        field.isSynthetic
+                }
+                .associate { it.name to it.type }
+
+        fun expected(
+            strings: String = "",
+            ints: String = "",
+            longs: String = "",
+            booleans: String = "",
+            floats: String = "",
+            boxedBooleans: String = "",
+            boxedLongs: String = "",
+            special: Map<String, Class<*>> = emptyMap(),
+        ): Map<String, Class<*>> = buildMap {
+            strings.split(' ').filter(String::isNotBlank).forEach { put(it, String::class.java) }
+            ints.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Integer.TYPE) }
+            longs.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Long.TYPE) }
+            booleans.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Boolean.TYPE) }
+            floats.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Float.TYPE) }
+            boxedBooleans.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Boolean::class.java) }
+            boxedLongs.split(' ').filter(String::isNotBlank).forEach { put(it, java.lang.Long::class.java) }
+            putAll(special)
+        }
+
+        assertEquals(
+            expected(
+                strings = "bookSourceUrl bookSourceName bookSourceGroup bookUrlPattern jsLib concurrentRate header loginUrl loginUi loginCheckJs coverDecodeJs bookSourceComment variableComment exploreUrl exploreScreen searchUrl mainJs",
+                ints = "bookSourceType customOrder weight",
+                longs = "lastUpdateTime respondTime",
+                booleans = "enabled enabledExplore eventListener customButton",
+                boxedBooleans = "enabledCookieJar",
+                special = mapOf(
+                    "ruleExplore" to LegadoExploreRule::class.java,
+                    "ruleSearch" to LegadoSearchRule::class.java,
+                    "ruleBookInfo" to LegadoBookInfoRule::class.java,
+                    "ruleToc" to LegadoTocRule::class.java,
+                    "ruleContent" to LegadoContentRule::class.java,
+                    "ruleReview" to LegadoReviewRule::class.java,
+                ),
+            ),
+            actual(LegadoUpstreamBookSource::class.java),
+        )
+        assertEquals(
+            expected(
+                strings = "bookUrl tocUrl origin originName name author kind customTag coverUrl customCoverUrl intro customIntro charset latestChapterTitle durChapterTitle wordCount variable persistedCoverUrl",
+                ints = "type lastCheckCount totalChapterNum durChapterIndex durVolumeIndex chapterInVolumeIndex durChapterPos order originOrder",
+                longs = "group latestChapterTime lastCheckTime durChapterTime syncTime",
+                booleans = "canUpdate",
+                special = mapOf("readConfig" to LegadoReadConfig::class.java),
+            ),
+            actual(LegadoBook::class.java),
+        )
+        assertEquals(
+            expected(
+                strings = "url title baseUrl bookUrl resourceUrl tag wordCount startFragmentId endFragmentId variable imgUrl",
+                ints = "index",
+                booleans = "isVolume isVip isPay",
+                boxedLongs = "start end",
+            ),
+            actual(LegadoBookChapter::class.java),
+        )
+        assertEquals(
+            expected(
+                strings = "bookUrl origin originName name author kind coverUrl intro wordCount latestChapterTitle tocUrl variable chapterWordCountText",
+                ints = "type originOrder chapterWordCount respondTime",
+                longs = "time",
+            ),
+            actual(LegadoSearchBook::class.java),
+        )
+        assertEquals(
+            expected(
+                strings = "imageStyle ttsEngine",
+                ints = "pageAnim startChapter dailyChapters openCredits closeCredits playMode",
+                longs = "delTag",
+                booleans = "reverseToc reverseTocDisplay tocExpanded reSegment splitLongChapter readSimulating useGlobalAudioSkip",
+                floats = "playSpeed",
+                boxedBooleans = "useReplaceRule",
+                special = mapOf(
+                    "startDate" to java.time.LocalDate::class.java,
+                    "manualReplaceRuleIds" to java.util.List::class.java,
+                    "paragraphAnchor" to LegadoParagraphAnchor::class.java,
+                ),
+            ),
+            actual(LegadoReadConfig::class.java),
+        )
+        assertEquals(
+            expected(
+                strings = "chapterUrl itemId",
+                ints = "chapterPosition",
+            ),
+            actual(LegadoParagraphAnchor::class.java),
+        )
+    }
+
 }
