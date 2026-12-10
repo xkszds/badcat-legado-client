@@ -337,6 +337,9 @@ object LegadoBookType {
     const val ARCHIVE = 0b1000000000
     const val NOT_SHELF = 0b100_0000_0000
 
+    const val LOCAL_TAG = "loc_book"
+    const val WEBDAV_TAG_PREFIX = "webDav::"
+
     const val ALL_BOOK_TYPE = 236
     const val ALL_BOOK_TYPE_LOCAL = 492
 
