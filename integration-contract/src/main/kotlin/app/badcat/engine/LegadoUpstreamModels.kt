@@ -321,6 +321,38 @@ data class LegadoParagraphAnchor(
  * it from a projection, so unknown top-level/nested properties and explicit nulls
  * survive import/export. This does not claim Room/Parcelable parity.
  */
+/**
+ * Pinned integer flag contracts from upstream constant/BookType.kt.
+ * Book.type is a bit field, not a closed enum: multiple media flags may coexist
+ * with status/local flags, so callers must preserve unknown bits.
+ */
+object LegadoBookType {
+    const val VIDEO = 0b100
+    const val TEXT = 0b1000
+    const val UPDATE_ERROR = 0b10000
+    const val AUDIO = 0b100000
+    const val IMAGE = 0b1000000
+    const val WEB_FILE = 0b10000000
+    const val LOCAL = 0b100000000
+    const val ARCHIVE = 0b1000000000
+    const val NOT_SHELF = 0b100_0000_0000
+
+    const val ALL_BOOK_TYPE = VIDEO or TEXT or IMAGE or AUDIO or WEB_FILE
+    const val ALL_BOOK_TYPE_LOCAL = ALL_BOOK_TYPE or LOCAL
+
+    fun sameBookTypeLocal(actual: Int, requested: Int): Boolean =
+        actual and ALL_BOOK_TYPE_LOCAL == requested and ALL_BOOK_TYPE_LOCAL
+}
+
+/** Pinned source-category values from upstream constant/BookSourceType.kt. */
+object LegadoBookSourceType {
+    const val DEFAULT = 0
+    const val AUDIO = 1
+    const val IMAGE = 2
+    const val FILE = 3
+    const val VIDEO = 4
+}
+
 enum class LegadoBookSourceRuleKind(val projectionType: Class<*>) {
     EXPLORE(LegadoExploreRule::class.java),
     SEARCH(LegadoSearchRule::class.java),
