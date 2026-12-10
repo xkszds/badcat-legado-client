@@ -2776,3 +2776,11 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - **Not proven:** exact overload/JVM descriptors, nullable/default behavior, byte-array vs String return semantics, transformation/provider availability, padding/IV/key handling, Base64 flags, exception behavior, algorithm test vectors, and JS-visible exposure in each distinct source/browser receiver. The host class has additional methods not declared by JsEncodeUtils; do not treat those as upstream API parity.
 - No source or test changes and no crypto execution/differential tests were run. The result is static inventory evidence only; it does not promote Stage-0 or authorize Stage-1.
 - **Gate:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED. Next: continue exact signature/return-object and production caller mapping, then close transitive dependency/reflection/native/resource/license ownership before the Stage-0 architecture decision.
+
+
+### 2026-12-10 — Task 026 checkpoint: JsExtensions receiver signature and returned-object parity
+
+- Added source-backed architecture audit §24.427 at source baseline HEAD `2962f0e19f42ba9a5656b6fda93922d53b1e5f5b`, pinned Legado `330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Confirmed exact receiver deltas: pinned `getSource(): BaseSource?` vs host detached `Map<String, Any?>`; nullable `getTag()` vs non-null host String; pinned typed `BatchContentContext?` vs host `Any? = null`; upstream batch cache saves through Wrapper-unwrapped chapter identity while host cache write always throws; pinned `getStringList` returns nullable `List<String>?` while host overloads return `Array<String>`.
+- These are not repaired by method-name coverage. Source object identity, JS collection ABI, batch save-token/replacement/persistence and the production Search/Explore/Detail/TOC/Content caller graph remain blockers. No method-only patch is authorized by the current Stage-0 registration.
+- Documentation-only static audit; no tests/build/CI/APK/device/live-source execution. Stage-0 remains IN PROGRESS / NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.
