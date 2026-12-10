@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0745（0601–0745，共 145 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略并新增测试源码；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；清单中只保留任务起始基线，不将其误作当前 HEAD。第三类最新登记 0746（0601–0746，共 146 条）。Room 生产源码已部分接入；Gradle/KSP/schema export/DAO/迁移测试均未执行。0736 已完成 pinned manifest 与上游 schema 113 的静态对照；0737 新增数据库九表注册与 raw JSON 外键契约测试；0738 新增四实体富字段 mapper 往返测试；0739 修复新快照替换旧快照时未知字段丢失并新增模型/Room 回归测试；0740 修复 BookSource 状态切换误用 REPLACE 导致 SearchBook 外键级联删除的问题；0741–0743 补齐 BookChapter/SearchBook 快照刷新、显式/隐式书籍身份变更时的章节未知字段迁移；0744 修复保留 ReadConfig 与父快照显式 null 冲突时的嵌套未知字段丢失；0745 补齐 pinned INITIAL_GSON 的递归无类型 Map 数字转换与 LONG_OR_DOUBLE 策略；0746 修复无修改模型 round-trip 重写原始 JSON 文本的问题并新增精确文本往返测试；相关测试均尚未执行。远程 Ubuntu 的 GitHub 出站连接超时，未建立本地 checkout。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1274,3 +1274,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 生产修复：注册递归 Map 适配器，对象转有序 Map、数组转 List、null/布尔/字符串保持原类型；数值按固定上游规则将整值（含 `3.0`）转 Long，非整值转 Double；并显式设置 `LONG_OR_DOUBLE`。
 - 新增模型契约测试 `matchesPinnedGsonUntypedMapIntegerAndNestedValueSemantics`，覆盖顶层整数、整值小数、非整小数、大于 Int 上限的 Long、嵌套对象/数组及 null。
 - 本轮完成固定上游源码对照、生产源码和测试源码提交；仅做静态检查，未运行 Gradle/JVM/KSP/Android 测试。未生成 Room schema export，未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：无修改模型往返保留原始 JSON 文本（0746）
+
+- Task 0746：审查 `encodeLossless` 发现，即使模型完全未修改，也会将 raw JSON parse 后再 `JsonObject.toString()`，导致缩进/空格、转义写法和数值字面形式被重写；这与“无修改导入导出不改写源数据”的目标不符。
+- 修复：先将 raw JSON 解码为 pinned typed baseline，再比较 baseline 与当前投影的 Gson JSON 树（transient rawJson 不参与）；若所有已建模字段均未变化，直接返回原始 rawJson 文本。若确有已知字段变化，仍走原有字段级合并路径，以保留未知字段。
+- 新增模型层测试 `unchangedModelRoundTripPreservesExactOriginalJsonText`，覆盖多行缩进、空格、Unicode 转义、3.00 数值字面形式和嵌套数组格式。
+- 本轮仅完成源码/测试提交与静态检查；未运行 Gradle/JVM/KSP/Android 测试。未启动 Actions、未修改 workflow、未构建 APK、未进入第二层验收。第一阶段仍未完成。
