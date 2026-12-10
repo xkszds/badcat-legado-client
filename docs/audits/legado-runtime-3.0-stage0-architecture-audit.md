@@ -10672,3 +10672,32 @@ The inventory above counts direct import declarations, not a complete transitive
 - Static GitHub source inspection only. No production/test/fixture/Gradle/dependency/workflow/database/schema/UI changes; no tests, build, CI, APK, emulator/device or live-source execution. Task 026's registered Stage-0 allowlist remains documentation-only.
 - **Gate:** Task `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026` remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** finish remaining reachable source/runtime return-object and transitive dependency/reflection/resource/native/license closure, then reconcile the complete typed Host Port and data-owner matrix before the evidence-backed Stage-0 GO/NO-GO.
+
+
+## 24.428 Runtime-3.0 Stage-0 — AnalyzeRule continuation and selector-list returned-object parity (2026-12-10)
+
+### Exact pinned receiver contract
+
+- Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Pinned `AnalyzeRule.kt` blob `7591a026a072ac8a6fe4902add0795812fe0a0a6`: class declaration at lines 63–68 shows `AnalyzeRule : JsExtensions`; `setContent(content: Any?, baseUrl: String? = null): AnalyzeRule` is at lines 103–115 and `setBaseUrl(baseUrl: String?): AnalyzeRule` at 118–123. Both return the same live rule object, preserving the current parser/rule state for chained calls.
+- Pinned `AnalyzeRule.getStringList(rule: String?, mContent: Any? = null, isUrl: Boolean = false): List<String>?` is at lines 204–209. Empty/null rule returns a Kotlin null reference; the overload accepting parsed SourceRule lists also returns nullable List at lines 211–216. The method may therefore expose a nullable Java List object, not a JSON-encoded String.
+- Pinned `AnalyzeRule.getSource()`, `getBatchContext()` and `getTag()` return the live BaseSource, typed BatchContentContext and nullable tag at lines 944–954 (also covered in §24.427).
+
+### Current host continuation surfaces
+
+- Badcat `RhinoSafeSourceJavaExtensions.kt` blob `09e23b5ac3a7d4504886a0eef023970d669a322d`: `setContent(content: Any?, baseUrl: String?)` returns `RhinoSourceAnalyzeRuleFacade` at lines 368–378; `setBaseUrl` also returns a newly constructed facade at lines 381–388. The facade is a host projection around callbacks and a string content reader, not the pinned AnalyzeRule instance.
+- The same host Java extension exposes `getStringList` overloads as non-null `Array<String>` at lines 312–335 (already recorded as a receiver-level type delta in §24.427).
+- The returned `RhinoSourceAnalyzeRuleFacade` at lines 2477 onward exposes three `@JavascriptInterface getStringList` overloads at lines 2517–2538. They serialize the result with Gson and return a String; the empty-rule path returns the literal text `"null"`. Its `setContent` and `setBaseUrl` methods return the facade type and preserve a facade chain, not the upstream AnalyzeRule Java object or its complete rule state.
+- No explicit bridge decoding from this JSON String back into a JavaScript array/null was found in the inspected facade implementation. Whether a particular WebView caller intentionally parses that JSON is not established here; do not infer that the JSON transport is equivalent to the direct Rhino receiver contract.
+
+### Compatibility classification and caller boundary
+
+- **Confirmed static returned-object delta:** upstream AnalyzeRule continuation returns the same live AnalyzeRule object; host continuation returns a narrow RhinoSourceAnalyzeRuleFacade. Upstream selector-list result is nullable List; host Java helper returns Array, while the WebView-facing facade returns a JSON String (including literal `"null"` for an empty rule). These are three distinct JS-visible value contracts.
+- **Not established:** which imported production sources actively chain `java.setContent(...).getStringList(...)`, whether any outer WebView caller parses the returned JSON, exact Rhino wrapper conversion of Kotlin List vs Array, and parser-state parity for repeated chained calls. The five checked-in source fixtures searched in this slice contained no literal `setContent`/`getStringList` caller; this bounded fixture scan is not a complete public-source corpus scan.
+- Do not repair this by changing only the return type or by JSON-stringifying a list into the Rhino rule path. A valid implementation must preserve AnalyzeRule object identity, parser content/baseUrl/redirect state, nullable list semantics, and the separate WebView serialization boundary, with caller-specific tests.
+
+### Disposition
+
+- This is static declaration/implementation comparison only. No production/test/fixture/Gradle/dependency/workflow/schema/UI changes; no tests, build, CI, APK, live-source, emulator or device execution.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: finish remaining source-runtime returned-object and production-caller closure, then reconcile typed Host Ports and single-owner data matrix before Stage-0 GO/NO-GO. No production patch is authorized by this finding.
