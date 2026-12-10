@@ -884,6 +884,61 @@ class LegadoUpstreamModelsTest {
     }
 
     @Test
+    fun mergeUnknownFieldsPreservesIncomingRawTextWhenNoFieldsNeedCarryingForward() {
+        val oldBookRaw = """
+            {
+              "bookUrl": "book",
+              "futureBook": { "kept": true },
+              "readConfig": {
+                "reverseToc": false,
+                "futureConfig": { "mode": "old" }
+              }
+            }
+        """.trimIndent()
+        val incomingBookRaw = """
+            {
+                "bookUrl" : "book",
+                "name" : "Updated",
+                "futureBook" : { "kept" : false },
+                "readConfig" : {
+                    "reverseToc" : true,
+                    "futureConfig" : { "mode" : "incoming" }
+                }
+            }
+        """.trimIndent()
+        val incomingBook = LegadoUpstreamModelJson.decodeBook(incomingBookRaw)
+
+        assertEquals(
+            incomingBookRaw,
+            LegadoUpstreamModelJson.mergeUnknownFields(
+                oldBookRaw, incomingBookRaw, incomingBook
+            )
+        )
+
+        val oldSourceRaw = """
+            {
+              "bookSourceUrl": "source",
+              "futureSource": { "revision": 2 }
+            }
+        """.trimIndent()
+        val incomingSourceRaw = """
+            {
+                "bookSourceUrl" : "source",
+                "futureSource" : { "revision" : 3 },
+                "bookSourceName" : "Incoming"
+            }
+        """.trimIndent()
+        val incomingSource = LegadoUpstreamBookSource.decode(incomingSourceRaw)
+
+        assertEquals(
+            incomingSourceRaw,
+            LegadoUpstreamModelJson.mergeUnknownFields(
+                oldSourceRaw, incomingSourceRaw, incomingSource
+            )
+        )
+    }
+
+    @Test
     fun mergesUnknownTopLevelAndNestedFieldsWhenReplacingModelSnapshot() {
         val oldSourceRaw = """{"bookSourceUrl":"s","ruleSearch":"{\"bookList\":\"old\",\"futureRule\":{\"keep\":true}}","futureSource":{"keep":7}}"""
         val newSourceRaw = """{"bookSourceUrl":"s","ruleSearch":{"bookList":"new"}}"""
