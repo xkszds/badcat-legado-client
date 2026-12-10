@@ -50,7 +50,7 @@
 - [Run #5362](https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707)：`app:compileDebugKotlin` 失败；该运行还包含 APK assemble/live-source probes，不作为第一层专用验证。后续代码修正尚未重跑，因此当前没有新的 CI 通过证据。
 - 已取消的历史 Actions 运行不保留在必读简表；需要追查时再按具体提交查询原始记录。
 
-0726–0729 的测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
+0726–0733 的测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。0736 已完成 manifest 与上游 schema 113 的静态对照，但尚未生成本地 Room schema export。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
 
 ## 记录规则（今后）
 
