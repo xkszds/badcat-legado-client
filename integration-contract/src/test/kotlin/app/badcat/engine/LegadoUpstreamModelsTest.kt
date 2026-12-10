@@ -287,6 +287,17 @@ class LegadoUpstreamModelsTest {
         val nested = decoded["nested"] as Map<*, *>
         assertEquals(2147483648L, nested["large"])
         assertEquals(listOf(2L, 2.5, true, "text", null), nested["values"])
+
+        val boundaries = LegadoUpstreamModelJson.gson.fromJson<Map<String, Any?>>(
+            """{"maxLong":9223372036854775807,"aboveMax":9223372036854775808,"minLong":-9223372036854775808,"belowMin":-9223372036854775809,"exponentInteger":1e3,"exponentFraction":1e-3}""",
+            type,
+        )
+        assertEquals(Long.MAX_VALUE, boundaries["maxLong"])
+        assertEquals(Long.MIN_VALUE, boundaries["minLong"])
+        assertTrue(boundaries["aboveMax"] is Double)
+        assertTrue(boundaries["belowMin"] is Double)
+        assertEquals(1000L, boundaries["exponentInteger"])
+        assertEquals(0.001, boundaries["exponentFraction"])
     }
 
     @Test
