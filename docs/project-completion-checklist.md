@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 0729 Room 持久化仍为 PARTIAL / NOT VERIFIED。Run #29 的唯一失败已由 `9458cb8` / `58ccd33` 修复；Run #30 已结束，65 项 Android Room Instrumentation 为 64 通过、1 失败，唯一失败是类型化 Book ReadConfig 编辑值未写回（`nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless`）。根因已定位并在 `8b4d32b` 修复：无父级 rawJson 时仅在类型化 ReadConfig 为 null 才保留 Room 旧值。Run #30 的集成/JVM、Rhino 固定依赖、KSP/schema export、Android 测试编译均成功；专用 CI #31（ID `48661744450`）已自动启动，集成/JVM、Rhino 固定依赖、KSP/schema export、Room JVM 已成功，Android Instrumentation Kotlin 编译正在执行。第一阶段未完成。
+- 0729 Room 持久化仍为 PARTIAL / NOT VERIFIED。Run #30 已结束，65 项 Android Room Instrumentation 为 64 通过、1 失败；唯一失败 `nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless` 指向嵌套 ReadConfig typed 编辑未写回。`8b4d32b` 修正无父级 rawJson 时的本地配置保留条件；随后发现嵌套 ReadConfig 的旧 rawJson 仍可能覆盖 typed 编辑，已由 `20d20e2` 在持久化前合并 typed 字段与嵌套 wire 快照。Run #31（ID `48661744450`）正在执行 Android Instrumentation；Run #32（ID `48662230003`，包含 20d20e2 修复）处于 pending。第一阶段未完成。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0846，共 246 条；Run #30 的实际结果与当前唯一未解决项见本节和最新日期记录。
@@ -1935,3 +1935,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **根因：** LegadoCoreRoomStore.saveBook 将 incomingWire == null 一概视为保留 Room 已存 ReadConfig，导致无父级 rawJson 的类型化编辑（ReadConfig 非 null、reverseToc=true）被旧值覆盖。该行为与本地 ReadConfig 的显式类型化编辑语义冲突。
 - **修复：** 提交 8b4d32b 将规则收紧为：incomingWire 存在时，仅 wire readConfig 缺省或显式 null 才保留旧值；incomingWire 不存在时，仅当 input.readConfig 为 null 才保留旧值。非 null 类型化 ReadConfig 现在作为明确编辑写入。
 - **证据与边界：** Run #30 artifact 已下载并检查，含 65 项 Instrumentation 结果、集成/JVM XML 报告和真实生成的 LegadoCoreDatabase/1.json schema。未构建可分发 APK、未使用服务器、未访问或修改原版 APK/数据。修复后的专用 CI #31（ID 48661744450）已启动；前置集成/JVM、Rhino、KSP/schema export、Room JVM 均成功，Android Instrumentation Kotlin 编译正在执行。第一阶段继续 PARTIAL / NOT VERIFIED，不进入 AnalyzeRule。
+
+
+## 2026-12-11 第一阶段补齐：嵌套 ReadConfig typed/raw 同步修复（0847）
+
+- **问题与修复：** Run #30 的失败测试在 Book 类型化编辑后发现嵌套 ReadConfig 旧 rawJson 仍可能覆盖 `reverseToc` 等 typed 字段。`20d20e2` 在写入 Room 前，将当前 typed ReadConfig 相对于嵌套 wire 基线执行 lossless merge，再保存合并后的嵌套 rawJson；目标是同时保持 typed 列、父 Book 快照与 future 字段一致。
+- **验证状态：** Run #31（ID `48661744450`）基于前一修复 `8b4d32b` 正在执行 Instrumentation；Run #32（ID `48662230003`）针对本次修复处于 pending。当前尚无本次修复通过证据，第一阶段仍 PARTIAL / NOT VERIFIED。
+- **边界：** 仅改 Room 持久化实现；未构建可分发 APK、未使用服务器、未访问或修改原版 APK/数据，不进入 AnalyzeRule。
