@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0842；登记范围 0601–0842，共 242 条，剩余 0 条。
+- 第三类最新登记：0843；登记范围 0601–0843，共 243 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -50,6 +50,7 @@
 - 0839：对照固定上游六类规则均为普通 data class 的字段相等语义，修复本地 Explore/Search/BookInfo/TOC/Content/Review 六类投影将内部 `rawJson` 纳入 `equals/hashCode` 的问题；仅比较上游持久字段，并新增六类规则 rawJson 格式差异相等及 hashCode 一致契约测试源码。模型契约测试源码由 61 项增至 62 项，未执行测试/Gradle/CI。
 - 0840：对照固定上游六类 Rule 的构造器默认值及自定义 JSON deserializer 分支，新增缺省规则属性、空对象默认值、显式 null、legacy JSON-string 四种输入形态的契约矩阵；覆盖 ReviewRule.enabled 默认 false，以及六类规则在 BookSource 缺省时为 null。模型契约测试源码由 62 项增至 63 项，未执行测试/Gradle/CI。
 - 0842：在集中静态审查的 ReplaceRule 分支发现 `LegadoReplaceRuleCodec` 缺省 `order` 错用 0，而固定上游 `ReplaceRule.order` 构造器默认 `Int.MIN_VALUE`；已修复并新增缺省值/显式 0 回归测试。ReplaceRule codec 测试源码 9 项，未执行。
+- 0843：专用验证 Run #24 已实际执行集成契约测试（含模型契约 63 项与 ReplaceRule codec 9 项）、Room JVM 契约 15 项、KSP/schema export 和 Android Instrumentation Kotlin 编译；合计 JVM/集成测试 539 项全通过，生成 `app/schemas/.../1.json`。Android Instrumentation 未运行（0 项），因 API 35 模拟器安装测试 APK 时 `INSTALL_FAILED_VERIFICATION_FAILURE` 完整性验证超时。已在仅测试用 workflow 中关闭临时模拟器的包验证，Run #25 正在验证；第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0841：对第一阶段做整轮静态审查：复核四个核心实体字段/类型投影、六类 Rule 默认值与 primitive/legacy-string 分派、嵌套未知字段与原始 wire 文本保留、BookSource/Book/Chapter/SearchBook 的 Room mapper/DAO/typed-raw 校验、导入导出快照和 AtomicFile 迁移边界。未发现可由固定上游和当前源码直接证实的新缺陷；确认 Book/Chapter/SearchBook API 仍未接入统一生产链。模型契约 63 项、Room JVM 15 项、Android Instrumentation 64 项源码均未执行；KSP/Room schema export 无生成产物，未启动 Actions。第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
