@@ -10,6 +10,7 @@ on:
     paths-ignore:
       - '.github/workflows/android-build.yml'
       - '.github/workflows/search-timeout-diagnostic.yml'
+      - '.github/workflows/legado-stage1-tests.yml'
   workflow_dispatch:
 
 # Cancel superseded builds so rapid source updates do not queue redundant jobs.
