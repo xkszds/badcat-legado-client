@@ -598,7 +598,15 @@ object LegadoUpstreamModelJson {
     fun decodeBook(rawJson: String): LegadoBook {
         val root = objectRoot(rawJson, "Book")
         val decoded = gson.fromJson(root, LegadoBook::class.java)
+        // Gson decodes the nested ReadConfig values but its transient rawJson
+        // field is intentionally not populated. Capture that nested wire object
+        // before Room's independent ReadConfig converter persists it.
+        val readConfig = decoded.readConfig?.let { config ->
+            val nested = root.get("readConfig")
+            if (nested?.isJsonObject == true) config.copy(rawJson = nested.toString()) else config
+        }
         return decoded.copy(
+            readConfig = readConfig,
             rawJson = rawJson,
             rawProjectionJson = gson.toJsonTree(decoded).toString(),
         )
