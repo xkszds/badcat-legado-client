@@ -1905,4 +1905,61 @@ class LegadoCoreRoomPersistenceTest {
     }
 
 
+    @Test
+    fun bookSourceStatusUpdateRollsBackTypedFlagWhenRawSnapshotWriteFails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val seeded = catalog.importJson(
+                """[{
+                    "bookSourceUrl":"source-status-rollback",
+                    "bookSourceName":"Status source",
+                    "enabled":true,
+                    "futureSource":{"revision":4}
+                }]"""
+            )
+            assertTrue(seeded is app.badcat.engine.EngineResult.Success)
+            db.openHelper.writableDatabase.execSQL(
+                """
+                CREATE TRIGGER reject_book_source_raw_status_write
+                BEFORE INSERT ON legado_book_source_raw
+                WHEN NEW.sourceId = 'source-status-rollback'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced raw snapshot write failure');
+                END
+                """.trimIndent()
+            )
+
+            val result = catalog.setEnabled("source-status-rollback", false)
+            assertTrue(result is app.badcat.engine.EngineResult.Failure)
+
+            val exported = catalog.exportJson()
+            assertTrue(exported is app.badcat.engine.EngineResult.Success)
+            val source = JsonParser.parseString(
+                (exported as app.badcat.engine.EngineResult.Success).value
+            ).asJsonArray.single().asJsonObject
+            assertEquals(true, source.get("enabled").asBoolean)
+            assertEquals(
+                4,
+                source.getAsJsonObject("futureSource").get("revision").asInt,
+            )
+            assertEquals(
+                true,
+                db.bookSources().get("source-status-rollback")!!.enabled,
+            )
+            assertEquals(
+                4,
+                JsonParser.parseString(
+                    db.bookSourceRaw().get("source-status-rollback")!!.rawJson
+                ).asJsonObject.getAsJsonObject("futureSource").get("revision").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
