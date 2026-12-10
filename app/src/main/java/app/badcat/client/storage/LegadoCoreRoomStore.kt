@@ -800,15 +800,18 @@ class LegadoRoomBookSourceCatalog(
    out.toByteArray()
   } else ByteArray(0)
   val digest=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
-  if(bytes.isNotEmpty()&&!backup.baseFile.exists()){
-   val out=backup.startWrite();try{out.write(bytes);out.flush();backup.finishWrite(out)}catch(e:Exception){backup.failWrite(out);throw e}
-  }
   val sources=if(bytes.isEmpty()) emptyList() else LegadoBookSourceCodec.decode(LegadoBookSourceCodec.decodeUtf8ToString(bytes))
   val lastWriteWins=LinkedHashMap<String,LegadoBookSource>()
   sources.forEach { lastWriteWins[it.sourceId]=it }
   val rows=lastWriteWins.values.map { source ->
    val json=LegadoBookSourceCodec.encode(listOf(source)).let{it.substring(1,it.length-1)}
    LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to LegadoBookSourceRawEntity(source.sourceId,json)
+  }
+  // Preserve only a fully decoded/validated generation. A malformed first
+  // attempt must not occupy the one-time pre-Room backup slot and prevent a
+  // later corrected source file from being backed up.
+  if(bytes.isNotEmpty()&&!backup.baseFile.exists()){
+   val out=backup.startWrite();try{out.write(bytes);out.flush();backup.finishWrite(out)}catch(e:Exception){backup.failWrite(out);throw e}
   }
   db.withTransaction {
    if(db.migrationMarkers().get(id)==null){
