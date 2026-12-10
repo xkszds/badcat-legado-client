@@ -816,6 +816,15 @@ class LegadoRoomBookSourceCatalog(
     // SearchBook children through the origin FK cascade during recovery from
     // a marker-missing/partially populated database.
     persistInTransaction(lastWriteWins.values.toList(),replaceExisting=false)
+    // Commit the marker only after reading back and validating every migrated
+    // typed/raw pair inside this same transaction.
+    lastWriteWins.keys.forEach { sourceId ->
+     val entity=db.bookSources().get(sourceId)
+      ?: error("Migrated BookSource typed row is missing for $sourceId")
+     val raw=db.bookSourceRaw().get(sourceId)?.rawJson
+      ?: error("Migrated BookSource raw extension is missing for $sourceId")
+     checkedBookSourceEntity(entity,raw)
+    }
     db.migrationMarkers().insert(LegadoMigrationMarkerEntity(id,digest,importedCount,System.currentTimeMillis()))
    }
   }
