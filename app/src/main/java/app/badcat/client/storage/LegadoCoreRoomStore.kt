@@ -574,6 +574,33 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
+    /**
+     * Delete a book only after its parent and every chapter have matching raw
+     * extension rows. The FK cascade is destructive, so a partial/corrupt raw
+     * snapshot must fail closed rather than silently erase future wire fields.
+     */
+    suspend fun deleteBook(bookUrl: String): Boolean = db.withTransaction {
+        val entity = db.books().get(bookUrl) ?: return@withTransaction false
+        val rawJson = db.bookRaw().get(bookUrl)?.rawJson
+            ?: error("Book raw JSON extension is missing for $bookUrl; refusing destructive deletion")
+        checkedBookEntity(entity, rawJson)
+
+        val chapterRows = db.chapters().byBook(bookUrl)
+        val rawRows = db.chapterRaw().byBook(bookUrl)
+        val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
+        val typedKeys = chapterRows.map { it.url to it.bookUrl }.toSet()
+        val rawKeys = rawRows.map { it.url to it.bookUrl }.toSet()
+        check(typedKeys == rawKeys) {
+            "Chapter typed/raw extension identities differ for $bookUrl; refusing destructive deletion"
+        }
+        chapterRows.forEach { chapter ->
+            val chapterRaw = rawByKey[chapter.url to chapter.bookUrl]
+                ?: error("Chapter raw JSON extension is missing for ${chapter.bookUrl} / ${chapter.url}")
+            checkedChapterEntity(chapter, chapterRaw.rawJson)
+        }
+        db.books().delete(bookUrl) > 0
+    }
+
     suspend fun saveSearchBooks(items: List<LegadoSearchBook>) {
         db.withTransaction {
             // Search results are refreshed frequently. Merge each incoming snapshot
