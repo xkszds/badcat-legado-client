@@ -8,6 +8,7 @@ import app.badcat.engine.*
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -250,7 +251,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Query("DELETE FROM book_sources WHERE bookSourceUrl = :sourceId") suspend fun delete(sourceId: String): Int
 }
 @Dao interface LegadoBookSourceRawDao {
- @Query("SELECT * FROM legado_book_source_raw ORDER BY sourceId") suspend fun all(): List<LegadoBookSourceRawEntity>
+ @Query("SELECT legado_book_source_raw.* FROM legado_book_source_raw INNER JOIN book_sources ON book_sources.bookSourceUrl = legado_book_source_raw.sourceId ORDER BY book_sources.customOrder ASC, book_sources.bookSourceName COLLATE NOCASE ASC") suspend fun all(): List<LegadoBookSourceRawEntity>
  @Query("SELECT * FROM legado_book_source_raw WHERE sourceId = :sourceId LIMIT 1") suspend fun get(sourceId: String): LegadoBookSourceRawEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookSourceRawEntity>)
 }
@@ -326,7 +327,7 @@ class LegadoRoomBookSourceCatalog(context:Context):BookSourceCatalog {
  override suspend fun all():EngineResult<List<BookSource>> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
    try { migrateLegacyOnce(); EngineResult.Success(db.bookSourceRaw().all().map { LegadoBookSourceCodec.decode(it.rawJson).single().toEngineSource() }) }
-   catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to read Room book-source catalog",e) }
+   catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to read Room book-source catalog",e) }
   }
  }
  suspend fun importJson(json:String):EngineResult<Int> = withContext(Dispatchers.IO) {
@@ -340,7 +341,7 @@ class LegadoRoomBookSourceCatalog(context:Context):BookSourceCatalog {
     val changed=incoming.map { it.sourceId }.distinct().map { all.getValue(it) }
     persist(changed)
     EngineResult.Success(incoming.size)
-   } catch(e:Exception){ EngineResult.Failure(EngineErrorCode.INVALID_SOURCE,e.message ?: "Unable to import book sources",e) }
+   } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.INVALID_SOURCE,e.message ?: "Unable to import book sources",e) }
   }
  }
  suspend fun setEnabled(sourceId:String,enabled:Boolean):EngineResult<Unit> = withContext(Dispatchers.IO) {
@@ -350,19 +351,19 @@ class LegadoRoomBookSourceCatalog(context:Context):BookSourceCatalog {
     val row=db.bookSourceRaw().get(sourceId) ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
     persist(listOf(LegadoBookSourceCodec.withEnabled(LegadoBookSourceCodec.decode(row.rawJson).single(),enabled)))
     EngineResult.Success(Unit)
-   } catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
+   } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
   }
  }
  suspend fun remove(sourceId:String):EngineResult<Boolean> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
    try { migrateLegacyOnce(); EngineResult.Success(db.withTransaction { db.bookSources().delete(sourceId)>0 }) }
-   catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
+   catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
   }
  }
  suspend fun exportJson():EngineResult<String> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
    try { migrateLegacyOnce(); EngineResult.Success(LegadoBookSourceCodec.encode(db.bookSourceRaw().all().map { LegadoBookSourceCodec.decode(it.rawJson).single() })) }
-   catch(e:Exception){ EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to export book sources",e) }
+   catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to export book sources",e) }
   }
  }
  private suspend fun persist(items:List<LegadoBookSource>) {
@@ -385,7 +386,7 @@ class LegadoRoomBookSourceCatalog(context:Context):BookSourceCatalog {
    val out=backup.startWrite();try{out.write(bytes);out.flush();backup.finishWrite(out)}catch(e:Exception){backup.failWrite(out);throw e}
   }
   val sources=if(bytes.isEmpty()) emptyList() else LegadoBookSourceCodec.decode(LegadoBookSourceCodec.decodeUtf8ToString(bytes))
-  val rows=sources.distinctBy{it.sourceId}.map { source ->
+  val lastWriteWins=LinkedHashMap<String,LegadoBookSource>()\n  sources.forEach { lastWriteWins[it.sourceId]=it }\n  val rows=lastWriteWins.values.map { source ->
    val json=LegadoBookSourceCodec.encode(listOf(source)).let{it.substring(1,it.length-1)}
    LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to LegadoBookSourceRawEntity(source.sourceId,json)
   }
