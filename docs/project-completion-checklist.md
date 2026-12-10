@@ -1837,3 +1837,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - `app/build.gradle.kts` 已配置 KSP `room.schemaLocation` 指向 `app/schemas`，生产 `@Database` 设置 `exportSchema = true`；但当前仓库树没有 `app/schemas` 生成文件。故 schema export 仍未取得实际产物，不能把静态 manifest 对照当作 Room 生成 schema 的证据。
 - 本轮仅 GitHub pinned 上游与本地源码静态比对；未运行 Gradle/KSP/Room schema export/Instrumentation，未启动 Actions、未构建 APK、未使用服务器。第一阶段仍为 PARTIAL / NOT VERIFIED。
 - 下一步阻塞：在授权且可用的 GitHub 验证环境中执行受限的第一层 Gradle/KSP/schema 生成与测试；当前 workflow 还会继续 APK assemble/live-source probes，未获单独授权前不启动该 workflow，也不修改 workflow。
+
+## 2026-12-10 第一阶段验证阻塞与入口校正（0834）
+
+- **复核范围：** 刷新 main 并重读五份必读文件；再次静态检查 LegadoUpstreamModels.kt、LegadoUpstreamModelsTest.kt、LegadoCoreRoomStore.kt、收藏/书签/阅读历史 owner 与迁移审计边界。
+- **模型/Room 现状：** 四个 pinned 核心实体的字段名/类型守卫、默认值/nullable/primitive coercion、规则嵌套对象、future 字段与原始 JSON 保留、数组原始切片、导入导出及 typed/raw 双表完整性检查已有源码和回归覆盖；不重复添加已有的 books()、bookSnapshot()、searchBook() 等读取 API。
+- **当前未关闭项：** 模型契约 59 项、Room JVM 契约 15 项、Android Room Instrumentation 58 项均未执行；KSP/Room schema export 尚无 app/schemas 实际产物。0833 的 33/34/17/18 字段集合比对仅是静态证据，不能替代 Gradle/KSP/Room 实际执行。
+- **迁移边界复核：** 当前 Room 迁移只覆盖旧 legado-book-sources.json。Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍由各自 SharedPreferences owner 管理；其身份键、像素 scrollY 和多 key 书签语义不能直接映射为上游模型。原版 hhmss.db 没有仓库 schema 证据，继续只读，不猜表结构。
+- **文档修正：** 将 docs/LEGADO-CORE-QUICK-START.md 的“唯一下一步”从过时的 0811 状态更新为当前 0833 后的实际阻塞：取得授权的 Layer-1-only 验证路径、真实 KSP/Room schema 生成和现有测试执行；没有授权前不启动包含 APK/live probes 的 workflow、不改 workflow、不构建 APK。
+- **验证边界：** 本轮为 GitHub 源码静态审查与文档入口校正；未运行 Gradle/KSP/Room schema export/Instrumentation，未启动或取消 Actions，未修改 workflow，未构建 APK，未使用服务器。第一阶段仍为 PARTIAL / NOT VERIFIED。
+- **唯一下一步：** 继续第一阶段中可由 pinned 上游和现有源码直接证明、且不重复已有覆盖的缺口审查；实际完成门槛仍是获授权的 Layer-1-only 验证与 schema export。不得提前进入 AnalyzeRule。
