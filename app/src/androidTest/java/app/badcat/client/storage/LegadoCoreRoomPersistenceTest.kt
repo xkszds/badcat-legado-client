@@ -2465,6 +2465,14 @@ class LegadoCoreRoomPersistenceTest {
 
             assertTrue(runCatching { store.searchBooks("orphan-model-source") }.isFailure)
             assertTrue(runCatching { store.exportSearchBooksJson("orphan-model-source") }.isFailure)
+            // Source deletion must also see raw-only SearchBook rows; checking
+            // only typed children by origin would miss this orphan and leave a
+            // broken extension row behind after the FK cascade.
+            val removeWithOrphan = catalog.remove("orphan-model-source")
+            assertTrue(removeWithOrphan is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get("orphan-model-source"))
+            assertNotNull(db.searchBooks().get("orphan-model-search"))
+            assertNotNull(db.searchBookRaw().get("orphan-search-raw"))
             assertTrue(
                 runCatching {
                     store.saveSearchBooks(
