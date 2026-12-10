@@ -1195,3 +1195,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - Task 0735：继续将本地 pinned manifest 与上游 `AppDatabase/113.json` 逐项对照，发现 `books.origin` 的上游 `defaultValue` 是 `\'loc_book\'`（SQL 字符串字面量，包含单引号），manifest 原值漏了单引号。生产实体 `@ColumnInfo(defaultValue = "'loc_book'")` 本身正确。
 - 已修正 `LegadoPinnedRoomSchema` 与 `LegadoPinnedRoomSchemaTest` 对 `origin` 的期望值；后续 app 层注解测试会将实际生产实体默认值与修正后的 pinned manifest 比较。
 - 未运行 Gradle/KSP/测试或 schema export；未触发 CI、未构建 APK。第一阶段仍未完成。
+
+
+## 2026-12-10 第一阶段补齐：四实体 pinned schema 静态逐项核对（0736）
+
+- Task 0736：读取固定上游 `app/schemas/io.legado.app.data.AppDatabase/113.json`，将四张表与本地 `LegadoPinnedRoomSchema` manifest 做结构化静态比较。
+- 对 `book_sources`、`books`、`chapters`、`searchBooks` 分别核对列名、affinity/nullability、primary key、indices（列顺序/unique）、SQL defaultValue、foreign keys（父表/父列/子列/onDelete）；六项在四张表均匹配。
+- 本轮确认 0734/0735 修正后 manifest 与上游 schema 113 的静态比较结果一致。该结果不等同于 app 生产 Room 注解测试已执行，也不等同于本地 KSP schema export。
+- 未运行 Gradle/KSP/JVM/Android 测试；未启动 CI、未构建 APK、未进行真机验证。第一阶段仍未完成。
