@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0754；分册范围 0601–0754，共 154 条，剩余 46 条。
+- 第三类最新登记：0755；分册范围 0601–0755，共 155 条，剩余 45 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -70,7 +70,7 @@
 
 ## 唯一下一步
 
-继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0751 补齐模型/ReadConfig/BookSource 单对象与数组原始文本保留、Room 快照 no-op 和主 codec 导出；0752 修复无类型 Map 数字转换 Long 边界精度误判；0753 补齐六类 BookSource Room 规则列无损转换。0754 修复 `saveSearchBooks` 同一批次重复 `bookUrl` 的快照合并缺口：后续快照现在以本批次已合并 raw JSON 为基线，最后快照覆盖已知字段，同时保留批次前项新增的未知字段；新增 Android Room 回归测试源码，未执行。当前静态核对只确认代码路径与测试用例存在，不能代替 Kotlin/Gradle/Instrumentation 执行。下一步继续审计 Room mapper 与四类 raw JSON 扩展表的读写完整性，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
+继续第一阶段：远程 Ubuntu 仍有 GitHub 出站连接超时，不能拉取仓库/Gradle 依赖，不将该环境探测记作测试执行。0739–0744 已补齐四类模型快照替换未知字段保留及嵌套 ReadConfig 特殊路径；0745 对齐 INITIAL_GSON 无类型 Map 数字语义；0746–0751 补齐模型/ReadConfig/BookSource 单对象与数组原始文本保留、Room 快照 no-op 和主 codec 导出；0752 修复无类型 Map 数字转换 Long 边界精度误判；0753 补齐六类 BookSource Room 规则列无损转换。0754 修复 `saveSearchBooks` 同一批次重复 `bookUrl` 的快照合并缺口：后续快照现在以本批次已合并 raw JSON 为基线，最后快照覆盖已知字段，同时保留批次前项新增的未知字段；新增 Android Room 回归测试源码，未执行。0755 补上 SearchBook typed row 与 raw extension 不一致时的 fail-closed 保护：若数据库已有 SearchBook 但对应 raw JSON 扩展缺失，拒绝无损基线缺失情况下的快照覆盖，避免未来字段被静默清空；增加 DAO 身份查询/测试清理接口和 Android Room 回归测试，未执行。当前静态核对只确认代码路径与测试用例存在，不能代替 Kotlin/Gradle/Instrumentation 执行。下一步继续审计 Room mapper 与四类 raw JSON 扩展表的读写完整性，并在可访问验证环境生成 Room schema export 与上游 schema 113 机器比对；仍不擅自触发 Actions、构建 APK 或进入第二层验收。
 
 ## 历史记录规则
 
