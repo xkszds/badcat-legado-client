@@ -559,17 +559,17 @@ object LegadoUpstreamModelJson {
         }
         when (kind) {
             LegadoBookSourceRuleKind.EXPLORE ->
-                gson.fromJson(json, LegadoExploreRule::class.java)?.copy(rawJson = raw)
+                gson.fromJson(raw, LegadoExploreRule::class.java)?.copy(rawJson = raw)
             LegadoBookSourceRuleKind.SEARCH ->
-                gson.fromJson(json, LegadoSearchRule::class.java)?.copy(rawJson = raw)
+                gson.fromJson(raw, LegadoSearchRule::class.java)?.copy(rawJson = raw)
             LegadoBookSourceRuleKind.BOOK_INFO ->
-                gson.fromJson(json, LegadoBookInfoRule::class.java)?.copy(rawJson = raw)
+                gson.fromJson(raw, LegadoBookInfoRule::class.java)?.copy(rawJson = raw)
             LegadoBookSourceRuleKind.TOC ->
-                gson.fromJson(json, LegadoTocRule::class.java)?.copy(rawJson = raw)
+                gson.fromJson(raw, LegadoTocRule::class.java)?.copy(rawJson = raw)
             LegadoBookSourceRuleKind.CONTENT ->
-                gson.fromJson(json, LegadoContentRule::class.java)?.copy(rawJson = raw)
+                gson.fromJson(raw, LegadoContentRule::class.java)?.copy(rawJson = raw)
             LegadoBookSourceRuleKind.REVIEW ->
-                gson.fromJson(json, LegadoReviewRule::class.java)?.copy(rawJson = raw)
+                gson.fromJson(raw, LegadoReviewRule::class.java)?.copy(rawJson = raw)
         }
     }.getOrNull()
 
