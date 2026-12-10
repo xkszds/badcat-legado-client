@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0770；分册范围 0601–0770，共 170 条，剩余 30 条。
+- 第三类最新登记：0772；分册范围 0601–0772，共 172 条，剩余 28 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -78,6 +78,8 @@
 - 0768：补齐迁移在 Room 写事务失败时的崩溃窗口测试：用 SQLite 触发器注入父表插入失败，验证有效原文件备份已持久化、BookSource typed/raw 行和 migration marker 全部回滚；移除故障后重试成功，并核对 marker SHA-256 与原始字节及去重计数。测试未执行。
 - 0769：修复旧书源迁移对已存在 Room 书源使用 REPLACE 的潜在外键级联风险；迁移现在复用事务内 `persistInTransaction(replaceExisting=false)`，已有来源使用 UPDATE，并合并已有/旧文件 future 字段，避免级联删除关联 SearchBook。新增已有书源带 SearchBook 子记录的迁移回归测试，未执行。
 - 0770：补上 migration marker 提交前的读回校验：在同一 Room transaction 内逐个重新读取迁入的 BookSource typed row 与 raw extension，校验身份及所有已知字段投影一致后才写 marker；任何一条缺失/错配都会回滚整个迁移。新增 SQLite AFTER INSERT 故障注入测试，验证 raw 被篡改时 typed/raw/marker 全部回滚，移除故障后可重试成功，未执行。
+- 0771：修复 Book 以不同 bookUrl、相同 (name, author) 执行上游 REPLACE 时未预校验旧 TOC 的问题；现在同一 Room 事务内先核对旧章节 typed/raw 身份集合和所有已知字段投影，缺失/错配时 fail-closed；新增缺 raw、raw 已知字段分歧及正常 REPLACE 级联语义测试源码，未执行。
+- 0772：修复一次 importJson 内重复 sourceId 在最终去重前直接覆盖、导致较早快照中的未知字段丢失的问题；按输入顺序递归合并未知字段，最后快照仍决定已知字段；新增重复来源导入测试源码，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -93,7 +95,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0767–0768 补齐 AtomicFile 备份时机和 Room 事务失败恢复；0769 将旧书源迁移已有记录的 REPLACE 改为 UPDATE，避免级联删除 SearchBook 并保留两侧未知字段；0770 在 migration marker 写入前逐条读回校验 typed/raw 投影，任意不一致都会回滚整个迁移。新增 SQLite 故障注入测试覆盖迁移中断和读回损坏恢复，测试源码尚未执行。下一步继续核对 Room 外键/事务及 mapper 的上游字段映射，随后在可访问环境生成 Room schema export，与固定上游 schema 113 机器比对。远程 Ubuntu 的 GitHub 出站连接仍超时，不将环境探测计作测试。未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0767–0770 已补齐 AtomicFile 备份顺序、Room 失败回滚重试、迁移已有来源 UPDATE 防级联，以及 marker 前 typed/raw 读回校验；0771 补齐 Book 同名作者身份替换前的旧 TOC 完整性门禁，0772 补齐同批重复 sourceId 导入时的未知字段累积。两项均新增 Android Room 回归测试源码但尚未执行。下一步继续核对四类上游模型字段/default/null 与 mapper、Room DAO 的破坏性写入路径，并在可访问环境生成 Room schema export，与固定上游 schema 113 机器比对。Gradle/KSP/schema export 和 Instrumentation 仍未执行；未经授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
