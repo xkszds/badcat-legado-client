@@ -268,6 +268,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 @Dao interface LegadoBookDao {
  @Query("SELECT * FROM books ORDER BY `order` ASC") suspend fun all(): List<LegadoBookEntity>
  @Query("SELECT * FROM books WHERE bookUrl = :url LIMIT 1") suspend fun get(url: String): LegadoBookEntity?
+ @Query("SELECT * FROM books WHERE name = :name AND author = :author LIMIT 1") suspend fun getByNameAuthor(name: String, author: String): LegadoBookEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookEntity>)
  @Query("DELETE FROM books WHERE bookUrl = :url") suspend fun delete(url: String): Int
 }
@@ -357,8 +358,8 @@ object LegadoRoomEntityMapper {
 class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     suspend fun saveBook(input: LegadoBook) {
         db.withTransaction {
-            val old = db.books().get(input.bookUrl)
-            val oldRaw = db.bookRaw().get(input.bookUrl)?.rawJson.orEmpty()
+            val old = db.books().get(input.bookUrl) ?: db.books().getByNameAuthor(input.name, input.author)
+            val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
             val merged = if (old == null) input else input.copy(
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
@@ -376,8 +377,8 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             "Every replacement chapter must belong to the replacement book"
         }
         db.withTransaction {
-            val old = db.books().get(book.bookUrl)
-            val oldRaw = db.bookRaw().get(book.bookUrl)?.rawJson.orEmpty()
+            val old = db.books().get(book.bookUrl) ?: db.books().getByNameAuthor(book.name, book.author)
+            val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
             val merged = if (old == null) book else book.copy(
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
