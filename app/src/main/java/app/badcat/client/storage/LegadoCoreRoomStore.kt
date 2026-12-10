@@ -270,6 +270,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Query("SELECT * FROM books WHERE bookUrl = :url LIMIT 1") suspend fun get(url: String): LegadoBookEntity?
  @Query("SELECT * FROM books WHERE name = :name AND author = :author LIMIT 1") suspend fun getByNameAuthor(name: String, author: String): LegadoBookEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookEntity>)
+ @Update suspend fun update(item: LegadoBookEntity)
  @Query("DELETE FROM books WHERE bookUrl = :url") suspend fun delete(url: String): Int
 }
 @Dao interface LegadoBookChapterDao {
@@ -358,7 +359,8 @@ object LegadoRoomEntityMapper {
 class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     suspend fun saveBook(input: LegadoBook) {
         db.withTransaction {
-            val old = db.books().get(input.bookUrl) ?: db.books().getByNameAuthor(input.name, input.author)
+            val existingByUrl = db.books().get(input.bookUrl)
+            val old = existingByUrl ?: db.books().getByNameAuthor(input.name, input.author)
             val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
             val merged = if (old == null) input else input.copy(
                 customCoverUrl = old.customCoverUrl,
@@ -366,8 +368,17 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 readConfig = old.readConfig,
                 rawJson = input.rawJson.ifBlank { oldRaw },
             )
+            val entity = LegadoRoomEntityMapper.book(merged)
             val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
-            db.books().insertAll(listOf(LegadoRoomEntityMapper.book(merged)))
+            // Updating the same book URL must not REPLACE the parent row: SQLite
+            // REPLACE deletes it first and would cascade-delete its TOC chapters.
+            if (existingByUrl != null) {
+                db.books().update(entity)
+            } else {
+                // A different book URL with the same (name, author) follows the
+                // pinned upstream unique-index REPLACE behavior.
+                db.books().insertAll(listOf(entity))
+            }
             db.bookRaw().insert(LegadoBookRawEntity(merged.bookUrl, json))
         }
     }
