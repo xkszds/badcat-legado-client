@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main HEAD：`8cb1861f169c245a99def04627f1c83335dd52ed`；当前推进至 `35dd7c9efd899ff42f73e1514a02af48120174dd`；第三类第四册最新登记 0729（0601–0729，共 129 条）。0729 Room 生产源码已部分接入，Gradle/KSP/DAO/迁移测试均未执行。
+- 本轮从 main HEAD `8cb1861f169c245a99def04627f1c83335dd52ed` 开始；第三类第四册最新登记 0729（0601–0729，共 129 条）。0729 Room 生产源码已部分接入，Gradle/KSP/DAO/迁移测试均未执行。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1144,7 +1144,8 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-10 第三类 0729 实施进展（PARTIAL IMPLEMENTATION / NOT VERIFIED）
 
-- **代码提交：** 新增 `app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`；更新 `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt`、根 `build.gradle.kts`、`app/build.gradle.kts`。
+- **代码提交：** 新增 `app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt` 与 `app/src/test/java/app/badcat/client/storage/LegadoCoreRoomContractTest.kt`；更新 `app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt`、根 `build.gradle.kts`、`app/build.gradle.kts`。
+- **新增测试源码：** 四实体 102 列字段集合核对；六类 rule converter typed round-trip/null；ReadConfig converter；四实体 mapper 字段核对。测试未运行。
 - **上游固定版本：** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。Room/KSP 版本直接对齐该 revision 的 version catalog：Room 2.8.4、KSP 2.3.12。
 - **已实现源码：** 四个 pinned Room entity 共 102 列；主键/索引/外键级联；独立 DB `legado-core-v1.db` version 1；BookSource 六类规则与 Book ReadConfig converters；四个核心 DAO；raw JSON extension table；migration marker table；Room-backed BookSource repository；旧 AtomicFile 快照 + SHA-256 + transaction marker 的一次性迁移；FileBookSourceCatalog 兼容门面已切换到 Room owner。
 - **安全边界：** 旧 `legado-book-sources.json` 不删除；迁移备份 `.pre-room.bak`；迁移 marker 与数据在同一事务；source URL 冲突按最后写入覆盖；取消异常继续向上抛出。没有迁移登录 Cookie/session/script KV、Badcat 收藏/文件夹/阅读像素进度/书签/历史或章节正文缓存。
