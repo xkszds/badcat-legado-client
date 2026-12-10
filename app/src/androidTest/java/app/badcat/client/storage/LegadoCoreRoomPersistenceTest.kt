@@ -322,4 +322,37 @@ class LegadoCoreRoomPersistenceTest {
     }
 
 
+
+    @Test
+    fun replacingBookSnapshotKeepsPreviouslyUnknownTopLevelAndNestedFields() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"snapshot-book","name":"Original","author":"Author","futureBook":{"keep":true},"readConfig":{"reverseToc":false,"futureConfig":{"keep":"yes"}}}"""
+            )
+            store.saveBook(original)
+
+            val replacement = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"snapshot-book","name":"Replacement","author":"Author","readConfig":{"reverseToc":true}}"""
+            )
+            store.saveBook(replacement)
+
+            val loaded = store.book("snapshot-book")!!
+            val wire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(loaded.rawJson, loaded)
+            ).asJsonObject
+            assertEquals("Replacement", wire.get("name").asString)
+            assertTrue(wire.getAsJsonObject("futureBook").get("keep").asBoolean)
+            assertEquals("yes", wire.getAsJsonObject("readConfig")
+                .getAsJsonObject("futureConfig").get("keep").asString)
+            assertEquals(true, wire.getAsJsonObject("readConfig").get("reverseToc").asBoolean)
+        } finally {
+            db.close()
+        }
+    }
+
 }
