@@ -19,7 +19,7 @@
 - 第三类登记序号：0001–0730。
 - 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0800（当前实际登记至 0730）。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于 729 次 CI，也不等于 729 项已通过验证**。
-- 历史验证结果有成功、失败、取消、部分通过和缺证据等情况；不能合并成“第三类已通过”。
+- 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
 
 ## 历史分册原本的主要作用
@@ -28,7 +28,7 @@
 |---|---|
 | 0001–0200 | 最早的模型、书源导入、规则基础、搜索/目录/正文链路与早期 Actions 线索 |
 | 0201–0400 | 引擎接口与 Android 接入、选择器/变量、Cookie/HTTP、目录/正文、PPRule，以及部分真实书源和 Actions 证据 |
-| 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule、公共源 smoke 与失败/取消运行 |
+| 0401–0600 | Rhino helpers/cache、URL/AnalyzeUrl、JSONPath、Cookie/WebView、规则解析、PPRule 与公共源 smoke |
 | 0601–0729 | Rhino/JS bridge、AnalyzeUrl/nested AJAX、HTTP 策略、模型无损序列化、Room schema/DAO/迁移审计与实施 |
 
 ## 当前最新任务（简记）
@@ -38,6 +38,11 @@
 - **0728：** Room 核心实体单一数据所有者、身份键、事务和迁移边界审计。
 - **0729：** 独立四实体 LegadoCoreDatabase、DAO、BookSource 单一 repository 和旧 AtomicFile 幂等迁移；当前为 **PARTIAL IMPLEMENTATION / NOT VERIFIED**。
 - **0730：** 修复 Book 同 URL 普通更新误用 REPLACE、导致 chapters 外键级联删除的问题；扩展 Android Room 回归矩阵覆盖 TOC 保留、future Book 字段保留、raw 扩展级联清理和 SearchBook 过期清理；测试尚未执行。
+
+## 重要 CI 证据
+
+- [Run #5362](https://github.com/xkszds/badcat-legado-client/actions/runs/48439854707)：`app:compileDebugKotlin` 失败；该运行还包含 APK assemble/live-source probes，不作为第一层专用验证。后续代码修正尚未重跑，因此当前没有新的 CI 通过证据。
+- 已取消的历史 Actions 运行不保留在必读简表；需要追查时再按具体提交查询原始记录。
 
 0726–0729 的测试源码尚未执行；Room/KSP/schema export、DAO/迁移测试和生产读写接线仍未完成。当前唯一主线仍按快速入口推进第一阶段，不能因为历史 CI 记录而跳过阶段。
 
