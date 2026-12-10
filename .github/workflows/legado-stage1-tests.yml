@@ -103,7 +103,7 @@ jobs:
           done
 
       - name: Run Room KSP and schema export
-        run: gradle --no-daemon :app:kspDebugKotlin
+        run: gradle --no-daemon :app:kspDebugKotlin --rerun-tasks
 
       - name: Run Stage 1 Room JVM contract tests
         run: gradle --no-daemon :app:testDebugUnitTest --tests app.badcat.client.storage.LegadoCoreRoomContractTest
