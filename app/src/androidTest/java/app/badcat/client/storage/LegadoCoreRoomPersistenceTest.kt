@@ -703,7 +703,7 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
-    fun legacyMigrationIsIdempotentAndUsesLastDuplicateSourceSnapshot() = runBlocking {
+    fun legacyMigrationMergesFutureFieldsAcrossDuplicateSourceSnapshotsAndIsIdempotent() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
             .allowMainThreadQueries()
@@ -729,6 +729,10 @@ class LegadoCoreRoomPersistenceTest {
                 db.bookSourceRaw().get("duplicate-migration")!!.rawJson
             ).asJsonObject
             assertTrue(importedRaw.getAsJsonObject("futureLast").get("keep").asInt == 2)
+            assertTrue(
+                "Earlier duplicate snapshots must not lose their unknown fields during legacy migration",
+                importedRaw.getAsJsonObject("futureFirst").get("keep").asInt == 1,
+            )
 
             val changed = catalog.importJson(
                 """[{"bookSourceUrl":"duplicate-migration","bookSourceName":"Room edit"}]"""
