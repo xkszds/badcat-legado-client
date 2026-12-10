@@ -77,6 +77,50 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun bookDeletionRejectsMissingOrDivergentChapterRawBeforeCascade() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"delete-guard-book","name":"Novel","author":"A","futureBook":{"keep":true}}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"delete-guard-chapter","bookUrl":"delete-guard-book","title":"Chapter","index":0,"futureChapter":{"keep":true}}"""
+            )
+            store.replaceBookAndChapters(book, listOf(chapter))
+
+            db.chapterRaw().delete(chapter.url, chapter.bookUrl)
+            val missingRawFailure = runCatching { store.deleteBook(book.bookUrl) }
+            assertTrue("Missing chapter raw must block destructive cascade", missingRawFailure.isFailure)
+            assertNotNull(db.books().get(book.bookUrl))
+            assertEquals(1, db.chapters().byBook(book.bookUrl).size)
+
+            db.chapterRaw().insertAll(
+                listOf(LegadoBookChapterRawEntity(chapter.url, chapter.bookUrl, chapter.rawJson))
+            )
+            val typed = db.chapters().byBook(book.bookUrl).single()
+            db.chapters().insertAll(listOf(typed.copy(title = "Typed-only divergence")))
+            val divergentFailure = runCatching { store.deleteBook(book.bookUrl) }
+            assertTrue("Divergent chapter raw must block destructive cascade", divergentFailure.isFailure)
+            assertNotNull(db.bookRaw().get(book.bookUrl))
+            assertEquals(1, db.chapterRaw().byBook(book.bookUrl).size)
+
+            db.chapters().insertAll(listOf(LegadoRoomEntityMapper.chapter(chapter)))
+            assertTrue(store.deleteBook(book.bookUrl))
+            assertEquals(null, db.books().get(book.bookUrl))
+            assertEquals(null, db.bookRaw().get(book.bookUrl))
+            assertTrue(db.chapters().byBook(book.bookUrl).isEmpty())
+            assertTrue(db.chapterRaw().byBook(book.bookUrl).isEmpty())
+            assertTrue(!store.deleteBook(book.bookUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun bookReplacePreservesLocalReadConfigAndCoverOverrides() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
