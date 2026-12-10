@@ -172,4 +172,37 @@ class LegadoUpstreamModelsTest {
         assertTrue(source.rawJson.contains("futureReview"))
     }
 
+
+    @Test
+    fun rejectsInvalidPinnedEntityFieldTypesBeforeGsonCoercion() {
+        val invalid = listOf(
+            { LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"x","type":"text"}""") },
+            { LegadoUpstreamModelJson.decodeBook("""{"bookUrl":"x","canUpdate":"yes"}""") },
+            { LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","index":1.5}""") },
+            { LegadoUpstreamModelJson.decodeBookChapter("""{"url":"c","start":"10"}""") },
+            { LegadoUpstreamModelJson.decodeSearchBook("""{"bookUrl":"x","respondTime":1.2}""") },
+            { LegadoUpstreamModelJson.decodeReadConfig("""{"readSimulating":1}""") },
+            { LegadoUpstreamModelJson.decodeReadConfig("""{"manualReplaceRuleIds":["1"]}""") },
+            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","enabled":"true"}""") },
+            { LegadoUpstreamBookSource.decode("""{"bookSourceUrl":"x","bookSourceName":"x","ruleSearch":[]}""") }
+        )
+        invalid.forEach { decode ->
+            kotlin.test.assertFailsWith<IllegalArgumentException> { decode() }
+        }
+    }
+
+    @Test
+    fun decodesSingleAndArrayDocumentsAndReexportsUnknownFields() {
+        val books = LegadoUpstreamModelJson.decodeBooks(
+            """[{"bookUrl":"a","name":"A","future":{"x":1}},{"bookUrl":"b","name":"B","future":{"x":2}}]"""
+        )
+        assertEquals(2, books.size)
+        val exported = JsonParser.parseString(LegadoUpstreamModelJson.encodeBooksLossless(books)).asJsonArray
+        assertEquals(1, exported[0].asJsonObject.getAsJsonObject("future").get("x").asInt)
+        assertEquals(2, exported[1].asJsonObject.getAsJsonObject("future").get("x").asInt)
+
+        val chapters = LegadoUpstreamModelJson.decodeBookChapters("""{"url":"single","future":true}""")
+        assertEquals(1, chapters.size)
+        assertTrue(LegadoUpstreamModelJson.encodeBookChaptersLossless(chapters).contains("\"future\":true"))
+    }
 }

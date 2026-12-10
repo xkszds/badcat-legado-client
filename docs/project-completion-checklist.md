@@ -912,3 +912,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增契约 fixture 源码覆盖 Book + ReadConfig + ParagraphAnchor、BookChapter nullable start/end/fragment、SearchBook 默认 chapterWordCount、六类规则字段及未知嵌套属性。
 - 当前状态：仅源码变更，尚未运行 Gradle 编译或测试；不代表 Gson/Room/Parcelable 全部语义等价，也不代表第一阶段完成。未启动/取消 CI，未修改 workflow，未构建 APK，未进入第二层验收。
 - 下一步仍在第一阶段：统一各实体的导入/导出入口，逐项校验 Gson converter 的旧格式兼容、默认值/null/畸形字段行为和序列化往返，再补齐对应测试证据。
+
+
+## 2026-12-10 第一阶段追加：类型校验与集合导入导出（源码未验证）
+
+- 对 BookSource、Book、BookChapter、SearchBook、ReadConfig 的已知 JSON 字段增加字符串/整数/长整数/小数/布尔/对象/数组类型校验；嵌套 ReadConfig 与 ParagraphAnchor 也校验结构，拒绝 Gson 静默强制转换的错误输入。
+- 新增 Book、BookChapter、SearchBook 单对象/数组解码与数组导出函数；每个实体的原始 JSON 继续作为无损载体，集合导出保留每条记录的未知字段。
+- 新增畸形字段类型拒绝、数组/单对象导入和未知嵌套字段回导 fixtures。
+- 状态仍为源码待验证：未执行 Gradle 编译/单测；未主动启动/取消 CI，未修改 workflow，未构建 APK。第一阶段仍未完成，后续需核对真实上游 converter/import/export 细节和默认值边界。
