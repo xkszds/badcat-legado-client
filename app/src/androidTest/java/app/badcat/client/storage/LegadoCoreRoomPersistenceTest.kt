@@ -622,7 +622,11 @@ class LegadoCoreRoomPersistenceTest {
             assertTrue("Missing chapter raw must block identity REPLACE", missingRawFailure.isFailure)
             assertNotNull(store.book(original.bookUrl))
             assertEquals(null, store.book(replacement.bookUrl))
-            assertEquals(1, store.chapters(original.bookUrl).size)
+            assertTrue(
+                "Chapter reads must reject a typed row whose raw extension is missing",
+                runCatching { store.chapters(original.bookUrl) }.isFailure,
+            )
+            assertEquals(1, db.chapters().byBook(original.bookUrl).size)
 
             db.chapterRaw().insertAll(
                 listOf(
@@ -2751,8 +2755,11 @@ class LegadoCoreRoomPersistenceTest {
             ]"""
             assertEquals(1, store.importSearchBooksJson(searchJson))
 
-            val exportedBook = JsonParser.parseString(store.exportBooksJson())
-                .asJsonArray.single().asJsonObject
+            val exportedBooks = JsonParser.parseString(store.exportBooksJson()).asJsonArray
+            assertEquals(2, exportedBooks.size())
+            val exportedBook = exportedBooks.first {
+                it.asJsonObject.get("bookUrl").asString == "json-import-book"
+            }.asJsonObject
             val exportedChapter = JsonParser.parseString(store.exportChaptersJson("json-import-book"))
                 .asJsonArray.single().asJsonObject
             val exportedSearch = JsonParser.parseString(store.exportSearchBooksJson("json-import-source"))
