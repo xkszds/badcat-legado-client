@@ -271,3 +271,8 @@
 - 0702 当前 `var result` fixture 不覆盖词法 `let/const result`；nested JS 访问/修改调用者 lexical `let` 的断言也未被上游语义证明。
 - 0703 已登记：下一步先实现独立 child bindings 与 source shared-state parity，再补 scope isolation tests。仅静态核对，未执行测试；0702 Gate #1/#2 未通过，其他 gates 未执行，PoC-3 NOT APPROVED。
 - 第三类最新纳入序号：0703；第四册 0601–0703，共 103 条，剩余 97 条。
+
+
+### Actions 触发异常（2026-12-10）
+- 0703 文档提交触发宽范围 Android workflow Run #5362（ID `48439854707`）。Job steps 包含 Layer-1 tests 后继续 APK assemble 和 live-source probes；不作为 Layer-1-only 验证，不据此标 gate 通过。
+- 当前连接无取消该 workflow run 的可用动作；后续文档提交使用 `[skip ci]`。
