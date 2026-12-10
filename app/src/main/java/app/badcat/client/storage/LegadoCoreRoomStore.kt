@@ -285,6 +285,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Query("SELECT * FROM searchBooks WHERE origin = :sourceId ORDER BY time DESC") suspend fun bySource(sourceId: String): List<LegadoSearchBookEntity>
  @Query("SELECT * FROM searchBooks WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoSearchBookEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookEntity>)
+ @Query("SELECT * FROM searchBooks WHERE time < :before ORDER BY time ASC, bookUrl ASC") suspend fun olderThan(before: Long): List<LegadoSearchBookEntity>
  @Query("DELETE FROM searchBooks WHERE time < :before") suspend fun deleteOlderThan(before: Long): Int
 }
 
@@ -652,8 +653,18 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
     }
 
-    suspend fun clearExpiredSearchBooks(before: Long): Int =
-        db.withTransaction { db.searchBooks().deleteOlderThan(before) }
+    suspend fun clearExpiredSearchBooks(before: Long): Int = db.withTransaction {
+        // Expiry cleanup is a destructive FK cascade: validate every row that
+        // will be removed before deleting any of them, so a missing/corrupt raw
+        // extension cannot be silently discarded with the typed SearchBook.
+        val expired = db.searchBooks().olderThan(before)
+        expired.forEach { entity ->
+            val rawJson = db.searchBookRaw().get(entity.bookUrl)?.rawJson
+                ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}; refusing destructive cleanup")
+            checkedSearchBookEntity(entity, rawJson)
+        }
+        db.searchBooks().deleteOlderThan(before)
+    }
 }
 
 private val legadoRoomCatalogMutex=Mutex()
