@@ -722,6 +722,14 @@ class LegadoRoomBookSourceCatalog(
      val raw=db.bookSourceRaw().get(sourceId)
       ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
      checkedBookSourceEntity(entity,raw.rawJson)
+     // Removing a source cascades through every SearchBook and its raw
+     // extension. Validate the complete dependent set before allowing that
+     // destructive cascade to avoid silently discarding a damaged snapshot.
+     db.searchBooks().bySource(sourceId).forEach { search ->
+      val searchRaw=db.searchBookRaw().get(search.bookUrl)?.rawJson
+       ?: error("SearchBook raw JSON extension is missing for ${search.bookUrl}; refusing source removal")
+      checkedSearchBookEntity(search,searchRaw)
+     }
      db.bookSources().delete(sourceId)>0
     })
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
