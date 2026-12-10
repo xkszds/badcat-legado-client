@@ -65,8 +65,11 @@ class LegadoCoreRoomPersistenceTest {
 
             db.books().delete("book-1")
             assertTrue(store.chapters("book-1").isEmpty())
+            assertEquals(null, db.bookRaw().get("book-1"))
+            assertTrue(db.chapterRaw().byBook("book-1").isEmpty())
             db.bookSources().delete("source-1")
             assertTrue(store.searchBooks("source-1").isEmpty())
+            assertEquals(null, db.searchBookRaw().get("search-1"))
         } finally {
             db.close()
         }
@@ -134,7 +137,7 @@ class LegadoCoreRoomPersistenceTest {
         try {
             val store = LegadoCoreModelStore(db)
             val original = LegadoUpstreamModelJson.decodeBook(
-                """{"bookUrl":"book-preserve-toc","name":"Original","author":"Author"}"""
+                """{"bookUrl":"book-preserve-toc","name":"Original","author":"Author","futureBookField":{"keep":true}}"""
             )
             val chapter = app.badcat.engine.LegadoUpstreamModelJson.decodeBookChapter(
                 """{"url":"chapter-preserve-toc","bookUrl":"book-preserve-toc","title":"Existing chapter","index":0}"""
@@ -146,9 +149,43 @@ class LegadoCoreRoomPersistenceTest {
             val updated = store.book("book-preserve-toc")
             assertNotNull(updated)
             assertEquals("Renamed", updated!!.name)
+            val updatedWire = JsonParser.parseString(
+                LegadoUpstreamModelJson.encodeLossless(updated.rawJson, updated)
+            ).asJsonObject
+            assertTrue(updatedWire.getAsJsonObject("futureBookField").get("keep").asBoolean)
             val chapters = store.chapters("book-preserve-toc")
             assertEquals(1, chapters.size)
             assertEquals("Existing chapter", chapters.single().title)
+        } finally {
+            db.close()
+        }
+    }
+
+    
+    @Test
+    fun expiringSearchBooksAlsoRemovesTheirRawJsonExtensions() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"source-expiry","bookSourceName":"Source"}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(listOf(LegadoBookSourceRawEntity("source-expiry", source.rawJson)))
+            val store = LegadoCoreModelStore(db)
+            val expired = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"expired-search","origin":"source-expiry","originName":"Source","name":"Old","author":"A","tocUrl":"toc","time":1,"future":true}"""
+            )
+            val current = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"current-search","origin":"source-expiry","originName":"Source","name":"New","author":"B","tocUrl":"toc","time":10}"""
+            )
+            store.saveSearchBooks(listOf(expired, current))
+
+            assertEquals(1, store.clearExpiredSearchBooks(5).toLong())
+            assertEquals(null, db.searchBookRaw().get("expired-search"))
+            assertEquals("current-search", store.searchBooks("source-expiry").single().bookUrl)
         } finally {
             db.close()
         }
