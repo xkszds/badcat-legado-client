@@ -11,6 +11,9 @@ on:
       - '.github/workflows/android-build.yml'
       - '.github/workflows/search-timeout-diagnostic.yml'
       - '.github/workflows/legado-stage1-tests.yml'
+      - 'integration-contract/src/test/**'
+      - 'app/src/test/**'
+      - 'app/src/androidTest/**'
   workflow_dispatch:
 
 # Cancel superseded builds so rapid source updates do not queue redundant jobs.
