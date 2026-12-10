@@ -588,6 +588,56 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun legacyMigrationUpdatesExistingSourceWithoutCascadingSearchBooks() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val legacy = java.io.File(context.filesDir, "legado-book-sources.json")
+        val interrupted = java.io.File(legacy.path + ".bak")
+        val preserved = java.io.File(context.filesDir, "legado-book-sources.json.pre-room.bak")
+        try {
+            legacy.delete()
+            interrupted.delete()
+            preserved.delete()
+            val existing = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"migration-existing-source","bookSourceName":"Room source","futureExisting":{"keep":1}}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(existing)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(existing.bookSourceUrl, existing.rawJson))
+            )
+            val search = LegadoUpstreamModelJson.decodeSearchBook(
+                """{"bookUrl":"migration-existing-search","origin":"migration-existing-source","originName":"Room source","name":"Search result","author":"Author","tocUrl":"toc","time":1,"futureSearch":{"keep":true}}"""
+            )
+            LegadoCoreModelStore(db).saveSearchBooks(listOf(search))
+            legacy.writeText(
+                """[{"bookSourceUrl":"migration-existing-source","bookSourceName":"Migrated source","futureFromLegacy":{"keep":2}}]"""
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val result = catalog.all()
+
+            assertTrue(result is app.badcat.engine.EngineResult.Success)
+            assertEquals("Migrated source", db.bookSources().get(existing.bookSourceUrl)?.bookSourceName)
+            assertNotNull("Migration must not REPLACE the source parent and cascade its SearchBook", db.searchBooks().get(search.bookUrl))
+            assertNotNull("SearchBook raw extension must survive source migration", db.searchBookRaw().get(search.bookUrl))
+            val sourceWire = JsonParser.parseString(
+                db.bookSourceRaw().get(existing.bookSourceUrl)!!.rawJson
+            ).asJsonObject
+            assertEquals(1, sourceWire.getAsJsonObject("futureExisting").get("keep").asInt)
+            assertEquals(2, sourceWire.getAsJsonObject("futureFromLegacy").get("keep").asInt)
+            assertTrue(sourceWire.getAsJsonObject("futureSearch") == null)
+            assertEquals(1, db.migrationMarkers().get("legacy-book-source-catalog-v1")?.importedCount)
+        } finally {
+            legacy.delete()
+            interrupted.delete()
+            preserved.delete()
+            db.close()
+        }
+    }
+
+    @Test
     fun legacyMigrationCanRetryAfterCorruptInputWithoutWritingMarker() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
