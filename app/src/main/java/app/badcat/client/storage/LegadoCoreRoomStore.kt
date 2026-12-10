@@ -652,20 +652,22 @@ class LegadoRoomBookSourceCatalog(
   }
  }
  suspend fun setEnabled(sourceId:String,enabled:Boolean):EngineResult<Unit> = withContext(Dispatchers.IO) {
-  legadoRoomCatalogMutex.withLock {
-   try {
-    migrateLegacyOnce()
-    val entity=db.bookSources().get(sourceId)
-     ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
-    val row=db.bookSourceRaw().get(sourceId)
-     ?: error("BookSource raw JSON extension is missing for $sourceId; refusing a lossy status update")
-    checkedBookSourceEntity(entity,row.rawJson)
-    val source=LegadoBookSourceCodec.decode(row.rawJson).single()
-    persist(listOf(LegadoBookSourceCodec.withEnabled(source,enabled)),replaceExisting=false)
-    EngineResult.Success(Unit)
-   } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
+   legadoRoomCatalogMutex.withLock {
+    try {
+     migrateLegacyOnce()
+     db.withTransaction {
+      val entity=db.bookSources().get(sourceId)
+       ?: return@withTransaction EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
+      val row=db.bookSourceRaw().get(sourceId)
+       ?: error("BookSource raw JSON extension is missing for $sourceId; refusing a lossy status update")
+      checkedBookSourceEntity(entity,row.rawJson)
+      val source=LegadoBookSourceCodec.decode(row.rawJson).single()
+      persistInTransaction(listOf(LegadoBookSourceCodec.withEnabled(source,enabled)),replaceExisting=false)
+      EngineResult.Success(Unit)
+     }
+    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
+   }
   }
- }
  suspend fun remove(sourceId:String):EngineResult<Boolean> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
    try {
@@ -686,50 +688,52 @@ class LegadoRoomBookSourceCatalog(
    catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to export book sources",e) }
   }
  }
- private suspend fun validatedRawSources():List<LegadoBookSourceRawEntity> {
-  val typedIds=db.bookSources().all().map { it.bookSourceUrl }.toSet()
-  val rawRows=db.bookSourceRaw().all()
-  val rawIds=rawRows.map { it.sourceId }.toSet()
-  val missing=typedIds - rawIds
-  check(missing.isEmpty()) {
-   "BookSource raw JSON extensions are missing for: ${missing.joinToString()}"
+ private suspend fun validatedRawSources():List<LegadoBookSourceRawEntity> = db.withTransaction {
+   val typedRows=db.bookSources().all()
+   val typedIds=typedRows.map { it.bookSourceUrl }.toSet()
+   val rawRows=db.bookSourceRaw().all()
+   val rawIds=rawRows.map { it.sourceId }.toSet()
+   val missing=typedIds - rawIds
+   check(missing.isEmpty()) {
+    "BookSource raw JSON extensions are missing for: ${missing.joinToString()}"
+   }
+   val typedById=typedRows.associateBy { it.bookSourceUrl }
+   rawRows.forEach { row ->
+    val entity=typedById[row.sourceId] ?: error("BookSource typed row is missing for ${row.sourceId}")
+    checkedBookSourceEntity(entity,row.rawJson)
+   }
+   rawRows
   }
-  val typedById=db.bookSources().all().associateBy { it.bookSourceUrl }
-  rawRows.forEach { row ->
-   val entity=typedById[row.sourceId] ?: error("BookSource typed row is missing for ${row.sourceId}")
-   checkedBookSourceEntity(entity,row.rawJson)
-  }
-  return rawRows
- }
  private suspend fun persist(items:List<LegadoBookSource>,replaceExisting:Boolean=true) {
-  db.withTransaction {
-   val pairs=items.map { source ->
-    val incomingJson=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
-    val incomingProjection=LegadoUpstreamBookSource.decode(incomingJson)
-    val existingEntity=db.bookSources().get(source.sourceId)
-    val existingRawRow=db.bookSourceRaw().get(source.sourceId)
-    check(existingEntity == null || existingRawRow != null) {
-     "BookSource raw JSON extension is missing for ${source.sourceId}; refusing a lossy overwrite"
-    }
-    val previousRaw = if (existingEntity == null) {
-     existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId, it) }.orEmpty()
-    } else {
-     checkedBookSourceEntity(existingEntity, existingRawRow!!.rawJson).rawJson
-    }
-    val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(previousRaw,incomingJson,incomingProjection)
-    val mergedSource=LegadoBookSourceCodec.decode(mergedJson).single()
-    val json=LegadoBookSourceCodec.encode(listOf(mergedSource)).let { it.substring(1,it.length-1) }
-    LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to
-     LegadoBookSourceRawEntity(source.sourceId,json)
-   }
-   pairs.forEach { (entity,raw) ->
-    val existing=db.bookSources().get(entity.bookSourceUrl)
-    if(!replaceExisting && existing!=null) db.bookSources().update(entity)
-    else db.bookSources().insertAll(listOf(entity))
-    db.bookSourceRaw().insertAll(listOf(raw))
-   }
+   db.withTransaction { persistInTransaction(items,replaceExisting) }
   }
- }
+ private suspend fun persistInTransaction(items:List<LegadoBookSource>,replaceExisting:Boolean) {
+    val pairs=items.map { source ->
+     val incomingJson=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
+     val incomingProjection=LegadoUpstreamBookSource.decode(incomingJson)
+     val existingEntity=db.bookSources().get(source.sourceId)
+     val existingRawRow=db.bookSourceRaw().get(source.sourceId)
+     check(existingEntity == null || existingRawRow != null) {
+      "BookSource raw JSON extension is missing for ${source.sourceId}; refusing a lossy overwrite"
+     }
+     val previousRaw = if (existingEntity == null) {
+      existingRawRow?.rawJson?.let { checkedBookSourceRaw(source.sourceId, it) }.orEmpty()
+     } else {
+      checkedBookSourceEntity(existingEntity, existingRawRow!!.rawJson).rawJson
+     }
+     val mergedJson=LegadoUpstreamModelJson.mergeUnknownFields(previousRaw,incomingJson,incomingProjection)
+     val mergedSource=LegadoBookSourceCodec.decode(mergedJson).single()
+     val json=LegadoBookSourceCodec.encode(listOf(mergedSource)).let { it.substring(1,it.length-1) }
+     LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to
+      LegadoBookSourceRawEntity(source.sourceId,json)
+    }
+    pairs.forEach { (entity,raw) ->
+     val existing=db.bookSources().get(entity.bookSourceUrl)
+     if(!replaceExisting && existing!=null) db.bookSources().update(entity)
+     else db.bookSources().insertAll(listOf(entity))
+     db.bookSourceRaw().insertAll(listOf(raw))
+    }
+  }
  private suspend fun migrateLegacyOnce() {
   val id="legacy-book-source-catalog-v1"
   if(db.migrationMarkers().get(id)!=null)return
