@@ -157,3 +157,16 @@ Pinned \`DatabaseMigrations.kt\` 包含从早期版本到 113 的大量手写迁
 - Task 0728：AUDIT COMPLETE / IMPLEMENTATION NOT STARTED。
 - Task 0727 / 0726：测试源码已提交但未执行，不能计为通过。
 - 第一阶段官方模型与无损序列化仍未验收完成；真实 Room DB/DAO/迁移尚未实现。
+
+
+## 2026-12-10 状态补记（Room 部分实施后）
+
+本审计前半部分记录的是 Room 实施前的 owner 基线；以下现状以当前 `main` 源码为准，并覆盖文中“尚无 Room 数据库/DAO”的历史描述：
+
+- 已有独立 `LegadoCoreDatabase`（`legado-core-v1.db`，schema version 1），包含四个 pinned 上游核心实体、四张 raw JSON 扩展表和迁移 marker 表；`app/schemas` 尚不存在，Room schema export、KSP、Gradle 与 Instrumentation 均未实际运行。
+- `FileBookSourceCatalog` 现在是兼容 facade，委托 `LegadoRoomBookSourceCatalog`；书源 Room 是当前 live owner，旧 `legado-book-sources.json` 仅作为 AtomicFile 一次性迁移输入。
+- `LegadoCoreModelStore` 已有 Book/Chapter/SearchBook 的 typed/raw 保存、读取、导入、导出及一致快照校验 API；`books()`、`bookSnapshot()`、`searchBook()`、`searchBooks(sourceId)` 均已存在。Book/Chapter/SearchBook API 尚未接入统一搜索/详情/目录生产读写链；该接线属于后续阶段，不应重复新增同名 API。
+- Badcat 收藏/文件夹、阅读进度、书签、阅读历史、Cookie/session/script KV 与章节正文缓存仍由各自旧 owner 管理，尚未迁移为 Room 扩展实体。仓库没有 `hhmss.db` schema 或迁移证据，不能猜表结构；原版数据继续只读保护。
+- 迁移必须保留 Badcat 自身身份语义：收藏 `(sourceId,bookUrl)`、文件夹 UUID、阅读像素 `scrollY`、多 key 书签及最近章节历史，不能直接映射为上游 Book/BookGroup/Bookmark/ReadRecord 的主键或字符位置。
+
+**当前判断：** 第一阶段仍为 PARTIAL / NOT VERIFIED。后续继续补齐第一阶段可验证的模型/Room/schema/迁移闭环；不得提前进入 AnalyzeRule，也不得将后续生产链路接线冒充第一阶段完成。本补记仅来自 GitHub 源码静态审查，不代表测试或 CI 通过。
