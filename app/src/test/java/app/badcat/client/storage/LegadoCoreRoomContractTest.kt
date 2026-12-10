@@ -1,5 +1,9 @@
 package app.badcat.client.storage
 
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+
 import app.badcat.engine.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,6 +16,44 @@ class LegadoCoreRoomContractTest {
         assertEntityColumns(LegadoBookEntity::class.java, LegadoPinnedRoomSchema.book)
         assertEntityColumns(LegadoBookChapterEntity::class.java, LegadoPinnedRoomSchema.bookChapter)
         assertEntityColumns(LegadoSearchBookEntity::class.java, LegadoPinnedRoomSchema.searchBook)
+    }
+
+    @Test
+    fun roomEntityAnnotationsMatchPinnedKeysIndexesForeignKeysAndSqlDefaults() {
+        assertRoomEntityMetadata(LegadoBookSourceEntity::class.java, LegadoPinnedRoomSchema.bookSource)
+        assertRoomEntityMetadata(LegadoBookEntity::class.java, LegadoPinnedRoomSchema.book)
+        assertRoomEntityMetadata(LegadoBookChapterEntity::class.java, LegadoPinnedRoomSchema.bookChapter)
+        assertRoomEntityMetadata(LegadoSearchBookEntity::class.java, LegadoPinnedRoomSchema.searchBook)
+    }
+
+    private fun assertRoomEntityMetadata(
+        entityClass: Class<*>,
+        contract: LegadoRoomEntityContract,
+    ) {
+        val entity = entityClass.getAnnotation(Entity::class.java)
+        assertEquals(contract.tableName, entity.tableName)
+        assertEquals(contract.primaryKey, entity.primaryKeys)
+        assertEquals(
+            contract.indices,
+            entity.indices.map { LegadoRoomIndexContract(it.value.toList(), it.unique) },
+        )
+        assertEquals(
+            contract.foreignKeys,
+            entity.foreignKeys.map { key ->
+                LegadoRoomForeignKeyContract(
+                    parentTable = key.entity.java.getAnnotation(Entity::class.java).tableName,
+                    parentColumns = key.parentColumns.toList(),
+                    childColumns = key.childColumns.toList(),
+                    onDelete = if (key.onDelete == ForeignKey.CASCADE) "CASCADE" else key.onDelete.toString(),
+                )
+            },
+        )
+        val actualDefaults = entityClass.declaredFields.mapNotNull { field ->
+            val column = field.getAnnotation(ColumnInfo::class.java) ?: return@mapNotNull null
+            if (column.defaultValue == "[value-unspecified]") null
+            else (column.name.takeUnless { it == "[field-name]" } ?: field.name) to column.defaultValue
+        }.toMap()
+        assertEquals(contract.columnDefaults, actualDefaults)
     }
 
     @Test
