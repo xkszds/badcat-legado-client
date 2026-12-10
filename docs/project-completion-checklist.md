@@ -1444,7 +1444,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-10 第一阶段补齐：AtomicFile 迁移备份顺序、事务失败恢复与 FK 安全（0767–0769）
 
 - Task 0767：发现 migrateLegacyOnce 在读取字节后、解析 JSON 之前就创建一次性 legado-book-sources.json.pre-room.bak。若第一次遇到损坏 JSON，失败输入会永久占用备份槽；用户修复原文件后，成功版本不会被备份。
-- 生产修复：先完成 legacy bytes 解码、BookSource codec 验证、重复 sourceId 最后快照收敛及 Room typed entity 投影构造，再创建 pre-Room AtomicFile 备份。非法 JSON/无效模型在备份之前失败；有效输入备份仍在 Room 导入事务之前完成。
+- 生产修复：先完成 legacy bytes 解码、BookSource codec 验证、重复 sourceId 最后快照收敛及 BookSource codec/model 解码验证，再创建 pre-Room AtomicFile 备份。非法 JSON/无效模型在备份之前失败；有效输入备份仍在 Room 导入事务之前完成。
 - 测试源码：扩展 corrupt-input retry 测试，断言首次失败没有创建 pre-Room 备份；修复后重试成功，备份字节与修复后的完整源文件完全一致。未执行。
 - Task 0768：新增 SQLite trigger 故障注入测试，在迁移父表插入阶段主动 RAISE(ABORT)。断言有效 legacy 源快照已完成备份，但 Room typed source、raw extension 和 migration marker 全部事务回滚；移除触发器后再次调用迁移成功，future 字段保留，marker SHA-256 等于原始 UTF-8 字节摘要，importedCount 等于去重后来源数。未执行。
 - Task 0769：发现 legacy 迁移原本使用 BookSource DAO REPLACE 插入。若 marker 缺失但 Room 已存在同 ID 来源，REPLACE 会触发 book_sources -> searchBooks 的外键级联，可能删除现有搜索结果。
