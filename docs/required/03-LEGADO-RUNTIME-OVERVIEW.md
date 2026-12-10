@@ -2893,3 +2893,12 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Found a concrete RAR/7z filename fallback delta: pinned LibArchive uses ICU charset detection for non-UTF-8 entry names; host `SourceLibArchiveReader` currently decodes fallback pathname bytes as UTF-8. Existing runtime tests cover file confinement/download/charset but no archive-specific fixture was found in the inspected test file.
 - Detailed evidence, source blob IDs, compatibility risks and required differential fixtures are in architecture audit §24.438. Static audit only: no production/test/Gradle/workflow/schema/UI changes, tests, Layer-1/Layer-2, build, APK, live-source or device execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 2026-12-10 — Task 026 checkpoint: Rhino reflection, shrinker and archive-native closure (§24.439)
+
+- Registered read-only sub-scope R3-S0-RHINO-REFLECTION-R8-NATIVE-CLOSURE-20261210 under Stage-0 Task 026, starting from branch HEAD 0b90aa323def4e032f3c9b348cd61b583353691f; pinned upstream remains 330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Compared pinned upstream app/Rhino keep rules with Badcat consumer rules, host receiver annotations, app shrinker configuration and libarchive dependency ownership. Upstream preserves JsExtensions subclasses and reflective/runtime-visible APIs; Badcat's Rhino consumer rules are comment-only and runtime consumer rules are empty. Host dynamic Rhino receivers are not all covered by @Keep.
+- Badcat currently does not enable app minification, so this is an unresolved Release/R8 compatibility risk, not a proven Debug failure. The app declares libarchive 1.1.6 and injects the host reader/extractor, but no resolved AAR/native ABI or final packaged .so inspection was performed.
+- Exact blob IDs, scope, keep-rule mapping requirements and native/notice gaps are recorded in architecture audit §24.439. Static audit only; no code/test/Gradle/dependency/workflow/schema/UI changes or validation execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
