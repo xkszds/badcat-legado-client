@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0803；分册范围 0601–0803，共 203 条，剩余 0 条。
+- 第三类最新登记：0804；分册范围 0601–0804，共 204 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -111,6 +111,7 @@
 - 0801：修复 `OkHttpSourceRequestClient.execute` 重试循环导致 `try` 表达式推断为 `Any` 的编译错误：先保存最新响应，重试结束后显式返回 `EngineResult.Success`；保持重试次数与 HTTP 状态策略不变。
 - 0802：新增本地 HTTP server 回归，先返回 503、重试后返回 200，断言请求两次且结果为 Success；测试源码尚未执行。
 - 0803：静态对照固定上游六类 Rule 构造器，新增字段 inventory 守卫，逐一锁定 Explore/Search/BookInfo/TOC/Content/Review 的持久字段集合，防止上游字段变更后投影模型静默漏字段；测试源码尚未执行。
+- 0804：增加六类 Rule 字段 Java 类型守卫：四类规则全部 String，Content.maxBatchSize 为 nullable Integer，Review.enabled 为 primitive boolean；防止字段名相同但类型偏差破坏 Gson/Room 契约；测试源码尚未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -126,7 +127,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0798–0800 已对齐 pinned Gson Map 数字/Rule primitive 行为，并修复新父模型无 rawJson 时嵌套 future 字段丢失；0801–0802 修复当前 CI 编译阻塞并补充 HTTP 重试回归。当前第一阶段模型/序列化源码与回归已进一步补齐（0803 增加六类 Rule 字段集合守卫），但仍未完成验收：Run #5790（Actions ID `48499839177`）在 `:integration-contract:compileKotlin` 失败，错误位于 `OkHttpSourceRequestClient.kt:57`（期望 `EngineResult<SourceHttpResponse>`，推断 `Any`）；已在 0801 修复源码，但修复后尚未重新编译。该 workflow 后续模型测试、Rhino 测试、APK assemble 和 live probes 均跳过；未产出 APK。Room Instrumentation、KSP/Room schema export 仍未执行，`app/schemas` 不存在。后续必须先获得第一层专用测试执行授权/环境；当前唯一 workflow 是完整 Android build + live probes，未经明确授权不重跑。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0798–0800 已对齐 pinned Gson Map 数字/Rule primitive 行为，并修复新父模型无 rawJson 时嵌套 future 字段丢失；0801–0802 修复当前 CI 编译阻塞并补充 HTTP 重试回归。当前第一阶段模型/序列化源码与回归已进一步补齐（0803 字段集合守卫、0804 字段类型守卫），但仍未完成验收：Run #5790（Actions ID `48499839177`）在 `:integration-contract:compileKotlin` 失败，错误位于 `OkHttpSourceRequestClient.kt:57`（期望 `EngineResult<SourceHttpResponse>`，推断 `Any`）；已在 0801 修复源码，但修复后尚未重新编译。该 workflow 后续模型测试、Rhino 测试、APK assemble 和 live probes 均跳过；未产出 APK。Room Instrumentation、KSP/Room schema export 仍未执行，`app/schemas` 不存在。后续必须先获得第一层专用测试执行授权/环境；当前唯一 workflow 是完整 Android build + live probes，未经明确授权不重跑。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
