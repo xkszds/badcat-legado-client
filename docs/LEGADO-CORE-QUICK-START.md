@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0817；登记范围 0601–0817，共 217 条，剩余 0 条。
+- 第三类最新登记：0818；登记范围 0601–0818，共 218 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -157,3 +157,5 @@
 - 0816：继续修复 BookSource 删除边界：typed BookSource 父行和 raw 扩展均缺失时，不再忽略仍指向该来源的 SearchBook typed/raw 子记录；只有父行、raw 扩展及所有子记录都不存在时才允许幂等 no-op。新增缺父来源但仍有搜索子记录时拒绝删除测试；未执行。
 
 - 0817：将 BookSource 覆盖导入/REPLACE 的 SearchBook cascade 完整性检查也改为仅校验本批次实际覆盖的来源；避免其他来源的孤立 raw 快照阻断无关来源导入。复用 0815/0816 的来源归属识别、typed/raw identity 与投影校验；新增无关 orphan 不阻断目标来源覆盖的回归源码，未执行。
+
+- 0818：修复 BookSource 导入/迁移的 typed/raw 孤立身份边界：`persistInTransaction` 现在要求 BookSource typed parent 与 raw extension 同时存在或同时不存在；raw-only orphan 不再被迁移或导入路径悄悄重新挂接/覆盖。新增 AtomicFile legacy migration 故障注入测试，验证迁移失败、不创建 typed parent、不改写原 raw JSON、marker 不提交；同时修正 0817 替换测试，恢复 SQLite FK 后验证真实 REPLACE cascade，并确认无关来源 raw-only orphan 保留。Android Instrumentation 源码总数 49；未执行。
