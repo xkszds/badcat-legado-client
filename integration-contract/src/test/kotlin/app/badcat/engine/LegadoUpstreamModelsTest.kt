@@ -505,6 +505,11 @@ class LegadoUpstreamModelsTest {
             """{"bookList":"div.book","futureExplore":1}"""
         ) as LegadoExploreRule
         assertEquals("div.book", explore.bookList)
+        val legacyExplore = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
+            LegadoBookSourceRuleKind.EXPLORE,
+            com.google.gson.JsonPrimitive("""{"bookList":"div.legacy"}""").toString(),
+        ) as LegadoExploreRule
+        assertEquals("div.legacy", legacyExplore.bookList)
 
         val search = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(
             LegadoBookSourceRuleKind.SEARCH,
@@ -543,6 +548,8 @@ class LegadoUpstreamModelsTest {
             assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, null))
             assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, "null"))
             assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, "{broken"))
+            assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, "[]"))
+            assertEquals(null, LegadoUpstreamModelJson.decodeBookSourceRuleColumn(kind, "7"))
         }
         assertTrue(
             JsonParser.parseString(

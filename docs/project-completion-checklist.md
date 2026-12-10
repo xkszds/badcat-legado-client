@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- 本轮开始 main HEAD：`dc16186fa8cfeafe644ce8f9fb496a5e19abcfec`；第三类第四册最新登记 0724（0601–0724，共 124 条）。0716–0724 测试源码均未执行验证。
+- 本轮开始 main HEAD：`dc16186fa8cfeafe644ce8f9fb496a5e19abcfec`；第三类第四册最新登记 0725（0601–0725，共 125 条）。0716–0725 测试源码均未执行验证。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1066,3 +1066,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 读取复用 pinned rule deserializer：JSON object 与 JSON-string rule 均可解析；null、JSON null、malformed/不兼容输入回落 null。写入 null 输出 JSON 字符串 null，并校验 rule 对象与列类型匹配。
 - 该 Room converter 只复刻上游 typed rule 转换，不声称自身保留未来未知字段；BookSource rawJson/change-aware merge 仍负责整个导入导出文档的未知字段保留。
 - 新增六类列读写、null/malformed 和类型错配测试源码；未运行 Gradle/测试，未启动 CI/改 workflow/构建 APK。
+
+
+## 2026-12-10 第一阶段追加：Room rule converter legacy-string 与 primitive 边界（源码未验证）
+
+- 扩展六类 BookSource Room rule converter 测试：legacy JSON-string（JSON 字符串内嵌规则对象）能按 pinned rule adapter 解析；数组与数字 primitive 不形成规则对象，返回 null。
+- 与 null、JSON null、malformed、typed encode、类型错配测试共同锁定 converter 的接受边界。
+- 测试源码未运行，Gradle 未编译；未启动/取消 CI、未修改 workflow、未构建 APK。

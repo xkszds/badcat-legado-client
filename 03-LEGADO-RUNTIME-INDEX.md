@@ -46,7 +46,7 @@
 - #3129 及更早历史：必须继续向前回溯；CI #3156 的旧交接状态曾为运行中，需核实最终结果。
 
 ## 当前总状态
-- 第三类第四册最新登记 0724（0601–0724，共 124 条）；当前核心主线仍处于第一阶段。
+- 第三类第四册最新登记 0725（0601–0725，共 125 条）；当前核心主线仍处于第一阶段。
 - 第三类范围已明确；历史全量回溯未完成。
 - 76 条有历史登记线索，逐条现行证据复核尚未完成。
 - 当前代码主线严格按用户定义的六阶段顺序推进；当前处于第一阶段（官方模型与无损序列化）。历史 CI 分册仅作为可追溯验证证据，不替代当前主线，也不得导致阶段跳序。
@@ -413,3 +413,8 @@
 - 新增 LegadoBookSourceRuleKind 与统一 Room 列读写 helper，覆盖 Explore/Search/BookInfo/TOC/Content/Review 六类 typed rule converter。
 - 读侧复用 pinned Gson rule adapters，支持 object 和 legacy JSON-string；null/JSON null/malformed 返回 null。写侧 null 输出 JSON null，并拒绝错误 rule 类型写入其他列。
 - 未声称 Room converter 本身保留未知字段；lossless 原文保留仍由 BookSource rawJson/递归合并层负责。测试未运行。第四册 0601–0724，共 124 条，剩余 76 条。
+
+
+## 2026-12-10 第三类 0725：Room rule converter legacy-string 与 primitive 边界（源码未验证）
+- 六类 BookSource rule Room converter 增加 legacy JSON-string 解码 fixture，并确认 array/number primitive 返回 null，保持 pinned upstream JsonDeserializer dispatch 行为。
+- 仅新增测试源码，未运行 Gradle/单测；无 CI/workflow/APK 操作。第四册 0601–0725，共 125 条，剩余 75 条。

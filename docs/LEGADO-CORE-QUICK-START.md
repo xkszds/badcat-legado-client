@@ -8,12 +8,12 @@
 2. 本文件：当前任务、阻塞门槛、下一步。
 3. `docs/project-completion-checklist.md`：只读本文下方的“快速状态摘要”和最新日期记录；不要默认通读历史正文。
 4. `03-LEGADO-RUNTIME-INDEX.md`：只读总索引的范围、分册映射和最新状态。
-5. `03-LEGADO-CI-0601-0800.md`：只读 0722–0724 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
+5. `03-LEGADO-CI-0601-0800.md`：只读 0723–0725 及当前相关条目；需要追查具体历史 CI 时，再按编号打开对应条目，不整册加载。
 6. 处理 PoC-3 / nested ajax 时，读取审计 §21.4–§21.6、§24.8–§24.12 和涉及的源码/测试；不要先读整份审计报告。
 
 ## 当前项目基线（2026-12-10）
 
-- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`dc16186fa8cfeafe644ce8f9fb496a5e19abcfec`；第三类最新登记 0724（0601–0724，共 124 条）。
+- 仓库：`xkszds/badcat-legado-client`；本轮开始 main HEAD：`dc16186fa8cfeafe644ce8f9fb496a5e19abcfec`；第三类最新登记 0725（0601–0725，共 125 条）。
 - 当前目标：补齐 Legado 核心；严格按六阶段顺序推进，当前第一阶段官方模型与无损序列化；不跳层，不进入第二层八大类验收。
 - 0704 已按 pinned upstream `AnalyzeUrl.evalJS` 作用域拓扑加入 source-specific nested shared scope 与 per-stage child `ScriptBindings`；子作用域只链接 source jsLib/crypto shared layer 和 source shared-global handle，不继承调用者 lexical/rule-scope 变量。jsLib 初始化处于现有 source evaluation timeout 内，source jsLib hash 变化会使旧 scopes 失效。
 - 0704 测试源码覆盖 var/let/const result shadowing、caller lexical isolation、child local declarations、jsLib helper、shared globalThis、URL-js/bodyJs 独立局部变量、source Mutex 单次获取；另覆盖 jsLib 从空变为非空时重建 scopes。均未执行。
@@ -46,11 +46,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 当前下一步（唯一主线）
 
-继续严格推进第一阶段：官方上游模型与无损序列化。已完成固定版本 BookSource/Book/BookChapter/SearchBook/ReadConfig 与六类规则的主要 typed projection、Gson coercion、BookSource codec 修改回写、legacy rule string 递归合并、LocalDate 双向适配、ReadConfig Room converter contract、Book.config legacy null-column 默认语义及实体字段清单契约源码。固定上游 BookSource 与 Book 均声明 Room TypeConverters：BookSource 转换六类规则对象，Book 转换 readConfig；BookChapter 与 SearchBook 是直接实体列。当前 app 尚无这些实体的统一 Legado 持久化 store，模型 codec 仍未接入书籍/章节真实存储。已新增固定上游 Room 表结构、外键、converter 和 SQL column default 契约；0717 另锁定 SQL 默认值与 Kotlin 构造默认值的差异，并补齐四个实体及 ReadConfig 默认值 fixture；已对照固定上游 BookSourceImport/BookSourceDao 修正重复书源 URL 语义：上游数组导入允许重复 URL，DAO 以 REPLACE 写入；codec 现在保留重复记录的导入/导出顺序，后续 catalog 合并按 sourceId 最后写入覆盖。sourceUrls/BookSourceImport helper 已补齐与实际 codec 相同的 5 MiB、64 层、2000 条来源 URL、512 字段边界，避免辅助导入入口绕过本地安全限制。0721 增加四类 Room entity 全部持久化列的名称、SQLite affinity、nullable 标记契约，并将其与四个模型 projection 的实例字段集合交叉锁定。0722 进一步收紧导入预检：超出 5 MiB 的超长字符串先按字符数拒绝，避免先分配完整 UTF-8 副本；sourceUrls wrapper 根对象也限制 512 字段，防止绕过单来源对象的字段上限。0723 将 Room 列契约进一步扩展为 Kotlin→JVM 字段类型契约，逐项区分 Int/int、Int?/Integer、Long/long、Long?/Long、Boolean/boolean、Boolean?/Boolean，并核对所有六类规则及 ReadConfig 转换类型。0724 为 BookSource 六类 Room rule converter 增加统一的 pinned Gson 列读写入口，覆盖 object、legacy JSON-string、null、JSON null、malformed、写出 null 和类型错配拒绝；不把 Room typed converter 的未知字段能力夸大为 lossless，未知字段继续由 rawJson 合并层保留。下一步继续核对实体数据库落地方案和其他持久化边界；未有验证证据前不进入 AnalyzeRule/AnalyzeUrl。既有 Gate #3–#6 / PoC-3 仍保持独立阻塞记录，不得宣称通过。Gate #4 目前仅有 resolver/factory-level 请求默认值和选项透传测试，尚未证明两个 Android roots 在相同输入下实际生成完全相同的 SourceHttpRequest；reading root 的 durable login-session client 与 gateway root 注入 client 的差异也需要明确隔离测试。Gate #1/#2 的应用层 nested AJAX fixture 和 0704 child-scope parity 均未执行；Gate #3 的 0705 parent-cancel-active-transport 也未执行；Gate #5 ABI manifest 未执行；Gate #6 timeout/parent-cancellation precedence 未执行。所有 gate 通过前生产 nested AJAX 保持 fail-closed。
+继续严格推进第一阶段：官方上游模型与无损序列化。已完成固定版本 BookSource/Book/BookChapter/SearchBook/ReadConfig 与六类规则的主要 typed projection、Gson coercion、BookSource codec 修改回写、legacy rule string 递归合并、LocalDate 双向适配、ReadConfig Room converter contract、Book.config legacy null-column 默认语义及实体字段清单契约源码。固定上游 BookSource 与 Book 均声明 Room TypeConverters：BookSource 转换六类规则对象，Book 转换 readConfig；BookChapter 与 SearchBook 是直接实体列。当前 app 尚无这些实体的统一 Legado 持久化 store，模型 codec 仍未接入书籍/章节真实存储。已新增固定上游 Room 表结构、外键、converter 和 SQL column default 契约；0717 另锁定 SQL 默认值与 Kotlin 构造默认值的差异，并补齐四个实体及 ReadConfig 默认值 fixture；已对照固定上游 BookSourceImport/BookSourceDao 修正重复书源 URL 语义：上游数组导入允许重复 URL，DAO 以 REPLACE 写入；codec 现在保留重复记录的导入/导出顺序，后续 catalog 合并按 sourceId 最后写入覆盖。sourceUrls/BookSourceImport helper 已补齐与实际 codec 相同的 5 MiB、64 层、2000 条来源 URL、512 字段边界，避免辅助导入入口绕过本地安全限制。0721 增加四类 Room entity 全部持久化列的名称、SQLite affinity、nullable 标记契约，并将其与四个模型 projection 的实例字段集合交叉锁定。0722 进一步收紧导入预检：超出 5 MiB 的超长字符串先按字符数拒绝，避免先分配完整 UTF-8 副本；sourceUrls wrapper 根对象也限制 512 字段，防止绕过单来源对象的字段上限。0723 将 Room 列契约进一步扩展为 Kotlin→JVM 字段类型契约，逐项区分 Int/int、Int?/Integer、Long/long、Long?/Long、Boolean/boolean、Boolean?/Boolean，并核对所有六类规则及 ReadConfig 转换类型。0724 为 BookSource 六类 Room rule converter 增加统一的 pinned Gson 列读写入口，覆盖 object、legacy JSON-string、null、JSON null、malformed、写出 null 和类型错配拒绝；不把 Room typed converter 的未知字段能力夸大为 lossless，未知字段继续由 rawJson 合并层保留。0725 补齐六类 Room rule converter 对 legacy JSON-string、数组及数字 primitive 的回归 fixture，确认只有上游允许的 object/JSON-string 能生成规则对象，其他形态回落 null。下一步继续核对真实实体数据库落地方案及迁移兼容边界；未有验证证据前不进入 AnalyzeRule/AnalyzeUrl。既有 Gate #3–#6 / PoC-3 仍保持独立阻塞记录，不得宣称通过。Gate #4 目前仅有 resolver/factory-level 请求默认值和选项透传测试，尚未证明两个 Android roots 在相同输入下实际生成完全相同的 SourceHttpRequest；reading root 的 durable login-session client 与 gateway root 注入 client 的差异也需要明确隔离测试。Gate #1/#2 的应用层 nested AJAX fixture 和 0704 child-scope parity 均未执行；Gate #3 的 0705 parent-cancel-active-transport 也未执行；Gate #5 ABI manifest 未执行；Gate #6 timeout/parent-cancellation precedence 未执行。所有 gate 通过前生产 nested AJAX 保持 fail-closed。
 
 ## 历史记录如何读取
 
-- 第三类序号当前登记到 0724；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
+- 第三类序号当前登记到 0725；本轮 parent cancellation → active transport regression 已登记 0705。不得重复分配序号。
 - 纳入序号 ≠ 原始 CI 编号 ≠ Actions Run ID；不得混用。
 - 历史条目用于追溯，不是当前状态。判断通过必须看对应 commit SHA、run/job/step 和 artifact；仅有源码或文档不算通过。
 - 不需要扫描全部旧 CI；仅当当前失败/接口/测试明确关联某条历史记录时才打开对应条目。
