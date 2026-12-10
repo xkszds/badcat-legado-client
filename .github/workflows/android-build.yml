@@ -18,6 +18,7 @@ on:
       - 'app/build.gradle.kts'
       - 'integration-contract/build.gradle.kts'
       - 'app/src/androidTest/**'
+      - 'integration-contract/src/main/kotlin/app/badcat/engine/LegadoUpstreamModels.kt'
   workflow_dispatch:
 
 # Cancel superseded builds so rapid source updates do not queue redundant jobs.
