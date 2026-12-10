@@ -257,7 +257,9 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 
 @Dao interface LegadoBookSourceDao {
  @Query("SELECT * FROM book_sources ORDER BY customOrder ASC, bookSourceName COLLATE NOCASE ASC") suspend fun all(): List<LegadoBookSourceEntity>
+ @Query("SELECT * FROM book_sources WHERE bookSourceUrl = :sourceId LIMIT 1") suspend fun get(sourceId: String): LegadoBookSourceEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookSourceEntity>)
+ @Update suspend fun update(item: LegadoBookSourceEntity)
  @Query("DELETE FROM book_sources WHERE bookSourceUrl = :sourceId") suspend fun delete(sourceId: String): Int
 }
 @Dao interface LegadoBookSourceRawDao {
@@ -497,7 +499,7 @@ class LegadoRoomBookSourceCatalog(
    try {
     migrateLegacyOnce()
     val row=db.bookSourceRaw().get(sourceId) ?: return@withLock EngineResult.Failure(EngineErrorCode.NOT_FOUND,"Book source '$sourceId' was not found")
-    persist(listOf(LegadoBookSourceCodec.withEnabled(LegadoBookSourceCodec.decode(row.rawJson).single(),enabled)))
+    persist(listOf(LegadoBookSourceCodec.withEnabled(LegadoBookSourceCodec.decode(row.rawJson).single(),enabled)),replaceExisting=false)
     EngineResult.Success(Unit)
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to update book source",e) }
   }
@@ -514,7 +516,7 @@ class LegadoRoomBookSourceCatalog(
    catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to export book sources",e) }
   }
  }
- private suspend fun persist(items:List<LegadoBookSource>) {
+ private suspend fun persist(items:List<LegadoBookSource>,replaceExisting:Boolean=true) {
   db.withTransaction {
    val pairs=items.map { source ->
     val incomingJson=LegadoBookSourceCodec.encode(listOf(source)).let { it.substring(1,it.length-1) }
@@ -526,8 +528,12 @@ class LegadoRoomBookSourceCatalog(
     LegadoRoomEntityMapper.bookSource(LegadoUpstreamBookSource.decode(json)) to
      LegadoBookSourceRawEntity(source.sourceId,json)
    }
-   db.bookSources().insertAll(pairs.map{it.first})
-   db.bookSourceRaw().insertAll(pairs.map{it.second})
+   pairs.forEach { (entity,raw) ->
+    val existing=db.bookSources().get(entity.bookSourceUrl)
+    if(!replaceExisting && existing!=null) db.bookSources().update(entity)
+    else db.bookSources().insertAll(listOf(entity))
+    db.bookSourceRaw().insertAll(listOf(raw))
+   }
   }
  }
  private suspend fun migrateLegacyOnce() {
