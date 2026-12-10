@@ -2813,3 +2813,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Detailed evidence, blob identities, exact paths/line ranges and typed Host Port additions are in architecture audit §24.430.
 - Documentation-only static audit. No source/test/Gradle/dependency/workflow/schema/UI changes and no tests, Layer-1 CI, Layer-2, build, APK, live-source or device execution.
 - Gate unchanged: Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. Next: complete reachable JS/AnalyzeRule overload and returned-object parity plus remaining transitive dependency and single-owner matrices before the Stage-0 architecture decision.
+
+
+### 2026-12-10 — Task 026 checkpoint: source receiver and overload inventory
+
+- Static declaration inventory completed for pinned JsExtensions, RssJsExtensions, WebJsExtensions, SourceLoginJsExtensions, AnalyzeRule and AnalyzeUrl, and host RhinoSafeSourceJavaExtensions, RhinoSourceAnalyzeRuleFacade, RhinoSourceLoginExtensions and SourceBrowserJavascriptBridge.
+- Pinned AnalyzeRule binds java=this and returns its live object from setContent/setBaseUrl; Badcat binds separate java/source/cookie/cache adapters and returns a narrow facade. Eight pinned AnalyzeRule public method names are absent from the host Java/facade receiver. Pinned AnalyzeUrl has 51 unique names; the host does not expose a same-type AnalyzeUrl facade, with 45 method names absent on the Rhino Java receiver. These are source API/receiver gaps, not proof that every imported source calls each method.
+- The host browser/RSS/login APIs are split across separate bridge classes; name-only counts are not a compatibility proof. Pinned SourceLogin UI methods still require consumer mapping.
+- Full declaration counts, missing method names, overload/return-value differences and the differential test matrix are recorded in architecture audit §24.431.
+- Documentation-only static inventory. No product/test source changes and no tests/build/CI/APK/live-source/device execution.
+- **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned compatibility NOT ESTABLISHED.

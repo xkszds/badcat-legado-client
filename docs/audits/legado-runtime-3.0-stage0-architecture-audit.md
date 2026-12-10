@@ -10818,3 +10818,70 @@ There is also a contract-shape difference: pinned AnalyzeUrl has separate constr
 - No product or test source was modified. No Gradle, unit test, build, CI, APK, live-source, emulator, device, Layer-1 or Layer-2 execution occurred.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: reconcile the full returned-object/JVM overload matrix for all reachable JsExtensions/AnalyzeRule receivers and finish dependency/resource/reflection/native/license plus single-owner data matrices. Only after all reachable callers and dependencies are classified can Stage-0 issue GO/NO-GO and Stage-1 implementation slices be registered.
+
+
+## 24.431 — Source-visible receiver, AnalyzeRule facade, and overload inventory (2026-12-10)
+
+### Static declaration counts
+
+A declaration-level scan was made against the exact pinned upstream and current Badcat source blobs. Counts below include public Kotlin function declarations visible in the source ranges; they are not compiled JVM descriptor counts, do not include compiler-generated overloads, and do not prove JavaScript callability by themselves.
+
+| Upstream surface | Declarations / unique names | Host surface inspected | Declarations / unique names |
+|---|---:|---|---:|
+| JsExtensions | 118 / 77 | RhinoSafeSourceJavaExtensions | 211 / 151 |
+| AnalyzeRule | 24 / 21 | RhinoSourceAnalyzeRuleFacade | 13 / 7 |
+| AnalyzeUrl | 52 / 51 | No same-type AnalyzeUrl facade; resolver/gateway/request DTO inspected | N/A |
+| RssJsExtensions | 17 / 15 | SourceBrowserJavascriptBridge split interfaces | Not directly comparable |
+| WebJsExtensions | 14 / 13 | SourceBrowserJavascriptBridge split interfaces | Not directly comparable |
+| SourceLoginJsExtensions | 8 / 8 | RhinoSourceLoginExtensions | 22 / 19 |
+
+Evidence blobs: pinned JsExtensions `f6808edd2a0d312e8bd13649935dea444cb82581`; RssJsExtensions `8e01035e8d5802ed931ac46050cd45cfb0254701`; WebJsExtensions `dd6532396b8f02e37376885aa2c6c1e430af1ad9`; SourceLoginJsExtensions `a14f01b3774998d09619a79ce977fc593b6a28f1`; AnalyzeRule `7591a026a072ac8a6fe4902add0795812fe0a0a6`; AnalyzeUrl `d898c88dfd844d73f06d9396d0b46f39939f7e6c`; host RhinoSafeSourceJavaExtensions `09e23b5ac3a7d4504886a0eef023970d669a322d`; host SourceLoginSession `cdc909fb145c0081381176b43163ac69469e5cfe`; host SourceBrowserJavascriptBridge `7c51179bfe941ab8b8e0b7cbddc10b307937fbb3`.
+
+### AnalyzeRule live-object mismatch
+
+Pinned AnalyzeRule is itself the source-rule Java receiver: its script bindings assign java=this, cookie=CookieStore, cache=CacheManager and source=source (AnalyzeRule.kt:898-901). This means the java object returned from the source execution context is the live AnalyzeRule and carries both JsExtensions and rule-evaluation methods.
+
+Badcat instead binds four distinct host adapters: java=RhinoSafeSourceJavaExtensions, source=RhinoSourceLoginExtensions, cookie=RhinoSourceCookieExtensions and cache=RhinoSourceCacheExtensions (RhinoSourceScriptRuntime.kt:666-... and 900-1100). The source binding is a login/session adapter, not the upstream BaseSource entity; java.getSource() separately exposes a descriptor Map. This is a deliberate safe-host split, but it is not identity or receiver parity. Every method that relies on this, source, cookie, cache or chained return values must be checked against the correct adapter and source lifetime.
+
+The pinned AnalyzeRule exposes 21 unique public function names in the scanned class. The host live AnalyzeRule facade exposes only seven: getString, getStringList, getElement, getElements, setBaseUrl, setContent and content. The following eight pinned names are not present on either the host java class or the returned AnalyzeRule facade: evalJS, getParamSize, makeUpRule, reGetBook, refreshTocUrl, setLocal, setRuleName and splitSourceRule. Reachability from real imported sources is not yet proven, so these are explicit API gaps to classify, not a claim that every source invokes every method.
+
+Overload and return shape also differ:
+- Pinned AnalyzeRule.getString has three declarations and getStringList has two; the host facade has four and three respectively.
+- Pinned getStringList returns nullable List<String>; the host facade returns a JSON String, including literal "null" for an empty rule. The Java-helper implementation also exposes its own Array<String> overloads. These are different JS values even if a script can parse the JSON.
+- Pinned setContent and setBaseUrl return the same live AnalyzeRule instance. The host methods return the narrow RhinoSourceAnalyzeRuleFacade, which has no evalJS/splitSourceRule/reGetBook/etc. Method-name presence therefore does not establish chain compatibility.
+- Pinned getElement/getElements return the AnalyzeRule result types; the host returns explicit Rhino element/list facades. Their property, indexing, null, iterable, array and toString behavior requires direct differential JS tests.
+
+The existing §24.428 receiver/return-value findings remain open; this section adds the method inventory and exact unimplemented facade names, not a second implementation authorization.
+
+### AnalyzeUrl is a different object contract, not a method-name alias
+
+Pinned AnalyzeUrl has 51 unique public declarations. Only six names overlap the host RhinoSafeSourceJavaExtensions scan (get, getBody, getOrigin, getSource, getTag and put); same spelling does not establish same receiver or semantics. Forty-five pinned method names are not present on that host receiver, including:
+- Result/lifetime methods: getStrResponse/getStrResponseAwait, getResponse/getResponseAwait, getByteArray/getByteArrayAwait, getInputStream/getInputStreamAwait and upload.
+- Request configuration: get/setMethod, get/setHeaders, get/setBody, get/setCharset, get/setType, get/setTimeout, get/setRetry, get/setDnsIp, get/setFollowRedirects, get/setJs, get/setWebJs, get/setBodyJs, get/setServerID and useWebView.
+- Other exposed members: initUrl, evalJS, getGlideUrl, getErrResponse/getErrStrResponse, getUserAgent and getWebViewDelayTime.
+
+The host resolver/gateway may implement selected effects through typed ports, but it does not expose a pinned AnalyzeUrl-compatible object with these methods, return types and lifecycle. §24.429-430 record the corresponding concrete transport/resource gaps. Do not resolve this by adding a second independent AnalyzeUrl wrapper over the existing gateway; Stage-0 must choose one canonical execution/resource owner and define an explicit compatibility facade over it.
+
+### Browser, RSS and login contexts are separate contracts
+
+Pinned RssJsExtensions extends JsExtensions and adds source/RSS/browser navigation, searchBook, addBook, showPhoto, open, get/put and AnalyzeRule helpers. WebJsExtensions extends that context and adds request/upConfig and browser navigation helpers. SourceLoginJsExtensions adds UI/login actions. They are not the same object as the ordinary AnalyzeRule receiver.
+
+Badcat splits the related functions among RhinoSourceBrowserDialogBridge and the Java/source/cache/basic JavaScript interfaces in SourceBrowserJavascriptBridge.kt, SourceBrowserDialogHost, RhinoSourceLoginExtensions and LegadoSourceLoginUiV2Service. The split is valid as an architectural choice only if every upstream entry point is mapped to the correct host port with the same invocation context, overload, return object and navigation/cancellation behavior. A merged name list would hide this receiver split, so browser/RSS APIs remain a separate closure item.
+
+RhinoSourceLoginExtensions currently covers source key/variables, login header/info persistence, login(), showBrowser() and source storage. The pinned SourceLoginJsExtensions also declares clearTtsCache, copyText, reLoginView, reUiView, refreshExplore, upLoginData and upUiData; these UI-facing actions have no same-named method in RhinoSourceLoginExtensions. Their callability and required host consumer must be classified separately from the core HTTP/parser engine.
+
+### Required differential test matrix before Stage-0 acceptance
+
+1. Compile-time/JVM reflection inventory for pinned and host receivers: method name, declaring class, parameter types, nullability, return type, @JvmOverloads-generated descriptors and JavaScript-visible wrapper.
+2. JavaScript invocation tests for every reachable AnalyzeRule overload: no-argument/default handling, null, undefined, NativeArray, Java List/Array, Wrapper-unwrapped chapter/book values, and chained setContent/setBaseUrl calls.
+3. Exact returned-object tests: real array vs JSON String, null vs empty array vs literal "null", element/list facade indexing/iteration/toArray/toString, and continuation after returning the facade to Rhino.
+4. AnalyzeUrl typed port tests: StrResponse vs raw Response vs byte[] vs InputStream vs multipart upload; response close ownership; source cookie/header state; type/charset; and caller cancellation.
+5. Context matrix: ordinary book-source rule, WebView source-browser rule, source login rule, contentBatch rule and UI-only browser/RSS actions. Verify each receives only its authorized host objects and the correct source/book/chapter context.
+6. Search the complete imported-source corpus for actual use of the eight missing AnalyzeRule methods, the 45 missing AnalyzeUrl method names and the seven SourceLogin UI actions. Checked-in fixtures alone are not sufficient evidence.
+
+### Disposition
+
+- The source declaration inventory is complete for the named files and exact blobs above; compiled JVM ABI and full external-source reachability are NOT established.
+- No product/test source was modified. No tests, Gradle, CI, APK, emulator, live-source or device execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+- Next: execute the remaining dependency and data-owner closure, then build the differential ABI test inventory before any Stage-1 implementation is registered.
