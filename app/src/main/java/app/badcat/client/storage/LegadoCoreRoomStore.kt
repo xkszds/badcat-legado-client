@@ -894,6 +894,13 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         check(chaptersByKey.keys == rawChaptersByKey.keys) {
             "Chapter typed/raw extension identities differ; refusing complete snapshot export"
         }
+        val missingBookParents = chapterEntities
+            .map { it.bookUrl }
+            .filterNot(booksByUrl::containsKey)
+            .toSet()
+        check(missingBookParents.isEmpty()) {
+            "Chapter rows reference missing Book parents; refusing complete snapshot export: ${missingBookParents.joinToString()}"
+        }
         val chapters = chapterEntities.map { entity ->
             val raw = rawChaptersByKey[entity.url to entity.bookUrl]?.rawJson
                 ?: error("Chapter raw JSON extension is missing for ${entity.bookUrl} / ${entity.url}")
@@ -901,6 +908,13 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         }
 
         val searchEntities = db.searchBooks().all()
+        val missingSourceParents = searchEntities
+            .map { it.origin }
+            .filterNot(typedSourceIds::contains)
+            .toSet()
+        check(missingSourceParents.isEmpty()) {
+            "SearchBook rows reference missing BookSource parents; refusing complete snapshot export: ${missingSourceParents.joinToString()}"
+        }
         val searchRawRows = db.searchBookRaw().all()
         val searchByUrl = searchEntities.associateBy { it.bookUrl }
         val rawSearchByUrl = searchRawRows.associateBy { it.bookUrl }
