@@ -143,6 +143,7 @@ class LegadoBookSourceCodecTest {
         assertEquals(8, source.weight)
         assertEquals("category", source.exploreScreen)
         assertTrue(source.ruleReviewJson!!.contains("reviewUrl"))
+        assertTrue(source.ruleReviewJson!!.contains("futureReviewField"))
         assertTrue(source.eventListener)
         assertTrue(source.customButton)
         val exported = JsonParser.parseString(LegadoBookSourceCodec.encode(listOf(source)))

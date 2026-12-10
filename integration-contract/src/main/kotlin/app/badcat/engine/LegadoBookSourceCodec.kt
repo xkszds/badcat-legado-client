@@ -214,7 +214,7 @@ object LegadoBookSourceCodec {
             sourceId = sourceId,
             name = runCatching { upstream.bookSourceName }.getOrNull().orEmpty(),
             group = upstream.bookSourceGroup,
-            sourceType = upstream.bookSourceType,
+            sourceType = runCatching { upstream.bookSourceType }.getOrDefault(0),
             bookUrlPattern = upstream.bookUrlPattern,
             customOrder = runCatching { upstream.customOrder }.getOrDefault(0),
             enabled = runCatching { upstream.enabled }.getOrDefault(true),
