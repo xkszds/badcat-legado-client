@@ -1641,5 +1641,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **生产实现：** 新增 `LegadoCoreSnapshotJson` 与 `LegadoCoreModelStore.exportCompleteSnapshotJson()`，将 BookSource、Book、BookChapter、SearchBook 四类上游模型 wire JSON 放入一个统一导出结果。
 - **一致性与防丢失：** 所有四类 typed rows 与 raw JSON extension 均在同一个 `db.withTransaction` 快照内读取；逐表检查 typed/raw 身份键集合完全一致，并对每条记录校验身份及全部已知字段投影。缺失、孤立或分歧数据均 fail-closed；输出仍保持四类模型各自原生 JSON 数组结构，future/unknown 字段由 raw 快照保留。
 - **DAO 补齐：** 为 Chapter、SearchBook 及三类 raw extension DAO 增加全量读取入口，供统一快照审计/导出使用；未改数据库 schema/version。
-- **回归源码：** 新增 Android Instrumentation 用例，先导入带 future 字段的书源、Book、Chapter、SearchBook，再从统一接口导出并逐类断言 future 字段仍存在。
+- **回归源码：** 新增 Android Instrumentation 用例，先导入带 future 字段的书源、Book、Chapter、SearchBook，再从统一接口导出并逐类断言 future 字段仍存在；随后分别删除四类 raw extension，断言任一类缺失都会阻止完整导出，并恢复原始扩展。
 - **验证状态：** 已完成 GitHub 源码静态检查与变更路径核对；新增 Instrumentation 测试尚未执行，Gradle/KSP/Room schema export 尚未执行。未启动/取消 Actions、未修改 workflow、未构建 APK。第一阶段仍未完成。
