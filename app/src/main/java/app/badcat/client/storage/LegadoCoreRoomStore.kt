@@ -1043,10 +1043,17 @@ class LegadoRoomBookSourceCatalog(
    try {
     migrateLegacyOnce()
     EngineResult.Success(db.withTransaction {
-     val entity=db.bookSources().get(sourceId) ?: return@withTransaction false
+     val entity=db.bookSources().get(sourceId)
      val raw=db.bookSourceRaw().get(sourceId)
+     if (entity == null) {
+      check(raw == null) {
+       "BookSource $sourceId has a raw extension without a parent; refusing to treat removal as a no-op"
+      }
+      return@withTransaction false
+     }
+     val checkedRaw=raw
       ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
-     checkedBookSourceEntity(entity,raw.rawJson)
+     checkedBookSourceEntity(entity,checkedRaw.rawJson)
      // Removing a source cascades through every SearchBook and its raw
      // extension. Validate the full typed/raw identity set, not only typed
      // children selected by origin: an orphan raw row is otherwise invisible
