@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0818。
+- 第三类登记范围：0001–0819。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0818（0601–0818 共 218 条）。
+- 最新第三类登记：0819（0601–0819 共 219 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -135,3 +135,5 @@
 - **0817：** BookSource 覆盖导入/REPLACE 的 SearchBook 完整性门禁按实际覆盖 sourceId 范围执行，避免无关来源 orphan 阻断；新增回归源码，未执行。
 
 - **0818：** BookSource typed/raw 孤立身份双向 fail-closed，覆盖正常导入与 AtomicFile migration；新增 raw-only migration 故障注入测试，并强化真实 FK cascade 的来源隔离回归源码，未执行。
+
+- **0819：** 新增 BookSource 父记录前，按新来源批次一次性检查是否存在孤儿 SearchBook typed/raw 子记录；普通导入与 legacy migration 均拒绝隐式重新挂接。新增两项 Android FK bypass 回归源码，未执行。
