@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0797；分册范围 0601–0797，共 197 条，剩余 3 条。
+- 第三类最新登记：0800；分册范围 0601–0800，共 200 条，剩余 0 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -105,6 +105,9 @@
 - 0795：新增 pinned model contract 回归，直接覆盖六类规则列 legacy JSON-string 解包、内层原文精确保留和损坏内层 JSON fail-closed；未执行。
 - 0796：新增 Book `saveBook` 故障注入回归，在 typed UPDATE 后让 raw 扩展写入失败，验证旧模型字段和 future raw 字段整体回滚；未执行。
 - 0797：新增 Book+TOC 替换故障注入回归，在父书/新章节 typed 写入及旧目录删除后让 chapter raw 写入失败，验证父书、旧 TOC 和两层 future 字段整体恢复；未执行。
+- 0798：修正无类型 Map 数字转换，严格复刻固定上游 `MapDeserializerDoubleAsIntFix` 的 `ceil(Double) == Long.toDouble()` 判断；新增近整数舍入与指数下溢边界回归，未执行。
+- 0799：修正规则 adapter 对 JSON primitive 的分派，按上游对所有 primitive 调用 `INITIAL_GSON.fromJson(asString, Rule)`；数值/布尔 primitive 在 BookSource 整体解码时失败，Room 列 converter 仍按上游失败回落 null；新增模型边界测试，未执行。
+- 0800：修复父模型自身没有 rawJson、但嵌套规则/ReadConfig 带有原始快照时，Gson 序列化会丢弃嵌套 future 字段的问题；新增 BookSource 规则与 Book ReadConfig 回归，未执行。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出、DAO/迁移测试均未执行；pinned manifest 与上游 schema 113 的静态逐项对照已完成。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
@@ -120,7 +123,7 @@
 
 ## 唯一下一步
 
-继续第一阶段。0767–0778 已补齐迁移边界、基础 wire/coercion/null/default 与类型联合语义；0779–0784 补齐四类模型默认值、mapper 双向值守卫、嵌套 transient rawJson 比较和数据库重开持久化回归；0785–0789 补齐六类 Room 规则列 legacy JSON-string、错误输入矩阵、ReadConfig 嵌套字段保真及 Android Room 覆盖/导出闭环；0790 修正 Book/BookSource typed/raw 比较两侧的嵌套 transient rawJson 归一化；0791–0793 补齐 SearchBook 批量写入、BookSource 批量导入和启用状态更新的双表事务回滚测试；0794 修复六类 Room 规则列 legacy JSON-string 被错误传入 Gson 外层解码的问题，0795 增加直接上游模型契约回归，0796–0797 补齐 Book 保存和 Book+TOC 替换的 SQLite 中途失败回滚测试。所有新增测试源码尚未执行。下一步继续核验 converter/Gson 全字段 coercion/null parity、typed/raw 更新事务覆盖和实际 Room schema export；本地验证环境可用时执行，未经授权不启动 Actions。未经授权不修改 workflow、不构建 APK、不进入第二层验收。
+继续第一阶段。0767–0778 已补齐迁移边界、基础 wire/coercion/null/default 与类型联合语义；0779–0784 补齐四类模型默认值、mapper 双向值守卫、嵌套 transient rawJson 比较和数据库重开持久化回归；0785–0789 补齐六类 Room 规则列 legacy JSON-string、错误输入矩阵、ReadConfig 嵌套字段保真及 Android Room 覆盖/导出闭环；0790–0797 补齐 typed/raw 一致性、批量/单项写入事务回滚和 legacy rule 修复；0798 对齐上游无类型 Map 的精确数值转换；0799 对齐 primitive rule adapter 分派；0800 修复父模型无原始快照时嵌套 rawJson/future 字段丢失。当前 200 条第三类登记已完成至 0800，但第一阶段整体仍未验收：所有新增 Room/模型测试尚未执行，`app/schemas` 未生成，KSP/Room schema export 未执行，Book/Chapter/SearchBook 的 Room 仓储尚未接入搜索/详情/目录生产链（该链路接线按后续阶段边界处理）。下一步先取得合法的第一层测试执行环境与授权，运行模型/Room 契约及 Instrumentation，生成并核对真实 schema；在证据齐备前不宣布第一阶段完成。未经明确授权不启动 Actions、不修改 workflow、不构建 APK、不进入第二层验收。
 
 ## 历史记录规则
 
