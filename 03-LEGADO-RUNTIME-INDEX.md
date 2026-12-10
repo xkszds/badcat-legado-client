@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0792。
+- 第三类登记范围：0001–0793。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0792（0601–0792 共 192 条）。
+- 最新第三类登记：0793（0601–0793 共 193 条）。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
 - 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Gradle/KSP、Room schema export、DAO/迁移测试尚未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
@@ -99,5 +99,6 @@
 - **0789：** Android Room 书源 legacy JSON-string 读取、覆盖更新和导出闭环回归；未执行。
 - **0790：** 修正 Book/BookSource typed/raw 比较两侧的嵌套 transient rawJson 归一化；避免模型侧原始文本仍造成误判，未执行回归。
 - **0791–0792：** SearchBook 批量写入与 BookSource 批量导入的 SQLite 中途失败故障注入，验证 typed/raw 双表事务回滚；未执行。
+- **0793：** BookSource `setEnabled` typed UPDATE 后 raw 扩展写入故障注入，验证双表事务整体回滚；未执行。
 
 详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
