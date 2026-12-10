@@ -402,14 +402,27 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val oldRaw = old?.let { db.bookRaw().get(it.bookUrl)?.rawJson }.orEmpty()
             // Read chapter extensions before any REPLACE of the parent book, because
             // SQLite may cascade-delete the old chapter rows and their raw extensions.
-            val previousChapterRaw = buildList {
-                addAll(db.chapterRaw().byBook(book.bookUrl))
-                if (previousBookUrl != null && previousBookUrl != book.bookUrl) {
-                    addAll(db.chapterRaw().byBook(previousBookUrl))
+            // A parent Book can also be replaced implicitly by the pinned
+            // (name, author) unique index when previousBookUrl is absent. Capture
+            // chapter extensions for every possible row that may be cascaded away.
+            // Priority is: target identity, explicitly supplied previous identity,
+            // then the same-name/author row selected above.
+            val chapterIdentityCandidates = listOfNotNull(
+                book.bookUrl,
+                previousBookUrl,
+                old?.bookUrl,
+            ).distinct()
+            val previousChapterRaw = chapterIdentityCandidates
+                .flatMap { db.chapterRaw().byBook(it) }
+                .associateBy { it.url to it.bookUrl }
+            val previousChapterRawByUrl = LinkedHashMap<String, LegadoBookChapterRawEntity>()
+            chapterIdentityCandidates.forEach { candidateBookUrl ->
+                db.chapterRaw().byBook(candidateBookUrl).forEach { raw ->
+                    if (!previousChapterRawByUrl.containsKey(raw.url)) {
+                        previousChapterRawByUrl[raw.url] = raw
+                    }
                 }
-            }.associateBy { it.url to it.bookUrl }
-            val previousChapterRawByUrl = previousChapterRaw.values
-                .associateBy { it.url }
+            }
             val mergedBase = if (old == null) book else book.copy(
                 customCoverUrl = old.customCoverUrl,
                 persistedCoverUrl = old.persistedCoverUrl,
