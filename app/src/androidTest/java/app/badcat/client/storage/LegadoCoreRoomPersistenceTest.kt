@@ -445,6 +445,73 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun bookSourceLifecycleRejectsMissingRawBeforeStatusChangeOrRemoval() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"lifecycle-missing-raw","bookSourceName":"Original","enabled":true}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val status = catalog.setEnabled(source.bookSourceUrl, false)
+            val removal = catalog.remove(source.bookSourceUrl)
+
+            assertTrue("Status change must reject a missing raw extension", status is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Removal must reject a missing raw extension", removal is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get(source.bookSourceUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun bookSourceLifecycleRejectsRawIdentityAndEnabledStateDivergence() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = app.badcat.engine.LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"lifecycle-identity","bookSourceName":"Original","enabled":true}"""
+            )
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(source)))
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(
+                    source.bookSourceUrl,
+                    """{"bookSourceUrl":"different-source","bookSourceName":"Original","enabled":true}"""
+                ))
+            )
+            db.migrationMarkers().insert(
+                LegadoMigrationMarkerEntity("legacy-book-source-catalog-v1", "test", 0, 0L)
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            assertTrue(catalog.setEnabled(source.bookSourceUrl, false) is app.badcat.engine.EngineResult.Failure)
+            assertTrue(catalog.remove(source.bookSourceUrl) is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get(source.bookSourceUrl))
+
+            db.bookSourceRaw().insertAll(
+                listOf(LegadoBookSourceRawEntity(
+                    source.bookSourceUrl,
+                    """{"bookSourceUrl":"lifecycle-identity","bookSourceName":"Original","enabled":false}"""
+                ))
+            )
+            assertTrue("Typed/raw enabled mismatch must reject status changes", catalog.setEnabled(source.bookSourceUrl, false) is app.badcat.engine.EngineResult.Failure)
+            assertTrue("Typed/raw enabled mismatch must reject removal", catalog.remove(source.bookSourceUrl) is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get(source.bookSourceUrl))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun mismatchedRawJsonIdentitiesRejectAllFourModelProjectionsAndUpdates() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
