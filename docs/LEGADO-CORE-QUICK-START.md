@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0733；分册范围 0601–0733，共 133 条，剩余 67 条。
+- 第三类最新登记：0734；分册范围 0601–0734，共 134 条，剩余 66 条。
 - 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。0729 Room 持久化已进入部分源码实施，但尚未验证，第一阶段未完成。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
 - 0732：新增 Book+TOC 替换事务失败回滚测试，故意触发 `(bookUrl,index)` 唯一索引冲突，断言父书籍、原目录及两类 future raw JSON 均回滚保留；未执行。
 - 0733：新增真实文件数据库 close/reopen 测试，覆盖 Book、BookChapter、SearchBook、BookSource 四类记录及各自 future JSON 字段跨数据库重开持久化；未执行。
+- 0734：依据固定上游实际导出的 `AppDatabase/113.json`，修正 pinned Room manifest 与其单元测试中 Book 五个字符串列的 SQL 默认值为 `''`（此前误登记为空文本）；生产实体定义本身已匹配上游；未执行测试。
 - 0729 测试源码覆盖 schema/字段、mapper、raw JSON、FK cascade、迁移重试/损坏恢复和事务回滚；这些测试**尚未运行**。KSP/Gradle 编译、Room schema 实际导出与上游逐列核对、DAO/迁移测试也均未执行。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写链。Badcat 收藏、文件夹、像素进度、书签、历史、Cookie/session/script KV 和章节正文 cache 不在本次迁移范围。
 - Run #5362（Actions Run ID `48439854707`）曾在 `app:compileDebugKotlin` 失败；修复后尚未重跑，不能作为通过证据。
