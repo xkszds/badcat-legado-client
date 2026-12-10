@@ -996,11 +996,15 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         // Expiry cleanup is a destructive FK cascade: validate every row that
         // will be removed before deleting any of them, so a missing/corrupt raw
         // extension cannot be silently discarded with the typed SearchBook.
+        // Validate the complete typed/raw identity set, not only the rows selected
+        // by the expiry query. A raw-only orphan has no typed timestamp to select,
+        // but it is still evidence of a damaged snapshot and must block cleanup.
+        val rawByUrl = validatedSearchBookRawByUrl()
         val expired = db.searchBooks().olderThan(before)
         expired.forEach { entity ->
-            val rawJson = db.searchBookRaw().get(entity.bookUrl)?.rawJson
-                ?: error("SearchBook raw JSON extension is missing for ${entity.bookUrl}; refusing destructive cleanup")
-            checkedSearchBookEntity(entity, rawJson)
+            check(rawByUrl.containsKey(entity.bookUrl)) {
+                "SearchBook raw JSON extension is missing for ${entity.bookUrl}; refusing destructive cleanup"
+            }
         }
         db.searchBooks().deleteOlderThan(before)
     }
