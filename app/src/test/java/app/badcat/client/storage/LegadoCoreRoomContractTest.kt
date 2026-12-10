@@ -1,10 +1,5 @@
 package app.badcat.client.storage
 
-import androidx.room.ColumnInfo
-import androidx.room.Database
-import androidx.room.Entity
-import androidx.room.Query
-import androidx.room.ForeignKey
 import com.google.gson.JsonParser
 
 import app.badcat.engine.*
@@ -23,7 +18,7 @@ class LegadoCoreRoomContractTest {
     }
 
     @Test
-    fun roomEntityAnnotationsMatchPinnedKeysIndexesForeignKeysAndSqlDefaults() {
+    fun roomKspSchemaMatchesPinnedKeysIndexesForeignKeysAndSqlDefaults() {
         assertRoomEntityMetadata(LegadoBookSourceEntity::class.java, LegadoPinnedRoomSchema.bookSource)
         assertRoomEntityMetadata(LegadoBookEntity::class.java, LegadoPinnedRoomSchema.book)
         assertRoomEntityMetadata(LegadoBookChapterEntity::class.java, LegadoPinnedRoomSchema.bookChapter)
@@ -34,38 +29,58 @@ class LegadoCoreRoomContractTest {
         entityClass: Class<*>,
         contract: LegadoRoomEntityContract,
     ) {
-        val entity = entityClass.getAnnotation(Entity::class.java)
-        assertEquals(contract.tableName, entity.tableName)
-        assertEquals(contract.primaryKey, entity.primaryKeys)
-        assertEquals(
-            contract.indices,
-            entity.indices.map { LegadoRoomIndexContract(it.value.toList(), it.unique) },
-        )
-        assertEquals(
-            contract.foreignKeys,
-            entity.foreignKeys.map { key ->
-                LegadoRoomForeignKeyContract(
-                    parentTable = key.entity.java.getAnnotation(Entity::class.java).tableName,
-                    parentColumns = key.parentColumns.toList(),
-                    childColumns = key.childColumns.toList(),
-                    onDelete = if (key.onDelete == ForeignKey.CASCADE) "CASCADE" else key.onDelete.toString(),
+        val entity = roomSchemaEntity(contract.tableName)
+        val fields = entity.getAsJsonArray("fields")
+        val actualColumnShapes = fields.associate { element ->
+            val field = element.asJsonObject
+            field.get("columnName").asString to (
+                field.get("affinity").asString to
+                    !(field.get("notNull")?.asBoolean ?: false)
                 )
-            },
+        }
+        val expectedColumnShapes = contract.columns.associate {
+            it.name to (it.affinity to it.nullable)
+        }
+        assertEquals(expectedColumnShapes, actualColumnShapes)
+        assertEquals(
+            contract.primaryKey,
+            entity.getAsJsonObject("primaryKey").getAsJsonArray("columnNames").map { it.asString },
         )
-        val actualDefaults = entityClass.declaredFields.mapNotNull { field ->
-            val column = field.getAnnotation(ColumnInfo::class.java) ?: return@mapNotNull null
-            if (column.defaultValue == "[value-unspecified]") null
-            else (column.name.takeUnless { it == "[field-name]" } ?: field.name) to column.defaultValue
+        val actualIndices = entity.getAsJsonArray("indices")?.map { element ->
+            val index = element.asJsonObject
+            LegadoRoomIndexContract(
+                index.getAsJsonArray("columnNames").map { it.asString },
+                index.get("unique").asBoolean,
+            )
+        } ?: emptyList()
+        assertEquals(contract.indices, actualIndices)
+        val actualForeignKeys = entity.getAsJsonArray("foreignKeys")?.map { element ->
+            val key = element.asJsonObject
+            LegadoRoomForeignKeyContract(
+                parentTable = key.get("table").asString,
+                parentColumns = key.getAsJsonArray("referencedColumns").map { it.asString },
+                childColumns = key.getAsJsonArray("columns").map { it.asString },
+                onDelete = key.get("onDelete").asString,
+            )
+        } ?: emptyList()
+        assertEquals(contract.foreignKeys, actualForeignKeys)
+        val actualDefaults = fields.mapNotNull { element ->
+            val field = element.asJsonObject
+            if (!field.has("defaultValue")) null
+            else field.get("columnName").asString to field.get("defaultValue").asString
         }.toMap()
         assertEquals(contract.columnDefaults, actualDefaults)
     }
 
     @Test
     fun bookSourceRawFullScanMustNotHideOrphanRowsBehindAnInnerJoin() {
-        val query = LegadoBookSourceRawDao::class.java.declaredMethods
-            .single { it.name == "all" }
-            .getAnnotation(Query::class.java)
-            .value
+        val source = appSourceFile(
+            "src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt",
+        ).readText()
+        val query = Regex(
+            """@Query\("([^"]+)"\)\s+suspend fun all\(\): List<LegadoBookSourceRawEntity>""",
+        ).find(source)?.groupValues?.get(1)
+            ?: error("LegadoBookSourceRawDao.all query is missing from the Room source")
         assertTrue(query.contains("FROM legado_book_source_raw", ignoreCase = true))
         assertTrue(
             "Raw extension full scans must include orphan rows so integrity checks can reject them",
@@ -324,6 +339,30 @@ class LegadoCoreRoomContractTest {
         }
     }
 
+
+    private fun roomSchemaFile(): java.io.File {
+        val relativePath = "schemas/app.badcat.client.storage.LegadoCoreDatabase/1.json"
+        return listOf(
+            java.io.File(relativePath),
+            java.io.File("app/$relativePath"),
+        ).firstOrNull { it.isFile }
+            ?: error("Room KSP schema export is missing; run :app:kspDebugKotlin")
+    }
+
+    private fun roomSchemaDatabase(): com.google.gson.JsonObject =
+        JsonParser.parseString(roomSchemaFile().readText()).asJsonObject.getAsJsonObject("database")
+
+    private fun roomSchemaEntity(tableName: String): com.google.gson.JsonObject =
+        roomSchemaDatabase().getAsJsonArray("entities")
+            .firstOrNull { it.asJsonObject.get("tableName").asString == tableName }
+            ?.asJsonObject
+            ?: error("Room schema does not contain table '$tableName'")
+
+    private fun appSourceFile(relativePath: String): java.io.File =
+        listOf(java.io.File(relativePath), java.io.File("app/$relativePath"))
+            .firstOrNull { it.isFile }
+            ?: error("Application source file is missing: $relativePath")
+
     private fun assertEntityColumns(
         entity: Class<*>,
         contract: LegadoRoomEntityContract,
@@ -343,9 +382,9 @@ class LegadoCoreRoomContractTest {
 
     @Test
     fun roomDatabaseRegistersPinnedCoreAndRawExtensionTables() {
-        val database = LegadoCoreDatabase::class.java.getAnnotation(Database::class.java)
-        assertEquals(1, database.version)
-        assertEquals(true, database.exportSchema)
+        val database = roomSchemaDatabase()
+        assertEquals(1, database.get("version").asInt)
+        assertTrue("Room schema export file must exist", roomSchemaFile().isFile)
         assertEquals(
             setOf(
                 "book_sources",
@@ -358,8 +397,8 @@ class LegadoCoreRoomContractTest {
                 "legado_search_book_raw",
                 "legado_migration_markers",
             ),
-            database.entities.map { entity ->
-                entity.java.getAnnotation(Entity::class.java).tableName
+            database.getAsJsonArray("entities").map {
+                it.asJsonObject.get("tableName").asString
             }.toSet(),
         )
     }
@@ -367,44 +406,45 @@ class LegadoCoreRoomContractTest {
     @Test
     fun rawJsonExtensionTablesCascadeWithTheirExactParentIdentities() {
         assertRawExtensionForeignKey(
-            LegadoBookSourceRawEntity::class.java,
-            LegadoBookSourceEntity::class.java,
+            "legado_book_source_raw",
+            "book_sources",
             listOf("sourceId"),
             listOf("bookSourceUrl"),
         )
         assertRawExtensionForeignKey(
-            LegadoBookRawEntity::class.java,
-            LegadoBookEntity::class.java,
+            "legado_book_raw",
+            "books",
             listOf("bookUrl"),
             listOf("bookUrl"),
         )
         assertRawExtensionForeignKey(
-            LegadoBookChapterRawEntity::class.java,
-            LegadoBookChapterEntity::class.java,
+            "legado_chapter_raw",
+            "chapters",
             listOf("url", "bookUrl"),
             listOf("url", "bookUrl"),
         )
         assertRawExtensionForeignKey(
-            LegadoSearchBookRawEntity::class.java,
-            LegadoSearchBookEntity::class.java,
+            "legado_search_book_raw",
+            "searchBooks",
             listOf("bookUrl"),
             listOf("bookUrl"),
         )
     }
 
     private fun assertRawExtensionForeignKey(
-        rawEntityClass: Class<*>,
-        parentEntityClass: Class<*>,
+        rawTableName: String,
+        parentTableName: String,
         childColumns: List<String>,
         parentColumns: List<String>,
     ) {
-        val entity = rawEntityClass.getAnnotation(Entity::class.java)
-        assertEquals(1, entity.foreignKeys.size)
-        val foreignKey = entity.foreignKeys.single()
-        assertEquals(parentEntityClass, foreignKey.entity.java)
-        assertEquals(parentColumns, foreignKey.parentColumns.toList())
-        assertEquals(childColumns, foreignKey.childColumns.toList())
-        assertEquals(ForeignKey.CASCADE, foreignKey.onDelete)
+        val entity = roomSchemaEntity(rawTableName)
+        val foreignKeys = entity.getAsJsonArray("foreignKeys")
+        assertEquals(1, foreignKeys.size())
+        val foreignKey = foreignKeys.single().asJsonObject
+        assertEquals(parentTableName, foreignKey.get("table").asString)
+        assertEquals(parentColumns, foreignKey.getAsJsonArray("referencedColumns").map { it.asString })
+        assertEquals(childColumns, foreignKey.getAsJsonArray("columns").map { it.asString })
+        assertEquals("CASCADE", foreignKey.get("onDelete").asString)
     }
     @Test
     fun allSixRoomRuleConvertersPreserveLegacyStringWireTextAndNestedFutureFields() {
