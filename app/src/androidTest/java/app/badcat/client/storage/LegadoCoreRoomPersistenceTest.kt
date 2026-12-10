@@ -1962,4 +1962,141 @@ class LegadoCoreRoomPersistenceTest {
     }
 
 
+    @Test
+    fun bookSaveRollsBackTypedUpdateWhenRawSnapshotWriteFails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val original = LegadoUpstreamModelJson.decodeBook(
+                """{
+                    "bookUrl":"book-save-rollback",
+                    "name":"Original book",
+                    "author":"Author",
+                    "futureBook":{"revision":1}
+                }"""
+            )
+            store.saveBook(original)
+            db.openHelper.writableDatabase.execSQL(
+                """
+                CREATE TRIGGER reject_book_raw_snapshot_write
+                BEFORE INSERT ON legado_book_raw
+                WHEN NEW.bookUrl = 'book-save-rollback'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced Book raw snapshot failure');
+                END
+                """.trimIndent()
+            )
+
+            val updated = LegadoUpstreamModelJson.decodeBook(
+                """{
+                    "bookUrl":"book-save-rollback",
+                    "name":"Updated book",
+                    "author":"Author",
+                    "futureBook":{"revision":2}
+                }"""
+            )
+            val failure = runCatching { store.saveBook(updated) }
+            assertTrue(failure.isFailure)
+
+            val persisted = store.book("book-save-rollback")!!
+            assertEquals("Original book", persisted.name)
+            assertEquals(
+                1,
+                JsonParser.parseString(persisted.rawJson).asJsonObject
+                    .getAsJsonObject("futureBook").get("revision").asInt,
+            )
+            assertEquals(
+                1,
+                JsonParser.parseString(
+                    db.bookRaw().get("book-save-rollback")!!.rawJson
+                ).asJsonObject.getAsJsonObject("futureBook").get("revision").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun bookAndTocReplacementRollsBackWhenChapterRawWriteFails() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val originalBook = LegadoUpstreamModelJson.decodeBook(
+                """{
+                    "bookUrl":"book-toc-rollback",
+                    "name":"Original book",
+                    "author":"Author",
+                    "futureBook":{"revision":1}
+                }"""
+            )
+            val originalChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{
+                    "url":"chapter-old",
+                    "bookUrl":"book-toc-rollback",
+                    "title":"Original chapter",
+                    "index":0,
+                    "futureChapter":{"revision":1}
+                }"""
+            )
+            store.replaceBookAndChapters(originalBook, listOf(originalChapter))
+            db.openHelper.writableDatabase.execSQL(
+                """
+                CREATE TRIGGER reject_new_chapter_raw_snapshot
+                BEFORE INSERT ON legado_chapter_raw
+                WHEN NEW.url = 'chapter-new'
+                BEGIN
+                    SELECT RAISE(ABORT, 'forced Chapter raw snapshot failure');
+                END
+                """.trimIndent()
+            )
+
+            val updatedBook = LegadoUpstreamModelJson.decodeBook(
+                """{
+                    "bookUrl":"book-toc-rollback",
+                    "name":"Updated book",
+                    "author":"Author",
+                    "futureBook":{"revision":2}
+                }"""
+            )
+            val updatedChapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{
+                    "url":"chapter-new",
+                    "bookUrl":"book-toc-rollback",
+                    "title":"Updated chapter",
+                    "index":0,
+                    "futureChapter":{"revision":2}
+                }"""
+            )
+            val failure = runCatching {
+                store.replaceBookAndChapters(updatedBook, listOf(updatedChapter))
+            }
+            assertTrue(failure.isFailure)
+
+            val persistedBook = store.book("book-toc-rollback")!!
+            assertEquals("Original book", persistedBook.name)
+            assertEquals(
+                1,
+                JsonParser.parseString(persistedBook.rawJson).asJsonObject
+                    .getAsJsonObject("futureBook").get("revision").asInt,
+            )
+            val persistedChapters = store.chapters("book-toc-rollback")
+            assertEquals(listOf("chapter-old"), persistedChapters.map { it.url })
+            assertEquals("Original chapter", persistedChapters.single().title)
+            assertEquals(
+                1,
+                JsonParser.parseString(persistedChapters.single().rawJson).asJsonObject
+                    .getAsJsonObject("futureChapter").get("revision").asInt,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
