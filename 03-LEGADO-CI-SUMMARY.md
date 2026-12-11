@@ -51,7 +51,7 @@
 - 0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化；新增 1 项测试源码，未执行，复杂对象/数组仍 fail-closed。
 - 0876 对齐 URL js/bodyJs 的 null 结果语义；新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
-- 下一步：将 AnalyzeRule scalar URL 结果适配器接入生产 SourceRule dispatcher/gateway，并验证 baseUrl/redirectUrl 回退语义。
+- 下一步：补齐 AnalyzeRule collection-root 多段流水线与 typed node 消费，按上游阶段执行 @get/模板展开、makeUpRule 和 replacement suffix。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
