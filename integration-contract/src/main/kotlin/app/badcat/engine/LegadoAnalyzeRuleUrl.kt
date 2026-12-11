@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import java.net.URL
+import org.jsoup.parser.Parser
 
 /**
  * Scalar URL result handling from pinned Legado AnalyzeRule.getString(..., isUrl=true).
@@ -16,7 +17,7 @@ object LegadoAnalyzeRuleUrl {
         baseUrl: String?,
         redirectUrl: URL?,
     ): String {
-        val selected = values.firstOrNull().orEmpty()
+        val selected = unescapeHtml4(values.firstOrNull().orEmpty())
         if (selected.isBlank()) return baseUrl.orEmpty()
         return getAbsoluteUrl(redirectUrl, selected)
     }
@@ -34,6 +35,10 @@ object LegadoAnalyzeRuleUrl {
         }
         return resolved.toList()
     }
+
+    /** Pinned AnalyzeRule.getString HTML4 unescape, applied once before URL resolution. */
+    fun unescapeHtml4(value: String): String =
+        if ('&' in value) Parser.unescapeEntities(value, false) else value
 
     /** Pinned NetworkUtils.getAbsoluteURL(URL?, String) behavior. */
     fun getAbsoluteUrl(baseUrl: URL?, relativePath: String): String {
