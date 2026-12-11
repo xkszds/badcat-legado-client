@@ -31,7 +31,7 @@ class RuleCombinationEvaluatorTest {
     @Test
     fun percentPercentInterleavesResultsByPosition() {
         assertEquals(
-            listOf("A", "C", "D", "B", "E", "F"),
+            listOf("A", "C", "D", "B", "E"),
             RuleCombinationEvaluator.evaluate("primary %% secondary %% third") { fixture[it].orEmpty() },
         )
     }
@@ -82,6 +82,20 @@ class RuleCombinationEvaluatorTest {
             RuleCombinationEvaluator.evaluateNested("primary %% secondary %% third") {
                 fixture[it].orEmpty()
             },
+        )
+    }
+
+    @Test
+    fun resultAwareInterleaveUsesFirstNonEmptyBranchAsItsRowBound() {
+        val result = RuleCombinationEvaluator.evaluateNestedResult("empty %% secondary %% third") {
+            when (it) {
+                "empty" -> EngineResult.Success(emptyList())
+                else -> EngineResult.Success(fixture[it].orEmpty())
+            }
+        }
+        assertEquals(
+            listOf("C", "D", "E", "F"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
 
