@@ -14,6 +14,9 @@
 
 ## 重要验证证据
 
+- **0902（初始 payload 快捷分支）：** 新增显式 NativeObject / LinkedTreeMap typed adapter、scalar/list 首段快捷分支和 dispatcher 路由；新增 8 项测试源码。未执行 Gradle/单元测试/CI，因此没有新增通过或失败证据；生产 Rhino host 仍未接线。
+
+
 - **0901（第二阶段 scalar JS 原始结果保真）：** 新增 `evaluateJavaScriptResult` 原始 `Any?` 回调并接入 scalar JS mode；null 保留并跳过 replacement，Map 等对象可保持身份传给下一 JS segment。新增 2 项 dispatcher 测试源码，累计 49 项，未执行 Gradle/测试/CI。
 
 - **0900（第二阶段 @get 变量作用域与初始 payload 分支审计）：** 固定上游 @get localBindings/特殊 bookName-title/owner 非空回退优先级与 @put owner 写入顺序；新增 context callback 契约说明及 1 项 preparer 测试源码，未执行。确认 NativeObject/LinkedTreeMap 初始内容快捷分支尚不能由 String-only SourceDocument 表达；scalar JS String callback 不能保留 null/原始对象。replacement 时序完成静态核对，未运行 Gradle/测试/CI。
