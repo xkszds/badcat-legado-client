@@ -48,6 +48,24 @@ object LegadoRuleExpressionDispatcher {
                 "Legado SourceRule selector is blank",
             )
         }
+        val combined = try {
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(
+                expression,
+                allowLeadingColonRegex = false,
+            )
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Invalid combined Legado SourceRule expression",
+                error,
+            )
+        }
+        if (combined.operator != null) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Combined SourceRule expressions require the full AnalyzeRule dispatcher",
+            )
+        }
         return when (parsed.mode) {
             LegadoRuleMode.XPATH ->
                 EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.XPATH, expression))
