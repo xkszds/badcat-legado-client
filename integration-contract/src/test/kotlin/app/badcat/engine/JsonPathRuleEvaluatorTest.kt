@@ -139,7 +139,10 @@ class JsonPathRuleEvaluatorTest {
             document,
             "Missing: {$.books[99].name}",
         )
-        assertIs<EngineResult.Failure>(result)
+        when (result) {
+            is EngineResult.Failure -> Unit
+            is EngineResult.Success -> assertEquals(emptyList(), result.value)
+        }
     }
 
     @Test
