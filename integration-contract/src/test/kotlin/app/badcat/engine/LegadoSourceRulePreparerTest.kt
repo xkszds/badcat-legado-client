@@ -62,6 +62,31 @@ class LegadoSourceRulePreparerTest {
     }
 
     @Test
+    fun getVariableCallbackOwnsLookupAndPreservesExplicitEmptyValues() {
+        val lookedUp = mutableListOf<String>()
+        val context = object : Context() {
+            override fun getVariable(name: String): String {
+                lookedUp += name
+                return when (name) {
+                    "bookName" -> "Novel"
+                    "empty" -> ""
+                    else -> ""
+                }
+            }
+        }
+        val prepared = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("@get:{bookName}/@get:{empty}/@get:{missing}"),
+            "<html/>",
+            context,
+        )
+        assertEquals(
+            "Novel//",
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared).value.expression,
+        )
+        assertEquals(listOf("bookName", "empty", "missing"), lookedUp)
+    }
+
+    @Test
     fun propagatesNestedRuleFailuresWithoutReturningAPreparedSelector() {
         val context = object : Context() {
             override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
