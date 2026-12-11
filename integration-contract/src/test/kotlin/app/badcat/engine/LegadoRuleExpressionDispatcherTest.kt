@@ -631,6 +631,54 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun scalarJavaScriptNullRemainsNullAndSkipsLaterSelectorsAndReplacement() {
+        val calls = mutableListOf<Pair<String, Any?>>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                calls += script to content
+                return EngineResult.Success(null)
+            }
+        }
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/", "<main/>"),
+            "<js>return null</js>##old##new@put:{\"page\":\"page-rule\"}@CSS: h1@text",
+            context,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals(listOf("return null" to "<main/>"), calls)
+        assertEquals("chapter-2", context.variables["page"])
+    }
+
+    @Test
+    fun scalarJavaScriptPreservesNativeObjectForTheNextJavaScriptStage() {
+        val nativeValue = linkedMapOf<String, Any?>("title" to "Book", "count" to 2)
+        val calls = mutableListOf<Pair<String, Any?>>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                calls += script to content
+                return when (script) {
+                    "produce" -> EngineResult.Success(nativeValue)
+                    "consume" -> EngineResult.Success((content as Map<*, *>)["title"])
+                    else -> EngineResult.Success(null)
+                }
+            }
+        }
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/", "<main/>"),
+            "<js>produce</js><js>consume</js>",
+            context,
+        )
+        assertEquals("Book", assertIs<EngineResult.Success<String>>(result).value)
+        assertSame(nativeValue, calls[1].second)
+    }
+
+    @Test
     fun dispatchesInlineJavaScriptAndWebJavaScriptOnlyThroughExplicitHostCallbacks() {
         val document = SourceDocument(
             url = "https://reader.example/",
