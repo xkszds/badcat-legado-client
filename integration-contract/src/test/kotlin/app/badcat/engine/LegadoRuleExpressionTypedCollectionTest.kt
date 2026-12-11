@@ -70,7 +70,7 @@ class LegadoRuleExpressionTypedCollectionTest {
     fun regexCollectionStageRetainsNestedCaptureRows() {
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionStage(
             SourceDocument("https://reader.example/search", "Book 12; Book 34"),
-            """:Book (\\d+)""",
+            """:Book (\d+)""",
             Context(),
         )
         val stage = assertIs<LegadoCollectionStageValue.RegexCaptureRows>(
