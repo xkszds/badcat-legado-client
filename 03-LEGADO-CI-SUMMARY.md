@@ -17,6 +17,8 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
+- **0905（初始 payload scalar/list 结果矩阵）：** scalar NativeObject/LinkedTreeMap 补 HTML entity unescape；NativeObject JS/JSONPath List 保真、逐项 replacement、URL list 绝对化/去重测试已新增。initial payload adapter 测试源码累计 26 项；未执行 Gradle/单元测试/CI，无新增通过证据。
+
 - **0904（getStringList 与 LinkedTreeMap 快捷键语义）：** 修正 nullable result contract，区分 null、String 换行拆分、非 URL 非 List→null、URL 非 List→空列表；新增 pre-makeUpRule `rawRule` 并用于 LinkedTreeMap scalar/list 直接 key lookup，保留 suffix/dynamic token 原样。新增 4 项测试源码，initial payload adapter 测试累计 20 项；未执行 Gradle/单元测试/CI。
 
 - **0903（NativeObject 参数数量与 host callback 边界）：** 对照固定上游 `330e606c` 核对 `getParamSize() == ruleParam.size` 和首段分派顺序；新增参数数量矩阵及 property/JSONPath/JS/makeUpRule callback 异常与取消边界测试。host callback 异常转 typed Failure，CancellationException 原样传播。initial payload adapter 测试源码累计 16 项；未运行 Gradle/单元测试/CI，生产 Rhino host 未接线。
@@ -69,10 +71,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0904）
+## 当前状态（0905）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0904；最新登记 0904。
+- 第三类登记范围 0001–0905；最新登记 0905。
 - 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 18 项、stage value 7 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 49、preparer 12、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 18、stage value 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
