@@ -141,13 +141,16 @@ class LegadoCollectionPipelineEvaluatorTest {
             body = """<div class="book">Original</div>""",
         )
 
+        val context = TestContext()
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             document,
-            """div.book<js>toHtml</js>div.title""",
-            TestContext(),
+            """@put:{"first":"@.book@text"}div.book<js>toHtml</js>@put:{"second":"@.book@text"}div.title""",
+            context,
         )
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
 
+        assertEquals("nested:@.book@text", context.variables["first"])
+        assertEquals("nested:@.book@text", context.variables["second"])
         assertEquals(1, values.size)
         assertIs<org.jsoup.nodes.Element>(values.single())
         assertEquals("Mapped", (values.single() as org.jsoup.nodes.Element).text())
