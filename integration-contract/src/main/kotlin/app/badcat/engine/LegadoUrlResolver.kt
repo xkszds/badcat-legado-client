@@ -113,13 +113,11 @@ object LegadoUrlResolver {
             // source/WebDAV flows; retain them without turning them into HTTP headers.
             val origin = options?.string("origin")?.takeIf { it.isNotBlank() }
             val serverId = options?.get("serverID")?.takeUnless { it.isJsonNull }?.let(::longValue)
-            if (options?.string("dnsIp")?.isNotBlank() == true ||
-                options?.string("resolveIp")?.isNotBlank() == true
-            ) {
-                throw UnsupportedOperationException(
-                    "URL options dnsIp and resolveIp are not implemented by the current HTTP transport",
-                )
-            }
+            // UrlOption declares dnsIp with resolveIp as its legacy JSON alias.
+            // Preserve the trimmed literal list until the request host is known.
+            val dnsIp = (options?.string("dnsIp") ?: options?.string("resolveIp"))
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
             val webView = isWebViewEnabled(options?.get("webView"))
             val js = options?.string("js")?.takeIf { it.isNotBlank() }
             val bodyJs = options?.string("bodyJs")?.takeIf { it.isNotBlank() }
@@ -153,6 +151,7 @@ object LegadoUrlResolver {
                     origin = origin,
                     serverId = serverId,
                     type = type,
+                    dnsIp = dnsIp,
                 ),
             )
         }.getOrElse { error ->
@@ -393,4 +392,6 @@ data class LegadoResolvedUrl(
     val urlForScript: String? = null,
     /** Nonblank AnalyzeUrl type selects raw-byte lowercase-hex string responses. */
     val type: String? = null,
+    /** AnalyzeUrl dnsIp/resolveIp override, scoped to this URL's host. */
+    val dnsIp: String? = null,
 )
