@@ -266,7 +266,7 @@ object LegadoRuleExpressionDispatcher {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
-        return LegadoRegexElementEvaluator.evaluateRows(document.body, root.rule)
+        return LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rule)
     }
 
     private fun decodeScriptCollection(value: String, runtimeName: String): EngineResult<List<String>> {
