@@ -32,7 +32,7 @@
 
 - **0885（第二阶段 collection typed consumer audit）：** 对照固定上游 `AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath`、`AnalyzeByRegex` 构造器确认跨阶段输入不能统一转字符串：CSS 对 `Element` 直接复用节点，对 `JXNode` 仅在其为 Element 时复用、否则解析其文本；其他对象（包括 `Elements`）经 `toString()` 后按 HTML 解析。XPath 对 `JXNode` 保留节点（非 Element 节点改解析其文本），对 `Document/Element/Elements` 原生建树，其他对象按字符串解析。JSONPath 对 `ReadContext` 复用，对 String 解析文本，对其他对象直接 `JsonPath.parse(Any)`。Regex 的输入是上游 `res.toString()`。这确定了后续按 Mode 建立 typed consumer adapter 的准确边界；本次仅静态审计，未改源码、未运行测试。
 
-- 0882 新增 3 项 LegadoAnalyzeRuleUrl + 2 项 LegadoRuleExpressionDispatcher 测试源码，覆盖 getStringList(isUrl=true) 逐项绝对化、空结果过滤和绝对化后去重；adapter 9 项、dispatcher 47 项，未执行。
+- 0882 新增 3 项 LegadoAnalyzeRuleUrl + 2 项 LegadoRuleExpressionDispatcher 测试源码，覆盖 getStringList(isUrl=true) 逐项绝对化、空结果过滤和绝对化后去重；adapter 9 项、dispatcher 46 项，未执行。
 - 0881 新增 3 项 LegadoRuleExpressionDispatcher 测试源码，覆盖 scalar URL 首项选择、baseUrl 空结果回退、空规则和动态脚本 fail-closed；dispatcher 测试源码累计 44 项，未执行。
 - 0880 新增 4 项 SourceHttpGateway 测试源码，覆盖 URL option js/bodyJs Failure 与 CancellationException 传播；gateway 测试 18 项，未执行。
 - 0879 新增 4 项 URL encoder + 2 项 request factory 测试源码，覆盖 GET/HEAD query、POST form/body、精确 Content-Type、null/空白 body 与 XML/JSON 媒体类型；encoder 13 项、factory 21 项，未执行。
@@ -62,7 +62,7 @@
 - 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 18 项、stage value 7 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 47、preparer 11、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 18、stage value 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
-- scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；0897–0898 对齐 makeUpRule 动态片段逆序执行、嵌套规则前缀和 raw JS 插值值格式化。collection pipeline 逐段执行 @put 并保留 mode-specific typed payload，不调用 makeUpRule/替换。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 host 尚未接入。
+- scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；0897–0899 对齐 makeUpRule 动态片段逆序执行、嵌套规则前缀和 raw JS 插值值格式化。collection pipeline 逐段执行 @put 并保留 mode-specific typed payload，不调用 makeUpRule/替换。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 host 尚未接入。
 - 明确 fail-closed：collection 的 @get/{{ }} 与 replacement suffix 不执行；JS raw Any? / WebJS object-list callback 默认 fail-closed，尚无生产 Rhino/WebView host 实现；NativeArray 仍需宿主明确识别并包装；完整 AnalyzeRule 未完成。
 - 0871 新增 AnalyzeRule scalar URL 结果适配器，复现 getString0 首项/空串、isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化及 HTTP(S)/data/javascript 边界；新增 6 项测试源码未执行，尚未接生产 dispatcher/gateway。
 - 0872 修复 SourceRequestFactory 的 origin/serverId named-argument 参数缺失与 SourceHttpRequest 字段漏传；既有 factory 测试包含断言，未执行。
