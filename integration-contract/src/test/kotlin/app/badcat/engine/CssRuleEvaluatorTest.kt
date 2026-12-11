@@ -451,4 +451,28 @@ class CssRuleEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun collectionCombinationPropagatesBranchFailuresButAllowsFallback() {
+        val concatenated = CssRuleEvaluator.evaluateElements(
+            document,
+            "div:unsupported-pseudo && div.book",
+        )
+        assertIs<EngineResult.Failure>(concatenated)
+
+        val interleaved = CssRuleEvaluator.evaluateElements(
+            document,
+            "div:unsupported-pseudo %% div.book",
+        )
+        assertIs<EngineResult.Failure>(interleaved)
+
+        val fallback = CssRuleEvaluator.evaluateElements(
+            document,
+            "div:unsupported-pseudo || div.book",
+        )
+        assertEquals(
+            2,
+            assertIs<EngineResult.Success<List<String>>>(fallback).value.size,
+        )
+    }
 }
