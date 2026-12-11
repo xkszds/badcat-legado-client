@@ -48,6 +48,24 @@ class LegadoUrlParameterEncoderTest {
     }
 
     @Test
+    fun postContentTypeLookupMatchesAnalyzeUrlExactHeaderKey() {
+        val lowerCaseOnly = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = "q=中文",
+            headers = mapOf("content-type" to "application/json"),
+        )
+        val exactCase = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = "q=中文",
+            headers = mapOf("Content-Type" to "application/json"),
+        )
+        assertEquals("q=%E4%B8%AD%E6%96%87", lowerCaseOnly.body)
+        assertEquals("q=中文", exactCase.body)
+    }
+
+    @Test
     fun invalidCharsetIsRejected() {
         assertFails { LegadoUrlParameterEncoder.encodeForm("q=value", "not-a-real-charset") }
     }
