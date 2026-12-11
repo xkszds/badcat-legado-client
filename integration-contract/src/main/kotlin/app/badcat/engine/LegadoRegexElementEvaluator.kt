@@ -287,16 +287,19 @@ object LegadoRegexElementEvaluator {
             replacement = replacement,
             replaceFirst = false,
         )
-        if (input.length > MAX_INPUT_CHARACTERS ||
-            expression.length > MAX_PATTERN_CHARACTERS ||
-            replacement.length > MAX_OUTPUT_CHARACTERS
-        ) {
+        if (input.length > MAX_INPUT_CHARACTERS || expression.length > MAX_PATTERN_CHARACTERS) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
-                "SourceRule first-replacement input, pattern or replacement exceeds the configured limit",
+                "SourceRule first-replacement input or pattern exceeds the configured limit",
             )
         }
         if (expression.isEmpty()) return EngineResult.Success(input)
+        if (replacement.length > MAX_OUTPUT_CHARACTERS) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "SourceRule first-replacement output exceeds the configured limit",
+            )
+        }
         val pattern = try {
             Pattern.compile(expression)
         } catch (_: Exception) {
