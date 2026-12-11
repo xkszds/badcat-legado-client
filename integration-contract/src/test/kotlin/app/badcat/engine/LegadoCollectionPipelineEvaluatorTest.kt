@@ -8,6 +8,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
     private class TestContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
+        val nestedRuleInputs = mutableListOf<Any?>()
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
 
@@ -15,8 +16,10 @@ class LegadoCollectionPipelineEvaluatorTest {
             variables[name] = value
         }
 
-        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
-            EngineResult.Success("nested:$rule")
+        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+            nestedRuleInputs += content
+            return EngineResult.Success("nested:$rule")
+        }
 
         override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
@@ -206,4 +209,46 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         assertEquals(listOf("A", 2), assertIs<EngineResult.Success<List<Any>>>(result).value)
     }
+
+    @Test
+    fun evaluatesEachStagePutAgainstOriginalSourceContentBeforeSelector() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<div class="book">Original</div>""",
+        )
+        val context = TestContext()
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """@put:{"first":"firstRule"}<js>toHtml</js>@put:{"second":"secondRule"}div.title""",
+            context,
+        )
+
+        assertIs<EngineResult.Success<List<Any>>>(result)
+        assertEquals("nested:firstRule", context.variables["first"])
+        assertEquals("nested:secondRule", context.variables["second"])
+        // Upstream putRule calls getString(valueRule) with AnalyzeRule's original
+        // content, not the current intermediate result passed to this selector.
+        assertEquals(listOf(document.body, document.body), context.nestedRuleInputs)
+    }
+
+    @Test
+    fun executesPutForLaterStagesEvenWhenPreviousStageReturnedNull() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "<div>Original</div>",
+        )
+        val context = TestContext()
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """<js>null</js>@put:{"afterNull":"afterNullRule"}div.book""",
+            context,
+        )
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
+        assertEquals("nested:afterNullRule", context.variables["afterNull"])
+        assertEquals(listOf(document.body), context.nestedRuleInputs)
+    }
+
 }
