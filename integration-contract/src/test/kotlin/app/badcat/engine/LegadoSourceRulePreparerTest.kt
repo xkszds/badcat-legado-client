@@ -1,0 +1,69 @@
+package app.badcat.engine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+class LegadoSourceRulePreparerTest {
+
+    private class Context : LegadoSourceRuleContext {
+        val variables = linkedMapOf<String, String>()
+        override fun getVariable(name: String): String = variables[name].orEmpty()
+        override fun putVariable(name: String, value: String) { variables[name] = value }
+        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+            EngineResult.Success(if (rule == "nextPage") "3" else "nested:$rule")
+        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
+            EngineResult.Success("js:$script")
+    }
+
+    @Test
+    fun evaluatesPutRulesInOrderBeforeResolvingGetVariables() {
+        val context = Context()
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{"page":"2"}@put:{"page":"nextPage","token":"abc"}@get:{page}/book"""
+        )
+        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "<html/>", context),
+        ).value
+        assertEquals("3/book", prepared.expression)
+        assertEquals("3", context.variables["page"])
+        assertEquals("abc", context.variables["token"])
+    }
+
+    @Test
+    fun expandsCaptureGroupsAndDistinguishesNestedRulesFromInlineJavaScript() {
+        val context = Context()
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@get:{token}-$1-{{page + 1}}-{{@XPath: //a}}"""
+        )
+        context.variables["token"] = "saved"
+        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, listOf("whole", "capture-one"), context),
+        ).value
+        assertEquals("saved-capture-one-js:page + 1-nested:@XPath: //a", prepared.expression)
+    }
+
+    @Test
+    fun separatesReplacementSuffixOnlyAfterDynamicPartsAreExpanded() {
+        val context = Context()
+        val parsed = LegadoSourceRuleParser.parseSingle("""title-{{suffix}}##old##new###""")
+        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, null, context),
+        ).value
+        assertEquals("title-js:suffix", prepared.expression)
+        assertEquals("old", prepared.replacement.replaceRegex)
+        assertEquals("new", prepared.replacement.replacement)
+        assertEquals(true, prepared.replacement.replaceFirst)
+    }
+
+    @Test
+    fun propagatesNestedRuleFailuresWithoutPartiallyPreparingTheSelector() {
+        val context = object : Context() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+                EngineResult.Failure(EngineErrorCode.PARSE, "nested failed")
+        }
+        val parsed = LegadoSourceRuleParser.parseSingle("@get:{missing}")
+        val result = LegadoSourceRulePreparer.prepare(parsed, null, context)
+        assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(result).code)
+    }
+}
