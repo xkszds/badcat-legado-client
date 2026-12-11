@@ -113,4 +113,31 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+
+    @Test
+    fun appliesPreparedSourceRuleReplacementAfterDynamicExpansion() {
+        val context = Context()
+        val regular = LegadoSourceRuleParser.parseSingle("title##old##new")
+        val regularPrepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(regular, null, context),
+        ).value
+        assertEquals(
+            listOf("a new value"),
+            assertIs<EngineResult.Success<List<String>>>(
+                regularPrepared.applyReplacement(listOf("a old value")),
+            ).value,
+        )
+
+        val first = LegadoSourceRuleParser.parseSingle("title##old##new###")
+        val firstPrepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(first, null, context),
+        ).value
+        assertEquals(
+            listOf("new"),
+            assertIs<EngineResult.Success<List<String>>>(
+                firstPrepared.applyReplacement(listOf("a old value")),
+            ).value,
+        )
+    }
+
 }
