@@ -47,7 +47,6 @@
 ## 2026-12-12 第二阶段 scalar JS 原始结果保真（0901）
 
 - **0901：** 为 `LegadoSourceRuleContext` 增加 `evaluateJavaScriptResult(script, content): EngineResult<Any?>`，默认适配既有 String callback，生产宿主可覆盖返回原始 JS 值。scalar dispatcher 的 JS mode 改用 raw callback；null 保留为 null、跳过 replacement；非 null 对象不经提前 `toString()`，可原样传入下一 JS segment；仅 replacement 时按上游 `toString()` 语义转换。最终 API 仍返回 String。新增 2 项 dispatcher 测试源码，覆盖 null + 后续 @put/null selector skip 边界、Map 跨 JS segment 的对象身份；dispatcher 测试源码累计 49 项。未运行 Gradle、单元测试或 CI。
-- 0908 完成后，下一步 0909：对照固定上游审计 AnalyzeByJSonPath 的 innerRule("{$.") 与 &&/||/%% 分支时序、空值/异常回退，再补 scalar/list 组合规则矩阵；继续不接生产 Rhino host。
 
 ## 2026-12-12 第二阶段 @get 变量作用域与初始 payload 分支审计（0900）
 
