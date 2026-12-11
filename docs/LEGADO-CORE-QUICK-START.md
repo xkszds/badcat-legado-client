@@ -18,7 +18,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：0848；登记范围 0601–0848，共 248 条，剩余 0 条。
-- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。CI #31（ID `48661744450`，SHA `8b4d32b`）已完整通过：集成契约 524 项、Room JVM 15 项、Android Room Instrumentation 65 项全部通过；KSP/schema export 与 Android Instrumentation 编译成功。该结果验证 `8b4d32b`，不包含后续 `20d20e2`。CI #32（ID `48662230003`，SHA `20d20e2`）第二次尝试正在执行，专门验证嵌套 ReadConfig typed/raw 快照同步修复；尚无该提交的最终报告。第一阶段未完成，不进入 AnalyzeRule。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -52,7 +52,8 @@
 - 0842：在集中静态审查的 ReplaceRule 分支发现 `LegadoReplaceRuleCodec` 缺省 `order` 错用 0，而固定上游 `ReplaceRule.order` 构造器默认 `Int.MIN_VALUE`；已修复并新增缺省值/显式 0 回归测试。ReplaceRule codec 测试源码 9 项，未执行。
 - 0843：专用验证 Run #24 已实际执行集成契约测试（含模型契约 63 项与 ReplaceRule codec 9 项）、Room JVM 契约 15 项、KSP/schema export 和 Android Instrumentation Kotlin 编译；合计 JVM/集成测试 539 项全通过，生成 `app/schemas/.../1.json`。Android Instrumentation 未运行（0 项），因 API 35 模拟器安装测试 APK 时 `INSTALL_FAILED_VERIFICATION_FAILURE` 完整性验证超时。已在仅测试用 workflow 中关闭临时模拟器的包验证，Run #25 正在验证；第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0847：修复类型化 Book 更新时嵌套 ReadConfig 的旧 rawJson 覆盖新字段问题；保存前用嵌套旧 wire JSON 与当前 typed ReadConfig 执行 lossless merge，确保 Room 列与父快照都写入编辑值，同时保留 future 字段。修复提交 `20d20e2`；专用 CI #32 验证中。
-- 0848：Run #31 完整通过：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65；KSP/schema export 与 Android 测试编译成功。该运行基于 `8b4d32b`。CI #32 已针对 `20d20e2` 重新执行（attempt 2），当前运行中，等待 Instrumentation 与报告。
+- 0848：Run #31 完整通过：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65；KSP/schema export 与 Android 测试编译成功。该运行基于 `8b4d32b`。
+- 0849：Run #32 attempt 2 对 `20d20e2` 完整通过；再次核对 524 项集成、15 项 Room JVM、65 项 Android Room Instrumentation XML，全部零失败/错误/跳过；schema artifact 存在。第一阶段正式验收通过，进入第二阶段 AnalyzeRule / AnalyzeUrl。Book/Chapter/SearchBook DAO 接入统一生产阅读链仍属于后续第 4 阶段，不把它误作模型/序列化阶段失败。
 - 0844：专用验证 Run #25 已实际执行 Android Room Instrumentation 64 项，35 项通过、29 项失败；集成/JVM 539 项、KSP/schema export、Instrumentation Kotlin 编译均通过。失败分析确认 Book 的 `latestChapterTime/lastCheckTime/durChapterTime` 与 SearchBook `time` 为上游动态构造默认值，原始 JSON 缺省时二次解码会误判 typed/raw 不一致；另修正测试中 REPLACE 触发外键级联、缺失来源父行、错误断言参数/JSON 节点类型及迁移备份预期。已补齐 Room 投影的 rawProjectionJson 基线、动态默认值校验、DAO UPDATE 和回归夹具；Android Instrumentation 源码增至 65 项（核心 60 + 迁移 5），Run #26 正在验证。第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0841：对第一阶段做整轮静态审查：复核四个核心实体字段/类型投影、六类 Rule 默认值与 primitive/legacy-string 分派、嵌套未知字段与原始 wire 文本保留、BookSource/Book/Chapter/SearchBook 的 Room mapper/DAO/typed-raw 校验、导入导出快照和 AtomicFile 迁移边界。未发现可由固定上游和当前源码直接证实的新缺陷；确认 Book/Chapter/SearchBook API 仍未接入统一生产链。模型契约 63 项、Room JVM 15 项、Android Instrumentation 64 项源码均未执行；KSP/Room schema export 无生成产物，未启动 Actions。第一阶段仍 PARTIAL / NOT VERIFIED。
 - 0731：新增 app 层 Room 注解契约测试，直接读取四个生产实体的 `@Entity`、主键、索引、外键级联策略和 `@ColumnInfo.defaultValue`，逐项对照 pinned 上游 schema manifest；未执行。
@@ -145,10 +146,8 @@
 
 ## 唯一下一步
 
-Run #31（ID 48661744450，SHA 8b4d32b）已完整通过：集成契约 524 项、Room JVM 15 项、Android Room Instrumentation 65 项全部通过，均无失败/错误/跳过；KSP/Room schema export 和 Android Instrumentation 编译成功。artifact 已逐项检查，生成的 Room schema 文件存在。
+第一阶段已正式验收通过。Run #32 attempt 2（Actions ID 48662230003，SHA 20d20e29afc6af4f02b56c44b626ce83705cb668）完整成功；artifact 已逐项核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均无失败/错误/跳过；固定 Rhino artifact/扩展源码校验、KSP/schema export、Android Instrumentation 编译均成功，且真实生成 `app/schemas/app.badcat.client.storage.LegadoCoreDatabase/1.json`。关键回归 `nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless` 与 typed ReadConfig 编辑路径通过。
 
-当前唯一验证阻塞是后续提交 20d20e2：它在保存前将类型化 ReadConfig 编辑合并进嵌套 rawJson，以同时更新 Room 列与父 Book 快照并保留 future 字段。Run #32（ID 48662230003，SHA 20d20e2）attempt 2 正在执行；最新检查时集成契约 524 项已成功，固定 Rhino 校验、KSP/schema export 成功，Room JVM 契约测试正在执行。下一步持续跟踪 attempt 2，完成后下载 artifact，检查 Instrumentation 的全部 65 项报告及失败日志。
+现在按既定顺序进入第 2 阶段：完整实现固定上游 AnalyzeRule / AnalyzeUrl 语义。优先建立上游入口/分派清单与差异矩阵，按规则类型和输入形态补齐可复现 fixtures，再逐批实现 CSS、XPath、JSONPath、正则、组合规则、变量、URL/options、脚本和替换语义。不得把当前 selector-only bounded adapter 描述为完整兼容；每批都需测试覆盖。第一阶段不回退；第 3 阶段 Rhino 扩展 API、BaseSource/JS 生命周期仍排在 AnalyzeRule 之后。
 
-第一阶段仍 PARTIAL / NOT VERIFIED：Run #31 的成功只证明 SHA 8b4d32b，不能替代对 20d20e2 的验证。Run #32 最终报告通过并完成 Stage 1 证据审查前，不进入 AnalyzeRule。
-
-迁移边界保持不变：当前实际 Room 迁移仅覆盖旧 legado-book-sources.json；Badcat 收藏/文件夹/进度/书签/历史等仍由各自旧 owner 管理，尚未迁移到 Room 扩展表。它们的身份/单位与上游 Book/BookGroup/Bookmark/ReadRecord 不等价；原版 /data/data/com.hhm.verticalsearch/ 与 hhmss.db 继续只读保护，不猜测其 schema 或把它作为迁移输入。
+Book/BookChapter/SearchBook 的 Room API 尚未接入统一 search/detail/TOC 生产读写链，这是第 4 阶段整合任务，不是第一阶段模型/无损序列化验收阻塞。Badcat 收藏/文件夹/进度/书签/历史等仍不迁移；原版 APK、`/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 继续只读保护。
