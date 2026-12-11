@@ -783,7 +783,7 @@ class LegadoRuleExpressionDispatcherTest {
         listOf(
             "@CSS: book",
             """:Book (\\d+)##old##new""",
-            """:Book $1""",
+            ":Book \\$1",
             """:{{page}}""",
         ).forEach { rule ->
             val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
