@@ -79,8 +79,6 @@ class LegadoInitialPayloadTest {
         val relative = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = document,
             sourceRule = "bookUrl",
-            context = RecordingContext(),
-            isUrl = true,
             baseUrl = "https://reader.example/",
             redirectUrl = java.net.URL("https://reader.example/search"),
             context = RecordingContext(),
@@ -88,8 +86,6 @@ class LegadoInitialPayloadTest {
         val empty = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = document,
             sourceRule = "emptyUrl",
-            context = RecordingContext(),
-            isUrl = true,
             baseUrl = "https://reader.example/base/",
             redirectUrl = java.net.URL("https://reader.example/search"),
             context = RecordingContext(),
@@ -128,7 +124,6 @@ class LegadoInitialPayloadTest {
             document = document,
             sourceRule = "urls",
             context = RecordingContext(),
-            isUrl = true,
             redirectUrl = java.net.URL("https://reader.example/search"),
         )
 
