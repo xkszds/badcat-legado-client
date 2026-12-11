@@ -14,6 +14,7 @@ object LegadoRegexElementEvaluator {
     const val MAX_PATTERN_CHARACTERS = 2_000
     const val MAX_STAGES = 8
     const val MAX_MATCHES = 10_000
+    const val MAX_CAPTURE_GROUPS = 64
     const val MAX_OUTPUT_CHARACTERS = 8 * 1024 * 1024
 
     fun evaluate(
@@ -118,6 +119,12 @@ object LegadoRegexElementEvaluator {
                     DeadlineCharSequence(current, started, deadline),
                 )
                 if (stageIndex == stages.lastIndex) {
+                    if (matcher.groupCount() > MAX_CAPTURE_GROUPS) {
+                        return EngineResult.Failure(
+                            EngineErrorCode.UNSUPPORTED_RULE,
+                            "Regex collection exceeds the configured capture-group limit",
+                        )
+                    }
                     val rows = ArrayList<List<String>>()
                     var outputCharacters = 0L
                     while (matcher.find()) {
