@@ -75,4 +75,58 @@ class LegadoCollectionStageValueTest {
         assertEquals(emptyList(), scalarStage.unwrapFinalValues())
         assertEquals(null, LegadoCollectionStageValue.JavaScriptValue(null).valueForNextStage())
     }
+
+
+    @Test
+    fun modeSpecificPayloadDispatcherPreservesEachUpstreamConsumerShape() {
+        val css = LegadoRuleExpressionDispatcher.evaluateCollectionPayloadStage(
+            """<div class="book">Alpha</div><div class="book">Beta</div>""",
+            LegadoRuleMode.DEFAULT,
+            "div.book",
+        )
+        val cssStage = assertIs<EngineResult.Success<LegadoCollectionStageValue>>(css).value
+        assertIs<LegadoCollectionStageValue.CssElements>(cssStage)
+
+        val xpath = LegadoRuleExpressionDispatcher.evaluateCollectionPayloadStage(
+            cssStage.valueForNextStage(),
+            LegadoRuleMode.XPATH,
+            "//div[@class='book']/text()",
+        )
+        val xpathStage = assertIs<EngineResult.Success<LegadoCollectionStageValue>>(xpath).value
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<LegadoCollectionStageValue.XPathNodes>(xpathStage).value.map { it.asString() },
+        )
+
+        val json = LegadoRuleExpressionDispatcher.evaluateCollectionPayloadStage(
+            mapOf("books" to listOf(mapOf("title" to "One"), mapOf("title" to "Two"))),
+            LegadoRuleMode.JSON,
+            "$.books[*].title",
+        )
+        assertEquals(
+            listOf("One", "Two"),
+            assertIs<LegadoCollectionStageValue.JsonValues>(
+                assertIs<EngineResult.Success<LegadoCollectionStageValue>>(json).value,
+            ).value,
+        )
+
+        val regex = LegadoRuleExpressionDispatcher.evaluateCollectionPayloadStage(
+            "<li>One</li><li>Two</li>",
+            LegadoRuleMode.REGEX,
+            """<li>(.*?)</li>""",
+        )
+        assertEquals(
+            listOf(listOf("<li>One</li>", "One"), listOf("<li>Two</li>", "Two")),
+            assertIs<LegadoCollectionStageValue.RegexCaptureRows>(
+                assertIs<EngineResult.Success<LegadoCollectionStageValue>>(regex).value,
+            ).value,
+        )
+
+        val javascript = LegadoRuleExpressionDispatcher.evaluateCollectionPayloadStage(
+            listOf("A"),
+            LegadoRuleMode.JS,
+            "return value",
+        )
+        assertIs<EngineResult.Failure>(javascript)
+    }
 }
