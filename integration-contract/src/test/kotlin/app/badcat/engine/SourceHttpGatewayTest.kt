@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CancellationException
 
 class SourceHttpGatewayTest {
     private class RecordingClient : SourceRequestClient {
@@ -293,6 +295,104 @@ class SourceHttpGatewayTest {
             "null",
             assertIs<EngineResult.Success<SourceHttpResponse>>(response).value.body,
         )
+    }
+
+    @Test
+    fun urlOptionJsFailurePreventsTransportExecution() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> = EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "url script rejected",
+            )
+        }
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/search, {"js":"url"}""",
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        assertTrue(client.captured == null)
+    }
+
+    @Test
+    fun bodyJsFailureIsReturnedAfterTransportWithoutHidingTheResponseStage() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> = EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "body script rejected",
+            )
+        }
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/search, {"bodyJs":"body"}""",
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        assertEquals("https://reader.example/search", requireNotNull(client.captured).url)
+    }
+
+    @Test
+    fun urlOptionJsCancellationPropagatesWithoutBecomingAnEngineFailure() {
+        assertFailsWith<CancellationException> {
+            kotlinx.coroutines.runBlocking {
+                val evaluator = object : LegadoEmbeddedScriptEvaluator {
+                    override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                        EngineResult.Success(null)
+
+                    override suspend fun evaluateWithResult(
+                        script: String,
+                        key: String,
+                        page: Int,
+                        result: String,
+                    ): EngineResult<Any?> = throw CancellationException("cancel URL js")
+                }
+                SourceHttpGateway(RecordingClient(), evaluator).execute(
+                    source(),
+                    """/search, {"js":"url"}""",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun bodyJsCancellationPropagatesAfterTransport() {
+        val client = RecordingClient()
+        assertFailsWith<CancellationException> {
+            kotlinx.coroutines.runBlocking {
+                val evaluator = object : LegadoEmbeddedScriptEvaluator {
+                    override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                        EngineResult.Success(null)
+
+                    override suspend fun evaluateWithResult(
+                        script: String,
+                        key: String,
+                        page: Int,
+                        result: String,
+                    ): EngineResult<Any?> = throw CancellationException("cancel body js")
+                }
+                SourceHttpGateway(client, evaluator).execute(
+                    source(),
+                    """/search, {"bodyJs":"body"}""",
+                )
+            }
+        }
+        assertEquals("https://reader.example/search", requireNotNull(client.captured).url)
     }
 
     @Test
