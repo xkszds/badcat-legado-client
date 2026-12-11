@@ -211,11 +211,16 @@ class OkHttpSourceRequestClient(
             }
             output.toByteArray()
         } ?: ByteArray(0)
-        val charset: Charset = responseCharset
-            ?.takeUnless { it.equals("escape", ignoreCase = true) }
-            ?.let { Charset.forName(it) }
-            ?: responseBody?.contentType()?.charset(StandardCharsets.UTF_8)
-            ?: StandardCharsets.UTF_8
+        val bodyText = if (encodeBodyAsHex) {
+            bytes.toLowerHex()
+        } else {
+            val charset: Charset = responseCharset
+                ?.takeUnless { it.equals("escape", ignoreCase = true) }
+                ?.let { Charset.forName(it) }
+                ?: responseBody?.contentType()?.charset(StandardCharsets.UTF_8)
+                ?: StandardCharsets.UTF_8
+            String(bytes, charset)
+        }
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)
         }
@@ -223,7 +228,7 @@ class OkHttpSourceRequestClient(
             statusCode = response.code,
             finalUrl = response.request.url.toString(),
             headers = headerMap,
-            body = if (encodeBodyAsHex) bytes.toLowerHex() else String(bytes, charset),
+            body = bodyText,
             bodyBytes = bytes,
             contentType = responseBody?.contentType()?.toString(),
             statusMessage = response.message,
