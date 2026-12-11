@@ -50,6 +50,57 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun parsesXmlDeclarationWithXmlParserAndPreservesCaseSensitiveNames() {
+        val xml = SourceDocument(
+            url = "https://example.test/catalog.xml",
+            body = """<?xml version="1.0" encoding="UTF-8"?><Catalog><Book><Title>One</Title></Book></Catalog>""",
+            contentType = "application/xml",
+        )
+        val result = XPathRuleEvaluator.evaluate(xml, "//Catalog/Book/Title/text()")
+        assertEquals(
+            listOf("One"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun wrapsTableCellFragmentsBeforeXPathEvaluation() {
+        val fragment = SourceDocument(
+            url = "https://example.test/table",
+            body = "<td>Cell</td>",
+            contentType = "text/html",
+        )
+        val result = XPathRuleEvaluator.evaluate(fragment, "//table/tr/td/text()")
+        assertEquals(
+            listOf("Cell"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun collectionPreservesBranchOrderAndDuplicatesAndPropagatesBranchErrors() {
+        val duplicated = XPathRuleEvaluator.evaluateElements(
+            document,
+            "//p[@class='name'] && //p[@class='name']",
+        )
+        assertEquals(
+            listOf(
+                """<p class="name">Alpha</p>""",
+                """<p class="name">Beta</p>""",
+                """<p class="name">Alpha</p>""",
+                """<p class="name">Beta</p>""",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(duplicated).value,
+        )
+
+        val failed = XPathRuleEvaluator.evaluateElements(
+            document,
+            "//p[@class='name'] && //*[",
+        )
+        assertIs<EngineResult.Failure>(failed)
+    }
+
+    @Test
     fun combinesXPathFallbackRules() {
         val result = XPathRuleEvaluator.evaluate(
             document,
