@@ -264,6 +264,15 @@ class LegadoRuleExpressionDispatcherTest {
             listOf("""<a href="/a||b">A</a>"""),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
+
+        val sourceRule = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            """@CSS: div[data-label="left&&right"] a[href="/a||b"]""",
+        )
+        assertEquals(
+            listOf("""<a href="/a||b">A</a>"""),
+            assertIs<EngineResult.Success<List<String>>>(sourceRule).value,
+        )
     }
 
 
