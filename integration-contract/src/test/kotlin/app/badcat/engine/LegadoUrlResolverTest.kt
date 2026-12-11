@@ -468,4 +468,16 @@ class LegadoUrlResolverTest {
         assertEquals("https://example.com/search?q=中文 x", resolved.urlForScript)
     }
 
+    @Test
+    fun blankBodyAndHeadersAreNormalizedLikePinnedAnalyzeUrlSetters() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"method":"POST","body":"   ","headers":" "}""",
+            ),
+        ).value
+        assertEquals(null, resolved.body)
+        assertEquals(emptyMap(), resolved.headers)
+    }
+
 }

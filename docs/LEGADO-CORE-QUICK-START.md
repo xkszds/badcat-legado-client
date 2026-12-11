@@ -36,6 +36,8 @@
 
 ## 当前实施状态
 
+- **0913（AnalyzeUrl 空白 body/headers 归一化）：** 对照固定上游 `UrlOption.setBody/setHeaders`，确认空白 body 必须归一为 null，空白 headers 字符串必须归一为空配置；本地 resolver 已修正并新增 1 项回归测试，LegadoUrlResolverTest 源码计数更新为 33。未运行 Gradle/单测/CI。下一步 0914 继续盘点第二阶段静态 AnalyzeRule/AnalyzeUrl 缺口，不接生产 Rhino。
+
 - **0912（任务门禁纠正）：** 复核发现 0911 后“立即接生产 Rhino adapter”的导航与 `AGENTS.md` 六阶段顺序冲突；生产 Rhino 宿主接线属于第三阶段，当前第二阶段不得越级。0912 改为第二阶段剩余缺口盘点与不依赖生产宿主的契约补齐。Run #5795 已结束且失败，是文档 push 意外触发的 Android debug build，不是 Legado 兼容性验证；本轮未运行 Gradle/单测/CI。
 
 - **0911（AnalyzeRule collection-root 最终解包审计）：** 对照固定上游确认 List/Array/NativeArray 的最终解包、null/NOT_FOUND 过滤与跨阶段对象身份规则。本地 stage contract 保留 List/Array identity，NativeArray 通过显式 wrapper 保留宿主对象并延迟读取；但生产 Rhino runtime 尚未接入 `fromRhinoResult`、真实 `Scriptable.NOT_FOUND` 与 NativeArray reader，真实书源中的 NativeArray 仍可能被最终解包丢弃。静态审计完成，未改运行时代码、未执行测试/CI。下一步 0912 先盘点第二阶段 AnalyzeRule/AnalyzeUrl 的剩余缺口，并只实现不依赖生产 Rhino/WebView/BaseSource 的上游契约；生产 NativeArray/NOT_FOUND host adapter 延后至第三阶段。\n- **0910（AnalyzeByJSonPath getObject/getList 与 collection 入口）：** 固定上游 `getObject` 只返回 `ctx.read(rule)` 的原始对象，不做集合转换；`getList` 对单路径严格按 `List<Any>` 读取并复制为 `ArrayList`，标量、数组、null/非 List 与读取异常均回退空列表；组合 `&&/||/%%` 先递归分支，跳过空列表，`||` 首个非空短路，`%%` 由首个非空列表定行且交错时跳过 null。`AnalyzeRule.getElement` 的 JSON mode 调 `getObject`，`getElementsRaw/getElements` 的 JSON mode 调 `getList`；collection pipeline 每个 JSON stage 现统一复用 `LegadoJsonPathResultAdapter.parse/getList`，不再单独接受 Java Array，也区分 payload parse Failure 与路径读取空结果。新增 `getObject` 原始 API 入口并补充类型/异常矩阵测试源码；未执行 Gradle/单测/CI，生产 Rhino host 未接线。

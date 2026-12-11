@@ -260,9 +260,11 @@ object LegadoUrlResolver {
         if (value == null || value.isJsonNull) return emptyMap()
         val objectValue = when {
             value.isJsonObject -> value.asJsonObject
-            value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+            value.isJsonPrimitive && value.asJsonPrimitive.isString -> {
+                if (value.asString.isBlank()) return emptyMap()
                 JsonParser.parseString(value.asString).takeIf { it.isJsonObject }?.asJsonObject
                     ?: throw IllegalArgumentException("URL option headers string must contain a JSON object")
+            }
             else -> throw IllegalArgumentException("URL option headers must be an object or JSON object string")
         }
         return buildMap {
@@ -279,7 +281,8 @@ object LegadoUrlResolver {
 
     private fun bodyValue(value: JsonElement): String? = when {
         value.isJsonNull -> null
-        value.isJsonPrimitive && value.asJsonPrimitive.isString -> value.asString
+        value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+            value.asString.takeIf { it.isNotBlank() }
         else -> value.toString()
     }
 
