@@ -54,6 +54,19 @@ class OkHttpSourceRequestClient(
             )
         }
         return try {
+            if (request.type != null && request.url.startsWith("data:")) {
+                val bytes = LegadoBase64DataUri.decode(request.url, maxResponseBytes)
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = bytes.toLowerHex(),
+                        bodyBytes = bytes,
+                        contentType = LegadoBase64DataUri.contentType(request.url),
+                        statusMessage = "OK",
+                    ),
+                )
+            }
             val client = clientFor(request)
             val builder = Request.Builder().url(request.url)
             request.headers.forEach { (name, value) -> builder.addHeader(name, value) }
@@ -84,7 +97,7 @@ class OkHttpSourceRequestClient(
             builder.method(method, bodyForMethod)
 
             var attempt = 0
-            var parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset)
+            var parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset, request.type != null)
             while (attempt < request.retryCount && shouldRetryHttpResponse(parsed.statusCode)) {
                 // Legado retries completed non-success, non-redirect responses only.
                 // awaitResponse consumes and closes each response before this loop retries.
@@ -158,6 +171,7 @@ class OkHttpSourceRequestClient(
     private suspend fun awaitResponse(
         call: okhttp3.Call,
         responseCharset: String?,
+        encodeBodyAsHex: Boolean,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : okhttp3.Callback {
@@ -171,7 +185,7 @@ class OkHttpSourceRequestClient(
                     return
                 }
                 try {
-                    val parsed = response.use { readResponse(it, responseCharset) }
+                    val parsed = response.use { readResponse(it, responseCharset, encodeBodyAsHex) }
                     if (continuation.isActive) continuation.resume(parsed)
                 } catch (failure: Exception) {
                     if (continuation.isActive) continuation.resumeWithException(failure)
@@ -180,7 +194,7 @@ class OkHttpSourceRequestClient(
         })
     }
 
-    private fun readResponse(response: Response, responseCharset: String?): SourceHttpResponse {
+    private fun readResponse(response: Response, responseCharset: String?, encodeBodyAsHex: Boolean): SourceHttpResponse {
         val responseBody = response.body
         val bytes = responseBody?.byteStream()?.use { input ->
             val output = ByteArrayOutputStream()
@@ -209,10 +223,20 @@ class OkHttpSourceRequestClient(
             statusCode = response.code,
             finalUrl = response.request.url.toString(),
             headers = headerMap,
-            body = String(bytes, charset),
+            body = if (encodeBodyAsHex) bytes.toLowerHex() else String(bytes, charset),
+            bodyBytes = bytes,
             contentType = responseBody?.contentType()?.toString(),
             statusMessage = response.message,
         )
+    }
+
+    private fun ByteArray.toLowerHex(): String = buildString(size * 2) {
+        val digits = "0123456789abcdef"
+        for (byte in this@toLowerHex) {
+            val value = byte.toInt() and 0xff
+            append(digits[value ushr 4])
+            append(digits[value and 0x0f])
+        }
     }
 
     companion object {
