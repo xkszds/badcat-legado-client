@@ -95,16 +95,38 @@ object LegadoRegexElementEvaluator {
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex collection rule is blank")
         }
+        val stages = try {
+            splitRegexStages(rule)
+        } catch (error: Exception) {
+            return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed regex collection rule", error)
+        }
+        return evaluateRowsWithStages(input, stages, timeoutMilliseconds)
+    }
+
+    /** SourceRule's AnalyzeByRegex path splits stages literally on "&&" upstream. */
+    fun evaluateSourceRuleRows(
+        input: String,
+        expression: String,
+        timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS,
+    ): EngineResult<List<List<String>>> {
+        val rule = expression.trim()
+        if (rule.isEmpty()) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex collection rule is blank")
+        }
+        val stages = rule.split("&&").map(String::trim).filter(String::isNotEmpty)
+        return evaluateRowsWithStages(input, stages, timeoutMilliseconds)
+    }
+
+    private fun evaluateRowsWithStages(
+        input: String,
+        stages: List<String>,
+        timeoutMilliseconds: Long,
+    ): EngineResult<List<List<String>>> {
         if (input.length > MAX_INPUT_CHARACTERS) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex input exceeds the configured limit")
         }
         if (timeoutMilliseconds !in 1..5_000) {
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Regex timeout must be between 1 and 5000ms")
-        }
-        val stages = try {
-            splitRegexStages(rule)
-        } catch (error: Exception) {
-            return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed regex collection rule", error)
         }
         if (stages.size > MAX_STAGES || stages.any { it.isBlank() || it.length > MAX_PATTERN_CHARACTERS }) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex rule exceeds stage or pattern limits")
@@ -174,11 +196,6 @@ object LegadoRegexElementEvaluator {
         }
     }
 
-    /**
-     * Bounded port of Legado AnalyzeByRegex.getElement for scalar rule fields.
-     * Intermediate stages concatenate full matches; the final stage returns
-     * capture group 0 and every capture group from the first matching result.
-     */
     fun evaluateScalar(
         input: String,
         expression: String,
