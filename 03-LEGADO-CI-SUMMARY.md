@@ -45,7 +45,7 @@
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection-root 仅按上游执行 @put，不调用 makeUpRule/替换，脚本结果限定 JSON array 字符串。
-- 明确 fail-closed：多段 collection、collection 的 @get/{{ }} 与替换后缀；Regex collection 二维捕获行现由独立 all-in-one API 提供，尚未接入多段通用对象流水线；WebJS 默认无宿主时失败。JS/WebJS 仅注入回调，尚未连接生产 Rhino/WebView；完整 AnalyzeRule 未完成。
+- 明确 fail-closed：多段 collection、collection 的 @get/{{ }} 与替换后缀；typed stage 入口的 JS/WebJS raw values 尚未接通（现有 string-only callback 不能冒充上游 Any）；mixed-type combination 暂未开放。Regex collection 二维捕获行已接入单段 typed stage，但尚未接入多段通用对象流水线。JS/WebJS 尚未连接生产 Rhino/WebView；完整 AnalyzeRule 未完成。
 - 0871 新增 AnalyzeRule scalar URL 结果适配器，复现 getString0 首项/空串、isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化及 HTTP(S)/data/javascript 边界；新增 6 项测试源码未执行，尚未接生产 dispatcher/gateway。
 - 0872 修复 SourceRequestFactory 的 origin/serverId named-argument 参数缺失与 SourceHttpRequest 字段漏传；既有 factory 测试包含断言，未执行。
 - 0873 对齐 AnalyzeUrl optional network options 的 timeout/followRedirects/webView truthiness、dnsIp/resolveIp/type/webJs 空值边界和可选字符串空白归一化；新增 5 项 resolver 测试源码，未执行。
