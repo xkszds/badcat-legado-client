@@ -514,7 +514,7 @@ class LegadoUrlResolverTest {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "",
-                "$dataUri, {\\"type\\":\\"image\\"}",
+                """$dataUri, {"type":"image"}""",
             ),
         ).value
         assertEquals(dataUri, resolved.url)
