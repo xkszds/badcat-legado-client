@@ -67,7 +67,7 @@ class OkHttpSourceRequestClient(
                 val inferredContentType = when {
                     body.trimStart().startsWith("{") ||
                         body.trimStart().startsWith("[") ||
-                        body.trimStart().startsWith("<?xml", ignoreCase = true) ->
+                        body.trim().let { it.startsWith("<") && it.endsWith(">") } ->
                         // AnalyzeUrl sends both JSON and XML payloads through postJson()
                         // when no exact "Content-Type" key is configured.
                         "application/json; charset=utf-8"
