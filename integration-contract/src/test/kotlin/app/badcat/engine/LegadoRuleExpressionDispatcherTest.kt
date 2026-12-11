@@ -712,7 +712,7 @@ class LegadoRuleExpressionDispatcherTest {
             "<js>original</js>##js##done",
             context,
         )
-        assertEquals("done:return 'original'", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals("done:original", assertIs<EngineResult.Success<String>>(result).value)
     }
 
     @Test
