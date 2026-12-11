@@ -741,4 +741,58 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("XPath title", assertIs<EngineResult.Success<String>>(xpath).value)
     }
 
+
+    @Test
+    fun dispatchesAllInOneRegexSourceRulesWithoutFlatteningCaptureRows() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "Book 12; Book 34",
+        )
+        val rows = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            document,
+            """:(Book) (\\d+)""",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            listOf(
+                listOf("Book 12", "Book", "12"),
+                listOf("Book 34", "Book", "34"),
+            ),
+            assertIs<EngineResult.Success<List<List<String>>>>(rows).value,
+        )
+    }
+
+    @Test
+    fun regexCollectionSourceRuleAppliesPutValuesAndRejectsUnsupportedShapes() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "Book 12; Book 34",
+        )
+        val context = SourceRuleContext()
+        val rows = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            document,
+            """:@put:{"page":"page-rule"}Book (\\d+)""",
+            context,
+        )
+        assertEquals(
+            listOf(listOf("Book 12", "12"), listOf("Book 34", "34")),
+            assertIs<EngineResult.Success<List<List<String>>>>(rows).value,
+        )
+        assertEquals("chapter-2", context.variables["page"])
+
+        listOf(
+            "@CSS: book",
+            """:Book (\\d+)##old##new""",
+            """:Book $1""",
+            """:{{page}}""",
+        ).forEach { rule ->
+            val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+                document,
+                rule,
+                SourceRuleContext(),
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code, rule)
+        }
+    }
+
 }
