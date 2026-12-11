@@ -274,4 +274,36 @@ class JsonPathRuleEvaluatorTest {
             JsonPathRuleEvaluator.evaluateElements(document, "$.books[0]"),
         )
     }
+
+    @Test
+    fun typedPayloadConsumerPreservesCombinationOrderAndNativeValueTypes() {
+        val payload = listOf(
+            mapOf("title" to "One", "rank" to 1),
+            mapOf("title" to "Two", "rank" to 2),
+        )
+
+        val result = JsonPathRuleEvaluator.evaluateValuesFromPayload(
+            payload,
+            "$[*].title && $[*].rank",
+        )
+        val values = assertIs<EngineResult.Success<List<Any?>>>(result).value
+
+        assertEquals(listOf("One", "Two", 1, 2), values)
+    }
+
+    @Test
+    fun typedPayloadConsumerUsesFirstNonEmptyFallbackBranch() {
+        val payload = mapOf("books" to listOf(mapOf("title" to "Fallback")))
+
+        val result = JsonPathRuleEvaluator.evaluateValuesFromPayload(
+            payload,
+            "$.missing[*] || $.books[*].title",
+        )
+
+        assertEquals(
+            listOf("Fallback"),
+            assertIs<EngineResult.Success<List<Any?>>>(result).value,
+        )
+    }
+
 }
