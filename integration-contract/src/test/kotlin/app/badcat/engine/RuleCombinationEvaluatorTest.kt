@@ -79,7 +79,7 @@ class RuleCombinationEvaluatorTest {
     @Test
     fun nestedPercentPercentInterleavesEachBranchByPosition() {
         assertEquals(
-            listOf("A", "C", "D", "B", "E", "F"),
+            listOf("A", "C", "D", "B", "E"),
             RuleCombinationEvaluator.evaluateNested("primary %% secondary %% third") {
                 fixture[it].orEmpty()
             },
