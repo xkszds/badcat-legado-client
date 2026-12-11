@@ -7,7 +7,7 @@
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0850，共 250 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser 基础已登记，详见最新日期记录。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0851，共 251 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser 基础及边界夹具已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1960,6 +1960,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **边界：** 未触发 APK build workflow、未构建/交付 APK、未使用服务器、未访问或修改原版 APK/数据；第二层八大类验收仍未授权。
 
 
+## 2026-12-11 第二阶段 SourceRule 边界夹具（0851）
+
+- **固定上游：** LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；继续依据 AnalyzeRule.SourceRule 的 @put 清理、参数分段、capture-group 和 replacement suffix 行为。
+- **新增测试源码：** 在既有 6 项 parser fixtures 上增加 4 项：malformed @put 块按上游行为移除但不写入变量；多个 @put 按出现顺序合并且后值覆盖；$1 捕获引用与 ##...## 替换段分离；超过三个 ## 分隔字段时保留后续尾段并启用 replaceFirst。parser fixture 总数 10 项。
+- **边界：** 仅增加语法边界测试，不改变执行语义；parser 仍未接入 dispatcher，不执行 JS/变量，也不代表完整 AnalyzeRule。
+- **验证状态：** 未运行 Gradle、单元测试或 CI；未启动任何 workflow。
+- **下一步：** 继续逐项核对固定上游 SourceRule 的边界行为，随后设计仅对可静态判定的 selector 规则开放的 dispatcher 适配；JS、变量、WebJS 和动态拼接规则必须明确 fail-closed，不能误走 selector。
 ## 2026-12-11 第二阶段规则解析基础（0850）
 
 - **固定上游：** LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9，依据 AnalyzeRule.splitSourceRule、SourceRule 构造/拆分逻辑及 AppPattern.JS_PATTERN / WebJS_PATTERN。
