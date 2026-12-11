@@ -17,7 +17,9 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
-- **0905（初始 payload scalar/list 结果矩阵）：** scalar NativeObject/LinkedTreeMap 补 HTML entity unescape；NativeObject JS/JSONPath List 保真、逐项 replacement、URL list 绝对化/去重测试已新增。initial payload adapter 测试源码累计 26 项；未执行 Gradle/单元测试/CI，无新增通过证据。
+- **0906（Rhino typed result adapter / getStringList cast）：** 对齐固定上游 nullable `List<String>?` 最终 cast；不对 List 元素逐项 stringify，NativeArray/Array/NOT_FOUND 等非 List 值在非 URL 模式返回 null、URL 模式返回空列表。增加精确 NativeArray/NOT_FOUND host adapter，保留中间对象 identity 并在最终 collection unwrap 过滤 null/NOT_FOUND；pipeline 接入显式 wrapper。新增测试源码：initial payload 29、collection stage 11、pipeline 20；未执行 Gradle/单测/CI，无新增通过证据；生产 Rhino host 未接线。
+
+- **0905（初始 payload scalar/list 结果矩阵）：** scalar NativeObject/LinkedTreeMap 补 HTML entity unescape；NativeObject JS/JSONPath List 保真、逐项 replacement、URL list 绝对化/去重测试已新增。initial payload adapter 测试源码累计 29 项；未执行 Gradle/单元测试/CI，无新增通过证据。
 
 - **0904（getStringList 与 LinkedTreeMap 快捷键语义）：** 修正 nullable result contract，区分 null、String 换行拆分、非 URL 非 List→null、URL 非 List→空列表；新增 pre-makeUpRule `rawRule` 并用于 LinkedTreeMap scalar/list 直接 key lookup，保留 suffix/dynamic token 原样。新增 4 项测试源码，initial payload adapter 测试累计 20 项；未执行 Gradle/单元测试/CI。
 
@@ -71,10 +73,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0905）
+## 当前状态（0906）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0905；最新登记 0905。
+- 第三类登记范围 0001–0906；最新登记 0906。
 - 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 18 项、stage value 7 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 49、preparer 12、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 18、stage value 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
@@ -89,7 +91,7 @@
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
 - 0883 固定上游审计：AnalyzeRule.getElements 对每段只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 生成 Any typed 结果；不调用 makeUpRule，不执行 replacement suffix。最终解包 List/Array/NativeArray 并过滤 null/Scriptable.NOT_FOUND。当前本地 collection API 仍限单段且部分过早字符串化；未改代码，未运行测试。
 - 0884 新增 LegadoCollectionStageValue 和单段 evaluateSourceRuleCollectionStage；CSS 原生 Jsoup Elements、XPath JXNode、JSONPath Any? values、Regex 二维捕获行均保持类型；JS/WebJS 因宿主仅返回 String 暂时 fail-closed。新增 12 项测试源码，未执行。
-- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。0902 已完成初始 payload typed contract 与 scalar/list 快捷分支；0903 已核对 makeUpRule 参数数量及 callback 异常/取消边界；0904 已修正 nullable list 与 LinkedTreeMap 原始键；0905 已补 scalar HTML entity unescape、JS/JSONPath List 保真、逐项 replacement 和 URL list 测试，adapter 测试源码累计 26 项但未执行。下一步 0906 审计 NativeArray/Scriptable 的最终类型解包、List<String> cast 与 URL 规范化边界；不接生产 Rhino host。
+- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。0902 已完成初始 payload typed contract 与 scalar/list 快捷分支；0903 已核对 makeUpRule 参数数量及 callback 异常/取消边界；0904 已修正 nullable list 与 LinkedTreeMap 原始键；0905 已补 scalar HTML entity unescape、JS/JSONPath List 保真、逐项 replacement 和 URL list 测试，adapter 测试源码累计 26 项但未执行。下一步 0907 审计 NativeObject JS/JSONPath callback 与 preparer 在异常、null、Undefined、NOT_FOUND、数组对象上的返回时序，并对比 getString 与 getStringList 行为；不接生产 Rhino host。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
