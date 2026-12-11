@@ -68,6 +68,7 @@ class LegadoSourceRuleParserTest {
         assertEquals(LegadoRuleMode.REGEX, parsed.single().mode)
         assertEquals("""(\d+)""", parsed.single().rule)
     }
+
     @Test
     fun removesMalformedPutBlocksLikeUpstreamWithoutCreatingVariables() {
         val parsed = LegadoSourceRuleParser.parseSingle("@put:{broken}div.book")
