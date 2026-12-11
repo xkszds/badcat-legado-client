@@ -36,7 +36,7 @@
 
 ## 当前实施状态
 
-- **0924（AnalyzeUrl dnsIp/resolveIp 主机限定 DNS）：** 对照固定上游 `AnalyzeUrlNetworkOptions.kt`，补齐 IPv4/IPv6 字面地址列表解析、`resolveIp` 旧别名、按原始 URL host 精确覆盖 DNS、其他 host 回退基础 DNS；请求链已从 resolver 透传至 OkHttp client。新增 DNS helper 4 项、resolver 1 项测试源码；LegadoUrlResolverTest 37 项、SourceRequestFactoryTest 22 项、OkHttpSourceRequestClientTest 20 项，均未执行 Gradle/单测/CI。
+- **0924（AnalyzeUrl dnsIp/resolveIp 主机限定 DNS）：** 对照固定上游 `AnalyzeUrlNetworkOptions.kt`，补齐 IPv4/IPv6 字面地址列表解析、`resolveIp` 旧别名、按最终请求 URL host 精确覆盖 DNS、其他 host 回退基础 DNS；请求链已从 resolver 透传至 OkHttp client。新增 DNS helper 4 项、resolver 1 项测试源码；LegadoUrlResolverTest 37 项、SourceRequestFactoryTest 22 项、OkHttpSourceRequestClientTest 20 项，均未执行 Gradle/单测/CI。
 
 - **0923（AnalyzeUrl type 请求方法语义）：** 对照固定上游 `getStrResponseAwait(type != null) → getByteArrayAwait() → getResponseAwait()`，确认二进制响应不走普通字符串请求分支；上游 `getResponseAwait()` 仅 POST 发 POST，其余方法（包括 HEAD）均发 GET。本地 `SourceRequestFactory` 原先把 type+HEAD 透传成 HEAD，已修正为 GET；普通文本 HEAD 仍保持 HEAD。新增 1 项 factory 回归测试，`SourceRequestFactoryTest` 累计 22 项。仅静态核对和源码检查，未运行 Gradle/单测/CI。
 
