@@ -17,6 +17,7 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
+- **0910（AnalyzeByJSonPath getObject/getList / collection）：** 固定上游 getObject 原样返回 ctx.read(rule)；getList 严格按 List<Any> 读取并复制 ArrayList，非 List/数组/标量/null/读取异常均回退空列表。组合 &&/||/%% 跳过空分支、|| 首个非空短路、%% 以首个非空列表定行并跳过 null。AnalyzeRule.getElement 的 JSON mode 调 getObject，getElementsRaw/getElements 调 getList。当前 collection pipeline 的首段与后续 JSON stage 已统一调用 result adapter 的 parse/getList，ReadContext 复用，String/其他对象按固定上游解析；不再把 Java Array 接受为 collection。原始 getObject 保留 typed Failure；getList 读失败按上游返回空列表。测试仅扩展既有测试方法，未增加 @Test 数量；未运行 Gradle/单测/CI，无新增通过证据。
 - **0909（AnalyzeByJSonPath innerRule / scalar-list 组合）：** splitRule 选最早顶层运算符并按同一运算符递归；scalar getString 只拆 &&/||，list getStringList 拆 &&/||/%%。scalar && 换行拼接、|| 首个非空短路；list && 拼接、|| 短路、%% 交错且以首个非空结果定行数。innerRule 只替换非空 nested 结果，未解析 token 按上游 innerRule 游标推进规则保留；没有成功替换则回退完整规则。路径异常分别回退空字符串/空列表。新增独立 adapter 和 6 项测试源码，未执行 Gradle/单测/CI；生产 Rhino host 未接线。
 - **0908（AnalyzeByJSonPath raw result / scalar-list unwrap）：** ReadContext 复用、String/对象 parse、raw Any? 保真；getString List 换行拼接和 scalar/null toString；getStringList List 逐项字符串化、scalar/null 单项包装；getList 只接受 List 并复制 ArrayList，非 List 回空列表。raw read 保留 typed Failure；转换 API 的读取错误按上游默认值返回。确认 NOT_FOUND 过滤不属于 JSONPath analyzer。新增 7 项测试源码，未执行 Gradle/单测/CI；生产 Rhino host 未接线。
 - **0907（NativeObject raw result / preparer callback）：** 固定上游标量 JS/JSONPath 原始结果 stringification 与 getStringList 的 String/List-only cast；null、Undefined、NOT_FOUND、数组和异构 List 分支已补矩阵源码。preparer 的 @put、@get、nested-rule、JS 插值回调抛异常转 typed Failure，CancellationException 原样传播。initial payload 32 项、preparer 15 项源码，未执行 Gradle/单测/CI；生产 Rhino host 未接线。
@@ -76,10 +77,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0909）
+## 当前状态（0910）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0909；最新登记 0909。
+- 第三类登记范围 0001–0910；最新登记 0910。
 - 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 20 项、stage value 11 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 49、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 20、stage value 11、initial payload adapter 32；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
@@ -94,7 +95,7 @@
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
 - 0883 固定上游审计：AnalyzeRule.getElements 对每段只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 生成 Any typed 结果；不调用 makeUpRule，不执行 replacement suffix。最终解包 List/Array/NativeArray 并过滤 null/Scriptable.NOT_FOUND。当前本地 collection API 仍限单段且部分过早字符串化；未改代码，未运行测试。
 - 0884 新增 LegadoCollectionStageValue 和单段 evaluateSourceRuleCollectionStage；CSS 原生 Jsoup Elements、XPath JXNode、JSONPath Any? values、Regex 二维捕获行均保持类型；JS/WebJS 因宿主仅返回 String 暂时 fail-closed。新增 12 项测试源码，未执行。
-- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。0902 已完成初始 payload typed contract 与 scalar/list 快捷分支；0903 已核对 makeUpRule 参数数量及 callback 异常/取消边界；0904 已修正 nullable list 与 LinkedTreeMap 原始键；0905 已补 scalar HTML entity unescape、JS/JSONPath List 保真、逐项 replacement 和 URL list 测试，adapter 测试源码累计 26 项但未执行。下一步 0910 审计固定上游 AnalyzeByJSonPath.getObject/getList 与当前 collection JSONPath adapter 的 API 边界、异常/空结果差异；不接生产 Rhino host。
+- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。0902 已完成初始 payload typed contract 与 scalar/list 快捷分支；0903 已核对 makeUpRule 参数数量及 callback 异常/取消边界；0904 已修正 nullable list 与 LinkedTreeMap 原始键；0905 已补 scalar HTML entity unescape、JS/JSONPath List 保真、逐项 replacement 和 URL list 测试，adapter 测试源码累计 26 项但未执行。下一步 0911 审计 collection-root 最终解包与固定上游 AnalyzeRule.getElements 的 List/Array/NativeArray/null/Scriptable.NOT_FOUND 过滤时序及跨阶段对象身份；不接生产 Rhino host。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
