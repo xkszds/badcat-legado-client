@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0855；登记范围 0601–0855，共 255 条，剩余 0 条。
+- 第三类最新登记：0856；登记范围 0601–0856，共 256 条，剩余 0 条。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0856（第二阶段组合结果行数对齐）：** 复核固定上游三个 selector evaluator，确认 `%%` 的交错行数严格取首个非空分支的 `indices`，而不是所有分支的最大长度；修正通用 `RuleCombinationEvaluator` 的递归、结果感知和普通三条执行路径，新增空首分支回归测试，并同步修正 SourceRule 组合预期。未运行 Gradle/测试/CI。
 - **0855（第二阶段组合 SourceRule 执行）：** 将固定上游 `RuleAnalyzer` 的组合分支语义接入静态 SourceRule：`||` 首个非空分支、`&&` 结果顺序拼接、`%%` 按索引交错，行数以第一个非空分支为上限（后续分支更长的尾部不追加）；每个分支独立继承/识别 CSS、XPath、JSONPath 模式。补齐 scalar/collection、XPath→CSS 回退、JSON 模式继承和选择器引号/括号内运算符边界测试。parser 11 项，dispatcher 本阶段 6 项新增测试源码；未运行 Gradle/测试/CI。
 - **0854（第二阶段组合规则边界）：** 静态 SourceRule 适配器现在检测顶层组合运算符；组合规则尚未接入上游分支语义时明确 fail-closed，新增 1 项 dispatcher 回归测试。parser fixture 11 项、dispatcher 新增测试 5 项；未运行 Gradle/测试/CI。
 - **0853（第二阶段集合根适配）：** 为静态 SourceRule 增加独立 collection-root 执行入口，按 CSS/XPath/JSONPath 类型调用对应集合 evaluator；保留 scalar 与 collection 两种调用语义，新增 1 项 dispatcher 回归测试。parser fixture 11 项、dispatcher 新增测试 4 项；未运行 Gradle/测试/CI。
