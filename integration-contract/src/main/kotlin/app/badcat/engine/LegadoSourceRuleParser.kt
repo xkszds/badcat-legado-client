@@ -175,6 +175,12 @@ object LegadoSourceRuleParser {
         }
 
         val suffixParts = rule.split("##")
+        val regexStage = suffixParts.firstOrNull().orEmpty()
+        if (mode != LegadoRuleMode.JS && mode != LegadoRuleMode.REGEX &&
+            capturePattern.matcher(regexStage).find()
+        ) {
+            mode = LegadoRuleMode.REGEX
+        }
         val expression = suffixParts.firstOrNull().orEmpty().trim()
         return ParsedLegadoSourceRule(
             rule = expression,
