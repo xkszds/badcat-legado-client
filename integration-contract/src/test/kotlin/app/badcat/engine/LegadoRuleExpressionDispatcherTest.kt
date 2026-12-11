@@ -215,7 +215,7 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(
             EngineErrorCode.UNSUPPORTED_RULE,
             assertIs<EngineResult.Failure>(
-                LegadoRuleExpressionDispatcher.resolve("@regex:(\\\\d+)"),
+                LegadoRuleExpressionDispatcher.resolve("@regex:(\\\d+)"),
             ).code,
         )
     }
@@ -750,7 +750,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val rows = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
             document,
-            """:(Book) (\\d+)""",
+            """:(Book) (\d+)""",
             SourceRuleContext(),
         )
         assertEquals(
@@ -771,7 +771,7 @@ class LegadoRuleExpressionDispatcherTest {
         val context = SourceRuleContext()
         val rows = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
             document,
-            """:@put:{"page":"page-rule"}Book (\\d+)""",
+            """:@put:{"page":"page-rule"}Book (\d+)""",
             context,
         )
         assertEquals(
@@ -782,7 +782,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         listOf(
             "@CSS: book",
-            """:Book (\\d+)##old##new""",
+            """:Book (\d+)##old##new""",
             ":Book \\$1",
             """:{{page}}""",
         ).forEach { rule ->
