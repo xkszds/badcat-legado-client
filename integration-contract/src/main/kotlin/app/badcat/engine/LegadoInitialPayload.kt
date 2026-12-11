@@ -71,7 +71,7 @@ object LegadoInitialPayloadEvaluator {
     fun evaluateScalar(
         document: SourceDocument,
         sourceRule: String,
-        context: LegadoSourceRuleContext,
+        context: LegadoSourceRuleContext?,
         contentIsJson: Boolean = false,
         isUrl: Boolean = false,
         baseUrl: String? = null,
@@ -99,7 +99,7 @@ object LegadoInitialPayloadEvaluator {
             is LegadoInitialPayload.NativeObjectPayload -> evaluateNativeObject(
                 initial = initial,
                 parsed = first,
-                context = context,
+                context = context ?: return unsupported("NativeObject initial payload requires a source-rule host context"),
                 isUrl = isUrl,
                 baseUrl = baseUrl,
                 redirectUrl = redirectUrl,
@@ -130,10 +130,12 @@ object LegadoInitialPayloadEvaluator {
         val result: Any? = when (initial) {
             is LegadoInitialPayload.LinkedTreeMapPayload -> initial.value[first.rule]
             is LegadoInitialPayload.NativeObjectPayload -> {
+                val hostContext = context
+                    ?: return unsupported("NativeObject initial payload requires a source-rule host context")
                 val prepared = when (val value = LegadoSourceRulePreparer.prepare(
                     parsed = first,
                     content = initial.raw,
-                    context = context,
+                    context = hostContext,
                     putContent = initial.raw,
                 )) {
                     is EngineResult.Failure -> return value
@@ -141,7 +143,7 @@ object LegadoInitialPayloadEvaluator {
                 }
                 val selected: Any? = when (prepared.mode) {
                     LegadoRuleMode.JS -> when (
-                        val value = context.evaluateJavaScriptResult(prepared.expression, initial.raw)
+                        val value = hostContext.evaluateJavaScriptResult(prepared.expression, initial.raw)
                     ) {
                         is EngineResult.Failure -> return value
                         is EngineResult.Success -> value.value
