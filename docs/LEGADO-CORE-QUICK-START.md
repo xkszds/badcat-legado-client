@@ -36,7 +36,7 @@
 
 ## 当前实施状态
 
-- **0892（第二阶段 typed collection pipeline）：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，根据 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并把前一阶段原生值交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。扩展 `LegadoSourceRuleContext` 的 raw JS `Any?` 回调和 WebJS 对象列表解码回调，默认实现仍 fail-closed，尚未连接生产 Rhino/WebView。JSONPath typed payload 已补 `&&`/`||`/ `%%` 组合读取。新增 pipeline 9 项、JSONPath 2 项测试源码，未执行；额外覆盖 JS null 中间结果按上游跳过后续阶段，以及宿主确认 NativeArray 后保留原生对象身份、仅在最终解包时读取元素。
+- **0892（第二阶段 typed collection pipeline）：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，根据 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并把前一阶段原生值交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。扩展 `LegadoSourceRuleContext` 的 raw JS `Any?` 回调和 WebJS 对象列表解码回调，默认实现仍 fail-closed，尚未连接生产 Rhino/WebView。JSONPath typed payload 已补 `&&`/`||`/ `%%` 组合读取。新增 pipeline 9、stage value 7 项、stage value 7 项、JSONPath 2 项测试源码，未执行；额外覆盖 JS null 中间结果按上游跳过后续阶段，以及宿主确认 NativeArray 后保留原生对象身份、仅在最终解包时读取元素。
 
 - **0891（第二阶段 typed payload consumer 矩阵审查）：** 确认 CSS `evaluateElementNodesFromPayload`、XPath `evaluateNodesFromPayload`、JSONPath `evaluateValuesFromPayload`、Regex `evaluateSourceRuleRowsFromPayload` 分别消费各自原生类型；不存在通用 `evaluateCollectionPayloadStage` 方法，统一入口现由 0892 collection pipeline 提供。未运行测试/CI。
 
@@ -72,4 +72,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。四种 selector 模式已有各自 typed payload consumer；0892 新增多段 collection pipeline，按 SourceRule 段执行 `@put`、分派 mode-specific consumer，并原样传递 typed payload。JS raw Any? 与 WebJS object-list callback contract 已定义，但默认 fail-closed，尚无生产 Rhino/WebView host 实现。下一步审查 SourceRule 多段切分和 `@put` 的作用域/时序，并补齐最终 List/Array/NativeArray/null/NOT_FOUND 解包；验证不同 mode 的组合分支及真实跨段输入矩阵。不得把 scalar makeUpRule/replacement 逻辑混入 collection-root，也不得把 typed payload 通用字符串化后塞入 `SourceDocument.body`。
 
-第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 46、preparer 9、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 9。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 46、preparer 9、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 9、stage value 7。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
