@@ -1,5 +1,7 @@
 package app.badcat.engine
 
+import java.net.URL
+
 /**
  * Explicit adapters for the two special initial-content types in the pinned
  * AnalyzeRule.getString/getStringList fast paths.
@@ -71,6 +73,9 @@ object LegadoInitialPayloadEvaluator {
         sourceRule: String,
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
+        isUrl: Boolean = false,
+        baseUrl: String? = null,
+        redirectUrl: URL? = null,
     ): EngineResult<String> {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
@@ -84,13 +89,20 @@ object LegadoInitialPayloadEvaluator {
             is LegadoInitialPayload.LinkedTreeMapPayload -> {
                 // Pinned AnalyzeRule: LinkedTreeMap reads the first SourceRule key
                 // directly and skips @put, makeUpRule, selectors and replacement.
-                EngineResult.Success(initial.value[first.rule]?.toString().orEmpty())
+                val value = initial.value[first.rule]?.toString().orEmpty()
+                EngineResult.Success(
+                    if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(value), baseUrl, redirectUrl)
+                    else value,
+                )
             }
 
             is LegadoInitialPayload.NativeObjectPayload -> evaluateNativeObject(
                 initial = initial,
                 parsed = first,
                 context = context,
+                isUrl = isUrl,
+                baseUrl = baseUrl,
+                redirectUrl = redirectUrl,
             )
         }
     }
@@ -99,6 +111,9 @@ object LegadoInitialPayloadEvaluator {
         initial: LegadoInitialPayload.NativeObjectPayload,
         parsed: ParsedLegadoSourceRule,
         context: LegadoSourceRuleContext,
+        isUrl: Boolean,
+        baseUrl: String?,
+        redirectUrl: URL?,
     ): EngineResult<String> {
         val prepared = when (val result = LegadoSourceRulePreparer.prepare(
             parsed = parsed,
@@ -139,14 +154,18 @@ object LegadoInitialPayloadEvaluator {
             }
         }
 
-        if (rawResult == null) return EngineResult.Success("")
-        if (prepared.replacement.replaceRegex.isEmpty()) {
-            return EngineResult.Success(rawResult.toString())
+        val text = if (rawResult == null || prepared.replacement.replaceRegex.isEmpty()) {
+            rawResult?.toString().orEmpty()
+        } else {
+            when (val replaced = prepared.applyReplacement(listOf(rawResult.toString()))) {
+                is EngineResult.Failure -> return replaced
+                is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
+            }
         }
-        return when (val replaced = prepared.applyReplacement(listOf(rawResult.toString()))) {
-            is EngineResult.Failure -> replaced
-            is EngineResult.Success -> EngineResult.Success(replaced.value.singleOrNull().orEmpty())
-        }
+        return EngineResult.Success(
+            if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(text), baseUrl, redirectUrl)
+            else text,
+        )
     }
 
     private fun unsupported(message: String) = EngineResult.Failure(
