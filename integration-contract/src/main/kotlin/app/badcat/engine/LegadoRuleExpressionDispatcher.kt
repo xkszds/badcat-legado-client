@@ -95,6 +95,30 @@ object LegadoRuleExpressionDispatcher {
     }
 
     /**
+     * Evaluate a static SourceRule in getStringList(isUrl = true) mode.
+     * Unlike scalar URL mode, an empty result stays empty (no baseUrl fallback).
+     */
+    fun evaluateSourceRuleUrls(
+        document: SourceDocument,
+        sourceRule: String,
+        redirectUrl: URL?,
+        contentIsJson: Boolean = false,
+    ): EngineResult<List<String>> {
+        if (sourceRule.isEmpty()) return EngineResult.Success(emptyList())
+        val values = when (val evaluated = evaluateSourceRule(
+            document = document,
+            sourceRule = sourceRule,
+            contentIsJson = contentIsJson,
+        )) {
+            is EngineResult.Failure -> return evaluated
+            is EngineResult.Success -> evaluated.value
+        }
+        return EngineResult.Success(
+            LegadoAnalyzeRuleUrl.resolveListResults(values, redirectUrl),
+        )
+    }
+
+    /**
      * Execute the scalar/string SourceRule chain with the syntax preparer and
      * caller-supplied variable/JS host. Each segment consumes the prior segment's
      * string result, matching AnalyzeRule.getString's sequential pipeline.
