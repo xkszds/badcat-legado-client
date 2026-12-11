@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0859（第二阶段 SourceRule 执行链接入，源码登记非验证）：** 将 preparer 接入 scalar/string dispatcher，按 segment 顺序执行 @put、@get、{{ }}、捕获组、JS/WebJS 回调、CSS/XPath/JSONPath 选择及替换后缀；补齐仅替换后缀 segment 继续使用前段结果的行为。新增 collection-root context overload：按上游 getElements 仅执行 @put，不执行 makeUpRule 或替换；支持静态 CSS/XPath/JSONPath 和 JSON 数组形式的 JS/WebJS 返回，显式拒绝无法保真表达的 Regex 捕获行、动态 makeUp token、替换后缀和多段 collection。新增空替换后缀识别，避免 `##` 被误判为静态规则。新增 dispatcher 11 项、parser 1 项测试源码；未运行 Gradle/测试/CI，JS/WebJS 仍需宿主回调，未接生产 Rhino。
 - **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 3 项测试源码；未运行 Gradle/测试/CI。
 - **0857（第二阶段 SourceRule 动态预处理）：** 新增回调驱动的 SourceRule preparer，按上游顺序执行 @put 值求值/写入、@get 变量读取、$1–$99 捕获引用、{{ }} 内嵌 JS/规则引用，并在动态展开后拆分 ## 替换后缀；新增首次替换语义适配（### 只返回首个匹配片段、无匹配为空）。新增 5 项 preparer 测试源码；未运行 Gradle/测试/CI，尚未接入生产规则链。
 - **0856（第二阶段组合结果行数对齐）：** 复核固定上游三个 selector evaluator，确认 `%%` 的交错行数严格取首个非空分支的 `indices`，而不是所有分支的最大长度；修正通用 `RuleCombinationEvaluator` 的递归、结果感知和普通三条执行路径，新增空首分支回归测试，并同步修正 SourceRule 组合预期。未运行 Gradle/测试/CI。
@@ -156,6 +157,6 @@
 
 ## 唯一下一步
 
-继续第 2 阶段，不进入 Rhino/BaseSource。0857 已建立回调驱动的 SourceRule preparer：按上游顺序处理 @put、@get、捕获组、{{ }} 内嵌 JS/规则引用，并在动态展开后拆分替换后缀；0858 补齐混合运算符递归顺序、$0 字面量与捕获组缺项语义，以及 ### 首次替换边界。当前 preparer 尚未接入生产 selector 链，回调宿主尚未提供；所有新增测试源码均未执行。
+继续第 2 阶段，不进入 Rhino/BaseSource。0859 已把 preparer 接入受控 scalar/string 与 collection-root dispatcher：scalar 支持分段顺序、@put/@get、capture、JS/WebJS 回调、CSS/XPath/JSONPath 选择和替换后处理；collection 遵循上游 getElements 不调用 makeUpRule/替换的边界，仅支持 @put、静态 selector 和 JSON 数组形式脚本结果。Regex 捕获行、多段 collection、collection 的 @get/{{ }} 与替换后缀继续 fail-closed；JS/WebJS 回调尚无生产 Rhino/WebView 宿主。测试源码未执行。
 
-下一批先把 preparer 与静态 selector dispatcher 接起来，补齐 SourceRule 替换后处理及失败路径；再按固定上游逐项核对 CSS/XPath/JSONPath 的 scalar/collection 转换、结果顺序/去重和错误传播。随后推进 AnalyzeUrl 的 URL/options/headers 构造。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+下一批先补 AnalyzeByRegex.getElements 的二维捕获组结果契约，再核对 CSS/XPath/JSONPath scalar/collection 转换、结果顺序/去重和错误传播；随后推进 AnalyzeUrl 的 URL/options/headers。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
