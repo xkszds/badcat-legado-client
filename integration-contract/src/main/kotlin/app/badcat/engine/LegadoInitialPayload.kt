@@ -18,6 +18,7 @@ sealed interface LegadoInitialPayload {
     data class NativeObjectPayload internal constructor(
         override val raw: Any,
         val readProperty: (Any, String) -> EngineResult<Any?>,
+        val evaluateJsonPath: (Any, String) -> EngineResult<Any?>,
     ) : LegadoInitialPayload
 
     /** Gson LinkedTreeMap fast path: direct first-rule key lookup only. */
@@ -35,6 +36,7 @@ sealed interface LegadoInitialPayload {
         fun nativeObject(
             value: Any,
             readProperty: (Any, String) -> EngineResult<Any?>,
+            evaluateJsonPath: (Any, String) -> EngineResult<Any?>,
         ): EngineResult<NativeObjectPayload> {
             if (value.javaClass.name != "org.htmlunit.corejs.javascript.NativeObject") {
                 return EngineResult.Failure(
@@ -42,7 +44,7 @@ sealed interface LegadoInitialPayload {
                     "Initial payload is not the pinned Rhino NativeObject type",
                 )
             }
-            return EngineResult.Success(NativeObjectPayload(value, readProperty))
+            return EngineResult.Success(NativeObjectPayload(value, readProperty, evaluateJsonPath))
         }
 
         /** Accept only Gson's LinkedTreeMap, not an arbitrary Kotlin/Java Map. */
@@ -86,21 +88,17 @@ object LegadoInitialPayloadEvaluator {
             }
 
             is LegadoInitialPayload.NativeObjectPayload -> evaluateNativeObject(
-                document = document,
                 initial = initial,
                 parsed = first,
                 context = context,
-                contentIsJson = contentIsJson,
             )
         }
     }
 
     private fun evaluateNativeObject(
-        document: SourceDocument,
         initial: LegadoInitialPayload.NativeObjectPayload,
         parsed: ParsedLegadoSourceRule,
         context: LegadoSourceRuleContext,
-        contentIsJson: Boolean,
     ): EngineResult<String> {
         val prepared = when (val result = LegadoSourceRulePreparer.prepare(
             parsed = parsed,
@@ -120,17 +118,11 @@ object LegadoInitialPayloadEvaluator {
                 is EngineResult.Success -> result.value
             }
 
-            LegadoRuleMode.JSON -> {
-                val values = when (
-                    val result = JsonPathRuleEvaluator.evaluateValuesFromPayload(
-                        initial.raw,
-                        prepared.expression,
-                    )
-                ) {
-                    is EngineResult.Failure -> return result
-                    is EngineResult.Success -> result.value
-                }
-                values.firstOrNull()
+            LegadoRuleMode.JSON -> when (
+                val result = initial.evaluateJsonPath(initial.raw, prepared.expression)
+            ) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
             }
 
             else -> {
