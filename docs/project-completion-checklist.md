@@ -2070,7 +2070,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-11 第二阶段 SourceRule 执行链接入（0859）
 
 - **0859（第二阶段 SourceRule 执行链接入，源码登记非验证）：** 将 preparer 接入 scalar/string dispatcher，按 segment 顺序执行 @put、@get、{{ }}、捕获组、JS/WebJS 回调、CSS/XPath/JSONPath 选择及替换后缀；补齐仅替换后缀 segment 继续使用前段结果的行为。新增 collection-root context overload：按上游 getElements 仅执行 @put，不执行 makeUpRule 或替换；支持静态 CSS/XPath/JSONPath 和 JSON 数组形式的 JS/WebJS 返回，显式拒绝无法保真表达的 Regex 捕获行、动态 makeUp token、替换后缀和多段 collection。新增空替换后缀识别，避免 `##` 被误判为静态规则。新增 dispatcher 11 项、parser 1 项测试源码；未运行 Gradle/测试/CI，JS/WebJS 仍需宿主回调，未接生产 Rhino。
-- **验证与边界：** dispatcher 现有测试源码 32 项、parser 13 项、preparer 9 项、组合 evaluator 11 项、collection pipeline 11 项、stage value 7 项、collection stage value 7 项；这些均为源码计数，不是测试通过数。未运行 Gradle、单元测试或 CI。scalar JS/WebJS 仅通过注入回调执行，未连接生产 Rhino/WebView；collection 脚本仅接受 JSON array 字符串，Regex 二维捕获行、多段 collection、动态 makeUp token 与替换后缀继续 fail-closed。未启动 workflow、未构建 APK、未使用服务器，原版 APK/数据仍只读。
+- **验证与边界：** 当前测试源码计数：dispatcher 46、parser 13、preparer 9、组合 evaluator 11、collection pipeline 13、collection stage value 7；这些均为源码数量，不是测试通过数。未运行 Gradle、单元测试或 CI。collection 多段 typed pipeline 已有代码与跨模式测试源码；JS raw Any? / WebJS object-list callback contract 已定义，但默认 fail-closed，尚未接生产 Rhino/WebView。collection-root 不执行 @get/{{ }}/capture expansion 或 replacement suffix。未启动 workflow、未构建 APK、未使用服务器，原版 APK/数据仍只读。
 - **下一步：** 实现 Regex collection 的二维捕获组结果模型，再核对 CSS/XPath/JSONPath 标量/集合转换与错误传播，之后继续 AnalyzeUrl。
 
 
