@@ -1,5 +1,9 @@
 package app.badcat.engine
 
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
+import java.util.Base64
+
 /**
  * Transport boundary for the Legado-compatible source runtime.
  *
@@ -21,6 +25,8 @@ data class SourceHttpRequest(
     val timeoutMillis: Long? = null,
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
+    /** Nonblank AnalyzeUrl type selects the upstream raw-byte lowercase-hex response path. */
+    val type: String? = null,
     val responseCharset: String? = null,
     /** AnalyzeUrl origin metadata for higher-level source/WebDAV resolution. */
     val origin: String? = null,
@@ -33,10 +39,53 @@ data class SourceHttpResponse(
     val finalUrl: String,
     val headers: Map<String, List<String>> = emptyMap(),
     val body: String,
+    /** Original response bytes, retained even when [body] is charset-decoded text or lowercase hex. */
+    val bodyBytes: ByteArray? = null,
     val contentType: String? = null,
     /** Actual HTTP reason phrase returned by the server (never synthesized). */
     val statusMessage: String = "",
 )
+
+/**
+ * Bounded subset of the pinned AnalyzeUrl data-URI fast path.
+ *
+ * Upstream matches ^data:.*?;base64,(.*), then Android Base64.DEFAULT decodes
+ * the captured payload without creating an HTTP request.
+ */
+internal object LegadoBase64DataUri {
+    private val pattern = Regex("^data:.*?;base64,(.*)")
+
+    fun isBase64(value: String): Boolean =
+        value.startsWith("data:") && pattern.find(value) != null
+
+    fun contentType(value: String): String? {
+        if (!value.startsWith("data:")) return null
+        return value.substringAfter("data:").substringBefore(',')
+            .substringBefore(";base64")
+            .takeIf { '/' in it }
+    }
+
+    fun decode(value: String, maxBytes: Long): ByteArray {
+        require(value.startsWith("data:")) { "Expected a data URI" }
+        val encoded = pattern.find(value)?.groupValues?.getOrNull(1)
+            ?: throw IllegalArgumentException("Only base64 data URIs are supported")
+        val decoder = Base64.getMimeDecoder()
+        val input = decoder.wrap(encoded.byteInputStream(StandardCharsets.US_ASCII))
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        input.use {
+            while (true) {
+                val count = it.read(buffer)
+                if (count < 0) break
+                require(output.size().toLong() + count <= maxBytes) {
+                    "Data URI exceeds configured $maxBytes-byte limit"
+                }
+                output.write(buffer, 0, count)
+            }
+        }
+        return output.toByteArray()
+    }
+}
 
 /** The five rule stages are kept distinct to prevent accidental rule cross-use. */
 enum class SourceRuleStage {
