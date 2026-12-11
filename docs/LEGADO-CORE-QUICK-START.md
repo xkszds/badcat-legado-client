@@ -34,7 +34,7 @@
 
 ## 当前实施状态
 
-- **0855（第二阶段组合 SourceRule 执行）：** 将固定上游 `RuleAnalyzer` 的组合分支语义接入静态 SourceRule：`||` 首个非空分支、`&&` 结果顺序拼接、`%%` 按索引交错；每个分支独立继承/识别 CSS、XPath、JSONPath 模式。补齐 scalar/collection、XPath→CSS 回退、JSON 模式继承和选择器引号/括号内运算符边界测试。parser 11 项，dispatcher 本阶段 6 项新增测试源码；未运行 Gradle/测试/CI。
+- **0855（第二阶段组合 SourceRule 执行）：** 将固定上游 `RuleAnalyzer` 的组合分支语义接入静态 SourceRule：`||` 首个非空分支、`&&` 结果顺序拼接、`%%` 按索引交错，行数以第一个非空分支为上限（后续分支更长的尾部不追加）；每个分支独立继承/识别 CSS、XPath、JSONPath 模式。补齐 scalar/collection、XPath→CSS 回退、JSON 模式继承和选择器引号/括号内运算符边界测试。parser 11 项，dispatcher 本阶段 6 项新增测试源码；未运行 Gradle/测试/CI。
 - **0854（第二阶段组合规则边界）：** 静态 SourceRule 适配器现在检测顶层组合运算符；组合规则尚未接入上游分支语义时明确 fail-closed，新增 1 项 dispatcher 回归测试。parser fixture 11 项、dispatcher 新增测试 5 项；未运行 Gradle/测试/CI。
 - **0853（第二阶段集合根适配）：** 为静态 SourceRule 增加独立 collection-root 执行入口，按 CSS/XPath/JSONPath 类型调用对应集合 evaluator；保留 scalar 与 collection 两种调用语义，新增 1 项 dispatcher 回归测试。parser fixture 11 项、dispatcher 新增测试 4 项；未运行 Gradle/测试/CI。
 - **0852（第二阶段静态规则接入）：** 将 SourceRule parser 的单段静态 selector 子集接入 dispatcher；只允许 CSS/XPath/JSON 静态表达式，动态变量、JS/WebJS、Regex、替换后缀和多段规则 fail-closed。补齐 JSON 内容上下文跨 JS/WebJS 分段传递，新增 1 项 parser 边界测试和 3 项 dispatcher 测试。parser fixture 共 11 项；均未运行 Gradle/测试/CI。
