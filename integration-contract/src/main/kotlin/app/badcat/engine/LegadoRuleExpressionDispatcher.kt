@@ -74,6 +74,24 @@ object LegadoRuleExpressionDispatcher {
                 SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
         }
 
+    /** Evaluate a static SourceRule in upstream collection-root context. */
+    fun evaluateSourceRuleElements(
+        document: SourceDocument,
+        sourceRule: String,
+        contentIsJson: Boolean = false,
+    ): EngineResult<List<String>> =
+        when (val resolved = resolveSourceRule(sourceRule, contentIsJson)) {
+            is EngineResult.Failure -> resolved
+            is EngineResult.Success -> when (resolved.value.type) {
+                SelectorRuleType.CSS ->
+                    CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                SelectorRuleType.XPATH ->
+                    XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                SelectorRuleType.JSON_PATH ->
+                    JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+            }
+        }
+
     /** Collection-root rules support CSS/XPath/JSONPath and bounded regex branches. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val parsed = LegadoRuleReplacement.parse(expression)
