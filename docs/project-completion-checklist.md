@@ -2035,6 +2035,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-11 第二阶段 Regex collection 捕获行（0860）
 
-- **0860（第二阶段 Regex collection 捕获行）：** 对照固定上游 `AnalyzeByRegex.getElements`，新增 `evaluateRows`，保留每次匹配的二维结构（group 0 + 所有捕获组），并按 `&&` 中间阶段先拼接完整匹配、最后阶段逐条输出捕获行；加入匹配数、输出量、阶段数与共享 deadline 限制。新增 `evaluateSourceRuleRegexRows`，仅接受 all-in-one 前置冒号 Regex 单段规则，执行 `@put` 后返回二维捕获行；无法保真表达的动态 makeUp token、替换后缀和非 Regex 模式明确拒绝。新增 Regex evaluator 4 项、dispatcher 2 项测试源码；未运行 Gradle/测试/CI。
-- **验证与边界：** 当前测试源码计数：parser 13、dispatcher 34、preparer 8、Regex evaluator 22、组合 evaluator 11；均未运行 Gradle/单元测试/CI。二维 Regex 行 API 只用于 all-in-one 前置冒号 Regex 单段规则；未接入多段 collection 的通用对象流水线。原版 APK/数据只读，未启动 workflow、未构建 APK、未使用服务器。
+- **0860（第二阶段 Regex collection 捕获行）：** 对照固定上游 `AnalyzeByRegex.getElements`，新增 `evaluateRows`，保留每次匹配的二维结构（group 0 + 所有捕获组），并按 `&&` 中间阶段先拼接完整匹配、最后阶段逐条输出捕获行；通用 Regex 保留平衡字符类分段，SourceRule 专用入口按上游字面 `&&` 拆段；加入匹配数、捕获组数、输出量、阶段数与共享 deadline 限制。新增 `evaluateSourceRuleRegexRows`，仅接受 all-in-one 前置冒号 Regex 单段规则，执行 `@put` 后返回二维捕获行；无法保真表达的动态 makeUp token、替换后缀和非 Regex 模式明确拒绝。新增 Regex evaluator 5 项、dispatcher 3 项测试源码；未运行 Gradle/测试/CI。
+- **验证与边界：** 当前测试源码计数：parser 13、dispatcher 35、preparer 8、Regex evaluator 24、组合 evaluator 11；均未运行 Gradle/单元测试/CI。二维 Regex 行 API 只用于 all-in-one 前置冒号 Regex 单段规则；未接入多段 collection 的通用对象流水线。原版 APK/数据只读，未启动 workflow、未构建 APK、未使用服务器。
 - **下一步：** 核对 CSS/XPath/JSONPath scalar/collection 返回值转换、去重/顺序及错误传播，再继续 AnalyzeUrl。
