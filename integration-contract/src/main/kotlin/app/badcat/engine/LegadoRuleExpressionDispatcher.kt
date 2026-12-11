@@ -11,6 +11,8 @@ import com.google.gson.JsonParser
 data class ResolvedLegadoRuleExpression(
     val type: SelectorRuleType,
     val expression: String,
+    /** @CSS: selects direct JSoup CSS rather than the default chained rule grammar. */
+    val directCss: Boolean = false,
 )
 
 object LegadoRuleExpressionDispatcher {
@@ -155,7 +157,10 @@ object LegadoRuleExpressionDispatcher {
                 is EngineResult.Failure -> resolved
                 is EngineResult.Success -> when (resolved.value.type) {
                     SelectorRuleType.CSS ->
-                        CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                        CssRuleEvaluator.evaluateElements(
+                            document,
+                            if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                        )
                     SelectorRuleType.XPATH ->
                         XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                     SelectorRuleType.JSON_PATH ->
@@ -210,7 +215,10 @@ object LegadoRuleExpressionDispatcher {
                     when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
                         is EngineResult.Failure -> resolved
                         is EngineResult.Success -> when (resolved.value.type) {
-                            SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                            SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(
+                                document,
+                                if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                            )
                             SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                             SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                         }
@@ -335,7 +343,7 @@ object LegadoRuleExpressionDispatcher {
             is EngineResult.Success -> when (resolved.value.type) {
                 SelectorRuleType.CSS -> CssRuleEvaluator.evaluate(
                     document,
-                    resolved.value.expression,
+                    if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
                     resolveUrls = false,
                 )
                 SelectorRuleType.XPATH, SelectorRuleType.JSON_PATH ->
@@ -572,7 +580,13 @@ object LegadoRuleExpressionDispatcher {
                     "Legado ${prefix.second.name.lowercase()} expression is blank",
                 )
             }
-            return EngineResult.Success(ResolvedLegadoRuleExpression(prefix.second, body))
+            return EngineResult.Success(
+                ResolvedLegadoRuleExpression(
+                    type = prefix.second,
+                    expression = body,
+                    directCss = prefix.second == SelectorRuleType.CSS && prefix.first.equals("@css:", ignoreCase = true),
+                ),
+            )
         }
         if (raw.startsWith("@regex:", ignoreCase = true) || raw.startsWith("@js:", ignoreCase = true)) {
             return EngineResult.Failure(
