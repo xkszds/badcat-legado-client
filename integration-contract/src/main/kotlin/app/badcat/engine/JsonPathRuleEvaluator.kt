@@ -10,6 +10,55 @@ import com.jayway.jsonpath.JsonPath
  */
 object JsonPathRuleEvaluator {
 
+    /**
+     * Return native JSONPath values for the typed AnalyzeRule collection pipeline.
+     * Primitive values stay numeric/boolean/string and compound values stay Maps/Lists.
+     */
+    fun evaluateValues(document: SourceDocument, expression: String): EngineResult<List<Any?>> {
+        val raw = expression.trim()
+        if (raw.isEmpty()) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
+        }
+        return try {
+            RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
+                val path = branch.trim()
+                    .removePrefixIgnoreCase("@jsonpath:")
+                    .removePrefixIgnoreCase("@json:")
+                    .trim()
+                if (path.isEmpty()) {
+                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
+                } else {
+                    try {
+                        val selected = JsonPath.parse(document.body).read<Any?>(path)
+                        val values = when (selected) {
+                            is Iterable<*> -> selected.toList()
+                            is Array<*> -> selected.toList()
+                            else -> return@evaluateNestedResult EngineResult.Failure(
+                                EngineErrorCode.UNSUPPORTED_RULE,
+                                "JSONPath collection rule must select a list: $path",
+                            )
+                        }
+                        EngineResult.Success(values)
+                    } catch (_: com.jayway.jsonpath.PathNotFoundException) {
+                        EngineResult.Success(emptyList())
+                    } catch (error: Exception) {
+                        EngineResult.Failure(
+                            EngineErrorCode.PARSE,
+                            "JSONPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                            error,
+                        )
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "JSONPath collection rule expression could not be split: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
+        }
+    }
+
     /** Select JSON values as independent JSON fragments for bookList/chapterList stages. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val raw = expression.trim()
