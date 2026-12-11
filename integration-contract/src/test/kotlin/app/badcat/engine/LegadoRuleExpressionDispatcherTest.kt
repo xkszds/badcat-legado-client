@@ -662,6 +662,39 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("return null" to original), calls)
         assertEquals("chapter-2", context.variables["page"])
     }
+    @Test
+    fun getElementUsesExplicitInitialPayloadAndOriginalPayloadForPut() {
+        val raw = com.google.gson.Gson().fromJson<Any>("""{"book":{"title":"Alpha"}}""", Any::class.java)
+        val initial = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(LegadoInitialPayload.linkedTreeMap(raw)).value
+        val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                nestedRuleInputs += rule to content
+                return EngineResult.Success("stored")
+            }
+        }
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = initial),
+            """@put:{"page":"page-rule"}@Json: $.book""",
+            context,
+        )
+        val value = assertIs<EngineResult.Success<Any?>>(result).value
+        assertEquals("Alpha", assertIs<Map<*, *>>(value)["title"])
+        assertSame(raw, context.nestedRuleInputs.single().second)
+    }
+
+    @Test
+    fun regexGetElementReturnsNullForNoMatchAndFailsOnNullOptionalCapture() {
+        val context = SourceRuleContext()
+        val noMatch = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            SourceDocument("https://reader.example/", "No title here"), ":Book (\\w+)", context,
+        )
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(noMatch).value)
+        val unmatchedCapture = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            SourceDocument("https://reader.example/", "Book"), ":Book(\\s+(Beta))?", context,
+        )
+        assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(unmatchedCapture).code)
+    }
+
     private open class SourceRuleContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val javascriptCalls = mutableListOf<Pair<String, String>>()

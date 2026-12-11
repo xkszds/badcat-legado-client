@@ -129,6 +129,55 @@ object LegadoRegexElementEvaluator {
     ): EngineResult<List<List<String>>> =
         evaluateSourceRuleRows(payload.toString(), expression, timeoutMilliseconds)
 
+    /**
+     * Pinned AnalyzeByRegex.getElement: intermediate && stages concatenate full
+     * matches; the final stage returns only its first match and all capture groups.
+     * Null optional captures become a typed failure rather than an uncaught NPE.
+     */
+    fun evaluateSourceRuleElementRow(payload: Any?, expression: String, timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS): EngineResult<List<String>?> {
+        val rule = expression.trim()
+        if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex element rule is blank")
+        val stages = rule.split("&&").map { it.trim() }.filter { it.isNotEmpty() }
+        if (stages.isEmpty() || stages.size > MAX_STAGES || stages.any { it.length > MAX_PATTERN_CHARACTERS }) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element rule exceeds the configured stage or pattern limit")
+        }
+        if (timeoutMilliseconds !in 1..5_000) return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Regex timeout must be between 1 and 5000ms")
+        var current = payload.toString()
+        if (current.length > MAX_INPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex input exceeds the configured limit")
+        val started = System.nanoTime()
+        val deadline = timeoutMilliseconds * 1_000_000L
+        return try {
+            for ((stageIndex, sourcePattern) in stages.withIndex()) {
+                val matcher = Pattern.compile(sourcePattern).matcher(DeadlineCharSequence(current, started, deadline))
+                if (stageIndex == stages.lastIndex) {
+                    if (matcher.groupCount() > MAX_CAPTURE_GROUPS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element rule exceeds the configured capture-group limit")
+                    if (!matcher.find()) return EngineResult.Success(null)
+                    val row = ArrayList<String>(matcher.groupCount() + 1)
+                    for (groupIndex in 0..matcher.groupCount()) {
+                        val value = matcher.group(groupIndex) ?: return EngineResult.Failure(EngineErrorCode.PARSE, "AnalyzeByRegex.getElement capture group $groupIndex was null")
+                        row += value
+                    }
+                    if (row.sumOf { it.length.toLong() } > MAX_OUTPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element capture output exceeds the configured limit")
+                    return EngineResult.Success(row)
+                }
+                val nextInput = StringBuilder()
+                var matches = 0
+                while (matcher.find()) {
+                    if (++matches > MAX_MATCHES) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element intermediate stage produced too many matches")
+                    val value = matcher.group()
+                    if (nextInput.length.toLong() + value.length > MAX_OUTPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element intermediate output exceeds the configured limit")
+                    nextInput.append(value)
+                }
+                current = nextInput.toString()
+            }
+            EngineResult.Success(null)
+        } catch (timeout: RegexDeadlineExceeded) {
+            EngineResult.Failure(EngineErrorCode.RULE_TIMEOUT, "Legado regex element rule exceeded its time budget", timeout)
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE, "Legado regex element rule could not be evaluated", error)
+        }
+    }
+
     private fun evaluateRowsWithStages(
         input: String,
         stages: List<String>,

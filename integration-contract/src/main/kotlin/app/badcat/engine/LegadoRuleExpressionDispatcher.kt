@@ -173,7 +173,8 @@ object LegadoRuleExpressionDispatcher {
         )
         if (segments.isEmpty()) return EngineResult.Success("")
 
-        var current: Any? = document.body
+        val originalContent: Any? = document.initialPayload?.raw ?: document.body
+        var current: Any? = originalContent
         for (segment in segments) {
             val prepared = when (val result = LegadoSourceRulePreparer.prepare(
                 parsed = segment,
@@ -258,7 +259,7 @@ object LegadoRuleExpressionDispatcher {
         if (segments.isEmpty()) return EngineResult.Success(null)
         var current: Any? = document.body
         for (segment in segments) {
-            val prepared = when (val result = LegadoSourceRulePreparer.prepare(parsed = segment, content = current, context = context, putContent = document.body)) {
+            val prepared = when (val result = LegadoSourceRulePreparer.prepare(parsed = segment, content = current, context = context, putContent = originalContent)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
@@ -271,10 +272,7 @@ object LegadoRuleExpressionDispatcher {
                         is EngineResult.Failure -> result
                         is EngineResult.Success -> decodeWebJsElementResult(result.value)
                     }
-                    LegadoRuleMode.REGEX -> when (val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(current, prepared.expression)) {
-                        is EngineResult.Failure -> rows
-                        is EngineResult.Success -> EngineResult.Success(rows.value.firstOrNull())
-                    }
+                    LegadoRuleMode.REGEX -> LegadoRegexElementEvaluator.evaluateSourceRuleElementRow(current, prepared.expression)
                     LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> when (val resolved = resolveStaticSourceRuleLeaf(prepared.expression, prepared.mode, contentIsJson)) {
                         is EngineResult.Failure -> resolved
                         is EngineResult.Success -> when (resolved.value.type) {
