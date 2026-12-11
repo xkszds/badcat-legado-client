@@ -39,6 +39,9 @@ object LegadoCollectionPipelineEvaluator {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> Unit
             }
+            // Pinned AnalyzeRule.getElements calls putRule before checking result ?: continue.
+            // A null intermediate value therefore skips this stage and all later selectors.
+            if (payload == null) continue
 
             val evaluated: EngineResult<LegadoCollectionStageValue> = when (stage.mode) {
                 LegadoRuleMode.REGEX -> when (
@@ -97,7 +100,12 @@ object LegadoCollectionPipelineEvaluator {
                 ) {
                     is EngineResult.Failure -> value
                     is EngineResult.Success -> EngineResult.Success(
-                        LegadoCollectionStageValue.JavaScriptValue(value.value),
+                        when (val raw = value.value) {
+                            // The host may wrap a value only after it has positively
+                            // identified Rhino NativeArray; never guess from an Array-like object.
+                            is LegadoCollectionStageValue.NativeArrayValues -> raw
+                            else -> LegadoCollectionStageValue.JavaScriptValue(raw)
+                        },
                     )
                 }
 
