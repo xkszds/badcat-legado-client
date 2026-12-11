@@ -42,13 +42,13 @@ sealed interface LegadoCollectionStageValue {
      * Return the exact typed payload that the next AnalyzeRule stage must consume.
      * No HTML/JSON/node/script value is converted to String here.
      */
-    fun valueForNextStage(): Any = when (this) {
+    fun valueForNextStage(): Any? = when (this) {
         is CssElements -> value
         is XPathNodes -> value
         is JsonValues -> value
         is RegexCaptureRows -> value
         is WebJavaScriptObjects -> value
-        is JavaScriptValue -> value ?: LegadoNullCollectionValue
+        is JavaScriptValue -> value
         is NativeArrayValues -> value
     }
 
@@ -79,6 +79,3 @@ sealed interface LegadoCollectionStageValue {
 
 /** Adapter sentinel for Rhino Scriptable.NOT_FOUND; never stringify this value. */
 object MissingScriptValue
-
-/** Distinguishes a null raw JS result from a missing Kotlin payload in the stage chain. */
-object LegadoNullCollectionValue
