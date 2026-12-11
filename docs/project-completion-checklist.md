@@ -2092,5 +2092,5 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ### 2026-12-11 第三类 0869 XPath 解析上下文与 collection 回归（未验证）
 - 对照固定上游 `AnalyzeByXPath.strToJXDocument` 与 `SourceHtmlParser`：XML 声明使用 XML parser；HTML 使用 Legado 的 HTML TagSet（HTML namespace 新 tag 设置 SelfClose）；以 `</td>` 结尾的片段先包 `tr`，以 `</tr>`/`</tbody>` 结尾再包 `table`。标记不依赖 contentType，和上游字符串输入路径一致。
 - 新增 3 项 XPath evaluator 测试源码：XML 标签大小写敏感、td 表格片段解析、collection 分支顺序/重复保留及错误传播。XPath evaluator 测试源码由 4 项增至 7 项。
-- collection adapter 目前仍把 JXNode 转成字符串（Element 为 outerHtml、非 Element 为 asString）；上游 `getElements()` 返回原始 JXNode 列表，节点对象到下游消费者的兼容边界尚未完成。
+- collection adapter 目前仍把 JXNode 转成字符串（Element 为 outerHtml、非 Element 为 asString）；上游 `JXNode.value()` 可返回 Element、String、Number、Boolean、Date 等类型，`getElements()` 保留 JXNode 列表，当前 `List<String>` 会丢失非字符串值类型，节点对象到下游消费者的兼容边界尚未完成。
 - 未运行 Gradle、单元测试或 CI；不构成验证通过证据。未构建 APK、未使用服务器，原版 APK/数据保持只读。
