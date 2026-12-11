@@ -4,15 +4,15 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 0729 Room 持久化仍为 PARTIAL / NOT VERIFIED。Run #31（ID `48661744450`，SHA `8b4d32b`）已完整通过：集成契约 524 项、Room JVM 15 项、Android Room Instrumentation 65 项全部通过；KSP/schema export、Android 测试编译成功。此结果不覆盖后续 `20d20e2` 嵌套 ReadConfig wire 同步改动。Run #32（ID `48662230003`，SHA `20d20e2`）attempt 2 正在执行，专门验证该改动；最终 Instrumentation 报告尚未产生。第一阶段未完成。
+- **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0848，共 248 条；Run #31 已通过，Run #32 attempt 2 正在验证 `20d20e2`，详见最新日期记录。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0849，共 249 条；第一阶段已通过 Run #32 attempt 2 正式验收，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
 - production composition roots 未接 nested evaluator；nested java.ajax 继续 fail-closed。PoC-3 NOT APPROVED。
-- 已有专用 Layer-1-only test workflow，用户明确授权其验证用途；Run #31 已实际运行并产生报告；Run #32 attempt 2 正在验证。不得触发 APK 构建 workflow、构建/交付 APK、取消其他运行或进入第二层八大类验收。
+- 已有专用 Layer-1-only test workflow；Run #32 attempt 2 已实际运行并逐项核验报告。第一阶段已验收；下一步进入六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。不得触发 APK 构建 workflow、构建/交付 APK、取消其他运行或进入第二层八大类验收。
 - 用户已明确规定大规模补齐顺序：①官方模型与无损序列化；②完整 AnalyzeRule/AnalyzeUrl；③Rhino 扩展 API、BaseSource 与 JS 生命周期；④统一搜索/详情/目录/正文链；⑤批量正文、缓存令牌与持久化；⑥最后才做坏坏猫 UI 集成与完整验收。此顺序覆盖旧建议中的 UI 优先方案。
 - 原版 APK/数据只读；固定书源 JSON 不变；优先 GitHub；不擅自启动/取消 CI。
 
@@ -1949,3 +1949,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **Run #32 当前状态：** Actions ID `48662230003`，提交 `20d20e29afc6af4f02b56c44b626ce83705cb668`，attempt 2 已启动；专门验证嵌套 ReadConfig typed/raw lossless merge。此前 artifact 只有 524 项集成契约和 15 项 Room JVM 结果，没有 Android Instrumentation XML，日志显示 `connectedDebugAndroidTest` 被取消，因此不能作为测试结果；当前 attempt 2 尚在启动阶段，等待最终报告。
 - **阶段判断：** Run #31 的 65 项 Instrumentation 全通过是重要进展，但只证明 `8b4d32b`；`20d20e2` 尚未被完整验证，Stage 1 继续 PARTIAL / NOT VERIFIED，不进入 AnalyzeRule。
 - **边界：** 只使用专用 test-only workflow；未构建可分发 APK、未使用服务器、未访问或修改原版 APK/数据。
+
+## 2026-12-11 第一阶段正式验收通过（0849）
+
+- **验收提交：** `20d20e29afc6af4f02b56c44b626ce83705cb668`（Run #32，Actions ID `48662230003`，attempt 2）。Workflow/job 均为 success，所有步骤完成。
+- **Artifact：** `badcat-legado-stage1-test-evidence`，ID `16470006334`。已下载并检查全部 XML 与 schema 文件。
+- **真实测试结果：** integration-contract 51 份 XML 合计 524/524；Room JVM 15/15；Android Room Instrumentation 65/65；全部 0 failures、0 errors、0 skipped。模型契约 `LegadoUpstreamModelsTest` 63/63；ReplaceRule codec 9 项包含在集成总数内；关键嵌套 ReadConfig typed/raw 快照同步回归通过。
+- **构建/依赖证据：** 固定 Rhino artifact 与扩展源码校验成功；Room KSP/schema export 成功，artifact 含 `app/schemas/app.badcat.client.storage.LegadoCoreDatabase/1.json`（29,599 bytes）；Android Instrumentation Kotlin 编译成功；模拟器实际运行完成 65 项。此 workflow 是 test-only，不是可分发 APK 构建。
+- **阶段结论：** 第一阶段“官方上游模型与无损序列化”正式验收通过，按 AGENTS 顺序进入第二阶段“完整 AnalyzeRule / AnalyzeUrl”。Book/Chapter/SearchBook Room API 尚未接入统一 search/detail/TOC 生产链，归属后续第 4 阶段，不与第一阶段验收混淆。
+- **边界：** 未触发 APK build workflow、未构建/交付 APK、未使用服务器、未访问或修改原版 APK/数据；第二层八大类验收仍未授权。
