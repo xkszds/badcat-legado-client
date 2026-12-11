@@ -252,6 +252,28 @@ class LegadoUrlResolverTest {
         assertEquals("https://example.com/search#%E2%99%A4%23Qyc", value.url)
     }
     @Test
+    fun preservesOriginAndServerIdAsMetadataWithoutTurningThemIntoRequestHeaders() {
+        val result = LegadoUrlResolver.resolve(
+            "https://example.com/",
+            """search, {"origin":"https://origin.example/book/7","serverID":42}""",
+        )
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
+        assertEquals("https://example.com/search", resolved.url)
+        assertEquals("https://origin.example/book/7", resolved.origin)
+        assertEquals(42L, resolved.serverId)
+        assertEquals(emptyMap(), resolved.headers)
+    }
+
+    @Test
+    fun rejectsNonIntegerServerIdMetadata() {
+        val result = LegadoUrlResolver.resolve(
+            "https://example.com/",
+            """search, {"serverID":"not-a-number"}""",
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(result).code)
+    }
+
+    @Test
     fun defaultsToZeroRetriesAndHonorsExplicitRetryCount() {
         val default = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve("https://example.com/", "/search"),
