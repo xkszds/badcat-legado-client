@@ -171,4 +171,55 @@ class XPathRuleEvaluatorTest {
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
+
+
+    @Test
+    fun typedPayloadAcceptsNativeDocumentElementAndElementsInputs() {
+        val document = org.jsoup.Jsoup.parse(
+            """<section><p>One</p><p>Two</p></section>""",
+        )
+        val section = document.selectFirst("section")!!
+        val payloads: List<Any> = listOf(
+            document,
+            section,
+            org.jsoup.select.Elements(section),
+        )
+
+        payloads.forEach { payload ->
+            val result = XPathRuleEvaluator.evaluateNodesFromPayload(payload, "//p/text()")
+            val values = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+            assertEquals(listOf("One", "Two"), values.map { it.asString() })
+        }
+    }
+
+    @Test
+    fun typedPayloadKeepsElementBackedJxNodeAsNativeXPathContext() {
+        val document = org.jsoup.Jsoup.parse(
+            """<section><p>Native child</p></section>""",
+        )
+        val sectionNode = org.seimicrawler.xpath.JXDocument.create(document)
+            .selN("//section")
+            .single()
+
+        val result = XPathRuleEvaluator.evaluateNodesFromPayload(sectionNode, ".//p/text()")
+        val values = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+
+        assertEquals(listOf("Native child"), values.map { it.asString() })
+    }
+
+    @Test
+    fun typedPayloadUsesStringRepresentationForOtherObjects() {
+        val payload = object {
+            override fun toString(): String =
+                """<Catalog><Book><Title>Serialized XML</Title></Book></Catalog>"""
+        }
+
+        val result = XPathRuleEvaluator.evaluateNodesFromPayload(
+            payload,
+            "//Catalog/Book/Title/text()",
+        )
+        val values = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+
+        assertEquals(listOf("Serialized XML"), values.map { it.asString() })
+    }
 }
