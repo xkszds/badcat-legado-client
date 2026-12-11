@@ -100,4 +100,38 @@ class RuleCombinationEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun mixedOperatorsFollowTheFirstTopLevelSeparatorFromPinnedRuleAnalyzer() {
+        assertEquals(
+            listOf("A", "B", "C", "D", "E"),
+            RuleCombinationEvaluator.evaluateNested("primary && empty || secondary && third") {
+                fixture[it].orEmpty()
+            },
+        )
+        assertEquals(
+            listOf("C", "D", "E"),
+            RuleCombinationEvaluator.evaluateNested("empty || secondary && third") {
+                fixture[it].orEmpty()
+            },
+        )
+        assertEquals(
+            listOf("A", "C", "B", "D"),
+            RuleCombinationEvaluator.evaluateNested("primary %% secondary && third") {
+                fixture[it].orEmpty()
+            },
+        )
+    }
+
+    @Test
+    fun resultAwareMixedOperatorsPreserveLeftToRightFallbackAndFailureRules() {
+        val visited = mutableListOf<String>()
+        val result = RuleCombinationEvaluator.evaluateNestedResult("empty || secondary && third") {
+            visited += it
+            EngineResult.Success(fixture[it].orEmpty())
+        }
+        assertEquals(listOf("C", "D", "E"), assertIs<EngineResult.Success<List<String>>>(result).value)
+        assertEquals(listOf("empty", "secondary", "third"), visited)
+    }
+
 }
