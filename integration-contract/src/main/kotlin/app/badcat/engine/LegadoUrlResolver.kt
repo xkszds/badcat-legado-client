@@ -355,8 +355,6 @@ object LegadoUrlResolver {
 
 data class LegadoResolvedUrl(
     val url: String,
-    /** Absolute URL with the original, unencoded query for AnalyzeUrl's pre-encoding js stage. */
-    val urlForScript: String? = null,
     val method: String = "GET",
     val headers: Map<String, String> = emptyMap(),
     val body: String? = null,
@@ -370,4 +368,6 @@ data class LegadoResolvedUrl(
     val origin: String? = null,
     /** AnalyzeUrl server/WebDAV metadata; deliberately not sent as an HTTP request field. */
     val serverId: Long? = null,
+    /** Absolute URL with the original, unencoded query for AnalyzeUrl's pre-encoding js stage. */
+    val urlForScript: String? = null,
 )
