@@ -48,3 +48,5 @@ Track these as separate workstreams and verify each with fixtures and tests:
 9. Android integration: end-to-end search -> detail -> TOC -> chapter content while preserving the existing UI.
 
 Do not mark a workstream complete based only on compilation. Require focused tests and, where possible, an end-to-end fixture. Keep upstream site failures (403/404/429/5xx, TLS validation, timeouts) separate from engine compatibility defects.
+## User-directed upstream parity rule
+- For Legado compatibility work, the user explicitly requires behavior to match the pinned upstream commit `330e606c4d57e08adc056ff8ab7a4132c784da9` even where upstream behavior is less restrictive or has weaker security/isolation. Do not silently substitute local hardening, source isolation, or safer defaults for upstream semantics. Implement the pinned upstream behavior, add focused regression coverage, and document the concrete security/privacy trade-off plainly. This applies to redirects, cookies, proxy behavior, TLS and request handling. It does not authorize changing unrelated project safety controls or the CI/APK/server authorization boundary.
