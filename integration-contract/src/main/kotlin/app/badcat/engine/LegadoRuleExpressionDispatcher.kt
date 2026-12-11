@@ -14,9 +14,8 @@ data class ResolvedLegadoRuleExpression(
 object LegadoRuleExpressionDispatcher {
 
     /**
-     * Adapts only a single, static upstream SourceRule to the existing selector
-     * dispatcher. Dynamic segments, variable writes, regex replacement and
-     * execution modes remain fail-closed until their runtime semantics exist.
+     * Resolves one static SourceRule leaf. Combined expressions must be evaluated
+     * branch-by-branch because each branch can select a different upstream mode.
      */
     fun resolveSourceRule(
         sourceRule: String,
@@ -24,35 +23,11 @@ object LegadoRuleExpressionDispatcher {
     ): EngineResult<ResolvedLegadoRuleExpression> {
         val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
         if (segments.size != 1) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Multi-segment Legado SourceRule requires the complete AnalyzeRule runtime",
-            )
+            return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
         }
         val parsed = segments.single()
-        if (parsed.putValues.isNotEmpty() ||
-            parsed.parts.any { it.kind != LegadoRulePartKind.LITERAL } ||
-            parsed.replaceRegex.isNotEmpty() ||
-            parsed.replacement.isNotEmpty() ||
-            parsed.replaceFirst
-        ) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Dynamic variables, expressions and replacement suffixes require the complete AnalyzeRule runtime",
-            )
-        }
-        val expression = parsed.rule.trim()
-        if (expression.isEmpty()) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Legado SourceRule selector is blank",
-            )
-        }
         val combined = try {
-            RuleExpressionTokenizer.splitByFirstTopLevelOperator(
-                expression,
-                allowLeadingColonRegex = false,
-            )
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(parsed.rule)
         } catch (error: Exception) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -61,54 +36,100 @@ object LegadoRuleExpressionDispatcher {
             )
         }
         if (combined.operator != null) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Combined SourceRule expressions require the full AnalyzeRule dispatcher",
-            )
+            return unsupportedSourceRule("Combined SourceRule must be evaluated branch-by-branch")
         }
-        return when (parsed.mode) {
-            LegadoRuleMode.XPATH ->
-                EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.XPATH, expression))
-            LegadoRuleMode.JSON ->
-                EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.JSON_PATH, expression))
-            LegadoRuleMode.DEFAULT -> resolve(expression)
-            LegadoRuleMode.JS, LegadoRuleMode.REGEX, LegadoRuleMode.WEB_JS ->
-                EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "Legado ${parsed.mode.name} SourceRule requires its dedicated runtime",
-                )
-        }
+        return resolveStaticSourceRuleLeaf(parsed.rule, parsed.mode, contentIsJson)
     }
 
-    /** Evaluate the safe static subset of one upstream SourceRule. */
+    /** Evaluate scalar/string-list SourceRule semantics for static selector branches. */
     fun evaluateSourceRule(
         document: SourceDocument,
         sourceRule: String,
         contentIsJson: Boolean = false,
-    ): EngineResult<List<String>> =
-        when (val resolved = resolveSourceRule(sourceRule, contentIsJson)) {
-            is EngineResult.Failure -> resolved
-            is EngineResult.Success ->
-                SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+    ): EngineResult<List<String>> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
+        if (segments.size != 1) {
+            return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
         }
+        val root = segments.single()
+        if (!isStaticSourceRule(root)) {
+            return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
+        }
+        return evaluateCombined(root.rule) { branch ->
+            when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
+                is EngineResult.Failure -> resolved
+                is EngineResult.Success ->
+                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+            }
+        }
+    }
 
-    /** Evaluate a static SourceRule in upstream collection-root context. */
+    /** Evaluate collection-root SourceRule semantics branch-by-branch. */
     fun evaluateSourceRuleElements(
         document: SourceDocument,
         sourceRule: String,
         contentIsJson: Boolean = false,
-    ): EngineResult<List<String>> =
-        when (val resolved = resolveSourceRule(sourceRule, contentIsJson)) {
-            is EngineResult.Failure -> resolved
-            is EngineResult.Success -> when (resolved.value.type) {
-                SelectorRuleType.CSS ->
-                    CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                SelectorRuleType.XPATH ->
-                    XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                SelectorRuleType.JSON_PATH ->
-                    JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+    ): EngineResult<List<String>> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
+        if (segments.size != 1) {
+            return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
+        }
+        val root = segments.single()
+        if (!isStaticSourceRule(root)) {
+            return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
+        }
+        return evaluateCombined(root.rule) { branch ->
+            when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
+                is EngineResult.Failure -> resolved
+                is EngineResult.Success -> when (resolved.value.type) {
+                    SelectorRuleType.CSS ->
+                        CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                    SelectorRuleType.XPATH ->
+                        XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                    SelectorRuleType.JSON_PATH ->
+                        JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                }
             }
         }
+    }
+
+    private fun isStaticSourceRule(rule: ParsedLegadoSourceRule): Boolean =
+        rule.putValues.isEmpty() &&
+            rule.parts.all { it.kind == LegadoRulePartKind.LITERAL } &&
+            rule.replaceRegex.isEmpty() &&
+            rule.replacement.isEmpty() &&
+            rule.replacementTail.isEmpty() &&
+            !rule.replaceFirst &&
+            rule.mode !in setOf(LegadoRuleMode.JS, LegadoRuleMode.REGEX, LegadoRuleMode.WEB_JS)
+
+    private fun resolveStaticSourceRuleLeaf(
+        expression: String,
+        inheritedMode: LegadoRuleMode,
+        contentIsJson: Boolean,
+    ): EngineResult<ResolvedLegadoRuleExpression> {
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            expression,
+            initialMode = inheritedMode,
+            contentIsJson = contentIsJson,
+        )
+        if (!isStaticSourceRule(parsed)) {
+            return unsupportedSourceRule("Dynamic or executable SourceRule branch is not supported")
+        }
+        val rule = parsed.rule.trim()
+        if (rule.isEmpty()) return unsupportedSourceRule("Legado SourceRule selector is blank")
+        return when (parsed.mode) {
+            LegadoRuleMode.XPATH ->
+                EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.XPATH, rule))
+            LegadoRuleMode.JSON ->
+                EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.JSON_PATH, rule))
+            LegadoRuleMode.DEFAULT -> resolve(rule)
+            LegadoRuleMode.JS, LegadoRuleMode.REGEX, LegadoRuleMode.WEB_JS ->
+                unsupportedSourceRule("Legado ${parsed.mode.name} SourceRule requires its dedicated runtime")
+        }
+    }
+
+    private fun unsupportedSourceRule(message: String): EngineResult.Failure =
+        EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, message)
 
     /** Collection-root rules support CSS/XPath/JSONPath and bounded regex branches. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
