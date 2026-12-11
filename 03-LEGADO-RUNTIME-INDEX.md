@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0909。
+- 第三类登记范围：0001–0910。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -38,6 +38,7 @@
 
 ## 最新任务简记
 
+- **0910（AnalyzeByJSonPath getObject/getList 与 collection 入口）：** 固定上游 `getObject` 原样返回 `ctx.read(rule)`，不转换类型；`getList` 严格接受 List 并复制 ArrayList，非 List/数组/标量/null/读取异常回退空列表。`getList` 组合 `&&/||/%%` 跳过空分支、`||` 首个非空短路、`%%` 按首个非空列表长度交错并跳过 null；`getElement` JSON mode 用 getObject，`getElementsRaw/getElements` 用 getList。collection pipeline 已统一复用 `LegadoJsonPathResultAdapter.parse/getList`，ReadContext复用、String/原生对象解析遵循上游，不再接受 Java Array。补充 getObject raw typed API；在现有测试中扩展异常/空值/Array边界，无新增测试方法。未运行 Gradle/测试/CI，生产 Rhino host 未接线。
 - **0909（AnalyzeByJSonPath innerRule 与 scalar/list 组合）：** 固定上游 splitRule 先选最早顶层运算符，再按同一运算符切分并递归；scalar getString 只识别 &&/||，list getStringList 识别 &&/||/%%。scalar && 顺序拼接非空分支并换行，|| 首个非空短路；list && 顺序拼接、|| 首个非空短路、%% 按位置交错且受首个非空列表长度限制。innerRule 仅替换返回非空值的平衡 {$...} token，未解析 token 按上游 innerRule 游标推进规则保留，无成功替换时回退完整原规则。读取异常按 API 回退空字符串/空列表。新增隔离 LegadoJsonPathRuleAdapter 和 6 项测试源码，未执行 Gradle/测试/CI；生产 Rhino host 未接线。
 - **0908（AnalyzeByJSonPath raw result 与 scalar/list 解包）：** 固定上游 parse 对 ReadContext/String/其他对象的处理；新增 raw JSONPath read 保留 Any?，并分别对齐 getString（List 换行拼接、scalar/null toString）、getStringList（List 逐项 stringify、scalar/null 单项列表）与 getList（仅 List，复制 ArrayList；非 List 返回空列表）的结果形状。raw read 保留 typed Failure，便于诊断；各转换 API 对读取错误回退上游默认空结果。确认 NOT_FOUND 过滤只属于 AnalyzeRule.getElements 的 JS collection 最终解包，不属于 JSONPath analyzer。新增 7 项测试源码，未执行 Gradle/测试/CI。
 - **0907（第二阶段 NativeObject raw result 与 preparer callback 边界）：** 固定上游 `getString/getStringList` 与 `SourceRule.makeUpRule`：NativeObject scalar JS/JSONPath 结果按对象 `toString()`、null 为空串；list 路径 String 拆行、List 仅执行擦除后的 `as? List<String>`，非 List/null/Undefined/NOT_FOUND/数组普通模式返回 null、URL 模式返回空列表。修正 preparer 的 @put、@get、nested-rule 与 JS 插值回调异常为 typed Failure，CancellationException 原样传播。新增 initial payload 3 项（累计32）和 preparer 3 项（累计15）测试源码，未执行 Gradle/测试/CI。
