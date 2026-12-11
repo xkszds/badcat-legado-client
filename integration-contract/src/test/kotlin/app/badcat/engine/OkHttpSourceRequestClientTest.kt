@@ -702,9 +702,9 @@ class OkHttpSourceRequestClientTest {
                 val connectHeader = ByteArray(4)
                 input.readFully(connectHeader)
                 val host = when (connectHeader[3].toInt() and 0xff) {
-                    0x01 -> InetAddress.getByAddress(ByteArray(4).also(input::readFully)).hostAddress
-                    0x03 -> String(ByteArray(input.readUnsignedByte()).also(input::readFully), StandardCharsets.US_ASCII)
-                    0x04 -> InetAddress.getByAddress(ByteArray(16).also(input::readFully)).hostAddress
+                    0x01 -> InetAddress.getByAddress(ByteArray(4).also { input.readFully(it) }).hostAddress
+                    0x03 -> String(ByteArray(input.readUnsignedByte()).also { input.readFully(it) }, StandardCharsets.US_ASCII)
+                    0x04 -> InetAddress.getByAddress(ByteArray(16).also { input.readFully(it) }).hostAddress
                     else -> error("Unexpected SOCKS5 address type")
                 }
                 observedHost.set(host)
@@ -771,11 +771,13 @@ class OkHttpSourceRequestClientTest {
                     output.flush()
                     val connectHeader = ByteArray(4)
                     input.readFully(connectHeader)
-                    when (connectHeader[3].toInt() and 0xff) {
-                        0x01 -> input.skipBytes(4)
-                        0x03 -> input.skipBytes(input.readUnsignedByte())
-                        0x04 -> input.skipBytes(16)
+                    val addressLength = when (connectHeader[3].toInt() and 0xff) {
+                        0x01 -> 4
+                        0x03 -> input.readUnsignedByte()
+                        0x04 -> 16
+                        else -> error("Unexpected SOCKS5 address type")
                     }
+                    input.readFully(ByteArray(addressLength))
                     input.readUnsignedShort()
                     connectRequestReceived.countDown()
                     if (input.read() == -1) clientDisconnected.countDown()
