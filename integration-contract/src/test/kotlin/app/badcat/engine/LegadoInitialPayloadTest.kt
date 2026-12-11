@@ -78,6 +78,7 @@ class LegadoInitialPayloadTest {
         val result = LegadoInitialPayload.nativeObject(
             value = Any(),
             readProperty = { _, _ -> EngineResult.Success("value") },
+            evaluateJsonPath = { _, _ -> EngineResult.Success("value") },
         )
         assertIs<EngineResult.Failure>(result)
     }
