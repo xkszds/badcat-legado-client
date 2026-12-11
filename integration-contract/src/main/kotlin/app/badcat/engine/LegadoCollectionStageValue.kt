@@ -49,14 +49,14 @@ sealed interface LegadoCollectionStageValue {
      * Return the exact typed payload that the next AnalyzeRule stage must consume.
      * No HTML/JSON/node/script value is converted to String here.
      */
-    fun valueForNextStage(): Any? = when (this) {
-        is CssElements -> value
-        is XPathNodes -> value
-        is JsonValues -> value
-        is RegexCaptureRows -> value
-        is WebJavaScriptObjects -> value
-        is JavaScriptValue -> value
-        is NativeArrayValues -> this.nativeArray ?: this.value
+    fun valueForNextStage(): Any? = when (val stage = this) {
+        is CssElements -> stage.value
+        is XPathNodes -> stage.value
+        is JsonValues -> stage.value
+        is RegexCaptureRows -> stage.value
+        is WebJavaScriptObjects -> stage.value
+        is JavaScriptValue -> stage.value
+        is NativeArrayValues -> stage.nativeArray ?: stage.value
     }
 
     /**
@@ -65,18 +65,18 @@ sealed interface LegadoCollectionStageValue {
      * [MissingScriptValue] at the Rhino boundary) are removed without stringification.
      */
     fun unwrapFinalValues(): List<Any> {
-        val values: List<*> = when (this) {
-            is CssElements -> value.toList()
-            is XPathNodes -> value
-            is JsonValues -> value
-            is RegexCaptureRows -> value
-            is WebJavaScriptObjects -> value
-            is JavaScriptValue -> when (val raw = value) {
+        val values: List<*> = when (val stage = this) {
+            is CssElements -> stage.value.toList()
+            is XPathNodes -> stage.value
+            is JsonValues -> stage.value
+            is RegexCaptureRows -> stage.value
+            is WebJavaScriptObjects -> stage.value
+            is JavaScriptValue -> when (val raw = stage.value) {
                 is List<*> -> raw
                 is Array<*> -> raw.toList()
                 else -> emptyList<Any?>()
             }
-            is NativeArrayValues -> value
+            is NativeArrayValues -> stage.value
         }
         return values.filterNotNull()
             .filterNot { it === MissingScriptValue }
