@@ -339,6 +339,7 @@ class SourceRequestFactoryTest {
             charset = "UTF-8",
             origin = "https://origin.example/book/7",
             serverId = 42L,
+            dnsIp = "1.1.1.1,8.8.8.8",
         )
 
         val result = SourceRequestFactory.create(source(), resolved)
@@ -354,6 +355,7 @@ class SourceRequestFactoryTest {
         assertEquals("UTF-8", request.responseCharset)
         assertEquals("https://origin.example/book/7", request.origin)
         assertEquals(42L, request.serverId)
+        assertEquals("1.1.1.1,8.8.8.8", request.dnsIp)
     }
     @Test
     fun rejectsHeaderInjectionInsideImportedSourceHeaderJson() {
