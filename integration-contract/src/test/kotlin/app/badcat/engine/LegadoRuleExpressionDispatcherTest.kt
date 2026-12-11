@@ -469,4 +469,156 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    private class SourceRuleContext : LegadoSourceRuleContext {
+        val variables = linkedMapOf<String, String>()
+        val javascriptCalls = mutableListOf<Pair<String, String>>()
+        val webJavaScriptCalls = mutableListOf<Pair<String, String>>()
+
+        override fun getVariable(name: String): String = variables[name].orEmpty()
+        override fun putVariable(name: String, value: String) {
+            variables[name] = value
+        }
+
+        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+            when (rule) {
+                "page-rule" -> EngineResult.Success("chapter-2")
+                "@XPath: //a" -> EngineResult.Success("nested-rule-result")
+                else -> EngineResult.Success("nested:$rule")
+            }
+
+        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+            javascriptCalls += script to content.toString()
+            return EngineResult.Success("js:$script")
+        }
+
+        override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
+            webJavaScriptCalls += script to content.toString()
+            return EngineResult.Success("web:$script")
+        }
+    }
+
+    @Test
+    fun executesPutGetAndNestedRuleReferencesThroughTheIntegratedScalarDispatcher() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<main><h1>Book</h1></main>",
+        )
+        val context = SourceRuleContext()
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            """@put:{"page":"page-rule"}@get:{page}""",
+            context,
+        )
+        assertEquals("chapter-2", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals("chapter-2", context.variables["page"])
+
+        val nested = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "{{@XPath: //a}}",
+            context,
+        )
+        assertEquals(
+            "nested-rule-result",
+            assertIs<EngineResult.Success<String>>(nested).value,
+        )
+    }
+
+    @Test
+    fun dispatchesInlineJavaScriptAndWebJavaScriptOnlyThroughExplicitHostCallbacks() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<h1>Book</h1>",
+        )
+        val context = SourceRuleContext()
+        val js = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "<js>return 'book'</js>",
+            context,
+        )
+        assertEquals("js:return 'book'", assertIs<EngineResult.Success<String>>(js).value)
+        assertEquals(listOf("return 'book'"), context.javascriptCalls.map { it.first })
+
+        val webJs = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@webjs:document.title",
+            context,
+        )
+        assertEquals("web:document.title", assertIs<EngineResult.Success<String>>(webJs).value)
+        assertEquals(listOf("document.title"), context.webJavaScriptCalls.map { it.first })
+    }
+
+    @Test
+    fun executesSequentialSourceRuleSegmentsAndPassesPreviousResultToNextScript() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<main><h1>Book title</h1></main>",
+        )
+        val context = SourceRuleContext()
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: main > h1@text<js>append</js>",
+            context,
+        )
+        assertEquals("js:append", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals("Book title", context.javascriptCalls.single().second)
+    }
+
+    @Test
+    fun appliesDynamicSourceRuleReplacementAfterSelectorExtraction() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<h1>Old title</h1>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: h1@text##Old##New",
+            SourceRuleContext(),
+        )
+        assertEquals("New title", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
+    fun keepsWebJsFailClosedWhenNoWebViewHostIsProvided() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/", "<h1>Book</h1>"),
+            "@webjs:document.title",
+            object : LegadoSourceRuleContext {
+                override fun getVariable(name: String) = ""
+                override fun putVariable(name: String, value: String) = Unit
+                override fun evaluateNestedRule(rule: String, content: Any?) =
+                    EngineResult.Success(rule)
+                override fun evaluateJavaScript(script: String, content: Any?) =
+                    EngineResult.Success(script)
+            },
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+
+    @Test
+    fun propagatesSourceRulePreparationAndScriptHostFailures() {
+        val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+                EngineResult.Failure(EngineErrorCode.PARSE, "nested rule failed")
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "script host disabled")
+        }
+        val nested = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/", "<h1>Book</h1>"),
+            "@get:{missing}",
+            context,
+        )
+        assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(nested).code)
+
+        val script = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/", "<h1>Book</h1>"),
+            "<js>return 1</js>",
+            context,
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(script).code)
+    }
+
 }
