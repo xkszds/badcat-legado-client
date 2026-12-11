@@ -123,16 +123,21 @@ object SourceRequestFactory {
         // AnalyzeUrl consumes the exact lowercase "proxy" source-header key as
         // client configuration; it is never sent as an HTTP request header.
         val sourceProxy = sourceHeaders.remove("proxy")
-        if (!sourceProxy.isNullOrBlank()) {
-            if (!dnsIp.isNullOrBlank()) {
+        val proxyConfig = sourceProxy?.takeIf { it.isNotBlank() }?.let { rawProxy ->
+            try {
+                parseLegadoProxyConfig(rawProxy)
+            } catch (invalid: IllegalArgumentException) {
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
-                    "dnsIp cannot be used together with a proxy",
+                    invalid.message ?: "Invalid source proxy configuration",
+                    invalid,
                 )
             }
+        }
+        if (proxyConfig != null && !dnsIp.isNullOrBlank()) {
             return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Book source proxy requires a proxy-aware HTTP transport",
+                EngineErrorCode.INVALID_SOURCE,
+                "dnsIp cannot be used together with a proxy",
             )
         }
 
@@ -192,6 +197,7 @@ object SourceRequestFactory {
                 origin = origin,
                 serverId = serverId,
                 dnsIp = dnsIp,
+                proxy = proxyConfig,
             ),
         )
     }
