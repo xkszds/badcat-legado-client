@@ -43,7 +43,7 @@ class LegadoCollectionPipelineEvaluatorTest {
             body = """<div class="book">One</div><div class="book">Two</div>""",
         )
 
-        val result = LegadoCollectionPipelineEvaluator.evaluate(
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
             document,
             "@CSS: div.book",
             TestContext(),
