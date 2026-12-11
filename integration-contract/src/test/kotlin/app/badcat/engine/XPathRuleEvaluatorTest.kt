@@ -101,6 +101,54 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun collectionApiPreservesNativeXPathNumberBooleanAndStringValues() {
+        val number = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(
+            XPathRuleEvaluator.evaluateNodes(document, "count(//p[@class='name'])"),
+        ).value.single()
+        assertEquals(true, number.isNumber())
+        assertEquals(2.0, (number.value() as Number).toDouble())
+
+        val boolean = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(
+            XPathRuleEvaluator.evaluateNodes(document, "boolean(//p[@class='name'])"),
+        ).value.single()
+        assertEquals(true, boolean.isBoolean())
+        assertEquals(true, boolean.value())
+
+        val string = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(
+            XPathRuleEvaluator.evaluateNodes(document, "string(//p[@class='name'][1])"),
+        ).value.single()
+        assertEquals(true, string.isString())
+        assertEquals("Alpha", string.value())
+    }
+
+    @Test
+    fun typedCollectionCombinationKeepsEachNativeNodeValue() {
+        val result = XPathRuleEvaluator.evaluateNodes(
+            document,
+            "count(//p[@class='name']) && boolean(//p[@class='name'])",
+        )
+        val nodes = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+        assertEquals(2, nodes.size)
+        assertEquals(true, nodes[0].isNumber())
+        assertEquals(true, nodes[1].isBoolean())
+    }
+
+    @Test
+    fun stringCollectionAdapterRetainsLegacyElementAndScalarConversion() {
+        val result = XPathRuleEvaluator.evaluateElements(
+            document,
+            "//p[@class='name']",
+        )
+        assertEquals(
+            listOf(
+                """<p class="name">Alpha</p>""",
+                """<p class="name">Beta</p>""",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun combinesXPathFallbackRules() {
         val result = XPathRuleEvaluator.evaluate(
             document,
