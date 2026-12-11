@@ -14,7 +14,7 @@
 
 ## 重要验证证据
 
-- **0892（第二阶段 typed collection pipeline）：** 新增多段 SourceRule collection pipeline 与 dispatcher 入口，逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派并原样传递 typed payload；不执行 makeUpRule/replacement suffix。增加 raw JS Any? 与 WebJS object-list callback contract，默认 fail-closed，生产 Rhino/WebView host 尚未接入。JSONPath typed payload 增加组合运算支持。新增 pipeline 7 项、JSONPath 2 项测试源码，未执行。
+- **0892（第二阶段 typed collection pipeline）：** 新增多段 SourceRule collection pipeline 与 dispatcher 入口，逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派并原样传递 typed payload；不执行 makeUpRule/replacement suffix。增加 raw JS Any? 与 WebJS object-list callback contract，默认 fail-closed，生产 Rhino/WebView host 尚未接入。JSONPath typed payload 增加组合运算支持。新增 pipeline 9 项、JSONPath 2 项测试源码，未执行；覆盖 CSS→JS→CSS、WebJS object maps、null 中间值跳过、host-confirmed NativeArray 解包。
 - **0891（第二阶段 typed payload consumer 矩阵审查）：** 核对 CSS/XPath/JSONPath/Regex 各自原生 payload consumer；不存在通用 `evaluateCollectionPayloadStage` 方法，统一执行入口由 0892 pipeline 提供。
 - **0890（第二阶段 Regex typed payload consumer）：** Regex 输入严格按上游 `res.toString()`，新增 raw payload 入口与 1 项测试源码，未执行。
 - **0889（第二阶段 XPath typed payload consumer）：** 原生消费 JXNode、Document、Element、Elements；新增 3 项测试源码，未执行。
