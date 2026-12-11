@@ -470,7 +470,7 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
-    private class SourceRuleContext : LegadoSourceRuleContext {
+    private open class SourceRuleContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val javascriptCalls = mutableListOf<Pair<String, String>>()
         val webJavaScriptCalls = mutableListOf<Pair<String, String>>()
