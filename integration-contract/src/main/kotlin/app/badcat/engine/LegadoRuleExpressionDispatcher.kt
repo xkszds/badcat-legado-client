@@ -78,7 +78,7 @@ object LegadoRuleExpressionDispatcher {
         if (!isStaticSourceRule(root)) {
             return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
         }
-        return evaluateCombined(root.rule) { branch ->
+        return evaluateCombined(root.rule, allowLeadingColonRegex = false) { branch ->
             when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
                 is EngineResult.Failure -> resolved
                 is EngineResult.Success -> when (resolved.value.type) {
@@ -294,7 +294,7 @@ object LegadoRuleExpressionDispatcher {
 
         val branches = ArrayList<List<String>>()
         for (part in split.rules) {
-            when (val result = evaluateCombined(part, evaluateBranch)) {
+            when (val result = evaluateCombined(part, allowLeadingColonRegex, evaluateBranch)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> if (result.value.isNotEmpty()) branches += result.value
             }
