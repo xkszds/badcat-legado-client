@@ -1,0 +1,84 @@
+package app.badcat.engine
+
+import com.google.gson.internal.LinkedTreeMap
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertSame
+
+class LegadoInitialPayloadTest {
+
+    private class RecordingContext : LegadoSourceRuleContext {
+        val puts = mutableListOf<Pair<String, String>>()
+        override fun getVariable(name: String): String = ""
+        override fun putVariable(name: String, value: String) {
+            puts += name to value
+        }
+        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+            EngineResult.Success("nested")
+        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
+            EngineResult.Success("script")
+    }
+
+    @Test
+    fun classifiesOnlyTheExactGsonLinkedTreeMapRuntimeType() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("title", "Map title")
+        }
+        val classified = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        assertSame(raw, classified.raw)
+
+        val rejected = LegadoInitialPayload.linkedTreeMap(linkedMapOf("title" to "not pinned"))
+        assertIs<EngineResult.Failure>(rejected)
+    }
+
+    @Test
+    fun linkedTreeMapInitialContentUsesOnlyTheFirstRuleKey() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("title", "Map title")
+            put("other", "ignored")
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val context = RecordingContext()
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "body must not replace the original map",
+            initialPayload = payload,
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = document,
+            sourceRule = """@put:{"stored":"should-not-run"}title##Map##Changed""",
+            context = context,
+        )
+
+        assertEquals("Map title", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals(emptyList(), context.puts)
+    }
+
+    @Test
+    fun missingExplicitInitialPayloadFailsClosedInsteadOfGuessingFromBody() {
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = SourceDocument("https://reader.example/", "plain body"),
+            sourceRule = "title",
+            context = RecordingContext(),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+
+    @Test
+    fun nativeObjectFactoryRejectsUnrecognizedHostObjects() {
+        val result = LegadoInitialPayload.nativeObject(
+            value = Any(),
+            readProperty = { _, _ -> EngineResult.Success("value") },
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+}
