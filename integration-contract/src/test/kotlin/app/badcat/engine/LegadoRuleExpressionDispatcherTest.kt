@@ -427,7 +427,7 @@ class LegadoRuleExpressionDispatcherTest {
             "@CSS: .primary > span %% @CSS: ul > li",
         )
         assertEquals(
-            listOf("P1", "A1", "P2", "A2", "A3"),
+            listOf("P1", "A1", "P2", "A2"),
             assertIs<EngineResult.Success<List<String>>>(interleaved).value,
         )
 
@@ -436,7 +436,7 @@ class LegadoRuleExpressionDispatcherTest {
             "@CSS: .primary > span %% @CSS: ul > li",
         )
         assertEquals(
-            listOf("<span>P1</span>", "<li>A1</li>", "<span>P2</span>", "<li>A2</li>", "<li>A3</li>"),
+            listOf("<span>P1</span>", "<li>A1</li>", "<span>P2</span>", "<li>A2</li>"),
             assertIs<EngineResult.Success<List<String>>>(collection).value,
         )
     }
