@@ -432,4 +432,32 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun evaluatesCombinedJsonSourceRuleBranchesUsingInheritedJsonMode() {
+        val document = SourceDocument(
+            url = "https://reader.example/books.json",
+            body = """{"books":[{"name":"Alpha"},{"name":"Beta"}],"backup":[{"name":"Fallback"}]}""",
+            contentType = "application/json",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "$.missing[*].name || $.books[*].name",
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+
+        val interleaved = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "$.books[*].name %% $.backup[*].name",
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("Alpha", "Fallback", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(interleaved).value,
+        )
+    }
+
 }
