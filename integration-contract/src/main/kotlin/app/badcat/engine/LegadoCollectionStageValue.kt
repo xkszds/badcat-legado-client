@@ -56,7 +56,7 @@ sealed interface LegadoCollectionStageValue {
         is RegexCaptureRows -> value
         is WebJavaScriptObjects -> value
         is JavaScriptValue -> value
-        is NativeArrayValues -> nativeArray ?: value
+        is NativeArrayValues -> this.nativeArray ?: this.value
     }
 
     /**
