@@ -716,7 +716,7 @@ class OkHttpSourceRequestClientTest {
                 observedRequestLine.set(reader.readLine())
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 output.write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 output.flush()
