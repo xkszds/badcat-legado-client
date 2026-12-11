@@ -228,6 +228,105 @@ object LegadoRuleExpressionDispatcher {
         }
     }
 
+    /**
+     * Evaluate one collection-root SourceRule into its native intermediate value.
+     *
+     * This is the typed stage boundary for the upcoming multi-segment object pipeline.
+     * It intentionally applies @put only: getElements does not call makeUpRule and
+     * does not execute replacement suffixes. JS/WebJS remain fail-closed until their
+     * hosts can return raw typed values instead of JSON-encoded strings.
+     */
+    fun evaluateSourceRuleCollectionStage(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+    ): EngineResult<LegadoCollectionStageValue> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+            contentIsJson = contentIsJson,
+        )
+        if (segments.isEmpty()) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Empty SourceRule has no collection stage value",
+            )
+        }
+        if (segments.size != 1) {
+            return unsupportedSourceRule("Typed collection stage currently accepts one SourceRule segment")
+        }
+        val root = segments.single()
+        if (root.parts.any { it.kind != LegadoRulePartKind.LITERAL } || root.hasReplacementSuffix) {
+            return unsupportedSourceRule("Collection-root does not expand makeUpRule tokens or replacement suffixes")
+        }
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
+            is EngineResult.Failure -> return put
+            is EngineResult.Success -> Unit
+        }
+
+        if (root.mode == LegadoRuleMode.REGEX) {
+            return when (val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rule)) {
+                is EngineResult.Failure -> rows
+                is EngineResult.Success -> EngineResult.Success(
+                    LegadoCollectionStageValue.RegexCaptureRows(rows.value),
+                )
+            }
+        }
+        if (root.mode == LegadoRuleMode.JS || root.mode == LegadoRuleMode.WEB_JS) {
+            return unsupportedSourceRule(
+                "Typed JS/WebJS collection requires a host callback that returns raw values, not encoded strings",
+            )
+        }
+
+        val split = try {
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(root.rule)
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Invalid typed collection SourceRule expression",
+                error,
+            )
+        }
+        if (split.operator != null) {
+            return unsupportedSourceRule(
+                "Typed collection combination requires compatible native stage values across branches",
+            )
+        }
+        return when (val resolved = resolveStaticSourceRuleLeaf(root.rule, root.mode, contentIsJson)) {
+            is EngineResult.Failure -> resolved
+            is EngineResult.Success -> when (resolved.value.type) {
+                SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodes(
+                    document,
+                    if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                )) {
+                    is EngineResult.Failure -> nodes
+                    is EngineResult.Success -> EngineResult.Success(
+                        LegadoCollectionStageValue.CssElements(org.jsoup.select.Elements(nodes.value)),
+                    )
+                }
+                SelectorRuleType.XPATH -> when (val nodes = XPathRuleEvaluator.evaluateNodes(
+                    document,
+                    resolved.value.expression,
+                )) {
+                    is EngineResult.Failure -> nodes
+                    is EngineResult.Success -> EngineResult.Success(
+                        LegadoCollectionStageValue.XPathNodes(nodes.value),
+                    )
+                }
+                SelectorRuleType.JSON_PATH -> when (val values = JsonPathRuleEvaluator.evaluateValues(
+                    document,
+                    resolved.value.expression,
+                )) {
+                    is EngineResult.Failure -> values
+                    is EngineResult.Success -> EngineResult.Success(
+                        LegadoCollectionStageValue.JsonValues(values.value),
+                    )
+                }
+            }
+        }
+    }
+
     /** Evaluate collection-root SourceRule semantics branch-by-branch. */
     fun evaluateSourceRuleElements(
         document: SourceDocument,
