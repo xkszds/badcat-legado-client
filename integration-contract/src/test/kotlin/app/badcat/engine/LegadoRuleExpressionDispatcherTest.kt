@@ -961,4 +961,34 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun scalarSourceRuleCssRequiresAnExplicitValueSuffixLikeUpstream() {
+        val document = SourceDocument(
+            "https://reader.example/",
+            """<div class="book">Book title</div>""",
+        )
+        val defaultBare = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "div.book",
+            SourceRuleContext(),
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(defaultBare).value)
+
+        val explicitCssBare = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: div.book",
+            SourceRuleContext(),
+        )
+        assertIs<EngineResult.Failure>(explicitCssBare)
+
+        // Generic CSS helper keeps its older convenience behavior.
+        assertEquals(
+            listOf("Book title"),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluate(document, "div.book"),
+            ).value,
+        )
+    }
+
 }
