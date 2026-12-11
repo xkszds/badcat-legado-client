@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- **0896（第二阶段 NativeArray 中间态身份）：** 新增 1 项跨段 pipeline 测试源码，验证宿主确认的 NativeArray 原始对象身份传入下一 JS stage；pipeline 测试源码累计 18 项，未执行，生产 Rhino adapter 尚未接入。
 - **0895（第二阶段各 selector mode collection 组合语义）：** pipeline 入口新增 CSS/XPath/JSONPath `||` fallback 与 `%%` interleave、Regex `&&` 子阶段语义测试源码 4 项，pipeline 测试源码累计 17 项；未执行，生产 Rhino/WebView callbacks 仍未接入。
 - **0894（第二阶段跨模式 typed collection pipeline 输入矩阵）：** 新增 CSS Elements → raw JS identity → XPath JXNode，以及 JSONPath Map 列表 → raw JS HTML 转换 → CSS Element 两条跨段测试链路。新增 2 项 pipeline 测试源码，累计 13 项，未执行；生产 Rhino/WebView raw callbacks 仍未接入。
 - **0893（第二阶段 SourceRule collection 多段切分与 @put 时序核对）：** 固定上游 `splitSourceRule` 的 JS_PATTERN/WebJS_PATTERN 扫描顺序；确认 collection 每段先执行 putRule，再判断 result null；putRule 通过 `getString(valueRule)` 使用 AnalyzeRule 原始 content。当前 pipeline 已按原始 `document.body` 在 null-check 前执行 @put。新增 2 项 pipeline 测试源码，累计 11 项，未执行。
@@ -51,11 +52,11 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0895）
+## 当前状态（0896）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0895；最新登记 0895。
-- 最近代码能力登记 0895：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路，以及 CSS/XPath/JSONPath 的 `||`/`%%` 组合和 Regex `&&` 子阶段语义；@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 已定义但默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 17 项、stage value 7 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
+- 第三类登记范围 0001–0896；最新登记 0896。
+- 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 18 项、stage value 7 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 9、stage value 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection pipeline 逐段执行 @put 并保留 mode-specific typed payload，不调用 makeUpRule/替换。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 host 尚未接入。
