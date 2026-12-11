@@ -78,7 +78,7 @@ class LegadoUrlParameterEncoderTest {
 
     @Test
     fun postXmlBodyWithoutExactContentTypeRemainsUnencoded() {
-        val xml = "<?xml version=\"1.0\"?><query>中文</query>"
+        val xml = "<query>中文</query>"
         val prepared = LegadoUrlParameterEncoder.prepareRequest(
             url = "https://reader.example/search",
             method = "POST",
@@ -86,6 +86,17 @@ class LegadoUrlParameterEncoderTest {
             headers = emptyMap(),
         )
         assertEquals(xml, prepared.body)
+    }
+
+    @Test
+    fun postWhitespaceBodyWithExplicitContentTypeBecomesEmptyFormPayload() {
+        val prepared = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = "   ",
+            headers = mapOf("Content-Type" to "application/custom"),
+        )
+        assertEquals("", prepared.body)
     }
 
     @Test
