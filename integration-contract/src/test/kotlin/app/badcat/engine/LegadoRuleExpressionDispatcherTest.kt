@@ -384,6 +384,41 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun evaluatesSourceRuleUrlListWithAbsoluteResolutionAndPostResolutionDeduplication() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """
+                <a href="/book/one">One</a>
+                <a href="https://reader.example/book/one">Duplicate</a>
+                <a href="../book/two">Two</a>
+            """.trimIndent(),
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "@CSS: a@href",
+            redirectUrl = URL("https://reader.example/search/page"),
+        )
+        assertEquals(
+            listOf("https://reader.example/book/one", "https://reader.example/book/two"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun emptyUrlListDoesNotFallbackToBaseUrl() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "<a href='/book/one'>One</a>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "@CSS: .missing@href",
+            redirectUrl = URL("https://reader.example/search/page"),
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(result).value)
+    }
+
+    @Test
     fun dynamicUrlSourceRuleRemainsFailClosedUntilFullAnalyzeRuleRuntime() {
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = SourceDocument(
