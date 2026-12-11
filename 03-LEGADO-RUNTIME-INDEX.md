@@ -43,7 +43,7 @@
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
 - Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
 - 不进入第二层八大类完整验收；仍受单独授权约束。
-- **最新审计 0920：** 对照固定上游 AnalyzeRule.getElements 的原始 Any 输入链，修复 collection-root 首段和逐段 @put 使用 `document.body` 而丢失 `initialPayload.raw` 的问题；CSS/XPath/JSONPath 首段统一改用 typed payload consumer。新增 1 项 LinkedTreeMap JSONPath 与 @put 原始对象 identity 测试源码；未运行 Gradle/单测/CI，生产 Rhino/WebView host 仍未接入。
+- **最新审计 0920：** 对照当前 resolver、request factory 与 OkHttp transport，确认 retry 默认 0、负数归零且无 0–5 上限；transport 只对非 2xx/非 3xx 已完成响应重试，不对 IOException 做 wrapper 层重试，且每次重试前响应体已消费并关闭。与固定上游 retry 合同一致。静态审计，未改代码、未运行 Gradle/单测/CI。
 
 - **唯一下一步 0921：** 继续盘点第二阶段静态 AnalyzeRule/AnalyzeUrl 尚未覆盖的上游语义，按固定版本源码核对并只实现不依赖生产 Rhino/WebView/BaseSource 的缺口；生产 Rhino NativeArray/NOT_FOUND adapter 延后至第三阶段。不启动/取消 CI、不构建 APK。
 
