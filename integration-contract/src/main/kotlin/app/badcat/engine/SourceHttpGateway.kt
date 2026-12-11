@@ -79,13 +79,17 @@ class SourceHttpGateway(
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> {
                     // Upstream AnalyzeUrl assigns the URL only when evalJS is non-null.
-                    val value = evaluated.value ?: return resolved
-                    val url = value.toString().trim()
-                    if (url.isBlank()) return EngineResult.Failure(
-                        EngineErrorCode.INVALID_SOURCE,
-                        "URL option js returned a blank URL",
-                    )
-                    resolved.copy(url = url)
+                    val value = evaluated.value
+                    if (value == null) {
+                        resolved
+                    } else {
+                        val url = value.toString().trim()
+                        if (url.isBlank()) return EngineResult.Failure(
+                            EngineErrorCode.INVALID_SOURCE,
+                            "URL option js returned a blank URL",
+                        )
+                        resolved.copy(url = url)
+                    }
                 }
             }
         }
