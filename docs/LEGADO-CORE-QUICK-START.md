@@ -1,5 +1,7 @@
 # Legado 核心任务快速入口
 
+> 最近更新：2026-12-12；main HEAD 开始时实时读取，不在文档中固定 SHA。
+
 > 本文件只保留当前导航、状态、边界和唯一下一步；历史过程统一留在总清单和第三类分册，避免重复维护。
 
 ## 每次必读顺序
@@ -17,7 +19,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0884；登记范围 0601–0884，共 284 条，剩余 0 条。
+- 第三类最新登记：0885；登记范围 0601–0885，共 285 条，剩余 0 条。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则已补齐；0867 修复 CSS collection 组合分支错误传播；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增保留 JsoupXpath 原始 JXNode 的 collection API 与 XPath-only SourceRule 分派入口；0884 新增 typed collection stage contract 与单段 typed dispatcher，CSS 保留 Jsoup Elements、XPath 保留 JXNode、JSONPath 保留 Any? 值、Regex 保留二维捕获行；0871 新增 AnalyzeRule scalar URL 结果适配器，复现 JSoup getString0 首项/空串行为及 isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化；HTTP(S)/base64 data URL 保留，javascript 前缀在 redirectUrl 存在时丢弃。新增 6 项 URL 适配测试源码，未执行；适配器尚未接入生产 AnalyzeRule dispatcher/gateway。0872 静态审查发现 SourceRequestFactory 已以 named arguments 传入 origin/serverId，但私有 createRequest 签名与 SourceHttpRequest 构造未接收这两个字段，导致当前源码存在编译阻塞；现已补齐参数与字段透传。既有 factory 测试已覆盖 origin/serverId 断言，但未执行。0873 对齐 AnalyzeUrl 可选网络 options：timeout 整数/整数字符串解析和非法值忽略、followRedirects nullable boolean、webView 上游 truthiness、dnsIp/resolveIp/type/webJs 空值边界，以及 charset/origin/js/bodyJs 空白归一化。新增 5 项 resolver 测试源码，LegadoUrlResolverTest 累计 28 项，均未执行。0874 对齐 AnalyzeUrl.init 对 source baseUrl 的首个逗号+对象 options 后缀剥离；baseUrl options 不会误当成当前请求 options。新增 2 项 resolver 测试源码，LegadoUrlResolverTest 累计 30 项，未执行；0875 对齐 URL option headers 对 null/字符串/数字/布尔标量值的字符串化，复杂对象值仍明确拒绝。0876 对齐 AnalyzeUrl URL option js/bodyJs 的 null 返回语义：URL js 为 null 时保留原解析 URL，bodyJs 为 null 时按上游 Any?.toString() 结果写为字符串 null。新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。0877 修正 URL option js 的观察时序：script 收到原始 query，request transport URL 仍保留安全编码形式；js 非空结果在 SourceRequestFactory 阶段再按 charset 编码。新增 1 项 resolver 和 1 项 gateway 测试源码，均未执行。仍未接生产宿主、未接生产 Rhino。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -33,6 +35,8 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+
+- **0885（第二阶段 collection typed consumer audit）：** 对照固定上游 `AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath`、`AnalyzeByRegex` 构造器确认跨阶段输入不能统一转字符串：CSS 对 `Element` 直接复用节点，对 `JXNode` 仅在其为 Element 时复用、否则解析其文本；其他对象（包括 `Elements`）经 `toString()` 后按 HTML 解析。XPath 对 `JXNode` 保留节点（非 Element 节点改解析其文本），对 `Document/Element/Elements` 原生建树，其他对象按字符串解析。JSONPath 对 `ReadContext` 复用，对 String 解析文本，对其他对象直接 `JsonPath.parse(Any)`。Regex 的输入是上游 `res.toString()`。这确定了后续按 Mode 建立 typed consumer adapter 的准确边界；本次仅静态审计，未改源码、未运行测试。
 
 - **0884（第二阶段 AnalyzeRule typed collection stage）：** 新增 LegadoCollectionStageValue，明确 CSS Elements、XPath JXNode、JSON Any? 列表、Regex 二维捕获行、WebJS object list、JS raw value 与 Rhino NativeArray adapter 的类型边界；新增 CSS 原生 Elements evaluator、JSONPath raw values evaluator 和 evaluateSourceRuleCollectionStage 单段 typed 分派。该入口逐段 @put，collection 不执行 makeUpRule/replacement；JS/WebJS 因现有宿主只返回 String 而继续 fail-closed，组合混合类型暂不接通。新增 12 项 typed collection 测试源码，未执行。
 - **0883（第二阶段 AnalyzeRule URL 列表结果接入）：** 新增 resolveListResults 与 evaluateSourceRuleUrls，按上游 getStringList(isUrl=true) 对每项相对 redirectUrl 绝对化、过滤空绝对结果、按绝对 URL 首次出现顺序去重；列表空结果不回退 baseUrl。新增 3 项 URL adapter + 2 项 dispatcher 测试源码，LegadoAnalyzeRuleUrlTest 累计 9 项、LegadoRuleExpressionDispatcherTest 累计 46 项，未执行。
