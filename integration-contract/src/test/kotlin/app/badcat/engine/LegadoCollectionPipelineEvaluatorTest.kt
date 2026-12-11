@@ -1,0 +1,122 @@
+package app.badcat.engine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+class LegadoCollectionPipelineEvaluatorTest {
+
+    private class TestContext : LegadoSourceRuleContext {
+        val variables = linkedMapOf<String, String>()
+
+        override fun getVariable(name: String): String = variables[name].orEmpty()
+
+        override fun putVariable(name: String, value: String) {
+            variables[name] = value
+        }
+
+        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+            EngineResult.Success("nested:$rule")
+
+        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
+            EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
+    }
+
+    @Test
+    fun dispatchesCssCollectionAndReturnsNativeElements() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<div class="book">One</div><div class="book">Two</div>""",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@CSS: div.book",
+            TestContext(),
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(2, values.size)
+        assertIs<org.jsoup.nodes.Element>(values.first())
+        assertEquals("One", (values.first() as org.jsoup.nodes.Element).text())
+    }
+
+    @Test
+    fun dispatchesXPathCollectionAndRetainsNativeJxNodes() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<div class="book">One</div><div class="book">Two</div>""",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@xpath://div[@class='book']/text()",
+            TestContext(),
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(2, values.size)
+        assertIs<org.seimicrawler.xpath.JXNode>(values.first())
+        assertEquals(listOf("One", "Two"), values.map { (it as org.seimicrawler.xpath.JXNode).asString() })
+    }
+
+    @Test
+    fun dispatchesJsonCollectionAndRetainsNativeValues() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """{"books":[{"title":"One","rank":1},{"title":"Two","rank":2}]}""",
+            contentType = "application/json",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "$.books",
+            TestContext(),
+            contentIsJson = true,
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(2, values.size)
+        assertIs<Map<*, *>>(values.first())
+        assertEquals("One", (values.first() as Map<*, *>)["title"])
+    }
+
+    @Test
+    fun dispatchesRegexCollectionAndRetainsCaptureRows() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "Book 12; Book 34",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            ": (Book) (\\d+)",
+            TestContext(),
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(
+            listOf(listOf("Book 12", "Book", "12"), listOf("Book 34", "Book", "34")),
+            values,
+        )
+    }
+
+    @Test
+    fun keepsJavascriptStagesFailClosedUntilRawHostValuesAreAvailable() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "<div>Book</div>",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "<js>return [1, 2]</js>",
+            TestContext(),
+        )
+
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+}
