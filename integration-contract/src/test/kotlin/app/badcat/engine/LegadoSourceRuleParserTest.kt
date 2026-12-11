@@ -33,11 +33,11 @@ class LegadoSourceRuleParserTest {
     @Test
     fun extractsRegexCaptureReferencesAndReplacementSuffix() {
         val parsed = LegadoSourceRuleParser.parseSingle(
-            """@XPath: //a##(\\d+)##chapter-$1###"""
+            """@XPath: //a##(\d+)##chapter-$1###"""
         )
         assertEquals(LegadoRuleMode.XPATH, parsed.mode)
         assertEquals("//a", parsed.rule)
-        assertEquals("(\\d+)", parsed.replaceRegex)
+        assertEquals("(\d+)", parsed.replaceRegex)
         assertEquals("chapter-$1", parsed.replacement)
         assertTrue(parsed.replaceFirst)
     }
@@ -56,9 +56,9 @@ class LegadoSourceRuleParserTest {
 
     @Test
     fun supportsAllInOneLeadingColonRegexMode() {
-        val parsed = LegadoSourceRuleParser.splitSourceRule(":(\\d+)", allInOne = true)
+        val parsed = LegadoSourceRuleParser.splitSourceRule(":(\d+)", allInOne = true)
         assertEquals(1, parsed.size)
         assertEquals(LegadoRuleMode.REGEX, parsed.single().mode)
-        assertEquals("(\\d+)", parsed.single().rule)
+        assertEquals("(\d+)", parsed.single().rule)
     }
 }
