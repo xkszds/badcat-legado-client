@@ -16,10 +16,10 @@ object LegadoJsonPathRuleAdapter {
     fun getStringList(payload: Any, rule: String): EngineResult<List<String>> =
         withContext(payload) { context -> getStringList(context, rule, 0) }
 
-    private fun withContext(
+    private fun <T> withContext(
         payload: Any,
-        block: (ReadContext) -> EngineResult<Any>,
-    ): EngineResult<Any> = try {
+        block: (ReadContext) -> EngineResult<T>,
+    ): EngineResult<T> = try {
         block(LegadoJsonPathResultAdapter.parse(payload))
     } catch (error: Exception) {
         EngineResult.Failure(
@@ -120,7 +120,8 @@ object LegadoJsonPathRuleAdapter {
         while (true) {
             val open = expression.indexOf(marker, cursor)
             if (open < 0) break
-            val close = balancedBraceEnd(expression, open) ?: run {
+            val close = balancedBraceEnd(expression, open)
+            if (close == null) {
                 cursor = open + marker.length
                 continue
             }
