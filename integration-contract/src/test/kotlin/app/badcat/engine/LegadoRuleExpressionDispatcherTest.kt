@@ -380,6 +380,12 @@ class LegadoRuleExpressionDispatcherTest {
                 <ul><li>A1</li><li>A2</li><li>A3</li></ul>""",
         )
 
+        val pseudoSelector = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            ":root > body",
+        )
+        assertIs<EngineResult.Success<List<String>>>(pseudoSelector)
+
         val fallback = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
             "@CSS: .missing || @CSS: ul > li",
