@@ -6,8 +6,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0865，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值，以及 AnalyzeUrl origin/serverID 元数据保真。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0865，共 265 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0866，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值，以及 AnalyzeUrl origin/serverID 元数据解析与请求上下文贯通。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0866，共 266 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -2067,3 +2067,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对照固定上游 AnalyzeUrl.UrlOption，补齐 origin 与 serverID 在 URL 解析结果中的保留；两者是来源/WebDAV 等上层流程使用的元数据，不作为普通 HTTP 请求字段、header 或 body 传输。
 - serverID 解析为 Long；非整数输入明确返回 INVALID_SOURCE，避免静默丢失或误解释。新增 2 项 LegadoUrlResolverTest 测试源码，覆盖元数据保留及类型错误。
 - 未运行 Gradle、单元测试或 CI；未构建 APK。下一步继续 AnalyzeUrl 的 URL/JS 顺序、选项和请求 transport 边界对照，再回到 AnalyzeRule selector collection 结果形状与错误传播。
+
+
+### 2026-12-11 第三类 0866 AnalyzeUrl 元数据贯通（未验证）
+
+- 将 0865 已解析的 origin 与 serverID 从 LegadoResolvedUrl 继续传递到 SourceHttpRequest，避免 URL option 元数据在 resolver 与 transport contract 之间再次丢失；它们仍是上层来源/WebDAV 元数据，不作为 HTTP header/body。
+- 新增 SourceRequestFactoryTest 覆盖两个字段的端到端 request-contract 传递。未运行 Gradle、单元测试或 CI；未构建 APK。
+- 下一步继续对照固定上游 AnalyzeUrl 的选项解析边界和请求编码顺序；嵌套 java.ajax 属 PoC-3 审计门槛，未获批准前不接 production composition roots。
