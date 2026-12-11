@@ -243,7 +243,7 @@ class OkHttpSourceRequestClientTest {
                     useCookieJar = false,
                 ),
             )
-            assertTrue(result is EngineResult.Success<SourceHttpResponse>, result.toString())
+            assertTrue(result is EngineResult.Success<*>, result.toString())
             val headers = captured.get()
             assertTrue(headers.any { it == "X-Token: upper" }, headers.toString())
             assertTrue(headers.any { it == "x-token: lower" }, headers.toString())
