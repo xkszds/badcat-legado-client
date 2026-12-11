@@ -484,4 +484,44 @@ class LegadoUrlResolverTest {
         assertEquals(emptyMap(), resolved.headers)
     }
 
+    @Test
+    fun nonblankTypeSelectsRawBytePathAndIgnoresWebViewBodyJsAndWebJs() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/binary, {"type":"image","webView":true,"webJs":"ignored","bodyJs":"ignored","charset":"escape"}""",
+            ),
+        ).value
+        assertEquals("image", resolved.type)
+        assertEquals("ignored", resolved.bodyJs)
+        assertEquals("escape", resolved.charset)
+    }
+
+    @Test
+    fun blankTypeDoesNotSelectTheRawBytePath() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/binary, {"type":"   "}""",
+            ),
+        ).value
+        assertEquals(null, resolved.type)
+    }
+
+    @Test
+    fun base64DataUriRequiresTypeAndCanResolveWithoutHttpBaseUrl() {
+        val dataUri = "data:image/png;base64,AAECAw=="
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "",
+                "$dataUri, {\\"type\\":\\"image\\"}",
+            ),
+        ).value
+        assertEquals(dataUri, resolved.url)
+        assertEquals(dataUri, resolved.urlForScript)
+        assertEquals("image", resolved.type)
+
+        assertIs<EngineResult.Failure>(LegadoUrlResolver.resolve("https://example.com/", dataUri))
+    }
+
 }
