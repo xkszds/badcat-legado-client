@@ -31,19 +31,19 @@ data class ParsedLegadoSourceRule(
 
 object LegadoSourceRuleParser {
     private val jsPattern = Pattern.compile(
-        "<js>([\\\\w\\\\W]*?)</js>|@js:([\\\\w\\\\W]*)",
+        "<js>([\\w\\W]*?)</js>|@js:([\\w\\W]*)",
         Pattern.CASE_INSENSITIVE,
     )
     private val webJsPattern = Pattern.compile(
-        "@webjs:([\\\\w\\\\W]{5,})",
+        "@webjs:([\\w\\W]{5,})",
         Pattern.CASE_INSENSITIVE,
     )
-    private val putPattern = Pattern.compile("@put:(\\\\{[^}]+?\\\\})", Pattern.CASE_INSENSITIVE)
+    private val putPattern = Pattern.compile("@put:(\\{[^}]+?\\})", Pattern.CASE_INSENSITIVE)
     private val evalPattern = Pattern.compile(
-        "@get:\\\\{[^}]+?\\\\}|\\\\{\\\\{[\\\\w\\\\W]*?\\\\}\\\\}",
+        "@get:\\{[^}]+?\\}|\\{\\{[\\w\\W]*?\\}\\}",
         Pattern.CASE_INSENSITIVE,
     )
-    private val capturePattern = Pattern.compile("\\\\$\\\\d{1,2}")
+    private val capturePattern = Pattern.compile("\\$\\d{1,2}")
 
     /**
      * Mirrors AnalyzeRule.splitSourceRule, including allInOne's leading-colon
