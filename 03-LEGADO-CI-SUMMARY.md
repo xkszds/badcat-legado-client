@@ -18,7 +18,7 @@
 - **0890（第二阶段 Regex typed payload consumer）：** Regex 输入严格按上游 `res.toString()`，新增 raw payload 入口与 1 项测试源码，未执行。
 - **0889（第二阶段 XPath typed payload consumer）：** 原生消费 JXNode、Document、Element、Elements；新增 3 项测试源码，未执行。
 - **0888（第二阶段 CSS typed payload consumer）：** 原生复用 Element / Element-backed JXNode，其他对象按 `toString()` 解析；新增 3 项测试源码，未执行。
-- **0887（第二阶段 JSONPath typed payload consumer）：** 新增 `JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, expression)`，直接消费前一阶段的原生 `ReadContext`、JSON 字符串、Map/List 等 Any 对象；字符串按 JSON 文本解析，非字符串对象直接交给 `JsonPath.parse(Any)`，返回原生 List 值，不经 `SourceDocument.body` 中转。新增 3 项测试源码，覆盖 Map、原生 List、JSON String、数字/布尔/字符串类型保真和缺失路径空列表。仅新增源码与静态检查，未运行 Gradle/测试/CI；CSS、XPath、Regex typed consumers 和多段 dispatcher 仍未完成。
+- **0887（第二阶段 JSONPath typed payload consumer）：** 新增 `JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, expression)`，直接消费前一阶段的原生 `ReadContext`、JSON 字符串、Map/List 等 Any 对象；字符串按 JSON 文本解析，非字符串对象直接交给 `JsonPath.parse(Any)`，返回原生 List 值，不经 `SourceDocument.body` 中转。新增 3 项测试源码，覆盖 Map、原生 List、JSON String、数字/布尔/字符串类型保真和缺失路径空列表。仅新增源码与静态检查，未运行 Gradle/测试/CI；CSS、XPath、Regex typed consumers 已在 0888–0890 补齐单段入口，多段 dispatcher 仍未完成。
 
 - **0886（第二阶段 collection typed consumer implementation gate）：** 复核 0885 后发现 Quick Start 与 CI Summary 仍保留“直接实现多段 dispatcher”的旧指令，与 0885 已确认的 mode-specific typed consumer adapters 前置步骤冲突。本轮先冻结多段 dispatcher 的实现入口，统一唯一下一步为 adapters + 输入类型矩阵测试。实现时 CSS/XPath/JSONPath/Regex 必须分别消费上游原生类型；不得以 `SourceDocument(body = payload.toString())` 作为通用适配。JS/WebJS 继续等待 raw host value contract。仅完成文档顺序纠偏与源码边界复核；未改生产/测试代码，未执行 Gradle、测试或 CI。
 
@@ -51,7 +51,7 @@
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 - 第三类登记范围 0001–0891；最新登记 0891。
-- 最近代码能力登记 0884：新增 typed collection stage contract、原生 CSS Elements / JSONPath Any? 结果适配与单段 typed dispatcher；0870 的 JXNode typed API 继续作为 XPath 节点保真基础。生产多段 `AnalyzeRule.getElements` 全链路尚未连接；新增 12 项测试源码，未执行。0883 为固定上游 collection-root 多段语义审计记录。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
+- 最近代码能力登记 0891：四种 selector 模式的 typed payload consumer 已具备单段入口，并由 `evaluateCollectionPayloadStage` 统一分派；生产多段 `AnalyzeRule.getElements` 全链路尚未连接。0888–0891 新增 8 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 18、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection-root 仅按上游执行 @put，不调用 makeUpRule/替换，脚本结果限定 JSON array 字符串。
