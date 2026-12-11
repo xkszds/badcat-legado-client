@@ -136,9 +136,16 @@ object LegadoSourceRulePreparer {
         context: LegadoSourceRuleContext,
     ): EngineResult<Unit> {
         for ((key, valueRule) in parsed.putValues) {
-            when (val value = context.evaluateNestedRule(valueRule, content)) {
+            when (val value = safeCallback("SourceRule @put rule evaluation") {
+                context.evaluateNestedRule(valueRule, content)
+            }) {
                 is EngineResult.Failure -> return value
-                is EngineResult.Success -> context.putVariable(key, value.value)
+                is EngineResult.Success -> when (val stored = safeValue("SourceRule @put variable write") {
+                    context.putVariable(key, value.value)
+                }) {
+                    is EngineResult.Failure -> return stored
+                    is EngineResult.Success -> Unit
+                }
             }
         }
         return EngineResult.Success(Unit)
@@ -178,12 +185,18 @@ object LegadoSourceRulePreparer {
                     EngineResult.Success(capture)
                 }
                 LegadoRulePartKind.GET_VARIABLE ->
-                    EngineResult.Success(context.getVariable(part.value))
+                    safeValue("SourceRule @get variable lookup") {
+                        context.getVariable(part.value)
+                    }
                 LegadoRulePartKind.JAVASCRIPT -> {
                     if (isRuleReference(part.value)) {
-                        context.evaluateNestedRule(part.value, content)
+                        safeCallback("SourceRule nested-rule callback") {
+                            context.evaluateNestedRule(part.value, content)
+                        }
                     } else {
-                        context.evaluateJavaScriptInterpolation(part.value, content)
+                        safeCallback("SourceRule JavaScript interpolation callback") {
+                            context.evaluateJavaScriptInterpolation(part.value, content)
+                        }
                     }
                 }
             }
@@ -214,6 +227,36 @@ object LegadoSourceRulePreparer {
                 expression = replacement.expression.trim(),
                 replacement = replacement,
             ),
+        )
+    }
+
+    private inline fun <T> safeCallback(
+        label: String,
+        operation: () -> EngineResult<T>,
+    ): EngineResult<T> = try {
+        operation()
+    } catch (cancelled: java.util.concurrent.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.UNKNOWN,
+            "$label failed: ${error.message ?: error::class.java.simpleName}",
+            error,
+        )
+    }
+
+    private inline fun <T> safeValue(
+        label: String,
+        operation: () -> T,
+    ): EngineResult<T> = try {
+        EngineResult.Success(operation())
+    } catch (cancelled: java.util.concurrent.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.UNKNOWN,
+            "$label failed: ${error.message ?: error::class.java.simpleName}",
+            error,
         )
     }
 
