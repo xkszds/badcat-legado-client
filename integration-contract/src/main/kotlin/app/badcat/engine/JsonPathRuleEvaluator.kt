@@ -37,12 +37,12 @@ object JsonPathRuleEvaluator {
                         val values = when (selected) {
                             null -> emptyList()
                             is Iterable<*> -> selected.mapNotNull { value ->
-                                value?.let { Gson().toJson(normalizeJsonValue(it)) }
+                                value?.let { collectionValueToString(it) }
                             }
                             is Array<*> -> selected.mapNotNull { value ->
                                 value?.let { Gson().toJson(normalizeJsonValue(it)) }
                             }
-                            else -> listOf(Gson().toJson(normalizeJsonValue(selected)))
+                            else -> listOf(collectionValueToString(selected))
                         }
                         EngineResult.Success(values)
                     } catch (_: com.jayway.jsonpath.PathNotFoundException) {
@@ -73,7 +73,7 @@ object JsonPathRuleEvaluator {
         val selected = JsonPath.parse(document.body).read<Any?>(path)
         val values = when (selected) {
             null -> emptyList()
-            is Iterable<*> -> selected.mapNotNull { it?.let { value -> Gson().toJson(normalizeJsonValue(value)) } }
+            is Iterable<*> -> selected.mapNotNull { it?.let { value -> collectionValueToString(value) } }
             is Array<*> -> selected.mapNotNull { it?.let { value -> Gson().toJson(normalizeJsonValue(value)) } }
             else -> listOf(Gson().toJson(normalizeJsonValue(selected)))
         }
@@ -88,6 +88,17 @@ object JsonPathRuleEvaluator {
     private fun isSingleJsonPath(path: String): Boolean = runCatching {
         RuleExpressionTokenizer.splitByFirstTopLevelOperator(path).operator == null
     }.getOrDefault(true)
+
+    /**
+     * Convert the upstream getList() object shape to this adapter's string
+     * boundary: primitives stay unquoted, while compound JSON values remain
+     * independent JSON fragments for the next per-item rule stage.
+     */
+    private fun collectionValueToString(value: Any?): String = when (value) {
+        null -> ""
+        is String, is Number, is Boolean -> value.toString()
+        else -> Gson().toJson(normalizeJsonValue(value))
+    }
 
     private fun normalizeJsonValue(value: Any?): Any? = when (value) {
         is Map<*, *> -> value.entries.associate { (key, item) -> key.toString() to normalizeJsonValue(item) }
