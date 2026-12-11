@@ -121,8 +121,12 @@ object LegadoSourceRulePreparer {
         parsed: ParsedLegadoSourceRule,
         content: Any?,
         context: LegadoSourceRuleContext,
+        putContent: Any? = content,
     ): EngineResult<PreparedLegadoSourceRule> {
-        when (val putResult = applyPutValues(parsed, content, context)) {
+        // AnalyzeRule.putRule calls getString(valueRule) without mContent, so
+        // @put always resolves against the AnalyzeRule's original source content.
+        // makeUpRule tokens below still consume the current stage result.
+        when (val putResult = applyPutValues(parsed, putContent, context)) {
             is EngineResult.Failure -> return putResult
             is EngineResult.Success -> Unit
         }
