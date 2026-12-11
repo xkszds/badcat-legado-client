@@ -3,6 +3,7 @@ package app.badcat.engine
 import com.google.gson.internal.LinkedTreeMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
@@ -262,6 +263,86 @@ class LegadoInitialPayloadTest {
         )
 
         assertEquals("JSON title", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
+    fun nativeObjectMakeUpRuleParameterCountUsesExpandedRuleInsteadOfPropertyLookup() {
+        val raw = Any()
+        var propertyLookups = 0
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ ->
+                propertyLookups++
+                EngineResult.Success("unexpected property")
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            sourceRule = "prefix{{value}}suffix",
+            context = RecordingContext(),
+        )
+
+        assertEquals(
+            "prefixscriptsuffix",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+        assertEquals(0, propertyLookups)
+    }
+
+    @Test
+    fun nativeObjectPropertyCallbackExceptionBecomesTypedFailure() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> throw IllegalStateException("property failed") },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "title",
+            RecordingContext(),
+        )
+
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNKNOWN, failure.code)
+        assertEquals("property failed", failure.cause?.message)
+    }
+
+    @Test
+    fun nativeObjectJsonPathCallbackExceptionBecomesTypedFailure() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> throw IllegalArgumentException("json path failed") },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@Json:$.title",
+            RecordingContext(),
+        )
+
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNKNOWN, failure.code)
+        assertEquals("json path failed", failure.cause?.message)
+    }
+
+    @Test
+    fun nativeObjectPropertyCallbackCancellationIsNotConvertedToFailure() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> throw java.util.concurrent.CancellationException("cancelled") },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        assertFailsWith<java.util.concurrent.CancellationException> {
+            LegadoInitialPayloadEvaluator.evaluateScalar(
+                SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+                "title",
+                RecordingContext(),
+            )
+        }
     }
 
     @Test
