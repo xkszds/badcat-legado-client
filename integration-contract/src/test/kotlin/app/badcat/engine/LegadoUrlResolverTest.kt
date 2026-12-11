@@ -442,4 +442,18 @@ class LegadoUrlResolverTest {
         assertEquals("https://example.com/catalog/search", resolved.url)
     }
 
+    @Test
+    fun urlOptionHeadersStringifyNullAndPrimitiveValuesLikeUpstream() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"headers":{"X-Text":"plain","X-Number":42,"X-Flag":true,"X-Null":null}}""",
+            ),
+        ).value
+        assertEquals("plain", resolved.headers["X-Text"])
+        assertEquals("42", resolved.headers["X-Number"])
+        assertEquals("true", resolved.headers["X-Flag"])
+        assertEquals("null", resolved.headers["X-Null"])
+    }
+
 }
