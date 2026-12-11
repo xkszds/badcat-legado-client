@@ -57,7 +57,7 @@ sealed interface LegadoInitialPayload {
                     "Initial payload is not Gson LinkedTreeMap",
                 )
             }
-            return EngineResult.Success(LinkedTreeMapPayload(value))
+            return EngineResult.Success(LinkedTreeMapPayload(value as Map<*, *>))
         }
     }
 }
