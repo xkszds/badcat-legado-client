@@ -636,6 +636,32 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("Book Alpha", "Alpha"), value)
     }
 
+    @Test
+    fun getElementRunsMultipleSegmentsAndPreservesNativeSelectorPayload() {
+        val document = SourceDocument("https://reader.example/", """<main><div class="book"><a class="title">Alpha</a></div></main>""")
+        val jsInputs = mutableListOf<Any?>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> { jsInputs += content; return EngineResult.Success(content) }
+        }
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, "@CSS: div.book<js>identity</js>@XPath: //a[@class='title']/text()", context)
+        val nodes = assertIs<EngineResult.Success<Any?>>(result).value
+        assertEquals(1, jsInputs.size)
+        assertIs<org.jsoup.select.Elements>(jsInputs.single())
+        assertEquals(listOf("Alpha"), (nodes as List<org.seimicrawler.xpath.JXNode>).map { it.asString() })
+    }
+
+    @Test
+    fun getElementRunsPutForFollowingSegmentAfterNullIntermediate() {
+        val calls = mutableListOf<Pair<String, Any?>>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> { calls += script to content; return EngineResult.Success(null) }
+        }
+        val original = "<main><h1>Alpha</h1></main>"
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(SourceDocument("https://reader.example/", original), """<js>return null</js>@put:{"page":"page-rule"}@XPath: //h1""", context)
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(result).value)
+        assertEquals(listOf("return null" to original), calls)
+        assertEquals("chapter-2", context.variables["page"])
+    }
     private open class SourceRuleContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val javascriptCalls = mutableListOf<Pair<String, String>>()
