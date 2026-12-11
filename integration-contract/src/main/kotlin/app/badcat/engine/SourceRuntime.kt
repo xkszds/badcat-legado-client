@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
@@ -67,21 +68,31 @@ internal object LegadoBase64DataUri {
 
     fun decode(value: String, maxBytes: Long): ByteArray {
         require(value.startsWith("data:")) { "Expected a data URI" }
+        require(maxBytes >= 0) { "Data URI byte limit must not be negative" }
         val encoded = pattern.find(value)?.groupValues?.getOrNull(1)
             ?: throw IllegalArgumentException("Only base64 data URIs are supported")
-        val decoder = Base64.getMimeDecoder()
-        val input = decoder.wrap(encoded.byteInputStream(StandardCharsets.US_ASCII))
+        // Bound the encoded copy as well as decoded output; allow generous whitespace
+        // for the DEFAULT/MIME base64 line-wrapping accepted by upstream.
+        val maxEncodedChars = maxBytes.coerceAtMost(Int.MAX_VALUE.toLong()) * 2L + 16_384L
+        require(encoded.length.toLong() <= maxEncodedChars) {
+            "Data URI exceeds configured encoded-size limit"
+        }
+        val input = Base64.getMimeDecoder().wrap(encoded.byteInputStream(StandardCharsets.US_ASCII))
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        input.use {
-            while (true) {
-                val count = it.read(buffer)
-                if (count < 0) break
-                require(output.size().toLong() + count <= maxBytes) {
-                    "Data URI exceeds configured $maxBytes-byte limit"
+        try {
+            input.use {
+                while (true) {
+                    val count = it.read(buffer)
+                    if (count < 0) break
+                    require(output.size().toLong() + count <= maxBytes) {
+                        "Data URI exceeds configured $maxBytes-byte limit"
+                    }
+                    output.write(buffer, 0, count)
                 }
-                output.write(buffer, 0, count)
             }
+        } catch (invalid: IOException) {
+            throw IllegalArgumentException("Invalid base64 data URI", invalid)
         }
         return output.toByteArray()
     }
