@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0849。
+- 第三类登记范围：0001–0850。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,14 +27,16 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0849（0601–0849 共 249 条）。
+- 最新第三类登记：0850（0601–0850 共 250 条）。
 - **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
-- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 当前 selector-only bounded adapter 不是完整上游实现；需按固定上游入口、规则分派和语义矩阵逐批补齐。
+- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850 已新增 syntax-only LegadoSourceRuleParser 基础（模式/JS-WebJS 分段/@put/@get/{{}}/capture refs/replacement suffix）与 5 项测试源码；未执行、未接 dispatcher。当前 selector-only bounded adapter 仍不是完整上游实现；需继续补齐边界语义、执行层与 AnalyzeUrl。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
 - Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
 - 不进入第二层八大类完整验收；仍受单独授权约束。
 
 ## 最新任务简记
+
+- **0850（第二阶段源码登记，未验证）：** 对照固定上游 AnalyzeRule.splitSourceRule / SourceRule 与 AppPattern，新增 syntax-only parser，识别 Mode、JS/WebJS 片段、put/get/内嵌 JS、capture-group 和 replacement suffix；新增 5 项测试源码。未运行 Gradle/测试/CI，未接入生产 dispatcher；AnalyzeRule 仍未完成。
 
 - **0842：** 修复 ReplaceRule codec 缺省 `order` 错用 0 的问题，改为固定上游模型默认 `Int.MIN_VALUE`；新增缺省/显式 0 回归测试。ReplaceRule codec 测试源码 9 项，未执行，无 CI 通过证据。
 - **0843（验证证据）：** 专用 Stage 1 Run #24 的 539 项集成/JVM 测试全部通过，KSP/schema export 与 Android Instrumentation Kotlin 编译成功；Android Instrumentation 因模拟器安装完整性验证超时而 0 项运行。专用测试 workflow 已加入临时模拟器关闭包验证设置，Run #25 进行中；不能据此宣布第一阶段完成。
