@@ -7,7 +7,7 @@
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0858，共 258 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root 与组合分支适配已登记，详见最新日期记录。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0858，共 258 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支和动态预处理已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -16,7 +16,11 @@
 - 用户已明确规定大规模补齐顺序：①官方模型与无损序列化；②完整 AnalyzeRule/AnalyzeUrl；③Rhino 扩展 API、BaseSource 与 JS 生命周期；④统一搜索/详情/目录/正文链；⑤批量正文、缓存令牌与持久化；⑥最后才做坏坏猫 UI 集成与完整验收。此顺序覆盖旧建议中的 UI 优先方案。
 - 原版 APK/数据只读；固定书源 JSON 不变；优先 GitHub；不擅自启动/取消 CI。
 
-- **0857（第二阶段 SourceRule 动态预处理，源码登记非验证）：** 新增 `LegadoSourceRulePreparer` 与回调接口，按 pinned upstream 顺序执行 `@put` 值规则求值/变量写入、`@get` 读取、捕获组引用、`{{ }}` 内嵌 JS 或规则引用；动态展开完成后才解析 `##` 替换后缀。新增 4 项 preparer 测试源码。另新增 `replaceSourceRule` 以匹配上游 `###` 首次替换语义（仅返回首个匹配片段、无匹配返回空；普通替换保留整串）。未运行 Gradle/测试/CI，未接入生产 selector 链；回调仍需由后续完整运行时提供，不能据此宣称 JS/变量运行时已完成。\n\n- **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 2 项测试源码；未运行 Gradle/测试/CI。\n\n## 项目定位
+- **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`- **0857（第二阶段 SourceRule 动态预处理，源码登记非验证）：** 新增 `LegadoSourceRulePreparer` 与回调接口，按 pinned upstream 顺序执行 `@put` 值规则求值/变量写入、`@get` 读取、捕获组引用、`{{ }}` 内嵌 JS 或规则引用；动态展开完成后才解析 `##` 替换后缀。新增 4 项 preparer 测试源码。另新增 `replaceSourceRule` 以匹配上游 `###` 首次替换语义（仅返回首个匹配片段、无匹配返回空；普通替换保留整串）。未运行 Gradle/测试/CI，未接入生产 selector 链；回调仍需由后续完整运行时提供，不能据此宣称 JS/变量运行时已完成。–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 2 项测试源码；未运行 Gradle/测试/CI。
+
+- **0857（第二阶段 SourceRule 动态预处理，源码登记非验证）：** 新增 `LegadoSourceRulePreparer` 与回调接口，按 pinned upstream 顺序执行 `@put` 值规则求值/变量写入、`@get` 读取、捕获组引用、`{{ }}` 内嵌 JS 或规则引用；动态展开完成后才解析 `##` 替换后缀。新增 4 项 preparer 测试源码。另新增 `replaceSourceRule` 以匹配上游 `###` 首次替换语义（仅返回首个匹配片段、无匹配返回空；普通替换保留整串）。未运行 Gradle/测试/CI，未接入生产 selector 链；回调仍需由后续完整运行时提供，不能据此宣称 JS/变量运行时已完成。
+
+## 项目定位
 
 目标是制作独立安装的坏坏猫 1.5.0.5 增强客户端，尽量保留原版 UI 和操作流程并接入 Legado 能力。当前仍是可构建增强原型，不是已完成原版复刻或可发布成品。
 
