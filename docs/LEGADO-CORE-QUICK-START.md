@@ -72,6 +72,6 @@
 
 ## 唯一下一步
 
-继续第 2 阶段，不进入 Rhino/BaseSource。四种 selector 模式已有各自 typed payload consumer；0892 新增多段 collection pipeline，按 SourceRule 段执行 `@put`、分派 mode-specific consumer，并原样传递 typed payload。JS raw Any? 与 WebJS object-list callback contract 已定义，但默认 fail-closed，尚无生产 Rhino/WebView host 实现。SourceRule 多段切分和 `@put`` 的上游时序/原始 content 作用域已完成核对并补充测试源码；下一步继续核对不同 mode 的组合分支及最终 List/Array/NativeArray/null/NOT_FOUND 解包边界，并检查 collection JS/WebJS 的生产宿主接线前置条件。不得把 scalar makeUpRule/replacement 逻辑混入 collection-root，也不得把 typed payload 通用字符串化后塞入 `SourceDocument.body`。
+继续第 2 阶段，不进入 Rhino/BaseSource。四种 selector 模式已有各自 typed payload consumer；0892 新增多段 collection pipeline，按 SourceRule 段执行 `@put`、分派 mode-specific consumer，并原样传递 typed payload。JS raw Any? 与 WebJS object-list callback contract 已定义，但默认 fail-closed，尚无生产 Rhino/WebView host 实现。SourceRule 多段切分和 `@put` 的上游时序/原始 content 作用域已完成核对并补充测试源码；下一步继续核对不同 mode 的组合分支及最终 List/Array/NativeArray/null/NOT_FOUND 解包边界，并检查 collection JS/WebJS 的生产宿主接线前置条件。不得把 scalar makeUpRule/replacement 逻辑混入 collection-root，也不得把 typed payload 通用字符串化后塞入 `SourceDocument.body`。
 
 第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 46、preparer 9、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 9、stage value 7。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
