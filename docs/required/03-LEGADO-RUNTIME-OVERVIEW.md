@@ -2902,3 +2902,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Badcat currently does not enable app minification, so this is an unresolved Release/R8 compatibility risk, not a proven Debug failure. The app declares libarchive 1.1.6 and injects the host reader/extractor, but no resolved AAR/native ABI or final packaged .so inspection was performed.
 - Exact blob IDs, scope, keep-rule mapping requirements and native/notice gaps are recorded in architecture audit §24.439. Static audit only; no code/test/Gradle/dependency/workflow/schema/UI changes or validation execution.
 - **Gate unchanged:** Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+### 2026-12-12 — Task 026 checkpoint: Rhino/WebView/Gson reflection caller map (§24.440)
+
+- Added a caller-qualified static map for the live Rhino `java/source/cache/cookie` receivers, returned HTTP/URL/AnalyzeRule/element wrappers, four Android WebView JavaScript interfaces, Gson-visible pinned models and the pinned upstream keep-rule families.
+- Confirmed `RhinoSafeSourceJavaExtensions` is bound directly to the source Rhino scope but is not a pinned `JsExtensions` implementation; the upstream `extends JsExtensions` keep rule therefore does not cover it. The source/cache/cookie receivers and several returned wrapper types also lack class-level `@Keep` in the inspected declarations. `RhinoSourceFileHandle` and `QueryTTF` do have class-level `@Keep`.
+- Traced the four `SourceBrowser*JavascriptInterface` objects to the production `SourceBrowserDialogHost.addJavascriptInterface` calls. Their exported methods carry `@JavascriptInterface`; merged R8 behavior remains unverified.
+- Pinned entity/Gson sources are compiled through `:legado-runtime`, whose consumer rules are empty; the current app has no tracked app-level ProGuard file and does not enable minification. These are prospective Release/R8 risks, not proven current Debug failures.
+- Static source/tree/Gradle inspection only. No source/test/Gradle/consumer-rule/workflow/dependency/schema/UI changes, tests, dependency resolution, CI, build, APK, live-source or device execution.
+- Gate unchanged: Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. See architecture audit §24.440 for exact blobs, callers, line ranges and limits.
