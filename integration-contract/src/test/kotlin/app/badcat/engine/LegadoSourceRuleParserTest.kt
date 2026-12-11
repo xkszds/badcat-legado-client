@@ -68,4 +68,48 @@ class LegadoSourceRuleParserTest {
         assertEquals(LegadoRuleMode.REGEX, parsed.single().mode)
         assertEquals("""(\d+)""", parsed.single().rule)
     }
+    @Test
+    fun removesMalformedPutBlocksLikeUpstreamWithoutCreatingVariables() {
+        val parsed = LegadoSourceRuleParser.parseSingle("@put:{broken}div.book")
+        assertEquals("div.book", parsed.rule)
+        assertEquals(emptyMap(), parsed.putValues)
+    }
+
+    @Test
+    fun mergesMultiplePutBlocksInEncounterOrder() {
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{"page":"1","token":"old"}@put:{"page":"2","extra":"yes"}div.book"""
+        )
+        assertEquals(mapOf("page" to "2", "token" to "old", "extra" to "yes"), parsed.putValues)
+        assertEquals("div.book", parsed.rule)
+    }
+
+    @Test
+    fun separatesCaptureReferencesFromReplacementSuffix() {
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@XPath: //a-$1##(chapter)-(\\d+)##$2"""
+        )
+        assertEquals(LegadoRuleMode.REGEX, parsed.mode)
+        assertEquals("//a-$1", parsed.rule)
+        assertEquals("(chapter)-(\\d+)", parsed.replaceRegex)
+        assertEquals("$2", parsed.replacement)
+        assertTrue(parsed.parts.any {
+            it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "1"
+        })
+        assertTrue(parsed.parts.none {
+            it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "2"
+        })
+    }
+
+    @Test
+    fun preservesAdditionalReplacementDelimitersAfterTheFirstThreeFields() {
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """div.title##old##new##tail##more"""
+        )
+        assertEquals("div.title", parsed.rule)
+        assertEquals("old", parsed.replaceRegex)
+        assertEquals("new", parsed.replacement)
+        assertTrue(parsed.replaceFirst)
+    }
+
 }
