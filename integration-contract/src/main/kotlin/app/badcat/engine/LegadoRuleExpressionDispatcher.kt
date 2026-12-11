@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import com.google.gson.Gson
 import com.google.gson.JsonParser
 import java.net.URL
 
@@ -243,6 +244,113 @@ object LegadoRuleExpressionDispatcher {
             }
         }
         return EngineResult.Success(current?.toString().orEmpty())
+    }
+
+
+    /**
+     * Pinned AnalyzeRule.getElement contract. Unlike getElements, this API returns
+     * the mode-native object (CSS Elements, XPath JXNodes, raw JSONPath value,
+     * Regex first capture row, or the script host's raw result). A replacement
+     * suffix intentionally converts that result to a String, as upstream does.
+     *
+     * This bounded entry point accepts one SourceRule segment; the full multi-stage
+     * object lifecycle remains part of the later runtime integration work.
+     */
+    fun evaluateSourceRuleElement(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+    ): EngineResult<Any?> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+            contentIsJson = contentIsJson,
+        )
+        if (segments.isEmpty()) return EngineResult.Success(null)
+        if (segments.size != 1) {
+            return unsupportedSourceRule("Multi-segment getElement requires the complete AnalyzeRule object pipeline")
+        }
+        val root = segments.single()
+        val prepared = when (val result = LegadoSourceRulePreparer.prepare(
+            parsed = root,
+            content = document.body,
+            context = context,
+            putContent = document.body,
+        )) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+
+        val evaluated: EngineResult<Any?> = when (prepared.mode) {
+            LegadoRuleMode.JS -> context.evaluateJavaScriptResult(prepared.expression, document.body)
+            LegadoRuleMode.WEB_JS -> when (val result = context.evaluateWebJavaScript(prepared.expression, document.body)) {
+                is EngineResult.Failure -> result
+                is EngineResult.Success -> try {
+                    val json = JsonParser.parseString(result.value)
+                    if (json.isJsonNull) {
+                        EngineResult.Success(null)
+                    } else if (json.isJsonObject) {
+                        val value = Gson().fromJson<Any?>(json, Any::class.java)
+                        if (value is Map<*, *>) EngineResult.Success(value)
+                        else unsupportedSourceRule("WebJS getElement result must be a JSON object")
+                    } else {
+                        unsupportedSourceRule("WebJS getElement result must be a JSON object")
+                    }
+                } catch (error: Exception) {
+                    EngineResult.Failure(
+                        EngineErrorCode.PARSE,
+                        "WebJS getElement result could not be decoded: ${error.message ?: error::class.java.simpleName}",
+                        error,
+                    )
+                }
+            }
+            LegadoRuleMode.REGEX -> when (val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRows(
+                document.body,
+                prepared.expression,
+            )) {
+                is EngineResult.Failure -> rows
+                is EngineResult.Success -> EngineResult.Success(rows.value.firstOrNull())
+            }
+            LegadoRuleMode.XPATH -> XPathRuleEvaluator.evaluateNodes(document, prepared.expression)
+                .mapElementResult()
+            LegadoRuleMode.JSON -> LegadoJsonPathResultAdapter.getObject(document.body, prepared.expression)
+            LegadoRuleMode.DEFAULT -> when (val resolved = resolveStaticSourceRuleLeaf(
+                prepared.expression,
+                LegadoRuleMode.DEFAULT,
+                contentIsJson,
+            )) {
+                is EngineResult.Failure -> resolved
+                is EngineResult.Success -> when (resolved.value.type) {
+                    SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElementNodes(
+                        document,
+                        if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                    ).mapElementResult()
+                    SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateNodes(
+                        document,
+                        resolved.value.expression,
+                    ).mapElementResult()
+                    SelectorRuleType.JSON_PATH -> LegadoJsonPathResultAdapter.getObject(
+                        document.body,
+                        resolved.value.expression,
+                    )
+                }
+            }
+        }
+        val value = when (evaluated) {
+            is EngineResult.Failure -> return evaluated
+            is EngineResult.Success -> evaluated.value
+        }
+        if (prepared.replacement.replaceRegex.isEmpty()) return EngineResult.Success(value)
+        return when (val replaced = prepared.applyReplacement(listOf(value.toString()))) {
+            is EngineResult.Failure -> replaced
+            is EngineResult.Success -> EngineResult.Success(replaced.value.singleOrNull().orEmpty())
+        }
+    }
+
+    private fun <T> EngineResult<T>.mapElementResult(): EngineResult<Any?> = when (this) {
+        is EngineResult.Failure -> this
+        is EngineResult.Success -> EngineResult.Success(value)
     }
 
     /**

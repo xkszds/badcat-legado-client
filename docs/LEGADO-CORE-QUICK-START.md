@@ -36,6 +36,8 @@
 
 ## 当前实施状态
 
+- **0915（AnalyzeRule.getElement 单元素原生结果）：** 新增独立 `evaluateSourceRuleElement` 入口，单段 SourceRule 支持 CSS 原生 Element 列表、XPath 原生 JXNode 列表、JSONPath 原始对象、Regex 首条捕获组行，以及 JS/WebJS host 回调；`@put`/`makeUpRule` 复用 preparer，replacement 按上游把结果 `toString()` 后替换。新增 CSS/XPath/JSON/Regex 回归测试源码；未运行 Gradle/单测/CI。多段 object pipeline 仍未实现。下一步 0916 继续对照 `getElement` 的组合规则和多段链语义，保持生产 Rhino/WebView/BaseSource 接线延后。
+
 - **0914（AnalyzeUrl retry 上游语义）：** 固定上游 `UrlOption.retry` 为 nullable Int，默认 0；`newCallResponse` 仅将负数 clamp 到 0，不设 5 次上限。本地 resolver/factory/transport 已移除 0–5 硬限制，新增 resolver/factory/transport 回归测试源码；`OkHttpSourceRequestClientTest` 16 项。未运行 Gradle/单测/CI。下一步 0915 继续核对第二阶段静态 AnalyzeRule/AnalyzeUrl 语义。
 
 - **0913（AnalyzeUrl 空白 body/headers 归一化）：** 对照固定上游 `UrlOption.setBody/setHeaders`，确认空白 body 必须归一为 null，空白 headers 字符串必须归一为空配置；本地 resolver 已修正并新增 1 项回归测试，LegadoUrlResolverTest 源码计数更新为 33。未运行 Gradle/单测/CI。下一步 0915 继续盘点第二阶段静态 AnalyzeRule/AnalyzeUrl 缺口，不接生产 Rhino。

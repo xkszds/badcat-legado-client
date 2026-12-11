@@ -574,6 +574,68 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
+
+    @Test
+    fun getElementPreservesModeNativeResultShapes() {
+        val html = SourceDocument(
+            url = "https://reader.example/",
+            body = """<main><div class="book">Alpha</div><div class="book">Beta</div></main>""",
+        )
+        val context = SourceRuleContext()
+
+        val css = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                html,
+                "@CSS: div.book",
+                context,
+            ),
+        ).value
+        assertEquals(listOf("Alpha", "Beta"), (css as List<org.jsoup.nodes.Element>).map { it.text() })
+
+        val xpath = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                html,
+                "@XPath: //div[@class='book']",
+                context,
+            ),
+        ).value
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            (xpath as List<org.seimicrawler.xpath.JXNode>).map { it.asElement().text() },
+        )
+
+        val json = SourceDocument(
+            url = "https://reader.example/book.json",
+            body = """{"book":{"title":"Alpha","author":"Writer"}}""",
+            contentType = "application/json",
+        )
+        val objectValue = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                json,
+                "@Json: $.book",
+                context,
+                contentIsJson = true,
+            ),
+        ).value
+        assertEquals("Alpha", (objectValue as Map<*, *>)["title"])
+    }
+
+    @Test
+    fun regexGetElementReturnsOnlyTheFirstCaptureRow() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "Book Alpha\\nBook Beta",
+        )
+        val value = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                document,
+                ":Book (\\w+)",
+                SourceRuleContext(),
+            ),
+        ).value
+        assertEquals(listOf("Book Alpha", "Alpha"), value)
+    }
+
     private open class SourceRuleContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val javascriptCalls = mutableListOf<Pair<String, String>>()
