@@ -18,7 +18,7 @@
 
 ## 2026-12-12 第二阶段 typed collection pipeline（0888–0892）
 
-- **0892：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并将前一阶段的原生 typed payload 交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。新增 raw JS `Any?` callback 与 WebJS 对象列表解码 callback contract，默认实现 fail-closed，尚未连接生产 Rhino/WebView。补齐 JSONPath typed payload 的 `&&`/`||`/`%%` 组合读取和类型保真。新增 pipeline 9、stage value 7 项、stage value 7 项、JSONPath 2 项测试源码，未执行；补齐 JS null 中间值跳过后续阶段和 host-confirmed NativeArray 原生对象身份保留/最终解包测试。
+- **0892：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并将前一阶段的原生 typed payload 交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。新增 raw JS `Any?` callback 与 WebJS 对象列表解码 callback contract，默认实现 fail-closed，尚未连接生产 Rhino/WebView。补齐 JSONPath typed payload 的 `&&`/`||`/`%%` 组合读取和类型保真。新增 pipeline 9 项、stage value 7 项、JSONPath 2 项测试源码，未执行；补齐 JS null 中间值跳过后续阶段和 host-confirmed NativeArray 原生对象身份保留/最终解包测试。
 - **0891：** 复核并登记 CSS/XPath/JSONPath/Regex 四种 mode-specific typed payload consumers；它们分别使用 `evaluateElementNodesFromPayload`、`evaluateNodesFromPayload`、`evaluateValuesFromPayload`、`evaluateSourceRuleRowsFromPayload`。不存在通用 `evaluateCollectionPayloadStage` 方法；统一 SourceRule 多段执行入口由 0892 提供。
 - **0890：** 新增 Regex `evaluateSourceRuleRowsFromPayload`，按固定上游 `res.toString()` 消费任意前序对象，最终仍保留 group 0 与所有捕获组的二维行；新增 1 项测试源码。
 - **0889：** 新增 XPath `evaluateNodesFromPayload`，对 JXNode、Document、Element、Elements 使用上游对应原生上下文；JXNode Element 保持节点上下文，其他对象走 `toString()` + SourceHtmlParser 语义；新增 3 项输入矩阵测试源码。
@@ -2068,7 +2068,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-11 第二阶段 SourceRule 执行链接入（0859）
 
 - **0859（第二阶段 SourceRule 执行链接入，源码登记非验证）：** 将 preparer 接入 scalar/string dispatcher，按 segment 顺序执行 @put、@get、{{ }}、捕获组、JS/WebJS 回调、CSS/XPath/JSONPath 选择及替换后缀；补齐仅替换后缀 segment 继续使用前段结果的行为。新增 collection-root context overload：按上游 getElements 仅执行 @put，不执行 makeUpRule 或替换；支持静态 CSS/XPath/JSONPath 和 JSON 数组形式的 JS/WebJS 返回，显式拒绝无法保真表达的 Regex 捕获行、动态 makeUp token、替换后缀和多段 collection。新增空替换后缀识别，避免 `##` 被误判为静态规则。新增 dispatcher 11 项、parser 1 项测试源码；未运行 Gradle/测试/CI，JS/WebJS 仍需宿主回调，未接生产 Rhino。
-- **验证与边界：** dispatcher 现有测试源码 32 项、parser 13 项、preparer 9 项、组合 evaluator 11 项、collection pipeline 9、stage value 7 项、stage value 7 项、collection stage value 7 项；这些均为源码计数，不是测试通过数。未运行 Gradle、单元测试或 CI。scalar JS/WebJS 仅通过注入回调执行，未连接生产 Rhino/WebView；collection 脚本仅接受 JSON array 字符串，Regex 二维捕获行、多段 collection、动态 makeUp token 与替换后缀继续 fail-closed。未启动 workflow、未构建 APK、未使用服务器，原版 APK/数据仍只读。
+- **验证与边界：** dispatcher 现有测试源码 32 项、parser 13 项、preparer 9 项、组合 evaluator 11 项、collection pipeline 9 项、stage value 7 项、collection stage value 7 项；这些均为源码计数，不是测试通过数。未运行 Gradle、单元测试或 CI。scalar JS/WebJS 仅通过注入回调执行，未连接生产 Rhino/WebView；collection 脚本仅接受 JSON array 字符串，Regex 二维捕获行、多段 collection、动态 makeUp token 与替换后缀继续 fail-closed。未启动 workflow、未构建 APK、未使用服务器，原版 APK/数据仍只读。
 - **下一步：** 实现 Regex collection 的二维捕获组结果模型，再核对 CSS/XPath/JSONPath 标量/集合转换与错误传播，之后继续 AnalyzeUrl。
 
 
