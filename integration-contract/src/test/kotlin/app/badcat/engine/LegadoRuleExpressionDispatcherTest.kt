@@ -703,4 +703,42 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
     }
 
+
+    @Test
+    fun suffixOnlySegmentReplacesThePreviousJavaScriptResult() {
+        val context = SourceRuleContext()
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/", "<main/>"),
+            "<js>original</js>##js##done",
+            context,
+        )
+        assertEquals("done:return 'original'", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
+    fun integratedScalarSourceRuleSupportsJsonPathAndXPathStages() {
+        val context = SourceRuleContext()
+        val json = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument(
+                "https://reader.example/books.json",
+                """{"books":[{"name":"Alpha"}]}""",
+                contentType = "application/json",
+            ),
+            "$.books[0].name",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("Alpha", assertIs<EngineResult.Success<String>>(json).value)
+
+        val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument(
+                "https://reader.example/book",
+                "<main><h1>XPath title</h1></main>",
+            ),
+            "@XPath: //h1/text()",
+            context,
+        )
+        assertEquals("XPath title", assertIs<EngineResult.Success<String>>(xpath).value)
+    }
+
 }
