@@ -81,6 +81,10 @@ object LegadoUrlResolver {
             val retry = options?.get("retry")?.let(::nonNegativeInt) ?: 0
             require(retry <= 5) { "URL option retry must be between 0 and 5" }
             val charset = options?.string("charset")
+            // origin/serverID are AnalyzeUrl metadata consumed by higher-level
+            // source/WebDAV flows; retain them without turning them into HTTP headers.
+            val origin = options?.string("origin")
+            val serverId = options?.get("serverID")?.takeUnless { it.isJsonNull }?.let(::longValue)
             if (options?.has("dnsIp") == true || options?.has("resolveIp") == true ||
                 options?.has("type") == true
             ) {
@@ -117,6 +121,8 @@ object LegadoUrlResolver {
                     charset = charset,
                     js = js,
                     bodyJs = bodyJs,
+                    origin = origin,
+                    serverId = serverId,
                 ),
             )
         }.getOrElse { error ->
@@ -238,6 +244,9 @@ object LegadoUrlResolver {
         else -> value.toString()
     }
 
+    private fun longValue(value: JsonElement): Long = scalarString(value).toLongOrNull()
+        ?: throw IllegalArgumentException("URL option serverID must be an integer")
+
     private fun positiveLong(value: JsonElement): Long {
         val number = scalarString(value).toLongOrNull()
             ?: throw IllegalArgumentException("URL option timeout must be an integer in milliseconds")
@@ -294,4 +303,8 @@ data class LegadoResolvedUrl(
     val charset: String? = null,
     val js: String? = null,
     val bodyJs: String? = null,
+    /** AnalyzeUrl origin metadata; deliberately not sent as an HTTP request field. */
+    val origin: String? = null,
+    /** AnalyzeUrl server/WebDAV metadata; deliberately not sent as an HTTP request field. */
+    val serverId: Long? = null,
 )
