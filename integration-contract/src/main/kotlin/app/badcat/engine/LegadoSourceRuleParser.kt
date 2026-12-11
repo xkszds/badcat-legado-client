@@ -26,6 +26,7 @@ data class ParsedLegadoSourceRule(
     val parts: List<LegadoRulePart>,
     val replaceRegex: String,
     val replacement: String,
+    val replacementTail: String,
     val replaceFirst: Boolean,
 )
 
@@ -190,6 +191,7 @@ object LegadoSourceRuleParser {
             parts = parts,
             replaceRegex = suffixParts.getOrNull(1).orEmpty(),
             replacement = suffixParts.getOrNull(2).orEmpty(),
+            replacementTail = suffixParts.getOrNull(3).orEmpty(),
             replaceFirst = suffixParts.size > 3,
         )
     }
