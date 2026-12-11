@@ -154,4 +154,19 @@ class JsonPathRuleEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun scalarJsonPathListPreservesEmptyStringItemsAndTheirOrder() {
+        val source = SourceDocument(
+            "https://example.test/items.json",
+            """{"items":["A","","B"]}""",
+            contentType = "application/json",
+        )
+        val result = JsonPathRuleEvaluator.evaluate(source, "$.items[*]")
+        assertEquals(
+            listOf("A", "", "B"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
 }
