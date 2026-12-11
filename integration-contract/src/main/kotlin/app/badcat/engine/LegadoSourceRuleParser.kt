@@ -79,7 +79,7 @@ object LegadoSourceRuleParser {
         while (webJs.find()) {
             if (webJs.start() > start) {
                 rule.substring(start, webJs.start()).trim().takeIf(String::isNotEmpty)?.let {
-                    output += parseSingle(it, mode, contentIsJson = false)
+                    output += parseSingle(it, mode, contentIsJson)
                 }
             }
             output += parseSingle(webJs.group(1) ?: "", LegadoRuleMode.WEB_JS, contentIsJson)
