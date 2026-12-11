@@ -128,7 +128,7 @@ object LegadoRuleExpressionDispatcher {
                 redirectUrl = redirectUrl,
             )) {
                 is EngineResult.Failure -> values
-                is EngineResult.Success -> EngineResult.Success(values.value?.map { it.toString() })
+                is EngineResult.Success -> EngineResult.Success(values.value)
             }
         }
         val values = when (val evaluated = evaluateSourceRule(
