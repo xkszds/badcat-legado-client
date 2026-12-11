@@ -6,8 +6,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0926（0601–0926 共 326 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法；0924 补齐 dnsIp/resolveIp 的 IPv4/IPv6 literal 列表与主机限定 DNS；0925 消费书源专用 proxy header；0926 实现 HTTP/SOCKS4/SOCKS5 proxy config、HTTP 407 Basic 与 SOCKS5 RFC1929 认证、按来源/代理隔离 client、proxy+dnsIp 互斥。新增 parser 8 项、SOCKS5 protocol 3 项测试源码；factory 29 项、transport 26 项。第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0926，共 326 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0927（0601–0927 共 327 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法；0924 补齐 dnsIp/resolveIp 的 IPv4/IPv6 literal 列表与主机限定 DNS；0925 消费书源专用 proxy header；0926 实现 HTTP/SOCKS4/SOCKS5 proxy config、HTTP 407 Basic 与 SOCKS5 RFC1929 认证、按来源/代理隔离 client、proxy+dnsIp 互斥。新增 parser 8 项、SOCKS5 protocol 3 项测试源码；factory 29 项、transport 26 项。第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0927，共 327 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Run #85（Actions ID `48827754610`，SHA `6660efb2`）最新 Stage 1 运行失败于 `integration-contract:compileKotlin`；两个错误为 dispatcher 空规则分支泛型不匹配及 XPathRuleEvaluator 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但未重新编译/验证；集成测试及后续 Rhino/KSP/Room/Instrumentation 步骤均未执行。
@@ -32,11 +32,19 @@
 
 - **0902（第二阶段 NativeObject / LinkedTreeMap 初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`。Gson `LinkedTreeMap` 只按第一条 SourceRule key 直接取值，严格跳过 @put、makeUpRule、selector 和 replacement；固定 Rhino `NativeObject` 通过明确的 property / JSONPath host callbacks 保留 raw object identity，并按上游顺序执行 @put、makeUpRule、JS/JSON/直接属性分支及 replacement。scalar getString 与 list getStringList 均实现；scalar URL 保留 baseUrl/redirectUrl 空值回退与绝对化，URL list 保留逐项绝对化和去重。dispatcher 已接 scalar string、scalar URL、URL-list 入口；无显式 payload 时 fail-closed，普通 Map 不自动分类。新增 10 项测试源码，覆盖类型识别、LinkedTreeMap 快捷分支、NativeObject 原始对象传递、list/URL 语义及 fail-closed。仅静态检查，未运行 Gradle、单元测试或 CI；生产 Rhino host 尚未接线。
 
+## 2026-12-12 第二阶段 SOCKS5 代理连接生命周期与取消边界（0927）
+
+- **固定上游审计：** 对照 pinned `Socks5Proxy.kt` 的 `Socks5Socket.connect()`：代理 TCP connect 使用 OkHttp connect timeout；SOCKS5 方法协商、RFC 1929 认证和 CONNECT 握手期间将 delegate socket 的 `SO_TIMEOUT` 设为该 connect timeout（未传入时 15 秒），完成后恢复原值；关闭 wrapper 会关闭 delegate。OkHttp `Call.cancel()` 关闭连接 socket，因此握手阻塞时应能解除等待。SOCKS5 authenticated path 使用保留目标 hostname 的 synthetic DNS，避免在本机解析目标站点。
+- **本地核对：** 本地 `LegadoSocks5Socket` 保留上述 timeout/close/hostname 行为；HTTP proxy auth 仅对首个无 Proxy-Authorization 的 407 challenge 返回 Basic header，重复挑战停止；client cache key 包含 sourceId、cookie policy 与 proxy config。未发现需要改变生产 transport 的语义差异。
+- **回归测试源码：** `OkHttpSourceRequestClientTest` 从 26 项增至 29 项，新增三项本地 SOCKS5 tunnel fixtures：验证认证后通过远端 hostname 建立 HTTP 请求、取消期间关闭握手 socket、握手等待受 connect timeout 限制。`SourceRequestFactoryTest` 29 项、proxy parser 8 项、SOCKS5 protocol 3 项。
+- **验证状态：** 仅源码静态审查；未运行 Gradle、单元测试或 CI，新增 fixtures 尚未执行。未修改 workflow、未启动/取消 CI、未构建 APK、未使用服务器；原版 APK/数据保持只读。
+- **下一步：** 0928 继续第二阶段 AnalyzeUrl / AnalyzeRule 差异审计，优先核对代理重定向、Cookie 与跨 host 连接边界，再选择下一个可独立补齐的上游语义；不接生产 Rhino/WebView/BaseSource。
+
 ## 2026-12-12 第二阶段 AnalyzeUrl HTTP/SOCKS 代理客户端（0926）
 
 - **固定上游：** 对照 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `HttpProxyConfig.kt`、`HttpHelper.getProxyClient/parseProxyConfig`、`Socks5Proxy.kt` 与 `ProxyConfigTest.kt`。支持 HTTP、SOCKS4、SOCKS5；标准 URI 用户信息与旧式 `scheme://host:port@user@password` 格式；IDN/IPv6 host、1–65535 端口；HTTP 407 首次挑战 Basic 认证；SOCKS5 RFC 1929 用户名/密码认证与远端域名解析。SOCKS4 不支持认证；凭据字符串化必须脱敏。
 - **实现：** 新增 `LegadoProxyConfig` 解析/校验合同与 SOCKS5 认证 SocketFactory/握手协议。SourceHttpRequest 携带已解析 proxy 配置；SourceRequestFactory 消费精确小写 source-header `proxy`、验证格式并拒绝与 `dnsIp` 并用；OkHttp transport 按 sourceId、cookie policy、proxy config 隔离客户端，配置 HTTP/SOCKS4/SOCKS5 路由、HTTP 407 Basic 认证及 SOCKS5 认证/远端 DNS。URL-option headers 不会被误判为 source proxy。
-- **回归测试源码：** 新增 proxy parser 8 项、SOCKS5 protocol 3 项；`SourceRequestFactoryTest` 累计 29 项，`OkHttpSourceRequestClientTest` 累计 26 项。覆盖协议解析、认证编码/兼容旧格式、IPv6/IDN、端口边界、错误脱敏、SOCKS5 握手、HTTP 407 一次性认证、client 隔离及 proxy+dnsIp 互斥。
+- **回归测试源码：** 新增 proxy parser 8 项、SOCKS5 protocol 3 项；`SourceRequestFactoryTest` 累计 29 项，`OkHttpSourceRequestClientTest` 累计 29 项。覆盖协议解析、认证编码/兼容旧格式、IPv6/IDN、端口边界、错误脱敏、SOCKS5 握手、HTTP 407 一次性认证、client 隔离及 proxy+dnsIp 互斥。
 - **验证状态：** 仅静态源码审查；未运行 Gradle、单元测试、CI 或 APK 构建，因此这些测试源码不代表通过。未修改 workflow、未启动/取消 CI、未使用服务器；未接生产 Rhino/WebView/BaseSource；原版 APK/数据保持只读。
 - **下一步：** 0927 审计已实现 HTTP proxy 与 DNS、SOCKS5 socket lifecycle/timeout/cancellation 边界，再选下一个第二阶段 AnalyzeRule/AnalyzeUrl 缺口；不越级接生产 Rhino/WebView/BaseSource。
 
